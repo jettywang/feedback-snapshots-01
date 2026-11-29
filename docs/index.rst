@@ -10,6 +10,7 @@ Table of Contents
     config_guide
     config_reference
     security
+    shared_store
     api
     contributing
     license
