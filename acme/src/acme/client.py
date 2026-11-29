@@ -21,6 +21,7 @@ from requests.adapters import HTTPAdapter
 from requests.utils import parse_header_links
 
 from acme import challenges
+from acme import connection_policy
 from acme import crypto_util
 from acme import errors
 from acme import jws
@@ -57,7 +58,8 @@ class ClientV2:
         :returns: Registration Resource.
         :rtype: `.RegistrationResource`
         """
-        response = self._post(self.directory['newAccount'], new_account)
+        response = self._post(self.directory['newAccount'], new_account,
+                              stage=connection_policy.Stage.ACCOUNT)
         # if account already exists
         if response.status_code == 200 and 'Location' in response.headers:
             raise errors.ConflictError(response.headers['Location'])
@@ -132,14 +134,17 @@ class ClientV2:
         if profile is None:
             profile = ""
         order = messages.NewOrder(identifiers=identifiers, profile=profile)
-        response = self._post(self.directory['newOrder'], order)
+        response = self._post(self.directory['newOrder'], order,
+                              stage=connection_policy.Stage.ORDER)
         body = messages.Order.from_json(response.json())
         authorizations = []
         # pylint has trouble understanding our josepy based objects which use
         # things like custom metaclass logic. body.authorizations should be a
         # list of strings containing URLs so let's disable this check here.
         for url in body.authorizations:  # pylint: disable=not-an-iterable
-            authorizations.append(self._authzr_from_response(self._post_as_get(url), uri=url))
+            authorizations.append(self._authzr_from_response(
+                self._post_as_get(url, stage=connection_policy.Stage.AUTHORIZATION),
+                uri=url))
         return messages.OrderResource(
             body=body,
             uri=response.headers.get('Location'),
@@ -158,7 +163,8 @@ class ClientV2:
         :rtype: (`.AuthorizationResource`, `requests.Response`)
 
         """
-        response = self._post_as_get(authzr.uri)
+        response = self._post_as_get(
+            authzr.uri, stage=connection_policy.Stage.AUTHORIZATION)
         updated_authzr = self._authzr_from_response(
             response, authzr.body.identifier, authzr.uri)
         return updated_authzr, response
@@ -188,7 +194,10 @@ class ClientV2:
         responses = []
         for url in orderr.body.authorizations:
             while datetime.datetime.now() < deadline:
-                authzr = self._authzr_from_response(self._post_as_get(url), uri=url)
+                authzr = self._authzr_from_response(
+                    self._post_as_get(
+                        url, stage=connection_policy.Stage.AUTHORIZATION),
+                    uri=url)
                 if authzr.body.status != messages.STATUS_PENDING:  # pylint: disable=no-member
                     responses.append(authzr)
                     break
@@ -224,7 +233,8 @@ class ClientV2:
         """
         csr = x509.load_pem_x509_csr(orderr.csr_pem)
         wrapped_csr = messages.CertificateRequest(csr=csr)
-        res = self._post(orderr.body.finalize, wrapped_csr)
+        res = self._post(orderr.body.finalize, wrapped_csr,
+                         stage=connection_policy.Stage.FINALIZATION)
         orderr = orderr.update(body=messages.Order.from_json(res.json()))
         return orderr
 
@@ -247,7 +257,8 @@ class ClientV2:
         while datetime.datetime.now() < deadline:
             if sleep_seconds > 0:
                 time.sleep(sleep_seconds)
-            response = self._post_as_get(orderr.uri)
+            response = self._post_as_get(
+                orderr.uri, stage=connection_policy.Stage.ORDER)
             body = messages.Order.from_json(response.json())
             if body.status == messages.STATUS_INVALID:
                 # "invalid": The certificate will not be issued.  Consider this
@@ -267,11 +278,15 @@ class ClientV2:
                 # "valid": The server has issued the certificate and provisioned its
                 # URL to the "certificate" field of the order.  Download the
                 # certificate.
-                certificate_response = self._post_as_get(body.certificate)
+                certificate_response = self._post_as_get(
+                    body.certificate,
+                    stage=connection_policy.Stage.CERTIFICATE)
                 orderr = orderr.update(body=body, fullchain_pem=certificate_response.text)
                 if fetch_alternative_chains:
                     alt_chains_urls = self._get_links(certificate_response, 'alternate')
-                    alt_chains = [self._post_as_get(url).text for url in alt_chains_urls]
+                    alt_chains = [self._post_as_get(
+                        url, stage=connection_policy.Stage.CERTIFICATE).text
+                        for url in alt_chains_urls]
                     orderr = orderr.update(alternative_fullchains_pem=alt_chains)
                 return orderr
             elif body.status == messages.STATUS_PROCESSING:
@@ -355,7 +370,8 @@ class ClientV2:
 
         ari_url = renewal_info_base_url + '/' + _renewal_info_path_component(cert)
         try:
-            resp = self.net.get(ari_url, content_type='application/json')
+            resp = self.net.get(ari_url, content_type='application/json',
+                                stage=connection_policy.Stage.CERTIFICATE)
         except Exception as e:  # pylint: disable=broad-except
             error_msg = f'failed to fetch renewal_info URL {ari_url}'
             raise errors.ARIError(error_msg, now + default_retry_after) from e
@@ -401,6 +417,7 @@ class ClientV2:
         :param kwargs:
         :return:
         """
+        kwargs.setdefault('stage', connection_policy.Stage.AUTHORIZATION)
         new_args = args[:1] + (None,) + args[1:]
         return self._post(*new_args, **kwargs)
 
@@ -428,7 +445,8 @@ class ClientV2:
         :returns: the ACME directory object
         :rtype: messages.Directory
         """
-        return messages.Directory.from_json(net.get(url).json())
+        return messages.Directory.from_json(
+            net.get(url, stage=connection_policy.Stage.DIRECTORY).json())
 
     @classmethod
     def _regr_from_response(cls, response: requests.Response, uri: Optional[str] = None,
@@ -463,6 +481,7 @@ class ClientV2:
 
         """
         kwargs.setdefault('new_nonce_url', getattr(self.directory, 'newNonce'))
+        kwargs.setdefault('stage', connection_policy.Stage.ACCOUNT)
         return self.net.post(*args, **kwargs)
 
     def deactivate_registration(self, regr: messages.RegistrationResource
@@ -492,7 +511,8 @@ class ClientV2:
 
         """
         body = messages.UpdateAuthorization(status='deactivated')
-        response = self._post(authzr.uri, body)
+        response = self._post(authzr.uri, body,
+                              stage=connection_policy.Stage.AUTHORIZATION)
         return self._authzr_from_response(response,
             authzr.body.identifier, authzr.uri)
 
@@ -522,7 +542,8 @@ class ClientV2:
         :raises .UnexpectedUpdate:
 
         """
-        resp = self._post(challb.uri, response)
+        resp = self._post(challb.uri, response,
+                          stage=connection_policy.Stage.CHALLENGE)
         try:
             authzr_uri = resp.links['up']['url']
         except KeyError:
@@ -582,7 +603,8 @@ class ClientV2:
         response = self._post(url,
                               messages.Revocation(
                                 certificate=cert,
-                                reason=rsn))
+                                reason=rsn),
+                              stage=connection_policy.Stage.REVOCATION)
         if response.status_code != http_client.OK:
             raise errors.ClientError(
                 'Successful revocation must return HTTP OK status')
@@ -608,11 +630,16 @@ class ClientNetwork:
     :param bool verify_ssl: Whether to verify certificates on SSL connections.
     :param str user_agent: String to send as User-Agent header.
     :param int timeout: Timeout for requests.
+    :param connection_policy.ConnectionPolicy connection_policy: Optional stage-level
+            connection admission policy. When provided, every request is admitted
+            against its registered origins before any connection is made.
     """
     def __init__(self, key: Optional[jose.JWK] = None,
                  account: Optional[messages.RegistrationResource] = None,
                  alg: jose.JWASignature = jose.RS256, verify_ssl: bool = True,
-                 user_agent: str = 'acme-python', timeout: int = DEFAULT_NETWORK_TIMEOUT) -> None:
+                 user_agent: str = 'acme-python', timeout: int = DEFAULT_NETWORK_TIMEOUT,
+                 connection_policy: Optional['connection_policy.ConnectionPolicy'] = None
+                 ) -> None:
         self.key = key
         self.account = account
         self.alg = alg
@@ -621,6 +648,7 @@ class ClientNetwork:
         self.user_agent = user_agent
         self.session = requests.Session()
         self._default_timeout = timeout
+        self.connection_policy = connection_policy
         adapter = HTTPAdapter()
 
         self.session.mount("http://", adapter)
@@ -729,6 +757,8 @@ class ClientNetwork:
         :param str method: method for the new `requests.Request` object
         :param str url: URL for the new `requests.Request` object
 
+        :raises connection_policy.ConnectionAdmissionError: if a connection policy
+            is configured and the request's origin is not admitted for ``stage``.
         :raises requests.exceptions.RequestException: in case of any problems
 
         :returns: HTTP Response
@@ -736,6 +766,15 @@ class ClientNetwork:
 
 
         """
+        stage = kwargs.pop('stage', None)
+        if self.connection_policy is not None:
+            if stage is None:
+                raise errors.Error(
+                    'A connection policy is configured but no ACME stage was '
+                    f'provided for {method} {url}')
+            # Admit before any socket is opened; a pending destination raises
+            # and leaves the request un-sent.
+            self.connection_policy.admit(stage, method, url)
         if method == "POST":
             logger.debug('Sending POST request to %s:\n%s',
                           url, kwargs['data'])
@@ -775,13 +814,17 @@ class ClientNetwork:
         messages2.Error will be raised by the server.
 
         """
+        kwargs.setdefault(
+            'stage', connection_policy.Stage.NONCE)
         return self._send_request('HEAD', *args, **kwargs)
 
     def get(self, url: str, content_type: str = JSON_CONTENT_TYPE,
+            stage: 'connection_policy.Stage' = connection_policy.Stage.DIRECTORY,
             **kwargs: Any) -> requests.Response:
         """Send GET request and check response."""
         return self._check_response(
-            self._send_request('GET', url, **kwargs), content_type=content_type)
+            self._send_request('GET', url, stage=stage, **kwargs),
+            content_type=content_type)
 
     def _add_nonce(self, response: requests.Response) -> None:
         if self.REPLAY_NONCE_HEADER in response.headers:
@@ -802,7 +845,8 @@ class ClientNetwork:
                 response = self.head(url)
             else:
                 # request a new nonce from the acme newNonce endpoint
-                response = self._check_response(self.head(new_nonce_url), content_type=None)
+                response = self._check_response(
+                    self.head(new_nonce_url), content_type=None)
             self._add_nonce(response)
         return self._nonces.pop()
 
@@ -822,13 +866,16 @@ class ClientNetwork:
             raise
 
     def _post_once(self, url: str, obj: jose.JSONDeSerializable,
-                   content_type: str = JOSE_CONTENT_TYPE, **kwargs: Any) -> requests.Response:
+                   content_type: str = JOSE_CONTENT_TYPE,
+                   stage: 'connection_policy.Stage' = connection_policy.Stage.ACCOUNT,
+                   **kwargs: Any) -> requests.Response:
         new_nonce_url = kwargs.pop('new_nonce_url', None)
         if not self.key:
             raise errors.Error("acme.ClientNetwork with no private key can't POST.")
         data = self._wrap_in_jws(obj, self._get_nonce(url, new_nonce_url), url)
         kwargs.setdefault('headers', {'Content-Type': content_type})
-        response = self._send_request('POST', url, data=data, **kwargs)
+        response = self._send_request(
+            'POST', url, data=data, stage=stage, **kwargs)
         response = self._check_response(response, content_type=content_type)
         self._add_nonce(response)
         return response

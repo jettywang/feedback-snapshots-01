@@ -1,0 +1,8 @@
+Added optional stage-level connection admission to the ACME client
+(`acme.connection_policy`). A deployer can register the managed origins
+allowed for the directory/bootstrap, issuance, and final certificate-read
+scopes. When a policy is set on `acme.client.ClientNetwork`, each request is
+admitted before connecting; unregistered destinations are held in an accurate
+pending-review state and raise `ConnectionAdmissionError` without opening a
+connection. Policies are bound to a single ACME session, so a failed session or
+a different approved directory cannot share registrations or pending entries.

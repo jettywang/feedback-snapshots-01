@@ -15,6 +15,7 @@ import pytest
 import requests
 
 from acme import challenges
+from acme import connection_policy
 from acme import errors
 from acme import jws as acme_jws
 from acme import messages
@@ -352,9 +353,11 @@ class ClientV2Test(unittest.TestCase):
         deadline = datetime.datetime(9999, 9, 9)
         resp = self.client.finalize_order(self.orderr, deadline, fetch_alternative_chains=True)
         self.net.post.assert_any_call('https://example.com/acme/cert/1',
-                                      mock.ANY, new_nonce_url=mock.ANY)
+                                      mock.ANY, new_nonce_url=mock.ANY,
+                                      stage=connection_policy.Stage.CERTIFICATE)
         self.net.post.assert_any_call('https://example.com/acme/cert/2',
-                                      mock.ANY, new_nonce_url=mock.ANY)
+                                      mock.ANY, new_nonce_url=mock.ANY,
+                                      stage=connection_policy.Stage.CERTIFICATE)
         assert resp == updated_orderr
 
         del self.response.headers['Link']
@@ -364,7 +367,8 @@ class ClientV2Test(unittest.TestCase):
     def test_revoke(self):
         self.client.revoke(messages_test.CERT, self.rsn)
         self.net.post.assert_called_once_with(
-            self.directory["revokeCert"], mock.ANY, new_nonce_url=DIRECTORY_V2['newNonce'])
+            self.directory["revokeCert"], mock.ANY, new_nonce_url=DIRECTORY_V2['newNonce'],
+            stage=connection_policy.Stage.REVOCATION)
 
     def test_revoke_bad_status_raises_error(self):
         self.response.status_code = http_client.METHOD_NOT_ALLOWED
@@ -414,7 +418,8 @@ class ClientV2Test(unittest.TestCase):
 
             self.client.net.post.assert_called_once_with(
                 self.authzr2.uri, None,
-                new_nonce_url='https://www.letsencrypt-demo.org/acme/new-nonce')
+                new_nonce_url='https://www.letsencrypt-demo.org/acme/new-nonce',
+                stage=connection_policy.Stage.AUTHORIZATION)
             self.client.net.get.assert_not_called()
 
     def test_retry_after_date(self):
@@ -500,6 +505,7 @@ class ClientV2Test(unittest.TestCase):
     @mock.patch('acme.client.datetime')
     def test_renewal_time_with_renewal_info(self, dt_mock):
         from cryptography import x509
+
         from acme.client import _renewal_info_path_component
         utc_now = datetime.datetime(2025, 3, 15, tzinfo=datetime.timezone.utc)
         dt_mock.datetime.now.return_value = utc_now
@@ -526,7 +532,8 @@ class ClientV2Test(unittest.TestCase):
         ari_path_component = _renewal_info_path_component(cert_parsed)
         self.net.get.assert_called_once_with("https://www.letsencrypt-demo.org/acme/renewal-info/" +
                                              ari_path_component,
-                                             content_type='application/json')
+                                             content_type='application/json',
+                                             stage=connection_policy.Stage.CERTIFICATE)
         assert t >= datetime.datetime(2025, 3, 14, 1, 1, 1, tzinfo=datetime.timezone.utc)
         assert t <= datetime.datetime(2025, 3, 15, 1, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -542,7 +549,8 @@ class ClientV2Test(unittest.TestCase):
         t, _ = self.client.renewal_time(cert_pem)
         self.net.get.assert_called_once_with("https://www.letsencrypt-demo.org/acme/renewal-info/" +
                                              ari_path_component,
-                                             content_type='application/json')
+                                             content_type='application/json',
+                                             stage=connection_policy.Stage.CERTIFICATE)
         assert t >= datetime.datetime(2025, 3, 16, 1, 1, 1, tzinfo=datetime.timezone.utc)
         assert t <= datetime.datetime(2025, 3, 17, 1, 1, 1, tzinfo=datetime.timezone.utc)
 
@@ -650,6 +658,7 @@ class ClientV2Test(unittest.TestCase):
 
 def test_renewal_info_path_component():
     from cryptography import x509
+
     from acme.client import _renewal_info_path_component
 
     cert = x509.load_pem_x509_certificate(test_util.load_vector('rsa2048_cert.pem'))
@@ -680,8 +689,10 @@ def make_cert_for_renewal(not_before, not_after) -> bytes:
     Return a PEM-encoded, self-signed certificate with the given dates.
     """
     from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec
-    from cryptography.hazmat.primitives import serialization, hashes
+
     # AKID and serial are the inputs to constructing the renewalInfo URL
     akid = x509.AuthorityKeyIdentifier(b"1234", None, None)
     serial = 56789
@@ -989,20 +1000,23 @@ class ClientNetworkWithMockedResponseTest(unittest.TestCase):
         assert self.acmev1_nonce_response == self.net.head(
             'http://example.com/', 'foo', bar='baz')
         self.send_request.assert_called_once_with(
-            'HEAD', 'http://example.com/', 'foo', bar='baz')
+            'HEAD', 'http://example.com/', 'foo', bar='baz',
+            stage=connection_policy.Stage.NONCE)
 
     def test_head_v2(self):
         assert self.response == self.net.head(
             'new_nonce_uri', 'foo', bar='baz')
         self.send_request.assert_called_once_with(
-            'HEAD', 'new_nonce_uri', 'foo', bar='baz')
+            'HEAD', 'new_nonce_uri', 'foo', bar='baz',
+            stage=connection_policy.Stage.NONCE)
 
     def test_get(self):
         assert self.response == self.net.get(
             'http://example.com/', content_type=self.content_type, bar='baz')
         assert self.response.checked
         self.send_request.assert_called_once_with(
-            'GET', 'http://example.com/', bar='baz')
+            'GET', 'http://example.com/', bar='baz',
+            stage=connection_policy.Stage.DIRECTORY)
 
     def test_post_no_content_type(self):
         self.content_type = self.net.JOSE_CONTENT_TYPE
