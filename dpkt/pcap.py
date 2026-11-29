@@ -399,6 +399,155 @@ class Reader(object):
             yield (hdr.tv_sec + (hdr.tv_usec / self._divisor), buf)
 
 
+class PendingRecord(object):
+    """A record that has been read (observed) but not yet confirmed.
+
+    Attributes:
+        index  -- 0-based record sequence number within the file
+        offset -- file offset just past the end of this record
+        ts     -- record timestamp
+        pkt    -- raw record bytes
+    """
+    __slots__ = ('index', 'offset', 'ts', 'pkt')
+
+    def __init__(self, index, offset, ts, pkt):
+        self.index = index
+        self.offset = offset
+        self.ts = ts
+        self.pkt = pkt
+
+    def __repr__(self):
+        return 'PendingRecord(index=%r, offset=%r)' % (self.index, self.offset)
+
+
+class ReviewReader(Reader):
+    """Pcap reader with explainable review coverage.
+
+    Splits batch review of an offline capture into three explicit steps:
+
+    observe  -- the next record is read and held as ``pending``
+    confirm  -- ``confirm()`` marks the pending record reviewed and
+                advances ``confirmed_offset`` past it
+    resume   -- iterating again re-delivers the pending record first,
+                then continues from where the file was left off
+
+    All read entries (iteration, dispatch(), loop(), readpkts()) share the
+    same coverage state, so ``confirmed_offset`` / ``pending`` /
+    ``stop_reason`` mean the same thing no matter how records are consumed.
+    """
+
+    STOP_EOF = 'eof'              # every record was confirmed
+    STOP_ABORTED = 'aborted'      # callback returned False
+    STOP_ABANDONED = 'abandoned'  # iteration left unfinished
+    STOP_ERROR = 'error'          # callback raised
+
+    def __init__(self, fileobj):
+        super(ReviewReader, self).__init__(fileobj)
+        self.confirmed_offset = 0
+        self.confirmed_count = 0
+        self.pending = None
+        self.stop_reason = None
+
+    def confirm(self):
+        """Mark the pending record as reviewed."""
+        if self.pending is not None:
+            self.confirmed_offset = self.pending.offset
+            self.confirmed_count = self.pending.index + 1
+            self.pending = None
+
+    @property
+    def coverage(self):
+        """Coverage snapshot: confirmed offset/count, pending record, stop reason."""
+        pending = self.pending
+        return {
+            'confirmed_offset': self.confirmed_offset,
+            'confirmed_count': self.confirmed_count,
+            'pending_index': None if pending is None else pending.index,
+            'pending_offset': None if pending is None else pending.offset,
+            'stop_reason': self.stop_reason,
+        }
+
+    def explain(self):
+        """Human-readable summary of the review coverage."""
+        parts = [
+            'confirmed %d record(s) up to offset %d' % (self.confirmed_count, self.confirmed_offset),
+        ]
+        if self.pending is not None:
+            parts.append(
+                'pending record #%d read, awaiting confirm (ends at offset %d)'
+                % (self.pending.index, self.pending.offset))
+        else:
+            parts.append('no pending record')
+        parts.append('stop reason: %s' % (self.stop_reason or 'none'))
+        return '; '.join(parts)
+
+    def _observe(self):
+        """Read one record and hold it as pending; return None at EOF."""
+        f = self._Reader__f
+        ph = self._Reader__ph
+        buf = f.read(ph.__hdr_len__)
+        if not buf:
+            return None
+        hdr = ph(buf)
+        pkt = f.read(hdr.caplen)
+        if self.pending is None:
+            index = self.confirmed_count
+        else:
+            index = self.pending.index + 1
+        self.pending = PendingRecord(
+            index, f.tell(), hdr.tv_sec + (hdr.tv_usec / self._divisor), pkt)
+        return self.pending
+
+    def __iter__(self):
+        self.stop_reason = None
+        try:
+            while True:
+                rec = self.pending if self.pending is not None else self._observe()
+                if rec is None:
+                    self.stop_reason = self.STOP_EOF
+                    return
+                yield (rec.ts, rec.pkt)
+                # the consumer pulled the next record, so this one is done
+                self.confirm()
+        except GeneratorExit:
+            if self.stop_reason is None:
+                self.stop_reason = self.STOP_ABANDONED
+            raise
+
+    def dispatch(self, cnt, callback, *args):
+        """Collect and process packets with a user callback.
+
+        Return the number of packets processed and confirmed.
+
+        Arguments:
+
+        cnt      -- number of packets to process;
+                    or 0 to process all packets until EOF
+        callback -- function with (timestamp, pkt, *args) prototype;
+                    may return False to abort the batch, leaving the
+                    current record pending for a later resume
+        *args    -- optional arguments passed to callback on execution
+        """
+        self.stop_reason = None
+        processed = 0
+        while cnt <= 0 or processed < cnt:
+            rec = self.pending if self.pending is not None else self._observe()
+            if rec is None:
+                self.stop_reason = self.STOP_EOF
+                break
+            try:
+                proceed = callback(rec.ts, rec.pkt, *args)
+            except Exception as exc:
+                self.stop_reason = '%s: %r' % (self.STOP_ERROR, exc)
+                raise
+            if proceed is False:
+                self.stop_reason = self.STOP_ABORTED
+                break
+            self.confirm()
+            processed += 1
+        return processed
+
+
 class UniversalReader(object):
     """
     Universal pcap reader for the libpcap and pcapng file formats
@@ -523,6 +672,136 @@ def test_reader():
 
     reader.loop(lambda ts, pkt: Count.inc())
     assert Count.counter == 1
+
+
+def _review_data(count=5):
+    """Build an in-memory pcap stream with `count` distinct records."""
+    from .compat import BytesIO
+    fobj = BytesIO()
+    writer = Writer(fobj)
+    for i in range(count):
+        writer.writepkt(bytes(bytearray([i])) * (i + 1), ts=float(i))
+    return fobj.getvalue()
+
+
+def test_review_reader_eof_coverage():
+    from .compat import BytesIO
+    data = _review_data()
+    expected = list(Reader(BytesIO(data)))
+
+    # iteration
+    reader = ReviewReader(BytesIO(data))
+    assert list(reader) == expected
+    assert reader.stop_reason == ReviewReader.STOP_EOF
+    assert reader.pending is None
+    assert reader.confirmed_count == len(expected)
+    assert reader.confirmed_offset == len(data)
+
+    # readpkts()
+    reader = ReviewReader(BytesIO(data))
+    assert reader.readpkts() == expected
+    assert reader.stop_reason == ReviewReader.STOP_EOF
+    assert reader.confirmed_count == len(expected)
+
+    # loop() / dispatch(0, ...)
+    reader = ReviewReader(BytesIO(data))
+    seen = []
+    reader.loop(lambda ts, pkt: seen.append((ts, pkt)))
+    assert seen == expected
+    assert reader.stop_reason == ReviewReader.STOP_EOF
+    assert reader.confirmed_count == len(expected)
+    assert reader.confirmed_offset == len(data)
+
+
+def test_review_reader_abort_and_resume():
+    from .compat import BytesIO
+    data = _review_data()
+    expected = list(Reader(BytesIO(data)))
+    reader = ReviewReader(BytesIO(data))
+
+    # abort the batch at a fixed record index
+    stop_at = 2
+    seen = []
+
+    def callback(ts, pkt):
+        if len(seen) == stop_at:
+            return False
+        seen.append((ts, pkt))
+
+    processed = reader.dispatch(0, callback)
+    assert processed == stop_at
+    assert reader.stop_reason == ReviewReader.STOP_ABORTED
+    assert reader.confirmed_count == stop_at
+    # the record the callback refused stays read-but-unconfirmed
+    assert reader.pending is not None
+    assert reader.pending.index == stop_at
+    assert (reader.pending.ts, reader.pending.pkt) == expected[stop_at]
+    assert reader.confirmed_offset < reader.pending.offset
+
+    # resume: the pending record is re-delivered first, then the rest
+    resumed = list(reader)
+    assert seen + resumed == expected
+    assert reader.stop_reason == ReviewReader.STOP_EOF
+    assert reader.pending is None
+    assert reader.confirmed_count == len(expected)
+    assert reader.confirmed_offset == len(data)
+
+
+def test_review_reader_abandoned_iteration():
+    from .compat import BytesIO
+    data = _review_data()
+    expected = list(Reader(BytesIO(data)))
+    reader = ReviewReader(BytesIO(data))
+
+    for ts, pkt in reader:
+        break
+    assert reader.stop_reason == ReviewReader.STOP_ABANDONED
+    assert reader.confirmed_count == 0
+    assert reader.pending is not None
+    assert reader.pending.index == 0
+
+    # resume re-delivers the unconfirmed record, so coverage is at-least-once
+    assert list(reader) == expected
+    assert reader.stop_reason == ReviewReader.STOP_EOF
+    assert reader.confirmed_count == len(expected)
+
+
+def test_review_reader_callback_error():
+    import pytest
+    from .compat import BytesIO
+    data = _review_data()
+    reader = ReviewReader(BytesIO(data))
+
+    def callback(ts, pkt):
+        raise RuntimeError('boom')
+
+    with pytest.raises(RuntimeError):
+        reader.dispatch(0, callback)
+    assert reader.stop_reason.startswith(ReviewReader.STOP_ERROR)
+    assert reader.confirmed_count == 0
+    assert reader.pending is not None
+    assert reader.pending.index == 0
+
+    # the failed record is still pending and gets re-delivered on resume
+    expected = list(Reader(BytesIO(data)))
+    assert list(reader) == expected
+
+
+def test_review_reader_explain():
+    from .compat import BytesIO
+    data = _review_data()
+    reader = ReviewReader(BytesIO(data))
+    reader.dispatch(0, lambda ts, pkt: False)  # abort on the first record
+    coverage = reader.coverage
+    assert coverage['confirmed_count'] == 0
+    assert coverage['confirmed_offset'] == 0
+    assert coverage['pending_index'] == 0
+    assert coverage['pending_offset'] > 0
+    assert coverage['stop_reason'] == ReviewReader.STOP_ABORTED
+    text = reader.explain()
+    assert 'confirmed 0 record(s)' in text
+    assert 'pending record #0' in text
+    assert ReviewReader.STOP_ABORTED in text
 
 
 def test_reader_dloff():
