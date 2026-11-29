@@ -25,6 +25,56 @@ module Dry
       #   @api private
       option :macros, default: proc { EMPTY_ARRAY.dup }
 
+      # @!attribute [r] owner
+      #   @return [Class, nil]
+      #   @api private
+      option :owner, optional: true
+
+      # @!attribute [r] declared_keys
+      #   @return [Array, nil]
+      #   @api private
+      option :declared_keys, optional: true
+
+      # @!attribute [r] declared_macros
+      #   @return [Array, nil]
+      #   @api private
+      option :declared_macros, optional: true
+
+      # @!attribute [r] declared_block
+      #   @return [Proc, nil]
+      #   @api private
+      option :declared_block, optional: true
+
+      # Return keys used when the rule was declared
+      #
+      # This differs from `keys` for rules using `each`, where the original
+      # keys are reset after the rule is built.
+      #
+      # @return [Array]
+      #
+      # @api private
+      def usage_keys
+        declared_keys || keys
+      end
+
+      # Return macro usages declared for the rule
+      #
+      # @return [Array]
+      #
+      # @api private
+      def usage_macros
+        declared_macros || macros
+      end
+
+      # Return the block supplied when the rule was declared
+      #
+      # @return [Proc, nil]
+      #
+      # @api private
+      def usage_block
+        declared_block || block
+      end
+
       # Evaluate the rule within the provided context
       #
       # @param [Contract] contract
@@ -51,7 +101,9 @@ module Dry
       #
       # @api public
       def validate(*macros, &block)
-        @macros = parse_macros(*macros)
+        @declared_macros = parse_macros(*macros)
+        @declared_block = block if block
+        @macros = @declared_macros
         @block = block if block
         self
       end
@@ -77,7 +129,9 @@ module Dry
       # rubocop:disable Metrics/AbcSize
       def each(*macros, &block)
         root = keys[0]
-        macros = parse_macros(*macros)
+        @declared_macros = parse_macros(*macros)
+        @declared_block = block if block
+        macros = @declared_macros
         @keys = []
 
         @block = proc do

@@ -55,10 +55,15 @@ module Dry
       option :config, default: -> { self.class.config }
 
       # @!attribute [r] macros
-      #   @return [Macros::Container] Configured macros
+      #   @return [Macros::Container] Macros effective for this instance
       #   @see Macros::Container#register
       #   @api public
-      option :macros, default: -> { config.macros }
+      option :macros, default: -> { config.macros.snapshot }
+
+      # @!attribute [r] global_macros
+      #   @return [Macros::Container] Global macros effective for this instance
+      #   @api private
+      option :global_macros, default: -> { Macros.container.snapshot }
 
       # @!attribute [r] default_context
       #   @return [Hash] Default context for rules
@@ -120,6 +125,39 @@ module Dry
         %(#<#{self.class} schema=#{schema.inspect} rules=#{rules.inspect}>)
       end
 
+      # Build the approval manifest for the rules effective in this contract
+      #
+      # The manifest records every rule usage point together with the
+      # fingerprints of the rule and the macros it resolves to. It can be
+      # saved as review evidence and later compared with {.approval_report}.
+      #
+      # @example
+      #   manifest = MyContract.new.approval_manifest
+      #   File.write("tmp/approvals/my_contract.json", manifest.to_json)
+      #
+      # @return [Approval::Manifest]
+      #
+      # @see Approval::Manifest
+      #
+      # @api public
+      def approval_manifest
+        Approval::Manifest.build(self)
+      end
+
+      # Compare the approved manifest with the rules of this instance
+      #
+      # @param [Approval::Manifest, Hash, String, nil] manifest
+      #   Optional manifest to compare against instead of the approved one.
+      #
+      # @return [Approval::Report]
+      #
+      # @see ClassInterface#approve!
+      #
+      # @api public
+      def approval_report(manifest: self.class.approved_manifest)
+        Approval::Report.new(manifest, self)
+      end
+
       private
 
       # @api private
@@ -152,7 +190,7 @@ module Dry
       #
       # @api private
       def macro(name, *args)
-        (macros.key?(name) ? macros[name] : Macros[name]).with(args)
+        (macros.key?(name) ? macros[name] : global_macros[name]).with(args)
       end
 
       # Return configured messages backend

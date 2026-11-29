@@ -23,9 +23,37 @@ module Dry
       #   @api private
       option :block
 
+      # @!attribute [r] owner
+      #   @return [Class, Module, nil]
+      #   @api private
+      option :owner, optional: true
+
+      # @!attribute [r] overridden_owner
+      #   @return [Class, Module, nil]
+      #   @api private
+      option :overridden_owner, optional: true
+
       # @api private
       def with(args)
-        self.class.new(name, args: args, block: block)
+        self.class.new(
+          name,
+          args: args,
+          block: block,
+          owner: owner,
+          overridden_owner: overridden_owner
+        )
+      end
+
+      # Return a stable digest of the macro definition
+      #
+      # The digest covers the block source, its parameters, the effective
+      # default arguments, and simple values captured by the block closure.
+      #
+      # @return [String]
+      #
+      # @api private
+      def fingerprint
+        Approval::Fingerprint.call(block, owner: owner)
       end
 
       # @api private

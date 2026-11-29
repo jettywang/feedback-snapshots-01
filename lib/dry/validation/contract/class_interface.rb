@@ -17,6 +17,7 @@ module Dry
         def inherited(klass)
           super
           klass.instance_variable_set("@config", config.dup)
+          klass.macros.owner = klass
         end
 
         # Configuration
@@ -40,6 +41,69 @@ module Dry
         # @api public
         def macros
           config.macros
+        end
+
+        # Record an approved manifest for this contract
+        #
+        # The manifest can be a `Approval::Manifest`, a Hash, a JSON string or
+        # a path to a JSON file. Subclasses inherit the manifest unless they
+        # record their own.
+        #
+        # @example
+        #   MyContract.approve!(manifest: "config/approvals/my_contract.json")
+        #   MyContract.approval_report.needs_reapproval?
+        #
+        # @param [Approval::Manifest, Hash, String] manifest
+        #
+        # @return [Approval::Manifest]
+        #
+        # @api public
+        def approve!(manifest:)
+          @__approved_manifest__ = Approval::Manifest.load(manifest)
+        end
+
+        # Return the manifest recorded with {.approve!}
+        #
+        # @return [Approval::Manifest, nil]
+        #
+        # @api public
+        def approved_manifest
+          if instance_variable_defined?(:@__approved_manifest__)
+            @__approved_manifest__
+          elsif superclass.respond_to?(:approved_manifest)
+            superclass.approved_manifest
+          end
+        end
+
+        # Remove the manifest recorded with {.approve!}
+        #
+        # @return [nil]
+        #
+        # @api public
+        def forget_approval!
+          remove_instance_variable(:@__approved_manifest__) if instance_variable_defined?(:@__approved_manifest__)
+          nil
+        end
+
+        # Compare the approved manifest with the current rules
+        #
+        # @param [Approval::Manifest, Hash, String, nil] manifest
+        #   Optional manifest to compare against instead of the approved one.
+        #
+        # @return [Approval::Report]
+        #
+        # @api public
+        def approval_report(manifest: approved_manifest)
+          Approval::Report.new(manifest, self)
+        end
+
+        # Build the approval manifest for this contract class
+        #
+        # @return [Approval::Manifest]
+        #
+        # @api public
+        def approval_manifest
+          Approval::Manifest.build(self)
         end
 
         # Define a params schema for your contract
@@ -96,7 +160,13 @@ module Dry
         def rule(*keys, &block)
           ensure_valid_keys(*keys) if __schema__
 
-          Rule.new(keys: keys, block: block).tap do |rule|
+          Rule.new(
+            keys: keys,
+            block: block,
+            owner: self,
+            declared_keys: keys,
+            declared_block: block
+          ).tap do |rule|
             rules << rule
           end
         end

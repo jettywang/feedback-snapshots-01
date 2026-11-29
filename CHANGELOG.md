@@ -7,6 +7,12 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ## [Unreleased]
 
+### Added
+
+- Approval manifests for effective rules and macro usage points (`Contract#approval_manifest`, `Contract.approve!`, `Contract#approval_report`)
+- `Contract.replace_macro` and `Macros::Container#with` for staged macro rollouts
+- Macro provenance (`owner`, `overridden_owner`) and stable definition fingerprints
+- Contract instances now use a macro snapshot, so existing instances keep validating with the macros they were created with
 
 ## [1.11.1] - 2025-01-21
 
