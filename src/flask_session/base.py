@@ -9,7 +9,7 @@ except ImportError:
     import pickle
 
 import random
-from datetime import timedelta as TimeDelta
+from datetime import datetime, timedelta as TimeDelta, timezone
 from typing import Any, Dict, Optional
 
 import msgspec
@@ -19,7 +19,7 @@ from flask.sessions import SessionMixin
 from itsdangerous import BadSignature, Signer, want_bytes
 from werkzeug.datastructures import CallbackDict
 
-from ._utils import retry_query
+from ._utils import retry_query, utcnow
 from .defaults import Defaults
 
 
@@ -217,6 +217,37 @@ class ServerSideSessionInterface(FlaskSessionInterface, ABC):
 
     def _get_store_id(self, sid: str) -> str:
         return self.key_prefix + sid
+
+    def _now(self) -> datetime:
+        """Canonical, timezone-aware UTC "now".
+
+        Backends and tests can override this (or monkeypatch the bound method)
+        with a controllable clock so the browser-facing deadline and the
+        storage-side deadline are derived from one and the same reference
+        instant, making their effective lifetimes directly comparable.
+        """
+        return utcnow()
+
+    def get_storage_expiration(
+        self, session_lifetime: TimeDelta
+    ) -> datetime:
+        """Absolute, timezone-aware UTC instant the storage entry is allowed
+        to reach.
+
+        This is the storage-side counterpart of the cookie ``Expires`` value:
+        callers can compare it against the parsed cookie expiration to confirm
+        a backend's whole-second TTL did not round the lifetime upward.
+        """
+        return self._now() + session_lifetime
+
+    def get_expiration_time(self, app: Flask, session: ServerSideSession):
+        """Cookie expiration, mirroring Flask's default policy but derived
+        from the injectable :meth:`_now` clock so the browser-facing deadline
+        and the storage-side deadline share a single reference instant.
+        """
+        if session.permanent:
+            return self._now() + app.permanent_session_lifetime
+        return None
 
     def should_set_storage(self, app: Flask, session: ServerSideSession) -> bool:
         """Used by session backends to determine if session in storage

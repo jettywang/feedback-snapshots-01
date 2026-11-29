@@ -5,7 +5,7 @@ from typing import Optional
 from flask import Flask
 from redis import Redis
 
-from .._utils import total_seconds
+from .._utils import to_storage_ttl
 from ..base import ServerSideSession, ServerSideSessionInterface
 from ..defaults import Defaults
 
@@ -72,7 +72,7 @@ class RedisSessionInterface(ServerSideSessionInterface):
     def _upsert_session(
         self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
     ) -> None:
-        storage_time_to_live = total_seconds(session_lifetime)
+        storage_time_to_live = to_storage_ttl(session_lifetime)
 
         # Serialize the session data
         serialized_session_data = self.serializer.dumps(dict(session))

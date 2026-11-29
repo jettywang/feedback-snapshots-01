@@ -1,11 +1,10 @@
-import time
 import warnings
 from datetime import timedelta as TimeDelta
 from typing import Any, Optional, Protocol
 
 from flask import Flask
 
-from .._utils import total_seconds
+from .._utils import to_storage_ttl
 from ..base import ServerSideSession, ServerSideSessionInterface
 from ..defaults import Defaults
 
@@ -92,8 +91,11 @@ class MemcachedSessionInterface(ServerSideSessionInterface):
         way. Call this function to obtain a safe value for your timeout.
         """
         if timeout > 2592000:  # 60*60*24*30, 30 days
-            # Switch to absolute timestamps.
-            timeout += int(time.time())
+            # Switch to absolute timestamps. Derive "now" from the same
+            # controllable clock as the rest of the interface rather than the
+            # process-wide ``time.time()`` so the stored expiration can be
+            # checked deterministically.
+            timeout += int(self._now().timestamp())
         return timeout
 
     def _retrieve_session_data(self, store_id: str) -> Optional[dict]:
@@ -109,7 +111,7 @@ class MemcachedSessionInterface(ServerSideSessionInterface):
     def _upsert_session(
         self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
     ) -> None:
-        storage_time_to_live = total_seconds(session_lifetime)
+        storage_time_to_live = to_storage_ttl(session_lifetime)
 
         # Serialize the session data
         serialized_session_data = self.serializer.dumps(dict(session))

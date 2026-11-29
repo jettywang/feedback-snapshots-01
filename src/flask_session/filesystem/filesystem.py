@@ -5,7 +5,7 @@ from typing import Optional
 from cachelib.file import FileSystemCache
 from flask import Flask
 
-from .._utils import total_seconds
+from .._utils import to_storage_ttl
 from ..base import ServerSideSession, ServerSideSessionInterface
 from ..defaults import Defaults
 
@@ -96,7 +96,7 @@ class FileSystemSessionInterface(ServerSideSessionInterface):
     def _upsert_session(
         self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
     ) -> None:
-        storage_time_to_live = total_seconds(session_lifetime)
+        storage_time_to_live = to_storage_ttl(session_lifetime)
 
         # Serialize the session data (or just cast into dictionary in this case)
         session_data = dict(session)
