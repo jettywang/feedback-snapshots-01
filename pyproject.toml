@@ -48,6 +48,7 @@ dependencies = [
 dynamic = ["version"]
 
 [project.scripts]
+in-toto-layout = "in_toto.in_toto_layout:main"
 in-toto-mock = "in_toto.in_toto_mock:main"
 in-toto-record = "in_toto.in_toto_record:main"
 in-toto-run = "in_toto.in_toto_run:main"

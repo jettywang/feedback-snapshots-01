@@ -34,6 +34,7 @@ in-toto-verify: perform final product supply chain verification <in-toto-verify>
 ```{toctree}
 :maxdepth: 2
 
+in-toto-layout: audit and preview layouts before signing <in-toto-layout>
 in-toto-mock: mock in-toto-run <in-toto-mock>
 in-toto-sign: sign/verify individual pieces of metadata <in-toto-sign>
 ```

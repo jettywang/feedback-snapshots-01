@@ -166,3 +166,42 @@ metablock.create_signature(alice)
 metablock.dump("root.layout")
 
 ```
+
+## Editing a layout and previewing the change
+
+Layouts are often edited after they were first approved, for example to remove
+a retired build step or to revoke a functionary. Editing a layout object only
+changes the collection you call a method on; it cannot know whether a rule in
+another step or inspection still refers to the removed object.
+
+The pre-sign boundary catches that. Audit a proposed layout against the
+approved one before signing, either from Python:
+
+```python
+from in_toto.layout_audit import audit_layout, build_layout_previews
+
+approved = Metablock.load("root.layout").get_payload()
+proposed = Metablock.load("edited.layout").get_payload()
+
+preview = build_layout_previews(approved, proposed)
+if not preview.ok:
+    for issue in preview.after_audit.errors:
+        print(issue.location, issue.code, issue.message)
+```
+
+or from the command line:
+
+```shell
+# Report changes and located findings; exit 1 if the edit is incomplete.
+in-toto-layout preview root.layout edited.layout --json preview.json
+
+# Sign only a complete edit. Incomplete edits are refused and the input and
+# the approved layout are left untouched.
+in-toto-sign -f edited.layout -k owner_key \
+    --approved-layout root.layout --preview-json preview.json
+```
+
+Every finding has a JSON-path-like location, e.g.
+`steps[0].expected_materials[0][5]` points at the `FROM <step>` target of the
+first material rule of the first step. Old layouts keep loading; the strict
+check only runs when the audit is requested or when a layout is signed.

@@ -142,6 +142,41 @@ class TestLayoutMethods(unittest.TestCase, TmpDirMixin, GPGKeysMixin):
         with self.assertRaises(securesystemslib.exceptions.FormatError):
             layout.remove_inspection_by_name(False)
 
+    def test_add_step_and_inspection(self):
+        """Test appending steps and inspections with type checks."""
+        layout = Layout()
+        step = Step(name="a")
+        inspection = Inspection(name="b")
+
+        self.assertIs(layout.add_step(step), step)
+        self.assertIs(layout.add_inspection(inspection), inspection)
+        self.assertEqual(layout.get_step_name_list(), ["a"])
+        self.assertEqual(layout.get_inspection_name_list(), ["b"])
+
+        with self.assertRaises(securesystemslib.exceptions.FormatError):
+            layout.add_step("not-a-step")
+        with self.assertRaises(securesystemslib.exceptions.FormatError):
+            layout.add_inspection("not-an-inspection")
+
+    def test_remove_functionary_key(self):
+        """Test removing functionary keys by keyid."""
+        layout = Layout()
+        layout.add_functionary_keys_from_paths(
+            [self.pubkey_path1, self.pubkey_path2]
+        )
+        keyids = layout.get_functionary_key_id_list()
+        self.assertEqual(len(keyids), 2)
+
+        layout.remove_functionary_key(keyids[0])
+        self.assertEqual(layout.get_functionary_key_id_list(), keyids[1:])
+
+        # Removing a missing key is a no-op.
+        layout.remove_functionary_key(keyids[0])
+        self.assertEqual(layout.get_functionary_key_id_list(), keyids[1:])
+
+        with self.assertRaises(securesystemslib.exceptions.FormatError):
+            layout.remove_functionary_key("not-hex")
+
     def test_functionary_keys(self):
         """Test adding and listing functionary keys (securesystemslib and gpg)."""
         layout = Layout()

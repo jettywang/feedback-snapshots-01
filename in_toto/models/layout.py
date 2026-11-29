@@ -209,7 +209,10 @@ class Layout(Signable):
         """Removes steps identified by step_name from the layout.
 
         NOTE: Removes all steps identified, which should be only one step for a
-        given name of a valid layout.
+        given name of a valid layout. The method is intentionally local: it
+        does not rewrite MATCH rules in other steps or inspections that refer
+        to the removed step. Call ``validate_cross_references`` (or audit the
+        layout) before signing to find such dangling references.
 
         Arguments:
           step_name: A step name.
@@ -270,6 +273,68 @@ class Layout(Signable):
         _check_str(inspection_name)
 
         self.inspect[:] = [x for x in self.inspect if x.name != inspection_name]
+
+    def add_step(self, step):
+        """Appends step to the layout's list of steps.
+
+        Arguments:
+          step: A Step object.
+
+        Raises:
+          securesystemslib.exceptions.FormatError: Argument is not a Step.
+
+        Returns:
+          The added step.
+
+        """
+        if not isinstance(step, Step):
+            raise securesystemslib.exceptions.FormatError(
+                "The step must be a Step object!"
+            )
+
+        self.steps.append(step)
+        return step
+
+    def add_inspection(self, inspection):
+        """Appends inspection to the layout's list of inspections.
+
+        Arguments:
+          inspection: An Inspection object.
+
+        Raises:
+          securesystemslib.exceptions.FormatError: Argument is not an
+              Inspection.
+
+        Returns:
+          The added inspection.
+
+        """
+        if not isinstance(inspection, Inspection):
+            raise securesystemslib.exceptions.FormatError(
+                "The inspection must be an Inspection object!"
+            )
+
+        self.inspect.append(inspection)
+        return inspection
+
+    def remove_functionary_key(self, keyid):
+        """Removes functionary key identified by keyid from the layout.
+
+        Steps of a valid layout must only authorize keyids that are present in
+        the layout's key store. Removing a key that is still referenced by a
+        step therefore leaves the layout invalid; use
+        ``validate_cross_references`` to detect that before signing.
+
+        Arguments:
+          keyid: A keyid.
+
+        Raises:
+          securesystemslib.exceptions.FormatError: Argument is not a hex
+              string.
+
+        """
+        _check_hex(keyid)
+        self.keys.pop(keyid, None)
 
     def get_functionary_key_id_list(self):
         """Returns list of functionary keyids from the layout.
@@ -395,6 +460,34 @@ class Layout(Signable):
             key_dict[key["keyid"]] = key
 
         return key_dict
+
+    def validate_cross_references(self):
+        """Strictly check references that span steps, inspections and rules.
+
+        Regular ``validate`` is a per-object format check and intentionally
+        does not look at cross-references, so old layouts keep loading. This
+        method is the opt-in boundary for layouts that are about to be
+        signed: after an edit, the payload may still be format-valid while a
+        removed step is referenced by a MATCH rule or a removed functionary
+        key is still authorized by a step.
+
+        Raises:
+          in_toto.exceptions.InvalidLayoutError: The layout has at least one
+              unresolved cross-reference. The exception message lists every
+              finding with its location.
+
+        Returns:
+          A LayoutAudit object (imported lazily to avoid a dependency cycle).
+
+        """
+        # NOTE: Imported here because layout_audit imports the model classes.
+        from in_toto.layout_audit import audit_layout, format_audit
+
+        audit = audit_layout(self)
+        if not audit.ok:
+            raise in_toto.exceptions.InvalidLayoutError(format_audit(audit))
+
+        return audit
 
     def _validate_type(self):
         """Private method to check that the type string is set to layout."""

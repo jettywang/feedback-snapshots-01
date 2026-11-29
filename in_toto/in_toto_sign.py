@@ -22,6 +22,7 @@
 """
 
 import argparse
+import json
 import logging
 import sys
 from getpass import getpass
@@ -40,6 +41,7 @@ from in_toto.common_args import (
     title_case_action_groups,
 )
 from in_toto.formats import _check_hex
+from in_toto.layout_audit import build_layout_previews, format_preview
 from in_toto.models._signer import (
     GPGSigner,
     load_crypto_signer_from_pkcs8_file,
@@ -48,8 +50,88 @@ from in_toto.models._signer import (
 from in_toto.models.link import FILENAME_FORMAT
 from in_toto.models.metadata import Metadata
 
-# Command line interfaces should use in_toto base logger (c.f. in_toto.log)
+# Command line interfaces should use in_toto base logger (c.f. in-toto.log)
 LOG = logging.getLogger("in_toto")
+
+
+def _preview_and_audit(metadata, args):
+    """Build previews and audit the layout that is about to be signed.
+
+    The approved layout is loaded from ``--approved-layout`` when given, so
+    administrators get a before/after view of the contract that is changing.
+    The proposed layout is always audited; an unresolved cross-reference blocks
+    signing, in which case the approved layout on disk is left untouched.
+
+    Arguments:
+      metadata: Metadata object that is about to be signed.
+      args: see argparser
+
+    Raises:
+      exceptions.InvalidLayoutError: The proposed layout has
+          unresolved cross-references.
+
+    Returns:
+      The LayoutPreview that was reported.
+
+    """
+    payload = metadata.get_payload()
+
+    approved = None
+    if args.approved_layout:
+        approved_metadata = Metadata.load(args.approved_layout)
+        approved = approved_metadata.get_payload()
+        if getattr(approved, "type_", None) != "layout":
+            raise exceptions.InvalidLayoutError(
+                f"Approved metadata '{args.approved_layout}' is not a layout."
+            )
+
+    if payload.type_ == "layout":
+        preview = build_layout_previews(approved, payload)
+        LOG.info("%s", format_preview(preview))
+        if args.preview_json:
+            with open(args.preview_json, "w", encoding="utf8") as fp:
+                json.dump(preview.to_dict(), fp, sort_keys=True, indent=1)
+            LOG.info("Wrote layout preview to '%s'.", args.preview_json)
+
+        if not preview.ok:
+            raise exceptions.InvalidLayoutError(
+                "Proposed layout has unresolved cross-references; refusing to"
+                " sign. The approved layout was not modified."
+            )
+
+        return preview
+
+    # Links are not layouts and do not carry cross-references.
+    if args.audit:
+        LOG.info(
+            "Metadata is a %s, not a layout; nothing to audit.", payload.type_
+        )
+
+    return None
+
+
+def _audit_only(metadata, args):
+    """Report a layout preview/audit without writing signed metadata.
+
+    Exits 0 if the proposed layout may be signed and 1 if unresolved
+    cross-references block it. Nothing is written to the input path.
+
+    Arguments:
+      metadata: Metadata object to audit.
+      args: see argparser
+
+    """
+    try:
+        preview = _preview_and_audit(metadata, args)
+        if args.preview_json and preview is None:
+            LOG.warning(
+                "No layout preview was written (metadata is not a layout)."
+            )
+        sys.exit(0)
+
+    except Exception as e:  # noqa: BLE001
+        LOG.error("The following error occurred during the audit: %s", e)
+        sys.exit(1)
 
 
 def _sign_and_dump_metadata(metadata, args):  # noqa: C901
@@ -70,6 +152,8 @@ def _sign_and_dump_metadata(metadata, args):  # noqa: C901
     """
 
     try:
+        _preview_and_audit(metadata, args)
+
         if not args.append:
             metadata.signatures.clear()
 
@@ -232,9 +316,19 @@ metadata or verify their signatures, with options to:
 
   * verify signatures
 
+  * preview and audit a proposed layout before signing it. The audit reports
+    cross-references between steps, inspections and MATCH rules, and the
+    preview lists contract changes against the currently approved layout.
+
 in-toto-sign is useful to re-sign metadata (e.g. when changing keys), or to
 sign unsigned links (e.g. generated with 'in-toto-mock'). For layouts, it is
 useful to append signatures in case threshold signing of layouts is necessary.
+
+When signing a layout, the payload is audited first. If it has unresolved
+cross-references (e.g. after removing a step that a MATCH rule still refers
+to), signing is refused and no file is modified; the approved layout on disk
+remains effective. Pass '--approved-layout' to include the before side of the
+preview in the report and in '--preview-json'.
 
 It returns a non-zero value on failure and zero otherwise.""",
     )
@@ -255,6 +349,12 @@ Replace signature in link file and write to default filename, i.e.
 Verify layout signed with 3 keys.
 
   {parser.prog} -f root.layout -k pub_key0 pub_key1 pub_key2 --verify
+
+
+Preview an edited layout against the approved one without signing.
+
+  {parser.prog} -f edited.layout --audit \
+      --approved-layout root.layout --preview-json preview.json
 
 
 Sign layout with default gpg key in default gpg keyring.
@@ -345,6 +445,43 @@ Verify layout with a gpg key identified by keyid '...439F3C2'.
         " public keys passed via '--key' and/or '--gpg' options.",
     )
 
+    # Only when signing layouts
+    parser.add_argument(
+        "--approved-layout",
+        dest="approved_layout",
+        type=str,
+        metavar="<path>",
+        help=(
+            "path to the currently approved layout. Its payload is used as the"
+            " 'before' side of the change preview, and it is never modified."
+            " When signing is blocked, it remains the effective layout."
+        ),
+    )
+
+    # Only when signing layouts
+    parser.add_argument(
+        "--preview-json",
+        dest="preview_json",
+        type=str,
+        metavar="<path>",
+        help=(
+            "write the before/after layout preview, including contract changes"
+            " and located audit findings, as JSON to this path. The preview is"
+            " also logged in human-readable form."
+        ),
+    )
+
+    # Only when signing
+    parser.add_argument(
+        "--audit",
+        action="store_true",
+        help=(
+            "report the layout audit without writing signed metadata. Combine"
+            " with '--approved-layout' to preview the changes an edit would"
+            " introduce."
+        ),
+    )
+
     verbosity_args = parser.add_mutually_exclusive_group(required=False)
     verbosity_args.add_argument(*VERBOSE_ARGS, **VERBOSE_KWARGS)
     verbosity_args.add_argument(*QUIET_ARGS, **QUIET_KWARGS)
@@ -373,15 +510,31 @@ def main():
     # Additional argparse sanitization
     # NOTE: This tool is starting to have many inter-dependent argument
     # restrictions. Maybe we should make it less sophisticated at some point.
-    if args.verify and (args.append or args.output):
+    if args.verify and (
+        args.append or args.output or args.approved_layout or args.preview_json
+    ):
         parser.print_help()
         parser.error(
-            "conflicting arguments: don't specify any of"
-            " 'append' or 'output' when verifying signatures"
+            "conflicting arguments: don't specify any of 'append', 'output',"
+            " 'approved-layout' or 'preview-json' when verifying signatures"
         )
 
-    # Regular signing and GPG signing are mutually exclusive
-    if (args.key is None) == (args.gpg is None):
+    if args.audit and args.verify:
+        parser.print_help()
+        parser.error(
+            "conflicting arguments: don't combine '--audit' and '--verify'"
+        )
+
+    if args.audit and (args.output or args.append):
+        parser.print_help()
+        parser.error(
+            "conflicting arguments: don't combine '--audit' with '--output'"
+            " or '--append'; the audit does not write metadata"
+        )
+
+    # Regular signing and GPG signing are mutually exclusive. Audit-only mode
+    # does not need a signing key.
+    if not args.audit and (args.key is None) == (args.gpg is None):
         parser.print_help()
         parser.error(
             "wrong arguments: specify either '--key PATH [PATH ...]'"
@@ -428,6 +581,9 @@ def main():
 
     if args.verify:
         _verify_metadata(metadata, args)
+
+    elif args.audit:
+        _audit_only(metadata, args)
 
     else:
         _sign_and_dump_metadata(metadata, args)

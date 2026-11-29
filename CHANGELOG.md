@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+* Pre-sign layout boundary: `audit_layout` and `Layout.validate_cross_references`
+  report unresolved step, inspection, MATCH-rule, functionary key and threshold
+  references with JSON-path-like locations. `in-toto-sign` audits layouts before
+  signing, accepts `--approved-layout`/`--preview-json`, and refuses incomplete
+  edits without modifying the approved layout.
+* `in-toto-layout` CLI to audit one layout or preview approved vs. proposed
+  layouts (`audit` and `preview` subcommands).
+* `Layout.add_step`, `Layout.add_inspection` and `Layout.remove_functionary_key`
+  editing helpers.
+
 ## v3.1.0
 
 This release includes version bumpbs, as well as upgraded debian support , and

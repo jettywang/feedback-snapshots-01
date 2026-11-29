@@ -36,6 +36,20 @@ documented [in-toto#663](https://github.com/in-toto/in-toto/issues/663).
 
 ```
 
+## Layout Editing
+
+```{eval-rst}
+.. autofunction:: in_toto.layout_audit.audit_layout
+```
+
+```{eval-rst}
+.. autofunction:: in_toto.layout_audit.diff_layouts
+```
+
+```{eval-rst}
+.. autofunction:: in_toto.layout_audit.build_layout_previews
+```
+
 ## Supply Chain Verification
 
 ```{eval-rst}

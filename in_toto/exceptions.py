@@ -41,3 +41,8 @@ class PrefixError(Error):
 
 class InvalidMetadata(Error):  # noqa: N818
     """Indicates that the metadata is not valid."""
+
+
+class InvalidLayoutError(Error):
+    """Indicates that a layout edit leaves unresolved cross-references or
+    otherwise cannot be signed as-is."""

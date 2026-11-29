@@ -127,9 +127,14 @@ signed by multiple keys at once while link metadata can only be signed by one ke
 layout metadata is written to the path of the input file while link metadata
 is written to `<name>.<keyid prefix>.link`)
 - verify signatures
+- audit a layout before signing and preview its changes against the approved
+layout (`--audit`, `--approved-layout`, `--preview-json`); an edit with
+unresolved step, inspection or MATCH-rule references is refused and the
+approved layout stays effective
 
 This tool serves well to re-sign test and demo data. For example, it can be used
-if metadata formats or signing routines change.
+if metadata formats or signing routines change. Use `in-toto-layout` to audit a
+layout or compare approved and proposed layouts without signing either.
 
 For a detailed list of all command line arguments and their usage, run
 `in-toto-sign --help` or look at the
