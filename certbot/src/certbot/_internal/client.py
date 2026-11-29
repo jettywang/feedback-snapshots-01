@@ -30,6 +30,7 @@ from certbot import interfaces
 from certbot import util
 from certbot._internal import account
 from certbot._internal import auth_handler
+from certbot._internal import chain_approval
 from certbot._internal import cli
 from certbot._internal import constants
 from certbot._internal import eff
@@ -457,6 +458,10 @@ class Client:
         else:
             try:
                 cert, chain = self.obtain_certificate_from_csr(csr, orderr)
+                # Verify the exact identifiers and chain of this issuance here,
+                # where the names the CA actually issued for are known, so a
+                # rejected chain is never returned to any deployment path.
+                chain_approval.enforce(self.config, cert, chain, successful_sans, csr)
                 return cert, chain, key, csr
             except messages.Error as error:
                 # Some sans may be rejected during the very late stage of

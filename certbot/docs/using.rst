@@ -1075,6 +1075,42 @@ The following files are available:
    could convert using ``openssl``. You can automate that with
    ``--deploy-hook`` if you're using automatic renewal_.
 
+Requiring a specific certificate chain
+--------------------------------------
+
+When a CA offers more than one valid certificate chain (for example a
+cross-signed and a self-signed root), ``--preferred-chain`` expresses a
+preference but falls back to the default chain when nothing matches. If a
+public site is only approved to use one specific chain, add
+``--require-chain``; the two options are usually used together, with
+``--preferred-chain`` selecting the chain and ``--require-chain`` confirming
+it. Certbot then verifies the selected chain before deployment:
+
+* the certificate must cover exactly the identifiers that were requested;
+* every certificate in the chain must be signed by the next one, and every
+  signing certificate must be a CA;
+* the topmost certificate must be issued by the approved root, and, when a
+  SHA-256 fingerprint is given, must be that exact certificate.
+
+The value is ``"ISSUER CN"``, ``"ISSUER CN@SHA256"`` (the 64 hexadecimal
+characters of the topmost certificate's fingerprint, optionally separated by
+colons), or the path to a ``chain.pem`` file of an already approved
+certificate, in which case its topmost certificate supplies both the issuer
+name and the fingerprint. For example::
+
+  certbot renew --preferred-chain "ISRG Root X1" \
+      --require-chain "ISRG Root X1@<sha256 fingerprint of the approved chain>"
+
+Cross-signed certificates often share a key, so a fingerprint of the shared
+public key cannot tell two valid chains apart. Pinning the topmost
+certificate's fingerprint can.
+
+If the check fails, the newly issued certificate is **not** written to the
+live directory, deploy hooks do not run, and the certificate is not installed.
+The previous live certificate, if any, stays in place and keeps being used
+until an approved chain can be obtained. Previously registered historical
+certificates in the archive are left untouched.
+
 .. _hooks:
 
 Pre and Post Validation Hooks

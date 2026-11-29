@@ -29,6 +29,7 @@ from certbot import errors
 from certbot import interfaces
 from certbot import util
 from certbot._internal import account
+from certbot._internal import chain_approval
 from certbot._internal import cert_manager
 from certbot._internal import cli
 from certbot._internal import client
@@ -142,6 +143,9 @@ def _get_and_save_cert(le_client: client.Client, config: configuration.Namespace
             )
             lineage = le_client.obtain_and_enroll_certificate(sans, certname)
             if lineage is not None:
+                # The certificate and chain have already been checked against
+                # --require-chain before the lineage was created, so the new
+                # live target is the approved chain when deployment is reached.
                 hooks.deploy_hook(config, lineage.sans(), lineage.live_dir)
                 renewed_sans.extend(sans)
     finally:
@@ -1072,6 +1076,11 @@ def _install_cert(config: configuration.NamespaceConfig, le_client: client.Clien
                          configuration.NamespaceConfig] = lineage if lineage else config
     assert path_provider.cert_path is not None
 
+    # Last line of defense before a certificate is handed to the server: make
+    # sure the exact files that will be installed belong to an approved chain.
+    chain_approval.enforce_files(config, path_provider.cert_path,
+                                 path_provider.chain_path, sans)
+
     domains, ip_addresses = san.split(sans)
     if len(ip_addresses) > 0:
         # Our apache and nginx plugins are currently relying on this check for a user friendly error
@@ -1447,16 +1456,33 @@ def run(config: configuration.NamespaceConfig,
     should_get_cert, lineage = _find_cert(config, sans, certname)
 
     new_lineage = lineage
+    chain_rejection: Optional[errors.Error] = None
     if should_get_cert:
-        new_lineage = _get_and_save_cert(le_client, config, sans,
-            certname, lineage)
+        try:
+            new_lineage = _get_and_save_cert(le_client, config, sans,
+                certname, lineage)
+        except chain_approval.ChainApprovalError as e:
+            # The rejected certificate never became the live target or was handed
+            # to the installer. Keep using the previous lineage, if one exists.
+            if lineage is None:
+                raise
+            chain_rejection = e
+            new_lineage = lineage
+            logger.error("Not installing the newly issued certificate: %s", e)
+            if config.deploy_hook:
+                logger.error("Deploy hooks were not run because the chain was rejected.")
 
     cert_path = new_lineage.cert_path if new_lineage else None
     fullchain_path = new_lineage.fullchain_path if new_lineage else None
     key_path = new_lineage.key_path if new_lineage else None
 
-    if should_get_cert:
+    if should_get_cert and not chain_rejection:
         _report_new_cert(config, cert_path, fullchain_path, key_path)
+
+    if chain_rejection is not None:
+        _report_next_steps(config, chain_rejection, new_lineage,
+                           new_or_renewed_cert=False)
+        raise chain_rejection
 
     # The installer error, if any, is being stored as a value here, in order to first print
     # relevant advice in a nice way, before re-raising the error for normal processing.

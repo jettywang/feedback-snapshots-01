@@ -393,6 +393,20 @@ class NamespaceConfig:
         return self.namespace.preferred_chain
 
     @property
+    def require_chain(self) -> Optional[str]:
+        """Require the certificate chain to be approved before deployment.
+
+        If the CA offers multiple certificate chains, check that the chain
+        Certbot selected ends at a certificate issued by the given Subject
+        Common Name, and optionally pin the topmost certificate by its SHA-256
+        fingerprint. Unlike --preferred-chain there is no fallback: if the
+        chain does not match, deployment is aborted and the new certificate is
+        not installed. The value is "ISSUER CN" or "ISSUER CN@SHA256", or the
+        path to a PEM file holding the approved chain.
+        """
+        return self.namespace.require_chain
+
+    @property
     def server_path(self) -> str:
         """File path based on ``server``."""
         parsed = parse.urlparse(self.namespace.server)

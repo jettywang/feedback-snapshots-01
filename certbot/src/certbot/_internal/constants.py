@@ -73,6 +73,7 @@ CLI_DEFAULTS: dict[str, Any] = dict(  # pylint: disable=use-dict-literal
     required_profile=None,
     preferred_profile=None,
     preferred_chain=None,
+    require_chain=None,
     pref_challs=[],
     validate_hooks=True,
     directory_hooks=True,

@@ -826,6 +826,34 @@ class ClientTest(ClientTestCommon):
         names = [call[0][0] for call in mock_storage.call_args_list]
         assert names == ["example_cert", "example.com", "example.com"]
 
+    @mock.patch('certbot._internal.client.Client.obtain_certificate_from_csr')
+    @mock.patch('certbot._internal.client.crypto_util')
+    def test_obtain_certificate_checks_chain(self, mock_crypto_util,
+                                             mock_obtain_from_csr):
+        mock_crypto_util.generate_csr.return_value = util.CSR(
+            form="pem", file=None, data=CSR_SAN)
+        mock_crypto_util.generate_key.return_value = mock.sentinel.key
+        mock_obtain_from_csr.return_value = (
+            mock.sentinel.cert, mock.sentinel.chain)
+        self._mock_obtain_certificate()
+        self.eg_order.authorizations = [
+            mock.MagicMock(body=mock.MagicMock(
+                identifier=mock.MagicMock(value=value)))
+            for value in self.eg_domains
+        ]
+
+        from certbot._internal import chain_approval
+
+        with mock.patch('certbot._internal.chain_approval.enforce') as mock_enforce:
+            mock_enforce.side_effect = chain_approval.ChainApprovalError("rejected")
+            with pytest.raises(chain_approval.ChainApprovalError):
+                self.client.obtain_certificate(self.eg_sans)
+
+        # The check uses the names of this issuance, not a stale outer list.
+        mock_enforce.assert_called_once_with(
+            self.config, mock.sentinel.cert, mock.sentinel.chain, self.eg_sans,
+            mock.ANY)
+
     @mock.patch("certbot._internal.cli.helpful_parser")
     def test_save_certificate(self, mock_parser):
         certs = ["cert_512.pem", "cert-san_512.pem"]

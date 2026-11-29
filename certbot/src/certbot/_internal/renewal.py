@@ -49,7 +49,7 @@ ARI_RETRY_AFTER_CONFIG_ITEM = "ari_retry_after"
 STR_CONFIG_ITEMS = ["config_dir", "logs_dir", "work_dir", "user_agent",
                     "server", "account", "authenticator", "installer",
                     "deploy_hook", "pre_hook", "post_hook", "http01_address",
-                    "preferred_chain", "key_type", "elliptic_curve",
+                    "preferred_chain", "require_chain", "key_type", "elliptic_curve",
                     "preferred_profile", "required_profile"]
 INT_CONFIG_ITEMS = ["rsa_key_size", "http01_port"]
 BOOL_CONFIG_ITEMS = ["must_staple", "allow_subset_of_names", "reuse_key",
@@ -562,6 +562,8 @@ def renew_cert(config: configuration.NamespaceConfig, sans: Optional[list[san.SA
         _update_renewal_params_from_key(new_key, config)
     else:
         new_key = None
+    # obtain_certificate verifies the issued chain against --require-chain
+    # before returning, so a rejected chain never reaches the steps below.
     new_cert, new_chain, new_key, _ = le_client.obtain_certificate(sans, new_key)
     if config.dry_run:
         logger.debug("Dry run: skipping updating lineage at %s", os.path.dirname(lineage.cert))

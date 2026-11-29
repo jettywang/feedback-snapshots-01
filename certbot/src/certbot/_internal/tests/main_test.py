@@ -24,6 +24,7 @@ from certbot import errors
 from certbot import interfaces
 from certbot import util
 from certbot._internal import account
+from certbot._internal import chain_approval
 from certbot._internal import cli
 from certbot._internal import constants
 from certbot._internal import main
@@ -226,6 +227,26 @@ class RunTest(test_util.ConfigTestCase):
         self.config.must_staple = True
         with pytest.raises(errors.NotSupportedError):
             main.run(self.config, plugins)
+
+    def test_chain_rejection_keeps_old_lineage(self):
+        # A rejected chain must not reach the installer, and the previous live
+        # lineage must remain the one reported as active.
+        old_lineage = mock.Mock()
+        self.mock_find_cert.return_value = True, old_lineage
+        self.mock_auth.side_effect = chain_approval.ChainApprovalError("rejected chain")
+        with pytest.raises(chain_approval.ChainApprovalError):
+            self._call()
+        self.mock_success_renewal.assert_not_called()
+        self.mock_success_installation.assert_not_called()
+        self.mock_report_next_steps.assert_called_once_with(
+            mock.ANY, mock.ANY, old_lineage, new_or_renewed_cert=False)
+
+    def test_chain_rejection_new_cert_still_raises(self):
+        self.mock_find_cert.return_value = True, None
+        self.mock_auth.side_effect = chain_approval.ChainApprovalError("rejected chain")
+        with pytest.raises(chain_approval.ChainApprovalError):
+            self._call()
+        self.mock_success_installation.assert_not_called()
 
 
 class CertonlyTest(unittest.TestCase):

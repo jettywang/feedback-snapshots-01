@@ -12,6 +12,7 @@ import pytest
 from acme import challenges, errors as acme_errors
 from certbot import configuration
 from certbot import errors
+from certbot._internal import chain_approval
 from certbot._internal import storage
 import certbot.tests.util as test_util
 
@@ -125,6 +126,59 @@ class RenewalTest(test_util.ConfigTestCase):
             renewal.renew_cert(self.config, None, le_client, lineage)
 
         assert self.config.elliptic_curve == 'secp256r1'
+
+    @mock.patch('certbot._internal.renewal.hooks.deploy_hook')
+    def test_renew_cert_rejected_chain(self, mock_deploy_hook):
+        self.config.dry_run = False
+        config = configuration.NamespaceConfig(self.config)
+
+        rc_path = test_util.make_lineage(
+            self.config.config_dir, 'sample-renewal.conf')
+        lineage = storage.RenewableCert(rc_path, config)
+        prior_version = lineage.latest_common_version()
+
+        le_client = mock.MagicMock()
+        # The client performs the chain check and raises before returning; the
+        # renewal path must not write or deploy anything in that case.
+        le_client.obtain_certificate.side_effect = chain_approval.ChainApprovalError(
+            "rejected")
+
+        from certbot._internal import renewal
+
+        with pytest.raises(chain_approval.ChainApprovalError):
+            renewal.renew_cert(self.config, None, le_client, lineage)
+
+        # Nothing was written and no deploy hook saw a new certificate.
+        assert lineage.latest_common_version() == prior_version
+        mock_deploy_hook.assert_not_called()
+
+    @mock.patch('certbot._internal.renewal.hooks.deploy_hook')
+    def test_renew_cert_approved_chain(self, mock_deploy_hook):
+        self.config.dry_run = False
+        config = configuration.NamespaceConfig(self.config)
+
+        rc_path = test_util.make_lineage(
+            self.config.config_dir, 'sample-renewal.conf')
+        lineage = storage.RenewableCert(rc_path, config)
+        prior_version = lineage.latest_common_version()
+
+        new_cert = test_util.load_vector('cert_leaf.pem')
+        new_chain = test_util.load_vector('cert_intermediate_1.pem')
+        expected_sans = lineage.sans()
+
+        le_client = mock.MagicMock()
+        new_key = mock.Mock()
+        new_key.pem = b"key"
+        le_client.obtain_certificate.return_value = (new_cert, new_chain, new_key, None)
+
+        from certbot._internal import renewal
+
+        renewal.renew_cert(self.config, None, le_client, lineage)
+
+        le_client.obtain_certificate.assert_called_once()
+        assert le_client.obtain_certificate.call_args[0][0] == expected_sans
+        assert lineage.latest_common_version() > prior_version
+        mock_deploy_hook.assert_called_once()
 
     @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
     def test_new_key(self, mock_set_by_user):
@@ -607,6 +661,12 @@ class RestoreRequiredConfigElementsTest(test_util.ConfigTestCase):
         renewalparams = {'must_staple': 'maybe'}
         with pytest.raises(errors.Error):
             self._call(self.config, renewalparams)
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_require_chain_restored(self, mock_set_by_user):
+        mock_set_by_user.return_value = False
+        self._call(self.config, {'require_chain': 'Approved Root CA 2026@' + 'ab' * 32})
+        assert self.config.require_chain == 'Approved Root CA 2026@' + 'ab' * 32
 
     @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
     def test_ancient_server_renewal_conf(self, mock_set_by_user):

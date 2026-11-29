@@ -127,6 +127,18 @@ options:
                         topmost certificate was issued from this Subject
                         Common Name. If no match, the default offered chain
                         will be used. (default: None)
+  --require-chain REQUIRE_CHAIN
+                        Require the certificate chain to be approved before
+                        deployment. If the CA offers multiple certificate
+                        chains, check that the chain Certbot selected ends at
+                        a certificate issued by the given Subject Common Name,
+                        and optionally pin the topmost certificate by its
+                        SHA-256 fingerprint. Unlike --preferred-chain there is
+                        no fallback: if the chain does not match, deployment
+                        is aborted and the new certificate is not installed.
+                        The value is "ISSUER CN" or "ISSUER CN@SHA256", or the
+                        path to a PEM file holding the approved chain.
+                        (default: None)
   --preferred-challenges PREF_CHALLS
                         A sorted, comma delimited list of the preferred
                         challenge to use during authorization with the most

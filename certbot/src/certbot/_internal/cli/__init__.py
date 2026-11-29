@@ -390,6 +390,11 @@ def prepare_and_parse_args(plugins: plugins_disco.PluginsRegistry, args: list[st
         default=flag_default("preferred_chain"), help=config_help("preferred_chain")
     )
     helpful.add(
+        [None, "certonly", "renew", "run"],
+        "--require-chain", dest="require_chain",
+        default=flag_default("require_chain"), help=config_help("require_chain")
+    )
+    helpful.add(
         ["manual", "standalone", "certonly", "renew"],
         "--preferred-challenges", dest="pref_challs",
         action=_PrefChallAction, default=flag_default("pref_challs"),
