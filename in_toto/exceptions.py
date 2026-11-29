@@ -41,3 +41,11 @@ class PrefixError(Error):
 
 class InvalidMetadata(Error):  # noqa: N818
     """Indicates that the metadata is not valid."""
+
+
+class ApprovalInsufficientError(Error):
+    """Indicates that a parent layout requires approval evidence (rules
+    checked by a delegated sub-layout) which the sub-layout's summary link
+    does not provide. The sub-layout itself may still have verified
+    successfully -- it simply did not cover the evidence the parent asks for.
+    """

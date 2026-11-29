@@ -36,6 +36,7 @@ import securesystemslib.formats
 from dateutil import tz
 from securesystemslib._gpg.exceptions import KeyExpirationError
 
+import in_toto.approval
 import in_toto.formats
 import in_toto.models.layout
 import in_toto.models.link
@@ -1011,7 +1012,7 @@ def _get_artifact_rule_traceback():
     return traceback_str
 
 
-def verify_item_rules(source_name, source_type, rules, links):
+def verify_item_rules(source_name, source_type, rules, links, approval=None):
     """
     <Purpose>
       Apply all passed material or product rules (see source_type) of a given
@@ -1065,6 +1066,7 @@ def verify_item_rules(source_name, source_type, rules, links):
 
     <Side Effects>
       Clears and populates the global RULE_TRACE data structure.
+      If an approval record is passed, appends each rule and its result to it.
 
     """
     if source_type not in {"materials", "products"}:
@@ -1107,42 +1109,40 @@ def verify_item_rules(source_name, source_type, rules, links):
 
         # Initialize empty consumed set as fallback for rules that do not consume
         # artifacts. All rules except "disallow" and "require" consume artifacts.
-        consumed = set()
-
-        if _type == "match":
-            consumed = verify_match_rule(
-                rule_data, artifacts_queue, artifacts, links
+        # A rule either completes without raising (pass) or raises a
+        # RuleVerificationError (fail); we record both so that the approval
+        # evidence reflects the checks that were actually attempted.
+        try:
+            consumed = _apply_artifact_rule(
+                _type,
+                rule_data,
+                pattern,
+                artifacts_queue,
+                artifacts,
+                materials_paths,
+                products_paths,
+                materials_dict,
+                products_dict,
+                links,
             )
+        except RuleVerificationError:
+            if approval is not None:
+                in_toto.approval.record_rule(
+                    approval,
+                    source_name,
+                    source_type,
+                    rule,
+                    in_toto.approval.RESULT_FAIL,
+                )
+            raise
 
-        elif _type == "create":
-            consumed = verify_create_rule(
-                pattern, artifacts_queue, materials_paths, products_paths
-            )
-
-        elif _type == "delete":
-            consumed = verify_delete_rule(
-                pattern, artifacts_queue, materials_paths, products_paths
-            )
-
-        elif _type == "modify":
-            consumed = verify_modify_rule(
-                pattern, artifacts_queue, materials_dict, products_dict
-            )
-
-        elif _type == "allow":
-            consumed = verify_allow_rule(pattern, artifacts_queue)
-
-        # It's up to the "disallow" and "require" rule to raise an error if
-        # artifacts were not consumed as intended
-        elif _type == "disallow":
-            verify_disallow_rule(pattern, artifacts_queue)
-
-        elif _type == "require":
-            verify_require_rule(pattern, artifacts_queue)
-
-        else:  # pragma: no cover (unreachable)
-            raise securesystemslib.exceptions.FormatError(
-                f"Invaldid rule type '{_type}'."
+        if approval is not None:
+            in_toto.approval.record_rule(
+                approval,
+                source_name,
+                source_type,
+                rule,
+                in_toto.approval.RESULT_PASS,
             )
 
         artifacts_queue -= consumed
@@ -1153,7 +1153,59 @@ def verify_item_rules(source_name, source_type, rules, links):
         )
 
 
-def verify_all_item_rules(items, links):
+def _apply_artifact_rule(  # noqa: PLR0913, PLR0917
+    rule_type,
+    rule_data,
+    pattern,
+    artifacts_queue,
+    artifacts,
+    materials_paths,
+    products_paths,
+    materials_dict,
+    products_dict,
+    links,
+):
+    """Dispatch a single unpacked artifact rule to its verifier and return the
+    set of artifacts it consumed. "disallow" and "require" consume nothing and
+    raise on failure instead."""
+    if rule_type == "match":
+        return verify_match_rule(rule_data, artifacts_queue, artifacts, links)
+
+    if rule_type == "create":
+        return verify_create_rule(
+            pattern, artifacts_queue, materials_paths, products_paths
+        )
+
+    if rule_type == "delete":
+        return verify_delete_rule(
+            pattern, artifacts_queue, materials_paths, products_paths
+        )
+
+    if rule_type == "modify":
+        return verify_modify_rule(
+            pattern, artifacts_queue, materials_dict, products_dict
+        )
+
+    if rule_type == "allow":
+        return verify_allow_rule(pattern, artifacts_queue)
+
+    # It's up to the "disallow" and "require" rule to raise an error if
+    # artifacts were not consumed as intended
+    if rule_type == "disallow":
+        verify_disallow_rule(pattern, artifacts_queue)
+        return set()
+
+    if rule_type == "require":
+        verify_require_rule(pattern, artifacts_queue)
+        return set()
+
+    # pragma: no cover (unreachable)
+    raise securesystemslib.exceptions.FormatError(
+        f"Invalid rule type '{rule_type}'."
+    )
+
+
+def verify_all_item_rules(items, links, approval=None):
     """
     <Purpose>
       Iteratively verifies artifact rules of passed items (Steps or Inspections).
@@ -1170,6 +1222,10 @@ def verify_all_item_rules(items, links):
                 ...
               }
 
+      approval:
+              Optional approval record to which every applied rule and its
+              result is appended.
+
     <Exceptions>
       None.
 
@@ -1180,11 +1236,13 @@ def verify_all_item_rules(items, links):
     for item in items:
         LOG.info("Verifying material rules for '%s'...", item.name)
         verify_item_rules(
-            item.name, "materials", item.expected_materials, links
+            item.name, "materials", item.expected_materials, links, approval
         )
 
         LOG.info("Verifying product rules for '%s'...", item.name)
-        verify_item_rules(item.name, "products", item.expected_products, links)
+        verify_item_rules(
+            item.name, "products", item.expected_products, links, approval
+        )
 
 
 def verify_threshold_constraints(layout, chain_link_dict):
@@ -1324,7 +1382,11 @@ def reduce_chain_links(chain_link_dict):
 
 
 def verify_sublayouts(
-    layout, steps_metadata, superlayout_link_dir_path, inspect_timeout
+    layout,
+    steps_metadata,
+    superlayout_link_dir_path,
+    inspect_timeout,
+    required_approval_rules=None,
 ):
     """
     <Purpose>
@@ -1415,6 +1477,15 @@ def verify_sublayouts(
                     inspect_timeout=inspect_timeout,
                 )
 
+                # The parent trusts only the rule coverage the child actually
+                # recorded on its summary link. A child that verified fine but
+                # never ran a required rule fails here even though its own
+                # verification returned successfully.
+                if required_approval_rules is not None:
+                    in_toto.approval.assert_parent_coverage(
+                        summary_link, required_approval_rules
+                    )
+
                 # Replace the layout object with the link object returned
                 # by in-toto-verify
                 payload = summary_link
@@ -1425,7 +1496,7 @@ def verify_sublayouts(
     return chain_link_dict
 
 
-def get_summary_link(layout, reduced_chain_link_dict, name):
+def get_summary_link(layout, reduced_chain_link_dict, name, approval=None):
     """
     <Purpose>
       Merges the materials of the first step (as mentioned in the layout)
@@ -1450,6 +1521,12 @@ def get_summary_link(layout, reduced_chain_link_dict, name):
               }
       name:
               The name that the summary link will be associated with.
+
+      approval:
+              Optional approval record describing the rules this layout
+              actually checked. When present, it is attached to the summary
+              link's byproducts so that a parent layout can read back the
+              sub-layout's real rule coverage.
 
     <Exceptions>
       None.
@@ -1478,6 +1555,13 @@ def get_summary_link(layout, reduced_chain_link_dict, name):
         summary_link.byproducts = last_step_link.byproducts
         summary_link.command = last_step_link.command
 
+    # Carry the externally disclosable approval evidence (the rules actually
+    # checked by this layout) on the returned summary link. This is what lets
+    # a parent assert coverage and trace identical summaries to distinct
+    # approval paths.
+    if approval is not None:
+        in_toto.approval.attach_approval(summary_link, approval)
+
     return summary_link
 
 
@@ -1489,6 +1573,7 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
     step_name="",
     persist_inspection_links=True,
     inspect_timeout=in_toto.settings.LINK_CMD_EXEC_TIMEOUT,
+    required_approval_rules=None,
 ):
     """Performs complete in-toto supply chain verification for a final product.
 
@@ -1547,6 +1632,15 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
           in_toto.settings.LINK_CMD_EXEC_TIMEOUT in seconds which ends up timing
           out the run command subprocess if it runs over.
 
+      required_approval_rules (optional): An iterable of approval rule ids
+          (see ``in_toto.approval.rule_id``) that this layout requires a
+          delegated sub-layout to have passed. When set, the summary link
+          returned by each sub-layout must carry approval evidence covering
+          every listed rule. A sub-layout that verifies successfully but never
+          ran one of these rules raises ``ApprovalInsufficientError``. This
+          lets a parent layout rely on the child's actual rule coverage rather
+          than assuming success implies particular checks.
+
     Raises:
       securesystemslib.exceptions.FormatError: Passed parameters are malformed.
 
@@ -1589,6 +1683,13 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
     LOG.info("Extracting layout from metadata...")
     layout = metadata.get_payload()
 
+    # Approval evidence for *this* layout: every step/inspection rule that is
+    # actually exercised below gets recorded here and, on success, attached to
+    # the returned summary link for any parent layout to inspect. The layout's
+    # readme is used as a stable identifier of the approval path so that two
+    # sub-layouts emitting identical artifacts remain distinguishable.
+    approval = in_toto.approval.new_approval(layout.readme or step_name)
+
     LOG.info("Verifying layout expiration...")
     verify_layout_expiration(layout)
 
@@ -1605,7 +1706,11 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
 
     LOG.info("Verifying sublayouts...")
     chain_link_dict = verify_sublayouts(
-        layout, steps_metadata, link_dir_path, inspect_timeout
+        layout,
+        steps_metadata,
+        link_dir_path,
+        inspect_timeout,
+        required_approval_rules,
     )
 
     LOG.info("Verifying alignment of reported commands...")
@@ -1619,7 +1724,7 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
     # inspection commands don't run on compromised target files, however, this
     # also precludes step match rules from referencing inspection artifacts.
     LOG.info("Verifying Step rules...")
-    verify_all_item_rules(layout.steps, reduced_chain_link_dict)
+    verify_all_item_rules(layout.steps, reduced_chain_link_dict, approval)
 
     LOG.info("Executing Inspection commands...")
     inspection_link_dict = run_all_inspections(
@@ -1631,7 +1736,7 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
     # Steps or Inspections, hence the concatenation of both collections of links
     combined_links = reduced_chain_link_dict.copy()
     combined_links.update(inspection_link_dict)
-    verify_all_item_rules(layout.inspect, combined_links)
+    verify_all_item_rules(layout.inspect, combined_links, approval)
 
     # We made it this far without exception that means, verification passed
     LOG.info("The software product passed all verification.")
@@ -1639,4 +1744,6 @@ def in_toto_verify(  # noqa: PLR0913, PLR0917, RUF100
     # Return a link file which summarizes the entire software supply chain
     # This is mostly relevant if the currently verified supply chain is embedded
     # in another supply chain
-    return get_summary_link(layout, reduced_chain_link_dict, step_name)
+    return get_summary_link(
+        layout, reduced_chain_link_dict, step_name, approval
+    )
