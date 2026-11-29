@@ -37,6 +37,26 @@ These are specific to Flask-Session.
 
    .. deprecated:: 0.7.0
 
+.. py:data:: SESSION_SIGNING_KEYS
+
+   Ordered list of keys used to verify and produce signed session
+   identifiers when ``SESSION_USE_SIGNER`` is enabled.  See
+   :doc:`config_signing` for details.
+
+   Default: ``None``, which falls back to ``SECRET_KEY`` and
+   ``SECRET_KEY_FALLBACKS``.
+
+   .. versionadded:: 0.9.0
+
+.. py:data:: SESSION_SIGNING_CLOCK
+
+   Optional callable returning a ``datetime`` used for signing key window
+   checks.  Useful for deterministic tests.
+
+   Default: ``None`` (current UTC time).
+
+   .. versionadded:: 0.9.0
+
 .. py:data:: SESSION_KEY_PREFIX
 
    A prefix that is added before all session keys. This makes it easier to use the same backend storage server for different apps.

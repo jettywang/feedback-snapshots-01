@@ -57,6 +57,12 @@ class Session:
         SESSION_SERIALIZATION_FORMAT = config.get(
             "SESSION_SERIALIZATION_FORMAT", Defaults.SESSION_SERIALIZATION_FORMAT
         )
+        SESSION_SIGNING_KEYS = config.get(
+            "SESSION_SIGNING_KEYS", Defaults.SESSION_SIGNING_KEYS
+        )
+        SESSION_SIGNING_CLOCK = config.get(
+            "SESSION_SIGNING_CLOCK", Defaults.SESSION_SIGNING_CLOCK
+        )
 
         # Redis settings
         SESSION_REDIS = config.get("SESSION_REDIS", Defaults.SESSION_REDIS)

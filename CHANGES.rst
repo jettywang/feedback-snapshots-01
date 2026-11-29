@@ -1,3 +1,13 @@
+Unreleased
+----------
+
+Added
+~~~~~
+-   Support rotating session identifier signing keys with
+    ``SESSION_SIGNING_KEYS``.  Older keys are only used for verification
+    during their transition window, new signatures always use the current
+    key, and read-only requests re-sign without extending the session.
+
 0.8.0 - 2024-03-26
 ------------------
 

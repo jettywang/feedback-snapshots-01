@@ -49,6 +49,15 @@ As one tool among others that can mitigate session fixation, is regenerating the
         app.session_interface.regenerate(session)
         # your response ...
 
+Key rotation
+------------
+
+When session identifiers are signed, rotate the signing keys with
+``SESSION_SIGNING_KEYS``: keep the old key for verification during a
+transition window and always write identifiers with the current key.  See
+:doc:`config_signing` for the configuration and the reauthentication
+behaviour when a key's window ends.
+
 .. _Flask: https://flask.palletsprojects.com/en/2.3.x/security/#set-cookie-options
 .. _MDN: https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies
 .. _OWASP: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html

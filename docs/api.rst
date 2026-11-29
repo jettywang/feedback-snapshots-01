@@ -12,7 +12,10 @@ Anything documented here is part of the public API that Flask-Session provides, 
 .. autoclass:: flask_session.base.ServerSideSession
 
 .. autoclass:: flask_session.base.ServerSideSessionInterface
-   :members: regenerate
+   :members: regenerate, sign_session_id
+
+.. automodule:: flask_session.signing
+   :members: SigningKey, SigningKeyRing, SignatureCheck, parse_signing_keys
 
 .. autoclass:: flask_session.redis.RedisSessionInterface
 .. autoclass:: flask_session.memcached.MemcachedSessionInterface
