@@ -167,6 +167,20 @@ METADATA_DIRECTORY_KWARGS = {
     ),
 }
 
+ATTEMPT_ID_ARGS = ["--attempt-id"]
+ATTEMPT_ID_KWARGS = {
+    "required": False,
+    "type": str,
+    "metavar": "<id>",
+    "help": (
+        "identifier for this attempt of the step. If passed, the link"
+        " metadata is additionally stored as"
+        " '<step name>.<keyid prefix>.<id>.link', so that re-running the"
+        " step with the same signing identity preserves the history of all"
+        " attempts."
+    ),
+}
+
 DSSE_ARGS = ["--use-dsse"]
 DSSE_KWARGS = {
     "dest": "use_dsse",

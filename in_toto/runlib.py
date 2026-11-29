@@ -45,6 +45,7 @@ from securesystemslib.signer import Signer
 
 import in_toto.exceptions
 import in_toto.settings
+from in_toto.attemptlib import _check_attempt_id, attempt_filename
 from in_toto.formats import _check_hex, _check_str, _check_str_list
 from in_toto.models._signer import GPGSigner
 from in_toto.models.link import (
@@ -422,6 +423,7 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
     use_dsse=False,
     timeout=in_toto.settings.LINK_CMD_EXEC_TIMEOUT,
     signer=None,
+    attempt_id=None,
 ):
     """Performs a supply chain step or inspection generating link metadata.
 
@@ -489,6 +491,15 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
     signer (optional): A securesystemslib Signer instance used to
         sign the resulting link metadata.
 
+    attempt_id (optional): An identifier for this attempt of the step. If
+        passed, the link metadata is additionally stored as
+        ``STEP-NAME.KEYID-PREFIX.ATTEMPT-ID.link``, so that re-running the
+        same step with the same signing identity preserves the history of
+        all attempts instead of overwriting the previous link. The
+        traditional ``STEP-NAME.KEYID-PREFIX.link`` file is still updated to
+        the latest attempt. Use in_toto.attemptlib.record_attempt_selection
+        to explicitly select the attempt used for verification.
+
   Raises:
     securesystemslib.exceptions.FormatError: Passed arguments are malformed.
 
@@ -538,6 +549,9 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
 
     if metadata_directory:
         _check_str(metadata_directory)
+
+    if attempt_id is not None:
+        _check_attempt_id(attempt_id)
 
     if material_list:
         LOG.info("Recording materials '%s'...", ", ".join(material_list))
@@ -608,13 +622,21 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
         signature = link_metadata.create_signature(signer)
         signing_keyid = signature.keyid
 
-        filename = FILENAME_FORMAT.format(step_name=name, keyid=signing_keyid)
+        filenames = [
+            FILENAME_FORMAT.format(step_name=name, keyid=signing_keyid)
+        ]
+        if attempt_id is not None:
+            # Additionally keep a per-attempt link file, so that re-running a
+            # step with the same signing identity does not overwrite the
+            # history of previous attempts.
+            filenames.append(attempt_filename(name, signing_keyid, attempt_id))
 
-        if metadata_directory is not None:
-            filename = os.path.join(metadata_directory, filename)
+        for filename in filenames:
+            if metadata_directory is not None:
+                filename = os.path.join(metadata_directory, filename)
 
-        LOG.info("Storing link metadata to '%s'...", filename)
-        link_metadata.dump(filename)
+            LOG.info("Storing link metadata to '%s'...", filename)
+            link_metadata.dump(filename)
 
     return link_metadata
 

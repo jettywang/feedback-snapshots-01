@@ -42,6 +42,10 @@ import in_toto.models.link
 import in_toto.rulelib
 import in_toto.runlib
 import in_toto.settings
+from in_toto.attemptlib import (
+    attempt_filename,
+    load_attempt_selection,
+)
 from in_toto.exceptions import (
     BadReturnValueError,
     LayoutExpiredError,
@@ -106,6 +110,11 @@ def load_links_for_layout(layout, link_dir_path):
       For each step the metadata might consist of multiple (thresholds) Link
       or Layout (sub-layouts) files.
 
+      If the caller explicitly recorded an attempt selection for a step and
+      functionary (see in_toto.attemptlib), the selected attempt's link file
+      is loaded instead of the traditional link file, and it is an error if
+      the selected attempt is missing.
+
     <Arguments>
       layout:
             Layout object
@@ -149,6 +158,32 @@ def load_links_for_layout(layout, link_dir_path):
             for keyid in [authorized_keyid] + list(
                 layout.keys.get(authorized_keyid, {}).get("subkeys", {}).keys()
             ):
+                # An explicitly recorded attempt selection takes precedence
+                # over the traditional filename. The selection is never
+                # guessed, e.g. from file modification times.
+                selected_attempt = load_attempt_selection(
+                    step.name, keyid, link_dir_path
+                )
+                if selected_attempt is not None:
+                    filename = attempt_filename(
+                        step.name, keyid, selected_attempt
+                    )
+                    filepath = os.path.join(link_dir_path, filename)
+
+                    # The reviewed attempt must be present: fail loudly
+                    # instead of silently falling back to another link.
+                    try:
+                        metadata = Metadata.load(filepath)
+                    except OSError as e:
+                        raise in_toto.exceptions.LinkNotFoundError(
+                            f"Step '{step.name}': selected attempt"
+                            f" '{selected_attempt}' of functionary '{keyid}'"
+                            f" not found at '{filepath}'."
+                        ) from e
+
+                    links_per_step[keyid] = metadata
+                    continue
+
                 filename = in_toto.models.link.FILENAME_FORMAT.format(
                     step_name=step.name, keyid=keyid
                 )

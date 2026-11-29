@@ -30,6 +30,8 @@ FILENAME_FORMAT = "{step_name}.{keyid:.8}.link"
 FILENAME_FORMAT_SHORT = "{step_name}.link"
 UNFINISHED_FILENAME_FORMAT = ".{step_name}.{keyid:.8}.link-unfinished"
 UNFINISHED_FILENAME_FORMAT_GLOB = ".{step_name}.{pattern}.link-unfinished"
+ATTEMPT_FILENAME_FORMAT = "{step_name}.{keyid:.8}.{attempt_id}.link"
+SELECTION_FILENAME_FORMAT = "{step_name}.{keyid:.8}.link-selection"
 
 
 @attr.s(repr=False, init=False)

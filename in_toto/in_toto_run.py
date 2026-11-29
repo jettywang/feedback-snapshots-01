@@ -31,6 +31,8 @@ from getpass import getpass
 
 from in_toto import __version__, runlib
 from in_toto.common_args import (
+    ATTEMPT_ID_ARGS,
+    ATTEMPT_ID_KWARGS,
     BASE_PATH_ARGS,
     BASE_PATH_KWARGS,
     DSSE_ARGS,
@@ -207,6 +209,7 @@ e.g. 'document.pdf'.
     parser.add_argument(*BASE_PATH_ARGS, **BASE_PATH_KWARGS)
     parser.add_argument(*LSTRIP_PATHS_ARGS, **LSTRIP_PATHS_KWARGS)
     parser.add_argument(*METADATA_DIRECTORY_ARGS, **METADATA_DIRECTORY_KWARGS)
+    parser.add_argument(*ATTEMPT_ID_ARGS, **ATTEMPT_ID_KWARGS)
     parser.add_argument(*DSSE_ARGS, **DSSE_KWARGS)
     parser.add_argument(*RUN_TIMEOUT_ARGS, **RUN_TIMEOUT_KWARGS)
 
@@ -307,6 +310,7 @@ def main():
             use_dsse=args.use_dsse,
             timeout=args.run_timeout,
             signer=signer,
+            attempt_id=args.attempt_id,
         )
         # FIXME the link has just been serialized and the payload
         # is being deserialized in order to get the 'return-value'.
