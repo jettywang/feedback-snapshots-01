@@ -19,6 +19,12 @@ from flask.sessions import SessionMixin
 from itsdangerous import BadSignature, Signer, want_bytes
 from werkzeug.datastructures import CallbackDict
 
+from ._diagnostics import (
+    SessionDecodeError,
+    log_decode_failed,
+    log_not_found,
+    log_signature_invalid,
+)
 from ._utils import retry_query
 from .defaults import Defaults
 
@@ -135,17 +141,33 @@ class MsgSpecSerializer(Serializer):
             raise
 
     def loads(self, serialized_data: bytes) -> dict:
-        """Deserialize the session data."""
+        """Deserialize the session data.
+
+        Raises:
+            SessionDecodeError: if every supported decoder rejects the
+                record. The raw bytes are attached for gated internal
+                diagnostics only and are never written to the public log.
+        """
         # TODO: Remove the pickle fallback in 1.0.0
-        with suppress(msgspec.DecodeError):
-            return self.decoder.decode(serialized_data)
-        with suppress(msgspec.DecodeError):
-            return self.alternate_decoder.decode(serialized_data)
-        with suppress(pickle.UnpicklingError):
+        last_error: Optional[Exception] = None
+        for decoder in (self.decoder, self.alternate_decoder):
+            try:
+                return decoder.decode(serialized_data)
+            except Exception as e:
+                last_error = e
+        try:
             return pickle.loads(serialized_data)
-        # If all decoders fail, raise the final exception
-        self.app.logger.error("Failed to deserialize session data", exc_info=True)
-        raise pickle.UnpicklingError("Failed to deserialize session data")
+        except Exception as e:
+            last_error = e
+
+        error_type = (
+            type(last_error).__name__ if last_error is not None else "DecodeError"
+        )
+        raise SessionDecodeError(
+            "Failed to deserialize session data",
+            raw=serialized_data,
+            error_type=error_type,
+        )
 
 
 class ServerSideSessionInterface(FlaskSessionInterface, ABC):
@@ -342,44 +364,73 @@ class ServerSideSessionInterface(FlaskSessionInterface, ABC):
             try:
                 sid = self._unsign(app, sid)
             except BadSignature:
+                log_signature_invalid(app, sid)
                 sid = self._generate_sid(self.sid_length)
                 return self.session_class(sid=sid, permanent=self.permanent)
 
         # Retrieve the session data from the database
         store_id = self._get_store_id(sid)
-        saved_session_data = self._retrieve_session_data(store_id)
+        try:
+            saved_session_data = self._retrieve_session_data(store_id)
+        except SessionDecodeError as error:
+            # The record exists but cannot be decoded. This is distinct from a
+            # missing session: drop the corrupt record and start a fresh
+            # session so the user is not stuck on the same bad record.
+            log_decode_failed(app, store_id, error)
+            with suppress(Exception):
+                self._delete_session(store_id)
+            new_sid = self._generate_sid(self.sid_length)
+            new_session = self.session_class(sid=new_sid, permanent=self.permanent)
+            # Force the stale cookie to be replaced on the response.
+            new_session.modified = True
+            return new_session
 
         # If the saved session exists, load the session data from the document
         if saved_session_data is not None:
             return self.session_class(saved_session_data, sid=sid)
 
         # If the saved session does not exist, create a new session
+        log_not_found(app, store_id)
         sid = self._generate_sid(self.sid_length)
         return self.session_class(sid=sid, permanent=self.permanent)
 
     # METHODS TO BE IMPLEMENTED BY SUBCLASSES
+    #
+    # Retries and stage-aware logging live in the concrete wrappers above so
+    # that every backend is covered uniformly; backends only implement the raw
+    # storage operations.
 
-    @abstractmethod
     @retry_query()  # use only when retry not supported directly by the client
     def _retrieve_session_data(self, store_id: str) -> Optional[dict]:
+        return self._read_session_data(store_id)
+
+    @retry_query()  # use only when retry not supported directly by the client
+    def _delete_session(self, store_id: str) -> None:
+        self._remove_session(store_id)
+
+    @retry_query()  # use only when retry not supported directly by the client
+    def _upsert_session(
+        self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
+    ) -> None:
+        self._write_session(session_lifetime, session, store_id)
+
+    @abstractmethod
+    def _read_session_data(self, store_id: str) -> Optional[dict]:
         """Get the saved session from the session storage."""
         raise NotImplementedError()
 
     @abstractmethod
-    @retry_query()  # use only when retry not supported directly by the client
-    def _delete_session(self, store_id: str) -> None:
+    def _remove_session(self, store_id: str) -> None:
         """Delete session from the session storage."""
         raise NotImplementedError()
 
     @abstractmethod
-    @retry_query()  # use only when retry not supported directly by the client
-    def _upsert_session(
+    def _write_session(
         self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
     ) -> None:
         """Update existing or create new session in the session storage."""
         raise NotImplementedError()
 
-    @retry_query()  # use only when retry not supported directly by the client
     def _delete_expired_sessions(self) -> None:
         """Delete expired sessions from the session storage. Only required for non-TTL databases."""
         pass

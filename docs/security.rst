@@ -33,7 +33,43 @@ Storage
 ------------------
 
 Take care to secure your storage and storage client connection. For example, setup SSL/TLS and storage authentication.
-  
+
+Session read monitoring
+------------------
+
+When a request cannot reuse the presented session, Flask-Session logs a stable
+event category so on-call dashboards can distinguish the cause. The public
+application log never contains the raw session record or its full storage key;
+it only carries a truncated SHA-256 ``correlation`` reference that can be
+matched against an internal record.
+
+.. list-table::
+   :header-rows: 1
+   :align: left
+
+   * - Event
+     - Meaning
+     - User-visible result
+   * - ``session_not_found``
+     - No stored record exists for the session id (expired or never created).
+     - A fresh session is started.
+   * - ``session_decode_failed``
+     - A record exists but every supported decoder rejected it. The corrupt record is deleted.
+     - A fresh session is started.
+   * - ``session_storage_retry``
+     - A storage operation raised and is being retried.
+     - Transparent while retries remain.
+   * - ``session_storage_failed``
+     - Retries were exhausted.
+     - The request fails with a server error.
+   * - ``session_signature_invalid``
+     - A signed session cookie failed verification (only with ``SESSION_USE_SIGNER``).
+     - A fresh session is started.
+
+The full storage id and a length-limited, hex-encoded fragment of an
+unreadable record are emitted only on the separate ``flask_session.internal``
+logger, which stays silent unless ``SESSION_DIAGNOSTICS`` is enabled. Keep this
+option restricted to callers approved to handle session data.
 
 Session fixation
 ------------------

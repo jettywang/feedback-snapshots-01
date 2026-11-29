@@ -132,8 +132,7 @@ class SqlAlchemySessionInterface(ServerSideSessionInterface):
             self.client.session.rollback()
             raise
 
-    @retry_query()
-    def _retrieve_session_data(self, store_id: str) -> Optional[dict]:
+    def _read_session_data(self, store_id: str) -> Optional[dict]:
         # Get the saved session (record) from the database
         record = self.sql_session_model.query.filter_by(session_id=store_id).first()
 
@@ -152,8 +151,7 @@ class SqlAlchemySessionInterface(ServerSideSessionInterface):
             return self.serializer.loads(serialized_session_data)
         return None
 
-    @retry_query()
-    def _delete_session(self, store_id: str) -> None:
+    def _remove_session(self, store_id: str) -> None:
         try:
             self.sql_session_model.query.filter_by(session_id=store_id).delete()
             self.client.session.commit()
@@ -161,8 +159,7 @@ class SqlAlchemySessionInterface(ServerSideSessionInterface):
             self.client.session.rollback()
             raise
 
-    @retry_query()
-    def _upsert_session(
+    def _write_session(
         self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
     ) -> None:
         storage_expiration_datetime = datetime.utcnow() + session_lifetime

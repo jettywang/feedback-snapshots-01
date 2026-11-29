@@ -201,6 +201,20 @@ SqlAlchemy
    
    Default: ``None``
 
+.. py:data:: SESSION_DIAGNOSTICS
+
+   Opt in to the internal diagnostics channel (the ``flask_session.internal`` logger). When disabled (the default), session read failures are reported on the application logger with only a stable error category and a non-reversible session correlation reference; the full storage id and any session record fragment are withheld. When enabled, the internal logger additionally receives the full storage id and a length-limited, hex-encoded fragment of the unreadable record for offline verification.
+
+   Enable this only for callers approved to handle sensitive session data.
+
+   Default: ``False``
+
+.. py:data:: SESSION_DIAGNOSTICS_MAX_FRAGMENT_BYTES
+
+   Maximum number of record bytes exposed in a gated internal diagnostic fragment. Only applies when ``SESSION_DIAGNOSTICS`` is enabled. The fragment is hex-encoded and the total record length is always reported separately.
+
+   Default: ``64``
+
 Dynamodb
 ~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -98,16 +98,14 @@ class PostgreSqlSessionInterface(ServerSideSessionInterface):
         with self._get_cursor() as cur:
             cur.execute(self._queries.delete_expired_sessions)
 
-    @retry_query(max_attempts=3)
-    def _delete_session(self, store_id: str) -> None:
+    def _remove_session(self, store_id: str) -> None:
         with self._get_cursor() as cur:
             cur.execute(
                 self._queries.delete_session,
                 dict(session_id=store_id),
             )
 
-    @retry_query(max_attempts=3)
-    def _retrieve_session_data(self, store_id: str) -> Optional[dict]:
+    def _read_session_data(self, store_id: str) -> Optional[dict]:
         with self._get_cursor() as cur:
             cur.execute(
                 self._queries.retrieve_session_data,
@@ -120,8 +118,7 @@ class PostgreSqlSessionInterface(ServerSideSessionInterface):
             return self.serializer.loads(serialized_session_data)
         return None
 
-    @retry_query(max_attempts=3)
-    def _upsert_session(
+    def _write_session(
         self, session_lifetime: TimeDelta, session: ServerSideSession, store_id: str
     ) -> None:
 

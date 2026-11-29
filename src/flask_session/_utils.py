@@ -24,19 +24,43 @@ SOFTWARE.
 
 import time
 from functools import wraps
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from flask import current_app
+
+from ._diagnostics import (
+    SessionDecodeError,
+    log_storage_failure,
+    log_storage_retry,
+)
 
 
 def total_seconds(timedelta):
     return int(timedelta.total_seconds())
 
 
+def _store_id_from_args(args: Any, kwargs: Any) -> Optional[str]:
+    """Best-effort extraction of the storage id for log correlation.
+
+    All session backend operations take the storage id as their first
+    positional argument after ``self``.
+    """
+    if "store_id" in kwargs:
+        store_id = kwargs["store_id"]
+    elif args:
+        store_id = args[-1]
+    else:
+        store_id = None
+    return store_id if isinstance(store_id, str) else None
+
+
 def retry_query(
     *, max_attempts: int = 3, delay: float = 0.3, backoff: int = 2
 ) -> Callable[..., Any]:
-    """Decorator to retry a query when an OperationalError is raised.
+    """Decorator to retry a query when a storage error is raised.
+
+    Decode errors (:class:`SessionDecodeError`) are not retried: the stored
+    record is invalid, so re-reading it cannot succeed.
 
     Args:
         max_attempts: Maximum number of attempts. Defaults to 3.
@@ -47,18 +71,29 @@ def retry_query(
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
+            store_id = _store_id_from_args(args, kwargs)
             for attempt in range(max_attempts):
                 try:
                     return func(*args, **kwargs)
+                except SessionDecodeError:
+                    raise
                 # TODO: use proper exception type
                 except Exception as e:
+                    error_type = type(e).__name__
                     if attempt == max_attempts - 1:
+                        log_storage_failure(
+                            current_app, store_id, error_type, attempt + 1
+                        )
                         raise e
 
                     sleep_time = delay * backoff**attempt
-                    current_app.logger.exception(
-                        f"Exception when querying database ({e})."
-                        f"Retrying ({attempt + 1}/{max_attempts}) in {sleep_time:.2f}s."
+                    log_storage_retry(
+                        current_app,
+                        store_id,
+                        error_type,
+                        attempt + 1,
+                        max_attempts,
+                        sleep_time,
                     )
                     time.sleep(sleep_time)
 

@@ -1,3 +1,16 @@
+Unreleased
+----------
+
+Added
+~~~~~~~
+-   Stage-aware session read diagnostics with distinct event categories (``session_not_found``, ``session_decode_failed``, ``session_storage_retry``, ``session_storage_failed``, ``session_signature_invalid``). Public logs carry only the error category and a non-reversible correlation reference, never the raw session record or full storage id.
+-   ``SESSION_DIAGNOSTICS`` and ``SESSION_DIAGNOSTICS_MAX_FRAGMENT_BYTES`` settings to gate an internal diagnostics logger that may include the full storage id and a length-limited, hex-encoded record fragment.
+
+Changed
+~~~~~~~~
+-   Storage retries are applied uniformly by the base session interface for every backend instead of only the SQL backends. Decode errors are no longer retried.
+-   An unreadable session record is deleted and the request starts a fresh session instead of raising, while still being logged under ``session_decode_failed``.
+
 0.8.0 - 2024-03-26
 ------------------
 
