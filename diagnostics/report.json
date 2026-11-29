@@ -1,0 +1,655 @@
+{
+  "fixtures": [
+    {
+      "id": "schema_blocks_nested_path",
+      "description": "meta.note is nil, so the schema blocks the macro rule before it runs",
+      "input": {
+        "decision": "approve",
+        "amount": 5,
+        "meta": {
+          "note": null
+        },
+        "ticket": "T-1"
+      },
+      "rules": [
+        {
+          "index": 0,
+          "keys": [
+            "decision",
+            "amount"
+          ],
+          "macros": [],
+          "gate": [
+            {
+              "key": "decision",
+              "blocked": false,
+              "matching_schema_errors": []
+            },
+            {
+              "key": "amount",
+              "blocked": false,
+              "matching_schema_errors": []
+            }
+          ],
+          "status": "executed",
+          "input": {
+            "decision": "approve",
+            "amount": 5,
+            "meta": {
+              "note": null
+            },
+            "ticket": "T-1"
+          },
+          "schema_errors_before": [
+            {
+              "path": [
+                "meta",
+                "note"
+              ],
+              "text": "must be filled"
+            }
+          ],
+          "evaluator_path": [
+            "decision"
+          ],
+          "observed_value": "approve",
+          "failures": [],
+          "outcome": "accepted"
+        },
+        {
+          "index": 1,
+          "keys": [
+            "meta.note"
+          ],
+          "macros": [
+            {
+              "name": "approved_note",
+              "args": [
+                "approved"
+              ]
+            }
+          ],
+          "gate": [
+            {
+              "key": "meta.note",
+              "blocked": true,
+              "matching_schema_errors": [
+                {
+                  "path": [
+                    "meta",
+                    "note"
+                  ],
+                  "text": "must be filled"
+                }
+              ]
+            }
+          ],
+          "status": "skipped",
+          "reason": "gate matched a schema error before the rule was invoked",
+          "blockers": [
+            {
+              "key": "meta.note",
+              "blocked": true,
+              "matching_schema_errors": [
+                {
+                  "path": [
+                    "meta",
+                    "note"
+                  ],
+                  "text": "must be filled"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "contract": {
+        "success": false,
+        "failure": true,
+        "values": {
+          "decision": "approve",
+          "amount": 5,
+          "meta": {
+            "note": null
+          },
+          "ticket": "T-1"
+        },
+        "errors": {
+          "meta": {
+            "note": [
+              "must be filled"
+            ]
+          }
+        },
+        "messages": [
+          {
+            "class": "Dry::Schema::Message",
+            "path": [
+              "meta",
+              "note"
+            ],
+            "text": "must be filled",
+            "base": false
+          }
+        ],
+        "schema_errors": [
+          {
+            "path": [
+              "meta",
+              "note"
+            ],
+            "text": "must be filled"
+          }
+        ]
+      }
+    },
+    {
+      "id": "macro_business_rejection",
+      "description": "every key passes the schema; the macro itself rejects meta.note",
+      "input": {
+        "decision": "approve",
+        "amount": 5,
+        "meta": {
+          "note": "pending"
+        },
+        "ticket": "T-1"
+      },
+      "rules": [
+        {
+          "index": 0,
+          "keys": [
+            "decision",
+            "amount"
+          ],
+          "macros": [],
+          "gate": [
+            {
+              "key": "decision",
+              "blocked": false,
+              "matching_schema_errors": []
+            },
+            {
+              "key": "amount",
+              "blocked": false,
+              "matching_schema_errors": []
+            }
+          ],
+          "status": "executed",
+          "input": {
+            "decision": "approve",
+            "amount": 5,
+            "meta": {
+              "note": "pending"
+            },
+            "ticket": "T-1"
+          },
+          "schema_errors_before": [],
+          "evaluator_path": [
+            "decision"
+          ],
+          "observed_value": "approve",
+          "failures": [],
+          "outcome": "accepted"
+        },
+        {
+          "index": 1,
+          "keys": [
+            "meta.note"
+          ],
+          "macros": [
+            {
+              "name": "approved_note",
+              "args": [
+                "approved"
+              ]
+            }
+          ],
+          "gate": [
+            {
+              "key": "meta.note",
+              "blocked": false,
+              "matching_schema_errors": []
+            }
+          ],
+          "status": "executed",
+          "input": {
+            "decision": "approve",
+            "amount": 5,
+            "meta": {
+              "note": "pending"
+            },
+            "ticket": "T-1"
+          },
+          "schema_errors_before": [],
+          "evaluator_path": [
+            "meta",
+            "note"
+          ],
+          "observed_value": "pending",
+          "failures": [
+            {
+              "path": [
+                "meta",
+                "note"
+              ],
+              "message": "note \"pending\" is not \"approved\"",
+              "tokens": {}
+            }
+          ],
+          "outcome": "rejected"
+        }
+      ],
+      "contract": {
+        "success": false,
+        "failure": true,
+        "values": {
+          "decision": "approve",
+          "amount": 5,
+          "meta": {
+            "note": "pending"
+          },
+          "ticket": "T-1"
+        },
+        "errors": {
+          "meta": {
+            "note": [
+              "note \"pending\" is not \"approved\""
+            ]
+          }
+        },
+        "messages": [
+          {
+            "class": "Dry::Validation::Message",
+            "path": [
+              "meta",
+              "note"
+            ],
+            "text": "note \"pending\" is not \"approved\"",
+            "base": false
+          }
+        ],
+        "schema_errors": []
+      }
+    },
+    {
+      "id": "unrelated_schema_failure",
+      "description": "ticket fails the schema and is unrelated; both rules execute, the inherited cross-field rule rejects on amount, and the macro accepts note",
+      "input": {
+        "decision": "approve",
+        "amount": 0,
+        "meta": {
+          "note": "approved"
+        },
+        "ticket": ""
+      },
+      "rules": [
+        {
+          "index": 0,
+          "keys": [
+            "decision",
+            "amount"
+          ],
+          "macros": [],
+          "gate": [
+            {
+              "key": "decision",
+              "blocked": false,
+              "matching_schema_errors": []
+            },
+            {
+              "key": "amount",
+              "blocked": false,
+              "matching_schema_errors": []
+            }
+          ],
+          "status": "executed",
+          "input": {
+            "decision": "approve",
+            "amount": 0,
+            "meta": {
+              "note": "approved"
+            },
+            "ticket": ""
+          },
+          "schema_errors_before": [
+            {
+              "path": [
+                "ticket"
+              ],
+              "text": "must be filled"
+            }
+          ],
+          "evaluator_path": [
+            "decision"
+          ],
+          "observed_value": "approve",
+          "failures": [
+            {
+              "path": [
+                "amount"
+              ],
+              "message": "amount must be positive when decision is approve",
+              "tokens": {}
+            }
+          ],
+          "outcome": "rejected"
+        },
+        {
+          "index": 1,
+          "keys": [
+            "meta.note"
+          ],
+          "macros": [
+            {
+              "name": "approved_note",
+              "args": [
+                "approved"
+              ]
+            }
+          ],
+          "gate": [
+            {
+              "key": "meta.note",
+              "blocked": false,
+              "matching_schema_errors": []
+            }
+          ],
+          "status": "executed",
+          "input": {
+            "decision": "approve",
+            "amount": 0,
+            "meta": {
+              "note": "approved"
+            },
+            "ticket": ""
+          },
+          "schema_errors_before": [
+            {
+              "path": [
+                "ticket"
+              ],
+              "text": "must be filled"
+            }
+          ],
+          "evaluator_path": [
+            "meta",
+            "note"
+          ],
+          "observed_value": "approved",
+          "failures": [],
+          "outcome": "accepted"
+        }
+      ],
+      "contract": {
+        "success": false,
+        "failure": true,
+        "values": {
+          "decision": "approve",
+          "amount": 0,
+          "meta": {
+            "note": "approved"
+          },
+          "ticket": ""
+        },
+        "errors": {
+          "ticket": [
+            "must be filled"
+          ],
+          "amount": [
+            "amount must be positive when decision is approve"
+          ]
+        },
+        "messages": [
+          {
+            "class": "Dry::Schema::Message",
+            "path": [
+              "ticket"
+            ],
+            "text": "must be filled",
+            "base": false
+          },
+          {
+            "class": "Dry::Validation::Message",
+            "path": [
+              "amount"
+            ],
+            "text": "amount must be positive when decision is approve",
+            "base": false
+          }
+        ],
+        "schema_errors": [
+          {
+            "path": [
+              "ticket"
+            ],
+            "text": "must be filled"
+          }
+        ]
+      }
+    }
+  ],
+  "naive_algorithms": [
+    {
+      "algorithm": "all-invalid-is-rule-rejection",
+      "claim": "every failing contract means every rule rejected the change",
+      "fixture": "schema_blocks_nested_path",
+      "predicted": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "rejected"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "rejected"
+        ]
+      ],
+      "actual": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "accepted"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "not evaluated"
+        ]
+      ],
+      "refuted": true,
+      "evidence": "[:decision, :amount]: predicted rejected, actually accepted; [\"meta.note\"]: predicted rejected, actually not evaluated (contract.failure?=true)"
+    },
+    {
+      "algorithm": "all-invalid-is-rule-rejection",
+      "claim": "every failing contract means every rule rejected the change",
+      "fixture": "macro_business_rejection",
+      "predicted": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "rejected"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "rejected"
+        ]
+      ],
+      "actual": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "accepted"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "rejected"
+        ]
+      ],
+      "refuted": true,
+      "evidence": "[:decision, :amount]: predicted rejected, actually accepted (contract.failure?=true)"
+    },
+    {
+      "algorithm": "all-invalid-is-rule-rejection",
+      "claim": "every failing contract means every rule rejected the change",
+      "fixture": "unrelated_schema_failure",
+      "predicted": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "rejected"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "rejected"
+        ]
+      ],
+      "actual": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "rejected"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "accepted"
+        ]
+      ],
+      "refuted": true,
+      "evidence": "[\"meta.note\"]: predicted rejected, actually accepted (contract.failure?=true)"
+    },
+    {
+      "algorithm": "any-field-error-means-not-executed",
+      "claim": "a contract with any field error never executed its rules",
+      "fixture": "schema_blocks_nested_path",
+      "predicted": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "skipped"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "skipped"
+        ]
+      ],
+      "actual": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "executed"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "skipped"
+        ]
+      ],
+      "refuted": true,
+      "evidence": "[:decision, :amount]: predicted skipped, actually executed (contract.failure?=true)"
+    },
+    {
+      "algorithm": "any-field-error-means-not-executed",
+      "claim": "a contract with any field error never executed its rules",
+      "fixture": "macro_business_rejection",
+      "predicted": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "skipped"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "skipped"
+        ]
+      ],
+      "actual": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "executed"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "executed"
+        ]
+      ],
+      "refuted": true,
+      "evidence": "[:decision, :amount]: predicted skipped, actually executed; [\"meta.note\"]: predicted skipped, actually executed (contract.failure?=true)"
+    },
+    {
+      "algorithm": "any-field-error-means-not-executed",
+      "claim": "a contract with any field error never executed its rules",
+      "fixture": "unrelated_schema_failure",
+      "predicted": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "skipped"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "skipped"
+        ]
+      ],
+      "actual": [
+        [
+          [
+            "decision",
+            "amount"
+          ],
+          "executed"
+        ],
+        [
+          [
+            "meta.note"
+          ],
+          "executed"
+        ]
+      ],
+      "refuted": true,
+      "evidence": "[:decision, :amount]: predicted skipped, actually executed; [\"meta.note\"]: predicted skipped, actually executed (contract.failure?=true)"
+    }
+  ]
+}
