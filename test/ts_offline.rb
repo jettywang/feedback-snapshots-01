@@ -47,6 +47,7 @@ TESTS = %w(
     v2_zone_transfer_native
     release_negative_cache
     release_recursor_cache
+    trust_cache_revalidation
     release_zone_ttls
     release_zone_defaults
     release_configuration_fixes
