@@ -789,6 +789,68 @@ class Writer(Cursor):
 
         return successful
 
+    def commit_with_receipts(self, refresh=False):
+        """Commit entries while returning one WriteReceipt per entry.
+
+        Each receipt keeps the per-attribute outcome: explicit success (write_unverified until
+        read back), explicit refusal, not attempted, or ambiguous after a local cancel/timeout.
+        Unlike commit(), this does not refresh automatically; call observe(receipt) to turn
+        write_unverified into write_confirmed. Later entries keep their own state when an
+        earlier submission raises.
+
+        Plain commit() is unchanged for callers that do not need per-attribute evidence.
+        """
+        from .receipt import commit_receipts
+
+        self._reset_history()
+        result = commit_receipts(self.entries, connection=self.connection, refresh=refresh,
+                                 observer=self._observe_entry_receipt, changes_mapper=self._entry_changes_for_receipt)
+        self.execution_time = datetime.now()
+        return result
+
+    def _entry_changes_for_receipt(self, entry):
+        """Return the pending changes with attribute names usable by getattr() on the entry."""
+        changes = dict()
+        for attribute, change_list in entry._changes.items():
+            attr_def = self.definition._attributes.get(attribute)
+            if attr_def is None:
+                changes[attribute] = change_list
+            else:
+                # the change dict uses the real LDAP name; the entry exposes it under the AttrDef key
+                changes[attr_def.key] = change_list
+        return changes
+
+    def _observe_entry_receipt(self, entry, receipt):
+        """Read one entry back after an explicit success and update its receipt."""
+        try:
+            self.refresh_entry(entry)
+            for outcome in receipt.attributes.values():
+                try:
+                    values = getattr(entry, outcome.attribute).values
+                except Exception:
+                    values = []
+                receipt.observe(outcome.attribute, values)
+        except Exception:
+            return False
+        return all(outcome.outcome in ['write_confirmed', 'write_observed'] for outcome in receipt.attributes.values())
+
+    def observe(self, receipt):
+        """Read a single receipt's entry back from the DIT and update its attributes.
+
+        Returns True when every tracked attribute is confirmed. A value that is still absent
+        stays write_unverified (the server reported success) or becomes write_refused when the
+        original write was ambiguous, so the caller knows whether another read or a resubmit
+        is the right next step.
+        """
+        entry = None
+        for candidate in self.entries:
+            if candidate.entry_dn == receipt.dn:
+                entry = candidate
+                break
+        if entry is None:
+            return False
+        return self._observe_entry_receipt(entry, receipt)
+
     def discard(self):
         if log_enabled(PROTOCOL):
             log(PROTOCOL, 'discarded changes for <%s>', self)

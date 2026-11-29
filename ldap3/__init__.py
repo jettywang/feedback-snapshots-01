@@ -153,4 +153,5 @@ from .abstract.attrDef import AttrDef
 from .abstract.attribute import Attribute, WritableAttribute, OperationalAttribute
 from .abstract.entry import Entry, WritableEntry
 from .abstract.cursor import Reader, Writer
+from .abstract.receipt import WriteReceipt, AttributeOutcome, BatchCommitResult, receipt_from_changes, commit_receipts
 from .protocol.rfc4512 import DsaInfo, SchemaInfo

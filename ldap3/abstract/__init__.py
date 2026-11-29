@@ -48,3 +48,16 @@ STATUSES = [STATUS_INIT,
             STATUS_DELETED]
 
 INITIAL_STATUSES = [STATUS_READ, STATUS_WRITABLE, STATUS_VIRTUAL]
+
+# write receipt outcomes (see ldap3.abstract.receipt)
+WRITE_CONFIRMED = 'write_confirmed'
+WRITE_UNVERIFIED = 'write_unverified'
+WRITE_REFUSED = 'write_refused'
+WRITE_NOT_ATTEMPTED = 'write_not_attempted'
+WRITE_AMBIGUOUS = 'write_ambiguous'
+WRITE_OBSERVED = 'write_observed'
+
+NEXT_DONE = 'done'
+NEXT_REREAD = 'reread'
+NEXT_RESUBMIT = 'resubmit'
+NEXT_RESOLVE = 'resolve'

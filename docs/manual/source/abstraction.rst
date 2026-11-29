@@ -526,3 +526,69 @@ The OperationalAttribute class is used to store Operational Attributes read with
 of the Attribute class except for the 'definition' property that is not present. Operational attributes key are prefixed with 'OA\_'.
 
 
+
+Write receipts: distinguishing written from observed
+---------------------------------------------------
+``Writer.commit()`` reports a single boolean for the whole cursor. ``WritableEntry.entry_commit_changes()``
+returns ``True`` as soon as the server accepts the write; the optional ``refresh`` argument only controls a best-effort
+read-back. In particular, when the write succeeds but the read-back fails, ldap3 still sets the Entry status to
+``Committed`` and the write result remains the only evidence of what happened. A batch that must decide whether to
+*read again* or *submit again* needs that distinction per attribute, not per cursor.
+
+``Writer.commit_with_receipts()`` keeps the existing ``commit()`` behaviour untouched and adds one ``WriteReceipt``
+association record per entry. A receipt records, for each attribute touched by the write:
+
+* ``write_unverified``: the server returned ``success`` but the value has not been observed since.
+* ``write_confirmed``: the server returned ``success`` and a fresh read showed the value.
+* ``write_observed``: no write result is available, but a fresh read already shows the value.
+* ``write_refused``: the server explicitly rejected the attribute (for example ``insufficientAccessRights``).
+* ``write_ambiguous``: the request may have been executed but no result was received (local cancel, timeout, disconnect).
+* ``write_not_attempted``: the entry was not reached, so nothing is known about its value.
+
+Each receipt also exposes ``next_action``: ``reread`` when a write is known to have succeeded, ``resubmit`` when
+every tracked attribute is a definitive failure or was never attempted, ``resolve`` when at least one attribute is
+ambiguous (read first, submit only if the value is absent), and ``done`` when every attribute is confirmed.
+
+The batch keeps going after an explicit refusal, but a local cancel or timeout stops further submissions: the
+entries after it remain ``write_not_attempted`` and can still be inspected with ``receipt()``.
+
+Example: a mock directory transaction
+.....................................
+
+The following transaction updates two group entries. ``alternate`` makes the read-back fail on the first entry so
+the receipt stays ``write_unverified``, while the second entry is fully confirmed::
+
+    from ldap3 import Server, Connection, MOCK_SYNC, ObjectDef, Reader, Writer
+
+    writer = Writer.from_cursor(reader)  # an ObjectDef for groupOfNames
+    team_a = writer['cn=team-a,ou=permissions,o=test']
+    team_b = writer['cn=team-b,ou=permissions,o=test']
+    team_a.member += 'cn=ann,ou=people,o=test'
+    team_b.member += 'cn=bob,ou=people,o=test'
+
+    result = writer.commit_with_receipts(refresh=False)  # one receipt per entry
+    result.receipt('cn=team-a,ou=permissions,o=test').attributes['member'].outcome
+    # 'write_unverified'
+
+    writer.observe(result.receipt('cn=team-a,ou=permissions,o=test'))
+    # True: the value was read back and the outcome is now 'write_confirmed'
+
+Result table for the three supported boundaries:
+
+============================  ======================  =========================================  ===================
+Server result                 Read-back             Receipt outcome                             Next action
+============================  ======================  =========================================  ===================
+``success``                   value present           ``write_confirmed``                         ``done``
+``success``                   read fails/times out    ``write_unverified``                        ``reread``
+``insufficientAccessRights``  not attempted           ``write_refused``                           ``resubmit``
+no result (local timeout)     not attempted           ``write_ambiguous``                         ``resolve``
+not submitted (batch stopped) not attempted           ``write_not_attempted``                     ``resubmit``
+============================  ======================  =========================================  ===================
+
+For comparison, the plain cursor call is unchanged and still returns only a boolean::
+
+    writer.commit()          # True only if every entry returned True; refresh=True is best-effort
+    writer[0].entry_status   # 'Committed' even when the read-back failed
+
+Use ``commit_with_receipts()`` when the caller must decide between another read and another submission; keep
+``commit()`` for callers that only need the historical aggregate boolean.
