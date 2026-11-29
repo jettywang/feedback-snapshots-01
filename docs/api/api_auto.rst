@@ -207,6 +207,14 @@ dpkt.igmp module
     :undoc-members:
     :show-inheritance:
 
+dpkt.ingest module
+------------------
+
+.. automodule:: dpkt.ingest
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 dpkt.ip module
 --------------
 
