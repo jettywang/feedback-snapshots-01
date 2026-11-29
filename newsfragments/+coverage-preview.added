@@ -1,0 +1,5 @@
+Added `certbot._internal.coverage`, a domain-coverage preview that evaluates a
+candidate renewal against the other in-use certificates and the maintained scope.
+Removals are only applied when explicitly approved or still covered by another
+lineage; incomplete evidence produces a checkable plan listing the sites that
+still need maintenance.

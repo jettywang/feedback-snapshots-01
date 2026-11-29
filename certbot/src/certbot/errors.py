@@ -111,4 +111,8 @@ class ConfigurationError(Error):
 # NoninteractiveDisplay error:
 
 class MissingCommandlineFlag(Error):
-    """A command line argument was missing in noninteractive usage"""
+    """A command line flag was missing in noninteractive usage"""
+
+
+class CoverageError(Error):
+    """A domain-coverage change would leave a maintained site without a certificate."""
