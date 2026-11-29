@@ -1,0 +1,7 @@
+Added durable tracking of deploy-hook dispatch and confirmation. When several
+integration endpoints are configured as deploy-hooks, each endpoint's pending
+instruction, actual invocation (with the certificate version used), and
+confirmation are recorded in separate logs. A failed endpoint stays pending and
+is retried on the next renewal without re-running endpoints that already
+confirmed the current certificate, while instructions left over from an older
+certificate version are ignored once the lineage advances.

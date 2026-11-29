@@ -565,6 +565,8 @@ def renew_cert(config: configuration.NamespaceConfig, sans: Optional[list[san.SA
     new_cert, new_chain, new_key, _ = le_client.obtain_certificate(sans, new_key)
     if config.dry_run:
         logger.debug("Dry run: skipping updating lineage at %s", os.path.dirname(lineage.cert))
+        # Dry runs persist nothing, so keep the original untracked hook behavior.
+        hooks.deploy_hook(config, sans, lineage.live_dir)
     else:
         prior_version = lineage.latest_common_version()
         # TODO: Check return value of save_successor
@@ -572,7 +574,10 @@ def renew_cert(config: configuration.NamespaceConfig, sans: Optional[list[san.SA
         lineage.update_all_links_to(lineage.latest_common_version())
         lineage.truncate()
 
-    hooks.deploy_hook(config, sans, lineage.live_dir)
+        # Dispatch each endpoint with durable save/call/confirmation records so
+        # that a partial failure can be retried without re-confirming endpoints
+        # that already deployed this certificate version.
+        hooks.tracked_deploy_hooks(config, sans, lineage)
 
 
 def report(msgs: Iterable[str], category: str) -> str:

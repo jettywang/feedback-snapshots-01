@@ -6,7 +6,9 @@ from typing import Optional
 from certbot import configuration
 from certbot import errors
 from certbot import util
+from certbot._internal import deploy_tracker
 from certbot._internal import san
+from certbot._internal import storage
 from certbot.compat import filesystem
 from certbot.compat import misc
 from certbot.compat import os
@@ -218,15 +220,109 @@ def deploy_hook(config: configuration.NamespaceConfig, sans: list[san.SAN],
 
     """
     executed_hooks = set()
-    all_hooks: list[str] = (list_hooks(config.renewal_deploy_hooks_dir) if config.directory_hooks
-        else [])
-    all_hooks += [config.deploy_hook] if config.deploy_hook else []
-    for hook in all_hooks:
+    for hook in collect_deploy_hooks(config):
         if hook in executed_hooks:
             logger.info("Skipping deploy-hook '%s' as it was already run.", hook)
         else:
             _run_deploy_hook(hook, sans, lineage_path, config.dry_run, config.run_deploy_hooks)
             executed_hooks.add(hook)
+
+
+def collect_deploy_hooks(config: configuration.NamespaceConfig) -> list[str]:
+    """Ordered, de-duplicated deploy-hook commands configured for this run.
+
+    Directory hooks (when enabled) come first in sorted order, followed by the
+    command-line/config deploy-hook. A config hook that points at a directory
+    hook is only listed once.
+
+    :param configuration.NamespaceConfig config: Certbot settings
+    :returns: distinct hook commands in execution order
+    :rtype: `list` of `str`
+    """
+    all_hooks: list[str] = (list_hooks(config.renewal_deploy_hooks_dir) if config.directory_hooks
+        else [])
+    all_hooks += [config.deploy_hook] if config.deploy_hook else []
+
+    ordered: list[str] = []
+    for hook in all_hooks:
+        if hook not in ordered:
+            ordered.append(hook)
+    return ordered
+
+
+def tracked_deploy_hooks(config: configuration.NamespaceConfig, sans: list[san.SAN],
+                         lineage: storage.RenewableCert) -> dict[str, int]:
+    """Dispatch deploy-hooks with durable per-endpoint tracking.
+
+    Each integration endpoint (deploy-hook) is treated as an independent
+    deployment target. Before anything is invoked, a pending instruction for
+    the lineage's current certificate version is persisted for every endpoint.
+    Endpoints that already confirmed that exact version are skipped, and the
+    actual hook invocation together with its confirmation are recorded in
+    separate logs. On a later retry, instructions recorded against an older
+    version are ignored because the lineage has since advanced.
+
+    The existing :func:`deploy_hook` entry point and behavior is preserved;
+    this function is the tracked counterpart used by the live renewal path.
+
+    :param configuration.NamespaceConfig config: Certbot settings
+    :param sans: domains and/or IP addresses in the obtained certificate
+    :type sans: `list` of `san.SAN`
+    :param storage.RenewableCert lineage: the renewed certificate lineage
+    :returns: mapping of hook command to the cert version it was invoked with
+        (only endpoints actually invoked in this call are included)
+    :rtype: `dict` of `str` to `int`
+    """
+    current_version = lineage.latest_common_version()
+    tracker = deploy_tracker.DeployTracker(config).load()
+    san_strings = tuple(str(entry) for entry in sans)
+    invoked: dict[str, int] = {}
+
+    for hook in collect_deploy_hooks(config):
+        instruction = deploy_tracker.DeployInstruction(
+            instruction_id=deploy_tracker.build_instruction_id(
+                lineage.live_dir, hook, current_version),
+            lineage=lineage.live_dir,
+            lineagename=lineage.lineagename,
+            cert_version=current_version,
+            hook=hook,
+            sans=san_strings,
+        )
+        # The save log is written before the hook is invoked, so a crash mid
+        # dispatch still leaves a recoverable pending instruction behind.
+        tracker.save_instruction(instruction)
+
+    # Re-read the pending work from the durable log. Only instructions for the
+    # current version that are not yet confirmed come back, so endpoints already
+    # confirmed are skipped and stale, older-version instructions are ignored.
+    for instruction in tracker.pending_instructions(current_version):
+        returncode, err, out = _execute_deploy_hook(
+            instruction.hook, sans, lineage.live_dir)
+        display_ops.report_executed_command("Hook 'deploy-hook'", returncode, out, err)
+        tracker.record_call(instruction, returncode, out, err)
+        invoked[instruction.hook] = current_version
+        if returncode == 0:
+            tracker.confirm(instruction)
+        else:
+            logger.error(
+                "Deploy-hook '%s' failed for %s version %s (exit code %s); "
+                "it remains pending and will be retried.",
+                instruction.hook, lineage.lineagename, current_version, returncode)
+
+    return invoked
+
+
+def _execute_deploy_hook(command: str, sans: list[san.SAN],
+                         lineage_path: str) -> tuple[int, str, str]:
+    """Run one deploy-hook with deploy env vars and return its raw result.
+
+    Unlike :func:`_run_deploy_hook`, this does not decide dry-run behavior;
+    callers are expected to have handled dry runs before reaching here.
+    """
+    os.environ["RENEWED_DOMAINS"] = " ".join(map(str, sans))
+    os.environ["RENEWED_LINEAGE"] = lineage_path
+    return misc.execute_command_status("deploy-hook", command,
+                                       env=util.env_no_snap_for_external_calls())
 
 
 def _run_deploy_hook(command: str, sans: list[san.SAN], lineage_path: str, dry_run: bool,

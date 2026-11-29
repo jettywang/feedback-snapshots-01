@@ -190,6 +190,13 @@ TEMP_CHECKPOINT_DIR = "temp_checkpoint"
 """Temporary checkpoint directory, relative
 to `certbot.configuration.NamespaceConfig.work_dir`."""
 
+DEPLOY_TRACKER_DIR = "deploy-tracker"
+"""Directory, relative to `certbot.configuration.NamespaceConfig.work_dir`, holding the
+records that track deploy-hook dispatch and confirmation across renewals and retries."""
+
+DEPLOY_TRACKER_STATE_FILENAME = "deploy-state.json"
+"""Name of the JSON file, inside `DEPLOY_TRACKER_DIR`, that stores deploy tracking records."""
+
 RENEWAL_CONFIGS_DIR = "renewal"
 """Renewal configs directory, relative
 to `certbot.configuration.NamespaceConfig.config_dir`."""

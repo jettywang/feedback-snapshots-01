@@ -291,6 +291,12 @@ class NamespaceConfig:
             self.namespace.work_dir, constants.TEMP_CHECKPOINT_DIR)
 
     @property
+    def deploy_tracker_dir(self) -> str:
+        """Directory holding deploy-hook dispatch and confirmation records."""
+        return os.path.join(
+            self.namespace.work_dir, constants.DEPLOY_TRACKER_DIR)
+
+    @property
     def no_verify_ssl(self) -> bool:
         """Disable verification of the ACME server's certificate.
 
