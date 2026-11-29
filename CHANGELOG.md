@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+* Byproduct retention policies for `in-toto-run` and `in_toto_run`: allowlist
+  stdout/stderr, keep the exit status, and record raw/retained stream digests
+  and counts in link metadata.
+
 ## v3.1.0
 
 This release includes version bumpbs, as well as upgraded debian support , and

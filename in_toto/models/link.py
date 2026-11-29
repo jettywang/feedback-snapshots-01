@@ -69,6 +69,10 @@ class Link(Signable):
       byproducts: An opaque dictionary that lists byproducts of the link command
           execution. It should have at least the following entries
           "stdout" (str), "stderr" (str) and "return-value" (int).
+          When a byproduct retention policy is used, stdout and stderr contain
+          only allowlisted lines and companion ``<stream>-digest``,
+          ``<stream>-retained-digest``, and line/byte count fields describe the
+          full and retained streams. See ``in_toto.byproducts``.
 
       environment: An opaque dictionary that lists information about the
           execution environment of the link command. eg.::

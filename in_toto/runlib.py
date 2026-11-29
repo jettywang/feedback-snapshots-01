@@ -33,7 +33,6 @@ import io
 import logging
 import os
 import subprocess
-import sys
 import tempfile
 import time
 from collections import defaultdict
@@ -45,6 +44,7 @@ from securesystemslib.signer import Signer
 
 import in_toto.exceptions
 import in_toto.settings
+from in_toto.byproducts import ByproductRetentionPolicy, _ConsoleFilter
 from in_toto.formats import _check_hex, _check_str, _check_str_list
 from in_toto.models._signer import GPGSigner
 from in_toto.models.link import (
@@ -204,8 +204,18 @@ def record_artifacts_as_dict(  # noqa: PLR0913, PLR0917, RUF100
     return artifact_hashes
 
 
-def _subprocess_run_duplicate_streams(cmd, timeout):
+def _subprocess_run_duplicate_streams(
+    cmd, timeout, byproduct_policy=None, echo_streams=True
+):
     """Helper to run subprocess and both print and capture standards streams.
+
+    If ``byproduct_policy`` is passed, only lines allowed by the policy are
+    printed to the parent process's standard streams. The raw streams are
+    still captured in memory so that the caller can compute digests; they are
+    never written to metadata or to the public log by this helper.
+
+    ``echo_streams`` can be set to False to capture streams for digesting
+    without writing anything to the parent process's standard streams.
 
     Caveat:
     * Might behave unexpectedly with interactive commands.
@@ -232,6 +242,7 @@ def _subprocess_run_duplicate_streams(cmd, timeout):
         ):
             # Store stream results in mutable dict to update it inside nested helper
             streams = {"out": "", "err": ""}
+            console = _ConsoleFilter(byproduct_policy, echo_streams)
 
             def _duplicate_streams():
                 """Helper to read from child process standard streams, write their
@@ -243,10 +254,8 @@ def _subprocess_run_duplicate_streams(cmd, timeout):
                 # subverting a timeout, due to being busy for too long or indefinitely.
                 stdout_part = stdout_reader.read(io.DEFAULT_BUFFER_SIZE)
                 stderr_part = stderr_reader.read(io.DEFAULT_BUFFER_SIZE)
-                sys.stdout.write(stdout_part)
-                sys.stderr.write(stderr_part)
-                sys.stdout.flush()
-                sys.stderr.flush()
+                console.emit("out", stdout_part)
+                console.emit("err", stderr_part)
                 streams["out"] += stdout_part
                 streams["err"] += stderr_part
 
@@ -275,6 +284,7 @@ def _subprocess_run_duplicate_streams(cmd, timeout):
             # Read/write once more to grab everything that the process wrote between
             # our last read in the loop and exiting, i.e. breaking the loop.
             _duplicate_streams()
+            console.flush()
 
     finally:
         # The work is done or was interrupted, the temp files can be removed
@@ -290,7 +300,7 @@ def _subprocess_run_duplicate_streams(cmd, timeout):
     return proc.poll(), streams["out"], streams["err"]
 
 
-def execute_link(link_cmd_args, record_streams, timeout):
+def execute_link(link_cmd_args, record_streams, timeout, byproduct_policy=None):
     """
     <Purpose>
       Executes the passed command plus arguments in a subprocess and returns
@@ -305,7 +315,15 @@ def execute_link(link_cmd_args, record_streams, timeout):
       record_streams:
               A bool that specifies whether to redirect standard output and
               and standard error to a temporary file which is returned to the
-              caller (True) or not (False).
+              caller (True) or not (False). A passed ``byproduct_policy``
+              implies recording, even if this flag is False.
+      timeout:
+              Max timeout in seconds for the command, or None.
+      byproduct_policy (optional):
+              A ``ByproductRetentionPolicy``. If passed, command standard
+              streams are filtered for the public console, and the returned
+              byproducts contain only allowlisted stream content plus digests
+              and counts. The exit status is always returned unchanged.
 
     <Exceptions>
       OSError:
@@ -324,9 +342,9 @@ def execute_link(link_cmd_args, record_streams, timeout):
         Note: If record_streams is False, the dict values are empty strings.
       - The return value of the executed command.
     """
-    if record_streams:
+    if record_streams or byproduct_policy is not None:
         return_code, stdout_str, stderr_str = _subprocess_run_duplicate_streams(
-            link_cmd_args, timeout=timeout
+            link_cmd_args, timeout=timeout, byproduct_policy=byproduct_policy
         )
 
     else:
@@ -340,14 +358,19 @@ def execute_link(link_cmd_args, record_streams, timeout):
         stdout_str = stderr_str = ""
         return_code = process.returncode
 
-    return {
+    byproducts = {
         "stdout": stdout_str,
         "stderr": stderr_str,
         "return-value": return_code,
     }
 
+    if byproduct_policy is not None:
+        return byproduct_policy.apply(byproducts)
 
-def in_toto_mock(name, link_cmd_args, use_dsse=False):
+    return byproducts
+
+
+def in_toto_mock(name, link_cmd_args, use_dsse=False, byproduct_policy=None):
     """
     <Purpose>
       in_toto_run with defaults
@@ -364,6 +387,9 @@ def in_toto_mock(name, link_cmd_args, use_dsse=False):
               elements are arguments passed to that command.
       use_dsse (optional):
               A boolean indicating if DSSE should be used to generate metadata.
+      byproduct_policy (optional):
+              A ``ByproductRetentionPolicy`` (or dict or JSON file path) that
+              filters recorded stdout/stderr and the public console output.
 
     <Exceptions>
       None.
@@ -383,6 +409,7 @@ def in_toto_mock(name, link_cmd_args, use_dsse=False):
         link_cmd_args,
         record_streams=True,
         use_dsse=use_dsse,
+        byproduct_policy=byproduct_policy,
     )
 
     filename = FILENAME_FORMAT_SHORT.format(step_name=name)
@@ -401,6 +428,26 @@ def _require_signing_arg(signer, gpg_keyid, gpg_use_default):
         raise ValueError(
             "Pass either a signer, a gpg keyid or set gpg_use_default to True!"
         )
+
+
+def _resolve_byproduct_policy(byproduct_policy):
+    """Normalize passed byproduct policy argument to a policy object or None."""
+    if byproduct_policy is None:
+        return None
+
+    if isinstance(byproduct_policy, ByproductRetentionPolicy):
+        return byproduct_policy
+
+    if isinstance(byproduct_policy, str):
+        return ByproductRetentionPolicy.from_json_file(byproduct_policy)
+
+    if isinstance(byproduct_policy, dict):
+        return ByproductRetentionPolicy.from_dict(byproduct_policy)
+
+    raise ValueError(
+        "byproduct_policy must be a ByproductRetentionPolicy, dict or JSON"
+        " file path"
+    )
 
 
 def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF100
@@ -422,6 +469,7 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
     use_dsse=False,
     timeout=in_toto.settings.LINK_CMD_EXEC_TIMEOUT,
     signer=None,
+    byproduct_policy=None,
 ):
     """Performs a supply chain step or inspection generating link metadata.
 
@@ -448,6 +496,8 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
     record_streams (optional): A boolean indicating if standard output and
         standard error of the link command should be recorded in the link
         metadata in addition to being displayed while the command is executed.
+        NOTE: Byproducts are only recorded if ``record_streams`` is True or a
+        ``byproduct_policy`` is passed.
 
     gpg_keyid (optional): A keyid used to identify a local gpg key used to sign
         the resulting link metadata.
@@ -489,6 +539,13 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
     signer (optional): A securesystemslib Signer instance used to
         sign the resulting link metadata.
 
+    byproduct_policy (optional): A ``ByproductRetentionPolicy`` (or a dict
+        with its constructor arguments, or a JSON file path) applied to
+        command byproducts before they are added to link metadata. Only
+        allowlisted stdout/stderr lines are retained; raw streams are reduced
+        to digests and line counts. The exit status is always retained. Passing
+        a policy implies stream recording, even if ``record_streams`` is False.
+
   Raises:
     securesystemslib.exceptions.FormatError: Passed arguments are malformed.
 
@@ -523,6 +580,8 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
   """
     LOG.info("Running '%s'...", name)
 
+    byproduct_policy = _resolve_byproduct_policy(byproduct_policy)
+
     # Check key formats to fail early
     if signer:
         _check_signer(signer)
@@ -554,7 +613,12 @@ def in_toto_run(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0917, RUF
     if link_cmd_args:
         _check_str_list(link_cmd_args)
         LOG.info("Running command '%s'...", " ".join(link_cmd_args))
-        byproducts = execute_link(link_cmd_args, record_streams, timeout)
+        byproducts = execute_link(
+            link_cmd_args,
+            record_streams or byproduct_policy is not None,
+            timeout,
+            byproduct_policy=byproduct_policy,
+        )
     else:
         byproducts = {}
 
@@ -803,6 +867,7 @@ def in_toto_record_stop(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0
     byproducts=None,
     environment=None,
     signer=None,
+    byproduct_policy=None,
 ):
     """Finalizes preliminary link metadata generated with in_toto_record_start.
 
@@ -868,6 +933,12 @@ def in_toto_record_stop(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0
 
     signer (optional): A securesystemslib Signer instance used to
         sign the resulting link metadata.
+
+    byproduct_policy (optional): A ``ByproductRetentionPolicy`` (or a dict
+        with its constructor arguments, or a JSON file path) applied to the
+        passed ``byproducts`` before they are added to link metadata. Only
+        allowlisted stdout/stderr lines are retained; raw streams are reduced
+        to digests and line counts. The exit status is always retained.
 
   Raises:
     securesystemslib.exceptions.FormatError: Passed arguments are malformed.
@@ -1020,7 +1091,10 @@ def in_toto_record_stop(  # noqa: C901, PLR0912, PLR0913, PLR0914, PLR0915, PLR0
         link.command = command
 
     if byproducts:
-        link.byproducts = byproducts
+        policy = _resolve_byproduct_policy(byproduct_policy)
+        link.byproducts = (
+            policy.apply(byproducts) if policy is not None else byproducts
+        )
 
     if environment:
         link.environment = environment

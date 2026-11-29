@@ -33,6 +33,8 @@ from in_toto import __version__, runlib
 from in_toto.common_args import (
     BASE_PATH_ARGS,
     BASE_PATH_KWARGS,
+    BYPRODUCT_POLICY_ARGS,
+    BYPRODUCT_POLICY_KWARGS,
     DSSE_ARGS,
     DSSE_KWARGS,
     EXCLUDE_ARGS,
@@ -209,6 +211,7 @@ e.g. 'document.pdf'.
     parser.add_argument(*METADATA_DIRECTORY_ARGS, **METADATA_DIRECTORY_KWARGS)
     parser.add_argument(*DSSE_ARGS, **DSSE_KWARGS)
     parser.add_argument(*RUN_TIMEOUT_ARGS, **RUN_TIMEOUT_KWARGS)
+    parser.add_argument(*BYPRODUCT_POLICY_ARGS, **BYPRODUCT_POLICY_KWARGS)
 
     verbosity_args = parser.add_mutually_exclusive_group(required=False)
     verbosity_args.add_argument(*VERBOSE_ARGS, **VERBOSE_KWARGS)
@@ -307,6 +310,7 @@ def main():
             use_dsse=args.use_dsse,
             timeout=args.run_timeout,
             signer=signer,
+            byproduct_policy=args.byproduct_policy,
         )
         # FIXME the link has just been serialized and the payload
         # is being deserialized in order to get the 'return-value'.

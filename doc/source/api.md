@@ -36,6 +36,11 @@ documented [in-toto#663](https://github.com/in-toto/in-toto/issues/663).
 
 ```
 
+```{eval-rst}
+.. autoclass:: in_toto.byproducts.ByproductRetentionPolicy
+  :members:
+```
+
 ## Supply Chain Verification
 
 ```{eval-rst}

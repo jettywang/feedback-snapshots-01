@@ -187,6 +187,19 @@ RUN_TIMEOUT_KWARGS = {
     ),
 }
 
+BYPRODUCT_POLICY_ARGS = ["--byproduct-policy"]
+BYPRODUCT_POLICY_KWARGS = {
+    "dest": "byproduct_policy",
+    "metavar": "<path>",
+    "help": (
+        "path to a JSON byproduct retention policy. When passed, command"
+        " stdout and stderr are filtered to allowlisted lines for the public"
+        " log and the resulting link metadata, while the exit status is kept"
+        " unchanged. The policy schema is {'stdout': [<regex>...], 'stderr':"
+        " [<regex>...], 'retain': [<byproduct key>...]}."
+    ),
+}
+
 
 def title_case_action_groups(parser):
     """Capitalize the first character of all words in the title of each action

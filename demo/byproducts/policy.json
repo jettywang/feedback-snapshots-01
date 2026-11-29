@@ -1,0 +1,5 @@
+{
+  "stdout": ["build: .*", "release: .*", "error: .*"],
+  "stderr": ["build: .*", "error: .*"],
+  "retain": ["return-value"]
+}
