@@ -4,6 +4,12 @@ Changelog
 2.4.0 (main)
 ------------
 * Dropped support for Python 3.10.
+* Added :func:`josepy.quorum.verify_quorum` and
+  :meth:`josepy.jws.JWS.verify_quorum` for threshold confirmation of
+  multi-signature JWS objects against a signer roster. Independent signers are
+  distinguished by public key thumbprint, so one key registered under two
+  names counts once; transitional keys count, retired keys only leave
+  historical receipts. Each signature's attribution is reported separately.
 
 2.3.0 (2026-11-10)
 ------------------

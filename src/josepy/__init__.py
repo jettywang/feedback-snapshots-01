@@ -66,6 +66,16 @@ from josepy.jwa import (
 )
 from josepy.jwk import JWK, JWKEC, JWKRSA, JWKOct
 from josepy.jws import JWS, Header, Signature
+from josepy.quorum import (
+    FindingReason,
+    KeyStatus,
+    QuorumResult,
+    QuorumRoster,
+    RetiredReceipt,
+    RosterEntry,
+    SignatureFinding,
+    verify_quorum,
+)
 from josepy.util import (
     ComparableECKey,
     ComparableKey,

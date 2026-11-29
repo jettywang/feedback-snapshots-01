@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.serialization import Encoding
 import josepy
 from josepy import b64, errors, json_util, jwa
 from josepy import jwk as jwk_mod
+from josepy import quorum
 
 
 class MediaType:
@@ -306,6 +307,29 @@ class JWS(json_util.JSONObjectWithFields):
     def verify(self, key: Optional[josepy.JWK] = None) -> bool:
         """Verify."""
         return all(sig.verify(self.payload, key) for sig in self.signatures)
+
+    def verify_quorum(
+        self,
+        roster: "quorum.QuorumRoster",
+        *,
+        threshold: Optional[int] = None,
+    ) -> "quorum.QuorumResult":
+        """Confirm signatures against a signer roster and independence threshold.
+
+        This is an additive entry point.  :meth:`verify` keeps its existing
+        "every signature is valid" semantics; this method instead reports how
+        many *distinct authorized keys* produced a valid signature, with one
+        finding per signature so the caller can audit each decision.
+
+        See :func:`josepy.quorum.verify_quorum` for the attribution rules.
+
+        :param josepy.quorum.QuorumRoster roster: Authorized signer names and
+            the lifecycle status of their keys.
+        :param int threshold: Optional override of ``roster.threshold``.
+        :rtype: josepy.quorum.QuorumResult
+
+        """
+        return quorum.verify_quorum(self, roster, threshold=threshold)
 
     @classmethod
     def sign(cls, payload: bytes, **kwargs: Any) -> "JWS":
