@@ -5,6 +5,10 @@ The extend.standard namespace contains extended operation defined in current RFC
 
     extend.standard
         extend.standard.who_am_i()
+        extend.standard.verify_identity(
+            claimed_user=None,
+            controls=None
+        )
         extend.standard.modify_password(
             user,
             old_password,
@@ -50,6 +54,27 @@ To get the identity of the bound user::
     i_am = c.extend.standard.who_am_i()
 
 if who_am_i() returns an empty string an anonymous connection is bound.
+
+
+To verify the authorization identity before trusting a session use verify_identity(). The username used at bind
+time is only a claim: the method issues the RFC4532 "Who Am I?" extended operation and uses the result together
+with the current bind state. It returns a ``(state, authzid)`` tuple and leaves the required level of evidence to
+the caller::
+
+    state, authzid = c.extend.standard.verify_identity('cn=expected,o=test')
+
+The returned ``state`` is one of:
+
+* ``IDENTITY_MATCHED`` - the server-reported authzid confirms the claimed identity (or an authenticated session when no claim is given).
+* ``IDENTITY_ANONYMOUS`` - the server returned an empty authorization identity, i.e. an anonymous bound session.
+* ``IDENTITY_MISMATCH`` - the server evidence contradicts the claimed identity.
+* ``IDENTITY_UNAVAILABLE`` - the service does not provide the "Who Am I?" capability (kept distinct from an anonymous result).
+* ``IDENTITY_UNBOUND`` - there is no bound session, so any previously collected evidence is no longer valid (for example after ``unbind()``).
+
+Each state maps to a normal action the caller can take, e.g. proceed on ``IDENTITY_MATCHED``, reject or re-bind on
+``IDENTITY_ANONYMOUS``/``IDENTITY_UNBOUND``, abort on ``IDENTITY_MISMATCH`` or fall back to another mechanism on
+``IDENTITY_UNAVAILABLE``. The same states are returned by the Mock strategies, so the verification logic can be
+exercised without a directory service.
 
 
 To modify a user password::

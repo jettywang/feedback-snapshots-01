@@ -45,6 +45,8 @@ from .novell.addMembersToGroups import edir_add_members_to_groups
 from .novell.removeMembersFromGroups import edir_remove_members_from_groups
 from .novell.checkGroupsMemberships import edir_check_groups_memberships
 from .standard.whoAmI import WhoAmI
+from .standard.identity import verify_authorization_identity, IDENTITY_MATCHED, IDENTITY_ANONYMOUS, \
+    IDENTITY_MISMATCH, IDENTITY_UNAVAILABLE, IDENTITY_UNBOUND
 from .standard.modifyPassword import ModifyPassword
 from .standard.PagedSearch import paged_search_generator, paged_search_accumulator
 from .standard.PersistentSearch import PersistentSearch
@@ -65,6 +67,11 @@ class StandardExtendedOperations(ExtendedOperationContainer):
     def who_am_i(self, controls=None):
         return WhoAmI(self._connection,
                       controls).send()
+
+    def verify_identity(self, claimed_user=None, controls=None):
+        return verify_authorization_identity(self._connection,
+                                             claimed_user,
+                                             controls)
 
     def modify_password(self,
                         user=None,

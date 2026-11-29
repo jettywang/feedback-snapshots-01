@@ -757,7 +757,12 @@ class MockBaseStrategy(object):
                         result_code = 0
                         message = ''
                         response_name = OctetString('1.3.6.1.4.1.4203.1.11.3')  # WhoAmI [RFC4532]
-                        response_value = OctetString(self.bound)
+                        # RFC4532: an anonymous bound session returns an empty authorization identity,
+                        # an authenticated session returns its authzid; no bound session returns no value
+                        if self.bound and self.bound != '<anonymous>':
+                            response_value = OctetString(self.bound)
+                        else:
+                            response_value = OctetString('')
                     break
 
         return {'resultCode': result_code,

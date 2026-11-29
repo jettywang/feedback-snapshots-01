@@ -1,4 +1,6 @@
 # 2.10.2rc4 . 2026.04.18
+    - added extend.standard.verify_identity() to check the bound session authorization identity via RFC4532 Who Am I, returning distinct matched/anonymous/mismatch/unavailable/unbound states
+    - Mock strategies now return an empty RFC4532 authzid for an anonymous Who Am I instead of a placeholder string
     - fixed IndexError in auto_range search when response has no ranged attributes
     - fixed TypeError in format_ad_timedelta with malformed AD timestamps
     - Allow empty base for mocks
