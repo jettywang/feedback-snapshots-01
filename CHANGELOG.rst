@@ -4,6 +4,8 @@ Changelog
 2.4.0 (main)
 ------------
 * Dropped support for Python 3.10.
+* Added an approval-delivery migration guide and runnable example covering
+  the Compact JWS and complete JSON JWS format boundary.
 
 2.3.0 (2026-11-10)
 ------------------
