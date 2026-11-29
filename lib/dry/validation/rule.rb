@@ -25,13 +25,22 @@ module Dry
       #   @api private
       option :macros, default: proc { EMPTY_ARRAY.dup }
 
+      # @!attribute [r] authorization_roles
+      #   Roles that must be confirmed by the service context before the rule
+      #   is evaluated. Multiple roles are alternatives.
+      #
+      #   @return [Array<Symbol, String>, Symbol, String, nil]
+      #   @api private
+      option :authorization_roles, default: proc { nil }
+
       # Evaluate the rule within the provided context
       #
       # @param [Contract] contract
       # @param [Result] result
+      # @param [Integer, nil] rule_index Position of the rule in the contract
       #
       # @api private
-      def call(contract, result)
+      def call(contract, result, rule_index: nil)
         Evaluator.new(
           contract,
           keys: keys,
@@ -40,8 +49,61 @@ module Dry
           result: result,
           values: result.values,
           _context: result.context,
+          authorization: result.authorization,
+          rule_index: rule_index,
           &block
         )
+      end
+
+      # Paths used when a rule-level authorization check denies evaluation
+      #
+      # @return [Array<Dry::Schema::Path>]
+      #
+      # @api private
+      def guard_paths
+        rule_keys = trace_keys
+        return [Schema::Path[ROOT_PATH]] if rule_keys.empty?
+
+        rule_keys.flat_map { |key|
+          path = Schema::Path[key]
+          path.multi_value? ? path.expand : [path]
+        }
+      end
+
+      # Keys to use when reporting the rule in a result trace
+      #
+      # `each` rules replace their keys with the current item path while
+      # evaluating; the originally declared keys are kept here so the trace and
+      # rule-level authorization still refer to the declared scope.
+      #
+      # @return [Array]
+      #
+      # @api private
+      def trace_keys
+        @trace_keys || keys
+      end
+
+      # Require trusted roles before a rule is evaluated
+      #
+      # Required roles are checked against the authorization snapshot built
+      # from the service-provided context. Multiple roles are alternatives.
+      # A denied rule is not evaluated; the contract records one error per
+      # guarded path naming the reason.
+      #
+      # @example
+      #   rule(:status).authorize(:supervisor) do
+      #     key.failure("cannot approve") unless value == "approved"
+      #   end
+      #
+      # @param [Array<Symbol, String>] roles
+      #
+      # @return [Rule]
+      #
+      # @api public
+      def authorize(*roles, &block)
+        @authorization_roles = roles.flatten.compact
+        @block = block if block
+        self
       end
 
       # Define which macros should be executed
@@ -77,6 +139,7 @@ module Dry
       # rubocop:disable Metrics/AbcSize
       def each(*macros, &block)
         root = keys[0]
+        @trace_keys = keys.dup
         macros = parse_macros(*macros)
         @keys = []
 

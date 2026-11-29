@@ -97,15 +97,51 @@ module Dry
           context.each { |key, value| map[key] = value }
         end
 
-        Result.new(schema.(input), context_map) do |result|
-          rules.each do |rule|
-            next if rule.keys.any? { |key| error?(result, key) }
+        authorization = Authorization.new(context_map[config.authorization_key])
 
-            rule_result = rule.(self, result)
+        Result.new(schema.(input), context_map, authorization: authorization) do |result|
+          rules.each_with_index do |rule, index|
+            if rule.keys.any? { |key| error?(result, key) }
+              result.add_rule_trace(
+                rule: index,
+                keys: rule.trace_keys,
+                outcome: :skipped,
+                reason: :schema_error
+              )
+              next
+            end
 
-            rule_result.failures.each do |failure|
+            next unless __rule_authorized?(rule, result, index)
+
+            decisions_before = result.authorization.decisions.size
+
+            rule_result = rule.(self, result, rule_index: index)
+            failures = rule_result.failures
+
+            failures.each do |failure|
               result.add_error(message_resolver.(**failure))
             end
+
+            rule_decisions = result.authorization.decisions[decisions_before..] || []
+            denied_decisions = rule_decisions.reject { |decision| decision[:allowed] }
+
+            denied_decisions.each do |decision|
+              result.add_error(message_resolver.(**__denial_failure(decision, index)))
+            end
+
+            result.add_rule_trace(
+              rule: index,
+              keys: rule.trace_keys,
+              outcome: denied_decisions.empty? ? (failures.empty? ? :applied : :failed) : :denied,
+              failures: failures.size,
+              denied: denied_decisions.map { |decision|
+                {
+                  path: decision[:path],
+                  required_roles: decision[:required_roles],
+                  reason: decision[:reason]
+                }
+              }
+            )
           end
         end
       end
@@ -121,6 +157,80 @@ module Dry
       end
 
       private
+
+      # Check rule-level authorization before the rule block is evaluated
+      #
+      # Denials are recorded in the result trace and produce an error for each
+      # guarded path naming the reason. An empty or nil requirement means the
+      # rule is not guarded.
+      #
+      # @api private
+      def __rule_authorized?(rule, result, index)
+        required = rule.authorization_roles
+        return true if required.nil? || Array(required).flatten.compact.empty?
+
+        paths = rule.guard_paths
+        roles = Authorization.normalize_roles(required)
+        allowed = required.empty? || (result.authorization.roles & roles).any?
+        reason = allowed ? nil : "requires one of: #{roles.join(", ")}"
+
+        decisions = paths.map do |path|
+          result.authorization.authorize(
+            required,
+            path: path.to_a,
+            rule: index,
+            reason: reason
+          )
+        end
+
+        return true if allowed
+
+        decisions.each do |decision|
+          result.add_error(message_resolver.(**__denial_failure(decision, index)))
+        end
+
+        result.add_rule_trace(
+          rule: index,
+          keys: rule.trace_keys,
+          outcome: :denied,
+          required_roles: roles,
+          trusted_roles: result.authorization.roles,
+          reason: :not_authorized,
+          denied: decisions.map { |decision|
+            {
+              path: decision[:path],
+              required_roles: decision[:required_roles],
+              reason: decision[:reason]
+            }
+          }
+        )
+
+        false
+      end
+
+      # Build a failure description for an authorization denial recorded while
+      # a rule was evaluated (including per-item denials in `rule.each`)
+      #
+      # @api private
+      def __denial_failure(decision, index)
+        reason = decision[:reason] || "not authorized"
+        roles = decision[:required_roles]
+
+        {
+          message: "is not authorized: #{reason}",
+          tokens: {},
+          path: decision[:path] || ROOT_PATH,
+          meta: {
+            code: :rule_not_authorized,
+            rule: index,
+            path: decision[:path],
+            required_roles: roles,
+            trusted_roles: decision[:trusted_roles],
+            source: decision[:source],
+            reason: reason
+          }
+        }
+      end
 
       # @api private
       def error?(result, spec)

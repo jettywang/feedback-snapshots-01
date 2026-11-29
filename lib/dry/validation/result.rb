@@ -17,8 +17,13 @@ module Dry
       # @param [Dry::Schema::Result] schema_result
       #
       # @api private
-      def self.new(schema_result, context = ::Concurrent::Map.new, options = EMPTY_HASH)
-        result = super
+      def self.new(
+        schema_result,
+        context = ::Concurrent::Map.new,
+        options = EMPTY_HASH,
+        authorization: Authorization.new
+      )
+        result = super(schema_result, context, options, authorization: authorization)
         yield(result) if block_given?
         result.freeze
       end
@@ -29,6 +34,27 @@ module Dry
       #
       # @api public
       attr_reader :context
+
+      # Authorization snapshot used for this result
+      #
+      # Trusted roles come exclusively from the service-provided call context,
+      # never from the values that were validated.
+      #
+      # @return [Authorization]
+      #
+      # @api public
+      attr_reader :authorization
+
+      # Trace of rules considered by the contract
+      #
+      # Each entry contains the rule index, its keys, the outcome
+      # (`:applied`, `:skipped`, `:denied`, or `:failed`) and, when relevant,
+      # the authorization decision and failure count.
+      #
+      # @return [Array<Hash>]
+      #
+      # @api public
+      attr_reader :rule_trace
 
       # Result from contract's schema
       #
@@ -47,10 +73,12 @@ module Dry
       # Initialize a new result
       #
       # @api private
-      def initialize(schema_result, context, options)
+      def initialize(schema_result, context, options, authorization: Authorization.new)
         @schema_result = schema_result
         @context = context
         @options = options
+        @authorization = authorization
+        @rule_trace = []
         @errors = initialize_errors
       end
 
@@ -124,6 +152,15 @@ module Dry
         !errors.filter(:base?).empty?
       end
 
+      # Check if any authorization decision denied access
+      #
+      # @return [Boolean]
+      #
+      # @api public
+      def denied?
+        authorization.denied?
+      end
+
       # Check if there's any error for the provided key
       #
       # This does not consider errors from the nested values
@@ -146,6 +183,17 @@ module Dry
       def add_error(error)
         @errors.add(error)
         self
+      end
+
+      # Record how a rule was handled during contract evaluation
+      #
+      # @param [Hash] entry
+      #
+      # @return [Hash]
+      #
+      # @api private
+      def add_rule_trace(entry)
+        @rule_trace << entry
       end
 
       # Read a value under provided key
@@ -194,6 +242,8 @@ module Dry
       def freeze
         values.freeze
         errors.freeze
+        rule_trace.freeze
+        authorization.freeze
         super
       end
 

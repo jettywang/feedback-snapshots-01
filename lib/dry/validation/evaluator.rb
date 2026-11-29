@@ -43,6 +43,21 @@ module Dry
       #   @api private
       option :_context
 
+      # @!attribute [r] authorization
+      #   Authorization snapshot built from the service-provided context
+      #
+      #   The snapshot never reads roles from `values`, so a role submitted with
+      #   the form cannot grant permissions.
+      #
+      #   @return [Authorization]
+      #   @api public
+      option :authorization, optional: true, default: proc { Authorization.new }
+
+      # @!attribute [r] rule_index
+      #   @return [Integer, nil]
+      #   @api private
+      option :rule_index, optional: true
+
       # @!attribute [r] path
       #   @return [Dry::Schema::Path]
       #   @api private
@@ -170,6 +185,39 @@ module Dry
       def key?(name = key_name)
         values.key?(name)
       end
+
+      # Check whether trusted roles allow the current scope
+      #
+      # Roles are read from the authorization snapshot built from the
+      # service-provided context. A role submitted with the form is never used
+      # here. When called inside `rule(...).each`, the current item path is
+      # included in the recorded decision so every nested item can explain its
+      # own outcome.
+      #
+      # @example
+      #   rule(:items).each do |index:|
+      #     next unless authorized_for?(:supervisor, reason: "item #{index} is supervisor-only")
+      #     # ...
+      #   end
+      #
+      # @param [Array<Symbol, String>] roles
+      # @param [String, nil] reason Explanation recorded with the decision
+      #
+      # @return [Boolean]
+      #
+      # @api public
+      def authorized_for?(*roles, reason: nil)
+        decision = authorization.authorize(
+          roles,
+          path: path.to_a,
+          rule: rule_index,
+          reason: reason
+        )
+        decision[:allowed]
+      end
+
+      # @api public
+      alias_method :authorized_for, :authorized_for?
 
       # Check if there are any errors on the schema under the provided path
       #

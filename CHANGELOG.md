@@ -7,6 +7,17 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ## [Unreleased]
 
+### Added
+
+- Rule-level authorization via `rule(...).authorize(*roles)` and the
+  `authorized_for?` helper in rule blocks. Trusted roles are read exclusively
+  from the service-provided call context (configurable with
+  `config.authorization_key`) and never from validated values, so a role
+  submitted with the form cannot grant permissions. Denials carry their path,
+  required roles, source, and reason, and are exposed through
+  `Result#authorization`, `Result#rule_trace`, and `Result#denied?`.
+  `rule(...).each` records a decision per nested item.
+
 
 ## [1.11.1] - 2025-01-21
 
