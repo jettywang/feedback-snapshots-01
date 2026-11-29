@@ -62,6 +62,38 @@ and examples of resolving many names concurrently.
 
 ## Usage help
 
+### Scoped resolver approval
+
+Internal services are often configured with short names, and some search
+suffixes may only be handed to a designated resolver (for example a
+quarantine-zone DNS). `Dnsruby::DNS` accepts named resolvers plus approval
+rules; the scope check runs after candidate generation, so each generated
+candidate is routed to its approved resolver identity or skipped with the
+reason kept:
+
+```ruby
+dns = Dnsruby::DNS.new({
+  :nameserver => ['10.0.0.53'],
+  :search => ['corp.internal', 'quarantine.example'],
+  :resolvers => { :quarantine => quarantine_resolver },
+  :resolver_approval => {
+    'corp.internal' => :default,        # suffix rule
+    'quarantine.example' => :quarantine,
+    'db.corp.internal.' => :quarantine  # exact FQDN rule
+  }
+})
+```
+
+`dns.plan_query(name)` is the backend entry point for operations: it returns
+a `Dnsruby::ResolverApproval::Decision` per candidate (candidate, resolver
+identity, approved flag, skip reason) without sending any traffic. After a
+lookup, `dns.last_query_plan` records the resolver identity adopted and the
+response or error received for each candidate. A fully-qualified name typed
+directly still resolves normally when a rule approves it; if no candidate is
+approved, the query raises `Dnsruby::ResolvError` listing the skip reasons.
+With no rules configured, every candidate is approved for the default
+resolver, preserving the previous behaviour.
+
 ### IPv6 nameservers and address formatting
 
 An IPv6 link-local nameserver needs an interface name or index after `%`, so
@@ -90,6 +122,8 @@ Dnsruby::IPv6.create('2001:DB8::1').to_s_canonical # => '2001:db8::1'
 ## Features
 
 - DNSSEC validation.
+- Scoped resolver approval: route search-list candidates to approved
+  resolvers only (see below).
 - Zone transfers (AXFR and IXFR), including TSIG-signed transfers.
 - Dynamic updates, including TSIG-signed updates.
 - Unknown record types through the generic record API (RFC 3597).

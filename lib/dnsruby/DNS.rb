@@ -15,6 +15,7 @@
 # ++
 require 'dnsruby/hosts'
 require 'dnsruby/config'
+require 'dnsruby/resolver_approval'
 require "dnsruby/resolver"
 module Dnsruby
 
@@ -95,7 +96,7 @@ module Dnsruby
 
     # Closes the resolver
     def close
-      @resolver.close
+      @resolvers.each_value { |resolver| resolver.close if resolver.respond_to?(:close) }
     end
 
 
@@ -111,21 +112,67 @@ module Dnsruby
     # * String:: Path to a file using /etc/resolv.conf's format
     # * Hash:: Must contain :nameserver, :search and :ndots keys
     #    example :
-    # 
+    #
     #     Dnsruby::DNS.new({:nameserver => ['210.251.121.21'],
     #                       :search => ['ruby-lang.org'],
     #                       :ndots => 1})
+    #
+    #    The hash may also scope generated candidates to approved resolvers :
+    #
+    #     Dnsruby::DNS.new({:nameserver => ['10.0.0.53'],
+    #                       :search => ['corp.internal', 'quarantine.example'],
+    #                       :resolvers => {:quarantine => quarantine_resolver},
+    #                       :resolver_approval => {'corp.internal' => :default,
+    #                                              'quarantine.example' => :quarantine}})
     def initialize(config_info=nil)
       @do_caching = true
       @config = Config.new()
       @config.set_config_info(config_info)
       @resolver = Resolver.new(@config)
-#      if (@resolver.single_resolvers.length == 0)
-#        raise ArgumentError.new("Must pass at least one valid resolver address")
-#      end
+      @resolvers = { ResolverApproval::DEFAULT_RESOLVER => @resolver }
+      @resolver_approval = ResolverApproval.new
+      @last_query_plan = []
+      if config_info.kind_of?(Hash)
+        (config_info[:resolvers] || {}).each { |identity, resolver| add_resolver(identity, resolver) }
+        self.resolver_approval = config_info[:resolver_approval] if config_info[:resolver_approval]
+      end
     end
 
     attr_reader :config
+
+    #  The resolvers candidates may be routed to, keyed by identity. The
+    #  resolver built from the nameserver config is registered as :default.
+    attr_reader :resolvers
+
+    #  The ResolverApproval rules applied to generated candidates
+    attr_reader :resolver_approval
+
+    #  The per-candidate plan used by the most recent send_query. Each
+    #  Decision records the candidate, the resolver identity adopted, the
+    #  reason a skipped candidate was not approved, and the request result.
+    attr_reader :last_query_plan
+
+    #  Register +resolver+ under +identity+ so approval rules can route
+    #  candidates to it. Anything responding to send_async is used as-is;
+    #  other values are passed to Resolver.new.
+    def add_resolver(identity, resolver)
+      resolver = Resolver.new(resolver) unless resolver.respond_to?(:send_async)
+      @resolvers[identity] = resolver
+    end
+
+    #  Set the approval rules, either as a ResolverApproval or as a Hash of
+    #  scope String => resolver identity (see ResolverApproval).
+    def resolver_approval=(approval)
+      @resolver_approval = approval.kind_of?(ResolverApproval) ? approval : ResolverApproval.new(approval)
+    end
+
+    #  Backend entry point for the approval rules : returns the routing
+    #  Decision for every candidate generated for +name+, showing which
+    #  resolver each candidate would be sent to (or why it would be
+    #  skipped) without sending any traffic.
+    def plan_query(name)
+      @resolver_approval.plan(@config.generate_candidates(name), @resolvers.keys)
+    end
 
     # Gets the first IP address of +name+ from the DNS resolver
     # 
@@ -278,22 +325,31 @@ module Dnsruby
     end
 
     def send_query(name, type=Types.A, klass=Classes.IN) # :nodoc:
-      candidates = @config.generate_candidates(name)
+      plan = plan_query(name)
+      @last_query_plan = plan
       exception = nil
-      candidates.each do |candidate|
+      plan.each do |decision|
+        next unless decision.approved?
+        resolver = @resolvers[decision.resolver]
         q = Queue.new
         msg = Message.new
         msg.header.rd = 1
-        msg.add_question(candidate, type, klass)
+        msg.add_question(decision.candidate, type, klass)
         msg.do_validation = false
         msg.header.cd = false
         msg.do_caching = do_caching
-        @resolver.do_validation = false
-        @resolver.send_async(msg, q)
+        resolver.do_validation = false if resolver.respond_to?(:do_validation=)
+        resolver.send_async(msg, q)
         _id, ret, exception = q.pop
+        decision.response = ret
+        decision.error = exception
         if (exception == nil && ret && ret.rcode == RCode.NOERROR)
           return ret, ret.question[0].qname
         end
+      end
+      if exception.nil?
+        reasons = plan.map { |decision| "#{decision.candidate} : #{decision.reason}" }.join(', ')
+        exception = ResolvError.new("No approved resolver for #{name} (#{reasons})")
       end
       raise exception
     end
