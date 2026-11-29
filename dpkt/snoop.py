@@ -28,6 +28,28 @@ SDL_OTHER = 9
 
 dltoff = {SDL_ETHER: 14}
 
+# Number of leading octets of each stored frame that the Snoop preview shows.
+# Everything beyond this offset inside a record is hidden by the preview even
+# though the bytes are still present in the file.
+PREVIEW_OCTETS = 32
+
+# Per-frame disposition, derived only from the three lengths of one record.
+# The full frame was captured and the whole stored record fits in the preview.
+FRAME_FULL = 'full'
+# Every byte was captured, but the preview stops before the stored record ends.
+# The hidden bytes are still on disk: nothing was lost at capture time.
+FRAME_PREVIEW_CLIPPED = 'preview-clipped'
+# The capture itself truncated the frame (incl_len < orig_len).  The missing
+# tail was never written to disk and cannot be reconstructed from this file.
+FRAME_CAPTURE_TRUNCATED = 'capture-truncated'
+
+# Disposition of the gap between two adjacent records (or a file boundary).
+# cum_drops increased across the gap: the collector skipped frames on purpose.
+INTERVAL_CAPTURE_DROPS = 'capture-drops'
+# cum_drops did not increase, so the file gives no evidence about frames that
+# might have existed during the gap (or before the first / after the last record).
+INTERVAL_UNOBSERVED = 'unobserved'
+
 
 class PktHdr(dpkt.Packet):
     """snoop packet header.
@@ -252,6 +274,70 @@ class FileReader(object):
         return self
 
 
+class SnoopRecord(object):
+    """One captured frame together with everything its snoop record records.
+
+    Unlike the ``(timestamp, buf)`` tuple returned by iterating a
+    :class:`Reader`, this keeps the descriptive fields on disk, which is what
+    lets a caller tell preview clipping apart from capture-time truncation.
+
+    Attributes:
+        index: zero-based position of the record within the file.
+        ts: arrival time in seconds (``ts_sec`` plus ``ts_usec``).
+        data: the stored packet data, exactly ``incl_len`` octets.
+        orig_len: length in octets of the frame as received on the wire.
+        incl_len: number of those octets actually stored in this record.
+        rec_len: total length of the record (header, data and padding).
+        cum_drops: packets lost on the capture host from the first record up
+            to this one.  Evidence about an interval, never about a frame.
+    """
+
+    __slots__ = ('index', 'ts', 'data', 'orig_len', 'incl_len',
+                 'rec_len', 'cum_drops')
+
+    def __init__(self, index, ts, data, hdr):
+        self.index = index
+        self.ts = ts
+        self.data = data
+        self.orig_len = hdr.orig_len
+        self.incl_len = hdr.incl_len
+        self.rec_len = hdr.rec_len
+        self.cum_drops = hdr.cum_drops
+
+    @property
+    def preview_len(self):
+        """Number of stored octets the Snoop preview actually displays."""
+        return min(self.incl_len, PREVIEW_OCTETS)
+
+    @property
+    def preview_range(self):
+        """Half-open byte range ``[start, end)`` of the stored data previewed."""
+        return (0, self.preview_len)
+
+    @property
+    def stored_hidden_len(self):
+        """Stored octets past the preview window; still present on disk."""
+        return self.incl_len - self.preview_len
+
+    @property
+    def unsaved_len(self):
+        """Wire octets that were never stored because the frame was truncated."""
+        return self.orig_len - self.incl_len
+
+    @property
+    def is_capture_truncated(self):
+        return self.unsaved_len > 0
+
+    @property
+    def is_preview_clipped(self):
+        return self.stored_hidden_len > 0
+
+    def __repr__(self):
+        return '%s(index=%d, orig_len=%d, incl_len=%d, cum_drops=%d)' % (
+            self.__class__.__name__, self.index, self.orig_len,
+            self.incl_len, self.cum_drops)
+
+
 class Reader(FileReader):
     """Simple pypcap-compatible snoop file reader.
 
@@ -272,19 +358,130 @@ class Reader(FileReader):
             raise ValueError('invalid snoop header')
 
         self.dloff = dltoff[self._fh.linktype]
+        self._record_index = 0
 
     def datalink(self):
         return self._fh.linktype
 
-    def __next__(self):
+    def _read_record(self):
+        """Read the next on-disk record, or raise ``StopIteration`` at EOF."""
         buf = self._f.read(self._ph.__hdr_len__)
         if not buf:
             raise StopIteration
 
         hdr = self._ph(buf)
-        buf = self._f.read(hdr.rec_len - self._ph.__hdr_len__)
-        return (hdr.ts_sec + (hdr.ts_usec / 1000000.0), buf[:hdr.incl_len])
+        body = self._f.read(hdr.rec_len - self._ph.__hdr_len__)
+        data = body[:hdr.incl_len]
+        record = SnoopRecord(
+            self._record_index,
+            hdr.ts_sec + (hdr.ts_usec / 1000000.0),
+            data,
+            hdr,
+        )
+        self._record_index += 1
+        return record
+
+    def iter_records(self):
+        """Yield every record as a :class:`SnoopRecord`, in file order."""
+        while True:
+            try:
+                yield self._read_record()
+            except StopIteration:
+                return
+
+    def __next__(self):
+        record = self._read_record()
+        return (record.ts, record.data)
     next = __next__
+
+
+class FrameAudit(object):
+    """Disposition of one stored frame, kept in its original record position.
+
+    All three lengths are reported so the report can show, per frame, how long
+    the frame was on the wire, how much of it reached disk and how much the
+    preview reveals.  No content is ever invented for the unsaved octets.
+    """
+
+    __slots__ = ('index', 'ts', 'orig_len', 'incl_len', 'rec_len',
+                 'preview_start', 'preview_end', 'stored_hidden_len',
+                 'unsaved_len', 'cum_drops', 'status')
+
+    def __init__(self, record):
+        preview_start, preview_end = record.preview_range
+        self.index = record.index
+        self.ts = record.ts
+        self.orig_len = record.orig_len
+        self.incl_len = record.incl_len
+        self.rec_len = record.rec_len
+        self.preview_start = preview_start
+        self.preview_end = preview_end
+        self.stored_hidden_len = record.stored_hidden_len
+        self.unsaved_len = record.unsaved_len
+        self.cum_drops = record.cum_drops
+        if record.is_capture_truncated:
+            self.status = FRAME_CAPTURE_TRUNCATED
+        elif record.is_preview_clipped:
+            self.status = FRAME_PREVIEW_CLIPPED
+        else:
+            self.status = FRAME_FULL
+
+    def __repr__(self):
+        return 'FrameAudit(index=%d, status=%s)' % (self.index, self.status)
+
+
+class IntervalAudit(object):
+    """A span that contains no stored record.
+
+    ``drop_delta`` only states how the collector's cumulative drop counter
+    moved across the span.  A positive value proves frames were missed at
+    capture time; a zero value makes the span unobserved rather than empty,
+    because the file cannot prove nothing was transmitted.  It must never be
+    used to fabricate a frame.
+    """
+
+    __slots__ = ('position', 'start_index', 'end_index', 'start_ts',
+                 'end_ts', 'drop_delta', 'status')
+
+    def __init__(self, position, start_index, end_index, start_ts,
+                 end_ts, drop_delta):
+        self.position = position
+        self.start_index = start_index
+        self.end_index = end_index
+        self.start_ts = start_ts
+        self.end_ts = end_ts
+        self.drop_delta = drop_delta
+        self.status = (
+            INTERVAL_CAPTURE_DROPS if drop_delta > 0 else INTERVAL_UNOBSERVED
+        )
+
+    def __repr__(self):
+        return 'IntervalAudit(position=%s, status=%s, drop_delta=%d)' % (
+            self.position, self.status, self.drop_delta)
+
+
+def iter_audit(reader):
+    """Yield :class:`FrameAudit` and :class:`IntervalAudit` rows in file order.
+
+    Frame rows and the gaps around them alternate so the report preserves the
+    relationship to the original events.  The cumulative drops counter is read
+    on each frame and only used to classify the preceding interval.
+    """
+    previous = None
+    for record in reader.iter_records():
+        if previous is None:
+            yield IntervalAudit(
+                'before-first', None, record.index, None, record.ts, 0)
+        else:
+            yield IntervalAudit(
+                'between', previous.index, record.index, previous.ts,
+                record.ts, record.cum_drops - previous.cum_drops)
+        yield FrameAudit(record)
+        previous = record
+
+    if previous is not None:
+        yield IntervalAudit(
+            'after-last', previous.index, None, previous.ts, None, 0)
 
 
 def test_snoop_pkt_header():
@@ -553,3 +750,218 @@ class TestFileReader(object):
         ts, buf = next(self.reader)
         assert ts == 0
         assert buf == self.pkts[0][1]
+
+
+def _pack_snoop_record(orig_len, incl_len, cum_drops, ts_sec, data):
+    import struct
+    pad_len = (4 - incl_len) & 3
+    rec_len = PktHdr.__hdr_len__ + incl_len + pad_len
+    return (
+        struct.pack('>6I', orig_len, incl_len, rec_len,
+                    cum_drops, ts_sec, 0)
+        + data + b'\x00' * pad_len
+    )
+
+
+def _build_snoop(records):
+    from .compat import BytesIO
+    blob = bytes(FileHdr())
+    for orig_len, incl_len, cum_drops, ts_sec, data in records:
+        blob += _pack_snoop_record(
+            orig_len, incl_len, cum_drops, ts_sec, data)
+    return BytesIO(blob)
+
+
+class TestSnoopRecordAndAudit(object):
+    def test_record_keeps_all_lengths_and_cum_drops(self):
+        data = b'\x01' * 40
+        reader = Reader(_build_snoop([(80, 40, 2, 1000, data)]))
+        record = next(reader.iter_records())
+
+        assert record.orig_len == 80
+        assert record.incl_len == 40
+        assert record.rec_len == PktHdr.__hdr_len__ + 40
+        assert record.cum_drops == 2
+        assert record.ts == 1000
+        assert record.data == data
+        assert record.preview_range == (0, PREVIEW_OCTETS)
+        assert record.preview_len == PREVIEW_OCTETS
+        assert record.unsaved_len == 40
+        assert record.stored_hidden_len == 8
+        assert record.is_capture_truncated
+        assert record.is_preview_clipped
+
+    def test_tuple_api_still_returns_stored_bytes_only(self):
+        reader = Reader(_build_snoop([(80, 40, 0, 1, b'\x02' * 40)]))
+        ts, buf = next(reader)
+        assert ts == 1
+        assert len(buf) == 40
+
+    def test_full_frame_inside_preview(self):
+        reader = Reader(_build_snoop([(20, 20, 0, 1, b'\x03' * 20)]))
+        rows = list(iter_audit(reader))
+        frame = next(row for row in rows if isinstance(row, FrameAudit))
+        assert frame.status == FRAME_FULL
+        assert frame.unsaved_len == 0
+        assert frame.stored_hidden_len == 0
+        assert (frame.preview_start, frame.preview_end) == (0, 20)
+
+    def test_preview_clip_keeps_every_byte_on_disk(self):
+        # incl_len == orig_len: nothing was lost at capture time, the preview
+        # window alone hides the trailing 28 octets.
+        reader = Reader(_build_snoop([(60, 60, 0, 1, b'\x04' * 60)]))
+        frame = next(row for row in iter_audit(reader)
+                     if isinstance(row, FrameAudit))
+        assert frame.status == FRAME_PREVIEW_CLIPPED
+        assert frame.unsaved_len == 0
+        assert frame.stored_hidden_len == 28
+        assert (frame.preview_start, frame.preview_end) == (0, PREVIEW_OCTETS)
+
+        record = next(Reader(_build_snoop([(60, 60, 0, 1, b'\x04' * 60)]))
+                      .iter_records())
+        # the hidden tail is still present in the stored data
+        assert len(record.data) == 60
+        assert record.data[PREVIEW_OCTETS:] == b'\x04' * 28
+
+    def test_capture_truncation_bytes_are_not_on_disk(self):
+        # incl_len < orig_len: 40 wire octets were never stored and must not
+        # be reconstructed from the preview or anywhere else.
+        reader = Reader(_build_snoop([(80, 40, 0, 1, b'\x05' * 40)]))
+        frame = next(row for row in iter_audit(reader)
+                     if isinstance(row, FrameAudit))
+        assert frame.status == FRAME_CAPTURE_TRUNCATED
+        assert frame.unsaved_len == 40
+        record = next(Reader(_build_snoop([(80, 40, 0, 1, b'\x05' * 40)]))
+                      .iter_records())
+        assert len(record.data) == 40
+
+    def test_cum_drops_classify_only_the_interval(self):
+        reader = Reader(_build_snoop([
+            (20, 20, 0, 1, b'\x06' * 20),
+            (20, 20, 3, 2, b'\x07' * 20),
+        ]))
+        intervals = [row for row in iter_audit(reader)
+                     if isinstance(row, IntervalAudit)]
+        positions = [iv.position for iv in intervals]
+        assert positions == ['before-first', 'between', 'after-last']
+        before, between, after = intervals
+        assert before.status == INTERVAL_UNOBSERVED and before.drop_delta == 0
+        assert between.status == INTERVAL_CAPTURE_DROPS
+        assert between.drop_delta == 3
+        assert after.status == INTERVAL_UNOBSERVED and after.drop_delta == 0
+
+    def test_silent_time_gap_is_unobserved_not_empty(self):
+        # cum_drops stays 0 across a time gap: no evidence either way.
+        reader = Reader(_build_snoop([
+            (20, 20, 0, 1, b'\x08' * 20),
+            (20, 20, 0, 9, b'\x09' * 20),
+        ]))
+        between = next(row for row in iter_audit(reader)
+                       if isinstance(row, IntervalAudit)
+                       and row.position == 'between')
+        assert between.status == INTERVAL_UNOBSERVED
+        assert between.drop_delta == 0
+
+    def test_rows_alternate_and_preserve_record_position(self):
+        reader = Reader(_build_snoop([
+            (20, 20, 0, 1, b'\x0a' * 20),
+            (20, 20, 1, 2, b'\x0b' * 20),
+        ]))
+        rows = list(iter_audit(reader))
+        kinds = [type(row).__name__ for row in rows]
+        assert kinds == [
+            'IntervalAudit', 'FrameAudit',
+            'IntervalAudit', 'FrameAudit', 'IntervalAudit',
+        ]
+        frames = [row for row in rows if isinstance(row, FrameAudit)]
+        assert [frame.index for frame in frames] == [0, 1]
+
+
+def _fixture_path(name):
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, os.pardir, 'examples', 'data', name)
+
+
+class TestSnoopFixtureRegression(object):
+    """Regression over the two committed local snoop captures.
+
+    These binary files are the evidence the investigator re-opens; assertions
+    pin down one explicit preview clip, one capture-time loss and the
+    unobserved spans, and confirm no bytes are invented for missing frames.
+    """
+
+    def test_preview_clip_fixture_hides_bytes_that_remain_on_disk(self):
+        import os
+        from .compat import BytesIO as _BytesIO
+        path = _fixture_path('snoop_preview_clip.snoop')
+        if not os.path.exists(path):
+            import pytest
+            pytest.skip('snoop fixture not shipped in this install')
+
+        with open(path, 'rb') as fh:
+            reader = Reader(_BytesIO(fh.read()))
+
+        frames = [row for row in iter_audit(reader)
+                  if isinstance(row, FrameAudit)]
+        assert [frame.status for frame in frames] == [
+            FRAME_FULL, FRAME_PREVIEW_CLIPPED, FRAME_FULL]
+
+        clipped = frames[1]
+        assert clipped.orig_len == clipped.incl_len == 60
+        assert (clipped.preview_start, clipped.preview_end) == (
+            0, PREVIEW_OCTETS)
+        assert clipped.stored_hidden_len == 28
+        assert clipped.unsaved_len == 0
+
+        record = next(r for r in Reader(
+            open(path, 'rb')).iter_records() if r.index == 1)
+        assert len(record.data) == 60
+        assert record.data[PREVIEW_OCTETS:] == b'\xa1' * 28
+
+    def test_capture_gap_fixture_locates_truncation_drops_and_gaps(self):
+        import os
+        from .compat import BytesIO as _BytesIO
+        path = _fixture_path('snoop_capture_gap.snoop')
+        if not os.path.exists(path):
+            import pytest
+            pytest.skip('snoop fixture not shipped in this install')
+
+        with open(path, 'rb') as fh:
+            rows = list(iter_audit(Reader(_BytesIO(fh.read()))))
+
+        frames = [row for row in rows if isinstance(row, FrameAudit)]
+        intervals = [row for row in rows if isinstance(row, IntervalAudit)]
+
+        assert [frame.status for frame in frames] == [
+            FRAME_FULL,
+            FRAME_CAPTURE_TRUNCATED,
+            FRAME_FULL,
+            FRAME_PREVIEW_CLIPPED,
+        ]
+
+        truncated = frames[1]
+        assert truncated.orig_len == 80 and truncated.incl_len == 40
+        assert truncated.unsaved_len == 40
+        assert truncated.stored_hidden_len == 8
+        # the 40 missing wire octets are genuinely absent from storage
+        with open(path, 'rb') as fh:
+            stored = next(r for r in Reader(fh).iter_records()
+                          if r.index == 1)
+        assert len(stored.data) == 40
+
+        drop_span = next(iv for iv in intervals
+                         if iv.status == INTERVAL_CAPTURE_DROPS)
+        assert drop_span.drop_delta == 3
+        # cumulative drops describe an interval, never produce a frame row
+        assert len(frames) == 4
+
+        unobserved = [iv for iv in intervals
+                      if iv.status == INTERVAL_UNOBSERVED]
+        assert [iv.position for iv in unobserved] == [
+            'before-first', 'between', 'between', 'after-last']
+
+    def test_empty_file_yields_no_audit_rows(self):
+        from .compat import BytesIO as _BytesIO
+        reader = Reader(_BytesIO(bytes(FileHdr())))
+        assert list(iter_audit(reader)) == []
