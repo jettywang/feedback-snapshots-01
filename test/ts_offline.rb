@@ -23,6 +23,7 @@ TESTS = %w(
     dnskey
     cache_keys
     attempt_configuration
+    configuration_registry
     caa
     review_record_compatibility
     review_validation_priming
