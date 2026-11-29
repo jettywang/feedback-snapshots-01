@@ -829,7 +829,10 @@ module Dnsruby
     #  * res.tsig = key_name, key, algorithm # must match the server's key
     #  * res.tsig=nil # Stop the resolver from signing
     def tsig=(t)
-      Resolver.get_tsig([t]) unless t.nil?
+      # Build and validate the TSIG record now, then keep that record.
+      # Storing the raw constructor form would leave the secret in the
+      # resolver's instance variables and make diagnostics unsafe to share.
+      t = Resolver.get_tsig([t]) unless t.nil?
       @tsig = t
       update
     end

@@ -22,6 +22,7 @@ Dnsruby.log.level = Logger::FATAL
 TESTS = %w(
     dnskey
     cache_keys
+    config_tsig_inspection
     attempt_configuration
     caa
     review_record_compatibility

@@ -81,18 +81,87 @@ module Dnsruby
       parse_config(config_info)
     end
 
+    # Describe a caller-supplied configuration without copying its values.
+    # Hashes can contain nameservers and other non-secret settings, so only
+    # the keys are retained for sharing.
+    def Config.describe_source(config_info) #:nodoc: all
+      case config_info
+      when nil
+        {kind: :default}
+      when String
+        {kind: :file, path: config_info}
+      when Hash
+        {kind: :hash, keys: config_info.keys.map(&:to_s).sort}
+      else
+        {kind: :unknown, class: config_info.class.name}
+      end
+    end
+
     #  Create a new Config with system default values
     def initialize()
       @mutex = Mutex.new
       @configured = false
+      @source = {kind: :default}
+      @load_error = nil
     end
     #  Reset the config to default values
     def Config.reset
       @configured = false
     end
 
+    #  The place this configuration was loaded from. The returned hash is
+    #  safe to share: it contains no key material.
+    #  * {kind: :default}
+    #  * {kind: :file, path: "/etc/resolv.conf"}
+    #  * {kind: :hash}
+    attr_reader :source
+
+    #  A JSON-friendly description of the selected configuration for
+    #  operational checks. A failed file read is reported instead of raised,
+    #  so a monitoring caller can publish one record for both outcomes.
+    def summary
+      begin
+        get_ready
+      rescue SystemCallError, IOError => error
+        @load_error ||= "#{error.class}: #{error.message}"
+      end
+      if @load_error
+        return {
+          ok: false,
+          source: (@source || {kind: :unknown}).dup,
+          nameservers: @nameserver.nil? ? [] : @nameserver.map(&:to_s),
+          error: @load_error.dup
+        }
+      end
+      {
+        ok: true,
+        source: @source.dup,
+        nameservers: @nameserver.map(&:to_s),
+        domain: domain,
+        search: search,
+        ndots: @ndots,
+        port: @port,
+        error: nil
+      }
+    end
+    alias configuration_summary summary
+
     def parse_config(config_info=nil) #:nodoc: all
+      # A failed explicit file read must not silently fall back to the system
+      # configuration on a later lazy access. A new explicit configuration
+      # clears the failure and is parsed normally.
+      return if config_info.nil? && @load_error
+      loaded = false
       @mutex.synchronize {
+        source = Config.describe_source(config_info)
+        # Snapshot before changing anything so a missing file can leave the
+        # previous usable configuration intact.
+        previous = {source: @source, error: @load_error, configured: @configured,
+          nameserver: @nameserver, domain: @domain, search: @search,
+          ndots: @ndots, port: @port, apply_search_list: @apply_search_list,
+          apply_domain: @apply_domain}
+        @source = source
+        @load_error = nil
         ns = []
         @nameserver = []
         @domain, s, @search = nil
@@ -103,53 +172,77 @@ module Dnsruby
         @apply_search_list = true
         @apply_domain = true
         config_hash = Config.default_config_hash
-        case config_info
-        when nil
-        when String
-          config_hash.merge!(Config.parse_resolv_conf(config_info))
-        when Hash
-          config_hash.merge!(config_info.dup)
-          if String === config_hash[:nameserver]
-            config_hash[:nameserver] = [config_hash[:nameserver]]
+        begin
+          case config_info
+          when nil
+          when String
+            config_hash.merge!(Config.parse_resolv_conf(config_info))
+          when Hash
+            config_hash.merge!(config_info.dup)
+            if String === config_hash[:nameserver]
+              config_hash[:nameserver] = [config_hash[:nameserver]]
+            end
+            if String === config_hash[:search]
+              config_hash[:search] = [config_hash[:search]]
+            end
+          else
+            raise ArgumentError.new("invalid resolv configuration: #{config_info.inspect}")
           end
-          if String === config_hash[:search]
-            config_hash[:search] = [config_hash[:search]]
-          end
-        else
-          raise ArgumentError.new("invalid resolv configuration: #{@config_info.inspect}")
-        end
-        ns = config_hash[:nameserver] if config_hash.include? :nameserver
-        s = config_hash[:search] if config_hash.include? :search
-        nd = config_hash[:ndots] if config_hash.include? :ndots
-        p = config_hash[:port] if config_hash.include? :port
-        @apply_search_list = config_hash[:apply_search_list] if config_hash.include? :apply_search_list
-        @apply_domain= config_hash[:apply_domain] if config_hash.include? :apply_domain
-        dom = config_hash[:domain] if config_hash.include? :domain
+          ns = config_hash[:nameserver] if config_hash.include? :nameserver
+          s = config_hash[:search] if config_hash.include? :search
+          nd = config_hash[:ndots] if config_hash.include? :ndots
+          p = config_hash[:port] if config_hash.include? :port
+          @apply_search_list = config_hash[:apply_search_list] if config_hash.include? :apply_search_list
+          @apply_domain= config_hash[:apply_domain] if config_hash.include? :apply_domain
+          dom = config_hash[:domain] if config_hash.include? :domain
 
-        if (!@configured)
-          # A bad file entry must not hide the other servers or prevent an
-          # explicit resolver override. Keep programmatic configuration strict.
-          unless config_info.kind_of?(Hash) && config_info.key?(:nameserver)
-            ns = ns.select do |server|
-              begin
-                check_ns([server])
-                true
-              rescue ArgumentError, ResolvError => error
-                Dnsruby.log.warn { "Ignoring invalid nameserver #{server.inspect}: #{error.message}" }
-                false
+          if (!@load_error && !@configured)
+            # A bad file entry must not hide the other servers or prevent an
+            # explicit resolver override. Keep programmatic configuration strict.
+            unless config_info.kind_of?(Hash) && config_info.key?(:nameserver)
+              ns = ns.select do |server|
+                begin
+                  check_ns([server])
+                  true
+                rescue ArgumentError, ResolvError => error
+                  Dnsruby.log.warn { "Ignoring invalid nameserver #{server.inspect}: #{error.message}" }
+                  false
+                end
               end
             end
+            send("nameserver=",ns)
           end
-          send("nameserver=",ns)
+          @configured = true
+          send("search=",s)
+          send("ndots=",nd)
+          send("port=",p)
+          send("domain=",dom)
+          loaded = true
+        rescue SystemCallError, IOError => error
+          restore_config(previous) if previous[:configured]
+          @load_error = "#{error.class}: #{error.message}"
+          @source = source
+          raise
         end
-        @configured = true
-        send("search=",s)
-        send("ndots=",nd)
-        send("port=",p)
-        send("domain=",dom)
       }
+      return unless loaded
       Dnsruby.log.info{to_s}
     end
+
+    # Put back the last usable configuration after a failed replacement.
+    def restore_config(state) #:nodoc: all
+      @source = state[:source]
+      @load_error = state[:error]
+      @configured = state[:configured]
+      @nameserver = state[:nameserver]
+      @domain = state[:domain]
+      @search = state[:search]
+      @ndots = state[:ndots]
+      @port = state[:port]
+      @apply_search_list = state[:apply_search_list]
+      @apply_domain = state[:apply_domain]
+    end
+    private :restore_config
 
     #  Set the default domain
     def domain=(dom)
@@ -431,6 +524,7 @@ module Dnsruby
       if (!@configured)
         parse_config
       end
+      return "Config - load failed : #{@load_error}" if @load_error
       ret = "Config - nameservers : "
       @nameserver.each {|n| ret += n.to_s + ", "}
       domain_string="empty"
@@ -475,6 +569,7 @@ module Dnsruby
       if (!@configured)
         parse_config
       end
+      return [] if @load_error
       search = []
       @search.each do |s|
         search.push(Name.new(s).to_s)
@@ -502,7 +597,7 @@ module Dnsruby
     end
 
     def get_ready
-      if (!@configured)
+      if (!@configured && !@load_error)
         parse_config
       end
     end

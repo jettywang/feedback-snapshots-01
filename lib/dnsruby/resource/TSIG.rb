@@ -501,6 +501,12 @@ module Dnsruby
       # Stores the secret key used for signing/verifying messages.
       attr_accessor :key
 
+      # Configuration diagnostics may inspect records; never include the secret.
+      # The name and algorithm remain visible so callers can identify the key.
+      def inspect
+        "#<#{self.class}:0x#{object_id.to_s(16)} name=#{name} algorithm=#{algorithm} key=[REDACTED]>"
+      end
+
       def init_defaults
         #  @TODO@ Have new() method which takes key_name and key?
         @algorithm   = DEFAULT_ALGORITHM

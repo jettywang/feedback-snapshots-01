@@ -177,6 +177,31 @@ prohibits its use. Dnsruby does not fall back to MD5 automatically. Selecting it
 logs one warning per process; set `Dnsruby.log.level = Logger::WARN` before
 configuring TSIG to see it. The default log level is FATAL.
 
+### Configuration checks for operations
+
+`Dnsruby::ConfigInspection` builds a report that is safe to publish to a shared
+log or operations platform. It records which configuration was selected (the
+default, a file path, or the keys of a constructor hash), the nameservers, and
+the TSIG key name and algorithm. The secret itself is replaced by a short
+digest, so two checkouts with the same key name but different secrets remain
+distinguishable:
+
+```ruby
+report = Dnsruby::ConfigInspection.resolver(resolver)
+# => {ok: true, source: {kind: :file, path: "/etc/resolv.conf"}, ...,
+#     tsig: {present: true, usable: true, name: "dnsruby-key.example.",
+#            algorithm: "hmac-sha256.", key_digest: "6f1c..."}}
+```
+
+`Config#summary` and `Dnsruby::ConfigInspection.config(config)` do the same for
+a bare `Dnsruby::Config`. A file that cannot be read produces
+`{ok: false, source: {...}, error: "Errno::ENOENT: ..."}` instead of raising,
+so one report format covers both outcomes. Configuration sources are never
+read from `inspect`, and `Dnsruby::RR::TSIG#inspect` redacts the key as well.
+
+A resolver configured without `tsig` keeps `report[:tsig]` nil and sends
+unsigned messages.
+
 ### DNSSEC algorithm policy
 
 Dnsruby validates signatures made with RSA/SHA-256 (8), RSA/SHA-512 (10),
