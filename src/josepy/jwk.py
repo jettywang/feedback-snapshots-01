@@ -14,6 +14,7 @@ from typing import (
     Tuple,
     Type,
     Union,
+    cast,
 )
 
 import cryptography.exceptions
@@ -401,3 +402,125 @@ class JWKEC(JWK):
         else:
             key = self.key.public_numbers().public_key(default_backend())
         return type(self)(key=key)
+
+
+class JWKSetEntry:
+    """One slot of a :class:`JWKSet`, kept in document order.
+
+    :ivar int index: Zero-based position in the original document.
+    :ivar str kid: The ``kid`` member as written, if any.
+    :ivar key: The decoded key, or ``None`` if the slot is unusable.
+    :ivar str error: Why the slot is unusable, or ``None``.
+
+    """
+
+    __slots__ = ("index", "kid", "key", "error")
+
+    def __init__(
+        self,
+        index: int,
+        kid: Optional[str] = None,
+        key: Optional["JWK"] = None,
+        error: Optional[str] = None,
+    ) -> None:
+        if (key is None) == (error is None):
+            raise ValueError("a JWK Set entry needs exactly one of key or error")
+        self.index = index
+        self.kid = kid
+        self.key = key
+        self.error = error
+
+    @property
+    def usable(self) -> bool:
+        """Whether this slot can be used to verify a signature."""
+        return self.key is not None
+
+    def __eq__(self, other: Any) -> bool:
+        if not isinstance(other, JWKSetEntry):
+            return NotImplemented
+        return (
+            self.index == other.index
+            and self.kid == other.kid
+            and self.key == other.key
+            and self.error == other.error
+        )
+
+    def __hash__(self) -> int:
+        return hash((JWKSetEntry, self.index, self.kid, self.key, self.error))
+
+    def __repr__(self) -> str:
+        return "JWKSetEntry(index={0!r}, kid={1!r}, usable={2!r})".format(
+            self.index, self.kid, self.usable
+        )
+
+
+class JWKSet:
+    """JSON Web Key Set (RFC 7517, section 5).
+
+    This is the "key directory" used for offline verification. Entries
+    are kept in document order and a malformed entry keeps its slot: an
+    auditor can point at one entry by position or ``kid`` and tell
+    whether that key was available when the evidence was assembled.
+
+    :ivar entries: Key slots, in document order.
+
+    """
+
+    def __init__(self, entries: Sequence[JWKSetEntry]) -> None:
+        self.entries: Tuple[JWKSetEntry, ...] = tuple(entries)
+
+    @classmethod
+    def from_json(cls, jobj: Mapping[str, Any]) -> "JWKSet":
+        """Deserialize a JWK Set document.
+
+        A malformed entry is recorded as an error in its slot instead of
+        failing the whole document, so the remaining keys stay usable.
+
+        """
+        if not isinstance(jobj, Mapping) or "keys" not in jobj:
+            raise errors.DeserializationError("JWK Set is missing the 'keys' member")
+        if not isinstance(jobj["keys"], Sequence) or isinstance(jobj["keys"], (str, bytes)):
+            raise errors.DeserializationError("'keys' must be an array")
+
+        entries = []
+        for index, raw in enumerate(jobj["keys"]):
+            if not isinstance(raw, Mapping):
+                entries.append(JWKSetEntry(index, error="key entry is not an object"))
+                continue
+            kid = raw.get("kid")
+            if kid is not None and not isinstance(kid, str):
+                entries.append(JWKSetEntry(index, error="'kid' is not a string"))
+                continue
+            try:
+                entries.append(JWKSetEntry(index, kid=kid, key=cast(JWK, JWK.from_json(raw))))
+            except (errors.Error, KeyError, ValueError, TypeError) as error:
+                entries.append(JWKSetEntry(index, kid=kid, error=str(error)))
+        return cls(entries)
+
+    def find(self, kid: str) -> Optional[JWK]:
+        """Look up the first usable key whose ``kid`` matches."""
+        for entry in self.entries:
+            if entry.kid == kid and entry.key is not None:
+                return entry.key
+        return None
+
+    def usable(self) -> Tuple[JWKSetEntry, ...]:
+        """Entries that carry a decoded key."""
+        return tuple(entry for entry in self.entries if entry.usable)
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    def __iter__(self) -> Any:
+        return iter(self.entries)
+
+    def __eq__(self, other: Any) -> bool:
+        if not isinstance(other, JWKSet):
+            return NotImplemented
+        return self.entries == other.entries
+
+    def __hash__(self) -> int:
+        return hash((JWKSet, self.entries))
+
+    def __repr__(self) -> str:
+        return "JWKSet(entries={0!r})".format(self.entries)

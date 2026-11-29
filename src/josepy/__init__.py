@@ -64,7 +64,7 @@ from josepy.jwa import (
     RS512,
     JWASignature,
 )
-from josepy.jwk import JWK, JWKEC, JWKRSA, JWKOct
+from josepy.jwk import JWK, JWKEC, JWKRSA, JWKOct, JWKSet, JWKSetEntry
 from josepy.jws import JWS, Header, Signature
 from josepy.util import (
     ComparableECKey,

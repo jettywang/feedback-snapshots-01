@@ -65,6 +65,7 @@ docs = [
 
 [tool.poetry.scripts]
 jws = "josepy.jws:CLI.run"
+josepy-evidence = "josepy.evidence:CLI.run"
 
 # Black tooling configuration
 [tool.black]

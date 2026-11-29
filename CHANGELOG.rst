@@ -4,6 +4,12 @@ Changelog
 2.4.0 (main)
 ------------
 * Dropped support for Python 3.10.
+* Added :class:`josepy.jwk.JWKSet` and :class:`josepy.jwk.JWKSetEntry` for
+  reading JSON Web Key Sets while keeping entry order and unusable entries.
+* Added :mod:`josepy.evidence` (``josepy-evidence`` CLI) for collecting
+  offline evidence from a multi-signature JWS and one or more key
+  directory snapshots. Each signature is checked on its own signing input,
+  and a missing key produces partial evidence for the other entries.
 
 2.3.0 (2026-11-10)
 ------------------

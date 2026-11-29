@@ -208,15 +208,13 @@ class JWKRSATest(unittest.TestCase, JWKTestBaseMixin):
         # https://github.com/square/go-jose/blob/4ddd71883fa547d37fbf598071f04512d8bafee3/jwk_test.go#L384
         from josepy.jwk import JWKRSA
 
-        key = JWKRSA.json_loads(
-            """{
+        key = JWKRSA.json_loads("""{
     "kty": "RSA",
     "kid": "bilbo.baggins@hobbiton.example",
     "use": "sig",
     "n": "n4EPtAOCc9AlkeQHPzHStgAbgs7bTZLwUBZdR8_KuKPEHLd4rHVTeT-O-XV2jRojdNhxJWTDvNd7nqQ0VEiZQHz_AJmSCpMaJMRBSFKrKb2wqVwGU_NsYOYL-QtiWN2lbzcEe6XC0dApr5ydQLrHqkHHig3RBordaZ6Aj-oBHqFEHYpPe7Tpe-OfVfHd1E6cS6M1FZcD1NNLYD5lFHpPI9bTwJlsde3uhGqC0ZCuEHg8lhzwOHrtIQbS0FVbb9k3-tVTU4fg_3L_vniUFAKwuCLqKnS2BYwdq_mzSnbLY7h_qixoR7jig3__kRhuaxwUkRz5iaiQkqgc5gHdrNP5zw",
     "e": "AQAB"
-}"""  # noqa
-        )
+}""")  # noqa
         assert (
             binascii.hexlify(key.thumbprint())
             == b"f63838e96077ad1fc01c3f8405774dedc0641f558ebb4b40dccf5f9b6d66a932"
@@ -384,6 +382,63 @@ AwEHoUQDQgAEGS5RvStca15z2FEanCM3juoX7tE/LB7iD44GWawGE40APAl/iZuH
         assert y[0] == 0
         assert len(y) == 32
         JWK.from_json(json)
+
+
+class JWKSetTest(unittest.TestCase):
+    """Tests for josepy.jwk.JWKSet."""
+
+    def setUp(self) -> None:
+        from josepy.jwk import JWKRSA
+
+        self.private = JWKRSA.load(test_util.load_vector("rsa512_key.pem"))
+        self.public_json = dict(self.private.public_key().to_partial_json())
+
+    def test_from_json_keeps_order_and_kid(self) -> None:
+        from josepy.jwk import JWKSet
+
+        first = dict(self.public_json, kid="first")
+        second = dict(self.public_json, kid="second")
+        key_set = JWKSet.from_json({"keys": [first, second]})
+
+        assert [entry.kid for entry in key_set] == ["first", "second"]
+        assert [entry.index for entry in key_set] == [0, 1]
+        assert key_set.find("second") == self.private.public_key()
+        assert key_set.find("nope") is None
+        assert len(key_set.usable()) == 2
+
+    def test_malformed_entry_keeps_slot(self) -> None:
+        from josepy.jwk import JWKSet
+
+        good = dict(self.public_json, kid="good")
+        key_set = JWKSet.from_json(
+            {"keys": [{"kty": "RSA", "kid": "broken"}, good, "not-an-object"]}
+        )
+
+        assert len(key_set) == 3
+        broken = key_set.entries[0]
+        assert broken.kid == "broken"
+        assert broken.key is None
+        assert broken.error
+        assert key_set.entries[1].usable
+        assert key_set.entries[2].kid is None
+        assert key_set.entries[2].error
+        assert key_set.find("good") == self.private.public_key()
+
+    def test_from_json_errors(self) -> None:
+        from josepy.jwk import JWKSet
+
+        with pytest.raises(errors.DeserializationError):
+            JWKSet.from_json({})
+        with pytest.raises(errors.DeserializationError):
+            JWKSet.from_json({"keys": "nope"})
+
+    def test_equality_and_hash(self) -> None:
+        from josepy.jwk import JWKSet
+
+        document = {"keys": [dict(self.public_json, kid="a")]}
+        assert JWKSet.from_json(document) == JWKSet.from_json(document)
+        assert JWKSet.from_json(document) != JWKSet.from_json({"keys": []})
+        hash(JWKSet.from_json(document))
 
 
 if __name__ == "__main__":
