@@ -106,14 +106,32 @@ module Dry
 
       # Return aggregated failures
       #
+      # The result combines the base and key failures with any failures
+      # appended through the mutable accumulator (used by `Rule#each` for
+      # nested item evaluators). Rebuilding from those sources on every call
+      # keeps the method idempotent: reading it more than once returns the
+      # same collection instead of appending the base and key failures again,
+      # which lets a rule transaction inspect failures without mutating them.
+      #
       # @return [Array<Hash>]
       #
       # @api private
       def failures
-        @failures ||= []
-        @failures += @base.opts if defined?(@base)
-        @failures.concat(@key.values.flat_map(&:opts)) if defined?(@key)
-        @failures
+        extra = defined?(@extra_failures) ? @extra_failures : EMPTY_ARRAY
+
+        base_failures = defined?(@base) ? @base.opts : EMPTY_ARRAY
+        key_failures = defined?(@key) ? @key.values.flat_map(&:opts) : EMPTY_ARRAY
+
+        base_failures + key_failures + extra
+      end
+
+      # Mutable accumulator used by callers that aggregate nested failures
+      #
+      # @return [Array<Hash>]
+      #
+      # @api private
+      def extra_failures
+        @extra_failures ||= []
       end
 
       # @api private

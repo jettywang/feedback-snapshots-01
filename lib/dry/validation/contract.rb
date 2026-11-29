@@ -92,24 +92,34 @@ module Dry
       def call(input, context = EMPTY_HASH)
         validate_input_type(input)
 
-        context_map = ::Concurrent::Map.new.tap do |map|
-          default_context.each { |key, value| map[key] = value }
-          context.each { |key, value| map[key] = value }
-        end
+        rule_context = Context.seed(default_context.merge(context))
 
-        Result.new(schema.(input), context_map) do |result|
+        Result.new(schema.(input), rule_context) do |result|
           rules.each do |rule|
             next if rule.keys.any? { |key| error?(result, key) }
 
-            rule_result = rule.(self, result)
-
-            rule_result.failures.each do |failure|
-              result.add_error(message_resolver.(**failure))
-            end
+            apply_rule(rule, result)
           end
         end
       end
       # rubocop: enable Metrics/AbcSize
+
+      # Apply a single rule inside its own context transaction
+      #
+      # The rule's context writes stay private until it finishes without
+      # failures. On failure its writes are rolled back so that later rules
+      # never observe its intermediate conclusions.
+      #
+      # @return [void]
+      #
+      # @api private
+      def apply_rule(rule, result)
+        rule_result = result.context.transaction { rule.(self, result) }
+
+        rule_result.failures.each do |failure|
+          result.add_error(message_resolver.(**failure))
+        end
+      end
 
       # Return a nice string representation
       #

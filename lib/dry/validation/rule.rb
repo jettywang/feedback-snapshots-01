@@ -89,7 +89,7 @@ module Dry
 
               evaluator = with(macros: macros, keys: [path], index: idx, &block)
 
-              failures.concat(evaluator.failures)
+              extra_failures.concat(evaluator.failures)
             end
           end
         end
