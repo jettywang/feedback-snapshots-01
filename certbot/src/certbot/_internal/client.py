@@ -351,13 +351,18 @@ class Client:
         cert, chain = crypto_util.cert_and_chain_from_fullchain(fullchain)
         return cert.encode(), chain.encode()
 
-    def obtain_certificate(self, sans: list[san.SAN], old_keypath: Optional[str] = None
+    def obtain_certificate(self, sans: list[san.SAN], old_keypath: Optional[str] = None,
+                           csr_observer: Optional[Callable[[util.CSR, util.Key], None]] = None
                            ) -> tuple[bytes, bytes, util.Key, util.CSR]:
         """Obtains a certificate from the ACME server.
 
         `.register` must be called before `.obtain_certificate`
 
         :param list sans: domains and/or IP addresses for which to get a certificate.
+        :param csr_observer: optional callable invoked with the CSR and the
+            private key it was created from, right after the CSR is generated
+            and before it is submitted to the ACME server. This allows callers
+            to audit which key the CSR actually uses, even if issuance fails.
 
         :returns: certificate as PEM string, chain as PEM string,
             newly generated private key (`.util.Key`), and DER-encoded
@@ -431,6 +436,9 @@ class Client:
             csr = crypto_util.generate_csr(
                 key, domains_str, None, self.config.must_staple, self.config.strict_permissions,
                 ipaddrs=ip_addresses_typed)
+
+        if csr_observer is not None:
+            csr_observer(csr, key)
 
         try:
             orderr = self._get_order_and_authorizations(csr.data, self.config.allow_subset_of_names)

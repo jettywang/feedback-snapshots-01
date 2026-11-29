@@ -1,0 +1,7 @@
+Added `--key-rollover` (and `--no-key-rollover` to cancel) for scheduling an
+auditable key rollover: the next certificate issued for the lineage must use a
+freshly generated private key, even when `--reuse-key` is configured. The plan
+is stored outside the renewal configuration (in `CONFIG_DIR/rollover/`), so
+reconfiguring the certificate cannot silently reinstate the old key reuse
+settings, and every issuance attempt is recorded with a fingerprint of the CSR
+actually submitted.

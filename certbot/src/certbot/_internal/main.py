@@ -35,6 +35,7 @@ from certbot._internal import client
 from certbot._internal import constants
 from certbot._internal import eff
 from certbot._internal import hooks
+from certbot._internal import key_rollover
 from certbot._internal import log
 from certbot._internal import renewal
 from certbot._internal import san
@@ -1596,6 +1597,12 @@ def certonly(config: configuration.NamespaceConfig, plugins: plugins_disco.Plugi
     should_get_cert, lineage = _find_cert(config, sans, certname)
 
     if not should_get_cert:
+        if config.key_rollover and lineage is not None:
+            key_rollover.ensure_plan(config, lineage.lineagename)
+            display_util.notification(
+                "Key rollover plan recorded for "
+                f"{lineage.lineagename}: the next renewal of this certificate "
+                "will use a newly generated private key.", pause=False)
         display_util.notification("Certificate not yet due for renewal; no action taken.",
                                      pause=False)
         return

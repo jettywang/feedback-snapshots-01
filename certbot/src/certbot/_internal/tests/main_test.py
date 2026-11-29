@@ -1428,6 +1428,7 @@ class MainTest(test_util.ConfigTestCase):
                                                    'live/foo.bar/fullchain.pem'))
         mock_lineage = mock.MagicMock(cert=cert_path, fullchain=chain_path,
                                       cert_path=cert_path, fullchain_path=chain_path)
+        mock_lineage.lineagename = 'sample-renewal'
         mock_lineage.has_pending_deployment.return_value = False
         mock_lineage.sans.return_value = [san.DNSName('isnot.org')]
         mock_lineage.private_key_type = 'ecdsa'
@@ -1480,9 +1481,11 @@ class MainTest(test_util.ConfigTestCase):
                     # to obtain_certificate
                     mock_client.obtain_certificate.assert_called_once_with([mock.ANY],
                         os.path.normpath(os.path.join(
-                            self.config.config_dir, "live/sample-renewal/privkey.pem")))
+                            self.config.config_dir, "live/sample-renewal/privkey.pem")),
+                        csr_observer=None)
                 else:
-                    mock_client.obtain_certificate.assert_called_once_with([mock.ANY], None)
+                    mock_client.obtain_certificate.assert_called_once_with([mock.ANY], None,
+                        csr_observer=None)
             else:
                 assert mock_client.obtain_certificate.call_count == 0
         except:

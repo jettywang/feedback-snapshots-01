@@ -78,6 +78,7 @@ CLI_DEFAULTS: dict[str, Any] = dict(  # pylint: disable=use-dict-literal
     directory_hooks=True,
     reuse_key=False,
     new_key=False,
+    key_rollover=False,
     disable_renew_updates=False,
     random_sleep_on_renew=True,
     eab_hmac_key=None,

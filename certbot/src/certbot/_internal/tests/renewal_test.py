@@ -1,6 +1,7 @@
 """Tests for certbot._internal.renewal"""
 import copy
 import datetime
+import os
 import sys
 import tempfile
 import unittest
@@ -152,7 +153,7 @@ class RenewalTest(test_util.ConfigTestCase):
         assert self.config.key_type == 'ecdsa'
         assert self.config.reuse_key
         # None is passed as the existing key, i.e. the key is not actually being reused.
-        le_client.obtain_certificate.assert_called_with(mock.ANY, None)
+        le_client.obtain_certificate.assert_called_with(mock.ANY, None, csr_observer=None)
 
     @mock.patch('certbot._internal.renewal.hooks.deploy_hook')
     @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
@@ -542,6 +543,153 @@ class RenewalTest(test_util.ConfigTestCase):
         # We don't care about the return value of should_autorenew.
         renewal.should_autorenew(renewable_cert, mock_ari_client_pool)
         mock_ari_client_pool.mock_acme.renewal_time.assert_called_once()
+
+class KeyRolloverRenewalTest(test_util.ConfigTestCase):
+    """Tests for key rollover plans in renewal.renew_cert."""
+
+    def setUp(self):
+        super().setUp()
+        from certbot._internal import key_rollover
+        self.key_rollover = key_rollover
+        self.lineagename = 'sample-renewal'
+        self.config.dry_run = True
+        config = configuration.NamespaceConfig(self.config)
+        rc_path = test_util.make_lineage(self.config.config_dir, 'sample-renewal.conf')
+        self.lineage = storage.RenewableCert(rc_path, config)
+        from certbot import crypto_util
+        self.key = crypto_util.generate_key(key_size=2048, key_dir=None, key_type='rsa',
+                                            strict_permissions=False)
+        self.csr = crypto_util.generate_csr(self.key, ['example.com'], None, False, False)
+
+    def _mock_client(self, cert=b'cert', chain=b'chain'):
+        le_client = mock.MagicMock()
+        le_client.obtain_certificate.return_value = (cert, chain, self.key, self.csr)
+        return le_client
+
+    def _renew(self, le_client):
+        from certbot._internal import renewal
+        with mock.patch('certbot._internal.renewal.hooks.deploy_hook'):
+            renewal.renew_cert(self.config, None, le_client, self.lineage)
+
+    def _read_plan(self):
+        import json
+        with open(self.key_rollover.plan_path(self.config, self.lineagename),
+                  'r', encoding='utf-8') as f:
+            return json.load(f)
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_pending_plan_forces_fresh_key(self, mock_set_by_user):
+        mock_set_by_user.return_value = False
+        # The lineage reuses its key, but a pending rollover plan must win.
+        self.config.reuse_key = True
+        self.key_rollover.ensure_plan(self.config, self.lineagename)
+
+        le_client = self._mock_client()
+        self._renew(le_client)
+
+        args, kwargs = le_client.obtain_certificate.call_args
+        # None is passed as the existing key, i.e. a fresh key is requested.
+        assert args[1] is None
+        assert kwargs['csr_observer'] is not None
+        # A dry run does not fulfill the plan.
+        assert self.key_rollover.plan_pending(self.config, self.lineagename)
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_plan_created_from_cli_flag(self, mock_set_by_user):
+        mock_set_by_user.side_effect = lambda var: var == 'key_rollover'
+        self.config.key_rollover = True
+
+        self._renew(self._mock_client())
+
+        assert self.key_rollover.plan_pending(self.config, self.lineagename)
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_no_key_rollover_cancels_plan(self, mock_set_by_user):
+        mock_set_by_user.side_effect = lambda var: var == 'key_rollover'
+        self.config.key_rollover = False
+        self.key_rollover.ensure_plan(self.config, self.lineagename)
+
+        self._renew(self._mock_client())
+
+        assert not self.key_rollover.plan_pending(self.config, self.lineagename)
+        assert self._read_plan()['status'] == 'cancelled'
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_plan_overrides_reuse_key_conflicts(self, mock_set_by_user):
+        mock_set_by_user.return_value = False
+        # These settings would conflict with --reuse-key, but a pending
+        # rollover plan means the old key will not be reused anyway.
+        self.config.reuse_key = True
+        self.config.key_type = 'rsa'
+        self.config.rsa_key_size = 4096
+        self.key_rollover.ensure_plan(self.config, self.lineagename)
+
+        self._renew(self._mock_client())
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_failure_records_attempt_and_keeps_plan(self, mock_set_by_user):
+        mock_set_by_user.return_value = False
+        self.key_rollover.ensure_plan(self.config, self.lineagename)
+
+        le_client = mock.MagicMock()
+        def fail_obtain(sans, old_keypath, csr_observer=None):
+            if csr_observer is not None:
+                csr_observer(self.csr, self.key)
+            raise errors.Error('boom')
+        le_client.obtain_certificate.side_effect = fail_obtain
+
+        with pytest.raises(errors.Error, match='boom'):
+            self._renew(le_client)
+
+        # The plan stays pending so the rollover is retried later, and the
+        # failed attempt is recorded with the CSR that was actually submitted.
+        assert self.key_rollover.plan_pending(self.config, self.lineagename)
+        attempts = self._read_plan()['attempts']
+        assert len(attempts) == 1
+        assert attempts[0]['outcome'] == 'failure'
+        assert 'boom' in attempts[0]['error']
+        import hashlib
+        assert attempts[0]['csr_sha256'] == hashlib.sha256(self.csr.data).hexdigest()
+
+    @mock.patch.object(configuration.NamespaceConfig, 'set_by_user')
+    def test_success_deploys_new_key_and_completes_plan(self, mock_set_by_user):
+        mock_set_by_user.return_value = False
+        self.config.dry_run = False
+        self.config.reuse_key = True
+        self.key_rollover.ensure_plan(self.config, self.lineagename)
+        previous_live = self.key_rollover.describe_current(self.lineage)
+
+        cert_pem = test_util.load_vector('cert_512.pem')
+        chain_pem = test_util.load_vector('cert_intermediate_1.pem')
+        le_client = self._mock_client(cert=cert_pem, chain=chain_pem)
+        self._renew(le_client)
+
+        args, _ = le_client.obtain_certificate.call_args
+        assert args[1] is None
+
+        plan = self._read_plan()
+        assert plan['status'] == 'completed'
+        assert not self.key_rollover.plan_pending(self.config, self.lineagename)
+        # The previously deployed certificate and its public key are recorded.
+        assert plan['previous_live']['version'] == 1
+        assert plan['previous_live']['pubkey_sha256'] == previous_live['pubkey_sha256']
+        # A new archive version with a fresh key was deployed.
+        assert plan['deployed']['version'] == 2
+        assert plan['deployed']['key_generation'] == 'fresh'
+        import hashlib
+        assert plan['deployed']['key_sha256'] == hashlib.sha256(self.key.pem).hexdigest()
+        assert plan['deployed']['pubkey_sha256'] != plan['previous_live']['pubkey_sha256']
+        # The successful attempt is recorded with the CSR actually submitted.
+        assert plan['attempts'][-1]['outcome'] == 'success'
+        assert plan['attempts'][-1]['csr_sha256'] == \
+            hashlib.sha256(self.csr.data).hexdigest()
+        # The rollover plan is not leaked into the renewal configuration.
+        assert 'key_rollover' not in self.lineage.configuration['renewalparams']
+        # The historical version is kept alongside the new live version.
+        assert os.path.exists(os.path.join(
+            self.config.config_dir, 'archive', self.lineagename, 'cert1.pem'))
+        assert os.path.exists(os.path.join(
+            self.config.config_dir, 'archive', self.lineagename, 'cert2.pem'))
 
 class MockAriClientPool:
     def __init__(self, renewal_time, retry_after):

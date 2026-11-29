@@ -248,6 +248,25 @@ def prepare_and_parse_args(plugins: plugins_disco.PluginsRegistry, args: list[st
              "even if --reuse-key is set on the existing certificate. Combining "
              "--new-key and --reuse-key will result in the private key being replaced and "
              "then reused in future renewals.")
+    helpful.add(
+        "automation", "--key-rollover",
+        dest="key_rollover", action="store_true", default=flag_default("key_rollover"),
+        help="Require the next certificate issued for this certificate to use a "
+             "freshly generated private key, even if key reuse is configured with "
+             "--reuse-key. The requirement is recorded as an auditable rollover "
+             "plan, stored outside the renewal configuration in "
+             "CONFIG_DIR/rollover/CERTNAME.json, so that reconfiguring the "
+             "certificate cannot silently reinstate the old key reuse settings. "
+             "The plan overrides --reuse-key and stays pending until a "
+             "certificate with a new key has been issued and deployed; the "
+             "existing certificate keeps serving until then and failed attempts "
+             "are recorded and retried under the usual renewal policy. Each "
+             "attempt is logged in the plan file with a fingerprint of the CSR "
+             "actually submitted, so the key selection can be verified.")
+    helpful.add(
+        "automation", "--no-key-rollover",
+        dest="key_rollover", action="store_false", default=flag_default("key_rollover"),
+        help="Cancel a pending key rollover plan for this certificate.")
 
     helpful.add(
         ["automation", "renew", "certonly"],

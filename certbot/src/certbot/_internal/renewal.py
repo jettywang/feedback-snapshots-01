@@ -9,6 +9,7 @@ import sys
 import time
 import traceback
 from typing import Any
+from typing import Callable
 from typing import Iterable
 from typing import Mapping
 from typing import Optional
@@ -30,6 +31,7 @@ from certbot._internal import cli
 from certbot._internal import client
 from certbot._internal import constants
 from certbot._internal import hooks
+from certbot._internal import key_rollover
 from certbot._internal import san
 from certbot._internal import storage
 from certbot._internal import updater
@@ -503,10 +505,11 @@ def _avoid_invalidating_lineage(config: configuration.NamespaceConfig,
 
 
 def _avoid_reuse_key_conflicts(config: configuration.NamespaceConfig,
-                               lineage: storage.RenewableCert) -> None:
+                               lineage: storage.RenewableCert,
+                               rollover_pending: bool = False) -> None:
     """Don't allow combining --reuse-key with any flags that would conflict
     with key reuse (--key-type, --rsa-key-size, --elliptic-curve), unless
-    --new-key is also set.
+    --new-key is also set or a key rollover plan is pending.
     """
     # If --no-reuse-key is set, no conflict
     if config.set_by_user("reuse_key") and not config.reuse_key:
@@ -519,6 +522,11 @@ def _avoid_reuse_key_conflicts(config: configuration.NamespaceConfig,
 
     # If --new-key is set, no conflict
     if config.new_key:
+        return
+
+    # If a key rollover plan is pending, a fresh key will be generated
+    # for the next certificate, so key reuse settings do not apply.
+    if rollover_pending:
         return
 
     kt = config.key_type.lower()
@@ -546,31 +554,82 @@ def _avoid_reuse_key_conflicts(config: configuration.NamespaceConfig,
                 "add --new-key.")
 
 
+def _update_key_rollover_plan(config: configuration.NamespaceConfig,
+                              lineage: storage.RenewableCert) -> bool:
+    """Apply CLI key rollover requests and report whether a plan is pending.
+
+    A pending plan requires the next certificate for this lineage to be
+    issued with a freshly generated key, overriding any key reuse settings,
+    until it is fulfilled or explicitly cancelled with --no-key-rollover.
+    """
+    if config.set_by_user("key_rollover"):
+        if config.key_rollover:
+            key_rollover.ensure_plan(config, lineage.lineagename)
+        else:
+            key_rollover.cancel_plan(config, lineage.lineagename)
+    return key_rollover.plan_pending(config, lineage.lineagename)
+
+
 def renew_cert(config: configuration.NamespaceConfig, sans: Optional[list[san.SAN]],
                le_client: client.Client, lineage: storage.RenewableCert) -> None:
     """Renew a certificate lineage."""
     renewal_params = lineage.configuration["renewalparams"]
     original_server = renewal_params.get("server", cli.flag_default("server"))
     _avoid_invalidating_lineage(config, lineage, original_server)
-    _avoid_reuse_key_conflicts(config, lineage)
+    rollover_pending = _update_key_rollover_plan(config, lineage)
+    _avoid_reuse_key_conflicts(config, lineage, rollover_pending)
     if not sans:
         sans = lineage.sans()
-    # The private key is the existing lineage private key if reuse_key is set.
-    # Otherwise, generate a fresh private key by passing None.
-    if config.reuse_key and not config.new_key:
+    # The private key is the existing lineage private key if reuse_key is set
+    # and no key rollover is pending. Otherwise, generate a fresh private key
+    # by passing None.
+    if config.reuse_key and not config.new_key and not rollover_pending:
         new_key = os.path.normpath(lineage.privkey)
         _update_renewal_params_from_key(new_key, config)
     else:
         new_key = None
-    new_cert, new_chain, new_key, _ = le_client.obtain_certificate(sans, new_key)
+
+    csr_observer: Optional[Callable[[util.CSR, util.Key], None]] = None
+    observed: dict[str, util.CSR] = {}
+    previous_live = None
+    if rollover_pending:
+        def _observe_csr(csr: util.CSR, key: util.Key) -> None:
+            observed["csr"] = csr
+        csr_observer = _observe_csr
+        # Record the state of the currently deployed certificate before any
+        # change, so the rollover can be audited against it afterwards.
+        previous_live = key_rollover.describe_current(lineage)
+    try:
+        new_cert, new_chain, new_key, csr = le_client.obtain_certificate(
+            sans, new_key, csr_observer=csr_observer)
+    except Exception as e:
+        if rollover_pending:
+            # The plan stays pending so the rollover is retried under the
+            # usual renewal policy; record the failed attempt for audit.
+            key_rollover.record_attempt(config, lineage.lineagename,
+                                        outcome="failure",
+                                        csr=observed.get("csr"), error=str(e))
+        raise
+    if rollover_pending:
+        # Enforce the rollover requirement on the CSR that was actually
+        # generated and submitted, not just on the key selection above.
+        assert previous_live is not None
+        key_rollover.verify_rollover_csr(csr, new_key, previous_live)
     if config.dry_run:
         logger.debug("Dry run: skipping updating lineage at %s", os.path.dirname(lineage.cert))
     else:
         prior_version = lineage.latest_common_version()
-        # TODO: Check return value of save_successor
-        lineage.save_successor(prior_version, new_cert, new_key.pem, new_chain, config)
+        new_version = lineage.save_successor(prior_version, new_cert, new_key.pem,
+                                             new_chain, config)
         lineage.update_all_links_to(lineage.latest_common_version())
         lineage.truncate()
+        if rollover_pending:
+            assert previous_live is not None
+            key_rollover.complete_plan(config, lineage.lineagename,
+                                       previous_live=previous_live,
+                                       deployed_version=new_version,
+                                       cert_pem=new_cert, key_pem=new_key.pem,
+                                       csr=csr)
 
     hooks.deploy_hook(config, sans, lineage.live_dir)
 
