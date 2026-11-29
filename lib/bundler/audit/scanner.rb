@@ -19,6 +19,7 @@ require 'bundler'
 require 'bundler/audit/configuration'
 require 'bundler/audit/database'
 require 'bundler/audit/report'
+require 'bundler/audit/waiver'
 require 'bundler/audit/results/insecure_source'
 require 'bundler/audit/results/unpatched_gem'
 require 'bundler/lockfile_parser'
@@ -102,7 +103,11 @@ module Bundler
       #   Additional options.
       #
       # @option options [Array<String>] :ignore
-      #   The advisories to ignore.
+      #   The advisories to ignore for this invocation. These waivers are
+      #   ad-hoc (`source: command line`) and never satisfy the formal gate.
+      #
+      # @option options [Boolean] :gate
+      #   Only honor approved, release-scoped waivers from the configuration.
       #
       # @yield [result]
       #   The given block will be passed the results of the scan.
@@ -115,9 +120,15 @@ module Bundler
       # @since 0.8.0
       #
       def report(options={})
-        report = Report.new()
+        report = Report.new(gate: options[:gate])
 
-        scan(options) do |result|
+        scan_options = options.merge(
+          on_ignore: lambda { |gem,advisory,waivers|
+            report.record_waiver(gem,advisory,waivers)
+          }
+        )
+
+        scan(scan_options) do |result|
           report << result
           yield result if block_given?
         end
@@ -200,7 +211,14 @@ module Bundler
       #   Additional options.
       #
       # @option options [Array<String>] :ignore
-      #   The advisories to ignore.
+      #   Additional advisories to ignore for this invocation.
+      #
+      # @option options [Boolean] :gate
+      #   Only honor approved, release-scoped waivers from the configuration.
+      #
+      # @option options [#call] :on_ignore
+      #   Called with `(gem, advisory, waivers)` whenever an advisory is
+      #   suppressed, so the caller can record which waiver was chosen.
       #
       # @yield [result]
       #   The given block will be passed the results of the scan.
@@ -218,20 +236,54 @@ module Bundler
       def scan_specs(options={})
         return enum_for(__method__,options) unless block_given?
 
-        ignore = if options[:ignore]
-                   Set.new(options[:ignore])
-                 else
-                   config.ignore
-                 end
+        waivers = effective_waivers(options)
 
         @lockfile.specs.each do |gem|
           @database.check_gem(gem) do |advisory|
-            is_ignored = ignore.intersect?(advisory.identifiers.to_set)
-            next if is_ignored
+            matching = waivers.select { |waiver| waiver.matches?(advisory) }
+            matching = matching.sort_by(&:priority)
+
+            unless matching.empty?
+              options[:on_ignore].call(gem,advisory,matching) if options[:on_ignore]
+              next
+            end
 
             yield Results::UnpatchedGem.new(gem,advisory)
           end
         end
+      end
+
+      #
+      # The waivers that apply to this scan.
+      #
+      # Waivers from the project configuration and from the command line are
+      # kept side by side, even when they cover the same advisory ID, so each
+      # permission retains its own source and purpose.
+      #
+      # @param [Hash] options
+      #   The scan options.
+      #
+      # @option options [Array<String>] :ignore
+      #   Ad-hoc waivers supplied for this invocation.
+      #
+      # @option options [Boolean] :gate
+      #   Restrict the result to approved, release-scoped configuration
+      #   waivers. Command-line waivers are local-only and never qualify.
+      #
+      # @return [Array<Waiver>]
+      #
+      # @since 0.9.4
+      #
+      def effective_waivers(options={})
+        waivers = config.waivers.dup
+
+        Array(options[:ignore]).each do |advisory_id|
+          waivers << Waiver.for_command(advisory_id)
+        end
+
+        return waivers unless options[:gate]
+
+        waivers.select(&:gate_eligible?)
       end
 
       private

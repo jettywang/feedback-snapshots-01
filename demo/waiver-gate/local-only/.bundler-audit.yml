@@ -1,0 +1,8 @@
+---
+# Only a local debugging approval; the release gate must not accept it.
+ignore:
+  - id: CVE-2020-1234
+    source: local debugging
+    purpose: reproduce the finding on a workstation
+    scope: local
+    approved: false

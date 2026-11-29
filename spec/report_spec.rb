@@ -84,6 +84,47 @@ describe Bundler::Audit::Report do
     end
   end
 
+  describe "#gate" do
+    it "defaults to false" do
+      expect(subject.gate).to be false
+    end
+
+    it "can be set for a release gate report" do
+      expect(described_class.new([],gate: true).gate).to be true
+    end
+  end
+
+  describe "#record_waiver" do
+    let(:waiver) do
+      Bundler::Audit::Waiver.new(id: 'CVE-3000-1234', source: 'SEC-1',
+                                 purpose: 'release approval',
+                                 scope: :release, approved: true)
+    end
+
+    before { subject.record_waiver(gem,advisory,[waiver]) }
+
+    it "tracks the suppressed finding" do
+      expect(subject.ignored.size).to eq(1)
+      expect(subject.ignored.first[:advisory]).to eq('CVE-3000-1234')
+    end
+
+    it "tracks the waiver and the selected basis" do
+      expect(subject.waivers).to eq([waiver])
+      expect(subject.waivers_for(advisory)).to eq([waiver])
+      expect(subject.selected_waivers).to eq([waiver])
+    end
+  end
+
+  describe "#to_h" do
+    it "includes the gate flag, waivers and ignored findings" do
+      hash = described_class.new([],gate: true).to_h
+
+      expect(hash[:gate]).to be true
+      expect(hash[:waivers]).to eq([])
+      expect(hash[:ignored]).to eq([])
+    end
+  end
+
   describe "#vulnerable?" do
     context "when the report is empty" do
       subject { described_class.new }

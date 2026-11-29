@@ -1,0 +1,14 @@
+---
+# Two approvals for the same advisory. The release approval comes from the
+# security ticket; the local one exists only for workstation debugging.
+ignore:
+  - id: CVE-2020-1234
+    source: SEC-1234
+    purpose: project maintainer approval for the release
+    scope: release
+    approved: true
+  - id: CVE-2020-1234
+    source: local debugging
+    purpose: reproduce the finding on a workstation
+    scope: local
+    approved: false

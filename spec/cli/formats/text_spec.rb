@@ -2,6 +2,7 @@ require 'spec_helper'
 require 'bundler/audit/cli/formats'
 require 'bundler/audit/cli/formats/text'
 require 'bundler/audit/report'
+require 'bundler/audit/waiver'
 
 describe Bundler::Audit::CLI::Formats::Text do
   it "must register the 'text' format" do
@@ -326,12 +327,64 @@ describe Bundler::Audit::CLI::Formats::Text do
         expect(output_lines).to include('No vulnerabilities found')
       end
 
+      context "when the report was generated for the gate" do
+        let(:report) { Bundler::Audit::Report.new([],gate: true) }
+
+        it 'must print "No vulnerabilities found (release gate)"' do
+          expect(output_lines).to include('No vulnerabilities found (release gate)')
+        end
+      end
+
       context "when :quiet is enabled" do
         let(:options) { {quiet: true} }
 
         it "should print nothing" do
           expect(output_lines).to be_empty
         end
+      end
+    end
+
+    context "when a finding was suppressed by waivers" do
+      let(:gem) do
+        Gem::Specification.new do |spec|
+          spec.name = 'test'
+          spec.version = '0.1.0'
+        end
+      end
+
+      let(:advisory) do
+        Bundler::Audit::Advisory.load(Fixtures.join('advisory','CVE-2020-1234.yml'))
+      end
+
+      let(:release_waiver) do
+        Bundler::Audit::Waiver.new(id: 'CVE-2020-1234', source: 'SEC-1234',
+                                   purpose: 'release approval',
+                                   scope: :release, approved: true)
+      end
+
+      let(:local_waiver) do
+        Bundler::Audit::Waiver.new(id: 'CVE-2020-1234', source: 'debug',
+                                   purpose: 'local reproduction',
+                                   scope: :local, approved: false)
+      end
+
+      let(:report) do
+        super().tap do |report|
+          report.record_waiver(gem,advisory,[local_waiver,release_waiver])
+        end
+      end
+
+      it "must print the suppressed advisory" do
+        expect(output).to include('Ignored: CVE-2020-1234 for test (0.1.0)')
+      end
+
+      it "must print the source and purpose of every waiver" do
+        expect(output).to include('debug (selected)','SEC-1234',
+                                  'release approval','local reproduction')
+      end
+
+      it "must print the scope and approval state" do
+        expect(output).to include('release (approved)','local (not approved)')
       end
     end
 

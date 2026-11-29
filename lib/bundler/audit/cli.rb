@@ -45,6 +45,7 @@ module Bundler
       method_option :gemfile_lock, type: :string, aliases: '-G',
                                    default: 'Gemfile.lock'
       method_option :output, type: :string, aliases: '-o'
+      method_option :gate, type: :boolean, default: false
 
       def check(dir=Dir.pwd)
         unless File.directory?(dir)
@@ -73,7 +74,8 @@ module Bundler
                      exit 1
                    end
 
-        report = scanner.report(ignore: options.ignore)
+        report = scanner.report(ignore: options.ignore,
+                                gate:   options[:gate])
 
         output = if options[:output]
                    File.new(options[:output],'w')

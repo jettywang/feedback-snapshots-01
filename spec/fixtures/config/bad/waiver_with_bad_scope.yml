@@ -1,0 +1,4 @@
+---
+ignore:
+  - id: CVE-2020-1234
+    scope: staging

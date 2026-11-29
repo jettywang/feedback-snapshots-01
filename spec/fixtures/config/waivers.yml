@@ -1,0 +1,13 @@
+---
+ignore:
+  - CVE-2020-1234
+  - id: CVE-2020-1234
+    source: SEC-1234
+    purpose: maintainer approval for the release
+    scope: release
+    approved: true
+  - id: CVE-2020-1234
+    source: local debugging
+    purpose: reproduce the report on a workstation
+    scope: local
+    approved: false

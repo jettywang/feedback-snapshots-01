@@ -181,7 +181,41 @@ ignore:
   - ...
 ```
 
-* `ignore:` \[Array\<String\>\] - A list of advisory IDs to ignore.
+* `ignore:` \[Array\<String, Hash\>\] - Advisory IDs to ignore. A plain
+  String is a local, unapproved waiver. A Hash records where the permission
+  came from:
+
+  ```yaml
+  ignore:
+    - id: CVE-YYYY-XXXX
+      source: SEC-1234
+      purpose: project maintainer approval for the release
+      scope: release
+      approved: true
+    - id: CVE-YYYY-XXXX
+      source: local debugging
+      purpose: reproduce the finding on a workstation
+      scope: local
+      approved: false
+  ```
+
+  * `id:` - The advisory ID (required).
+  * `source:` - Where the permission came from, such as a ticket or approver.
+  * `purpose:` - Why the permission was granted.
+  * `scope:` - `local` or `release`. Defaults to `release` when `approved`
+    is true, otherwise `local`.
+  * `approved:` - Whether the permission has been approved for the release
+    gate.
+
+  The same advisory ID may appear more than once. Each entry keeps its own
+  source and purpose, and scan reports include every waiver that applied
+  plus the one selected as the basis.
+
+The `--ignore` command-line option remains available for ordinary scans. It
+adds a `command line` waiver that is local-only.
+
+The `--gate` option restricts waivers to approved, release-scoped
+configuration entries. Command-line ignores never satisfy the gate.
 
 You can provide a path to a config file using the `--config` flag:
 

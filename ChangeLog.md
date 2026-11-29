@@ -1,3 +1,16 @@
+### 0.9.4 / TBD
+
+* Added structured `ignore:` waivers with `source`, `purpose`, `scope` and
+  `approved` fields. Plain advisory IDs remain supported and behave as local,
+  unapproved waivers.
+* Duplicate advisory IDs in `ignore:` are now kept as separate waivers so
+  each permission retains its own provenance.
+* Added `--gate`, which restricts waivers to approved, release-scoped
+  configuration entries. Command-line `--ignore` values remain available for
+  ordinary scans but never satisfy the gate.
+* {Bundler::Audit::Report} now records the waivers that suppressed each
+  finding and the one selected as the basis.
+
 ### 0.9.3 / 2025-11-28
 
 * Officially support Ruby 3.4, 3.5, and 4.0.

@@ -43,6 +43,31 @@ describe Bundler::Audit::CLI do
     end
   end
 
+  describe "#check" do
+    let(:scanner) { double(Bundler::Audit::Scanner) }
+    let(:report)  { Bundler::Audit::Report.new }
+
+    before do
+      allow(Bundler::Audit::Database).to receive(:exists?).and_return(true)
+      allow(Bundler::Audit::Database).to receive(:new)
+      allow(Bundler::Audit::Scanner).to receive(:new).and_return(scanner)
+      allow(scanner).to receive(:report).and_return(report)
+      allow_any_instance_of(described_class).to receive(:print_report)
+    end
+
+    it "passes the command-line ignores to the scanner" do
+      expect(scanner).to receive(:report).with(ignore: ['CVE-2020-1234'], gate: false)
+
+      described_class.start(['check','.','--ignore','CVE-2020-1234'])
+    end
+
+    it "passes gate: true when --gate is given" do
+      expect(scanner).to receive(:report).with(ignore: nil, gate: true)
+
+      described_class.start(['check','--gate','.'])
+    end
+  end
+
   describe "#update" do
     let(:database) { double(Bundler::Audit::Database) }
 

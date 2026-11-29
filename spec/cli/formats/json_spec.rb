@@ -2,6 +2,7 @@ require 'spec_helper'
 require 'bundler/audit/cli/formats'
 require 'bundler/audit/cli/formats/json'
 require 'bundler/audit/report'
+require 'bundler/audit/waiver'
 
 describe Bundler::Audit::CLI::Formats::JSON do
   it "must register the 'json' format" do
@@ -101,6 +102,39 @@ describe Bundler::Audit::CLI::Formats::JSON do
           expect(output_json[:results][0][:advisory][:unaffected_versions]).to be == advisory.unaffected_versions.map(&:to_s)
           expect(output_json[:results][0][:advisory][:patched_versions]).to be == advisory.patched_versions.map(&:to_s)
         end
+      end
+    end
+
+    context "when a finding was suppressed by a waiver" do
+      let(:gem) do
+        Gem::Specification.new do |spec|
+          spec.name = 'test'
+          spec.version = '0.1.0'
+        end
+      end
+
+      let(:advisory) do
+        Bundler::Audit::Advisory.load(Fixtures.join('advisory','CVE-2020-1234.yml'))
+      end
+
+      let(:waiver) do
+        Bundler::Audit::Waiver.new(id: 'CVE-2020-1234', source: 'SEC-1234',
+                                   purpose: 'release approval',
+                                   scope: :release, approved: true)
+      end
+
+      let(:report) do
+        super().tap do |report|
+          report.record_waiver(gem,advisory,[waiver])
+        end
+      end
+
+      it 'must output the waiver provenance and the selected basis' do
+        expect(output_json[:waivers][0]).to include(
+          id: 'CVE-2020-1234', source: 'SEC-1234',
+          purpose: 'release approval', scope: 'release', approved: true
+        )
+        expect(output_json[:ignored][0][:selected]).to include(source: 'SEC-1234')
       end
     end
 

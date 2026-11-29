@@ -47,8 +47,27 @@ module Bundler
               end
             end
 
+            unless options.quiet?
+              report.ignored.each do |entry|
+                say "Ignored: #{entry[:advisory]} for #{entry[:gem]} (#{entry[:version]})", :yellow
+
+                entry[:waivers].each do |waiver|
+                  marker = (waiver.equal?(entry[:selected]) ? ' (selected)' : '')
+
+                  say "  Source: ", :yellow
+                  say "#{waiver.source || 'unknown'}#{marker}"
+                  say "  Purpose: ", :yellow
+                  say waiver.purpose || 'unknown'
+                  say "  Scope: ", :yellow
+                  say "#{waiver.scope} (#{waiver.approved ? 'approved' : 'not approved'})"
+                end
+              end
+            end
+
             if report.vulnerable?
               say "Vulnerabilities found!", :red
+            elsif report.gate
+              say("No vulnerabilities found (release gate)", :green) unless options.quiet?
             else
               say("No vulnerabilities found", :green) unless options.quiet?
             end

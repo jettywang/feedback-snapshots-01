@@ -1,0 +1,4 @@
+---
+ignore:
+  - source: SEC-1234
+    purpose: no identifier
