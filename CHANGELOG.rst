@@ -3,6 +3,15 @@ Changelog
 
 2.4.0 (main)
 ------------
+* Added `josepy.cert_verification`, an explicit convergence point for
+  verifying a certificate-bearing JWS. It returns independent conclusions for
+  the ``x5c`` chain validation and the binding between the leaf certificate
+  and the public key used to verify the signature, and can accurately flag
+  insufficient certificate material. The pre-existing pure public-key
+  `JWS.verify` flow is unchanged.
+* Fixed `josepy.jws.Header` ``x5c`` serialization so the certificate chain is
+  emitted as JSON-serializable standard base64 strings and round-trips
+  through `json_dumps`/`json_loads`.
 * Dropped support for Python 3.10.
 
 2.3.0 (2026-11-10)

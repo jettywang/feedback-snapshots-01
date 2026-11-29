@@ -64,6 +64,18 @@ from josepy.jwa import (
     RS512,
     JWASignature,
 )
+from josepy.cert_verification import (
+    BindingStatus,
+    ChainStatus,
+    CertificateChainVerifier,
+    ChainVerificationResult,
+    KeyBindingResult,
+    SignerVerificationResult,
+    StubChainVerifier,
+    WebPKIChainVerifier,
+    verify_key_binding,
+    verify_signer,
+)
 from josepy.jwk import JWK, JWKEC, JWKRSA, JWKOct
 from josepy.jws import JWS, Header, Signature
 from josepy.util import (

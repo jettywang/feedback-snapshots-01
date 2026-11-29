@@ -20,8 +20,12 @@ from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding
 
 import josepy
-from josepy import b64, errors, json_util, jwa
+from josepy import b64, cert_verification, errors, json_util, jwa
 from josepy import jwk as jwk_mod
+from josepy.cert_verification import (
+    CertificateChainVerifier,
+    SignerVerificationResult,
+)
 
 
 class MediaType:
@@ -135,17 +139,20 @@ class Header(json_util.JSONObjectWithFields):
     def crit(unused_value: Any) -> Any:
         raise errors.DeserializationError('"crit" is not supported, please subclass')
 
-    # x5c does NOT use JOSE Base64 (4.1.6)
+    # x5c does NOT use JOSE Base64 (4.1.6); it uses standard base64.
 
     @x5c.encoder  # type: ignore
-    def x5c(value: Sequence[x509.Certificate]) -> list[bytes]:
+    def x5c(value: Sequence[x509.Certificate]) -> list[str]:
         """
         .. versionchanged:: 2.0.0
            The values are now `cryptography.x509.Certificate` objects.
            Previously these were `josepy.util.ComparableX509` objects, which wrapped
            `OpenSSL.crypto.X509` objects.
         """
-        return [base64.b64encode(cert.public_bytes(Encoding.DER)) for cert in value]
+        return [
+            base64.b64encode(cert.public_bytes(Encoding.DER)).decode("ascii")
+            for cert in value
+        ]
 
     @x5c.decoder  # type: ignore
     def x5c(value: Sequence[str]) -> tuple[x509.Certificate, ...]:
@@ -217,6 +224,16 @@ class Signature(json_util.JSONObjectWithFields):
     def _msg(cls, protected: str, payload: bytes) -> bytes:
         return b64.b64encode(protected.encode("utf-8")) + b"." + b64.b64encode(payload)
 
+    def verification_key(self, key: Optional[josepy.JWK] = None) -> josepy.JWK:
+        """Resolve the public key used to verify this signature.
+
+        :param JWK key: explicit verification key. If ``None`` the key is
+            taken from the ``jwk`` header parameter.
+        :rtype: JWK
+        :raises josepy.errors.Error: if no key can be resolved.
+        """
+        return self.combined.find_key() if key is None else key
+
     def verify(self, payload: bytes, key: Optional[josepy.JWK] = None) -> bool:
         """Verify.
 
@@ -224,11 +241,47 @@ class Signature(json_util.JSONObjectWithFields):
         :param JWK key: Key used for verification.
 
         """
-        actual_key: josepy.JWK = self.combined.find_key() if key is None else key
+        actual_key = self.verification_key(key)
         if not self.combined.alg:
             raise josepy.Error("Not signature algorithm defined.")
         return self.combined.alg.verify(
             key=actual_key.key, sig=self.signature, msg=self._msg(self.protected, payload)
+        )
+
+    def verify_signer(
+        self,
+        payload: bytes,
+        chain_verifier: CertificateChainVerifier,
+        key: Optional[josepy.JWK] = None,
+    ) -> SignerVerificationResult:
+        """Verify a certificate-bearing signature against an approved signer.
+
+        This is the explicit convergence point between two components:
+
+        - ``chain_verifier`` independently validates the ``x5c``
+          certificate material carried in the header, and
+        - the verification :class:`~josepy.jwk.JWK` (explicit or taken
+          from the ``jwk`` header) is bound to the leaf certificate.
+
+        The cryptographic signature itself is also checked. The chain
+        conclusion and the key-binding conclusion are returned
+        independently so callers can tell an untrusted/under-specified
+        chain apart from a key mismatch. The pre-existing certificate-free
+        :meth:`verify` flow is unaffected.
+
+        :param bytes payload: Payload to verify.
+        :param chain_verifier: strategy validating the ``x5c`` chain.
+        :param JWK key: optional explicit verification key; defaults to the
+            ``jwk`` header parameter.
+        :rtype: cert_verification.SignerVerificationResult
+        """
+        actual_key = self.verification_key(key)
+        signature_valid = self.verify(payload, actual_key)
+        return cert_verification.verify_signer(
+            jwk_key=actual_key,
+            chain=self.combined.x5c,
+            chain_verifier=chain_verifier,
+            signature_valid=signature_valid,
         )
 
     @classmethod
@@ -306,6 +359,25 @@ class JWS(json_util.JSONObjectWithFields):
     def verify(self, key: Optional[josepy.JWK] = None) -> bool:
         """Verify."""
         return all(sig.verify(self.payload, key) for sig in self.signatures)
+
+    def verify_signer(
+        self,
+        chain_verifier: CertificateChainVerifier,
+        key: Optional[josepy.JWK] = None,
+    ) -> SignerVerificationResult:
+        """Verify a certificate-bearing JWS against an approved signer.
+
+        Certificate-aware counterpart of :meth:`verify`. It resolves the
+        verification key (explicit or from the ``jwk`` header) and delegates
+        to :meth:`Signature.verify_signer` for the single-signature case.
+
+        :param chain_verifier: strategy validating the ``x5c`` chain.
+        :param JWK key: optional explicit verification key.
+        :rtype: cert_verification.SignerVerificationResult
+        :raises AssertionError: if the JWS carries more than one signature.
+        """
+        assert len(self.signatures) == 1
+        return self.signatures[0].verify_signer(self.payload, chain_verifier, key)
 
     @classmethod
     def sign(cls, payload: bytes, **kwargs: Any) -> "JWS":
