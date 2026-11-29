@@ -1,3 +1,16 @@
+### Unreleased
+
+#### CLI
+
+* Added `bundle-audit check --release-dir DIR --attempt-id ID`, which binds
+  each scan to the `Gemfile.lock` digest and the executing identity, delivers
+  the report through a sidecar manifest, and marks it archivable only after it
+  has been written and verified. Findings still fail the gate, and a reused
+  working directory or existing report produces an independent failure reason
+  instead of overwriting earlier output.
+* Added `Bundler::Audit::Attempt.verify` for consumers to match a delivered
+  report to the attempt that produced it.
+
 ### 0.9.3 / 2025-11-28
 
 * Officially support Ruby 3.4, 3.5, and 4.0.

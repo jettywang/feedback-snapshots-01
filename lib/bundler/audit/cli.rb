@@ -17,6 +17,7 @@
 
 require 'bundler/audit/scanner'
 require 'bundler/audit/version'
+require 'bundler/audit/attempt'
 require 'bundler/audit/cli/formats'
 
 require 'thor'
@@ -45,6 +46,9 @@ module Bundler
       method_option :gemfile_lock, type: :string, aliases: '-G',
                                    default: 'Gemfile.lock'
       method_option :output, type: :string, aliases: '-o'
+      method_option :release_dir, type: :string
+      method_option :attempt_id, type: :string
+      method_option :actor, type: :string
 
       def check(dir=Dir.pwd)
         unless File.directory?(dir)
@@ -65,27 +69,18 @@ module Bundler
           update(options[:database])
         end
 
-        database = Database.new(options[:database])
-        scanner  = begin
-                     Scanner.new(dir,options[:gemfile_lock],database,options[:config])
-                   rescue Bundler::GemfileLockNotFound => exception
-                     say exception.message, :red
-                     exit 1
-                   end
+        attempt = start_attempt(dir)
 
-        report = scanner.report(ignore: options.ignore)
-
-        output = if options[:output]
-                   File.new(options[:output],'w')
-                 else
-                   $stdout
-                 end
-
-        print_report(report,output)
-
-        output.close if options[:output]
-
-        exit(1) if report.vulnerable?
+        begin
+          check_with_attempt(dir,attempt)
+        rescue Attempt::Error => error
+          if attempt
+            fail_attempt(attempt,error)
+          else
+            say_error error.message, :red
+            exit 1
+          end
+        end
       end
 
       desc 'stats', 'Prints ruby-advisory-db stats'
@@ -164,13 +159,146 @@ module Bundler
         puts "bundler-audit #{VERSION}"
       end
 
-      protected
-
       #
       # @note Silence deprecation warnings from Thor.
       #
       def self.exit_on_failure?
         true
+      end
+
+      protected
+
+      #
+      # Starts an attempt when a release directory was given.
+      #
+      # @param [String] dir
+      #
+      # @return [Attempt, nil]
+      #
+      def start_attempt(dir)
+        release_dir = options[:release_dir]
+        return nil unless release_dir
+
+        attempt_id = options[:attempt_id] || ENV['BUNDLER_AUDIT_ATTEMPT_ID']
+
+        unless attempt_id
+          say_error "No attempt id given for release " \
+                    "(use --attempt-id or BUNDLER_AUDIT_ATTEMPT_ID)", :red
+          exit 1
+        end
+
+        lockfile_path = File.expand_path(options[:gemfile_lock],dir)
+
+        Attempt.start(
+          release_dir:   release_dir,
+          attempt_id:    attempt_id,
+          lockfile_path: lockfile_path,
+          format:        options[:format],
+          actor:         options[:actor]
+        )
+      rescue Attempt::Error => error
+        say_error error.message, :red
+        exit 1
+      end
+
+      #
+      # Runs the scan, records the report, then publishes it.
+      #
+      # The findings gate is enforced independently of delivery: a vulnerable
+      # report is still delivered, but the command exits non-zero.
+      #
+      # @param [String] dir
+      # @param [Attempt, nil] attempt
+      #
+      def check_with_attempt(dir,attempt)
+        database = Database.new(options[:database])
+        scanner  = begin
+                     Scanner.new(dir,options[:gemfile_lock],database,options[:config])
+                   rescue Bundler::GemfileLockNotFound => exception
+                     error = Attempt::Error.new(exception.message,
+                                                reason: 'lockfile_not_found',
+                                                stage: 'scan')
+                     raise(error) if attempt
+
+                     say exception.message, :red
+                     exit 1
+                   end
+
+        report = scanner.report(ignore: options.ignore)
+        output = open_output(attempt)
+
+        begin
+          if attempt
+            attempt.record_report { |io| print_report(report,io) }
+            attempt.deliver!
+          else
+            print_report(report,output)
+          end
+        ensure
+          close_output(output,attempt)
+        end
+
+        exit(1) if report.vulnerable?
+      end
+
+      #
+      # Opens the destination for the report.
+      #
+      # @param [Attempt, nil] attempt
+      #
+      # @return [IO]
+      #
+      def open_output(attempt)
+        if attempt
+          return nil
+        end
+
+        if options[:output]
+          @output_opened = true
+
+          begin
+            File.new(options[:output],'w')
+          rescue SystemCallError, IOError => error
+            say_error "Could not open output #{options[:output].inspect}: " \
+                      "#{error.message}", :red
+            exit 1
+          end
+        else
+          @output_opened = false
+          $stdout
+        end
+      end
+
+      #
+      # Closes a report destination opened by {#open_output}.
+      #
+      def close_output(output,attempt)
+        output.close if output && @output_opened
+      rescue SystemCallError, IOError => error
+        say_error "Could not finish writing output #{options[:output].inspect}: " \
+                  "#{error.message}", :red
+        exit 1
+      end
+
+      #
+      # Records a failed attempt and exits with an independent reason.
+      #
+      # @param [Attempt] attempt
+      # @param [Attempt::Error] error
+      #
+      # @note This method does not return.
+      #
+      def fail_attempt(attempt,error)
+        begin
+          attempt.fail!(reason: error.reason, message: error.message,
+                        stage: error.stage)
+        rescue Attempt::Error, SystemCallError, IOError
+          # The failure is still reported below, even if it cannot be persisted.
+        end
+
+        say_error "audit attempt #{attempt.attempt_id} failed " \
+                  "[#{error.stage}/#{error.reason}]: #{error.message}", :red
+        exit 1
       end
 
       #

@@ -148,6 +148,57 @@ Output the audit's results in JSON, to a file:
 $ bundle-audit check --format json --output bundle-audit.json
 ```
 
+## Releasing Reports to a Remediation System
+
+When a release job must hand the audit report to a remediation system even
+after the gate fails, publish it with `--release-dir` and an attempt
+identifier:
+
+```shell
+$ bundle-audit check --release-dir reports --attempt-id "$CI_PIPELINE_ID-$CI_JOB_ID" --format json
+```
+
+Every attempt is bound to the `Gemfile.lock` it scanned and to the executing
+identity (pid, host, user, versions). A sidecar
+`report.<ext>.manifest.json` is written next to the report only after the
+report has been written completely and verified. Findings still fail the gate
+(the command exits `1`), but the report is delivered first so the remediation
+system can consume it.
+
+If the same working directory is reused by a second scan, give it a new
+attempt id. An existing attempt id is rejected instead of overwriting the old
+attempt, and an existing report at the release path is never overwritten.
+
+A consumer should only accept a report whose manifest is `archivable` and whose
+recorded digest matches the report bytes. Both checks are available through
+`Bundler::Audit::Attempt.verify`:
+
+```ruby
+require 'bundler/audit/attempt'
+
+verification = Bundler::Audit::Attempt.verify(
+  'reports/report.json',
+  expected_attempt_id: 'build-1234-1'
+)
+
+if verification.matched?
+  # The bytes belong to the expected attempt and are safe to archive.
+  archive(verification.attempt_id, File.read('reports/report.json'))
+else
+  # verification.reason is one of: report_missing, manifest_missing,
+  # manifest_invalid, status_not_archivable, report_digest_missing,
+  # report_digest_mismatch, attempt_mismatch.
+  log_warning("rejecting report: #{verification.reason}")
+end
+```
+
+Without Ruby, the same check is a digest comparison against the manifest:
+
+```shell
+$ shasum -a 256 reports/report.json
+# compare with .manifest.json -> report.sha256 and require status == "archivable"
+```
+
 ## Rake Tasks
 
 Bundler-audit provides `rake` tasks for checking the code and for updating
