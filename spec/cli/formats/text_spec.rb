@@ -283,6 +283,39 @@ describe Bundler::Audit::CLI::Formats::Text do
           expect(output_lines).to include("URL: #{advisory.url}")
         end
 
+        context "when a manual assessment was applied" do
+          let(:assessment) do
+            Bundler::Audit::Assessment.new('CVE-2020-1234',:low, source: '整改组')
+          end
+
+          let(:severity) do
+            advisory.severity([assessment], now: Time.now)
+          end
+
+          let(:unpatched_gem) do
+            Bundler::Audit::Results::UnpatchedGem.new(gem,advisory,severity: severity)
+          end
+
+          it "must print the effective criticality from the assessment" do
+            expect(output_lines).to include("Criticality: Low")
+          end
+
+          it "must print the severity source" do
+            expect(output_lines).to include(a_string_starting_with("Severity source: manual assessment"))
+          end
+
+          it "must report that CVSS was not used, with the available scores" do
+            expect(output_lines).to include("CVSS: not used (v2=10.0, v3=9.8, v4=9.9)")
+          end
+        end
+
+        context "when only the CVSS score applies" do
+          it "must print the CVSS version and score" do
+            expect(output_lines).to include("CVSS: v4 (9.9)")
+            expect(output_lines).to include("Severity source: CVSS v4 score 9.9")
+          end
+        end
+
         context "when :verbose is enabled" do
           let(:options) { {verbose: true} }
 

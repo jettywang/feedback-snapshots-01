@@ -1,0 +1,5 @@
+---
+assessments:
+  - advisory: CVE-2020-1234
+    severity: low
+    justification: because

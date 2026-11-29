@@ -37,14 +37,28 @@ module Bundler
       # @return [Array<Results::UnpatchedGems>]
       attr_reader :unpatched_gems
 
+      # The minimum severity which fails the gate.
+      #
+      # @return [Symbol]
+      #
+      # @since 0.10.0
+      attr_reader :severity_threshold
+
       #
       # Initializes the report.
       #
       # @param [#each] results
       #
-      def initialize(results=[])
+      # @param [Symbol, nil] severity_threshold
+      #   The minimum severity which fails the gate. Defaults to
+      #   {Results::UnpatchedGem.severity_threshold}.
+      #
+      def initialize(results=[], severity_threshold: nil)
         @version    = VERSION
         @created_at = Time.now
+
+        @severity_threshold = severity_threshold ||
+                              Results::UnpatchedGem.severity_threshold
 
         @results = []
         @insecure_sources = []
@@ -94,6 +108,51 @@ module Bundler
       end
 
       #
+      # The findings which fail the severity gate.
+      #
+      # Insecure sources always fail the gate; unpatched gems fail when their
+      # effective severity is at or above {#severity_threshold}.
+      #
+      # @return [Array<Results::Result>]
+      #
+      # @since 0.10.0
+      #
+      def gate_results
+        @results.select do |result|
+          case result
+          when Results::InsecureSource
+            true
+          when Results::UnpatchedGem
+            result.fails_gate?(threshold: @severity_threshold)
+          else
+            true
+          end
+        end
+      end
+
+      #
+      # Determines whether the scan passes the severity gate.
+      #
+      # @return [Boolean]
+      #
+      # @since 0.10.0
+      #
+      def gate_passed?
+        gate_results.empty?
+      end
+
+      #
+      # Determines whether the scan fails the severity gate.
+      #
+      # @return [Boolean]
+      #
+      # @since 0.10.0
+      #
+      def gate_failed?
+        !gate_passed?
+      end
+
+      #
       # @yield [advisory]
       #
       # @yieldparam [Advisory] advisory
@@ -138,9 +197,11 @@ module Bundler
       #
       def to_h
         {
-          version:    @version,
-          created_at: @created_at,
-          results:    @results.map(&:to_h)
+          version:            @version,
+          created_at:         @created_at,
+          severity_threshold: @severity_threshold,
+          gate_passed:        gate_passed?,
+          results:            @results.map(&:to_h)
         }
       end
 

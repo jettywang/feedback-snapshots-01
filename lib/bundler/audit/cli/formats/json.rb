@@ -46,8 +46,10 @@ module Bundler
             end
           end
 
-          def criticality_label(advisory)
-            case advisory.criticality
+          def criticality_label(advisory, severity=nil)
+            level = severity ? severity.level : advisory.criticality
+
+            case level
             when :none     then "none"
             when :low      then "low"
             when :medium   then "medium"
@@ -55,6 +57,19 @@ module Bundler
             when :critical then "critical"
             else "unknown"
             end
+          end
+
+          #
+          # The effective severity label for an unpatched gem result.
+          #
+          # @param [Results::UnpatchedGem] result
+          #
+          # @return [String]
+          #
+          # @since 0.10.0
+          #
+          def severity_label(result)
+            criticality_label(result.advisory, result.severity)
           end
         end
 

@@ -95,4 +95,59 @@ describe Bundler::Audit::Report do
       it { expect(subject.vulnerable?).to be true }
     end
   end
+
+  describe "severity gate" do
+    let(:advisory) do
+      Bundler::Audit::Advisory.load(Fixtures.join('advisory','CVE-2020-1234.yml'))
+    end
+
+    let(:severity) do
+      Bundler::Audit::Severity.new(:low, source: :manual)
+    end
+
+    let(:result) do
+      Bundler::Audit::Results::UnpatchedGem.new(gem,advisory,severity: severity)
+    end
+
+    subject { described_class.new([result], severity_threshold: threshold) }
+
+    context "when the severity is below the threshold" do
+      let(:threshold) { :medium }
+
+      it { expect(subject.gate_passed?).to be(true)  }
+      it { expect(subject.gate_failed?).to be(false) }
+      it { expect(subject.gate_results).to be_empty }
+    end
+
+    context "when the severity meets the threshold" do
+      let(:threshold) { :low }
+
+      it { expect(subject.gate_failed?).to be(true) }
+      it { expect(subject.gate_results).to eq([result]) }
+    end
+
+    context "with an insecure source" do
+      let(:threshold) { :critical }
+
+      let(:results) do
+        [insecure_source, result]
+      end
+
+      subject { described_class.new(results, severity_threshold: threshold) }
+
+      it "always fails the gate" do
+        expect(subject.gate_failed?).to be(true)
+        expect(subject.gate_results).to eq([insecure_source])
+      end
+    end
+  end
+
+  describe "#to_h" do
+    it "includes the threshold and gate outcome" do
+      hash = described_class.new(severity_threshold: :high).to_h
+
+      expect(hash[:severity_threshold]).to be(:high)
+      expect(hash[:gate_passed]).to be(true)
+    end
+  end
 end

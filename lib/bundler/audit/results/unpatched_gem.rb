@@ -16,6 +16,8 @@
 #
 
 require 'bundler/audit/results/result'
+require 'bundler/audit/assessment'
+require 'bundler/audit/severity'
 
 require 'uri'
 
@@ -28,6 +30,35 @@ module Bundler
       #
       class UnpatchedGem < Result
 
+        class << self
+
+          #
+          # The severity level used for a gem when no manual assessment or
+          # CVSS score is available.
+          #
+          # @return [Symbol]
+          #
+          # @since 0.10.0
+          #
+          attr_accessor :default_severity
+
+          #
+          # The severity level at or above which a result fails the gate.
+          #
+          # @return [Symbol]
+          #
+          # @since 0.10.0
+          #
+          attr_accessor :severity_threshold
+
+        end
+
+        # By default an unrated vulnerability is treated as `:medium`.
+        self.default_severity = :medium
+
+        # By default every finding fails the gate.
+        self.severity_threshold = :none
+
         # The specification of the vulnerable gem.
         #
         # @return [Gem::Specification]
@@ -38,6 +69,13 @@ module Bundler
         # @return [Advisory]
         attr_reader :advisory
 
+        # The resolved severity for the advisory.
+        #
+        # @return [Severity]
+        #
+        # @since 0.10.0
+        attr_reader :severity
+
         #
         # Initializes the unpatched gem result.
         #
@@ -47,9 +85,14 @@ module Bundler
         # @param [Advisory] advisory
         #   The advisory documenting the vulnerability.
         #
-        def initialize(gem,advisory)
+        # @param [Severity, nil] severity
+        #   The resolved severity. When omitted the automatic CVSS severity
+        #   is used.
+        #
+        def initialize(gem,advisory,severity: nil)
           @gem      = gem
           @advisory = advisory
+          @severity = severity || default_severity_for(advisory)
         end
 
         #
@@ -77,6 +120,37 @@ module Bundler
         end
 
         #
+        # The effective severity level of the finding.
+        #
+        # Falls back to {default_severity} when there is no manual assessment
+        # and no CVSS score.
+        #
+        # @return [:none, :low, :medium, :high, :critical]
+        #
+        # @since 0.10.0
+        #
+        def severity_level
+          @severity.level || self.class.default_severity
+        end
+
+        #
+        # Determines whether the finding fails the severity gate.
+        #
+        # @param [Symbol, nil] threshold
+        #   The minimum severity which fails the gate. Defaults to
+        #   {severity_threshold}.
+        #
+        # @return [Boolean]
+        #
+        # @since 0.10.0
+        #
+        def fails_gate?(threshold: nil)
+          threshold ||= self.class.severity_threshold
+
+          severity_rank(severity_level) >= severity_rank(threshold)
+        end
+
+        #
         # Converts the unpatched gem to a Hash.
         #
         # @return [Hash{Symbol => Object}]
@@ -88,8 +162,39 @@ module Bundler
               name: @gem.name,
               version: @gem.version
             },
-            advisory: @advisory.to_h
+            advisory: @advisory.to_h,
+            severity: @severity.to_h
           }
+        end
+
+        private
+
+        #
+        # Derives the automatic severity for an advisory.
+        #
+        # @param [Advisory] advisory
+        #
+        # @return [Severity]
+        #
+        def default_severity_for(advisory)
+          if advisory.respond_to?(:severity)
+            advisory.severity
+          else
+            level = advisory.respond_to?(:criticality) ? advisory.criticality : nil
+            Severity.new(level, source: (level ? :cvss : :none))
+          end
+        end
+
+        #
+        # Ranks a severity label.
+        #
+        # @param [Symbol, String] level
+        #
+        # @return [Integer]
+        #
+        def severity_rank(level)
+          Assessment::SEVERITIES.index(level.to_s.downcase.to_sym) ||
+            Assessment::SEVERITIES.index(self.class.default_severity)
         end
 
       end

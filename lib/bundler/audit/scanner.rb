@@ -55,6 +55,13 @@ module Bundler
       # @return [Hash]
       attr_reader :config
 
+      # The reference time used to determine assessment validity.
+      #
+      # @return [Date, Time]
+      #
+      # @since 0.10.0
+      attr_reader :now
+
       #
       # Initializes a scanner.
       #
@@ -70,13 +77,18 @@ module Bundler
       # @param [String] config_dot_file
       #   The file name of the bundler-audit config file.
       #
+      # @param [Date, Time, nil] now
+      #   The reference time used to determine whether manual assessments are
+      #   still effective. Defaults to the current time.
+      #
       # @raise [Bundler::GemfileLockNotFound]
       #   The `gemfile_lock` file could not be found within the `root`
       #   directory.
       #
-      def initialize(root=Dir.pwd,gemfile_lock='Gemfile.lock',database=Database.new,config_dot_file='.bundler-audit.yml')
+      def initialize(root=Dir.pwd,gemfile_lock='Gemfile.lock',database=Database.new,config_dot_file='.bundler-audit.yml',now: nil)
         @root     = File.expand_path(root)
         @database = database
+        @now      = now || Time.now
 
         gemfile_lock_path = File.join(@root,gemfile_lock)
 
@@ -104,6 +116,10 @@ module Bundler
       # @option options [Array<String>] :ignore
       #   The advisories to ignore.
       #
+      # @option options [Symbol] :severity_threshold
+      #   The minimum severity which fails the gate. Defaults to
+      #   {Results::UnpatchedGem.severity_threshold}.
+      #
       # @yield [result]
       #   The given block will be passed the results of the scan.
       #
@@ -115,7 +131,7 @@ module Bundler
       # @since 0.8.0
       #
       def report(options={})
-        report = Report.new()
+        report = Report.new(severity_threshold: options[:severity_threshold])
 
         scan(options) do |result|
           report << result
@@ -202,6 +218,10 @@ module Bundler
       # @option options [Array<String>] :ignore
       #   The advisories to ignore.
       #
+      # @option options [Date, Time] :now
+      #   The reference time used to determine whether manual assessments are
+      #   still effective. Defaults to {#now}.
+      #
       # @yield [result]
       #   The given block will be passed the results of the scan.
       #
@@ -224,12 +244,16 @@ module Bundler
                    config.ignore
                  end
 
+        now = options.fetch(:now,@now)
+
         @lockfile.specs.each do |gem|
           @database.check_gem(gem) do |advisory|
             is_ignored = ignore.intersect?(advisory.identifiers.to_set)
             next if is_ignored
 
-            yield Results::UnpatchedGem.new(gem,advisory)
+            severity = advisory.severity(config.assessments, now: now)
+
+            yield Results::UnpatchedGem.new(gem,advisory,severity: severity)
           end
         end
       end

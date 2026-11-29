@@ -17,11 +17,14 @@
 
 require 'bundler/audit/scanner'
 require 'bundler/audit/version'
+require 'bundler/audit/assessment'
+require 'bundler/audit/configuration'
 require 'bundler/audit/cli/formats'
 
 require 'thor'
 require 'bundler/audit/cli/thor_ext/shell/basic/say_error'
 require 'bundler'
+require 'time'
 
 module Bundler
   module Audit
@@ -45,6 +48,12 @@ module Bundler
       method_option :gemfile_lock, type: :string, aliases: '-G',
                                    default: 'Gemfile.lock'
       method_option :output, type: :string, aliases: '-o'
+      method_option :severity, type: :string, aliases: '-s',
+                               desc: 'Minimum severity which fails the gate (none, low, medium, high, critical)'
+      method_option :assessment_file, type: :string, aliases: '-A',
+                                      desc: 'YAML file of manual severity assessments'
+      method_option :assessment_at, type: :string,
+                                    desc: 'Reference time used to evaluate assessment validity'
 
       def check(dir=Dir.pwd)
         unless File.directory?(dir)
@@ -67,13 +76,25 @@ module Bundler
 
         database = Database.new(options[:database])
         scanner  = begin
-                     Scanner.new(dir,options[:gemfile_lock],database,options[:config])
+                     Scanner.new(dir,options[:gemfile_lock],database,
+                                 options[:config],
+                                 now: assessment_time)
                    rescue Bundler::GemfileLockNotFound => exception
                      say exception.message, :red
                      exit 1
+                   rescue Configuration::InvalidConfigurationError => exception
+                     say_error "Invalid configuration: #{exception.message}", :red
+                     exit 1
                    end
 
-        report = scanner.report(ignore: options.ignore)
+        if options[:assessment_file]
+          load_assessments(scanner,options[:assessment_file])
+        end
+
+        severity_threshold = parse_threshold(options[:severity])
+
+        report = scanner.report(ignore: options[:ignore],
+                                severity_threshold: severity_threshold)
 
         output = if options[:output]
                    File.new(options[:output],'w')
@@ -85,7 +106,7 @@ module Bundler
 
         output.close if options[:output]
 
-        exit(1) if report.vulnerable?
+        exit(1) if report.gate_failed?
       end
 
       desc 'stats', 'Prints ruby-advisory-db stats'
@@ -165,6 +186,66 @@ module Bundler
       end
 
       protected
+
+      #
+      # The reference time used to evaluate assessment validity.
+      #
+      # @return [Time]
+      #
+      def assessment_time
+        if options[:assessment_at]
+          Time.parse(options[:assessment_at])
+        else
+          Time.now
+        end
+      rescue ArgumentError
+        say_error "Invalid --assessment-at time: #{options[:assessment_at]}", :red
+        exit 1
+      end
+
+      #
+      # Parses and validates the severity threshold.
+      #
+      # @param [String, nil] value
+      #
+      # @return [Symbol, nil]
+      #
+      def parse_threshold(value)
+        return nil if value.nil?
+
+        threshold = value.to_s.downcase.to_sym
+
+        unless Assessment::SEVERITIES.include?(threshold)
+          say_error "Invalid severity: #{value}", :red
+          exit 1
+        end
+
+        return threshold
+      end
+
+      #
+      # Loads additional manual assessments into the scanner's configuration.
+      #
+      # @param [Scanner] scanner
+      #
+      # @param [String] path
+      #   The YAML file containing an `assessments:` list.
+      #
+      def load_assessments(scanner,path)
+        unless File.file?(path)
+          say_error "No such assessment file: #{path}", :red
+          exit 1
+        end
+
+        config = Configuration.load(path)
+        scanner.config.assessments.concat(config.assessments)
+      rescue Configuration::InvalidConfigurationError => error
+        say_error "Invalid assessment file #{path}: #{error.message}", :red
+        exit 1
+      rescue Configuration::FileNotFound => error
+        say_error error.message, :red
+        exit 1
+      end
 
       #
       # @note Silence deprecation warnings from Thor.

@@ -37,6 +37,11 @@ describe Bundler::Audit::CLI::Formats::JSON do
       expect(output_json[:created_at]).to be == report.created_at.to_s
     end
 
+    it 'must output the severity threshold and gate outcome' do
+      expect(output_json[:severity_threshold]).to be == report.severity_threshold.to_s
+      expect(output_json[:gate_passed]).to be(true)
+    end
+
     context "when vulnerabilities were found" do
       context "when the report contains InsecureSources" do
         let(:uri) { URI('git://github.com/foo/bar.git') }
@@ -100,6 +105,15 @@ describe Bundler::Audit::CLI::Formats::JSON do
           expect(output_json[:results][0][:advisory][:criticality]).to be == advisory.criticality.to_s.downcase
           expect(output_json[:results][0][:advisory][:unaffected_versions]).to be == advisory.unaffected_versions.map(&:to_s)
           expect(output_json[:results][0][:advisory][:patched_versions]).to be == advisory.patched_versions.map(&:to_s)
+        end
+
+        it 'must output the resolved severity with its evidence' do
+          severity = output_json[:results][0][:severity]
+
+          expect(severity[:level]).to be == advisory.criticality.to_s
+          expect(severity[:source]).to be == 'cvss'
+          expect(severity[:cvss_version]).to be == advisory.cvss_version
+          expect(severity[:cvss_score]).to be == advisory.cvss_score
         end
       end
     end

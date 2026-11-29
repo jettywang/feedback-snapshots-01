@@ -182,12 +182,69 @@ ignore:
 ```
 
 * `ignore:` \[Array\<String\>\] - A list of advisory IDs to ignore.
+* `assessments:` \[Array\<Hash\>\] - Manual severity assessments (see below).
 
 You can provide a path to a config file using the `--config` flag:
 
 ```shell
 $ bundle-audit check --config bundler-audit.custom.yaml
 ```
+
+### Manual Severity Assessments
+
+A remediation team can override the CVSS-derived severity for a specific
+advisory while its assessment is still in effect. Assessments are bound to an
+advisory identifier (CVE, GHSA, or OSVDB) and only apply within their validity
+window:
+
+```yaml
+---
+assessments:
+  - advisory: CVE-2020-1234
+    severity: low            # none, low, medium, high, or critical
+    assessed_at: 2026-01-01  # optional start of the validity window
+    expires_at: 2026-12-31   # optional end of the validity window
+    source: 整改组            # optional provenance
+```
+
+* An assessment is honored from `assessed_at` (if given) through `expires_at`
+  (if given), inclusive. An assessment without `expires_at` never expires.
+* When an assessment is still effective, its `severity` is used by the gate and
+  the output, and the report records that the manual assessment was selected.
+* When it has expired (or has not started), the scanner falls back to the
+  automatic CVSS score and records which CVSS version and score was used, as
+  well as the fact that a manual assessment was present but out of effect.
+* When neither a manual assessment nor a CVSS score exists, the report says so
+  explicitly and the finding is treated as `medium` for the gate.
+
+Assessments may also be supplied in a separate file with `--assessment-file`;
+entries from that file are merged with those in `.bundler-audit.yml`.
+
+The advisory's own automatic severity (`Advisory#criticality`) is never
+modified: each {Bundler::Audit::Results::UnpatchedGem} carries the resolved
+severity alongside the unchanged `gem` and `advisory`, so findings remain
+traceable to the lockfile.
+
+### Severity Gate
+
+By default any finding fails the gate. To fail only on findings at or above a
+given effective severity:
+
+```shell
+$ bundle-audit check --severity high
+```
+
+Insecure sources (`http://` / `git://`) always fail the gate. To evaluate
+assessments against a specific point in time (for example, to reproduce a past
+run), use `--assessment-at`:
+
+```shell
+$ bundle-audit check --severity high --assessment-at 2026-06-01
+```
+
+The `json` and `junit` formats include the effective severity, its source,
+the CVSS version/score used, and (for `json`) the `severity_threshold` and
+`gate_passed` fields.
 
 ## Requirements
 

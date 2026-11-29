@@ -17,6 +17,7 @@
 
 require 'yaml'
 require 'set'
+require 'bundler/audit/assessment'
 
 module Bundler
   module Audit
@@ -77,11 +78,20 @@ module Bundler
             end
 
             config[:ignore] = value.children.map(&:value)
+          when 'assessments'
+            unless value.is_a?(YAML::Nodes::Sequence)
+              raise(InvalidConfigurationError,"'assessments' key found in config file, but is not an Array")
+            end
+
+            config[:assessments] = value.to_ruby
           end
         end
 
         new(config)
       end
+
+      # Keys allowed within a single assessment entry.
+      ASSESSMENT_KEYS = %w[advisory severity assessed_at expires_at source].freeze
 
       #
       # The list of advisory IDs to ignore.
@@ -89,6 +99,15 @@ module Bundler
       # @return [Set<String>]
       #
       attr_reader :ignore
+
+      #
+      # The list of manual severity assessments.
+      #
+      # @return [Array<Assessment>]
+      #
+      # @since 0.10.0
+      #
+      attr_reader :assessments
 
       #
       # Initializes the configuration.
@@ -99,8 +118,76 @@ module Bundler
       # @option config [Array<String>] :ignore
       #   The list of advisory IDs to ignore.
       #
+      # @option config [Array<Hash>, Array<Assessment>] :assessments
+      #   The manual severity assessments.
+      #
+      # @raise [InvalidConfigurationError]
+      #   An assessment entry was invalid.
+      #
       def initialize(config={})
-        @ignore = Set.new(config[:ignore])
+        @ignore      = Set.new(config[:ignore])
+        @assessments = Array(config[:assessments]).map do |entry|
+                         build_assessment(entry)
+                       end
+      end
+
+      #
+      # Finds the assessments bound to an advisory.
+      #
+      # @param [Advisory, String] advisory
+      #
+      # @return [Array<Assessment>]
+      #
+      # @since 0.10.0
+      #
+      def assessments_for(advisory)
+        @assessments.select { |assessment| assessment.applies_to?(advisory) }
+      end
+
+      private
+
+      #
+      # Builds an {Assessment} from a configuration entry.
+      #
+      # @param [Assessment, Hash] entry
+      #
+      # @return [Assessment]
+      #
+      # @raise [InvalidConfigurationError]
+      #
+      def build_assessment(entry)
+        return entry if entry.kind_of?(Assessment)
+
+        unless entry.kind_of?(Hash)
+          raise(InvalidConfigurationError,"each assessment must be a Hash")
+        end
+
+        entry = entry.transform_keys(&:to_s)
+
+        unknown = entry.keys - ASSESSMENT_KEYS
+
+        unless unknown.empty?
+          raise(InvalidConfigurationError,
+                "assessment contains unknown key(s): #{unknown.join(', ')}")
+        end
+
+        unless entry.key?('advisory')
+          raise(InvalidConfigurationError,"assessment is missing 'advisory'")
+        end
+
+        unless entry.key?('severity')
+          raise(InvalidConfigurationError,"assessment for #{entry['advisory']} is missing 'severity'")
+        end
+
+        Assessment.new(
+          entry['advisory'],
+          entry['severity'],
+          assessed_at: entry['assessed_at'],
+          expires_at:  entry['expires_at'],
+          source:      entry['source']
+        )
+      rescue ArgumentError => error
+        raise(InvalidConfigurationError,error.message)
       end
 
     end

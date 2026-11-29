@@ -425,4 +425,111 @@ describe Bundler::Audit::Advisory do
       expect(subject[:criticality]).to be :critical
     end
   end
+
+  describe "#cvss_version" do
+    it "prefers CVSS v4 when present" do
+      expect(subject.cvss_version).to eq(4)
+    end
+
+    context "when only CVSS v3 is present" do
+      subject do
+        described_class.load(path).tap { |advisory| advisory.cvss_v4 = nil }
+      end
+
+      it { expect(subject.cvss_version).to eq(3) }
+    end
+
+    context "when only CVSS v2 is present" do
+      subject do
+        described_class.load(path).tap do |advisory|
+          advisory.cvss_v4 = nil
+          advisory.cvss_v3 = nil
+        end
+      end
+
+      it { expect(subject.cvss_version).to eq(2) }
+    end
+
+    context "when no CVSS score is present" do
+      subject do
+        described_class.load(path).tap do |advisory|
+          advisory.cvss_v2 = nil
+          advisory.cvss_v3 = nil
+          advisory.cvss_v4 = nil
+        end
+      end
+
+      it { expect(subject.cvss_version).to be_nil }
+    end
+  end
+
+  describe "#cvss_scores" do
+    it "returns every supplied score keyed by version" do
+      expect(subject.cvss_scores).to eq(2 => 10.0, 3 => 9.8, 4 => 9.9)
+    end
+  end
+
+  describe "#severity" do
+    let(:now) { Time.utc(2026,6,1) }
+
+    context "without assessments" do
+      subject { super().severity([], now: now) }
+
+      it "uses the automatic CVSS score" do
+        expect(subject.source).to be(:cvss)
+        expect(subject.level).to be(:critical)
+        expect(subject.cvss_version).to eq(4)
+      end
+    end
+
+    context "with an effective manual assessment" do
+      let(:assessment) do
+        Bundler::Audit::Assessment.new('CVE-2020-1234',:low,
+                                       assessed_at: Date.new(2026,1,1),
+                                       expires_at:  Date.new(2026,12,31),
+                                       source:      '整改组')
+      end
+
+      subject { super().severity([assessment], now: now) }
+
+      it "prefers the manual severity" do
+        expect(subject.source).to be(:manual)
+        expect(subject.level).to be(:low)
+        expect(subject.assessment).to be(assessment)
+        expect(subject.available_cvss).to eq(2 => 10.0, 3 => 9.8, 4 => 9.9)
+      end
+    end
+
+    context "with an expired manual assessment" do
+      let(:assessment) do
+        Bundler::Audit::Assessment.new('CVE-2020-1234',:low,
+                                       assessed_at: Date.new(2025,1,1),
+                                       expires_at:  Date.new(2025,12,31))
+      end
+
+      subject { super().severity([assessment], now: now) }
+
+      it "falls back to the automatic CVSS score" do
+        expect(subject.source).to be(:cvss)
+        expect(subject.level).to be(:critical)
+      end
+
+      it "records the expired assessment" do
+        expect(subject.expired_assessments).to include(assessment)
+        expect(subject.source_description).to include('manual assessment expired')
+      end
+    end
+
+    context "with an assessment bound to another advisory" do
+      let(:assessment) do
+        Bundler::Audit::Assessment.new('CVE-1999-0001',:low)
+      end
+
+      subject { super().severity([assessment], now: now) }
+
+      it "ignores it and uses CVSS" do
+        expect(subject.source).to be(:cvss)
+      end
+    end
+  end
 end

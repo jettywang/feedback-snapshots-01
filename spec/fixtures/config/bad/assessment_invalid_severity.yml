@@ -1,0 +1,4 @@
+---
+assessments:
+  - advisory: CVE-2020-1234
+    severity: catastrophic

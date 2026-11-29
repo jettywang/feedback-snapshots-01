@@ -1,0 +1,13 @@
+---
+ignore:
+  - CVE-9999-0001
+assessments:
+  - advisory: CVE-2020-1234
+    severity: low
+    assessed_at: 2026-01-01
+    expires_at: 2026-12-31
+    source: 整改组
+  - advisory: GHSA-aaaa-bbbb-cccc
+    severity: critical
+    assessed_at: 2025-01-01
+    expires_at: 2025-12-31

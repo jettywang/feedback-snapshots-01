@@ -120,4 +120,64 @@ describe Bundler::Audit::Results::UnpatchedGem do
       expect(subject.to_s).to be == advisory.id
     end
   end
+
+  describe "#severity_level" do
+    let(:advisory) do
+      Bundler::Audit::Advisory.load(Fixtures.join('advisory','CVE-2020-1234.yml'))
+    end
+
+    it "uses the advisory's automatic severity by default" do
+      expect(subject.severity_level).to be(:critical)
+    end
+
+    context "when given an explicit severity" do
+      let(:severity) do
+        Bundler::Audit::Severity.new(:low, source: :manual)
+      end
+
+      subject { described_class.new(gem,advisory,severity: severity) }
+
+      it "uses the explicit severity" do
+        expect(subject.severity_level).to be(:low)
+      end
+    end
+
+    context "when no evidence is available" do
+      let(:advisory) do
+        Bundler::Audit::Advisory.load(Fixtures.join('advisory','CVE-2020-1234.yml')).tap do |a|
+          a.cvss_v2 = nil
+          a.cvss_v3 = nil
+          a.cvss_v4 = nil
+        end
+      end
+
+      it "falls back to the default severity" do
+        expect(subject.severity_level).to be(described_class.default_severity)
+      end
+    end
+  end
+
+  describe "#fails_gate?" do
+    let(:advisory) do
+      Bundler::Audit::Advisory.load(Fixtures.join('advisory','CVE-2020-1234.yml'))
+    end
+
+    let(:severity) do
+      Bundler::Audit::Severity.new(:low, source: :manual)
+    end
+
+    subject { described_class.new(gem,advisory,severity: severity) }
+
+    it "passes when below the threshold" do
+      expect(subject.fails_gate?(threshold: :medium)).to be(false)
+    end
+
+    it "fails when at the threshold" do
+      expect(subject.fails_gate?(threshold: :low)).to be(true)
+    end
+
+    it "fails when above the threshold" do
+      expect(subject.fails_gate?(threshold: :none)).to be(true)
+    end
+  end
 end

@@ -1,3 +1,16 @@
+### 0.10.0 / unreleased
+
+* Added manual severity assessments (`assessments:` in `.bundler-audit.yml` or
+  via `--assessment-file`). Assessments are bound to an advisory identifier and
+  honored only within their `assessed_at`/`expires_at` validity window.
+* Added `Bundler::Audit::Assessment` and `Bundler::Audit::Severity`.
+* Added `Advisory#severity`, `Advisory#cvss_version`, `Advisory#cvss_score`, and
+  `Advisory#cvss_scores`; `Advisory#criticality` remains the automatic severity.
+* Added a severity gate (`--severity`) and `Report#gate_passed?` /
+  `Report#gate_failed?`.
+* The `text`, `json`, and `junit` formats now report the effective severity,
+  its source (manual vs. CVSS), and the CVSS version/score used.
+
 ### 0.9.3 / 2025-11-28
 
 * Officially support Ruby 3.4, 3.5, and 4.0.

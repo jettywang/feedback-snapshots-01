@@ -81,11 +81,13 @@ module Bundler
             when Results::UnpatchedGem
               say_xml(
                 %{    <testcase id="#{xml(result.gem.name)}" name="#{xml(bundle_title(result))}">},
-                %{      <failure message="#{xml(result.advisory.title)}" type="#{xml(result.advisory.criticality)}">},
+                %{      <failure message="#{xml(result.advisory.title)}" type="#{xml(result.severity_level)}">},
                 %{        Name: #{xml(result.gem.name)}},
                 %{        Version: #{xml(result.gem.version)}},
                 %{        Advisory: #{xml(advisory_ref(result.advisory))}},
-                %{        Criticality: #{xml(advisory_criticality(result.advisory))}},
+                %{        Criticality: #{xml(advisory_criticality(result.advisory, result.severity))}},
+                %{        Severity source: #{xml(result.severity.source_description)}},
+                %{        CVSS: #{xml(cvss_summary(result.severity))}},
                 %{        URL: #{xml(result.advisory.url)}},
                 %{        Title: #{xml(result.advisory.title)}},
                 %{        Solution: #{xml(advisory_solution(result.advisory))}},
@@ -96,7 +98,7 @@ module Bundler
           end
 
           def bundle_title(result)
-            "#{advisory_criticality(result.advisory).upcase} #{result.gem.name}(#{result.gem.version}) #{result.advisory.title}"
+            "#{advisory_criticality(result.advisory, result.severity).upcase} #{result.gem.name}(#{result.gem.version}) #{result.advisory.title}"
           end
 
           def advisory_solution(advisory)
@@ -107,11 +109,23 @@ module Bundler
             end
           end
 
-          def advisory_criticality(advisory)
-            if advisory.criticality
-              advisory.criticality.to_s.capitalize
+          def advisory_criticality(advisory, severity=nil)
+            level = severity ? severity.level : advisory.criticality
+
+            if level
+              level.to_s.capitalize
             else
               "Unknown"
+            end
+          end
+
+          def cvss_summary(severity)
+            if severity.cvss_version
+              "v#{severity.cvss_version} (#{format('%.1f', severity.cvss_score)})"
+            elsif severity.available_cvss.empty?
+              "none available"
+            else
+              "not used (#{severity.available_cvss.sort.map { |v,s| "v#{v}=#{format('%.1f',s)}" }.join(', ')})"
             end
           end
 

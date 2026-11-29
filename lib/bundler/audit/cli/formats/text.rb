@@ -43,12 +43,16 @@ module Bundler
               when Results::InsecureSource
                 print_warning "Insecure Source URI found: #{result.source}"
               when Results::UnpatchedGem
-                print_advisory result.gem, result.advisory
+                print_advisory result.gem, result.advisory, result.severity
               end
             end
 
             if report.vulnerable?
               say "Vulnerabilities found!", :red
+
+              unless report.gate_passed?
+                say "Severity gate failed at threshold: #{report.severity_threshold}", :red
+              end
             else
               say("No vulnerabilities found", :green) unless options.quiet?
             end
@@ -62,7 +66,15 @@ module Bundler
             say message, :yellow
           end
 
-          def print_advisory(gem, advisory)
+          def cvss_summary(scores)
+            scores.sort.map { |version,score|
+              "v#{version}=#{format('%.1f',score)}"
+            }.join(', ')
+          end
+
+          def print_advisory(gem, advisory, severity=nil)
+            severity ||= advisory.severity
+
             say "Name: ", :red
             say gem.name
 
@@ -80,13 +92,25 @@ module Bundler
             end
 
             say "Criticality: ", :red
-            case advisory.criticality
+            case severity.level || Results::UnpatchedGem.default_severity
             when :none     then say "None"
             when :low      then say "Low"
             when :medium   then say "Medium", :yellow
             when :high     then say "High", [:red, :bold]
             when :critical then say "Critical", [:red, :bold]
             else                say "Unknown"
+            end
+
+            say "Severity source: ", :red
+            say severity.source_description
+
+            say "CVSS: ", :red
+            if severity.cvss_version
+              say "v#{severity.cvss_version} (#{format('%.1f', severity.cvss_score)})"
+            elsif severity.available_cvss.empty?
+              say "none available"
+            else
+              say "not used (#{cvss_summary(severity.available_cvss)})"
             end
 
             say "URL: ", :red
