@@ -63,6 +63,35 @@ module Dry
         @values ||= Values.new(schema_result.to_h)
       end
 
+      # Return values that are safe to persist
+      #
+      # Write values are only available for a successful result. On failure
+      # this returns +nil+ so that an update service can't accidentally
+      # persist data the contract rejected. Use {#permitted_values} when you
+      # need the valid subset of a failed result, e.g. to backfill a form.
+      #
+      # @return [Values, nil]
+      #
+      # @api public
+      def write_values
+        values if success?
+      end
+
+      # Return the subset of values without validation errors
+      #
+      # On failure this drops every key (including nested roots) that has an
+      # error, leaving only permitted fields suitable for backfilling a form.
+      # A successful result returns all values, equivalent to {#values}.
+      #
+      # @return [Values]
+      #
+      # @api public
+      def permitted_values
+        return values if success?
+
+        Values.new(values.to_h.except(*permitted_error_keys))
+      end
+
       # Get error set
       #
       # @!macro errors-options
@@ -221,6 +250,18 @@ module Dry
       # @api private
       def schema_errors(options)
         schema_result.message_set(options).to_a
+      end
+
+      # Root keys that carry at least one error, base errors excluded
+      #
+      # @return [Array<Symbol>]
+      #
+      # @api private
+      def permitted_error_keys
+        errors.filter_map { |message|
+          path = Schema::Path[message.path].to_a
+          path.compact.first
+        }.uniq
       end
     end
   end

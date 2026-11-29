@@ -151,6 +151,21 @@ RSpec.describe Dry::Validation::Contract, "#call" do
     end
   end
 
+  context "when context argument is not a hash" do
+    it "raises a descriptive error" do
+      result = -> { contract.({email: "john@doe.org", age: 19}, "not-a-hash") }
+
+      expect(&result).to raise_error(ArgumentError, "Context must be a Hash. String was given.")
+    end
+
+    it "still accepts the default empty context" do
+      result = contract.(email: "john@doe.org", age: 19)
+
+      expect(result).to be_success
+      expect(result.context.each.to_h).to eql({})
+    end
+  end
+
   context "duplicate key names on nested structures" do
     subject(:contract) do
       Class.new(Dry::Validation::Contract) do

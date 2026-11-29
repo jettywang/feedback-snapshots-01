@@ -7,6 +7,13 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ## [Unreleased]
 
+### Added
+
+- `Result#write_values` returns the values only for a successful result and `nil` on failure, giving update services an explicit boundary for persistence
+- `Result#permitted_values` returns the error-free subset of values, suitable for backfilling forms after a rejected contract
+- `Contract#call` now raises an `ArgumentError` when the runtime context is not a `Hash`, validating the context boundary together with the submitted input
+- Added `examples/update_service.rb`, a local integration example covering a full success, a cross-field rule failure and a missing field, comparing read and write operations
+
 
 ## [1.11.1] - 2025-01-21
 

@@ -91,6 +91,7 @@ module Dry
       # rubocop: disable Metrics/AbcSize
       def call(input, context = EMPTY_HASH)
         validate_input_type(input)
+        validate_context_type(context)
 
         context_map = ::Concurrent::Map.new.tap do |map|
           default_context.each { |key, value| map[key] = value }
@@ -168,6 +169,12 @@ module Dry
         return if input.is_a?(::Hash)
 
         raise ::ArgumentError, "Input must be a Hash. #{input.class} was given."
+      end
+
+      def validate_context_type(context)
+        return if context.is_a?(::Hash)
+
+        raise ::ArgumentError, "Context must be a Hash. #{context.class} was given."
       end
     end
   end
