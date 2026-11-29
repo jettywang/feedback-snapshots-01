@@ -119,6 +119,96 @@ module Dry
           Class.new(self, &).new(**options)
         end
 
+        # Declare the classification level of one or more input keys
+        #
+        # Declared input levels are used to compute the effective
+        # classification of rule outputs (derived values written to the
+        # rule context). Inputs without a declared level cause dependent
+        # outputs to be marked as pending (待查).
+        #
+        # @example
+        #   classify_input :email, as: :internal
+        #   classify_input :name, :department, as: :public
+        #
+        # @param paths [Array<Symbol, String, Hash, Array>] key paths
+        # @param as [Symbol] one of :public, :internal, :confidential
+        #
+        # @see Classification
+        #
+        # @api public
+        def classify_input(*paths, as:)
+          level = Classification.validate!(as)
+
+          paths.each do |path|
+            input_classifications[Schema::Path[path].to_a] = level
+          end
+        end
+
+        # Declare the intended classification level of a rule output
+        #
+        # The effective level of an output is never lower than the levels
+        # of the inputs the writing rule actually read, so declaring an
+        # output as public does not make it public when it depends on
+        # classified inputs.
+        #
+        # @example
+        #   classify_output :summary, as: :public
+        #
+        # @param name [Symbol] context key written by a rule
+        # @param as [Symbol] one of :public, :internal, :confidential
+        #
+        # @see Classification
+        #
+        # @api public
+        def classify_output(name, as:)
+          output_classifications[name.to_sym] = Classification.validate!(as)
+        end
+
+        # Declared classification levels of input keys
+        #
+        # @return [Hash{Array => Symbol}]
+        #
+        # @api private
+        def input_classifications
+          if defined?(@input_classifications)
+            @input_classifications
+          else
+            @input_classifications =
+              if superclass.respond_to?(:input_classifications)
+                superclass.input_classifications.dup
+              else
+                EMPTY_HASH.dup
+              end
+          end
+        end
+
+        # Declared classification levels of rule outputs
+        #
+        # @return [Hash{Symbol => Symbol}]
+        #
+        # @api private
+        def output_classifications
+          if defined?(@output_classifications)
+            @output_classifications
+          else
+            @output_classifications =
+              if superclass.respond_to?(:output_classifications)
+                superclass.output_classifications.dup
+              else
+                EMPTY_HASH.dup
+              end
+          end
+        end
+
+        # Whether any classification levels were declared
+        #
+        # @return [Bool]
+        #
+        # @api private
+        def classification_enabled?
+          input_classifications.any? || output_classifications.any?
+        end
+
         # @api private
         def __schema__
           @__schema__ if defined?(@__schema__)

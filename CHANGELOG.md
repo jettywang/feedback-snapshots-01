@@ -7,6 +7,9 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ## [Unreleased]
 
+### Added
+
+- Traceable data classification for rule outputs and the rule context: contracts can declare input levels via `classify_input` and intended output levels via `classify_output`. `Result#classification_report` then reports the effective level of each derived value written to the rule context, computed from the declared level and the levels of the inputs the writing rule actually read. Outputs whose dependencies lack a declared level are explicitly marked as `pending` (待查). Validation semantics are unchanged, and no report is built when nothing is declared.
 
 ## [1.11.1] - 2025-01-21
 

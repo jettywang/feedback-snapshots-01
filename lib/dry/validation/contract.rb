@@ -97,15 +97,27 @@ module Dry
           context.each { |key, value| map[key] = value }
         end
 
+        tracker = Classification::Tracker.new if self.class.classification_enabled?
+        context_map = Classification::ContextProxy.new(context_map, tracker) if tracker
+
         Result.new(schema.(input), context_map) do |result|
+          result.values.read_tracker = tracker if tracker
+
           rules.each do |rule|
             next if rule.keys.any? { |key| error?(result, key) }
+
+            tracker.current_rule = rule if tracker
 
             rule_result = rule.(self, result)
 
             rule_result.failures.each do |failure|
               result.add_error(message_resolver.(**failure))
             end
+          end
+
+          if tracker
+            result.classification_report = build_classification_report(tracker)
+            result.values.read_tracker = nil
           end
         end
       end
@@ -153,6 +165,19 @@ module Dry
       # @api private
       def macro(name, *args)
         (macros.key?(name) ? macros[name] : Macros[name]).with(args)
+      end
+
+      # Build a classification report from the data recorded while rules ran
+      #
+      # @return [Classification::Report]
+      #
+      # @api private
+      def build_classification_report(tracker)
+        Classification::Report.build(
+          tracker: tracker,
+          input_levels: self.class.input_classifications,
+          output_levels: self.class.output_classifications
+        )
       end
 
       # Return configured messages backend

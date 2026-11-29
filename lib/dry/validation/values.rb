@@ -22,6 +22,15 @@ module Dry
       # @api private
       attr_reader :data
 
+      # Optional classification read tracker, set by the contract when
+      # classification is enabled. Reads via {#[]} are recorded so that
+      # rule output classifications can trace their input dependencies.
+      # Existence checks via {#key?} are not content reads and are not
+      # recorded.
+      #
+      # @api private
+      attr_accessor :read_tracker
+
       # @api private
       def initialize(data)
         @data = data
@@ -43,11 +52,17 @@ module Dry
       #
       # @api public
       def [](*args)
-        return data.dig(*args) if args.size > 1
+        if args.size > 1
+          track_read(args)
+
+          return data.dig(*args)
+        end
 
         case (key = args[0])
         when ::Symbol, ::String, ::Array, ::Hash
           keys = ::Dry::Schema::Path[key].to_a
+
+          track_read(keys)
 
           return data.dig(*keys) unless keys.last.is_a?(Array)
 
@@ -85,6 +100,11 @@ module Dry
       end
 
       private
+
+      # @api private
+      def track_read(keys)
+        read_tracker&.record_read(keys)
+      end
 
       # @api private
       def method_missing(meth, ...)

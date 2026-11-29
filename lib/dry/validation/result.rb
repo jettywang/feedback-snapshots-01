@@ -44,6 +44,19 @@ module Dry
       # @api private
       attr_reader :options
 
+      # Classification report for rule outputs and the rule context
+      #
+      # Present only when the contract declared classification levels via
+      # `classify_input`/`classify_output`, nil otherwise.
+      #
+      # @return [Classification::Report, nil]
+      #
+      # @api public
+      attr_reader :classification_report
+
+      # @api private
+      attr_writer :classification_report
+
       # Initialize a new result
       #
       # @api private
