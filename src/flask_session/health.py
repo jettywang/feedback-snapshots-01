@@ -1,0 +1,605 @@
+"""Writable health evidence for server-side session storage.
+
+A read-only check can tell an operator that the storage answers reads.  It
+cannot tell them whether the application can actually persist and clear a
+session, which is the property that matters when a deployment is about to take
+traffic.
+
+This module adds that evidence.  A probe uses its own short-lived session
+identity, drives a real Flask test client through the normal
+``open_session``/``save_session`` path, verifies the stored marker, clears the
+session, and finally makes sure that no probe record is left behind.  Every
+failure keeps the stage at which it happened.
+"""
+
+from __future__ import annotations
+
+import json
+import secrets
+import time
+from dataclasses import dataclass, field
+from datetime import timedelta as TimeDelta
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+import click
+from flask import Flask, session
+
+
+class SessionHealthStage(str, Enum):
+    """Stage labels used by the writable session-storage probe."""
+
+    READ = "read"
+    WRITE = "write"
+    VERIFY = "verify"
+    CLEAR = "clear"
+    CLEANUP = "cleanup"
+    RECOVERY = "recovery"
+
+
+class _ProbeFailure(Exception):
+    def __init__(self, stage: SessionHealthStage, detail: str):
+        self.stage = stage
+        self.detail = detail
+        super().__init__(detail)
+
+
+@dataclass
+class HealthStep:
+    """One piece of evidence collected by a probe."""
+
+    stage: SessionHealthStage
+    ok: bool
+    detail: str
+    duration_ms: float = 0.0
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            "stage": self.stage.value,
+            "ok": self.ok,
+            "detail": self.detail,
+            "duration_ms": self.duration_ms,
+        }
+
+
+@dataclass
+class CleanupResult:
+    """Outcome of removing a probe record that the check may have created."""
+
+    attempted: bool = False
+    ok: Optional[bool] = None
+    detail: str = ""
+    leftover_store_ids: List[str] = field(default_factory=list)
+    duration_ms: float = 0.0
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            "attempted": self.attempted,
+            "ok": self.ok,
+            "detail": self.detail,
+            "leftover_store_ids": list(self.leftover_store_ids),
+            "duration_ms": self.duration_ms,
+        }
+
+
+@dataclass
+class HealthReport:
+    """Evidence returned by :class:`SessionStorageHealth`."""
+
+    ok: bool
+    mode: str
+    failed_stage: Optional[SessionHealthStage]
+    error: Optional[str]
+    probe_id: str
+    store_id: Optional[str]
+    record_created: bool
+    client_writable: bool
+    steps: List[HealthStep] = field(default_factory=list)
+    cleanup: CleanupResult = field(default_factory=CleanupResult)
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "mode": self.mode,
+            "failed_stage": (
+                self.failed_stage.value if self.failed_stage is not None else None
+            ),
+            "error": self.error,
+            "probe_id": self.probe_id,
+            "store_id": self.store_id,
+            "record_created": self.record_created,
+            "client_writable": self.client_writable,
+            "steps": [step.as_dict() for step in self.steps],
+            "cleanup": self.cleanup.as_dict(),
+        }
+
+    def stage_ok(self, stage: SessionHealthStage) -> bool:
+        """Whether ``stage`` produced passing evidence in this report."""
+
+        return any(step.ok and step.stage is stage for step in self.steps)
+
+    @property
+    def read_step_ok(self) -> bool:
+        """Whether the non-mutating read stage passed."""
+
+        return self.stage_ok(SessionHealthStage.READ)
+
+    def raise_for_status(self) -> None:
+        """Raise :class:`SessionHealthError` when the report is not healthy."""
+
+        if not self.ok:
+            raise SessionHealthError(self)
+
+
+class SessionHealthError(RuntimeError):
+    """Raised by :meth:`HealthReport.raise_for_status`."""
+
+    def __init__(self, report: HealthReport):
+        self.report = report
+        stage = report.failed_stage.value if report.failed_stage else "unknown"
+        message = (
+            f"session storage health check failed at stage '{stage}': "
+            f"{report.error or 'unknown error'}"
+        )
+        super().__init__(message)
+
+
+def _elapsed_ms(started: float) -> float:
+    return round((time.perf_counter() - started) * 1000, 3)
+
+
+class SessionStorageHealth:
+    """Probe a Flask application's configured session storage.
+
+    The probe never relies on data that already exists in the store.  It uses a
+    fresh, unforgeable marker and a fresh Flask test client, so a success is
+    evidence about this application's current write and clear path rather than
+    evidence about an old record.
+
+    :param app: The Flask application whose ``session_interface`` should be
+        exercised.
+    :param probe_id: Optional marker value; a random value is generated by
+        default.  Tests may pass one to make reports deterministic.
+
+    Typical use::
+
+        report = SessionStorageHealth(app).check()
+        report.raise_for_status()
+    """
+
+    marker_key = "_flask_session_health"
+    probe_lifetime = TimeDelta(minutes=5)
+
+    def __init__(self, app: Flask, *, probe_id: Optional[str] = None):
+        if not isinstance(app, Flask):
+            raise TypeError("SessionStorageHealth requires a Flask application")
+        self.app = app
+        self.interface = getattr(app, "session_interface", None)
+        self.probe_id = probe_id or f"session-health-{secrets.token_urlsafe(18)}"
+
+    # PUBLIC API
+
+    def check(self) -> HealthReport:
+        """Run the full read, write, verify, clear, and cleanup evidence."""
+
+        return self._execute(mode="write_clear")
+
+    def check_read_only(self) -> HealthReport:
+        """Run only the non-mutating storage read check."""
+
+        return self._execute(mode="read_only", read_only=True)
+
+    def check_recovery(self) -> HealthReport:
+        """Observe the client write path after a fault has been removed.
+
+        This collects the same evidence as :meth:`check` but is labelled as a
+        recovery observation, making it explicit that an earlier fault was
+        cleared before the check ran.
+        """
+
+        return self._execute(mode=SessionHealthStage.RECOVERY.value)
+
+    def cleanup(self, report: HealthReport) -> CleanupResult:
+        """Best-effort removal of the record described by ``report``.
+
+        Call this after storage recovers if an earlier run failed during clear
+        or cleanup and left a probe record behind.
+        """
+
+        return self._cleanup(report.store_id)
+
+    # INTERNAL
+
+    def _execute(self, mode: str, read_only: bool = False) -> HealthReport:
+        steps: List[HealthStep] = []
+        store_id: Optional[str] = None
+        record_created = False
+        client_writable = False
+        failed_stage: Optional[SessionHealthStage] = None
+        error: Optional[str] = None
+        current_stage = SessionHealthStage.READ
+
+        missing = self._missing_methods(read_only=read_only)
+        if missing:
+            detail = (
+                "configured session interface does not expose the server-side "
+                f"storage methods required for this check: {', '.join(missing)}"
+            )
+            steps.append(HealthStep(SessionHealthStage.READ, False, detail))
+            return HealthReport(
+                ok=False,
+                mode=mode,
+                failed_stage=SessionHealthStage.READ,
+                error=detail,
+                probe_id=self.probe_id,
+                store_id=None,
+                record_created=False,
+                client_writable=False,
+                steps=steps,
+                cleanup=CleanupResult(detail="no probe record was created"),
+            )
+
+        try:
+            # READ: prove the store answers a read for an identity that has no
+            # record.  This stage is non-mutating.
+            current_stage = SessionHealthStage.READ
+            started = time.perf_counter()
+            try:
+                read_store_id = self._store_id(self._new_sid())
+                existing = self.interface._retrieve_session_data(read_store_id)
+                if existing is not None:
+                    raise _ProbeFailure(
+                        SessionHealthStage.READ,
+                        "a fresh probe identity unexpectedly resolved to a record",
+                    )
+            except Exception as exc:
+                self._record_failure(steps, SessionHealthStage.READ, exc, started)
+            steps.append(
+                HealthStep(
+                    SessionHealthStage.READ,
+                    True,
+                    "read-only retrieval succeeded for a fresh probe identity",
+                    _elapsed_ms(started),
+                )
+            )
+
+            if read_only:
+                return HealthReport(
+                    ok=True,
+                    mode=mode,
+                    failed_stage=None,
+                    error=None,
+                    probe_id=self.probe_id,
+                    store_id=None,
+                    record_created=False,
+                    client_writable=False,
+                    steps=steps,
+                    cleanup=CleanupResult(detail="read-only check created no record"),
+                )
+
+            # WRITE: use a fresh client so the application creates the probe
+            # identity itself.  Reading the cookie back lets cleanup find the
+            # record even when the write request failed part-way through.
+            current_stage = SessionHealthStage.WRITE
+            started = time.perf_counter()
+            probe_state: Dict[str, str] = {}
+            client = self._make_probe_app(probe_state).test_client()
+            try:
+                response = client.post("/__session_health/write")
+                store_id = self._resolve_store_id(client, probe_state) or store_id
+                if response.status_code >= 400:
+                    raise _ProbeFailure(
+                        SessionHealthStage.WRITE,
+                        f"write request returned HTTP {response.status_code}",
+                    )
+                if store_id is None:
+                    raise _ProbeFailure(
+                        SessionHealthStage.WRITE,
+                        "the write request did not issue a session cookie",
+                    )
+                stored = self.interface._retrieve_session_data(store_id)
+                record_created = isinstance(stored, dict) and (
+                    stored.get(self.marker_key) == self.probe_id
+                )
+                if not record_created:
+                    raise _ProbeFailure(
+                        SessionHealthStage.WRITE,
+                        "session record was not persisted under the probe identity",
+                    )
+            except Exception as exc:
+                # An application that propagates exceptions may never return a
+                # response; recover the probe key so cleanup can still run.
+                store_id = self._resolve_store_id(client, probe_state) or store_id
+                self._record_failure(steps, SessionHealthStage.WRITE, exc, started)
+            steps.append(
+                HealthStep(
+                    SessionHealthStage.WRITE,
+                    True,
+                    "session record persisted through the client write path",
+                    _elapsed_ms(started),
+                )
+            )
+
+            # VERIFY: read the marker back through the same client.
+            current_stage = SessionHealthStage.VERIFY
+            started = time.perf_counter()
+            try:
+                response = client.get("/__session_health/read")
+                if response.status_code >= 400:
+                    raise _ProbeFailure(
+                        SessionHealthStage.VERIFY,
+                        f"read request returned HTTP {response.status_code}",
+                    )
+                if response.get_data(as_text=True).strip() != self.probe_id:
+                    raise _ProbeFailure(
+                        SessionHealthStage.VERIFY,
+                        "client read did not return the probe marker",
+                    )
+            except Exception as exc:
+                self._record_failure(steps, SessionHealthStage.VERIFY, exc, started)
+            steps.append(
+                HealthStep(
+                    SessionHealthStage.VERIFY,
+                    True,
+                    "client read returned the probe marker",
+                    _elapsed_ms(started),
+                )
+            )
+
+            # CLEAR: clear through the client and confirm the record is gone.
+            current_stage = SessionHealthStage.CLEAR
+            started = time.perf_counter()
+            try:
+                response = client.post("/__session_health/clear")
+                if response.status_code >= 400:
+                    raise _ProbeFailure(
+                        SessionHealthStage.CLEAR,
+                        f"clear request returned HTTP {response.status_code}",
+                    )
+                if self.interface._retrieve_session_data(store_id) is not None:
+                    raise _ProbeFailure(
+                        SessionHealthStage.CLEAR,
+                        "session record is still present after the client clear request",
+                    )
+            except Exception as exc:
+                self._record_failure(steps, SessionHealthStage.CLEAR, exc, started)
+            steps.append(
+                HealthStep(
+                    SessionHealthStage.CLEAR,
+                    True,
+                    "session record removed through the client clear path",
+                    _elapsed_ms(started),
+                )
+            )
+            client_writable = True
+        except _ProbeFailure as exc:
+            failed_stage = exc.stage
+            error = exc.detail
+        except Exception as exc:  # pragma: no cover - defensive stage capture
+            failed_stage = current_stage
+            error = f"{type(exc).__name__}: {exc}"
+        finally:
+            cleanup = self._cleanup(store_id)
+
+        steps.append(
+            HealthStep(
+                SessionHealthStage.CLEANUP,
+                cleanup.ok is not False,
+                cleanup.detail,
+                cleanup.duration_ms,
+            )
+        )
+
+        if failed_stage is None and cleanup.ok is False:
+            failed_stage = SessionHealthStage.CLEANUP
+            error = cleanup.detail
+
+        return HealthReport(
+            ok=failed_stage is None,
+            mode=mode,
+            failed_stage=failed_stage,
+            error=error,
+            probe_id=self.probe_id,
+            store_id=store_id,
+            record_created=record_created,
+            client_writable=client_writable,
+            steps=steps,
+            cleanup=cleanup,
+        )
+
+    def _record_failure(
+        self,
+        steps: List[HealthStep],
+        stage: SessionHealthStage,
+        exc: Exception,
+        started: float,
+    ) -> None:
+        if isinstance(exc, _ProbeFailure):
+            detail = exc.detail
+            failure = exc
+        else:
+            detail = f"{type(exc).__name__}: {exc}"
+            failure = _ProbeFailure(stage, detail)
+            failure.__cause__ = exc
+        steps.append(HealthStep(stage, False, detail, _elapsed_ms(started)))
+        raise failure
+
+    def _cleanup(self, store_id: Optional[str]) -> CleanupResult:
+        if store_id is None:
+            return CleanupResult(
+                attempted=False,
+                ok=None,
+                detail="no probe store key was available for cleanup",
+            )
+
+        started = time.perf_counter()
+        result = CleanupResult(attempted=True)
+        errors: List[str] = []
+
+        try:
+            existing = self.interface._retrieve_session_data(store_id)
+        except Exception as exc:
+            existing = store_id
+            errors.append(f"read before cleanup failed: {type(exc).__name__}: {exc}")
+
+        if existing is None:
+            result.ok = True
+            result.detail = "no probe record remained in storage"
+            result.duration_ms = _elapsed_ms(started)
+            return result
+
+        try:
+            self.interface._delete_session(store_id)
+        except Exception as exc:
+            errors.append(f"delete failed: {type(exc).__name__}: {exc}")
+
+        try:
+            remaining = self.interface._retrieve_session_data(store_id)
+        except Exception as exc:
+            remaining = store_id
+            errors.append(f"read after cleanup failed: {type(exc).__name__}: {exc}")
+
+        if remaining is None:
+            result.ok = True
+            result.detail = "probe record removed from storage"
+        else:
+            result.ok = False
+            result.leftover_store_ids = [store_id]
+            detail = "probe record is still present in storage"
+            if errors:
+                detail = f"{detail} ({'; '.join(errors)})"
+            result.detail = detail
+
+        result.duration_ms = _elapsed_ms(started)
+        return result
+
+    def _resolve_store_id(
+        self, client, probe_state: Dict[str, str]
+    ) -> Optional[str]:
+        """Find the probe record key from the client cookie or observed sid."""
+
+        cookie = client.get_cookie(self.app.config["SESSION_COOKIE_NAME"])
+        if cookie is not None:
+            return self._store_id(self._unsign(cookie.value))
+        if probe_state.get("sid"):
+            return self._store_id(probe_state["sid"])
+        return None
+
+    def _make_probe_app(self, state: Optional[Dict[str, str]] = None) -> Flask:
+        probe_app = Flask(f"flask_session_health_{secrets.token_hex(4)}")
+        probe_app.config.update(dict(self.app.config))
+        # The probe app must share the application's signing key; only fall
+        # back to a throwaway key when the app has none configured.
+        probe_app.secret_key = (
+            getattr(self.app, "secret_key", None) or secrets.token_hex(32)
+        )
+        # The probe record is deliberately short-lived: even an interrupted
+        # check that could not clean up should age out through the store's TTL.
+        probe_app.config["PERMANENT_SESSION_LIFETIME"] = self.probe_lifetime
+        probe_app.session_interface = self.interface
+
+        marker_key = self.marker_key
+        probe_id = self.probe_id
+
+        @probe_app.post("/__session_health/write")
+        def _health_write():
+            session[marker_key] = probe_id
+            if state is not None and getattr(session, "sid", None):
+                state["sid"] = session.sid
+            return "written"
+
+        @probe_app.get("/__session_health/read")
+        def _health_read():
+            return str(session.get(marker_key, ""))
+
+        @probe_app.post("/__session_health/clear")
+        def _health_clear():
+            session.clear()
+            return "cleared"
+
+        return probe_app
+
+    def _missing_methods(self, read_only: bool) -> List[str]:
+        required = ["_retrieve_session_data", "_get_store_id"]
+        if not read_only:
+            required.extend(["_delete_session", "_upsert_session"])
+        return [name for name in required if not hasattr(self.interface, name)]
+
+    def _new_sid(self) -> str:
+        length = getattr(self.interface, "sid_length", 32)
+        generator = getattr(self.interface, "_generate_sid", None)
+        if callable(generator):
+            return generator(length)
+        return secrets.token_urlsafe(length)
+
+    def _store_id(self, sid: str) -> str:
+        getter = getattr(self.interface, "_get_store_id", None)
+        if callable(getter):
+            return getter(sid)
+        prefix = getattr(self.interface, "key_prefix", "")
+        return f"{prefix}{sid}"
+
+    def _unsign(self, cookie_value: str) -> str:
+        if getattr(self.interface, "use_signer", False):
+            try:
+                return self.interface._unsign(self.app, cookie_value)
+            except Exception as exc:
+                raise _ProbeFailure(
+                    SessionHealthStage.WRITE,
+                    f"could not verify the probe session cookie: {exc}",
+                ) from exc
+        return cookie_value
+
+
+def check_session_storage(
+    app: Flask, *, read_only: bool = False, recovery: bool = False
+) -> HealthReport:
+    """Check the application's writable session-storage health.
+
+    :param app: The Flask application to probe.
+    :param read_only: Only exercise the non-mutating read path.
+    :param recovery: Label the run as a post-recovery observation.
+    """
+
+    health = SessionStorageHealth(app)
+    if read_only:
+        return health.check_read_only()
+    if recovery:
+        return health.check_recovery()
+    return health.check()
+
+
+def register_health_command(app: Flask) -> None:
+    """Register ``flask session_health`` on ``app``.
+
+    The command prints the JSON report and exits non-zero when the evidence is
+    not healthy, which makes it usable as a deployment gate.
+    """
+
+    if "session_health" in app.cli.commands:
+        return
+
+    @app.cli.command("session_health")
+    @click.option(
+        "--read-only",
+        is_flag=True,
+        help="Only run the non-mutating storage read check.",
+    )
+    def session_health_command(read_only: bool) -> None:
+        with app.app_context():
+            report = check_session_storage(app, read_only=read_only)
+        click.echo(json.dumps(report.as_dict(), indent=2, sort_keys=True))
+        if not report.ok:
+            raise click.exceptions.Exit(1)
+
+
+__all__ = [
+    "CleanupResult",
+    "HealthReport",
+    "HealthStep",
+    "SessionHealthError",
+    "SessionHealthStage",
+    "SessionStorageHealth",
+    "check_session_storage",
+    "register_health_command",
+]

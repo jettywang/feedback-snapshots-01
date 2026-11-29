@@ -1,3 +1,13 @@
+Unreleased
+----------
+
+Added
+~~~~~
+-   Add :class:`flask_session.health.SessionStorageHealth`, a writable
+    session-storage health probe that saves and clears a short-lived probe
+    session, keeps the failing stage, cleans up its own record, and can observe
+    recovery.  Register ``flask session_health`` for a JSON deployment gate.
+
 0.8.0 - 2024-03-26
 ------------------
 
