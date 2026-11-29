@@ -66,6 +66,14 @@ from josepy.jwa import (
 )
 from josepy.jwk import JWK, JWKEC, JWKRSA, JWKOct
 from josepy.jws import JWS, Header, Signature
+from josepy.jwkset import (
+    DirectoryKey,
+    JWKSet,
+    KeyStatus,
+    PublicDirectoryKey,
+    PublicJWKSet,
+    derive_kid,
+)
 from josepy.util import (
     ComparableECKey,
     ComparableKey,

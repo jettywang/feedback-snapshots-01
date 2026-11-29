@@ -4,6 +4,10 @@ Changelog
 2.4.0 (main)
 ------------
 * Dropped support for Python 3.10.
+* Added :mod:`josepy.jwkset` for rotatable JOSE key directories.  A
+  :class:`~josepy.jwkset.JWKSet` may hold signing and verify-only keys and
+  exports :class:`~josepy.jwkset.PublicJWKSet` snapshots that include current
+  and retired approval status but never private key material.
 
 2.3.0 (2026-11-10)
 ------------------
