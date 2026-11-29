@@ -41,3 +41,43 @@ documented [in-toto#663](https://github.com/in-toto/in-toto/issues/663).
 ```{eval-rst}
 .. autofunction:: in_toto.verifylib.in_toto_verify
 ```
+
+## Metablock to DSSE Migration
+
+The `in_toto.migration` package provides a phased facade for deployments
+moving from the legacy Metablock format to DSSE while the archive keeps
+serving both generations. It exposes a format-agnostic material view,
+an independent migration signer that preserves the original signature
+and content identifier, and a single verification entry point whose
+deployment mode and verification status are explicit.
+
+See `demo/migration` for a runnable two-generation example and
+`demo/migration/STATUS_GUIDE.md` for a status-by-status explanation.
+
+```{eval-rst}
+.. autoclass:: in_toto.migration.MigrationGateway
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: in_toto.migration.MaterialView
+   :members:
+```
+
+```{eval-rst}
+.. autofunction:: in_toto.migration.migrate_metablock
+```
+
+```{eval-rst}
+.. autofunction:: in_toto.migration.load_material
+```
+
+```{eval-rst}
+.. autoclass:: in_toto.migration.VerificationMode
+   :members:
+```
+
+```{eval-rst}
+.. autoclass:: in_toto.migration.VerificationStatus
+   :members:
+```

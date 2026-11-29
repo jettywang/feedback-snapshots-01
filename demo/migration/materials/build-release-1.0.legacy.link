@@ -1,0 +1,34 @@
+{
+ "signatures": [
+  {
+   "keyid": "3b89592dd0676a04457a53dae40e67990c580edaa18f2e1e2b35af5fd4707fb1",
+   "sig": "45a7d72cbf867385bec3d48c08e873b410b4d92234ca32baeef4e0adabd37eea45276cfe0a4e27e64f97c6c9681f73f0f6ce6d5eae45bb1e6166c656c0359103"
+  }
+ ],
+ "signed": {
+  "_type": "link",
+  "byproducts": {
+   "return-value": 0,
+   "stderr": "",
+   "stdout": "building release 1.0\n"
+  },
+  "command": [
+   "make",
+   "release"
+  ],
+  "environment": {
+   "workdir": "/opt/legacy-builder"
+  },
+  "materials": {
+   "src/main.c": {
+    "sha256": "9c1b8f9c8b2a4f6d1e7a3b5c8d0f2a4e6c8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f"
+   }
+  },
+  "name": "build-release-1.0",
+  "products": {
+   "dist/release-1.0.tar.gz": {
+    "sha256": "4e8a7ff1cb8464b768ef324f86cb7b4961fcacf1ff36e34b9dba3f8d4e4d4c8f"
+   }
+  }
+ }
+}

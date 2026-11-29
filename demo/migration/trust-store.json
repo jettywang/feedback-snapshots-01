@@ -1,0 +1,26 @@
+{
+  "02da92905077569fd4536407e2e91df9e84d7f30e93a8e52926b590a936abc17": {
+    "keyid": "02da92905077569fd4536407e2e91df9e84d7f30e93a8e52926b590a936abc17",
+    "keytype": "ed25519",
+    "keyval": {
+      "public": "8a257d5d695377f992d2a6fc7aae70314b4faef0dda02b5a17d63c04017719e4"
+    },
+    "scheme": "ed25519"
+  },
+  "09845f1f0c091126221a3dd5a2c2d9c5f22478146ee6aac88ca0cdc449c34829": {
+    "keyid": "09845f1f0c091126221a3dd5a2c2d9c5f22478146ee6aac88ca0cdc449c34829",
+    "keytype": "ed25519",
+    "keyval": {
+      "public": "775f726eebd12cf3501815e5c5a57bbd43b54db1b36928d9ae786b4558413105"
+    },
+    "scheme": "ed25519"
+  },
+  "3b89592dd0676a04457a53dae40e67990c580edaa18f2e1e2b35af5fd4707fb1": {
+    "keyid": "3b89592dd0676a04457a53dae40e67990c580edaa18f2e1e2b35af5fd4707fb1",
+    "keytype": "ed25519",
+    "keyval": {
+      "public": "7665b43fd68972aa825078328add1e5d2d6200b69563dc62c72dc42a7434d5ea"
+    },
+    "scheme": "ed25519"
+  }
+}

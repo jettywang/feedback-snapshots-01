@@ -1,0 +1,11 @@
+{
+  "legacy_content_id": "sha256:f38dcfe890d33b4339513b27bc48ee9f8ce0d39ea4e8a2ec8cd0c5a73ffae422",
+  "materials": [
+    "build-release-1.0.legacy.link",
+    "build-release-1.0.migrated-preserved.link",
+    "build-release-1.0.migrated-reference.link",
+    "build-release-1.0.migrated-unconfirmed.link",
+    "build-release-2.0.dsse.link"
+  ],
+  "migration_payload_format": "dsse"
+}
