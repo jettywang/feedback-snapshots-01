@@ -154,6 +154,12 @@ module Dnsruby
     #  The current Config
     attr_reader :config
 
+    # Optional Dnsruby::ResolverMetrics collector. When set, the resolver
+    # records logical-query and per-attempt outcomes against this collector
+    # without changing any response, exception or public return value. When
+    # nil (the default) no metrics work is performed.
+    attr_reader :metrics
+
     #  Defines whether we will cache responses, or pass every request to the
     #  upstream resolver.  This is only really useful when querying authoritative
     #  servers (as the upstream recursive resolver is likely to cache)
@@ -472,6 +478,7 @@ module Dnsruby
     #  * :tcp_pipelining
     #  * :tcp_pipelining_max_queries - can be a number or :infinite symbol
     #  * :tcp_idle_timeout - positive seconds, defaults to 10
+    #  * :metrics - optional Dnsruby::ResolverMetrics collector (nil disables)
     def initialize(*args)
       #  @TODO@ Should we allow :nameserver to be an RRSet of NS records? Would then need to randomly order them?
       @resolver_ruby = nil
@@ -643,6 +650,7 @@ module Dnsruby
       @src_address6 = nil
       @src_port = [0]
       @recurse = true
+      @metrics = nil
       @single_res_mutex.synchronize {
         @single_resolvers=[]
       }
@@ -909,6 +917,16 @@ module Dnsruby
       update
     end
 
+    # Attach a Dnsruby::ResolverMetrics collector, or pass nil to disable
+    # metrics. The collector is a pure side channel and never affects
+    # resolution results.
+    def metrics=(collector)
+      unless collector.nil? || collector.is_a?(ResolverMetrics)
+        raise ArgumentError, 'metrics must be a Dnsruby::ResolverMetrics or nil'
+      end
+      @metrics = collector
+    end
+
     def recurse=(a)
       @recurse = a
       update
@@ -1008,6 +1026,21 @@ module Dnsruby
       @response_cache.find(query, scope)
     end
 
+    # The collector is optional and read from the parent. All recording is a
+    # no-op unless the caller attached one, so default resolution keeps its
+    # exact behaviour and return values. Some tests drive ResolverRuby with a
+    # minimal stand-in parent that has no metrics accessor.
+    def metrics
+      @parent.metrics if @parent.respond_to?(:metrics)
+    end
+    private :metrics
+
+    def question_label(query)
+      question = query.question.first
+      question ? [question.qname.to_s, question.qtype.to_s, question.qclass.to_s] : nil
+    end
+    private :question_label
+
     def cache_completion(client_query_id, response, error)
       current = @query_list[client_query_id]
       scope = @query_cache_scopes.delete(client_query_id)
@@ -1080,9 +1113,18 @@ module Dnsruby
         control = QueryControl.current
         control&.check!
         if (cached = cached_completion(msg, scope))
+          cached_message, cached_error = cached
+          if cached_error
+            metrics&.record_query_start(client_query_id, question_label(msg))
+            metrics&.record_query_failure(client_query_id, cached_error)
+          else
+            metrics&.record_cached_query(client_query_id, question_label(msg),
+              cached_message&.rcode)
+          end
           client_queue.push([client_query_id, *cached])
           return client_query_id
         end
+        metrics&.record_query_start(client_query_id, question_label(msg))
         @query_cache_scopes[client_query_id] = scope
         outstanding = []
         @query_list[client_query_id]=[msg, client_queue, q, outstanding, control]
@@ -1177,6 +1219,10 @@ module Dnsruby
     # logical query. Competing attempts, including queued sends, no longer own it.
     # MUST BE CALLED WITH THE PARENT MUTEX HELD.
     def begin_validation(client_query_id, query_id, select_queue)
+      # The winning packet has been delivered. Every other outstanding or
+      # scheduled packet for this logical query must retire without claiming a
+      # result, including on concurrent queries sharing the selector.
+      metrics&.mark_attempts_superseded(client_query_id)
       @validation_queries[client_query_id] = query_id
       @timeouts[client_query_id][1].clear
       update_tick_deadline(client_query_id)
@@ -1210,6 +1256,13 @@ module Dnsruby
     #
     #  Sends the result to the client's queue, and removes the queue observer from the select thread
     def send_result(client_queue, client_query_id, select_queue, msg, error) # :nodoc: all
+      # Settle the logical query exactly once. A present message is a DNS answer
+      # (NXDOMAIN included); only a missing message is a query-level failure.
+      if msg
+        metrics&.record_query_response(client_query_id, msg)
+      else
+        metrics&.record_query_failure(client_query_id, error)
+      end
       cache_completion(client_query_id, msg, error)
       stop_querying(client_query_id)
       @validation_queries.delete(client_query_id)
@@ -1282,6 +1335,8 @@ module Dnsruby
               id = [res, msg, client_query_id, retry_count]
               Dnsruby.log.debug("Sending msg to #{res.server}")
               outstanding.push(id)
+              metrics&.record_attempt_start(client_query_id, id, res.server.to_s, res.port,
+                res.use_tcp ? :tcp : :udp)
               # A query keeps its original retry plan after reconfiguration.
               # Retired senders must not create unreachable reusable sockets.
               retired = !@parent.single_resolvers.include?(res)
@@ -1366,6 +1421,16 @@ module Dnsruby
             Dnsruby.log.error("Query id not on outstanding list! #{outstanding.length} items. #{id} not on #{outstanding}")
           end
           outstanding.delete(id)
+          # Record the terminal outcome of this exact packet, keyed by the same
+          # attempt tuple the selector carries. A RECEIVED with an embedded
+          # exception (e.g. NXDOMAIN/SERVFAIL rcode) is still a delivered
+          # packet, so it counts as a transport success; a plain ERROR is a
+          # transport failure. The logical-query result is decided separately.
+          if event_type == Resolver::EventType::ERROR
+            metrics&.record_attempt_failure(client_query_id, id, error)
+          else
+            metrics&.record_attempt_response(client_query_id, id)
+          end
         end
         #       }
         if event_type == Resolver::EventType::RECEIVED

@@ -40,6 +40,7 @@ TESTS = %w(
     pipeline_retirement
     pipeline_retry
     resolver_concurrency
+    resolver_metrics
     resolver_validation
     release_transport
     release_transport_fixes
