@@ -1,8 +1,12 @@
-usage: jws [-h] [--compact] {sign,verify} ...
+usage: jws [-h] [--compact] {sign,verify,coverage} ...
 
 positional arguments:
-  {sign,verify}
+  {sign,verify,coverage}
+    sign                Sign.
+    verify              Verify.
+    coverage            verify and report header coverage for an admission
+                        policy
 
-optional arguments:
-  -h, --help     show this help message and exit
+options:
+  -h, --help            show this help message and exit
   --compact

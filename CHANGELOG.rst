@@ -4,6 +4,14 @@ Changelog
 2.4.0 (main)
 ------------
 * Dropped support for Python 3.10.
+* Added declarative JWS header coverage checks. ``HeaderPolicy`` declares
+  which header parameters must be signature covered; ``JWS.coverage`` and
+  ``JWS.decide`` report per-field origin (protected or unprotected), the
+  final admission decision, and rejection reasons naming the field and the
+  governing policy. Display-only header parameters remain available but are
+  never reported as approval evidence. ``HeaderCoverageError`` is raised by
+  ``HeaderCoverageDecision.raise_for_errors``. The ``jws coverage`` CLI
+  subcommand exposes the same check for compact and JSON serializations.
 
 2.3.0 (2026-11-10)
 ------------------

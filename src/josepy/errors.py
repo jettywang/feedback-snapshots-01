@@ -1,5 +1,6 @@
 """JOSE errors."""
 
+from collections.abc import Iterable
 from typing import Any
 
 
@@ -16,6 +17,24 @@ class DeserializationError(Error):
 
 class SerializationError(Error):
     """JSON serialization error."""
+
+
+class HeaderCoverageError(Error):
+    """A required JWS header field did not satisfy the declared policy.
+
+    :ivar str policy: Name of the policy that rejected the header.
+    :ivar tuple fields: Header parameter names that did not satisfy the policy.
+    :ivar tuple reasons: Human readable rejection reasons.
+
+    """
+
+    def __init__(
+        self, policy: str, fields: Iterable[str], reasons: Iterable[str]
+    ) -> None:
+        self.policy = policy
+        self.fields = tuple(fields)
+        self.reasons = tuple(reasons)
+        super().__init__("; ".join(self.reasons))
 
 
 class UnrecognizedTypeError(DeserializationError):

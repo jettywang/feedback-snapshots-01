@@ -31,6 +31,7 @@ from josepy.b64 import b64decode, b64encode
 from josepy.errors import (
     DeserializationError,
     Error,
+    HeaderCoverageError,
     SerializationError,
     UnrecognizedTypeError,
 )
@@ -65,7 +66,16 @@ from josepy.jwa import (
     JWASignature,
 )
 from josepy.jwk import JWK, JWKEC, JWKRSA, JWKOct
-from josepy.jws import JWS, Header, Signature
+from josepy.jws import (
+    ApprovalStatus,
+    Header,
+    HeaderCoverage,
+    HeaderCoverageDecision,
+    HeaderPolicy,
+    HeaderSource,
+    JWS,
+    Signature,
+)
 from josepy.util import (
     ComparableECKey,
     ComparableKey,
