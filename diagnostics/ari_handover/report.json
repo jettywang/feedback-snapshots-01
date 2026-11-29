@@ -1,0 +1,368 @@
+{
+  "checkpoints": [
+    {
+      "archive_cert": "v1@24f083bb30f24df6",
+      "at": "2026-11-30T11:55:00+00:00",
+      "cache": {
+        "ari_retry_after": "",
+        "cert_id": ""
+      },
+      "label": "baseline: archive=v1, live=v1",
+      "live_cert": "v1@24f083bb30f24df6"
+    },
+    {
+      "archive_cert": "v2@215710cebb0a251b",
+      "at": "2026-11-30T12:00:00+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T11:55:30",
+        "cert_id": "v1@24f083bb30f24df6"
+      },
+      "label": "archive=v1,v2; live still v1 (handover in progress)",
+      "live_cert": "v1@24f083bb30f24df6"
+    },
+    {
+      "archive_cert": "v2@215710cebb0a251b",
+      "at": "2026-11-30T12:00:01+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T12:00:30",
+        "cert_id": "v2@215710cebb0a251b"
+      },
+      "label": "live/cert.pem absent (temporary read failure)",
+      "live_cert": "unreadable"
+    },
+    {
+      "archive_cert": "v2@215710cebb0a251b",
+      "at": "2026-11-30T12:00:02+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T12:00:30",
+        "cert_id": "v2@215710cebb0a251b"
+      },
+      "label": "live restored to v1; v2 remains in archive",
+      "live_cert": "v1@24f083bb30f24df6"
+    },
+    {
+      "archive_cert": "v2@215710cebb0a251b",
+      "at": "2026-11-30T12:00:03+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T12:00:30",
+        "cert_id": "v2@215710cebb0a251b"
+      },
+      "label": "live switched to v2 via update_all_links_to",
+      "live_cert": "v2@215710cebb0a251b"
+    },
+    {
+      "archive_cert": "v3@9a02134fe57ca6c9",
+      "at": "2026-11-30T12:00:04+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T12:00:30",
+        "cert_id": "v2@215710cebb0a251b"
+      },
+      "label": "archive adds v3; live remains v2",
+      "live_cert": "v2@215710cebb0a251b"
+    },
+    {
+      "archive_cert": "v3@9a02134fe57ca6c9",
+      "at": "2026-11-30T12:00:35+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T12:01:05",
+        "cert_id": "v3@9a02134fe57ca6c9"
+      },
+      "label": "after refetch: cache now owned by v3",
+      "live_cert": "v2@215710cebb0a251b"
+    },
+    {
+      "archive_cert": "v3@9a02134fe57ca6c9",
+      "at": "2026-11-30T12:05:00+00:00",
+      "cache": {
+        "ari_retry_after": "",
+        "cert_id": ""
+      },
+      "label": "CA no longer advertises renewalInfo; archive=v1,v2,v3; live=v2",
+      "live_cert": "v2@215710cebb0a251b"
+    },
+    {
+      "archive_cert": "v3@9a02134fe57ca6c9",
+      "at": "2026-11-30T12:10:00+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T13:00:00",
+        "cert_id": "v2@215710cebb0a251b"
+      },
+      "label": "ari_retry_after=13:00 still in future; CA would answer but is skipped",
+      "live_cert": "v2@215710cebb0a251b"
+    },
+    {
+      "archive_cert": "v4@a8492f888fb5d78d",
+      "at": "2026-11-30T12:12:00+00:00",
+      "cache": {
+        "ari_retry_after": "",
+        "cert_id": ""
+      },
+      "label": "90-day default-lifetime cert v4; ARI intentionally absent",
+      "live_cert": "v4@a8492f888fb5d78d"
+    },
+    {
+      "archive_cert": "v1@24f083bb30f24df6",
+      "at": "2026-11-30T12:15:00+00:00",
+      "cache": {
+        "ari_retry_after": "2026-11-30T12:00:00",
+        "cert_id": "v2@215710cebb0a251b"
+      },
+      "label": "archive=v1 only; /live still points at removed v2; stale cache from removed v2 remains",
+      "live_cert": "unreadable"
+    },
+    {
+      "archive_cert": "v1@24f083bb30f24df6",
+      "at": "2026-12-15T00:59:00+00:00",
+      "cache": {
+        "ari_retry_after": "",
+        "cert_id": ""
+      },
+      "label": "live restored to v1 one minute before its ARI midpoint",
+      "live_cert": "v1@24f083bb30f24df6"
+    },
+    {
+      "archive_cert": "v1@24f083bb30f24df6",
+      "at": "2026-12-15T01:00:01+00:00",
+      "cache": {
+        "ari_retry_after": "2026-12-15T00:59:30",
+        "cert_id": "v1@24f083bb30f24df6"
+      },
+      "label": "clock crosses v1's ARI midpoint; live=v1",
+      "live_cert": "v1@24f083bb30f24df6"
+    }
+  ],
+  "decisions": [
+    {
+      "ari_cert": "24f083bb30f24df6",
+      "ari_date": "2026-12-15",
+      "ari_request_url": "https://fake-ca.invalid/acme/renewal-info/T0xEIQ.A-k",
+      "at": "2026-11-30T11:55:00+00:00",
+      "basis": "ARI suggested window",
+      "certbot_uses": "2026-12-15",
+      "consulted_cert": "v1@24f083bb30f24df6",
+      "due": false,
+      "error": "",
+      "label": "first-console-warning",
+      "live_cert": "v1@24f083bb30f24df6",
+      "local_date": "2026-12-06",
+      "same_date_source": "v1@24f083bb30f24df6"
+    },
+    {
+      "ari_cert": "215710cebb0a251b",
+      "ari_date": "2026-12-15",
+      "ari_request_url": "https://fake-ca.invalid/acme/renewal-info/TkVXIQ.B9I",
+      "at": "2026-11-30T12:00:00+00:00",
+      "basis": "ARI suggested window",
+      "certbot_uses": "2026-12-15",
+      "consulted_cert": "v2@215710cebb0a251b",
+      "due": false,
+      "error": "",
+      "label": "second-console-warning",
+      "live_cert": "v1@24f083bb30f24df6",
+      "local_date": "2027-01-06",
+      "same_date_source": "v2@215710cebb0a251b"
+    },
+    {
+      "ari_cert": null,
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:00:01+00:00",
+      "basis": "unconfirmed: RenewableCert cannot load",
+      "certbot_uses": null,
+      "consulted_cert": "v2@215710cebb0a251b",
+      "due": false,
+      "error": "CertStorageError: expected <config>/live/handover.example.test/cert.pem to be a symlink",
+      "label": "live-unreadable",
+      "live_cert": "unreadable",
+      "local_date": null,
+      "same_date_source": "unconfirmed"
+    },
+    {
+      "ari_cert": null,
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:00:02+00:00",
+      "basis": "cache skip -> renew_before_expiry",
+      "certbot_uses": "2026-12-01",
+      "consulted_cert": "v2@215710cebb0a251b",
+      "due": false,
+      "error": "",
+      "label": "live-back-to-old",
+      "live_cert": "v1@24f083bb30f24df6",
+      "local_date": "2027-01-06",
+      "same_date_source": "v2@215710cebb0a251b"
+    },
+    {
+      "ari_cert": null,
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:00:03+00:00",
+      "basis": "cache skip -> renew_before_expiry",
+      "certbot_uses": "2026-12-01",
+      "consulted_cert": "v2@215710cebb0a251b",
+      "due": false,
+      "error": "",
+      "label": "live-switched-to-new",
+      "live_cert": "v2@215710cebb0a251b",
+      "local_date": "2027-01-06",
+      "same_date_source": "v2@215710cebb0a251b"
+    },
+    {
+      "ari_cert": null,
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:00:04+00:00",
+      "basis": "cache skip -> renew_before_expiry",
+      "certbot_uses": "2026-12-01",
+      "consulted_cert": "v3@9a02134fe57ca6c9",
+      "due": false,
+      "error": "",
+      "label": "newest-archive-pending",
+      "live_cert": "v2@215710cebb0a251b",
+      "local_date": "2027-01-15",
+      "same_date_source": "v3@9a02134fe57ca6c9"
+    },
+    {
+      "ari_cert": "9a02134fe57ca6c9",
+      "ari_date": "2026-12-15",
+      "ari_request_url": "https://fake-ca.invalid/acme/renewal-info/TFRFIQ.C7s",
+      "at": "2026-11-30T12:00:35+00:00",
+      "basis": "ARI suggested window",
+      "certbot_uses": "2026-12-15",
+      "consulted_cert": "v3@9a02134fe57ca6c9",
+      "due": false,
+      "error": "",
+      "label": "newest-archive-refetch",
+      "live_cert": "v2@215710cebb0a251b",
+      "local_date": "2027-01-15",
+      "same_date_source": "v3@9a02134fe57ca6c9"
+    },
+    {
+      "ari_cert": "9a02134fe57ca6c9",
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:05:00+00:00",
+      "basis": "no renewalInfo; local lifetime calculation",
+      "certbot_uses": "2027-01-15",
+      "consulted_cert": "v3@9a02134fe57ca6c9",
+      "due": false,
+      "error": "",
+      "label": "local-computation",
+      "live_cert": "v2@215710cebb0a251b",
+      "local_date": "2027-01-15",
+      "same_date_source": "v3@9a02134fe57ca6c9"
+    },
+    {
+      "ari_cert": null,
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:10:00+00:00",
+      "basis": "cache skip -> local lifetime calculation",
+      "certbot_uses": "2027-01-15",
+      "consulted_cert": "v3@9a02134fe57ca6c9",
+      "due": false,
+      "error": "",
+      "label": "cache-skip-local-fallback",
+      "live_cert": "v2@215710cebb0a251b",
+      "local_date": "2027-01-15",
+      "same_date_source": "v3@9a02134fe57ca6c9"
+    },
+    {
+      "ari_cert": "a8492f888fb5d78d",
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:12:00+00:00",
+      "basis": "no renewalInfo; local lifetime calculation",
+      "certbot_uses": "2027-01-09",
+      "consulted_cert": "v4@a8492f888fb5d78d",
+      "due": false,
+      "error": "",
+      "label": "default-local-rule",
+      "live_cert": "v4@a8492f888fb5d78d",
+      "local_date": "2027-01-09",
+      "same_date_source": "v4@a8492f888fb5d78d"
+    },
+    {
+      "ari_cert": null,
+      "ari_date": null,
+      "ari_request_url": null,
+      "at": "2026-11-30T12:15:00+00:00",
+      "basis": "unconfirmed: RenewableCert cannot load",
+      "certbot_uses": null,
+      "consulted_cert": "v1@24f083bb30f24df6",
+      "due": false,
+      "error": "CertStorageError: target <config>/archive/handover.example.test/cert4.pem of symlink <config>/live/handover.example.test/cert.pem does not exist",
+      "label": "old-cert-only-unconfirmed",
+      "live_cert": "unreadable",
+      "local_date": null,
+      "same_date_source": "unconfirmed"
+    },
+    {
+      "ari_cert": "24f083bb30f24df6",
+      "ari_date": "2026-12-15",
+      "ari_request_url": "https://fake-ca.invalid/acme/renewal-info/T0xEIQ.A-k",
+      "at": "2026-12-15T00:59:00+00:00",
+      "basis": "ARI suggested window",
+      "certbot_uses": "2026-12-15",
+      "consulted_cert": "v1@24f083bb30f24df6",
+      "due": false,
+      "error": "",
+      "label": "old-cert-not-yet-due",
+      "live_cert": "v1@24f083bb30f24df6",
+      "local_date": "2026-12-06",
+      "same_date_source": "v1@24f083bb30f24df6"
+    },
+    {
+      "ari_cert": "24f083bb30f24df6",
+      "ari_date": "2026-12-15",
+      "ari_request_url": "https://fake-ca.invalid/acme/renewal-info/T0xEIQ.A-k",
+      "at": "2026-12-15T01:00:01+00:00",
+      "basis": "ARI suggested window",
+      "certbot_uses": "2026-12-15",
+      "consulted_cert": "v1@24f083bb30f24df6",
+      "due": true,
+      "error": "",
+      "label": "old-cert-due",
+      "live_cert": "v1@24f083bb30f24df6",
+      "local_date": "2026-12-06",
+      "same_date_source": "v1@24f083bb30f24df6"
+    }
+  ],
+  "generated_at": "fixed:2026-11-30T11:55:00Z",
+  "suggestions": [
+    {
+      "ari_identity": "T0xEIQ.A-k",
+      "end": "2026-12-15T02:00:00+00:00",
+      "note": "issued for the certificate that was live before handover",
+      "start": "2026-12-15T00:00:00+00:00"
+    },
+    {
+      "ari_identity": "TkVXIQ.B9I",
+      "end": "2026-12-15T01:30:00+00:00",
+      "note": "issued for the handover certificate",
+      "start": "2026-12-15T00:30:00+00:00"
+    },
+    {
+      "ari_identity": "TFRFIQ.C7s",
+      "end": "2026-12-15T02:30:00+00:00",
+      "note": "issued for an archived, undeployed cert",
+      "start": "2026-12-15T01:00:00+00:00"
+    }
+  ],
+  "unconfirmed": [
+    "2026-11-30 12:00:01Z \u2014 deployed certificate identity is unconfirmed (FileNotFoundError: live/cert.pem symlink is absent). Newest archive cert for comparison: v2@215710cebb0a251b.",
+    "2026-11-30 12:15:00Z \u2014 deployed certificate identity is unconfirmed (FileNotFoundError: live target missing: <config>/archive/handover.example.test/cert4.pem). Newest archive cert for comparison: v1@24f083bb30f24df6.",
+    "2026-11-30 12:00:00Z \u2014 the decision reads the newest archive cert v2@215710cebb0a251b, while /live serves v1@24f083bb30f24df6. Any suggested date belongs to the consulted cert, not the deployed one.",
+    "2026-11-30 12:00:01Z \u2014 decision could not be evaluated: CertStorageError: expected <config>/live/handover.example.test/cert.pem to be a symlink.",
+    "2026-11-30 12:00:02Z \u2014 no CA request was made because ari_retry_after=2026-11-30T12:00:30 is in the future. Certbot stores only Retry-After, not the cached suggestedWindow, so no ARI date can be recovered for this row; the effective date is a local calculation.",
+    "2026-11-30 12:00:02Z \u2014 the decision reads the newest archive cert v2@215710cebb0a251b, while /live serves v1@24f083bb30f24df6. Any suggested date belongs to the consulted cert, not the deployed one.",
+    "2026-11-30 12:00:03Z \u2014 no CA request was made because ari_retry_after=2026-11-30T12:00:30 is in the future. Certbot stores only Retry-After, not the cached suggestedWindow, so no ARI date can be recovered for this row; the effective date is a local calculation.",
+    "2026-11-30 12:00:04Z \u2014 no CA request was made because ari_retry_after=2026-11-30T12:00:30 is in the future. Certbot stores only Retry-After, not the cached suggestedWindow, so no ARI date can be recovered for this row; the effective date is a local calculation.",
+    "2026-11-30 12:00:04Z \u2014 the decision reads the newest archive cert v3@9a02134fe57ca6c9, while /live serves v2@215710cebb0a251b. Any suggested date belongs to the consulted cert, not the deployed one.",
+    "2026-11-30 12:00:35Z \u2014 the decision reads the newest archive cert v3@9a02134fe57ca6c9, while /live serves v2@215710cebb0a251b. Any suggested date belongs to the consulted cert, not the deployed one.",
+    "2026-11-30 12:05:00Z \u2014 the decision reads the newest archive cert v3@9a02134fe57ca6c9, while /live serves v2@215710cebb0a251b. Any suggested date belongs to the consulted cert, not the deployed one.",
+    "2026-11-30 12:10:00Z \u2014 no CA request was made because ari_retry_after=2026-11-30T13:00:00 is in the future. Certbot stores only Retry-After, not the cached suggestedWindow, so no ARI date can be recovered for this row; the effective date is a local calculation.",
+    "2026-11-30 12:10:00Z \u2014 the decision reads the newest archive cert v3@9a02134fe57ca6c9, while /live serves v2@215710cebb0a251b. Any suggested date belongs to the consulted cert, not the deployed one.",
+    "2026-11-30 12:15:00Z \u2014 decision could not be evaluated: CertStorageError: target <config>/archive/handover.example.test/cert4.pem of symlink <config>/live/handover.example.test/cert.pem does not exist."
+  ]
+}
