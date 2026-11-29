@@ -1,3 +1,8 @@
+# 2.10.3rc1 . 2026.11.30
+    - new feature: export authorization for JSON, LDIF and file exports, independent from read access
+    - ExportGrant/ExportAuthorization allow view and summarize purposes per export entry point and per attribute
+    - response_to_json(), response_to_ldif() and response_to_file() and entry exports no longer modify the original search response
+
 # 2.10.2rc4 . 2026.04.18
     - fixed IndexError in auto_range search when response has no ranged attributes
     - fixed TypeError in format_ad_timedelta with malformed AD timestamps

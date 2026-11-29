@@ -78,7 +78,13 @@ ldap3 Features
       the LDAP server via a *Cursor* in read-only or read-write mode. No need to directly issue any LDAP operation.
       Optionally you can use a Simplified Query Language to read the Entries from the DIT.
 
-7. Clear or secured access
+7. Export authorization
+
+    * JSON, LDIF and file exports can be guarded by an **ExportAuthorization**, separate from read access.
+      A caller that can read the response still needs an export grant for the purpose (view or summarize)
+      and entry point it uses. See :doc:`export`.
+
+8. Clear or secured access
 
     * ldap3 allows plaintext (**ldap:**), secure (**ldaps:**) and UNIX socket (**ldapi:**) access to the LDAP server.
 

@@ -96,6 +96,14 @@ DSA = 'DSA'
 SCHEMA = 'SCHEMA'
 ALL = 'ALL'
 
+# export purposes and formats
+EXPORT_VIEW = 'view'
+EXPORT_SUMMARIZE = 'summarize'
+EXPORT_JSON = 'json'
+EXPORT_LDIF = 'ldif'
+EXPORT_FILE = 'file'
+EXPORT_MEMBERSHIP_COUNT = 'memberCount'
+
 OFFLINE_EDIR_8_8_8 = 'EDIR_8_8_8'
 OFFLINE_EDIR_9_1_4 = 'EDIR_9_1_4'
 OFFLINE_AD_2012_R2 = 'AD_2012_R2'
@@ -154,3 +162,4 @@ from .abstract.attribute import Attribute, WritableAttribute, OperationalAttribu
 from .abstract.entry import Entry, WritableEntry
 from .abstract.cursor import Reader, Writer
 from .protocol.rfc4512 import DsaInfo, SchemaInfo
+from .core.export import ExportGrant, ExportAuthorization

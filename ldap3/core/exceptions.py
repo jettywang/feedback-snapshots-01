@@ -418,6 +418,10 @@ class LDAPConnectionIsReadOnlyError(LDAPExceptionError):
     pass
 
 
+class LDAPExportAuthorizationDeniedError(LDAPExceptionError):
+    pass
+
+
 class LDAPChangeError(LDAPExceptionError, ValueError):
     pass
 

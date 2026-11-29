@@ -40,6 +40,7 @@ from .attrDef import AttrDef
 from ..core.exceptions import LDAPKeyError, LDAPCursorError, LDAPCursorAttributeError
 from ..utils.conv import check_json_dict, format_json, prepare_for_stream
 from ..protocol.rfc2849 import operation_to_ldif, add_ldif_header
+from ..core.export import resolve_session, EXPORT_JSON, EXPORT_LDIF
 from ..utils.dn import safe_dn, safe_rdn, to_dn
 from ..utils.repr import to_stdout_encoding
 from ..utils.ciDict import CaseInsensitiveWithAliasDict
@@ -315,21 +316,29 @@ class EntryBase(object):
     def _changes(self):
         return self._state.changes
 
-    def entry_to_json(self, raw=False, indent=4, sort=True, stream=None, checked_attributes=True, include_empty=True):
+    def entry_to_json(self, raw=False, indent=4, sort=True, stream=None, checked_attributes=True, include_empty=True, purpose=None, attributes=None, export_authorization=None):
+        session = self._export_session(EXPORT_JSON, purpose, export_authorization)
+        if session:
+            exported = session.project_entry(self._export_response(), attributes)
+        else:
+            exported = self._export_response()
+
         json_entry = dict()
-        json_entry['dn'] = self.entry_dn
+        json_entry['dn'] = exported.get('dn', self.entry_dn)
         if checked_attributes:
+            exported_attributes = exported.get('attributes') or {}
             if not include_empty:
                 # needed for python 2.6 compatibility
-                json_entry['attributes'] = dict((key, self.entry_attributes_as_dict[key]) for key in self.entry_attributes_as_dict if self.entry_attributes_as_dict[key])
+                json_entry['attributes'] = dict((key, exported_attributes[key]) for key in exported_attributes if exported_attributes[key])
             else:
-                json_entry['attributes'] = self.entry_attributes_as_dict
+                json_entry['attributes'] = dict(exported_attributes)
         if raw:
+            exported_raw = exported.get('raw_attributes') or {}
             if not include_empty:
                 # needed for python 2.6 compatibility
-                json_entry['raw'] = dict((key, self.entry_raw_attributes[key]) for key in self.entry_raw_attributes if self.entry_raw_attributes[key])
+                json_entry['raw'] = dict((key, exported_raw[key]) for key in exported_raw if exported_raw[key])
             else:
-                json_entry['raw'] = dict(self.entry_raw_attributes)
+                json_entry['raw'] = dict(exported_raw)
 
         if str is bytes:  # Python 2
             check_json_dict(json_entry)
@@ -347,8 +356,12 @@ class EntryBase(object):
 
         return json_output
 
-    def entry_to_ldif(self, all_base64=False, line_separator=None, sort_order=None, stream=None):
-        ldif_lines = operation_to_ldif('searchResponse', [self._state.response], all_base64, sort_order=sort_order)
+    def entry_to_ldif(self, all_base64=False, line_separator=None, sort_order=None, stream=None, purpose=None, attributes=None, export_authorization=None):
+        session = self._export_session(EXPORT_LDIF, purpose, export_authorization)
+        response = self._export_response()
+        if session:
+            response = session.project_entry(response, attributes)
+        ldif_lines = operation_to_ldif('searchResponse', [response], all_base64, sort_order=sort_order)
         ldif_lines = add_ldif_header(ldif_lines)
         line_separator = line_separator or linesep
         ldif_output = line_separator.join(ldif_lines)
@@ -358,6 +371,23 @@ class EntryBase(object):
                 stream.write(prepare_for_stream(header + line_separator + line_separator))
             stream.write(prepare_for_stream(ldif_output + line_separator + line_separator))
         return ldif_output
+
+    def _export_response(self):
+        """Response entry used by the export formatters; never modified in place."""
+        response = self._state.response
+        if not response:
+            response = {'type': 'searchResEntry',
+                        'dn': self.entry_dn,
+                        'attributes': self.entry_attributes_as_dict,
+                        'raw_attributes': dict(self.entry_raw_attributes)}
+        return response
+
+    def _export_session(self, export_format, purpose, export_authorization):
+        cursor = self._state.cursor
+        connection = getattr(cursor, 'connection', None) if cursor else None
+        membership_attribute = getattr(connection, 'export_membership_attribute', None)
+        authorization = export_authorization if export_authorization is not None else getattr(connection, 'export_authorization', None)
+        return resolve_session(authorization, export_format, purpose, membership_attribute)
 
 
 class Entry(EntryBase):

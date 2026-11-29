@@ -262,15 +262,26 @@ Additional methods defined:
 
     * all_base64: converts all the value to base64 (defaults to False)
 
+    * purpose: the export purpose to use (EXPORT_VIEW or EXPORT_SUMMARIZE, defaults to None which picks the strongest granted purpose)
+
+    * attributes: limits a view export to the named attributes (defaults to None)
+
 * response_to_json: this method returns the entries found in a search in a string with JSON format
 
 * response_to_file: this method saves to a file the entries found in a search with JSON format. You can specify if you want the raw attributes with the raw=True parameter. Entries are saved as a list in the 'entries' key.
+
+All three export entry points honor the ``export_authorization`` of the
+connection. Read access and export access are separate: a caller that can read
+the full response still needs an export grant for the purpose and format it is
+using. See :doc:`export` for the authorization model.
 
 Connection attributes:
 
 * server: the active Server object used in the connection
 
 * server_pool: the ServerPool object used in the connection if available
+
+* export_authorization: the export permissions enforced by the export entry points
 
 * read_only: True if the connection is in read only mode
 

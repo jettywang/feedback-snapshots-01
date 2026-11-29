@@ -64,6 +64,7 @@ from ..operation.unbind import unbind_operation
 from ..protocol.rfc2696 import paged_search_control
 from .usage import ConnectionUsage
 from .tls import Tls
+from .export import resolve_session, EXPORT_JSON, EXPORT_LDIF, EXPORT_FILE
 from .exceptions import LDAPUnknownStrategyError, LDAPBindError, LDAPUnknownAuthenticationMethodError, \
     LDAPSASLMechanismNotSupportedError, LDAPObjectClassError, LDAPConnectionIsReadOnlyError, LDAPChangeError, LDAPExceptionError, \
     LDAPObjectError, LDAPSocketReceiveError, LDAPAttributeError, LDAPInvalidValueError, LDAPInvalidPortError, LDAPStartTLSError, \
@@ -186,6 +187,10 @@ class Connection(object):
     :type source_port: int
     :param source_port_list: a list of source ports to choose from when opening the connection to the server. Cannot be specified with source_port
     :type source_port_list: list
+    :param export_authorization: export permissions for this caller. When None no export authorization is enforced for backward compatibility
+    :type export_authorization: ExportAuthorization
+    :param export_membership_attribute: attribute used to count members when only the summarize purpose is granted
+    :type export_membership_attribute: str
     """
     def __init__(self,
                  server,
@@ -219,7 +224,9 @@ class Connection(object):
                  pool_keepalive=None,
                  source_address=None,
                  source_port=None,
-                 source_port_list=None):
+                 source_port_list=None,
+                 export_authorization=None,
+                 export_membership_attribute=None):
 
         conf_default_pool_name = get_config_parameter('DEFAULT_THREADED_POOL_NAME')
         self.connection_lock = RLock()  # re-entrant lock to ensure that operations in the Connection object are executed atomically in the same thread
@@ -292,6 +299,8 @@ class Connection(object):
             self.use_referral_cache = use_referral_cache
             self.auto_escape = auto_escape
             self.auto_encode = auto_encode
+            self.export_authorization = export_authorization
+            self.export_membership_attribute = export_membership_attribute
             self._digest_md5_kic = None
             self._digest_md5_kis = None
             self._digest_md5_kcc_cipher = None
@@ -486,6 +495,7 @@ class Connection(object):
         r += '' if self.auto_encode is None else (', auto_encode=' + ('True' if self.auto_encode else 'False'))
         r += '' if self.auto_escape is None else (', auto_escape=' + ('True' if self.auto_escape else 'False'))
         r += '' if self.use_referral_cache is None else (', use_referral_cache=' + ('True' if self.use_referral_cache else 'False'))
+        r += '' if self.export_authorization is None else ', export_authorization={0.export_authorization!r}'.format(self)
         r += ')'
 
         return r
@@ -526,6 +536,7 @@ class Connection(object):
         r += '' if self.auto_encode is None else (', auto_encode=' + ('True' if self.auto_encode else 'False'))
         r += '' if self.auto_escape is None else (', auto_escape=' + ('True' if self.auto_escape else 'False'))
         r += '' if self.use_referral_cache is None else (', use_referral_cache=' + ('True' if self.use_referral_cache else 'False'))
+        r += '' if self.export_authorization is None else ', export_authorization={0.export_authorization!r}'.format(self)
         r += ')'
 
         return r
@@ -1522,12 +1533,18 @@ class Connection(object):
                          all_base64=False,
                          line_separator=None,
                          sort_order=None,
-                         stream=None):
+                         stream=None,
+                         purpose=None,
+                         attributes=None,
+                         export_authorization=None):
         with self.connection_lock:
             if search_result is None:
                 search_result = self.response
 
             if isinstance(search_result, SEQUENCE_TYPES):
+                session = resolve_session(self._export_authorization(export_authorization), EXPORT_LDIF, purpose, self.export_membership_attribute)
+                if session:
+                    search_result = session.project(search_result, attributes)
                 ldif_lines = operation_to_ldif('searchResponse', search_result, all_base64, sort_order=sort_order)
                 ldif_lines = add_ldif_header(ldif_lines)
                 line_separator = line_separator or linesep
@@ -1550,62 +1567,83 @@ class Connection(object):
                          sort=True,
                          stream=None,
                          checked_attributes=True,
-                         include_empty=True):
+                         include_empty=True,
+                         purpose=None,
+                         attributes=None,
+                         export_authorization=None):
 
         with self.connection_lock:
             if search_result is None:
                 search_result = self.response
 
             if isinstance(search_result, SEQUENCE_TYPES):
-                json_dict = dict()
-                json_dict['entries'] = []
+                session = resolve_session(self._export_authorization(export_authorization), EXPORT_JSON, purpose, self.export_membership_attribute)
+                if session:
+                    search_result = session.project(search_result, attributes)
+                return self._response_to_json(search_result, raw, indent, sort, stream, checked_attributes, include_empty)
 
-                for response in search_result:
-                    if response['type'] == 'searchResEntry':
-                        entry = dict()
+    def _response_to_json(self, search_result, raw, indent, sort, stream, checked_attributes, include_empty):
+        json_dict = dict()
+        json_dict['entries'] = []
 
-                        entry['dn'] = response['dn']
-                        if checked_attributes:
-                            if not include_empty:
-                                # needed for python 2.6 compatibility
-                                entry['attributes'] = dict((key, response['attributes'][key]) for key in response['attributes'] if response['attributes'][key])
-                            else:
-                                entry['attributes'] = dict(response['attributes'])
-                        if raw:
-                            if not include_empty:
-                                # needed for python 2.6 compatibility
-                                entry['raw_attributes'] = dict((key, response['raw_attributes'][key]) for key in response['raw_attributes'] if response['raw:attributes'][key])
-                            else:
-                                entry['raw'] = dict(response['raw_attributes'])
-                        json_dict['entries'].append(entry)
+        for response in search_result:
+            if response['type'] == 'searchResEntry':
+                entry = dict()
 
-                if str is bytes:  # Python 2
-                    check_json_dict(json_dict)
+                entry['dn'] = response['dn']
+                if checked_attributes:
+                    if not include_empty:
+                        # needed for python 2.6 compatibility
+                        entry['attributes'] = dict((key, response['attributes'][key]) for key in response['attributes'] if response['attributes'][key])
+                    else:
+                        entry['attributes'] = dict(response['attributes'])
+                if raw:
+                    if not include_empty:
+                        # needed for python 2.6 compatibility
+                        entry['raw_attributes'] = dict((key, response['raw_attributes'][key]) for key in response['raw_attributes'] if response['raw:attributes'][key])
+                    else:
+                        entry['raw'] = dict(response['raw_attributes'])
+                json_dict['entries'].append(entry)
 
-                json_output = json.dumps(json_dict, ensure_ascii=True, sort_keys=sort, indent=indent, check_circular=True, default=format_json, separators=(',', ': '))
+        if str is bytes:  # Python 2
+            check_json_dict(json_dict)
 
-                if log_enabled(BASIC):
-                    log(BASIC, 'building JSON output <%s> for <%s>', json_output, self)
-                if stream:
-                    stream.write(json_output)
+        json_output = json.dumps(json_dict, ensure_ascii=True, sort_keys=sort, indent=indent, check_circular=True, default=format_json, separators=(',', ': '))
 
-                return json_output
+        if log_enabled(BASIC):
+            log(BASIC, 'building JSON output <%s> for <%s>', json_output, self)
+        if stream:
+            stream.write(json_output)
+
+        return json_output
 
     def response_to_file(self,
                          target,
                          raw=False,
                          indent=4,
-                         sort=True):
+                         sort=True,
+                         purpose=None,
+                         attributes=None,
+                         search_result=None,
+                         export_authorization=None):
         with self.connection_lock:
-            if self.response:
+            if search_result is None:
+                search_result = self.response
+            if search_result:
+                session = resolve_session(self._export_authorization(export_authorization), EXPORT_FILE, purpose, self.export_membership_attribute)
+                if session:
+                    search_result = session.project(search_result, attributes)
                 if isinstance(target, STRING_TYPES):
                     target = open(target, 'w+')
 
                 if log_enabled(BASIC):
                     log(BASIC, 'writing response to file for <%s>', self)
 
-                target.writelines(self.response_to_json(raw=raw, indent=indent, sort=sort))
+                target.writelines(self._response_to_json(search_result, raw, indent, sort, None, True, True))
                 target.close()
+
+    def _export_authorization(self, export_authorization):
+        return export_authorization if export_authorization is not None else self.export_authorization
 
     def _fire_deferred(self, read_info=None):
         # if read_info is None reads the schema and server info if not present, if False doesn't read server info, if True reads always server info

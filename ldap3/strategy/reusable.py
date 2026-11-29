@@ -332,7 +332,9 @@ class ReusableStrategy(BaseStrategy):
                                          lazy=False,
                                          fast_decoder=self.master_connection.fast_decoder,
                                          receive_timeout=self.master_connection.receive_timeout,
-                                         return_empty_attributes=self.master_connection.empty_attributes)
+                                         return_empty_attributes=self.master_connection.empty_attributes,
+                                         export_authorization=self.master_connection.export_authorization,
+                                         export_membership_attribute=self.master_connection.export_membership_attribute)
 
             # simulates auto_bind, always with read_server_info=False
             if self.master_connection.auto_bind and self.master_connection.auto_bind not in [AUTO_BIND_NONE, AUTO_BIND_DEFAULT]:

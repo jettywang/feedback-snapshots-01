@@ -800,7 +800,9 @@ class BaseStrategy(object):
                                                  fast_decoder=self.connection.fast_decoder,
                                                  receive_timeout=self.connection.receive_timeout,
                                                  sasl_mechanism=self.connection.sasl_mechanism,
-                                                 sasl_credentials=self.connection.sasl_credentials)
+                                                 sasl_credentials=self.connection.sasl_credentials,
+                                                 export_authorization=self.connection.export_authorization,
+                                                 export_membership_attribute=self.connection.export_membership_attribute)
 
                 if self.connection.usage:
                     self.connection._usage.referrals_connections += 1

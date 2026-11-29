@@ -77,6 +77,8 @@ LDAPException
 
 ----LDAPConnectionIsReadOnlyError
 
+----LDAPExportAuthorizationDeniedError (raised by the export entry points when the caller lacks an export grant)
+
 ----LDAPConnectionPoolNameIsMandatoryError
 
 ----LDAPConnectionPoolNotStartedError
