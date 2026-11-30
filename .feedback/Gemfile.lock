@@ -1,0 +1,24 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    maxitest (6.2.0)
+      minitest (>= 5.20.0, < 5.28.0)
+    minitest (5.27.0)
+    minitest-mock (5.27.0)
+
+PLATFORMS
+  arm64-darwin-25
+  ruby
+
+DEPENDENCIES
+  maxitest
+  minitest (~> 5.0)
+  minitest-mock
+
+CHECKSUMS
+  maxitest (6.2.0) sha256=bb66472dd3f6565e4db5246826a05ce9096958d9e26ba9a8fdcae20288be1f4f
+  minitest (5.27.0) sha256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
+  minitest-mock (5.27.0) sha256=7040ed7185417a966920987eaa6eaf1be4ea1fc5b25bb03ff4703f98564a55b0
+
+BUNDLED WITH
+  4.0.20
