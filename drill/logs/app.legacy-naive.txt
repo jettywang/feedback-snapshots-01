@@ -1,0 +1,6 @@
+2026-10-31 20:30:00.000 | INFO    | seq=1 mono=451581894824500 | ordinary point before fallback (-04:00)
+2026-11-01 01:30:00.000 | INFO    | seq=2 mono=451581894825500 | FIRST 01:30, still EDT -> UTC 05:30
+2026-11-01 01:30:00.000 | INFO    | seq=3 mono=451581894826500 | SECOND 01:30 after fallback, EST -> UTC 06:30
+2026-11-01 03:30:00.000 | INFO    | seq=4 mono=451581894827500 | ordinary point after fallback (-05:00)
+2026-11-02 10:00:00.000 | WARNING | seq=5 mono=451581894828500 | before rollback
+2026-11-02 09:00:00.000 | WARNING | seq=6 mono=451581894829500 | after rollback, wall text one hour EARLIER
