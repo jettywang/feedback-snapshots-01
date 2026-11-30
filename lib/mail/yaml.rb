@@ -7,6 +7,7 @@ module Mail
         Symbol,
 
         Mail::Body,
+        Mail::SourceIdentity,
 
         # Delivery methods as listed in mail/configuration.rb
         Mail::SMTP,

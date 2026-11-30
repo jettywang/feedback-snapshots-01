@@ -354,6 +354,33 @@ emails = Mail.all
 emails.length #=> LOTS!
 ```
 
+### Receipts for retrieved messages
+
+`Message-ID` is a header field declared by the sender. Two mailbox entries can
+carry the same `Message-ID` and still be different deliveries. Retrieved
+messages therefore also carry server-side receipt metadata:
+
+```ruby
+message = Mail.first
+message.source_identity            #=> #<Mail::SourceIdentity ...>
+message.source_identity.protocol   #=> :imap
+message.source_identity.mailbox    #=> "INBOX"
+message.source_identity.uidvalidity#=> 123456
+message.source_identity.uid        #=> 42
+message.source_identity.locator    #=> "imap://imap.example.com:993/INBOX?ACCOUNT=me%40example.com&UIDVALIDITY=123456&UID=42"
+```
+
+IMAP receipts use the server, account, mailbox, `UIDVALIDITY` and `UID`. POP3
+receipts use the server, account and `UIDL`; a POP3 message number is kept as
+evidence but is only meaningful within the session that produced it. Header
+fields are never modified by this metadata.
+
+Use `Mail::SourceIdentity.aggregate` or `.duplicates` to group only messages
+whose receipts are confirmed to refer to the same mailbox entry. Receipts
+missing persistence information are never merged with anything else. For a
+review log, `Mail::SourceIdentity.review(messages)` prints both the declared
+`Message-ID` and a locator for each receipt.
+
 
 ### Reading an Email
 

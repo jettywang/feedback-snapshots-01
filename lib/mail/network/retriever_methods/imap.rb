@@ -75,6 +75,8 @@ module Mail
 
       start do |imap|
         options[:read_only] ? imap.examine(options[:mailbox]) : imap.select(options[:mailbox])
+        uidvalidity = current_uidvalidity(imap)
+        session_id = new_session_id
 
         uids = imap.uid_search(options[:keys], options[:search_charset])
           .to_a # older net-imap may return nil, newer may return ESearchResult struct
@@ -89,6 +91,7 @@ module Mail
             uid = options[:uid].to_i unless options[:uid].nil?
             fetchdata = imap.uid_fetch(uid, ['RFC822', 'FLAGS'])[0]
             new_message = Mail.new(fetchdata.attr['RFC822'])
+            new_message.source_identity = source_identity_for(uid, options, uidvalidity, session_id)
             new_message.mark_for_delete = true if options[:delete_after_find]
 
             if block.arity == 4
@@ -108,7 +111,9 @@ module Mail
           uids.each do |uid|
             uid = options[:uid].to_i unless options[:uid].nil?
             fetchdata = imap.uid_fetch(uid, ['RFC822'])[0]
-            emails << Mail.new(fetchdata.attr['RFC822'])
+            new_message = Mail.new(fetchdata.attr['RFC822'])
+            new_message.source_identity = source_identity_for(uid, options, uidvalidity, session_id)
+            emails << new_message
             imap.uid_store(uid, "+FLAGS", [Net::IMAP::DELETED]) if options[:delete_after_find]
             break unless options[:uid].nil?
           end
@@ -143,6 +148,32 @@ module Mail
 
     private
 
+      # UIDVALIDITY is sent by the server as part of the SELECT/EXAMINE
+      # response.  Without it a UID cannot be compared across sessions.
+      def current_uidvalidity(imap)
+        return nil unless imap.respond_to?(:responses)
+
+        values = imap.responses('UIDVALIDITY')
+        values = values.last if values.is_a?(Array)
+        values
+      rescue StandardError
+        nil
+      end
+
+      def source_identity_for(uid, options, uidvalidity, session_id)
+        Mail::SourceIdentity.new(
+          :protocol => :imap,
+          :server => settings[:address],
+          :port => settings[:port],
+          :account => settings[:user_name],
+          :mailbox => options[:mailbox_name],
+          :mailbox_wire => options[:mailbox],
+          :uidvalidity => uidvalidity,
+          :uid => uid,
+          :session_id => session_id
+        )
+      end
+
       # Set default options
       def validate_options(options)
         options = options ? Hash[options] : {}
@@ -153,6 +184,7 @@ module Mail
         options[:keys]    ||= 'ALL'
         options[:uid]     ||= nil
         options[:delete_after_find] ||= false
+        options[:mailbox_name] ||= options[:mailbox]
         options[:mailbox] = Net::IMAP.encode_utf7(options[:mailbox])
         options[:read_only] ||= false
 

@@ -1,9 +1,17 @@
 # encoding: utf-8
 # frozen_string_literal: true
 
+require 'securerandom'
+
 module Mail
 
   class Retriever
+
+    # A session identifier is recorded with every receipt so operators can
+    # distinguish two retrievals that produced otherwise similar evidence.
+    def new_session_id
+      SecureRandom.hex(8)
+    end
 
     # Get the oldest received email(s)
     #

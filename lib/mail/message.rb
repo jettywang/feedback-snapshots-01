@@ -128,6 +128,7 @@ module Mail
       @transport_encoding = Mail::Encodings.get_encoding('7bit')
 
       @mark_for_delete = false
+      @source_identity = nil
 
       if args.flatten.first.respond_to?(:each_pair)
         init_with_hash(args.flatten.first)
@@ -403,6 +404,45 @@ module Mail
     #  mail.raw_source #=> "This is an invalid email message"
     def raw_source
       @raw_source
+    end
+
+    # Returns the retrieval receipt for this message, or nil when the message
+    # did not come from a mailbox retriever.
+    #
+    # The receipt is server-side metadata and is intentionally kept separate
+    # from header fields.  In particular, a Message-ID header is an author
+    # declaration and must not be used to decide whether two mailbox entries
+    # are the same delivery instance.  See Mail::SourceIdentity for the fields
+    # available from each protocol.
+    #
+    #  Mail.all do |message|
+    #    puts message.source_identity.locator
+    #  end
+    attr_reader :source_identity
+
+    # Sets the retrieval receipt.  Intended for retriever implementations and
+    # for callers replaying recorded evidence.
+    def source_identity=(identity)
+      @source_identity =
+        case identity
+        when nil, Mail::SourceIdentity
+          identity
+        else
+          Mail::SourceIdentity.new(identity)
+        end
+    end
+
+    alias_method :receipt_identity, :source_identity
+    alias_method :delivery_identity, :source_identity
+    alias_method :received_identity, :source_identity
+    alias_method :receipt_identity=, :source_identity=
+    alias_method :delivery_identity=, :source_identity=
+    alias_method :received_identity=, :source_identity=
+
+    # Convenience accessor for a review log.  Returns nil when the message did
+    # not come from a retriever.
+    def receipt_locator
+      source_identity && source_identity.locator
     end
 
     # Sets the envelope from for the email

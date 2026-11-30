@@ -157,9 +157,12 @@ class MockSMTP
 end
 
 class MockPopMail
-  def initialize(rfc2822, number)
+  attr_reader :uidl
+
+  def initialize(rfc2822, number, uidl = nil)
     @rfc2822 = rfc2822
     @number = number
+    @uidl = uidl
     @deleted = false
   end
 
@@ -189,11 +192,22 @@ class MockPOP3
 
   attr_accessor :read_timeout
 
+  @@uidls = nil
+
+  def self.uidls=(value)
+    @@uidls = value
+  end
+
+  def self.uidls
+    @@uidls
+  end
+
   def initialize
     @@popmails = []
     20.times do |i|
       # "test00", "test01", "test02", ..., "test19"
-      @@popmails << MockPopMail.new("test#{i.to_s.rjust(2, '0')}", i)
+      uid = @@uidls && @@uidls[i]
+      @@popmails << MockPopMail.new("test#{i.to_s.rjust(2, '0')}", i, uid)
     end
   end
 
@@ -262,6 +276,8 @@ class MockIMAP
   @@mailbox = nil
   @@readonly = false
   @@marked_for_deletion = []
+  @@uidvalidity = 777
+  @@default_uidvalidity = 777
   @@default_examples = {
     :default => (0..19).map do |i|
       MockIMAPFetchData.new("test#{i.to_s.rjust(2, '0')}", i, "DummyFlag#{i}")
@@ -298,6 +314,12 @@ class MockIMAP
     @@readonly = true
   end
 
+  def responses(type = nil)
+    return({ 'UIDVALIDITY' => [@@uidvalidity] }) if type.nil?
+
+    type.to_s.upcase == 'UIDVALIDITY' ? [@@uidvalidity] : []
+  end
+
   def uid_search(keys, charset = nil)
     [*(0..self.class.examples(charset).size - 1)]
   end
@@ -321,6 +343,9 @@ class MockIMAP
 
   def self.mailbox; @@mailbox end    # test only
   def self.readonly?; @@readonly end # test only
+  def self.uidvalidity; @@uidvalidity end
+  def self.uidvalidity=(value); @@uidvalidity = value end
+  def self.reset_uidvalidity!; @@uidvalidity = @@default_uidvalidity end
 
   def self.disconnected?; @@connection == false end
   def      disconnected?; @@connection == false end

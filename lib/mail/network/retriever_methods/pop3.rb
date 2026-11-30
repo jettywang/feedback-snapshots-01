@@ -65,6 +65,7 @@ module Mail
         pop3.reset # Clears all "deleted" marks. This prevents non-explicit/accidental deletions due to server settings.
         mails.sort! { |m1, m2| m2.number <=> m1.number } if options[:what] == :last
         mails = mails.first(options[:count]) if options[:count].is_a? Integer
+        session_id = new_session_id
 
         if options[:what].to_sym == :last && options[:order].to_sym == :desc ||
            options[:what].to_sym == :first && options[:order].to_sym == :asc ||
@@ -74,6 +75,7 @@ module Mail
         if block_given?
           mails.each do |mail|
             new_message = Mail.new(mail.pop)
+            new_message.source_identity = source_identity_for(mail, session_id)
             new_message.mark_for_delete = true if options[:delete_after_find]
             yield new_message
             mail.delete if options[:delete_after_find] && new_message.is_marked_for_delete? # Delete if still marked for delete
@@ -81,7 +83,9 @@ module Mail
         else
           emails = []
           mails.each do |mail|
-            emails << Mail.new(mail.pop)
+            new_message = Mail.new(mail.pop)
+            new_message.source_identity = source_identity_for(mail, session_id)
+            emails << new_message
             mail.delete if options[:delete_after_find]
           end
           emails.size == 1 && options[:count] == 1 ? emails.first : emails
@@ -110,6 +114,36 @@ module Mail
     end
 
   private
+
+    # POP3 UIDL is the only cross-session identifier the protocol provides.
+    # Message numbers are retained because they are useful within the session
+    # that produced the evidence, but they are not durable.
+    def source_identity_for(mail, session_id)
+      uidl = if mail.respond_to?(:uidl)
+        mail.uidl
+      elsif mail.respond_to?(:unique_id)
+        mail.unique_id
+      end
+
+      Mail::SourceIdentity.new(
+        :protocol => :pop3,
+        :server => settings[:address],
+        :port => settings[:port],
+        :account => settings[:user_name],
+        :uidl => uidl,
+        :message_number => (mail.number if mail.respond_to?(:number)),
+        :session_id => session_id
+      )
+    rescue StandardError
+      Mail::SourceIdentity.new(
+        :protocol => :pop3,
+        :server => settings[:address],
+        :port => settings[:port],
+        :account => settings[:user_name],
+        :message_number => (mail.number if mail.respond_to?(:number)),
+        :session_id => session_id
+      )
+    end
 
     # Set default options
     def validate_options(options)
