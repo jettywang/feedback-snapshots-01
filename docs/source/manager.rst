@@ -167,3 +167,25 @@ Where a method takes a *filter* argument, it can take on the following types:
     * the *spec* should be a list containing multiple XML string or multiple :class:`~xml.etree.ElementTree.Element` objects.
 
 * A `<filter>` element as an XML string or an :class:`~xml.etree.ElementTree.Element` object.
+
+Offline evidence
+----------------
+
+A :class:`Manager` can keep an optional, auditable record of the messages
+behind every operation. Enable it by passing ``evidence`` (or a dict of
+:class:`~ncclient.evidence.EvidenceRecorder` keyword arguments) in
+``manager_params``::
+
+    m = manager.connect_ssh(
+        "router", username="netconf",
+        manager_params={"evidence": {"max_payload": 2048}},
+    )
+    m.commit()
+    m.save_evidence("incident.json")
+
+When disabled (the default) nothing is recorded. See
+:mod:`ncclient.evidence` for the data model and offline querying API.
+
+.. autoattribute:: Manager.evidence
+
+.. automethod:: Manager.save_evidence

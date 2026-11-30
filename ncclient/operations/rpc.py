@@ -25,6 +25,17 @@ import logging
 logger = logging.getLogger("ncclient.operations.rpc")
 
 
+def _reply_contains_error(reply):
+    "Inspect an rpc-reply for rpc-error elements without raising on a bad parse."
+    try:
+        root = to_ele(reply.xml)
+    except Exception:
+        # A reply that cannot be parsed cannot substantiate a success either;
+        # surface it as an error so the conclusion is not falsely optimistic.
+        return True
+    return root.find('.//' + qualify('rpc-error')) is not None
+
+
 class RPCError(OperationError):
 
     "Represents an `rpc-error`. It is a type of :exc:`OperationError` and can be raised as such."
@@ -352,6 +363,9 @@ class RPC:
         """
         self.logger.info('Requesting %r', self.__class__.__name__)
         req = self._wrap(op)
+        recorder = self._evidence
+        if recorder is not None:
+            recorder.record_request(self._id, req)
         self._session.send(req)
         if self._async:
             self.logger.debug('Async request, returning %r', self)
@@ -379,6 +393,12 @@ class RPC:
                 else:
                     return self._reply
             else:
+                if self._evidence is not None:
+                    self._evidence.record_result(
+                        self._id, "no_confirmation",
+                        operation=self.__class__.__name__,
+                        detail="No rpc-reply received within %s seconds"
+                               % self._timeout)
                 raise TimeoutExpiredError('ncclient timed out while waiting for an rpc reply.')
 
     def request(self):
@@ -404,12 +424,36 @@ class RPC:
             self._device_handler.reply_parsing_error_transform(self.REPLY_CLS)
         )
 
+        recorder = self._evidence
+        if recorder is not None:
+            recorder.record_reply(self._id, raw)
+            status = ("rpc_error" if _reply_contains_error(self._reply)
+                      else "success")
+            recorder.record_result(
+                self._id, status,
+                operation=self.__class__.__name__)
+
         self._event.set()
 
     def deliver_error(self, err):
         # internal use
+        recorder = self._evidence
+        if recorder is not None:
+            # Ensure the transport failure is on record before the conclusion
+            # references it; errback() de-duplicates if the session already
+            # reported the same exception.
+            recorder.errback(err)
+            recorder.record_result(
+                self._id, "transport_error",
+                operation=self.__class__.__name__,
+                detail="%s: %s" % (type(err).__name__, err))
         self._error = err
         self._event.set()
+
+    @property
+    def _evidence(self):
+        # The recorder (if any) is attached to the session by the Manager.
+        return getattr(self._session, "_evidence_recorder", None)
 
     @property
     def reply(self):

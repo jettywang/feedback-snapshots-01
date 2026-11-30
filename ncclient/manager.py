@@ -20,6 +20,7 @@ It exposes all core functionality.
 
 from ncclient import operations
 from ncclient import transport
+from ncclient.evidence import EvidenceRecorder
 import socket
 import logging
 import functools
@@ -289,7 +290,8 @@ class Manager:
     HUGE_TREE_DEFAULT = False
     """Default for `huge_tree` support for XML parsing of RPC replies (defaults to False)"""
 
-    def __init__(self, session, device_handler, timeout=30, raise_mode=operations.RaiseMode.ALL):
+    def __init__(self, session, device_handler, timeout=30,
+                 raise_mode=operations.RaiseMode.ALL, evidence=False):
         self._session = session
         self._async_mode = False
         self._timeout = timeout
@@ -299,6 +301,13 @@ class Manager:
         self._vendor_operations = {}
         if device_handler:
             self._vendor_operations.update(device_handler.add_additional_operations())
+        # Optional offline evidence trail. Disabled by default so a Manager
+        # without it behaves exactly as before. A dict is forwarded as keyword
+        # arguments to EvidenceRecorder (e.g. {"max_payload": 1024}).
+        self._evidence = None
+        if evidence:
+            evidence_kwargs = evidence if isinstance(evidence, dict) else {}
+            self._evidence = EvidenceRecorder(session, **evidence_kwargs)
 
     def __enter__(self):
         return self
@@ -382,6 +391,24 @@ class Manager:
         object will be returned.
         """
         return self._session.take_notification(block, timeout)
+
+    @property
+    def evidence(self):
+        """The :class:`~ncclient.evidence.EvidenceRecorder` for this session,
+        or ``None`` if offline evidence collection was not enabled."""
+        return self._evidence
+
+    def save_evidence(self, path):
+        """Persist the collected evidence to *path* and return the record count.
+
+        Raises :exc:`RuntimeError` if evidence collection was not enabled via
+        the ``evidence`` connection/manager parameter.
+        """
+        if self._evidence is None:
+            raise RuntimeError(
+                "Evidence collection is not enabled; pass "
+                "manager_params={'evidence': True} when connecting.")
+        return self._evidence.save(path)
 
     @property
     def client_capabilities(self):
