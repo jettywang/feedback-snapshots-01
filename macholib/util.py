@@ -201,11 +201,15 @@ def get_magic():
     return MAGIC
 
 
-def is_platform_file(path):
+def is_platform_file(path, allow_alias=False):
     """
-    Return True if the file is Mach-O
+    Return True if the file is Mach-O.
+
+    Symbolic links are normally rejected.  Callers at the artifact scope
+    boundary pass ``allow_alias=True`` for an alias that was approved by
+    its requested path.
     """
-    if not os.path.exists(path) or os.path.islink(path):
+    if not os.path.exists(path) or (os.path.islink(path) and not allow_alias):
         return False
     # If the header is fat, we need to read into the first arch
     with open(path, "rb") as fileobj:
@@ -227,15 +231,39 @@ def is_platform_file(path):
     return False
 
 
-def iter_platform_files(dst):
+def iter_platform_files(dst, legacy=True):
     """
-    Walk a directory and yield each full path that is a Mach-O file
+    Walk *dst* through the shared artifact scope boundary.
+
+    By default it preserves the historic behavior: it yields path strings
+    for Mach-O files and ``ScanError`` records for read failures.  With
+    ``legacy=False`` it yields the full
+    :class:`macholib.artifacts.Artifact` records as well, including the
+    identity and approval that admitted each file.
     """
-    for root, _dirs, files in os.walk(dst):
-        for fn in files:
-            fn = os.path.join(root, fn)
-            if is_platform_file(fn):
-                yield fn
+    from macholib.artifacts import ArtifactScopeError, scan_artifacts
+
+    try:
+        items = scan_artifacts(trees=(dst,))
+    except ArtifactScopeError:
+        return
+    for item in items:
+        if legacy and item.kind == "artifact":
+            if item.identity.is_alias:
+                continue
+            yield item.path
+        else:
+            yield item
+
+
+def iter_platform_artifacts(dst):
+    """
+    Walk *dst* and yield identity-bearing artifact records.
+
+    This is the auditable form of :func:`iter_platform_files`; read
+    errors are yielded as ``ScanError`` values.
+    """
+    return iter_platform_files(dst, legacy=False)
 
 
 def strip_files(files, argv_max=(256 * 1024)):

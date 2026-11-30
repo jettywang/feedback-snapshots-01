@@ -4,6 +4,7 @@ import os
 import sys
 
 from macholib import macho_dump, macho_standalone
+from macholib.artifacts import run_scope, split_approved_file_options
 from macholib.util import is_platform_file
 
 gCommand = None
@@ -27,18 +28,29 @@ def check_file(fp, path, callback):
     return 0
 
 
-def walk_tree(callback, paths):
-    err = 0
+def walk_tree(callback, paths, approved_files=(), with_artifact=False):
+    """
+    Walk approved input trees and explicitly approved single files.
 
-    for base in paths:
-        if os.path.isdir(base):
-            for root, _dirs, files in os.walk(base):
-                for fn in files:
-                    err |= check_file(sys.stdout, os.path.join(root, fn), callback)
+    The scope check happens in :func:`macholib.artifacts.run_scope`, which
+    is shared with the library entry points.  The callback receives
+    ``(fp, path)`` for each accepted Mach-O file, or ``(fp, artifact)``
+    when *with_artifact* is true so callers can audit the identity and
+    approval behind the path.
+    """
+
+    def shim(fp, artifact):
+        if with_artifact:
+            callback(fp, artifact)
         else:
-            err |= check_file(sys.stdout, base, callback)
+            callback(fp, artifact.path)
 
-    return err
+    return run_scope(
+        paths,
+        approved_files,
+        shim,
+        command=gCommand or sys.argv[0],
+    )
 
 
 def print_usage(fp):
@@ -57,14 +69,23 @@ def main():
 
     gCommand = sys.argv[1]
 
+    try:
+        positional, approved = split_approved_file_options(sys.argv[2:])
+    except ValueError as error:
+        print("%s: %s" % (sys.argv[0], error), file=sys.stderr)
+        print_usage(sys.stderr)
+        sys.exit(1)
+
     if gCommand == "dump":
-        walk_tree(macho_dump.print_file, sys.argv[2:])
+        err = walk_tree(macho_dump.print_file, positional, approved)
+        sys.exit(err)
 
     elif gCommand == "find":
-        walk_tree(lambda fp, path: print(path, file=fp), sys.argv[2:])
+        err = walk_tree(lambda fp, path: print(path, file=fp), positional, approved)
+        sys.exit(err)
 
     elif gCommand == "standalone":
-        for dn in sys.argv[2:]:
+        for dn in positional:
             macho_standalone.standaloneApp(dn)
 
     elif gCommand in ("help", "--help"):

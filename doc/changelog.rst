@@ -1,6 +1,15 @@
 Release history
 ===============
 
+Unreleased
+----------
+
+* Add :mod:`macholib.artifacts`, a shared scope boundary for the command
+  line tools and library traversal helpers.  Tree and explicitly approved
+  single-file inputs are checked before reading, and every accepted
+  artifact carries an auditable identity and the approval that admitted
+  it.  Read errors are scoped to the input that produced them.
+
 macholib 1.16.4
 ---------------
 

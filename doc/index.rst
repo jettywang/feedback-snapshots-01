@@ -19,6 +19,7 @@ General documentation
    changelog
    license
    scripts
+   artifacts
 
 Reference Guide
 ---------------

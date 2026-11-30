@@ -7,44 +7,69 @@ from __future__ import absolute_import, print_function
 import os
 import sys
 
-from macholib.util import is_platform_file
+from macholib.artifacts import (
+    ArtifactScope,
+    ArtifactScopeError,
+    format_path_error,
+    run_scope,
+    split_approved_file_options,
+)
 
 
-def check_file(fp, path, callback):
-    if not os.path.exists(path):
+def check_file(fp, path, callback, scope=None):
+    """
+    Check one file against the artifact scope boundary.
+
+    When *scope* is omitted, *path* is treated as an explicitly approved
+    single file.  The callback receives ``(fp, path)`` for Mach-O files,
+    matching the historic command line helper contract.
+    """
+    if scope is None:
+        scope = ArtifactScope()
+        try:
+            scope.approve_file(path)
+        except ArtifactScopeError as error:
+            print(
+                format_path_error(sys.argv[0], path, error), file=sys.stderr
+            )
+            return 1
+
+    item = scope.read_path(path)
+    if item is None:
+        return 0
+    if item.kind == "error":
         print(
-            "%s: %s: No such file or directory" % (sys.argv[0], path), file=sys.stderr
+            format_path_error(sys.argv[0], item.path, item.error),
+            file=sys.stderr,
         )
         return 1
-
-    try:
-        is_plat = is_platform_file(path)
-
-    except IOError as msg:
-        print("%s: %s: %s" % (sys.argv[0], path, msg), file=sys.stderr)
-        return 1
-
-    else:
-        if is_plat:
-            callback(fp, path)
+    callback(fp, item.path)
     return 0
 
 
-def main(callback):
+def main(callback, with_artifact=False):
     args = sys.argv[1:]
     name = os.path.basename(sys.argv[0])
-    err = 0
 
     if not args:
         print("Usage: %s filename..." % (name,), file=sys.stderr)
         return 1
 
-    for base in args:
-        if os.path.isdir(base):
-            for root, _dirs, files in os.walk(base):
-                for fn in files:
-                    err |= check_file(sys.stdout, os.path.join(root, fn), callback)
-        else:
-            err |= check_file(sys.stdout, base, callback)
+    try:
+        positional, approved = split_approved_file_options(args)
+    except ValueError as error:
+        print("%s: %s" % (name, error), file=sys.stderr)
+        print("Usage: %s filename..." % (name,), file=sys.stderr)
+        return 1
 
-    return err
+    if not positional and not approved:
+        print("Usage: %s filename..." % (name,), file=sys.stderr)
+        return 1
+
+    def shim(fp, artifact):
+        if with_artifact:
+            callback(fp, artifact)
+        else:
+            callback(fp, artifact.path)
+
+    return run_scope(positional, approved, shim, command=sys.argv[0])
