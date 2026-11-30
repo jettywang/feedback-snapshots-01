@@ -97,6 +97,39 @@ The callback receives **three** array parameters: `modified`, `added` and `remov
 Each of these three is always an array with 0 or more entries.
 Each array entry is an absolute path.
 
+### Forensic Callback (batched, redeliverable archiving)
+
+When a batch of changes is handed to an archiver that may fail halfway through,
+`Listen::Forensics` gives every delivery a stable batch id. The entries already
+written stay in place, and redelivering the same id resumes the batch instead of
+duplicating work or booking later changes against the previous batch.
+
+``` ruby
+require 'listen/forensics/callback'
+require 'listen/forensics/memory_archiver'
+
+archiver = Listen::Forensics::MemoryArchiver.new
+callback = Listen::Forensics::Callback.new(archiver)
+
+# Pretend the archiver dies after the first entry of the next batch.
+archiver.fail_once(after: 1)
+receipt = callback.call(['one.rb', 'two.rb', 'three.rb'])
+receipt.complete?   # => false
+receipt.written     # => 1
+receipt.batch_id    # => "batch-1"
+archiver.state(receipt.batch_id) # => :failed
+
+# Redeliver under the same identity; it resumes from the first unwritten entry.
+archiver.stop_failing
+callback.redeliver(receipt.batch_id, modified: ['one.rb', 'two.rb', 'three.rb'])
+callback.acknowledge(receipt.batch_id) # only allowed once every entry is written
+```
+
+A later delivery always gets its own id and record, so an unfinished batch can
+never absorb changes that belong to a new one. `Callback#to_proc` provides a
+traditional `(modified, added, removed)` block for code that does not need
+explicit redelivery.
+
 ### Pause / start / stop
 
 Listeners can also be easily paused and later un-paused with start:
