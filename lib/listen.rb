@@ -4,6 +4,7 @@ require 'logger'
 require 'weakref'
 require 'listen/logger'
 require 'listen/listener'
+require 'listen/integrity/checker'
 
 # Won't print anything by default because of level - unless you've set
 # LISTEN_GEM_DEBUGGING or provided your own logger with a high enough level

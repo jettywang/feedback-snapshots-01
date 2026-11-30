@@ -120,6 +120,45 @@ listener.stop        # stop both listening to changes and processing them
 
   Note: You should keep track of all started listeners and `stop` them properly on finish.
 
+### Integrity checking
+
+`Listen::Integrity::Checker` wraps a listener and maintains a verified content
+baseline (SHA256 by default) for a directory, so maintenance windows can be told
+apart when service is restored:
+
+* `pause` (`:backlog`) - the listener keeps receiving changes, they are just not
+  delivered yet. The queued backlog is applied exactly once on resume, so the
+  baseline never confirms the same change twice.
+* `stop` (`:unverified`) - the listener cannot receive anything, so nothing can
+  be proven about that window. Every known path stays in `unverified_paths`
+  until `verify!` successfully reads it again.
+
+Only successfully re-verified paths ever update the baseline: a path that
+cannot be read keeps its previous baseline entry and stays unverified, while
+every other path still reports the changes that did happen.
+
+``` ruby
+checker = Listen::Integrity::Checker.new('dir/path/to/listen') do |modified, added, removed|
+  # changes are still delivered in the usual Listen format
+end
+
+checker.start
+checker.verify!            # establish (or approve) the baseline
+checker.status             # => :verified
+
+checker.pause              # maintenance: delivery paused, events still collected
+checker.status             # => :backlog
+checker.start              # resume: the backlog is applied exactly once
+
+checker.stop               # maintenance: nothing can be proven about this window
+checker.status             # => :unverified
+checker.unverified_paths   # => ["app.yml", "db.yml"]
+
+checker.start
+changes = checker.verify!  # => { modified: [...], added: [...], removed: [...] }
+checker.status             # => :verified (once every path reads successfully)
+```
+
 ### Ignore / ignore!
 
 `Listen` ignores some directories and extensions by default (See DEFAULT_IGNORED_FILES and DEFAULT_IGNORED_EXTENSIONS in Listen::Silencer).
