@@ -58,6 +58,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
     from typing_extensions import Self
 
+    from .direct_url import DirectUrl
     from .tags import Tag
 
 _logger = logging.getLogger(__name__)
@@ -74,6 +75,7 @@ __all__ = [
     "PylockUnsupportedVersionError",
     "PylockValidationError",
     "is_valid_pylock_path",
+    "package_from_direct_url",
 ]
 
 
@@ -289,6 +291,81 @@ def _validate_hashes(hashes: Mapping[str, Any]) -> Mapping[str, Any]:
     if not all(isinstance(hash_val, str) for hash_val in hashes.values()):
         raise PylockValidationError("Hash values must be strings")
     return hashes
+
+
+def _file_url_to_path(url: str) -> str:
+    """Convert an absolute ``file://`` URL to a POSIX-style absolute path."""
+    parsed = urlparse(url)
+    return unquote(parsed.path)
+
+
+def package_from_direct_url(
+    name: str,
+    direct_url: DirectUrl,
+    *,
+    version: Version | str | None = None,
+) -> Package:
+    """Convert a :class:`~packaging.direct_url.DirectUrl` into a lock
+    :class:`Package` entry.
+
+    VCS, archive and directory records map onto the corresponding
+    ``vcs``, ``archive`` and ``directory`` package sources. URLs that embed
+    credentials are kept on the returned object as-is; use
+    :meth:`Package.to_ticket_dict` when sharing the entry, which applies the
+    same stripping rules as
+    :meth:`~packaging.direct_url.DirectUrl.to_ticket_dict`.
+    """
+    # Imported lazily to avoid a circular import between the two modules.
+    from .direct_url import DirectUrl as _DirectUrl
+
+    if not isinstance(direct_url, _DirectUrl):
+        msg = f"Expected DirectUrl, got {type(direct_url).__name__}"
+        raise TypeError(msg)
+    normalized_name = _validate_normalized_name(name)
+    package_version = Version(version) if isinstance(version, str) else version
+
+    if direct_url.vcs_info is not None:
+        vcs_info = direct_url.vcs_info
+        return Package(
+            name=normalized_name,
+            version=package_version,
+            vcs=PackageVcs(
+                type=vcs_info.vcs,
+                url=direct_url.url,
+                requested_revision=vcs_info.requested_revision,
+                commit_id=vcs_info.commit_id,
+                subdirectory=direct_url.subdirectory,
+            ),
+        )
+    if direct_url.archive_info is not None:
+        hashes = direct_url.archive_info.hashes
+        if not hashes:
+            raise PylockValidationError(
+                "A lock archive entry requires at least one hash; the "
+                "DirectUrl archive_info has none"
+            )
+        return Package(
+            name=normalized_name,
+            version=package_version,
+            archive=PackageArchive(
+                url=direct_url.url,
+                hashes=dict(hashes),
+                subdirectory=direct_url.subdirectory,
+            ),
+        )
+    return Package(
+        name=normalized_name,
+        version=package_version,
+        directory=PackageDirectory(
+            path=_file_url_to_path(direct_url.url),
+            editable=(
+                direct_url.dir_info.editable
+                if direct_url.dir_info is not None
+                else None
+            ),
+            subdirectory=direct_url.subdirectory,
+        ),
+    )
 
 
 class PylockValidationError(Exception):
@@ -585,6 +662,43 @@ class Package:
     @property
     def is_direct(self) -> bool:
         return not (self.sdist or self.wheels)
+
+    def to_ticket_dict(
+        self,
+        *,
+        safe_user_passwords: Collection[str] = ("git",),
+    ) -> Mapping[str, Any]:
+        """Build a shareable view of the package entry for a dependency ticket.
+
+        Applies the same credential-stripping rules as
+        :meth:`packaging.direct_url.DirectUrl.to_ticket_dict` to the URL or
+        path of the package source, and records whether anything was stripped.
+        The lock entry itself is never modified.
+        """
+        # Imported lazily to avoid a circular import between the two modules.
+        from .direct_url import _strip_url
+
+        ticket = dataclasses.asdict(self, dict_factory=_toml_dict_factory)
+        source: dict[str, Any]
+        credentials_stripped = False
+        if self.vcs is not None:
+            source = dict(ticket["vcs"])
+            if source.get("url") is not None:
+                stripped = _strip_url(source["url"], safe_user_passwords)
+                credentials_stripped = stripped != source["url"]
+                source["url"] = stripped
+            ticket["vcs"] = source
+        elif self.archive is not None:
+            source = dict(ticket["archive"])
+            if source.get("url") is not None:
+                stripped = _strip_url(source["url"], safe_user_passwords)
+                credentials_stripped = stripped != source["url"]
+                source["url"] = stripped
+            ticket["archive"] = source
+        elif self.directory is not None:
+            ticket["directory"] = dict(ticket["directory"])
+        ticket["credentials_stripped"] = credentials_stripped
+        return ticket
 
 
 @dict_state_pickle_compat

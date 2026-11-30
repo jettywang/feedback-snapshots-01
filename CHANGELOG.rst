@@ -4,6 +4,20 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
+Features:
+
+* Add :class:`~packaging.direct_url.SourceOrigin` and
+  :class:`~packaging.direct_url.OriginType` plus
+  :meth:`DirectUrl.to_ticket_dict()
+  <packaging.direct_url.DirectUrl.to_ticket_dict>` for building shareable,
+  credential-free views of direct URL records with provenance information.
+  Records without identity fields remain readable and report their
+  limitations explicitly. Add
+  :func:`~packaging.pylock.package_from_direct_url` to convert a direct URL
+  into a lock package and :meth:`Package.to_ticket_dict()
+  <packaging.pylock.Package.to_ticket_dict>` applying the same stripping
+  rules to lock data.
+
 Removals:
 
 * Drop support for EOL Python 3.9. (:pull:`1263`)

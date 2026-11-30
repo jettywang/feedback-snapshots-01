@@ -78,6 +78,34 @@ strings, but algorithm names and digest formats are not checked. Nothing is
 downloaded, so checking hashes and sizes against the actual artifacts is up
 to the caller.
 
+Converting direct URLs
+----------------------
+
+:func:`package_from_direct_url` turns a
+:class:`~packaging.direct_url.DirectUrl` record into a lock :class:`Package`
+entry, mapping VCS, archive and directory records onto the ``vcs``,
+``archive`` and ``directory`` package sources. The credentials in a URL are
+kept on the resulting object, since the lock data belongs to the deployment
+system. To share an entry in a dependency ticket, call
+:meth:`Package.to_ticket_dict`, which applies the same credential-stripping
+rules as :meth:`packaging.direct_url.DirectUrl.to_ticket_dict` and reports
+whether anything was stripped in ``credentials_stripped``:
+
+.. code-block:: python
+
+    from packaging.direct_url import DirectUrl, VcsInfo
+    from packaging.pylock import package_from_direct_url
+
+    direct_url = DirectUrl(
+        url="https://deploy:secret@git.example.com/repo.git",
+        vcs_info=VcsInfo(vcs="git", commit_id="2df7bdd8"),
+    )
+    package = package_from_direct_url("example", direct_url)
+    ticket = package.to_ticket_dict()
+    assert "secret" not in str(ticket)
+    # The package entry itself keeps the original URL untouched.
+    assert package.vcs.url == "https://deploy:secret@git.example.com/repo.git"
+
 Reference
 ---------
 

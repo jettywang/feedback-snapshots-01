@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-__lazy_modules__ = {"collections.abc", "urllib.parse"}
+__lazy_modules__ = {"collections.abc", "enum", "urllib.parse"}
 
 import dataclasses
+import enum
 import re
 import urllib.parse
 from collections.abc import Mapping
@@ -22,9 +23,11 @@ if TYPE_CHECKING:  # pragma: no cover
 
 __all__ = [
     "ArchiveInfo",
-    "DirInfo",
     "DirectUrl",
     "DirectUrlValidationError",
+    "DirInfo",
+    "OriginType",
+    "SourceOrigin",
     "VcsInfo",
 ]
 
@@ -156,6 +159,67 @@ class _DirectUrlRequiredKeyError(DirectUrlValidationError):
         super().__init__("Missing required value", context=key)
 
 
+class OriginType(enum.Enum):
+    """The kind of source a :class:`DirectUrl` points at."""
+
+    vcs = "vcs"
+    archive = "archive"
+    directory = "directory"
+
+
+@dict_state_pickle_compat
+@dataclasses.dataclass(frozen=True, kw_only=True, slots=True)
+class SourceOrigin:
+    """The provenance of a :class:`DirectUrl` record.
+
+    Records produced by the deployment system itself carry the tool name in
+    :attr:`producer` and the original ``direct_url.json`` location in
+    :attr:`record_path` when known. Records reconstructed from other data, such
+    as a lock file, use :meth:`from_lock_file` instead.
+
+    All fields are optional so that records written by older tooling that
+    recorded no provenance can still be read. Such records report
+    :attr:`identified` as ``False`` and :meth:`limitations` explains what is
+    missing.
+    """
+
+    producer: str | None = None
+    record_path: str | None = None
+
+    @classmethod
+    def _from_dict(cls, d: Mapping[str, Any]) -> Self:
+        return cls(
+            producer=_get(d, str, "producer"),
+            record_path=_get(d, str, "record_path"),
+        )
+
+    @classmethod
+    def from_lock_file(cls, lock_file: str, *, package: str | None = None) -> Self:
+        """Build an origin for a record reconstructed from a lock file."""
+        record_path = lock_file
+        if package is not None:
+            record_path = f"{lock_file}#package={package}"
+        return cls(record_path=record_path)
+
+    @property
+    def identified(self) -> bool:
+        """Whether the artifact can be unambiguously identified externally.
+
+        This requires at least one of :attr:`producer` or :attr:`record_path`.
+        """
+        return self.producer is not None or self.record_path is not None
+
+    def limitations(self) -> tuple[str, ...]:
+        """Human-readable reasons why this origin is incomplete."""
+        if self.identified:
+            return ()
+        return (
+            "No provenance recorded: the artifact cannot be identified by an "
+            "external maintainer; only the URL and hashes in this record can "
+            "be used for reconciliation.",
+        )
+
+
 @dict_state_pickle_compat
 @dataclasses.dataclass(frozen=True, kw_only=True, slots=True)
 class VcsInfo:
@@ -244,6 +308,7 @@ class DirectUrl:
     vcs_info: VcsInfo | None = None
     dir_info: DirInfo | None = None
     subdirectory: str | None = None  # XXX Path or str?
+    origin: SourceOrigin | None = None
 
     @classmethod
     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -253,6 +318,7 @@ class DirectUrl:
             vcs_info=_get_object(d, VcsInfo, "vcs_info"),
             dir_info=_get_object(d, DirInfo, "dir_info"),
             subdirectory=_get(d, str, "subdirectory"),
+            origin=_get_object(d, SourceOrigin, "origin"),
         )
         if (
             bool(direct_url.vcs_info)
@@ -308,6 +374,60 @@ class DirectUrl:
         if strip_user_password:
             res["url"] = _strip_url(self.url, safe_user_passwords)
         return res
+
+    @property
+    def origin_type(self) -> OriginType:
+        """The kind of source this record points at."""
+        if self.vcs_info is not None:
+            return OriginType.vcs
+        if self.archive_info is not None:
+            return OriginType.archive
+        return OriginType.directory
+
+    def has_embedded_credentials(self) -> bool:
+        """Whether the stored URL contains a user:password component."""
+        return "@" in urllib.parse.urlsplit(self.url).netloc
+
+    def to_ticket_dict(
+        self,
+        *,
+        safe_user_passwords: Collection[str] = ("git",),
+    ) -> Mapping[str, Any]:
+        """Build a shareable view of the record for a dependency ticket.
+
+        The view is produced from :meth:`to_dict` with the same credential
+        stripping rules, so the URL never embeds secrets unless they use the
+        PEP 610 environment-variable form or are listed in
+        *safe_user_passwords*. Provenance is exposed through ``origin`` and
+        records without identity fields get an explicit ``limitations`` entry.
+
+        The :class:`DirectUrl` instance itself is never modified.
+        """
+        ticket = dict(self.to_dict(safe_user_passwords=safe_user_passwords))
+        if self.origin is not None:
+            ticket["origin"] = dict(
+                dataclasses.asdict(self.origin, dict_factory=_json_dict_factory)
+            )
+            limitations = self.origin.limitations()
+            if limitations:
+                ticket["origin"]["identified"] = False
+                ticket["origin"]["limitations"] = list(limitations)
+            else:
+                ticket["origin"]["identified"] = True
+        else:
+            ticket["origin"] = {
+                "identified": False,
+                "limitations": [
+                    "No origin metadata present: historical record without "
+                    "identity fields; the artifact cannot be identified by an "
+                    "external maintainer."
+                ],
+            }
+        ticket["origin_type"] = self.origin_type.value
+        ticket["credentials_stripped"] = (
+            _strip_url(self.url, safe_user_passwords) != self.url
+        )
+        return ticket
 
     def validate(self) -> None:
         """Validate the DirectUrl instance against the specification.

@@ -12,6 +12,8 @@ from packaging.direct_url import (
     DirectUrl,
     DirectUrlValidationError,
     DirInfo,
+    OriginType,
+    SourceOrigin,
     VcsInfo,
     _strip_url,
 )
@@ -414,21 +416,312 @@ def test_pickle_old_dict_state_loads(direct_url: DirectUrl) -> None:
     assert pickle.loads(pickle.dumps(_dict_state(direct_url))) == direct_url
 
 
-@pytest.mark.parametrize(
-    "state",
-    [
-        {"url": "file:///p"},
-        {
-            "url": "file:///p",
-            "archive_info": None,
-            "vcs_info": None,
-            "dir_info": None,
-            "subdirectory": None,
-            "unknown": None,
-        },
-    ],
-)
-def test_pickle_old_dict_state_wrong_keys(state: dict[str, Any]) -> None:
+def test_pickle_old_dict_state_unknown_key_rejected() -> None:
+    state = {
+        "url": "file:///p",
+        "archive_info": None,
+        "vcs_info": None,
+        "dir_info": None,
+        "subdirectory": None,
+        "unknown": None,
+    }
     data = pickle.dumps(_OldPickle(DirectUrl, state))
     with pytest.raises(TypeError, match="DirectUrl"):
         pickle.loads(data)
+
+
+def test_pickle_old_dict_state_missing_optional_fields_loads() -> None:
+    # A historical state that predates later dataclass fields loads using the
+    # field defaults instead of being rejected.
+    data = pickle.dumps(_OldPickle(DirectUrl, {"url": "file:///p"}))
+    legacy = pickle.loads(data)
+    assert legacy.url == "file:///p"
+    assert legacy.archive_info is None
+    assert legacy.vcs_info is None
+    assert legacy.dir_info is None
+    assert legacy.subdirectory is None
+    assert legacy.origin is None
+
+
+_FAKE_USER = "deploy-robot"
+_FAKE_PASSWORD = "fake-token-9f3e2c1a"
+_LOCAL_VCS_URL = (
+    f"https://{_FAKE_USER}:{_FAKE_PASSWORD}@127.0.0.1:8443/internal/repo.git"
+)
+_RECORD_PATH = "/var/lib/deploy-system/direct_url/internal-repo.json"
+
+
+def _authenticated_vcs_record() -> DirectUrl:
+    return DirectUrl(
+        url=_LOCAL_VCS_URL,
+        vcs_info=VcsInfo(
+            vcs="git",
+            commit_id="a" * 40,
+            requested_revision="main",
+        ),
+        origin=SourceOrigin(
+            producer="deploy-system-2026.12",
+            record_path=_RECORD_PATH,
+        ),
+    )
+
+
+def test_source_origin_identified_and_limitations() -> None:
+    full = SourceOrigin(producer="deploy", record_path="/x.json")
+    assert full.identified
+    assert full.limitations() == ()
+
+    producer_only = SourceOrigin(producer="deploy")
+    path_only = SourceOrigin(record_path="/x.json")
+    assert producer_only.identified
+    assert path_only.identified
+    assert producer_only.limitations() == ()
+
+    empty = SourceOrigin()
+    assert not empty.identified
+    limitations = empty.limitations()
+    assert len(limitations) == 1
+    assert "provenance" in limitations[0]
+
+
+def test_source_origin_from_lock_file() -> None:
+    origin = SourceOrigin.from_lock_file("pylock.toml", package="example")
+    assert origin == SourceOrigin(record_path="pylock.toml#package=example")
+    assert origin.identified
+    assert SourceOrigin.from_lock_file("pylock.toml") == SourceOrigin(
+        record_path="pylock.toml"
+    )
+
+
+def test_origin_round_trips_through_to_dict() -> None:
+    direct_url = DirectUrl(
+        url="https://127.0.0.1:8443/internal/repo.git",
+        vcs_info=VcsInfo(
+            vcs="git",
+            commit_id="a" * 40,
+            requested_revision="main",
+        ),
+        origin=SourceOrigin(
+            producer="deploy-system-2026.12",
+            record_path=_RECORD_PATH,
+        ),
+    )
+    serialized = direct_url.to_dict()
+    assert serialized["origin"] == {
+        "producer": "deploy-system-2026.12",
+        "record_path": _RECORD_PATH,
+    }
+    assert DirectUrl.from_dict(serialized) == direct_url
+
+
+def test_origin_type_matches_info_field() -> None:
+    vcs = DirectUrl(
+        url="https://g.c/r.git", vcs_info=VcsInfo(vcs="git", commit_id="a" * 40)
+    )
+    archive = DirectUrl(
+        url="https://e.com/a.zip",
+        archive_info=ArchiveInfo(hashes={"sha256": "f" * 64}),
+    )
+    directory = DirectUrl(url="file:///p", dir_info=DirInfo())
+    assert vcs.origin_type is OriginType.vcs
+    assert archive.origin_type is OriginType.archive
+    assert directory.origin_type is OriginType.directory
+
+
+def test_has_embedded_credentials() -> None:
+    assert _authenticated_vcs_record().has_embedded_credentials()
+    clean = DirectUrl(
+        url="https://127.0.0.1:8443/internal/repo.git",
+        vcs_info=VcsInfo(vcs="git", commit_id="a" * 40),
+    )
+    assert not clean.has_embedded_credentials()
+    # Environment-variable placeholders still appear in the netloc.
+    env_var = DirectUrl(
+        url="https://${TOKEN}@127.0.0.1:8443/r.git",
+        vcs_info=VcsInfo(vcs="git", commit_id="a" * 40),
+    )
+    assert env_var.has_embedded_credentials()
+
+
+def test_ticket_dict_strips_every_credential_character() -> None:
+    direct_url = _authenticated_vcs_record()
+    snapshot = dataclasses.asdict(direct_url)
+    ticket = direct_url.to_ticket_dict()
+
+    ticket_text = str(ticket)
+    assert _FAKE_PASSWORD not in ticket_text
+    assert _FAKE_USER not in ticket_text
+    assert "fake-token" not in ticket_text
+    assert ticket["url"] == "https://127.0.0.1:8443/internal/repo.git"
+    assert ticket["credentials_stripped"] is True
+    # The original object must not be rewritten.
+    assert dataclasses.asdict(direct_url) == snapshot
+    assert direct_url.url == _LOCAL_VCS_URL
+    assert _FAKE_PASSWORD in direct_url.url
+
+
+def test_ticket_dict_keeps_locator_and_identity_fields() -> None:
+    direct_url = _authenticated_vcs_record()
+    ticket = direct_url.to_ticket_dict()
+
+    # Locator information that the external maintainer can use.
+    assert ticket["url"] == "https://127.0.0.1:8443/internal/repo.git"
+    assert ticket["vcs_info"]["commit_id"] == "a" * 40
+    assert ticket["vcs_info"]["requested_revision"] == "main"
+    assert ticket["vcs_info"]["vcs"] == "git"
+    assert ticket["origin_type"] == "vcs"
+    # Provenance identifies which artifact the record belongs to.
+    assert ticket["origin"]["identified"] is True
+    assert ticket["origin"]["producer"] == "deploy-system-2026.12"
+    assert ticket["origin"]["record_path"] == _RECORD_PATH
+    assert "limitations" not in ticket["origin"]
+
+
+def test_ticket_dict_no_auth_record_not_flagged() -> None:
+    direct_url = DirectUrl(
+        url="file:///srv/builds/example",
+        dir_info=DirInfo(editable=True),
+        origin=SourceOrigin(producer="deploy-system-2026.12"),
+    )
+    ticket = direct_url.to_ticket_dict()
+    assert ticket["credentials_stripped"] is False
+    assert ticket["url"] == "file:///srv/builds/example"
+    assert ticket["origin"]["identified"] is True
+    assert ticket["origin_type"] == "directory"
+
+
+def test_ticket_dict_env_var_credentials_are_kept() -> None:
+    direct_url = DirectUrl(
+        url="https://${USER}:${PASSWORD}@127.0.0.1:8443/r.git",
+        vcs_info=VcsInfo(vcs="git", commit_id="a" * 40),
+        origin=SourceOrigin(producer="deploy-system-2026.12"),
+    )
+    ticket = direct_url.to_ticket_dict()
+    assert ticket["url"] == "https://${USER}:${PASSWORD}@127.0.0.1:8443/r.git"
+    assert ticket["credentials_stripped"] is False
+
+
+def test_ticket_dict_legacy_record_without_origin_is_marked() -> None:
+    direct_url = DirectUrl(
+        url="https://example.com/archive.zip",
+        archive_info=ArchiveInfo(hashes={"sha256": "f" * 64}),
+    )
+    ticket = direct_url.to_ticket_dict()
+    assert ticket["origin"]["identified"] is False
+    limitations = ticket["origin"]["limitations"]
+    assert len(limitations) == 1
+    assert "identity" in limitations[0]
+    assert ticket["origin_type"] == "archive"
+    # Reconciliation data remains available despite the missing identity.
+    assert ticket["archive_info"]["hashes"] == {"sha256": "f" * 64}
+    assert ticket["url"] == "https://example.com/archive.zip"
+
+
+def test_ticket_dict_empty_origin_is_marked_with_limitation() -> None:
+    direct_url = DirectUrl(
+        url="https://example.com/archive.zip",
+        archive_info=ArchiveInfo(hashes={"sha256": "f" * 64}),
+        origin=SourceOrigin(),
+    )
+    ticket = direct_url.to_ticket_dict()
+    assert ticket["origin"]["identified"] is False
+    assert "provenance" in ticket["origin"]["limitations"][0]
+
+
+def test_ticket_dict_reconciles_with_original_record() -> None:
+    direct_url = _authenticated_vcs_record()
+    ticket = direct_url.to_ticket_dict()
+
+    # Every non-secret field of the sanitized view matches the original.
+    assert (
+        ticket["vcs_info"] == direct_url.to_dict(strip_user_password=False)["vcs_info"]
+    )
+    assert ticket["url"] == _strip_url(direct_url.url, ("git",))
+    assert "subdirectory" not in ticket
+
+
+def test_origin_unknown_keys_still_accepted_when_none() -> None:
+    # Historical entries without identity fields must remain readable.
+    legacy = {
+        "url": "https://example.com/archive.zip",
+        "archive_info": {"hashes": {"sha256": "f" * 64}},
+    }
+    direct_url = DirectUrl.from_dict(legacy)
+    assert direct_url.origin is None
+    assert direct_url.to_dict(strip_user_password=False) == legacy
+
+
+def test_origin_invalid_type_raises() -> None:
+    with pytest.raises(
+        DirectUrlValidationError,
+        match=r"Unexpected type int \(expected .*Mapping.*\) in 'origin'",
+    ):
+        DirectUrl.from_dict(
+            {
+                "url": "https://example.com/a.zip",
+                "archive_info": {"hashes": {"sha256": "f" * 64}},
+                "origin": 42,
+            }
+        )
+
+
+def test_origin_field_invalid_type_raises() -> None:
+    with pytest.raises(
+        DirectUrlValidationError,
+        match=r"Unexpected type int \(expected str\) in 'origin.producer'",
+    ):
+        DirectUrl.from_dict(
+            {
+                "url": "https://example.com/a.zip",
+                "archive_info": {"hashes": {"sha256": "f" * 64}},
+                "origin": {"producer": 1},
+            }
+        )
+
+
+def test_origin_none_values_are_accepted() -> None:
+    direct_url = DirectUrl.from_dict(
+        {
+            "url": "https://example.com/a.zip",
+            "archive_info": {"hashes": {"sha256": "f" * 64}},
+            "origin": {"producer": None, "record_path": None},
+        }
+    )
+    assert direct_url.origin == SourceOrigin()
+    assert not direct_url.origin.identified
+
+
+def test_source_origin_pickle_roundtrip() -> None:
+    origin = SourceOrigin(producer="deploy", record_path="/x.json")
+    assert pickle.loads(pickle.dumps(origin)) == origin
+    assert copy.deepcopy(origin) == origin
+    empty = SourceOrigin()
+    assert pickle.loads(pickle.dumps(empty)) == empty
+
+
+def test_pickle_roundtrip_with_origin() -> None:
+    direct_url = _authenticated_vcs_record()
+    assert pickle.loads(pickle.dumps(direct_url)) == direct_url
+    assert copy.deepcopy(direct_url) == direct_url
+
+
+def test_pickle_old_dict_state_without_origin_loads() -> None:
+    # Records pickled by packaging versions that had no origin field must
+    # remain readable; origin simply comes back as None.
+    direct_url = DirectUrl(
+        url="https://g.c/r.git",
+        vcs_info=VcsInfo(vcs="git", commit_id="a" * 40),
+    )
+    old_state = {
+        "url": direct_url.url,
+        "archive_info": None,
+        "vcs_info": direct_url.vcs_info,
+        "dir_info": None,
+        "subdirectory": None,
+    }
+    legacy = pickle.loads(pickle.dumps(_OldPickle(DirectUrl, old_state)))
+    assert legacy == direct_url
+    assert legacy.origin is None
+    ticket = legacy.to_ticket_dict()
+    assert ticket["origin"]["identified"] is False
+    assert ticket["origin"]["limitations"]

@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 import tomli_w
 
+from packaging.direct_url import ArchiveInfo, DirectUrl, DirInfo, VcsInfo
 from packaging.markers import Marker
 from packaging.pylock import (
     Package,
@@ -21,6 +22,7 @@ from packaging.pylock import (
     PylockUnsupportedVersionError,
     PylockValidationError,
     is_valid_pylock_path,
+    package_from_direct_url,
 )
 from packaging.specifiers import SpecifierSet
 from packaging.utils import NormalizedName
@@ -987,3 +989,216 @@ def test_pickle_old_dict_state_loads() -> None:
     pylock = _pickle_example()
     # Dataclass equality also checks the type of each nested object.
     assert pickle.loads(pickle.dumps(_dict_state(pylock))) == pylock
+
+
+_FAKE_USER = "deploy-robot"
+_FAKE_PASSWORD = "fake-secret-7d8c1029"
+_LOCAL_VCS_URL = (
+    f"https://{_FAKE_USER}:{_FAKE_PASSWORD}@127.0.0.1:8443/internal/repo.git"
+)
+_FAKE_HASH = "f" * 64
+
+
+def _vcs_direct_url() -> DirectUrl:
+    return DirectUrl(
+        url=_LOCAL_VCS_URL,
+        vcs_info=VcsInfo(
+            vcs="git",
+            commit_id="a" * 40,
+            requested_revision="main",
+        ),
+        subdirectory="python",
+    )
+
+
+def test_package_from_direct_url_vcs() -> None:
+    package = package_from_direct_url("internal-repo", _vcs_direct_url())
+    assert package.vcs == PackageVcs(
+        type="git",
+        url=_LOCAL_VCS_URL,
+        requested_revision="main",
+        commit_id="a" * 40,
+        subdirectory="python",
+    )
+    assert package.directory is None
+    assert package.archive is None
+    assert package.is_direct
+
+
+def test_package_from_direct_url_vcs_with_version() -> None:
+    package = package_from_direct_url(
+        "internal-repo", _vcs_direct_url(), version=Version("2.0.1")
+    )
+    assert package.version == Version("2.0.1")
+    package_str_version = package_from_direct_url(
+        "internal-repo", _vcs_direct_url(), version="2.0.1"
+    )
+    assert package_str_version.version == Version("2.0.1")
+    package_no_version = package_from_direct_url("internal-repo", _vcs_direct_url())
+    assert package_no_version.version is None
+
+
+def test_package_from_direct_url_archive() -> None:
+    direct_url = DirectUrl(
+        url=f"https://{_FAKE_USER}:{_FAKE_PASSWORD}@127.0.0.1:9000/pkg-1.tar.gz",
+        archive_info=ArchiveInfo(hashes={"sha256": _FAKE_HASH}),
+    )
+    package = package_from_direct_url("pkg", direct_url)
+    assert package.archive is not None
+    assert package.archive.url == direct_url.url
+    assert package.archive.hashes == {"sha256": _FAKE_HASH}
+
+
+def test_package_from_direct_url_archive_without_hashes_rejected() -> None:
+    direct_url = DirectUrl(
+        url="https://127.0.0.1:9000/pkg-1.tar.gz",
+        archive_info=ArchiveInfo(),
+    )
+    with pytest.raises(PylockValidationError, match="requires at least one hash"):
+        package_from_direct_url("pkg", direct_url)
+
+
+def test_package_from_direct_url_directory() -> None:
+    direct_url = DirectUrl(
+        url="file:///srv/builds/example",
+        dir_info=DirInfo(editable=True),
+        subdirectory="src",
+    )
+    package = package_from_direct_url("example", direct_url)
+    assert package.directory == PackageDirectory(
+        path="/srv/builds/example",
+        editable=True,
+        subdirectory="src",
+    )
+
+
+def test_package_from_direct_url_directory_decodes_percent_encoding() -> None:
+    direct_url = DirectUrl(
+        url="file:///srv/builds/my%20project",
+        dir_info=DirInfo(),
+    )
+    package = package_from_direct_url("example", direct_url)
+    assert package.directory is not None
+    assert package.directory.path == "/srv/builds/my project"
+    assert package.directory.editable is None
+
+
+def test_package_from_direct_url_rejects_non_direct_url() -> None:
+    with pytest.raises(TypeError, match="Expected DirectUrl"):
+        package_from_direct_url("example", object())  # type: ignore[arg-type]
+
+
+def test_package_from_direct_url_rejects_unnormalized_name() -> None:
+    with pytest.raises(PylockValidationError, match="is not normalized"):
+        package_from_direct_url(
+            "Example_Package",
+            DirectUrl(url="file:///p", dir_info=DirInfo()),
+        )
+
+
+def test_package_ticket_dict_strips_credentials_but_keeps_locator() -> None:
+    direct_url = _vcs_direct_url()
+    package = package_from_direct_url("internal-repo", direct_url)
+    ticket = package.to_ticket_dict()
+
+    ticket_text = str(ticket)
+    assert _FAKE_PASSWORD not in ticket_text
+    assert _FAKE_USER not in ticket_text
+    assert ticket["credentials_stripped"] is True
+    assert ticket["vcs"]["url"] == "https://127.0.0.1:8443/internal/repo.git"
+    # Locator fields needed by the external maintainer survive.
+    assert ticket["vcs"]["commit-id"] == "a" * 40
+    assert ticket["vcs"]["requested-revision"] == "main"
+    assert ticket["vcs"]["type"] == "git"
+    assert ticket["vcs"]["subdirectory"] == "python"
+    # Original package object is untouched.
+    assert package.vcs is not None
+    assert package.vcs.url == _LOCAL_VCS_URL
+    assert _FAKE_PASSWORD in package.vcs.url
+
+
+def test_package_ticket_dict_archive_strips_credentials() -> None:
+    direct_url = DirectUrl(
+        url=f"https://{_FAKE_USER}:{_FAKE_PASSWORD}@127.0.0.1:9000/pkg.tar.gz",
+        archive_info=ArchiveInfo(hashes={"sha256": _FAKE_HASH}),
+    )
+    package = package_from_direct_url("pkg", direct_url)
+    ticket = package.to_ticket_dict()
+    assert _FAKE_PASSWORD not in str(ticket)
+    assert ticket["credentials_stripped"] is True
+    assert ticket["archive"]["url"] == "https://127.0.0.1:9000/pkg.tar.gz"
+    assert ticket["archive"]["hashes"] == {"sha256": _FAKE_HASH}
+    assert package.archive is not None
+    assert package.archive.url is not None
+    assert _FAKE_PASSWORD in package.archive.url
+
+
+def test_package_ticket_dict_no_auth_record() -> None:
+    direct_url = DirectUrl(
+        url="file:///srv/builds/example",
+        dir_info=DirInfo(editable=False),
+    )
+    package = package_from_direct_url("example", direct_url)
+    ticket = package.to_ticket_dict()
+    assert ticket["credentials_stripped"] is False
+    assert ticket["directory"] == {
+        "path": "/srv/builds/example",
+        "editable": False,
+    }
+
+
+def test_package_ticket_dict_safe_credentials_kept() -> None:
+    direct_url = DirectUrl(
+        url="ssh://git@127.0.0.1/internal/repo.git",
+        vcs_info=VcsInfo(vcs="git", commit_id="a" * 40),
+    )
+    ticket = package_from_direct_url("internal-repo", direct_url).to_ticket_dict()
+    assert ticket["vcs"]["url"] == "ssh://git@127.0.0.1/internal/repo.git"
+    assert ticket["credentials_stripped"] is False
+
+
+def test_ticket_reconciles_with_source_direct_url() -> None:
+    direct_url = _vcs_direct_url()
+    package = package_from_direct_url("internal-repo", direct_url)
+    direct_ticket = direct_url.to_ticket_dict()
+    lock_ticket = package.to_ticket_dict()
+
+    # Same stripping rule applied to both representations.
+    assert lock_ticket["vcs"]["url"] == direct_ticket["url"]
+    # Identity/locator fields agree across the two views.
+    assert lock_ticket["vcs"]["commit-id"] == direct_ticket["vcs_info"]["commit_id"]
+    assert (
+        lock_ticket["vcs"]["requested-revision"]
+        == direct_ticket["vcs_info"]["requested_revision"]
+    )
+    assert lock_ticket["vcs"]["type"] == direct_ticket["vcs_info"]["vcs"]
+    # Neither view contains any credential character.
+    assert _FAKE_PASSWORD not in str(direct_ticket)
+    assert _FAKE_PASSWORD not in str(lock_ticket)
+    assert _FAKE_USER not in str(direct_ticket)
+    assert _FAKE_USER not in str(lock_ticket)
+    # Source objects stay intact.
+    assert direct_url.url == _LOCAL_VCS_URL
+    assert package.vcs is not None
+    assert package.vcs.url == _LOCAL_VCS_URL
+
+
+def test_converted_package_round_trips_through_lock_dict() -> None:
+    direct_url = DirectUrl(
+        url=f"https://{_FAKE_USER}:{_FAKE_PASSWORD}@127.0.0.1:9000/pkg.tar.gz",
+        archive_info=ArchiveInfo(hashes={"sha256": _FAKE_HASH}),
+    )
+    package = package_from_direct_url("pkg", direct_url)
+    pylock = Pylock(
+        lock_version=Version("1.0"),
+        created_by="deploy-system",
+        packages=[package],
+    )
+    pylock.validate()
+    rebuilt = Pylock.from_dict(pylock.to_dict())
+    assert rebuilt.packages[0] == package
+    # Credentials still live only in the deployment system's own data.
+    assert rebuilt.packages[0].archive is not None
+    archive_url = rebuilt.packages[0].archive.url
+    assert archive_url is not None
+    assert _FAKE_PASSWORD in archive_url

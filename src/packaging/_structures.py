@@ -46,12 +46,27 @@ def _dataclass_setstate(self: Any, state: Any) -> None:  # noqa: ANN401
     if isinstance(state, dict):
         # Pickles from packaging 26.3 and older store the instance ``__dict__``.
         names = [f.name for f in fields]
-        if state.keys() != set(names):
-            msg = f"Invalid pickle state for {type(self).__name__}: {list(state)}"
+        unknown = state.keys() - set(names)
+        if unknown:
+            msg = f"Invalid pickle state for {type(self).__name__}: {list(unknown)}"
             raise TypeError(msg)
-        state = [state[name] for name in names]
+        # Fields added after the pickle was written fall back to their
+        # dataclass defaults so historical records stay readable.
+        state = [
+            state[name] if name in state else _field_default(field)
+            for name, field in zip(names, fields, strict=True)
+        ]
     for field, value in zip(fields, state, strict=True):
         object.__setattr__(self, field.name, value)
+
+
+def _field_default(field: dataclasses.Field[Any]) -> Any:  # noqa: ANN401
+    if field.default is not dataclasses.MISSING:
+        return field.default
+    if field.default_factory is not dataclasses.MISSING:
+        return field.default_factory()
+    msg = f"Missing required value for field {field.name!r}"
+    raise TypeError(msg)
 
 
 def dict_state_pickle_compat(cls: type[_T]) -> type[_T]:
