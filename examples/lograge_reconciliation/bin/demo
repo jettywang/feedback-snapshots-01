@@ -1,0 +1,63 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'json'
+require 'tmpdir'
+require 'fileutils'
+
+$LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
+require 'spool_generator'
+require 'pipeline'
+require 'query_service'
+
+module LogrageReconciliation
+  module Demo
+    module_function
+
+    def run(spool_directory)
+      puts "== Generating migration-period spool in #{spool_directory} =="
+      entries = SpoolGenerator.generate!(spool_directory)
+      entries.each_with_index do |entry, index|
+        puts "[#{index}] #{entry.source_app} <- #{entry.wire_line}"
+      end
+
+      puts
+      puts '== Reading and reconciling (no archive rewrite) =='
+      report = Pipeline.run(spool_directory)
+      puts JSON.pretty_generate(report.summary)
+
+      query = QueryService.new(report)
+
+      puts
+      puts '== Business lookup: billing-app / R-1001 (merges only the same request) =='
+      puts JSON.pretty_generate(query.find(source_app: 'billing-app', request_id: 'R-1001'))
+
+      puts
+      puts '== Same id, different application: warehouse-app / R-1001 stays separate =='
+      puts JSON.pretty_generate(query.find(source_app: 'warehouse-app', request_id: 'R-1001'))
+
+      puts
+      puts '== Explicit null vs missing key (user_id / referrer) =='
+      puts JSON.pretty_generate(
+        'explicit_null user_id' => query.explicit_nulls('user_id'),
+        'missing referrer' => query.missing_field('referrer')
+      )
+
+      puts
+      puts '== Legacy-only request R-1003 still queryable =='
+      puts JSON.pretty_generate(query.find(source_app: 'billing-app', request_id: 'R-1003'))
+
+      puts
+      puts '== Unlinkable records isolated for manual investigation =='
+      puts JSON.pretty_generate(query.unlinkable)
+
+      puts
+      puts '== Unparseable records with failure location =='
+      puts JSON.pretty_generate(query.failures)
+    end
+  end
+end
+
+spool_directory = ARGV[0] || File.join(Dir.tmpdir, 'lograge_reconciliation_spool')
+FileUtils.rm_rf(spool_directory)
+LogrageReconciliation::Demo.run(spool_directory)

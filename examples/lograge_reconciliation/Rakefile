@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+# No external dependencies: the example runs on Ruby's standard library and
+# the Lograge formatter sources already in this repository.
+task default: :test
+
+desc 'Run the reconciliation example test suite'
+task :test do
+  ruby File.expand_path('spec/reconciliation_spec.rb', __dir__)
+end
+
+desc 'Run the end-to-end demo against a fresh spool directory'
+task :demo do
+  ruby File.expand_path('bin/demo', __dir__)
+end
