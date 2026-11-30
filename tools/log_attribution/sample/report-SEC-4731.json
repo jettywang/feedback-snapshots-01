@@ -1,0 +1,173 @@
+{
+  "archive": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261201-0000/jobs/58204/workspace/tools/log_attribution/sample/archive",
+  "event": "SEC-4731",
+  "attribution": {
+    "object": "security-2026-11-23-0800-transfer.log.gz",
+    "objects": [
+      "security-2026-11-23-0800-transfer.log.gz"
+    ],
+    "confidence": "confirmed",
+    "verdict": "attributed",
+    "note": "exactly one parsed object contains an exact match",
+    "basis": "parsed-records"
+  },
+  "known_span": {
+    "first": "2026-11-23T07:50:00+00:00",
+    "last": "2026-11-23T08:19:00+00:00"
+  },
+  "unknown_ranges": [
+    {
+      "object": "recovered/recovered-phase1.log.gz",
+      "kind": "compressed",
+      "embedded_name": "security.2026-11-23_07-40-00_000000.log",
+      "reason": "Compressed file ended before the end-of-stream marker was reached",
+      "expected_range": {
+        "first": "2026-11-23T07:40:00+00:00",
+        "last": "2026-11-23T07:50:00+00:00",
+        "label": "window derived from rotation name; end is the first retained record"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "path": ".gitignore",
+      "name": ".gitignore",
+      "size": 14,
+      "file_mtime": "2026-11-30T19:10:11+00:00",
+      "kind": "raw",
+      "sha256": "6d8b9de193b2b5bcfed04741d704b19a48dca1087964067aacc92daac9453c0d",
+      "embedded_name": null,
+      "readable": true,
+      "reason": null,
+      "records": [],
+      "absolute_path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261201-0000/jobs/58204/workspace/tools/log_attribution/sample/archive/.gitignore"
+    },
+    {
+      "path": "recovered/recovered-phase1.log.gz",
+      "name": "recovered-phase1.log.gz",
+      "size": 60,
+      "file_mtime": "2026-11-30T19:10:11+00:00",
+      "kind": "compressed",
+      "sha256": "29f96fb95f2f037ec0db5af39a9b7820d8a5985d5c4564ddedb6bfb1903fe424",
+      "embedded_name": "security.2026-11-23_07-40-00_000000.log",
+      "readable": false,
+      "reason": "Compressed file ended before the end-of-stream marker was reached",
+      "records": [],
+      "absolute_path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261201-0000/jobs/58204/workspace/tools/log_attribution/sample/archive/recovered/recovered-phase1.log.gz"
+    },
+    {
+      "path": "security-2026-11-23-0800-transfer.log.gz",
+      "name": "security-2026-11-23-0800-transfer.log.gz",
+      "size": 194,
+      "file_mtime": "2026-11-30T19:10:11+00:00",
+      "kind": "compressed",
+      "sha256": "77d6f78e98b6cb4014a3ccfbe48066c223a7580033fef5a4233990508b711816",
+      "embedded_name": "security.2026-11-23_08-00-00_000000.log",
+      "readable": true,
+      "reason": null,
+      "records": [
+        {
+          "timestamp": "2026-11-23 08:00:00+00:00",
+          "timestamp_text": "2026-11-23 08:00:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-2000",
+          "message": "handover; rotation boundary",
+          "container_member": "security.2026-11-23_08-00-00_000000.log"
+        },
+        {
+          "timestamp": "2026-11-23 08:07:00+00:00",
+          "timestamp_text": "2026-11-23 08:07:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-4731",
+          "message": "quarantine applied to endpoint-42",
+          "container_member": "security.2026-11-23_08-00-00_000000.log"
+        },
+        {
+          "timestamp": "2026-11-23 08:09:30+00:00",
+          "timestamp_text": "2026-11-23 08:09:30.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-2002",
+          "message": "heartbeat",
+          "container_member": "security.2026-11-23_08-00-00_000000.log"
+        }
+      ],
+      "absolute_path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261201-0000/jobs/58204/workspace/tools/log_attribution/sample/archive/security-2026-11-23-0800-transfer.log.gz"
+    },
+    {
+      "path": "security.2026-11-23_07-50-00_000000.log.gz",
+      "name": "security.2026-11-23_07-50-00_000000.log.gz",
+      "size": 188,
+      "file_mtime": "2026-11-30T19:10:11+00:00",
+      "kind": "compressed",
+      "sha256": "b6a24a9c15fd2f19adc1d06fe0c2f21448b7d0d56a6ab42457527151b4e7a9df",
+      "embedded_name": "security.2026-11-23_07-50-00_000000.log",
+      "readable": true,
+      "reason": null,
+      "records": [
+        {
+          "timestamp": "2026-11-23 07:50:00+00:00",
+          "timestamp_text": "2026-11-23 07:50:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-1000",
+          "message": "cycle open",
+          "container_member": "security.2026-11-23_07-50-00_000000.log"
+        },
+        {
+          "timestamp": "2026-11-23 07:58:00+00:00",
+          "timestamp_text": "2026-11-23 07:58:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-47311",
+          "message": "policy revision r11",
+          "container_member": "security.2026-11-23_07-50-00_000000.log"
+        },
+        {
+          "timestamp": "2026-11-23 07:59:00+00:00",
+          "timestamp_text": "2026-11-23 07:59:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-4730",
+          "message": "note: SEC-4731 deferred to next window",
+          "container_member": "security.2026-11-23_07-50-00_000000.log"
+        }
+      ],
+      "absolute_path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261201-0000/jobs/58204/workspace/tools/log_attribution/sample/archive/security.2026-11-23_07-50-00_000000.log.gz"
+    },
+    {
+      "path": "security.log",
+      "name": "security.log",
+      "size": 212,
+      "file_mtime": "2026-11-30T19:10:11+00:00",
+      "kind": "raw",
+      "sha256": "fe5e5cde8302bc995135b2ee5940c69522687437b3f1b16e952e1678700acacc",
+      "embedded_name": null,
+      "readable": true,
+      "reason": null,
+      "records": [
+        {
+          "timestamp": "2026-11-23 08:10:00+00:00",
+          "timestamp_text": "2026-11-23 08:10:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-3000",
+          "message": "audit open; rotation boundary",
+          "container_member": null
+        },
+        {
+          "timestamp": "2026-11-23 08:15:00+00:00",
+          "timestamp_text": "2026-11-23 08:15:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-4732",
+          "message": "post-check of SEC-4731",
+          "container_member": null
+        },
+        {
+          "timestamp": "2026-11-23 08:19:00+00:00",
+          "timestamp_text": "2026-11-23 08:19:00.000 +00:00",
+          "level": "INFO",
+          "event": "SEC-3001",
+          "message": "close",
+          "container_member": null
+        }
+      ],
+      "absolute_path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261201-0000/jobs/58204/workspace/tools/log_attribution/sample/archive/security.log"
+    }
+  ]
+}
