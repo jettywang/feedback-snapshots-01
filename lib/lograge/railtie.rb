@@ -8,6 +8,8 @@ module Lograge
   class Railtie < Rails::Railtie
     config.lograge = Lograge::OrderedOptions.new
     config.lograge.enabled = false
+    config.lograge.correlation = Lograge::OrderedOptions.new
+    config.lograge.correlation.enabled = false
 
     initializer :deprecator do |app|
       app.deprecators[:lograge] = Lograge.deprecator if app.respond_to?(:deprecators)

@@ -17,13 +17,18 @@ module Lograge
       private
 
       def process_main_event(event)
-        return if Lograge.ignore?(event)
+        if Lograge.ignore?(event)
+          Lograge::Correlation.discard!
+          return
+        end
 
         payload = event.payload
         data = extract_request(event, payload)
+        data = Lograge::Correlation.annotate(data, event)
         data = before_format(data, payload)
         formatted_message = Lograge.formatter.call(data)
         logger.send(Lograge.log_level, formatted_message)
+        Lograge::Correlation.record(event)
       end
 
       def extract_request(event, payload)

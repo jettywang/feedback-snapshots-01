@@ -17,6 +17,7 @@ require 'lograge/formatters/raw'
 require 'lograge/log_subscribers/base'
 require 'lograge/log_subscribers/action_cable'
 require 'lograge/log_subscribers/action_controller'
+require 'lograge/correlation'
 require 'lograge/silent_logger'
 require 'lograge/ordered_options'
 require 'active_support'
@@ -166,6 +167,7 @@ module Lograge
 
     set_lograge_log_options
     setup_custom_payload
+    setup_correlation
     support_deprecated_config # TODO: Remove with version 1.0
     set_formatter
     set_ignores
@@ -212,6 +214,18 @@ module Lograge
       payload[:custom_payload] = custom_payload_method.call(self)
     end
   end
+
+  def setup_correlation
+    Lograge::Correlation.reset!
+    return unless correlation_config&.enabled
+
+    Lograge::Correlation.configure(correlation_config)
+  end
+
+  def correlation_config
+    lograge_config.correlation
+  end
+  private_class_method :correlation_config
 
   def set_lograge_log_options
     Lograge.logger = lograge_config.logger

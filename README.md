@@ -232,6 +232,78 @@ Rails.application.configure do
 end
 ```
 
+## Forensic correlation (optional) ##
+
+The single line per request is great for readability, but it hides which
+Active Support notifications actually fed that line. If you need to prove,
+after the fact, that the messages folded into one line all came from the same
+processing, enable forensic correlation:
+
+```ruby
+# config/initializers/lograge.rb
+Rails.application.configure do
+  config.lograge.enabled = true
+  config.lograge.correlation.enabled = true
+end
+```
+
+It is **off by default** and changes nothing until enabled. Once on, two things
+happen:
+
+1. The compact request line gains one minimal field, `correlation_id`. All the
+   existing fields and the single-line format are otherwise untouched.
+2. Each notification observed during the processing produces a separate
+   evidence record carrying the same `correlation_id`. Evidence records only
+   contain the event **category** and **source** (the two parts of the
+   notification name, e.g. `sql.active_record`), a per-processing `sequence`,
+   and a `confirmed` flag. Payload contents are never copied into the evidence.
+
+Evidence is emitted through the configured sink as its own JSON lines, so the
+request line stays minimal. The default sink reuses the Lograge logger:
+
+```json
+{"correlation_id":"84911fd3...","confirmed":true,"sequence":3,"category":"sql","source":"active_record"}
+```
+
+### Confirmed vs. unconfirmed ###
+
+A notification is only marked `confirmed: true` when it is observed inside a
+request boundary on the same thread (the boundary opens on
+`start_processing.action_controller` and the Action Cable events, and closes on
+the terminal `process_action`/Action Cable events). A notification observed
+with no open request - a background job, another thread, a stray instrument
+call - is emitted as **unconfirmed** instead of being attached to a request it
+cannot be proven to belong to:
+
+```json
+{"correlation_id":null,"confirmed":false,"sequence":null,"category":"sql","source":"active_record"}
+```
+
+Unconfirmed records deliberately carry no correlation id, so they can never be
+mistaken for evidence of a particular request.
+
+### Configuration ###
+
+```ruby
+Rails.application.configure do
+  config.lograge.correlation.enabled = true
+
+  # Restrict which notifications are observed (default: all).
+  config.lograge.correlation.watched_events = /\.(action_controller|action_view)\z/
+
+  # Override the events that open/close a processing, or where evidence goes.
+  config.lograge.correlation.boundary_events = %w[start_processing.action_controller]
+  config.lograge.correlation.terminal_events = %w[process_action.action_controller]
+  config.lograge.correlation.sink = ->(record) { MyEvidenceStore.write(record) }
+  config.lograge.correlation.id_generator = -> { SecureRandom.uuid }
+end
+```
+
+A runnable demonstration that produces two byte-identical compact summaries from
+different notification sources and then separates them with the evidence is
+included at `tools/forensic_correlation_demo.rb`
+(`ruby tools/forensic_correlation_demo.rb`).
+
 ## Internals ##
 
 Thanks to the notification system that was introduced in Rails 3, replacing the

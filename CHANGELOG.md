@@ -1,5 +1,9 @@
 # Change Log
 
+### Unreleased
+
+* Add opt-in forensic correlation (`config.lograge.correlation.enabled = true`). When enabled, each processing gets a `correlation_id` on its compact log line plus separate evidence records for the Active Support notifications that fed the line, scoped to the request through `RequestStore`. Evidence stores only the event category and source, never payload contents. Notifications observed outside a request boundary are emitted as unconfirmed (`confirmed: false`, no correlation id) instead of being attributed to a request they cannot be proven to belong to. The feature is off by default, so existing single-line output is unchanged when not configured.
+
 ### 0.16.0
 
 * Keep logging when the JSON and Cee formatters receive data that the json gem refuses to generate, such as non-ASCII binary strings (rejected since json 3.1) or invalid UTF-8. Affected strings, symbols and objects (such as exceptions with binary messages) are converted to UTF-8, replacing invalid bytes, instead of the whole log line being lost [#409](https://github.com/roidrage/lograge/issues/409)
