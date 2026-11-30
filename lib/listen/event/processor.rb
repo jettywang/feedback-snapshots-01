@@ -107,10 +107,14 @@ module Listen
         changes = [event]
         changes << config.event_queue.pop until config.event_queue.empty?
 
-        return unless config.callable?
+        callable = config.callable?
+        return unless callable || config.auditable?
 
-        hash = config.optimize_changes(changes)
+        hash, audit = _optimize(changes)
         result = [hash[:modified], hash[:added], hash[:removed]]
+
+        _invoke_audit_callback(hash, audit) if config.auditable?
+        return unless callable
         return if result.all?(&:empty?)
 
         block_start = MonotonicTime.now
@@ -123,6 +127,24 @@ module Listen
       end
 
       attr_reader :config
+
+      def _optimize(changes)
+        if config.auditable?
+          audit = ::Listen::Audit.new(
+            adapter: config.adapter_name,
+            root: config.root
+          )
+          config.optimize_changes_with_audit(changes, audit)
+        else
+          [config.optimize_changes(changes), nil]
+        end
+      end
+
+      def _invoke_audit_callback(hash, audit)
+        ::Listen::Thread.rescue_and_log('_process_changes (audit)') do
+          config.call_audit(hash, audit)
+        end
+      end
     end
   end
 end

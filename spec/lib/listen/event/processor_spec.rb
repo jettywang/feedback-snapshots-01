@@ -30,6 +30,7 @@ RSpec.describe Listen::Event::Processor do
 
   before do
     allow(config).to receive(:event_queue).and_return(event_queue)
+    allow(config).to receive(:auditable?).and_return(false)
 
     allow(listener).to receive(:stopped?) do
       status_for_time(state[:monotonic_time]) == :stopped
@@ -224,8 +225,7 @@ RSpec.describe Listen::Event::Processor do
   end
 
   describe '_process_changes' do
-    context 'when it raises an exception derived from StandardError' do
-      before do
+    context 'when it raises an exception derived from StandardError' do      before do
         allow(event_queue).to receive(:empty?).and_return(true)
         allow(config).to receive(:callable?).and_return(true)
         resulting_changes = { modified: ['foo'], added: [], removed: [] }
@@ -243,6 +243,44 @@ RSpec.describe Listen::Event::Processor do
         expect(Listen.logger).to receive(:debug).with(/Callback \(exception\) took/)
         subject.send(:_process_changes, event)
         subject.send(:_process_changes, event)
+        subject.send(:_process_changes, event)
+      end
+    end
+
+    context 'with an audit callback' do
+      let(:changes) { { modified: ['foo'], added: [], removed: [] } }
+      let(:audit) { instance_double(Listen::Audit, 'audit') }
+
+      before do
+        allow(event_queue).to receive(:empty?).and_return(true)
+        allow(config).to receive(:auditable?).and_return(true)
+        allow(config).to receive(:adapter_name).and_return('Listen::Adapter::Polling')
+        allow(config).to receive(:root).and_return('/watch')
+        allow(Listen::Audit).to receive(:new).and_return(audit)
+        allow(config).to receive(:optimize_changes_with_audit).
+          with([event], audit).and_return([changes, audit])
+      end
+
+      it 'still delivers the deduplicated final state to the ordinary callback' do
+        allow(config).to receive(:callable?).and_return(true)
+        expect(config).to receive(:call).with(['foo'], [], [])
+        expect(config).to receive(:call_audit).with(changes, audit)
+        subject.send(:_process_changes, event)
+      end
+
+      it 'allows selecting only the lightweight audit path without a normal block' do
+        allow(config).to receive(:callable?).and_return(false)
+        expect(config).not_to receive(:call)
+        expect(config).to receive(:call_audit).with(changes, audit)
+        subject.send(:_process_changes, event)
+      end
+
+      it 'binds adapter and root onto the audit' do
+        allow(config).to receive(:callable?).and_return(false)
+        allow(config).to receive(:call_audit)
+        expect(Listen::Audit).to receive(:new).
+          with(adapter: 'Listen::Adapter::Polling', root: '/watch').
+          and_return(audit)
         subject.send(:_process_changes, event)
       end
     end

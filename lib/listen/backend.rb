@@ -33,6 +33,17 @@ module Listen
 
     attr_reader :min_delay_between_events
 
+    # Name of the adapter actually selected for this backend. Used as
+    # evidence bound to audit facts.
+    def adapter_name
+      adapter.class.name
+    end
+
+    # Watched roots (real paths), in the order given at configuration.
+    def roots
+      adapter.config.directories.map(&:to_s)
+    end
+
     private
 
     attr_reader :adapter

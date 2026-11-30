@@ -9,6 +9,7 @@ require 'listen/backend'
 require 'listen/silencer'
 require 'listen/silencer/controller'
 
+require 'listen/audit'
 require 'listen/queue_optimizer'
 
 require 'listen/fsm'
@@ -36,6 +37,7 @@ module Listen
     # rubocop:disable Metrics/MethodLength
     def initialize(*dirs, &block)
       options = dirs.last.is_a?(Hash) ? dirs.pop : {}
+      audit_block = options.delete(:audit)
 
       @config = Config.new(options)
 
@@ -55,6 +57,9 @@ module Listen
         queue,
         QueueOptimizer.new(optimizer_config),
         @backend.min_delay_between_events,
+        audit_block: audit_block,
+        adapter_name: @backend.adapter_name,
+        root: @backend.roots.first,
         &block)
 
       @processor = Event::Loop.new(pconfig)

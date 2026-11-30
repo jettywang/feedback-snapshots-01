@@ -51,6 +51,10 @@ RSpec.describe Listener do
     allow(backend).to receive(:min_delay_between_events).
       and_return(backend_wait_for_delay)
 
+    allow(backend).to receive(:adapter_name).
+      and_return('Listen::Adapter::Polling')
+    allow(backend).to receive(:roots).and_return(['dir1'])
+
     # TODO: use a configuration object to clean this up
 
     allow(QueueOptimizer::Config).to receive(:new).with(backend, silencer).
@@ -62,7 +66,8 @@ RSpec.describe Listener do
     allow(Event::Queue).to receive(:new).and_return(event_queue)
 
     allow(Event::Config).to receive(:new).
-      with(anything, event_queue, optimizer, backend_wait_for_delay).
+      with(anything, event_queue, optimizer, backend_wait_for_delay,
+           hash_including(audit_block: nil)).
       and_return(processor_config)
 
     allow(Event::Loop).to receive(:new).with(processor_config).

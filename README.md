@@ -97,6 +97,46 @@ The callback receives **three** array parameters: `modified`, `added` and `remov
 Each of these three is always an array with 0 or more entries.
 Each array entry is an absolute path.
 
+### Audit Callback
+
+The changes callback only receives the final, deduplicated state. An editor save
+typically emits a burst of low-level events (e.g. a silenced `moved_from` temp
+file followed by a `moved_to`, or a `removed` then an `added`) which Listen
+merges into a single `modified` entry.
+
+Pass an `:audit` callable to also receive the evidence behind each entry of the
+final change lists. The audit callback is invoked with the same change hash and
+a `Listen::Audit` holding one `Listen::Audit::Fact` per final entry:
+
+``` ruby
+Listen.to('/srv/app', audit: lambda { |changes, audit|
+  audit.for_change(:modified).each do |fact|
+    puts fact.path            # the final entry
+    puts fact.adapter         # adapter that received the raw events
+    puts fact.root            # watched root the events belong to
+    puts fact.rule            # why the burst collapsed, e.g. :editor_rename
+    puts fact.events          # raw events, in reception order, with sequence
+    puts fact.existence_based?  # true if only current existence proves it
+  end
+}) { |modified, added, removed| # ordinary, deduplicated callback (unchanged)
+}
+```
+
+Each fact binds its conclusion to the `adapter`, the watched `root`, and the raw
+`events` (each tagged with its batch `:sequence` and whether it was `:silenced`).
+
+When the event stream itself is ambiguous - an editor rename that produced no
+`:modified` event, or an add/remove pair that cancels out - the conclusion is
+inferred from the path currently existing on disk. Such facts set
+`existence_based?` to `true` (and `basis` to `:existence`) so an audit never
+mistakes final existence for hard event evidence. Facts proven directly by the
+events use `basis: :event_sequence`.
+
+Two different bursts can produce the same final `modified` list while keeping
+two distinct fact records (for example `:editor_rename` versus
+`:add_remove_pair`). Omit the block and keep only `:audit` to select the
+lightweight audit path without the ordinary callback.
+
 ### Pause / start / stop
 
 Listeners can also be easily paused and later un-paused with start:
