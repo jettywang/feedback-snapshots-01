@@ -54,6 +54,7 @@ Contents
    installation
    server
    schema
+   definition
    connection
    ssltls
    metrics

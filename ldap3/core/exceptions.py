@@ -518,6 +518,26 @@ class LDAPInfoError(LDAPExceptionError):
     pass
 
 
+class LDAPDefinitionIdentityError(LDAPExceptionError):
+    """A definition does not belong to the directory (host/port) it was presented for."""
+    pass
+
+
+class LDAPDefinitionNotApprovedError(LDAPExceptionError):
+    """A candidate definition has no usable approval record for this directory."""
+    pass
+
+
+class LDAPDefinitionActiveError(LDAPExceptionError):
+    """An approved definition is already the active one for a directory."""
+    pass
+
+
+class LDAPDefinitionEvidenceError(LDAPExceptionError):
+    """Evidence already held can no longer be interpreted by the active schema."""
+    pass
+
+
 # communication exceptions
 class LDAPCommunicationError(LDAPExceptionError):
     pass
