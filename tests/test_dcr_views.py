@@ -85,10 +85,10 @@ class TestDynamicClientRegistration(TestCase):
         app = Application.objects.get(client_id=body["client_id"])
         assert app.registration_source == Application.RegistrationSource.DCR
 
-    def test_registered_client_can_introspect(self):
-        """#1451: a DCR client keeps the can_introspect default, so a confidential one
-        can introspect with its own credentials. The capability is not client
-        metadata: a registration request can neither set nor clear it."""
+    def test_registered_client_has_no_introspection_decision(self):
+        """#1451: a DCR client has no explicit grant, so the unconfirmed policy decides.
+        Eligibility is not client metadata: a registration request can neither set nor
+        clear it."""
         from datetime import timedelta
 
         from django.utils import timezone
@@ -105,7 +105,7 @@ class TestDynamicClientRegistration(TestCase):
         assert "can_introspect" not in body
         app = Application.objects.get(client_id=body["client_id"])
         assert app.client_type == Application.CLIENT_CONFIDENTIAL
-        assert app.can_introspect is True
+        assert app.introspection_grant is None
 
         token = AccessToken.objects.create(
             token="dcr-introspected-token",
@@ -1638,10 +1638,10 @@ class TestDynamicClientRegistrationManagement(TestCase):
         app = Application.objects.get(client_id=self.client_id)
         assert app.userinfo_signed_response_alg == Application.NO_ALGORITHM
 
-    def test_put_leaves_can_introspect_to_the_administrator(self):
-        """#1451: can_introspect is not client metadata. A PUT can neither turn on a
-        value an administrator turned off nor turn off one left on."""
-        Application.objects.filter(client_id=self.client_id).update(can_introspect=False)
+    def test_put_leaves_introspection_grant_to_the_administrator(self):
+        """#1451: introspection eligibility is not client metadata. A PUT can neither
+        turn on a value an administrator turned off nor turn off one left on."""
+        Application.objects.filter(client_id=self.client_id).update(introspection_grant=False)
         update_data = {
             "redirect_uris": ["https://example.com/cb"],
             "grant_types": ["authorization_code"],
@@ -1654,10 +1654,10 @@ class TestDynamicClientRegistrationManagement(TestCase):
             **_bearer(self.registration_token),
         )
         assert response.status_code == 200
-        assert "can_introspect" not in response.json()
-        assert Application.objects.get(client_id=self.client_id).can_introspect is False
+        assert "introspection_grant" not in response.json()
+        assert Application.objects.get(client_id=self.client_id).introspection_grant is False
 
-        Application.objects.filter(client_id=self.client_id).update(can_introspect=True)
+        Application.objects.filter(client_id=self.client_id).update(introspection_grant=True)
         update_data["can_introspect"] = False
         response = self.client.put(
             self.management_url,
@@ -1666,7 +1666,7 @@ class TestDynamicClientRegistrationManagement(TestCase):
             **_bearer(response.json()["registration_access_token"]),
         )
         assert response.status_code == 200
-        assert Application.objects.get(client_id=self.client_id).can_introspect is True
+        assert Application.objects.get(client_id=self.client_id).introspection_grant is True
 
     def test_put_keeps_algorithm_echoed_from_get(self):
         """A PUT sending back what GET reported is not refused (RFC 7592 §2.2).

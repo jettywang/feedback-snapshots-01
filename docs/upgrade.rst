@@ -234,6 +234,27 @@ toolkit rather than merely importing from it.
   paths. The laziness is deliberate: it keeps importing the package from touching the app registry
   before ``django.setup()``.
 
+**Introspection eligibility is now explicit (#1451 follow-up).** ``Application`` gains
+``introspection_grant``: ``True`` allows a client to introspect, ``False`` refuses it, and unset
+means no decision was recorded. The new setting ``INTROSPECTION_UNCONFIRMED_POLICY`` defaults to
+``"legacy"``, which keeps every pre-existing application working exactly as before, so *this
+release changes no behavior*. Run ``migrate``; a swapped Application model needs
+``makemigrations`` for its app. Then:
+
+* Confirm each resource server once: ``manage.py introspection_grants --apply --grant
+  --client-id=...`` (or ``--can-introspect`` in the admin or ``createapplication``).
+* Switch ``INTROSPECTION_UNCONFIRMED_POLICY`` to ``"explicit"`` when the remaining applications
+  should stop introspecting. Every unconfirmed application is then refused.
+* If the swapped model cannot add the field yet, name the clients that must introspect in
+  ``INTROSPECTION_ALLOWED_CLIENT_IDS``; it expresses per-application permission without the
+  column, and a model without either field is never eligible.
+* ``manage.py check --deploy`` reports outstanding confirmations as ``oauth2_provider.I002`` and a
+  missing field on a swapped model as ``oauth2_provider.W014``.
+
+Authentication is checked separately from eligibility: valid credentials from a client whose
+grant is refused still receive the bare ``403``. See :ref:`introspection-migration` for the
+stage-by-stage configuration and rollback table.
+
 A security fix also changes who the token introspection endpoint answers.
 
 * **Introspection checks the authenticated client and ``Application.can_introspect`` (#1451).**

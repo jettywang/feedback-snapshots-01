@@ -558,3 +558,78 @@ def validate_userinfo_jwt_expiry_configuration(
             )
         ]
     return []
+
+
+@checks.register(checks.Tags.security, deploy=True)
+def validate_introspection_eligibility_configuration(
+    app_configs: Sequence[AppConfig] | None, **kwargs: Any
+) -> list[checks.CheckMessage]:
+    """Describe how token introspection eligibility will behave at this deployment.
+
+    RFC 7662 section 4 recommends answering only callers specifically authorized to
+    introspect. ``Application.introspection_grant`` records that decision per client.
+    Applications created before the field existed do not carry one; whether they may
+    still introspect is the deployment's ``INTROSPECTION_UNCONFIRMED_POLICY``.
+
+    Under ``"legacy"`` those applications keep their previous behavior, so this is only
+    an informational message that names the one-time confirmation still owed. Under
+    ``"explicit"`` they are refused, so nothing remains to report.
+    """
+    policy = oauth2_settings.INTROSPECTION_UNCONFIRMED_POLICY
+    if policy not in ("legacy", "explicit"):
+        return [
+            checks.Error(
+                "OAUTH2_PROVIDER['INTROSPECTION_UNCONFIRMED_POLICY'] must be 'legacy' or "
+                f"'explicit', not {policy!r}.",
+                hint=(
+                    "Set it to 'legacy' to keep applications without an explicit "
+                    "introspection grant working, or 'explicit' to refuse them until they "
+                    "are confirmed."
+                ),
+                id="oauth2_provider.E009",
+            )
+        ]
+
+    from oauth2_provider import models as models_module
+
+    try:
+        Application = models_module.get_application_model()
+    except (LookupError, ValueError):
+        # An unimportable or not-yet-installed model fails elsewhere; do not make
+        # ``manage.py check`` crash here.
+        return []
+
+    field_names = {field.name for field in Application._meta.get_fields()}
+    if "introspection_grant" not in field_names:
+        # A swapped application model that has not run the migration for the new field.
+        return [
+            checks.Warning(
+                "The configured Application model (%s) has no 'introspection_grant' field, so "
+                "explicit token introspection eligibility cannot be recorded or read."
+                % oauth2_settings.APPLICATION_MODEL,
+                hint=(
+                    "Run makemigrations for the app that defines the swapped Application model "
+                    "and apply it. Until then, an explicit grant cannot be set and every "
+                    "application is treated as unconfirmed."
+                ),
+                id="oauth2_provider.W014",
+            )
+        ]
+
+    if policy == "legacy":
+        return [
+            checks.Info(
+                "Token introspection eligibility for applications without an explicit "
+                "introspection_grant follows the legacy policy: they keep their previous "
+                "behavior. Confirm each one once before switching "
+                "INTROSPECTION_UNCONFIRMED_POLICY to 'explicit'.",
+                hint=(
+                    "Run 'manage.py introspection_grants' to list the applications that still "
+                    "need a decision, then run it with --apply and --grant or --no-grant to "
+                    "confirm them. See 'Who may introspect' in the resource server docs."
+                ),
+                id="oauth2_provider.I002",
+            )
+        ]
+
+    return []

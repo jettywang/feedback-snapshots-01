@@ -149,6 +149,25 @@ DEFAULTS = {
     # ``True`` in 4.0; while it is ``False`` each non-compliant body warns.
     # See oauth2_provider.core.views.FormEncodedRequestMixin.
     "REQUIRE_FORM_ENCODED_REQUEST_BODY": False,
+    # RFC 7662 introspection eligibility.
+    #
+    # ``introspection_grant`` on an application is the explicit decision: ``True``
+    # allows that client to introspect, ``False`` refuses it. Applications whose grant
+    # is unset predate explicit eligibility (or were created without a decision); this
+    # policy decides for them. ``"legacy"`` (the default) consults their older
+    # ``can_introspect`` opt-out value, so an upgrade changes nothing. ``"explicit"``
+    # refuses every unconfirmed application, so only a client an operator has confirmed
+    # may introspect. The default is scheduled to become ``"explicit"`` in a future
+    # release; run ``manage.py introspection_grants`` to confirm historical clients
+    # before switching.
+    "INTROSPECTION_UNCONFIRMED_POLICY": "legacy",
+    # Client IDs that may introspect even though no explicit grant was recorded on the
+    # row. This lets a deployment express per-application permission when the swapped
+    # Application model cannot carry ``introspection_grant`` yet, without turning the
+    # permission on for every unconfirmed client. It is checked before the unconfirmed
+    # policy, so it also allows a client under the "explicit" policy; it never overrides
+    # an explicit ``introspection_grant=False``.
+    "INTROSPECTION_ALLOWED_CLIENT_IDS": (),
     # RFC 9700 (OAuth 2.0 Security Best Current Practice) gates.
     #
     # Each ``COMPLIANT_BCP_RFC9700_*`` flag covers one RFC 9700 recommendation. ``False``

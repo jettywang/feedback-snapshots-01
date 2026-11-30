@@ -1460,7 +1460,7 @@ def test_introspection_endpoint_accepts_client_assertion(
 
 
 @pytest.mark.django_db(databases="__all__")
-def test_introspection_endpoint_refuses_client_assertion_without_can_introspect(
+def test_introspection_endpoint_refuses_client_assertion_without_a_grant(
     client, private_key_jwt_application, client_rsa_jwk, django_user_model
 ):
     # #1451: a valid assertion authenticates the client, but the application must
@@ -1472,8 +1472,8 @@ def test_introspection_endpoint_refuses_client_assertion_without_can_introspect(
 
     from oauth2_provider.models import get_access_token_model
 
-    private_key_jwt_application.can_introspect = False
-    private_key_jwt_application.save(update_fields=["can_introspect"])
+    private_key_jwt_application.set_introspection_grant(False)
+    private_key_jwt_application.save(update_fields=["introspection_grant", "can_introspect"])
     token = get_access_token_model().objects.create(
         user=django_user_model.objects.create_user("introspect_user"),
         token="introspectable-token",

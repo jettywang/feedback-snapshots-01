@@ -191,10 +191,13 @@ class AbstractApplication(models.Model):
     * :attr:`require_pushed_authorization_requests` Whether this client may only
                               start an authorization request via PAR (:rfc:`9126`).
                               ``None`` defers to the server-wide setting.
-    * :attr:`can_introspect` Whether this client may call the token
-                             introspection endpoint (:rfc:`7662`), with an access
-                             token issued to it or, if it is confidential, by
-                             authenticating as itself.
+    * :attr:`introspection_grant` Whether an operator explicitly allowed or refused
+                                  this client's calls to the token introspection
+                                  endpoint (:rfc:`7662`). ``None`` means it has not been
+                                  decided; the legacy policy then applies.
+    * :attr:`can_introspect` Legacy opt-out capability, consulted only while
+                             :attr:`introspection_grant` is unset and the legacy policy
+                             is in effect.
     * :attr:`userinfo_signed_response_alg` The JWS ``alg`` the UserInfo response is
                                            signed with (OpenID Connect Core 1.0
                                            section 5.3.2). Blank returns plain JSON.
@@ -448,16 +451,30 @@ class AbstractApplication(models.Model):
         ),
         verbose_name=_("require pushed authorization requests"),
     )
-    # An opt-out capability: every application may call the token introspection
-    # endpoint unless an operator turns this off (in the admin, or with
-    # createapplication --no-can-introspect). RFC 7662 section 4 recommends
-    # answering only callers specifically authorized to introspect; deployments
-    # that want that turn it off for everything but their resource servers.
+    # Explicit introspection eligibility (RFC 7662): ``True`` allows this client to call
+    # the token introspection endpoint and ``False`` refuses it. ``None`` means no
+    # operator has decided yet; the deployment's ``INTROSPECTION_UNCONFIRMED_POLICY`` then
+    # decides for rows that only carry the older ``can_introspect`` value.
+    introspection_grant = models.BooleanField(
+        null=True,
+        blank=True,
+        default=None,
+        help_text=_(
+            "Explicitly allow (yes) or refuse (no) calls to the token introspection endpoint "
+            "(RFC 7662) by this client. Leave unset to defer to the deployment's legacy "
+            "introspection policy."
+        ),
+        verbose_name=_("introspection grant"),
+    )
+    # Legacy opt-out capability, retained for compatibility with deployments and with
+    # code written before explicit grants. It is only consulted when
+    # ``introspection_grant`` is unset, and only while the legacy policy is in effect.
     can_introspect = models.BooleanField(
         default=True,
         help_text=_(
-            "Allow this client to call the token introspection endpoint (RFC 7662) with an "
-            "access token issued to it, or, if it is confidential, by authenticating as itself."
+            "Legacy opt-out capability. When no explicit introspection grant is set, this "
+            "decides eligibility under the legacy policy. A missing introspection_grant "
+            "marks a client whose eligibility was never explicitly confirmed."
         ),
         verbose_name=_("can introspect tokens"),
     )
@@ -467,6 +484,64 @@ class AbstractApplication(models.Model):
 
     def __str__(self):
         return self.name or self.client_id
+
+    @property
+    def introspection_is_explicitly_decided(self) -> bool:
+        """Whether an operator has decided this application's introspection eligibility."""
+        return getattr(self, "introspection_grant", None) is not None
+
+    def can_introspect_tokens(self) -> bool:
+        """Whether this application may call the token introspection endpoint.
+
+        An explicit ``introspection_grant`` decides when it is set. A deployment whose
+        application model cannot provide the field at all (a swapped model that has not
+        added it yet) is treated as unconfirmed, just like a row whose value is NULL.
+
+        An unconfirmed application named in ``INTROSPECTION_ALLOWED_CLIENT_IDS`` is
+        allowed; that is how a model which cannot carry the field can still express
+        per-application permission. Every other unconfirmed application is decided by
+        ``INTROSPECTION_UNCONFIRMED_POLICY``: under ``"legacy"`` its older
+        ``can_introspect`` opt-out value applies, so an upgrade changes nothing; under
+        ``"explicit"`` it is refused until an operator confirms it.
+        """
+        policy = oauth2_settings.INTROSPECTION_UNCONFIRMED_POLICY
+        if policy not in ("legacy", "explicit"):
+            raise ImproperlyConfigured(
+                "OAUTH2_PROVIDER['INTROSPECTION_UNCONFIRMED_POLICY'] must be 'legacy' or "
+                f"'explicit', not {policy!r}."
+            )
+        # An explicit grant on the row always wins.
+        if hasattr(self, "introspection_grant"):
+            grant = self.introspection_grant
+            if grant is not None:
+                return bool(grant)
+        # A historical model may not be able to carry the field at all; the deployment
+        # can still name specific applications in configuration, which is the
+        # migration escape hatch for that case.
+        if getattr(self, "client_id", None) in oauth2_settings.INTROSPECTION_ALLOWED_CLIENT_IDS:
+            return True
+        # Unconfirmed: a deployment that switched to explicit eligibility refuses it;
+        # the legacy policy keeps it going while its older opt-out value allows. The
+        # same fallback serves a model that has the older field but not the new one.
+        if policy != "legacy" or not hasattr(self, "can_introspect"):
+            return False
+        return bool(self.can_introspect)
+
+    def set_introspection_grant(self, granted: bool) -> None:
+        """Record an explicit introspection decision on both fields (unsaved).
+
+        The explicit grant is authoritative; the legacy field is kept in step so an
+        existing admin filter, or code that still writes the old field, sees the same
+        decision. Saving the instance persists both. When the (swapped) application model
+        has not added the field yet, only the legacy value is recorded; such a
+        deployment names its permitted clients in ``INTROSPECTION_ALLOWED_CLIENT_IDS``
+        instead.
+        """
+        if not hasattr(self, "introspection_grant"):
+            self.can_introspect = granted
+            return
+        self.introspection_grant = granted
+        self.can_introspect = granted
 
     @property
     def default_redirect_uri(self):

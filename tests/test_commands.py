@@ -218,3 +218,88 @@ class ClearTokensTest(TestCase):
         call_command("cleartokens")
         remaining = list(stored_request_model.objects.values_list("request_uri", flat=True))
         self.assertEqual(remaining, [f"{REQUEST_URI_PREFIX}active"])
+
+
+class IntrospectionGrantsCommandTest(TestCase):
+    def _app(self, client_id, granted=None):
+        application = Application.objects.create(
+            name=client_id,
+            client_type=Application.CLIENT_CONFIDENTIAL,
+            authorization_grant_type=Application.GRANT_CLIENT_CREDENTIALS,
+        )
+        Application.objects.filter(pk=application.pk).update(client_id=client_id)
+        application.refresh_from_db()
+        if granted is not None:
+            application.set_introspection_grant(granted)
+            application.save()
+        return application
+
+    def test_lists_only_unconfirmed_applications(self):
+        self._app("unconfirmed")
+        self._app("granted", granted=True)
+        self._app("refused", granted=False)
+        output = StringIO()
+        call_command("introspection_grants", stdout=output)
+        text = output.getvalue()
+        self.assertIn("unconfirmed", text)
+        self.assertNotIn("granted", text)
+        self.assertNotIn("refused", text)
+
+    def test_reports_a_clean_list(self):
+        self._app("granted", granted=True)
+        output = StringIO()
+        call_command("introspection_grants", stdout=output)
+        self.assertIn("No unconfirmed applications", output.getvalue())
+
+    def test_apply_requires_a_decision(self):
+        with self.assertRaises(CommandError):
+            call_command("introspection_grants", "--apply")
+
+    def test_apply_grants_every_unconfirmed_application(self):
+        first = self._app("first")
+        second = self._app("second")
+        refused = self._app("already-refused", granted=False)
+        output = StringIO()
+        call_command("introspection_grants", "--apply", "--grant", stdout=output)
+        first.refresh_from_db()
+        second.refresh_from_db()
+        refused.refresh_from_db()
+        self.assertIs(first.introspection_grant, True)
+        self.assertIs(first.can_introspect, True)
+        self.assertIs(second.introspection_grant, True)
+        self.assertIs(refused.introspection_grant, False)
+        self.assertIn("Confirmed 2 application(s) as allowed", output.getvalue())
+
+    def test_client_id_limits_the_decision(self):
+        target = self._app("target")
+        untouched = self._app("untouched")
+        call_command("introspection_grants", "--apply", "--no-grant", "--client-id=target", stdout=StringIO())
+        target.refresh_from_db()
+        untouched.refresh_from_db()
+        self.assertIs(target.introspection_grant, False)
+        self.assertIs(target.can_introspect, False)
+        self.assertIsNone(untouched.introspection_grant)
+
+    def test_unknown_client_id_is_an_error(self):
+        with self.assertRaises(CommandError):
+            call_command("introspection_grants", "--client-id=missing", stdout=StringIO())
+
+    def test_include_confirmed_can_change_a_decision(self):
+        application = self._app("decided", granted=False)
+        call_command(
+            "introspection_grants",
+            "--apply",
+            "--grant",
+            "--include-confirmed",
+            "--client-id=decided",
+            stdout=StringIO(),
+        )
+        application.refresh_from_db()
+        self.assertIs(application.introspection_grant, True)
+
+    def test_apply_updates_both_fields(self):
+        application = self._app("both")
+        call_command("introspection_grants", "--apply", "--grant", "--client-id=both", stdout=StringIO())
+        stored = Application.objects.get(pk=application.pk)
+        self.assertIs(stored.introspection_grant, True)
+        self.assertIs(stored.can_introspect, True)

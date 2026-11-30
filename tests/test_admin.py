@@ -279,9 +279,14 @@ def test_refresh_token_admin_revoke_action_revokes_token_family():
     assert refresh_token.revoked is not None
 
 
-def test_application_admin_exposes_can_introspect():
-    """#1451: an operator opts an application out of introspection in the admin."""
+def test_application_admin_exposes_introspection_eligibility():
+    """An operator records the explicit introspection grant in the admin.
+
+    ``can_introspect`` remains visible for filtering and as a read-only mirror, but
+    the decision is edited through ``introspection_grant`` so the two cannot disagree.
+    """
     model = get_application_model()
-    assert "can_introspect" in _admin_form_fields(ApplicationAdmin, model, obj=None)
-    assert "can_introspect" in _admin_form_fields(ApplicationAdmin, model, obj=model())
+    assert "introspection_grant" in _admin_form_fields(ApplicationAdmin, model, obj=None)
+    assert "introspection_grant" in _admin_form_fields(ApplicationAdmin, model, obj=model())
+    assert "can_introspect" in ApplicationAdmin.readonly_fields
     assert "can_introspect" in ApplicationAdmin.list_filter

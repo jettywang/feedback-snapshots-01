@@ -32,8 +32,8 @@ How it works
 When an authorization or token request arrives with a ``client_id`` that is an ``https`` URL and no
 application is stored for it, the server fetches and validates the document, then persists a single
 :class:`~oauth2_provider.models.Application` keyed on the URL, with ``registration_source`` set to
-``"cimd"``. ``can_introspect`` is not client metadata: the row gets the default ``True``, and a
-later re-fetch leaves it as it is, so a value an administrator set in the admin survives refreshes
+``"cimd"``. ``introspection_grant`` is not client metadata: a new row has no grant, and a later
+re-fetch leaves it as it is, so a decision an administrator set in the admin survives refreshes
 (see :ref:`introspection-authorization`). A CIMD client using ``none`` is public, so it can
 introspect only with an access token carrying the ``introspection`` scope; one using
 ``private_key_jwt`` is confidential and can also introspect by authenticating with a client
@@ -318,12 +318,12 @@ Consent phishing
 
 Confidential clients by registration
     A CIMD client registered with ``private_key_jwt`` is a confidential client wherever the server
-    authenticates clients, including token introspection (it keeps the default ``can_introspect``)
+    authenticates clients, including token introspection (its grant stays unconfirmed)
     and any view built on ``ClientProtectedResourceView``. With open registration (the default
     ``AllowAllCIMDPermission``) anyone able to host a document can mint one, so a server that
     advertises ``private_key_jwt`` with CIMD enabled should bound registration with
-    ``HostAllowlistCIMDPermission`` and ``CIMD_ALLOWED_HOSTS``, and turn ``can_introspect`` off as
-    such clients are first seen unless they should introspect (see
+    ``HostAllowlistCIMDPermission`` and ``CIMD_ALLOWED_HOSTS``, and refuse the grant as such
+    clients are first seen unless they should introspect (see
     :ref:`introspection-open-registration`).
 
 Credential changes on refresh

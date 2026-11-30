@@ -96,9 +96,9 @@ class TestApplicationRegistrationView(BaseTest):
         app = Application.objects.get(client_id="signed_userinfo_client")
         self.assertEqual(app.userinfo_signed_response_alg, Application.RS256_ALGORITHM)
 
-    def test_application_registration_can_introspect(self):
-        # #1451: can_introspect is an opt-out capability, so a confidential client
-        # registered here keeps the default and can introspect with its credentials.
+    def test_application_registration_is_unconfirmed_for_introspection(self):
+        # #1451: a self-service registration records no introspection decision; under the
+        # legacy policy the confidential client can introspect with its credentials.
         self.client.login(username="foo_user", password="123456")
         form_data = {
             "name": "Self-service app",
@@ -113,6 +113,7 @@ class TestApplicationRegistrationView(BaseTest):
         self.assertEqual(response.status_code, 302)
         self.client.logout()
         app = Application.objects.get(client_id="self_service_client")
+        self.assertIsNone(app.introspection_grant)
         self.assertIs(app.can_introspect, True)
 
         token = AccessToken.objects.create(
@@ -467,9 +468,11 @@ class TestApplicationViews(BaseTest):
         self.assertEqual(self.app_foo_1.authorization_grant_type, form_data["authorization_grant_type"])
 
     def test_application_update_cannot_grant_introspection(self):
-        # #1451: can_introspect is edited in the admin only; the owner cannot turn
-        # back on, through the self-service form, a flag an operator turned off.
-        Application.objects.filter(pk=self.app_foo_1.pk).update(can_introspect=False)
+        # #1451: eligibility is edited in the admin only; the owner cannot turn back
+        # on, through the self-service form, a grant an operator refused.
+        Application.objects.filter(pk=self.app_foo_1.pk).update(
+            introspection_grant=False, can_introspect=False
+        )
         self.client.login(username="foo_user", password="123456")
 
         response = self.client.get(reverse("oauth2_provider:update", args=(self.app_foo_1.pk,)))
@@ -490,13 +493,14 @@ class TestApplicationViews(BaseTest):
         self.assertRedirects(response, reverse("oauth2_provider:detail", args=(self.app_foo_1.pk,)))
 
         self.app_foo_1.refresh_from_db()
+        self.assertIs(self.app_foo_1.introspection_grant, False)
         self.assertIs(self.app_foo_1.can_introspect, False)
 
-    def test_application_update_changing_client_type_keeps_an_operator_opt_out(self):
-        """The update view never touches can_introspect, so switching the client type
-        does not undo an operator turning it off."""
+    def test_application_update_changing_client_type_keeps_an_operator_refusal(self):
+        """The update view never touches the grant, so switching the client type does
+        not undo an operator refusing it."""
         Application.objects.filter(pk=self.app_foo_1.pk).update(
-            client_type=Application.CLIENT_PUBLIC, can_introspect=False
+            client_type=Application.CLIENT_PUBLIC, introspection_grant=False, can_introspect=False
         )
         self.client.login(username="foo_user", password="123456")
         form_data = {
@@ -513,6 +517,7 @@ class TestApplicationViews(BaseTest):
 
         self.app_foo_1.refresh_from_db()
         self.assertEqual(self.app_foo_1.client_type, Application.CLIENT_CONFIDENTIAL)
+        self.assertIs(self.app_foo_1.introspection_grant, False)
         self.assertIs(self.app_foo_1.can_introspect, False)
         response = post_form(
             self.client,
@@ -522,9 +527,9 @@ class TestApplicationViews(BaseTest):
         )
         self.assertEqual(response.status_code, 403)
 
-    def test_application_update_does_not_clear_can_introspect(self):
-        """can_introspect is not on the form, so saving it does not read the missing
-        checkbox as False: the flag keeps its value."""
+    def test_application_update_does_not_clear_the_introspection_grant(self):
+        """The grant is not on the form, so saving does not read the missing checkbox as
+        False: the decision keeps its value."""
         self.assertIs(self.app_foo_1.can_introspect, True)
         self.client.login(username="foo_user", password="123456")
         form_data = {
@@ -764,7 +769,8 @@ class TestApplicationFormClassSetting(BaseTest):
         form_class = ApplicationRegistration().get_form_class()
         self.assertEqual(Application, form_class._meta.model)
         self.assertEqual(list(APPLICATION_FIELDS), list(form_class.base_fields))
-        # #1451: can_introspect is edited in the admin only, never self-service.
+        # #1451: eligibility is edited in the admin only, never self-service.
+        self.assertNotIn("introspection_grant", form_class.base_fields)
         self.assertNotIn("can_introspect", form_class.base_fields)
 
     def test_view_form_class_attribute_is_used_verbatim(self):

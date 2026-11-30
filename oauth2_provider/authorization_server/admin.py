@@ -64,13 +64,22 @@ class ApplicationAdmin(admin.ModelAdmin):
     # hash_client_secret-driven client_secret help text (and the shared
     # application_form.js that updates it live as the checkbox is toggled).
     form = ApplicationForm
-    list_display = ("pk", "name", "user", "client_type", "authorization_grant_type", "registration_source")
+    list_display = (
+        "pk",
+        "name",
+        "user",
+        "client_type",
+        "authorization_grant_type",
+        "registration_source",
+        "introspection_eligibility",
+    )
     list_filter = (
         "client_type",
         "authorization_grant_type",
         "skip_authorization",
         "registration_source",
         "token_endpoint_auth_method",
+        "introspection_grant",
         "can_introspect",
     )
     radio_fields = {
@@ -85,7 +94,19 @@ class ApplicationAdmin(admin.ModelAdmin):
     # created and must not be editable in the admin, or a manually provisioned
     # application could be handed over to those code paths (e.g. by flipping it
     # to "dcr"). cimd_expires_at is maintained by the CIMD resolver.
-    readonly_fields = ("registration_source", "cimd_expires_at")
+    #
+    # can_introspect is the legacy mirror: introspection_grant is the decision an
+    # operator edits, and ApplicationForm.save() keeps the mirror in step. Showing the
+    # mirror read-only keeps its provenance visible without letting the two disagree.
+    readonly_fields = ("registration_source", "cimd_expires_at", "can_introspect")
+
+    @admin.display(description="introspection eligibility")
+    def introspection_eligibility(self, obj):
+        if obj is None:
+            return ""
+        if obj.introspection_grant is None:
+            return "not confirmed"
+        return "allowed" if obj.introspection_grant else "refused"
 
 
 class AccessTokenAdmin(admin.ModelAdmin):

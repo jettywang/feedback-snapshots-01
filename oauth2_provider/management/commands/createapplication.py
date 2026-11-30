@@ -3,7 +3,7 @@ import argparse
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 
-from oauth2_provider.models import get_application_model
+from oauth2_provider.models import AbstractApplication, get_application_model
 
 
 Application = get_application_model()
@@ -71,8 +71,9 @@ class Command(BaseCommand):
             "--can-introspect",
             action=argparse.BooleanOptionalAction,
             default=None,
-            help="Allow or refuse calls to the token introspection endpoint (RFC 7662) by this "
-            "application; if neither is given, the model default (allow) applies",
+            help="Confirm whether this application may call the token introspection endpoint "
+            "(RFC 7662). If neither is given, its eligibility is left unconfirmed and the "
+            "deployment's INTROSPECTION_UNCONFIRMED_POLICY decides.",
         )
         parser.add_argument(
             "--algorithm",
@@ -97,6 +98,13 @@ class Command(BaseCommand):
                     application_data.update({key: value})
 
         new_application = Application(**application_data)
+
+        # ``--can-introspect`` records an explicit eligibility decision, which the
+        # explicit ``introspection_grant`` field carries; keep the legacy mirror honest
+        # too. A swapped model without the new field keeps the old behavior.
+        can_introspect = options.get("can_introspect")
+        if can_introspect is not None and isinstance(new_application, AbstractApplication):
+            new_application.set_introspection_grant(can_introspect)
 
         try:
             new_application.full_clean()

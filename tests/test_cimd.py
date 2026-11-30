@@ -1018,9 +1018,9 @@ def test_resolve_creates_public_application(cimd_enabled):
     assert app.user is None
     assert app.cimd_expires_at is not None
     assert app.cimd_expires_at > timezone.now()
-    # #1451: a CIMD client keeps the can_introspect default (an opt-out capability).
+    # #1451: a new CIMD client has no explicit introspection decision.
     app.refresh_from_db()
-    assert app.can_introspect is True
+    assert app.introspection_grant is None
 
 
 @pytest.mark.django_db(databases="__all__")
@@ -1385,19 +1385,19 @@ def test_refresh_if_stale_refetches_when_expired(cimd_enabled):
 
 @pytest.mark.django_db(databases="__all__")
 def test_refresh_if_stale_keeps_an_admin_introspection_opt_out(cimd_enabled):
-    # #1451: can_introspect is not client metadata; a refresh keeps what an
+    # #1451: eligibility is not client metadata; a refresh keeps what an
     # administrator set.
     app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
-    assert app.can_introspect is True
+    assert app.introspection_grant is None
     Application.objects.filter(pk=app.pk).update(
-        can_introspect=False, cimd_expires_at=timezone.now() - timedelta(seconds=1)
+        introspection_grant=False, cimd_expires_at=timezone.now() - timedelta(seconds=1)
     )
     app.refresh_from_db()
 
     refreshed = refresh_if_stale(app, _oauthlib_request())
     assert refreshed.cimd_expires_at > timezone.now()
-    assert refreshed.can_introspect is False
-    assert Application.objects.get(pk=app.pk).can_introspect is False
+    assert refreshed.introspection_grant is False
+    assert Application.objects.get(pk=app.pk).introspection_grant is False
 
 
 def _preassign_pk_on_first_sight(mocker):
@@ -2204,11 +2204,11 @@ def test_private_key_jwt_client_can_introspect(
 def test_private_key_jwt_client_introspection_opt_out_survives_a_refetch(
     client, cimd_enabled, private_key_jwt_advertised, django_user_model
 ):
-    """#1451: an operator's ``can_introspect=False`` refuses the assertion, before and after a re-fetch."""
+    """#1451: an operator's refused grant refuses the assertion, before and after a re-fetch."""
     cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_private_key_jwt_fetcher(SIGNING_KEY))
     assert _authenticate_with(SIGNING_KEY)[0] is True
     token = _introspectable_token(django_user_model)
-    Application.objects.filter(client_id=CLIENT_URL).update(can_introspect=False)
+    Application.objects.filter(client_id=CLIENT_URL).update(introspection_grant=False)
 
     assert _introspect_with_assertion(client, SIGNING_KEY, token).status_code == 403
 
@@ -2218,7 +2218,7 @@ def test_private_key_jwt_client_introspection_opt_out_survives_a_refetch(
     assert _introspect_with_assertion(client, SIGNING_KEY, token).status_code == 403
     stored = Application.objects.get(client_id=CLIENT_URL)
     assert stored.cimd_expires_at > timezone.now()
-    assert stored.can_introspect is False
+    assert stored.introspection_grant is False
 
 
 @pytest.mark.parametrize(
@@ -2230,9 +2230,9 @@ def test_private_key_jwt_client_introspection_opt_out_survives_a_refetch(
 def test_introspection_opt_out_survives_method_changes(
     cimd_enabled, private_key_jwt_advertised, key_metadata
 ):
-    """``none`` → ``private_key_jwt`` → ``none`` re-fetches never change ``can_introspect``."""
+    """``none`` → ``private_key_jwt`` → ``none`` re-fetches never change the grant."""
     app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
-    Application.objects.filter(pk=app.pk).update(can_introspect=False)
+    Application.objects.filter(pk=app.pk).update(introspection_grant=False)
 
     _expire_stored_document()
     cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_key_source_fetcher(key_metadata))
@@ -2241,7 +2241,7 @@ def test_introspection_opt_out_survives_method_changes(
     assert stored.token_endpoint_auth_method == Application.TOKEN_AUTH_METHOD_PRIVATE_KEY_JWT
     assert stored.client_type == Application.CLIENT_CONFIDENTIAL
     assert (stored.client_jwks or stored.client_jwks_uri) != ""
-    assert stored.can_introspect is False
+    assert stored.introspection_grant is False
 
     _expire_stored_document()
     cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_GoodFetcher)
@@ -2251,7 +2251,7 @@ def test_introspection_opt_out_survives_method_changes(
     assert stored.client_type == Application.CLIENT_PUBLIC
     assert stored.client_jwks == ""
     assert stored.client_jwks_uri == ""
-    assert stored.can_introspect is False
+    assert stored.introspection_grant is False
 
 
 @pytest.mark.parametrize("operator_value", [True, False])
@@ -2264,14 +2264,14 @@ def test_documented_pre_save_receiver_covers_private_key_jwt_clients(
 
     # Verbatim from the docs.
     def no_introspection_for_registered_clients(sender, instance, raw, **kwargs):
-        """Turn can_introspect off for clients that registered through DCR or CIMD."""
+        """Refuse introspection for clients that registered through DCR or CIMD."""
         if raw or not instance._state.adding:
             return
         if instance.registration_source in (
             sender.RegistrationSource.DCR,
             sender.RegistrationSource.CIMD,
         ):
-            instance.can_introspect = False
+            instance.set_introspection_grant(False)
 
     pre_save.connect(
         no_introspection_for_registered_clients,
@@ -2283,10 +2283,10 @@ def test_documented_pre_save_receiver_covers_private_key_jwt_clients(
         assert _authenticate_with(SIGNING_KEY)[0] is True
         stored = Application.objects.get(client_id=CLIENT_URL)
         assert stored.client_type == Application.CLIENT_CONFIDENTIAL
-        assert stored.can_introspect is False
+        assert stored.introspection_grant is False
 
-        # An operator then sets the flag (as the admin does, with save()).
-        stored.can_introspect = operator_value
+        # An operator then sets the grant (as the admin does, with save()).
+        stored.set_introspection_grant(operator_value)
         stored.save()
 
         # A re-fetch that rotates the keys keeps the operator's value.
@@ -2295,7 +2295,7 @@ def test_documented_pre_save_receiver_covers_private_key_jwt_clients(
         assert _authenticate_with(ROTATED_KEY)[0] is True
         stored = Application.objects.get(client_id=CLIENT_URL)
         assert [key["kid"] for key in json.loads(stored.client_jwks)["keys"]] == [ROTATED_KEY.kid]
-        assert stored.can_introspect is operator_value
+        assert stored.introspection_grant is operator_value
     finally:
         pre_save.disconnect(sender=Application, dispatch_uid="test_no_introspection_for_registered_clients")
 

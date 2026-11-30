@@ -94,8 +94,14 @@ class IntrospectTokenView(FormEncodedRequestMixin, ClientProtectedScopedResource
         as attributes of its request, so when a custom validator leaves
         ``request.client`` unset, a ``client`` parameter in the body or query string
         shows up there as a string.
+
+        The decision is the application's explicit ``introspection_grant`` when it is
+        set; otherwise the deployment's legacy policy decides (see
+        :meth:`AbstractApplication.can_introspect_tokens`).
         """
-        return isinstance(application, AbstractApplication) and bool(application.can_introspect)
+        if not isinstance(application, AbstractApplication):
+            return False
+        return application.can_introspect_tokens()
 
     def authenticate_client(self, request: HttpRequest) -> bool:
         """Authenticate the client and require it to be authorized to introspect.
@@ -111,9 +117,12 @@ class IntrospectTokenView(FormEncodedRequestMixin, ClientProtectedScopedResource
         ran. A backend that reports success without recording one cannot say which
         client authenticated, so it is refused.
 
-        A client that authenticates but is public or lacks ``can_introspect`` is
+        A client that authenticates but is public or lacks introspection eligibility is
         treated as not authenticated, so the request falls through to the bearer-token
         path and is refused there unless it also carries an authorized access token.
+        Authentication and eligibility are separate decisions: this method only
+        returns whether the caller authenticated, and :meth:`application_can_introspect`
+        is what decides eligibility on each path.
         """
         core = self.get_oauthlib_core()
         # Overwrite whatever the request already carries, so only a client the

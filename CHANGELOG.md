@@ -15,6 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 ### Added
+* #1451 follow-up Explicit token introspection eligibility. `Application` gains a nullable
+  `introspection_grant`: `True` allows the client to introspect, `False` refuses it, and unset means
+  no decision was recorded. The new `INTROSPECTION_UNCONFIRMED_POLICY` setting defaults to
+  `"legacy"`, under which an unconfirmed application keeps its previous behavior (its older
+  `can_introspect` opt-out value), so an upgrade changes nothing; set it to `"explicit"` to refuse
+  unconfirmed applications until an operator confirms them. Authentication and eligibility are
+  checked separately, so valid credentials from a refused client still receive a bare `403`.
+  `INTROSPECTION_ALLOWED_CLIENT_IDS` expresses per-application permission when a swapped model
+  cannot carry the field yet. New management command `introspection_grants` lists and confirms
+  unconfirmed applications, and `manage.py check --deploy` reports outstanding confirmations
+  (`I002`) and a swapped model missing the field (`W014`). Migration
+  `0033_application_introspection_grant` adds the column (it skips a swapped Application model,
+  whose project runs `makemigrations`). See "Migrating to explicit eligibility" in
+  `docs/resource_server.rst`.
 * #1946 Support for Django 6.1. The PostgreSQL, MySQL and Oracle CI checks move from Django 6.0
   to 6.1, so they now cover Django 5.2 and 6.1.
 * #1902 ID Tokens can carry the `acr` claim (OpenID Connect Core 1.0 §2), reported by the new

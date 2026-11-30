@@ -10,8 +10,8 @@ Setup the Authentication Server
 -------------------------------
 Setup the :term:`Authorization Server` as described in the :doc:`tutorial/tutorial`.
 Register a confidential application for the :term:`Resource Server`, for example in the Django
-admin or with the :ref:`createapplication <createapplication>` command. Its ``can_introspect``
-flag is on by default (see :ref:`introspection-authorization`). The resource server can then
+admin or with the :ref:`createapplication <createapplication>` command. Confirm its
+``introspection_grant`` (see :ref:`introspection-authorization`). The resource server can then
 authenticate to the introspection endpoint as that client, or use an OAuth2 access token issued to
 it; for the latter, add the ``introspection``-Scope to the settings.
 
@@ -63,19 +63,19 @@ To prevent token scanning,
 authorization to call the introspection endpoint, such as client authentication or a separate
 access token, and `section 4 <https://rfc-editor.org/rfc/rfc7662.html#section-4>`_ requires the
 authorization server to authenticate the protected resources that call it. Django OAuth Toolkit
-accepts either, and also records on each application, in the ``can_introspect`` field, whether it
-may introspect at all, and checks it on both ways of calling the endpoint:
+accepts either, and also records on each application, in the ``introspection_grant`` field, whether
+it may introspect at all, and checks it on both ways of calling the endpoint:
 
 * **Client authentication** (HTTP Basic, ``client_id``/``client_secret`` in the body, or an
   :doc:`RFC 7523 client assertion <rfc7523>`): the authenticated application must be a
-  confidential client and have ``can_introspect`` set. A public client is refused even when it
+  confidential client and be eligible to introspect. A public client is refused even when it
   has a secret: it cannot keep credentials confidential
   (`RFC 6749 section 2.1 <https://rfc-editor.org/rfc/rfc6749.html#section-2.1>`_), so they do not
   authenticate the caller as RFC 7662 section 4 requires. This also keeps the validator's
   device-code shortcut, which accepts a public client with no secret at all, from opening the
   endpoint.
 * **Bearer token**: the token must carry the ``introspection`` scope *and* the application it was
-  issued to must have ``can_introspect`` set; it may be a public or a confidential client. A token
+  issued to must be eligible to introspect; it may be a public or a confidential client. A token
   with no application is refused, since there is no client to check. That includes access tokens
   created by hand without one, and the tokens a resource server configured with
   ``RESOURCE_SERVER_INTROSPECTION_URL`` caches from a remote introspection response (they are
@@ -104,29 +104,96 @@ going through ``OAuthLibCore.authenticate_client_request()``, such as one that d
 authenticated, so the endpoint refuses client authentication for it. Each warning is logged the
 first time it applies to a backend class in a process. Bearer tokens are still accepted.
 
-``can_introspect`` is an opt-out capability: it defaults to ``True``, and every way of creating an
-application keeps that default, including the self-service registration view, :doc:`Dynamic
-Client Registration <views/dynamic_client_registration>` and :doc:`Client ID Metadata Documents
-<cimd>`. So by default any confidential client can introspect with its own credentials, and any
-client can introspect with an access token issued to it that carries the ``introspection`` scope.
-That matches common identity provider practice, where a client can validate the tokens it holds.
-The authentication requirement only keeps out callers who cannot get credentials, so whether it
-stops token scanning depends on who can register a client; see
-:ref:`introspection-open-registration`.
+``introspection_grant`` is the explicit eligibility decision. It has three states:
 
-The flag is editable in the Django admin only, and with
-``createapplication --can-introspect``/``--no-can-introspect``. It is not on the self-service
-forms (a custom ``APPLICATION_FORM_CLASS`` must not expose it either; see
-:ref:`custom-application-form`). It is not client metadata, so neither DCR nor a CIMD document can
-set or change it, and a CIMD re-fetch keeps the value an administrator set.
+* ``True`` -- this client may introspect. An operator has confirmed it.
+* ``False`` -- this client may not introspect, even if it authenticates.
+* unset (``None``) -- no decision has been recorded. The deployment's
+  ``INTROSPECTION_UNCONFIRMED_POLICY`` decides for it.
+
+The default policy is ``"legacy"``: an unconfirmed client keeps the behavior it had before the
+field existed, which is what its older ``can_introspect`` opt-out value says (``True`` unless an
+operator turned it off). That makes the new field a no-op on upgrade. ``"explicit"`` refuses an
+unconfirmed client until an operator confirms it, so only clients with ``introspection_grant=True``
+introspect. The default is scheduled to become ``"explicit"`` in a future release.
+
+Authentication and eligibility are separate checks. Client credentials or a bearer token decide
+whether the caller *authenticated*; ``introspection_grant`` (or, while unconfirmed, the policy)
+decides whether its application is *eligible*. A request is answered only when both succeed, so a
+valid secret from a refused client still gets the same bare ``403`` as an unauthenticated caller.
+
+The grant is edited in the Django admin (the application list filters and shows it), with
+``createapplication --can-introspect``/``--no-can-introspect``, and in code with
+``application.set_introspection_grant(True|False)``. It is not on the self-service forms (a custom
+``APPLICATION_FORM_CLASS`` must not expose it either; see :ref:`custom-application-form`). It is
+not client metadata, so neither DCR nor a CIMD document can set or change it, and a CIMD re-fetch
+keeps the value an administrator set. The older ``can_introspect`` field remains as a read-only
+mirror in the admin and as the fallback for unconfirmed clients.
+
+``INTROSPECTION_ALLOWED_CLIENT_IDS`` names individual clients that may introspect even though no
+grant is recorded on the row. It is how a deployment can express per-application permission when
+the (swapped) application model cannot carry ``introspection_grant`` yet. It is checked before the
+unconfirmed policy, so it also allows those clients under ``"explicit"``, but it never overrides
+an explicit ``introspection_grant=False``.
+
+New applications have no decision by default. Under the legacy policy they therefore introspect
+just as before, including through the self-service registration view, :doc:`Dynamic Client
+Registration <views/dynamic_client_registration>` and :doc:`Client ID Metadata Documents <cimd>`.
+If you want a new client to introspect, confirm it; if you want it refused from the start, set
+``introspection_grant=False`` when you create it. Where anyone can register a client, the
+authentication requirement alone does not stop token scanning; see
+:ref:`introspection-open-registration`.
 
 `RFC 7662 section 4 <https://rfc-editor.org/rfc/rfc7662.html#section-4>`_ recommends answering only
-callers *specifically authorized* to introspect. To follow it, turn ``can_introspect`` off for
-every application except your resource servers, in the Django admin (the application list can be
-filtered on it), and create new clients with ``createapplication --no-can-introspect`` (or
-``can_introspect=False`` in code) unless they are resource servers. Clients that register
-themselves get the default too; to turn it off as they register, see
-:ref:`introspection-open-registration`.
+callers *specifically authorized* to introspect. To follow it, confirm your resource servers with
+``introspection_grant=True``, leave every other application unconfirmed (or refuse it), then switch
+``INTROSPECTION_UNCONFIRMED_POLICY`` to ``"explicit"``. The staging procedure below does this
+without a flag day.
+
+.. _introspection-migration:
+
+Migrating to explicit eligibility
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The schema change (``oauth2_provider`` ``0033_application_introspection_grant``) only adds a
+nullable column, so it changes no behavior by itself. The behavior is controlled by
+``INTROSPECTION_UNCONFIRMED_POLICY``, which lets you stage the change and roll it back without a
+deploy:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 8 30 30 32
+
+   * - Stage
+     - Configuration
+     - Effect on unconfirmed clients
+     - Rollback
+   * - 0. Before upgrade
+     - -- (``can_introspect`` default ``True``)
+     - They introspect.
+     - -- (no schema change yet)
+   * - 1. Add the field
+     - ``migrate``; leave the policy at ``"legacy"``
+     - Unchanged: they introspect as before.
+     - Leave the nullable column; nothing reads it.
+   * - 2. Confirm resource servers
+     - ``manage.py introspection_grants`` to list; ``--apply --grant --client-id=...`` per
+       resource server
+     - Unchanged; confirmed clients are allowed by their grant.
+     - Keep the legacy policy; a grant can be reset to ``None`` in code.
+   * - 3. Enforce
+     - ``INTROSPECTION_UNCONFIRMED_POLICY="explicit"``
+     - Refused until confirmed.
+     - Set it back to ``"legacy"`` (a settings deploy; no data change).
+   * - 4. Clean up (optional)
+     - Confirm or refuse the remaining rows
+     - No unconfirmed rows remain.
+     - Grants are data; restore them from your backup.
+
+``manage.py check --deploy`` reports the outstanding confirmation as
+``oauth2_provider.I002`` (an ``Info``, so it does not fail a deployment that is intentionally
+still on the legacy policy). If a swapped Application model has not added the field, it reports
+``oauth2_provider.W014`` and every row is treated as unconfirmed; run ``makemigrations`` for that
+app, or use ``INTROSPECTION_ALLOWED_CLIENT_IDS`` in the meantime.
 
 A future release may also add an audience check, requiring the introspecting client to be an
 audience of the token, as the Red Hat build of Keycloak 26.4.12 does. That is planned as a
@@ -147,20 +214,21 @@ credentials. Any of these clients can also introspect with an access token issue
 carries the ``introspection`` scope, which its registrant can obtain by authorizing it for that
 scope; for a public CIMD client, one that uses ``none``, that is its only way.
 
-Registration cannot set ``can_introspect``, so to keep these clients out, turn the flag off on the
-rows they create. DCR and CIMD rows carry ``registration_source`` ``"dcr"`` and ``"cimd"``, so a
-``pre_save`` receiver can turn it off for new rows from those sources::
+Registration cannot set ``introspection_grant``, so to keep these clients out, refuse the grant on
+the rows they create. A new registration has no decision, so under the legacy policy it is
+eligible; refuse it after it is created. DCR and CIMD rows carry ``registration_source`` ``"dcr"``
+and ``"cimd"``, so a ``pre_save`` receiver can refuse new rows from those sources::
 
     # your_app/signals.py
     def no_introspection_for_registered_clients(sender, instance, raw, **kwargs):
-        """Turn can_introspect off for clients that registered through DCR or CIMD."""
+        """Refuse introspection for clients that registered through DCR or CIMD."""
         if raw or not instance._state.adding:
             return
         if instance.registration_source in (
             sender.RegistrationSource.DCR,
             sender.RegistrationSource.CIMD,
         ):
-            instance.can_introspect = False
+            instance.set_introspection_grant(False)
 
 ::
 
@@ -184,13 +252,13 @@ rows they create. DCR and CIMD rows carry ``registration_source`` ``"dcr"`` and 
                 dispatch_uid="no_introspection_for_registered_clients",
             )
 
-It acts only when a row is created, so an administrator can turn the flag back on for a client in
-the admin, and a later RFC 7592 update or CIMD re-fetch keeps that. It leaves fixtures
+It acts only when a row is created, so an administrator can grant it back for a client in the
+admin, and a later RFC 7592 update or CIMD re-fetch keeps that. It leaves fixtures
 (``loaddata``) alone.
 
 Rows created through the self-service registration view cannot be told apart that way: they get
 ``registration_source="manual"``, as do rows created in the admin, with ``createapplication`` and
-in code. Turn the flag off in that view's form instead, with an ``APPLICATION_FORM_CLASS`` (see
+in code. Refuse the grant in that view's form instead, with an ``APPLICATION_FORM_CLASS`` (see
 :ref:`custom-application-form`)::
 
     # your_app/forms.py
@@ -202,7 +270,7 @@ in code. Turn the flag off in that view's form instead, with an ``APPLICATION_FO
 
         def save(self, commit=True):
             if self.instance._state.adding:
-                self.instance.can_introspect = False
+                self.instance.set_introspection_grant(False)
             return super().save(commit)
 
 ::
@@ -215,32 +283,36 @@ in code. Turn the flag off in that view's form instead, with an ``APPLICATION_FO
 
 The update view uses the same form, but only a new application is changed, so editing one keeps
 the value an administrator set. The Django admin does not use ``APPLICATION_FORM_CLASS``, so
-applications created there keep the default. If you do not offer self-service registration, leave the view out of your
-URLconf instead.
+applications created there stay unconfirmed. If you do not offer self-service registration, leave
+the view out of your URLconf instead.
 
 Both only act on applications created after you add them. Clients that registered earlier,
-including every one that existed before the upgrade, keep ``can_introspect=True``. Turn it off
-for the existing DCR and CIMD rows once, for example in a data migration or the Django shell::
+including every one that existed before the upgrade, are unconfirmed and keep their previous
+behavior under the legacy policy. Refuse them once, for example in a data migration or the Django
+shell::
 
     from oauth2_provider.models import get_application_model
 
     Application = get_application_model()
-    Application.objects.filter(
+    for application in Application.objects.filter(
         registration_source__in=(
             Application.RegistrationSource.DCR,
             Application.RegistrationSource.CIMD,
         )
-    ).update(can_introspect=False)
+    ):
+        application.set_introspection_grant(False)
+        application.save(update_fields=["introspection_grant", "can_introspect"])
 
 Earlier self-service registrations cannot be selected that way, since they share
 ``registration_source="manual"`` with administrators' applications; review them in the admin,
-which can filter applications by ``can_introspect``.
+which can filter applications by ``introspection_grant`` and ``can_introspect``.
 
-The migration that adds the field (``oauth2_provider`` ``0026_application_can_introspect``) gives
-every existing application the default ``True``, so the flag itself takes nothing away on
-upgrade. It skips a swapped Application model (``OAUTH2_PROVIDER_APPLICATION_MODEL``): a
-deployment with one adds the field in a migration of its own app (``makemigrations`` generates
-it); no data step is needed.
+The migration that adds ``introspection_grant`` (``oauth2_provider``
+``0033_application_introspection_grant``) leaves every existing row unset, so the legacy policy
+keeps it working and nothing changes on upgrade. It skips a swapped Application model
+(``OAUTH2_PROVIDER_APPLICATION_MODEL``): a deployment with one adds the field in a migration of its
+own app (``makemigrations`` generates it); until then, name the clients that must introspect in
+``INTROSPECTION_ALLOWED_CLIENT_IDS``.
 
 Setup the Resource Server
 -------------------------

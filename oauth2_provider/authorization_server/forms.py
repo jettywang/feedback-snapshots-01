@@ -167,6 +167,36 @@ class ApplicationForm(forms.ModelForm):
     class Media:
         js = ("oauth2_provider/js/application_form.js",)
 
+    def save(self, commit=True):
+        """Keep the explicit introspection grant as the single source of truth.
+
+        ``introspection_grant`` is edited in the admin; ``can_introspect`` remains for
+        code and filters written against the old opt-out field. When an operator changes
+        the grant, mirror it so both fields agree. A model that does not provide the
+        grant field (a swapped model whose migration has not run yet) is left alone.
+        """
+        if "introspection_grant" in self.fields and self.instance is not None:
+            grant = self.cleaned_data.get("introspection_grant")
+            if grant is not None:
+                self.instance.can_introspect = grant
+        return super().save(commit=commit)
+
+    def clean_introspection_grant(self):
+        """Accept the checkbox value the admin's ``NullBooleanSelect`` does not.
+
+        The admin renders a nullable BooleanField with ``NullBooleanSelect``, whose
+        valid values are ``"unknown"``, ``"true"`` and ``"false"``. A project that
+        submits the plain checkbox value (``"on"``), or a form that renders the field
+        as a checkbox, would otherwise have the value silently cleared. Map the truthy
+        string to ``True`` and leave an empty value as ``None`` (no decision).
+        """
+        value = self.data.get(self.add_prefix("introspection_grant"))
+        if value == "on":
+            return True
+        if value in ("", None):
+            return None
+        return self.cleaned_data.get("introspection_grant")
+
     def _will_hash_client_secret(self):
         """Whether the client secret will be hashed on save.
 

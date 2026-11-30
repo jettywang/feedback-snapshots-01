@@ -1111,6 +1111,37 @@ The default is to delete the tokens of all applications if this flag is enabled.
 Resource Server settings
 ------------------------
 
+INTROSPECTION_UNCONFIRMED_POLICY
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Default: ``"legacy"``
+
+How the token introspection endpoint (RFC 7662) treats an application whose
+``introspection_grant`` is unset, meaning no operator has recorded a decision for it. This is
+the case for every application that existed before the field was added, and for any application
+created without an explicit grant.
+
+* ``"legacy"`` -- the application's older ``can_introspect`` opt-out value applies, so it
+  introspects unless an operator turned that off. An upgrade changes no behavior.
+* ``"explicit"`` -- the application is refused until it is confirmed, so only applications whose
+  ``introspection_grant`` is ``True`` (or that are named in
+  ``INTROSPECTION_ALLOWED_CLIENT_IDS``) may introspect. The default is scheduled to become
+  ``"explicit"`` in a future release.
+
+``manage.py check --deploy`` reports the outstanding confirmations as ``oauth2_provider.I002``
+while the policy is ``"legacy"``. Run ``manage.py introspection_grants`` to list the
+unconfirmed applications and ``manage.py introspection_grants --apply --grant`` (or
+``--no-grant``) to confirm them. See :ref:`introspection-migration`.
+
+INTROSPECTION_ALLOWED_CLIENT_IDS
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Default: ``()``
+
+Client IDs that may introspect even though no ``introspection_grant`` is recorded on the row.
+Use it to express per-application permission when the swapped application model cannot carry the
+field yet, or to keep a specific historical client eligible while switching to the
+``"explicit"`` policy. It is checked before the unconfirmed policy but never overrides an
+explicit ``introspection_grant=False``.
+
 RESOURCE_SERVER_INTROSPECTION_URL
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The introspection endpoint for validating token remotely (RFC7662). This URL requires an

@@ -155,9 +155,10 @@ The ``createapplication`` management command provides a shortcut to create a new
       --skip-authorization  If set, completely bypass the authorization form, even
                             on the first use of the application
       --can-introspect, --no-can-introspect
-                            Allow or refuse calls to the token introspection
-                            endpoint (RFC 7662) by this application; if neither
-                            is given, the model default (allow) applies
+                            Confirm whether this application may call the token
+                            introspection endpoint (RFC 7662). If neither is
+                            given, its eligibility is left unconfirmed and the
+                            INTROSPECTION_UNCONFIRMED_POLICY setting decides
       --algorithm ALGORITHM
                             The OIDC token signing algorithm for this application,
                             one of: RS256, HS256
@@ -179,5 +180,26 @@ The ``createapplication`` management command provides a shortcut to create a new
 
 If you let ``createapplication`` auto-generate the secret then it displays the value before hashing it.
 
-Use ``--no-can-introspect`` for a client that should not call the token introspection endpoint
-(see :ref:`introspection-authorization`).
+Use ``--can-introspect`` to confirm a client that should call the token introspection endpoint and
+``--no-can-introspect`` for one that should not; leaving both out records no decision (see
+:ref:`introspection-authorization`).
+
+.. _introspection_grants:
+
+introspection_grants
+====================
+
+Lists or confirms token introspection eligibility (RFC 7662) per application. Without ``--apply``
+it only lists, which is safe to run at any time::
+
+    python manage.py introspection_grants
+
+To record a decision, pass ``--apply`` with ``--grant`` or ``--no-grant``. By default it acts on
+every application whose eligibility was never explicitly confirmed; ``--client-id`` (repeatable)
+limits it to specific clients, and ``--include-confirmed`` also changes applications that already
+have a decision::
+
+    python manage.py introspection_grants --apply --grant --client-id=my-resource-server
+
+Run it before switching ``INTROSPECTION_UNCONFIRMED_POLICY`` to ``"explicit"``; see
+:ref:`introspection-migration`.
