@@ -19,7 +19,10 @@ module Listen
         @relative = @options[:relative]
         @min_delay_between_events = @options[:wait_for_delay]
         @silencer_rules = @options # silencer will extract what it needs
+        @generation = @options[:generation] || 0
       end
+
+      attr_reader :generation
 
       def relative?
         @relative

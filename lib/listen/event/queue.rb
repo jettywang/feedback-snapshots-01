@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'forwardable'
+require 'listen/event/flush'
 
 module Listen
   module Event
@@ -34,6 +35,15 @@ module Listen
           dir
         end
         @event_queue << [type, change, dir, path, options]
+      end
+
+      # Queues a barrier behind all currently pending events. The processor
+      # acknowledges it after delivering the events that preceded it.
+      # Returns false when the barrier was not reached within +timeout+.
+      def flush(timeout: 5.0)
+        barrier = Flush.new(timeout)
+        @event_queue << barrier
+        barrier.wait
       end
 
       delegate empty?: :@event_queue

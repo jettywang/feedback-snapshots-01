@@ -50,6 +50,9 @@ module Listen
         @snapshots ||= {}
         # TODO: separate config per directory (some day maybe)
         change_config = Change::Config.new(config.queue, config.silencer)
+        if change_config.respond_to?(:generation=)
+          change_config.generation = _generation
+        end
         config.directories.each do |dir|
           record = Record.new(dir, config.silencer)
           snapshot = Change.new(change_config, record)
@@ -62,7 +65,7 @@ module Listen
         @started
       end
 
-      def start
+      def start(options = {})
         configure
 
         if started?
@@ -71,17 +74,29 @@ module Listen
         end
 
         @started = true
+        seed = options[:seed] || {}
 
         @run_thread = Listen::Thread.new("run_thread") do
-          @snapshots.each_value do |snapshot|
-            _timed('Record.build()') { snapshot.record.build }
+          @snapshots.each do |dir, snapshot|
+            staged = seed[dir]
+            if staged
+              Listen.logger.info "Record.load(): reusing staged snapshot for #{dir}"
+              snapshot.record.load(staged)
+              # Reconcile edits made after the staged scan. This batch is
+              # attributed to the new root generation.
+              snapshot.invalidate(:dir, '.', recursive: true)
+            else
+              _timed('Record.build()') { snapshot.record.build }
+            end
           end
           _run
         end
       end
 
-      def stop
+      def stop(options = {})
         _stop
+        return if options[:keep_queue]
+
         config.queue.close # this causes queue.pop to return `nil` to the front-end
       end
 
@@ -106,6 +121,10 @@ module Listen
       # e.g. Darwin -> DirRescan, INotify -> MoveScan, etc.
       def _queue_change(type, dir, rel_path, options)
         @snapshots[dir].invalidate(type, rel_path, options)
+      end
+
+      def _generation
+        config.respond_to?(:generation) ? config.generation : 0
       end
 
       def _log_exception(msg, caller_stack)

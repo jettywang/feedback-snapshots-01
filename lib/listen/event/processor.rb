@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'listen/monotonic_time'
+require 'listen/event/flush'
 
 module Listen
   module Event
@@ -107,14 +108,40 @@ module Listen
         changes = [event]
         changes << config.event_queue.pop until config.event_queue.empty?
 
-        return unless config.callable?
+        barriers, changes = changes.partition do |change|
+          change.is_a?(Listen::Event::Flush)
+        end
 
-        hash = config.optimize_changes(changes)
-        result = [hash[:modified], hash[:added], hash[:removed]]
-        return if result.all?(&:empty?)
+        begin
+          callable = config.callable?
+          if !changes.empty? && (callable || _observing?)
+            hash = config.optimize_changes(changes)
+            result = [hash[:modified], hash[:added], hash[:removed]]
+            _deliver(result, callable) unless result.all?(&:empty?)
+            _observe(changes, result) if _observing?
+          end
+        ensure
+          barriers.each(&:acknowledge)
+        end
+      end
+
+      def _observing?
+        config.respond_to?(:batch_observer) && !!config.batch_observer
+      end
+
+      def _observe(changes, result)
+        return unless config.respond_to?(:observe_batch)
+
+        ::Listen::Thread.rescue_and_log('_observe_batch') do
+          config.observe_batch(changes, result)
+        end
+      end
+
+      def _deliver(result, callable = config.callable?)
+        return unless callable
 
         block_start = MonotonicTime.now
-        exception_note = " (exception)"
+        exception_note = ' (exception)'
         ::Listen::Thread.rescue_and_log('_process_changes') do
           config.call(*result)
           exception_note = nil

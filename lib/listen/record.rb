@@ -10,10 +10,11 @@ module Listen
 
     attr_reader :root
 
-    def initialize(directory, silencer)
+    def initialize(directory, silencer, strict: false)
       reset_tree
       @root = directory.to_s
       @silencer = silencer
+      @strict = strict
     end
 
     def add_dir(rel_path)
@@ -67,9 +68,53 @@ module Listen
       remaining = ::Queue.new
       remaining << Entry.new(root, nil, nil)
       _fast_build_dir(remaining, symlink_detector) until remaining.empty?
+      @tree
+    end
+
+    # Returns a detached copy of the current record tree.
+    def to_h
+      _deep_copy(@tree)
+    end
+
+    # Replaces the record with a previously captured tree. Used when a new
+    # root has been scanned for handover: the adapter then reconciles against
+    # this tree instead of silently rebaselining.
+    #
+    # Directory nodes keep Record's default hash behavior so later scans can
+    # add new subdirectories without special-casing a loaded tree.
+    def load(tree)
+      @tree = _load_node(tree || {})
+      self
     end
 
     private
+
+    def _load_node(source)
+      Hash.new { |hash, key| hash[key] = {} }.tap do |node|
+        source.each do |key, value|
+          node[key] = if value.is_a?(Hash) && !value.key?(:mtime)
+            _load_node(value)
+          else
+            _deep_copy(value)
+          end
+        end
+      end
+    end
+
+    def _deep_copy(value)
+      case value
+      when Hash
+        value.each_with_object({}) do |(key, item), result|
+          result[key] = _deep_copy(item)
+        end
+      when Array
+        value.map { |item| _deep_copy(item) }
+      when String
+        value.dup
+      else
+        value
+      end
+    end
 
     def empty_dirname?(dirname)
       ['.', ''].include?(dirname)
@@ -110,12 +155,16 @@ module Listen
     rescue Errno::ENOTDIR
       _fast_try_file(entry)
     rescue SystemCallError, SymlinkDetector::Error
+      # A full scan used for a baseline cannot silently treat an unreadable
+      # subtree as empty. The caller must mark the baseline incomplete.
+      raise if @strict
       _fast_unset_path(entry.relative, entry.name)
     end
 
     def _fast_try_file(entry)
       _fast_update_file(entry.relative, entry.name, entry.meta)
     rescue SystemCallError
+      raise if @strict
       _fast_unset_path(entry.relative, entry.name)
     end
   end

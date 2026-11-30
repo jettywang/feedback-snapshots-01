@@ -6,8 +6,9 @@ module Listen
   module Adapter
     class Config
       attr_reader :directories, :silencer, :queue, :adapter_options
+      attr_accessor :generation
 
-      def initialize(directories, queue, silencer, adapter_options)
+      def initialize(directories, queue, silencer, adapter_options, generation = 0)
         # Default to current directory if no directories are supplied
         directories = [Dir.pwd] if directories.to_a.empty?
 
@@ -25,6 +26,7 @@ module Listen
         @silencer = silencer
         @queue = queue
         @adapter_options = adapter_options
+        @generation = generation
       end
     end
   end

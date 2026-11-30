@@ -148,6 +148,73 @@ sleep
 
 Note: `:only` regexp patterns are evaluated only against relative **file** paths.
 
+### Handing a listener over to a new root
+
+When a deployment moves a watched directory, the new root must be scanned
+completely before it can replace the old one. `prepare_handover` stages that
+full scan without touching the running listener; the operator reviews it and
+then either publishes it or abandons it.
+
+``` ruby
+listener = Listen.to('/srv/config.old') { |modified, added, removed| # ... }
+listener.start
+
+staged = listener.prepare_handover('/srv/config.new')
+staged.state        # => :ready (or :failed)
+staged.root         # => "/srv/config.new"
+staged.previous_root # => "/srv/config.old"
+staged.tree         # => full scan, keyed like Listen::Record
+staged.file_count   # => number of file entries
+staged.complete?    # => true only when state is :ready
+
+# Operators inspect staged.tree / file_count, then approve:
+listener.publish_handover
+listener.generation         # => 1
+listener.baseline_generation # => 1
+```
+
+`prepare_handover` raises `Listen::Error::IncompleteBaseline` when the new
+root cannot be scanned completely. The failed snapshot stays available via
+`listener.handover_snapshot` with `state == :failed` and its exception in
+`.error`; it is never offered as a baseline. Retry by calling
+`prepare_handover` again, or discard it with `listener.abandon_handover`.
+
+The swap preserves event ownership:
+
+* Events collected for the old root while the snapshot is being reviewed are
+  drained before the new root is started. They are delivered as ordinary
+  incremental batches.
+* The new root's full snapshot is not delivered as a callback. After publish,
+  the staged tree becomes the record baseline and is reconciled against the
+  filesystem, so edits made between the scan and the publish appear as a
+  new-generation incremental batch.
+* The public callback keeps its `modified, added, removed` signature. To see
+  which root and generation produced each batch, set an audit observer:
+
+``` ruby
+listener.batch_observer = lambda do |batch|
+  batch[:modified] # same arrays as the public callback
+  batch[:added]
+  batch[:removed]
+  batch[:sources]  # => [{ root: "/srv/config.new", generation: 1 }]
+end
+```
+
+`listener.pending_events?` reports whether old-root events are still waiting
+to be delivered. `listener.baseline_generation` is `nil` until a ready
+snapshot has been published, which is the assertion to use before trusting a
+new baseline.
+
+`prepare_handover` is synchronous: a scan that fails returns a marked
+`:failed` snapshot immediately. Publishing is refused unless the staged
+snapshot is `:ready`, and a failed publish leaves the old root in place.
+
+Note: handovers require the listener to be started. Publishing while paused
+raises `Listen::Error::HandoverState`; resume with `start` first. The drain
+step has a timeout (`publish_handover(flush_timeout: 5.0)`) and raises
+`Listen::Error::FlushTimeout` rather than switching roots with undelivered
+old events.
+
 
 ## Options
 

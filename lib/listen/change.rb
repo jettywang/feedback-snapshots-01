@@ -8,17 +8,21 @@ module Listen
   class Change
     # TODO: test this class for coverage
     class Config
-      def initialize(queue, silencer)
+      attr_accessor :generation
+
+      def initialize(queue, silencer, generation: 0)
         @queue = queue
         @silencer = silencer
+        @generation = generation
       end
 
       def silenced?(path, type)
         @silencer.silenced?(Pathname(path), type)
       end
 
-      def queue(*args)
-        @queue << args
+      def queue(type, change, dir, path, options = nil)
+        options = (options || {}).merge(generation: @generation)
+        @queue << [type, change, dir, path, options]
       end
     end
 

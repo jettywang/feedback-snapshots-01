@@ -268,6 +268,35 @@ RSpec.describe Listen::Record do
     end
   end
 
+  describe '#load' do
+    it 'adopts a previously captured tree' do
+      record.load('file.rb' => { mtime: 1.1 })
+      expect(record.file_data('file.rb')).to eq(mtime: 1.1)
+    end
+
+    it 'keeps directory nodes mutable for later scans' do
+      record.load('subdir' => {})
+      record.update_file('subdir/file.rb', mtime: 1.2)
+      expect(record.dir_entries('subdir')).to eq('file.rb' => { mtime: 1.2 })
+    end
+
+    it 'copies the supplied tree' do
+      tree = { 'file.rb' => { mtime: 1.1 } }
+      record.load(tree)
+      tree['file.rb'][:mtime] = 9.9
+      expect(record.file_data('file.rb')).to eq(mtime: 1.1)
+    end
+  end
+
+  describe '#to_h' do
+    it 'returns a detached copy' do
+      record.update_file('file.rb', mtime: 1.1)
+      copy = record.to_h
+      copy['file.rb'][:mtime] = 9.9
+      expect(record.file_data('file.rb')).to eq(mtime: 1.1)
+    end
+  end
+
   describe '#build' do
     let(:dir1) { Pathname('/dir1') }
 
