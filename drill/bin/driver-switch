@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path('..', __dir__))
+
+require 'fileutils'
+require 'driver_switch/cli'
+
+begin
+  DriverSwitch::CLI.new(ARGV).call
+rescue OptionParser::ParseError, OptionParser::MissingArgument => error
+  warn "usage error: #{error.message}"
+  warn "verbs: #{DriverSwitch::CLI::VERBS.join(', ')}"
+  exit 64
+end
