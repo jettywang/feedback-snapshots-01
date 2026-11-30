@@ -130,6 +130,12 @@ RotationFunction = Callable[[Message, TextIO], bool]
 RetentionFunction = Callable[[List[str]], None]
 CompressionFunction = Callable[[str], None]
 
+class FilterExplanation(NamedTuple):
+    allowed: bool
+    reason: str
+    module: Optional[str]
+    levelno: Optional[int]
+
 StandardOpener = Callable[[str, int], int]
 
 class BasicHandlerConfig(TypedDict, total=False):
@@ -273,6 +279,15 @@ class Logger:
         opener: Optional[StandardOpener] = ...,
     ) -> int: ...
     def remove(self, handler_id: Optional[int] = ...) -> None: ...
+    def validate_filter(
+        self, filter: Optional[Union[str, FilterFunction, FilterDict]]
+    ) -> Union[Dict[Optional[str], Union[int, bool]], str, FilterFunction, None]: ...
+    def preview(
+        self,
+        handler_id: int,
+        name: Optional[str] = ...,
+        level: Union[str, int] = ...,
+    ) -> FilterExplanation: ...
     def complete(self) -> AwaitableCompleter: ...
     @overload
     def catch(

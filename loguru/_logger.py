@@ -942,39 +942,9 @@ class Logger:
             length = len(parent)
             filter_func = functools.partial(_filters.filter_by_name, parent=parent, length=length)
         elif isinstance(filter, dict):
-            level_per_module = {}
-            for module, level_ in filter.items():
-                if module is not None and not isinstance(module, str):
-                    raise TypeError(
-                        "The filter dict contains an invalid module, "
-                        "it should be a string (or None), not: '%s'" % type(module).__name__
-                    )
-                if level_ is False:
-                    levelno_ = False
-                elif level_ is True:
-                    levelno_ = 0
-                elif isinstance(level_, str):
-                    try:
-                        levelno_ = self.level(level_).no
-                    except ValueError:
-                        raise ValueError(
-                            "The filter dict contains a module '%s' associated to a level name "
-                            "which does not exist: '%s'" % (module, level_)
-                        ) from None
-                elif isinstance(level_, int):
-                    levelno_ = level_
-                else:
-                    raise TypeError(
-                        "The filter dict contains a module '%s' associated to an invalid level, "
-                        "it should be an integer, a string or a boolean, not: '%s'"
-                        % (module, type(level_).__name__)
-                    )
-                if levelno_ < 0:
-                    raise ValueError(
-                        "The filter dict contains a module '%s' associated to an invalid level, "
-                        "it should be a positive integer, not: '%d'" % (module, levelno_)
-                    )
-                level_per_module[module] = levelno_
+            level_per_module = _filters.parse_filter_dict(
+                filter, lambda level_name: self.level(level_name).no
+            )
             filter_func = functools.partial(
                 _filters.filter_by_level, level_per_module=level_per_module
             )
@@ -1123,6 +1093,153 @@ class Logger:
                 self._core.handlers = handlers
 
                 handler.stop()
+
+    def validate_filter(self, filter):
+        """Validate a ``filter`` configuration as accepted by |add|, without adding a handler.
+
+        This can be used to check a filtering configuration upfront, for example before
+        deploying it. The validation performed is exactly the one that |add| would apply.
+        If the filter is a |dict|, the normalized mapping of modules to level numbers is
+        returned (with level names resolved and ``True`` converted to ``0``), which makes
+        it possible to inspect the thresholds that would effectively be used. For the other
+        valid kinds of filters (``None``, |str| or |callable|), the filter is returned
+        unchanged.
+
+        Parameters
+        ----------
+        filter : |callable|, |str| or |dict|
+            The filter configuration to validate, as it would be passed to |add|.
+
+        Returns
+        -------
+        |dict| or the passed filter
+            The normalized ``level_per_module`` mapping if a |dict| was given, otherwise
+            the filter itself.
+
+        Raises
+        ------
+        TypeError
+            If the filter or one of the modules or levels it contains is of an invalid
+            type.
+        ValueError
+            If the filter contains an unknown level name or a negative level number.
+
+        Examples
+        --------
+        >>> logger.validate_filter({"": "WARNING", "my_module": False})
+        {'': 30, 'my_module': False}
+        """
+        if isinstance(filter, dict):
+            return _filters.parse_filter_dict(filter, lambda name: self.level(name).no)
+        if filter is None or isinstance(filter, str):
+            return filter
+        if callable(filter):
+            if filter == builtins.filter:
+                raise ValueError(
+                    "The built-in 'filter()' function cannot be used as a 'filter' parameter, "
+                    "this is most likely a mistake (please double-check the arguments passed "
+                    "to 'logger.add()')."
+                )
+            return filter
+        raise TypeError(
+            "Invalid filter, it should be a function, a string or a dict, not: '%s'"
+            % type(filter).__name__
+        )
+
+    def preview(self, handler_id, name=None, level="DEBUG"):
+        """Dry-run the dispatching of a record to an existing handler, without logging.
+
+        This simulates what would happen if a record with the given ``name`` and ``level``
+        was logged, based on the current configuration (level and filter) of the handler
+        identified by ``handler_id``. Nothing is formatted, enqueued nor written to the
+        sink. This makes it possible to verify, for example, that a |dict| filter routes
+        the records as intended: which module rule applies to a given source (an inherited
+        parent threshold, an explicit ``False`` disabling, or the default behavior for
+        records without any matching rule, including records logged without a module
+        name).
+
+        Note that the decision is evaluated against the handler as it is currently
+        configured: later modifications of a |dict| originally passed to |add| do not
+        affect the handler, and therefore do not affect the previewed decision either.
+
+        Parameters
+        ----------
+        handler_id : |int|
+            The id of the handler to dry-run, as it was returned by the |add| method.
+        name : |str| or ``None``
+            The value of ``record["name"]`` of the simulated record, that is the module
+            the record would originate from (``None`` for records logged without module
+            context).
+        level : |str| or |int|
+            The level of the simulated record, as a level name or a severity number.
+
+        Returns
+        -------
+        ``FilterExplanation``
+            A |namedtuple| with the ``allowed`` field telling whether the handler would
+            emit such a record, the ``reason`` field explaining how the decision was
+            reached (``"below-handler-level"``, ``"no-filter"``, ``"explicitly-disabled"``,
+            ``"level-threshold"``, ``"default-allow"`` or ``"callable-filter"``), and the
+            ``module`` and ``levelno`` fields identifying the rule of a |dict| filter
+            which determined the outcome (``None`` when not applicable).
+
+        Raises
+        ------
+        TypeError
+            If ``handler_id`` is not an integer or ``level`` is neither a string nor an
+            integer.
+        ValueError
+            If there is no active handler with the given ``handler_id``.
+
+        Examples
+        --------
+        >>> handler_id = logger.add(sys.stderr, filter={"": False, "my_module": "INFO"})
+        >>> logger.preview(handler_id, name="my_module.sub", level="INFO").allowed
+        True
+        >>> logger.preview(handler_id, name="other_module", level="INFO").allowed
+        False
+        """
+        if type(handler_id) is not int:
+            raise TypeError(
+                "Invalid handler id, it should be an integer as returned "
+                "by the 'add()' method, not: '%s'" % type(handler_id).__name__
+            )
+
+        if isinstance(level, str):
+            level_name = level
+            level_no = self.level(level).no
+        elif isinstance(level, int):
+            level_no = level
+            level_name = next(
+                (name_ for name_, level_ in self._core.levels.items() if level_.no == level),
+                str(level),
+            )
+        else:
+            raise TypeError(
+                "Invalid level, it should be an integer or a string, not: '%s'"
+                % type(level).__name__
+            )
+
+        with self._core.lock:
+            if handler_id not in self._core.handlers:
+                raise ValueError("There is no existing handler with id %d" % handler_id) from None
+            handler = self._core.handlers[handler_id]
+            filter_ = handler._filter
+            handler_levelno = handler._levelno
+
+        if handler_levelno > level_no:
+            return _filters.FilterExplanation(False, "below-handler-level", None, handler_levelno)
+
+        if filter_ is None:
+            return _filters.FilterExplanation(True, "no-filter", None, None)
+
+        if isinstance(filter_, functools.partial) and filter_.func is _filters.filter_by_level:
+            level_per_module = filter_.keywords["level_per_module"]
+            return _filters.explain_filter_by_level(name, level_no, level_per_module)
+
+        record = {"name": name, "level": RecordLevel(level_name, level_no, "")}
+        allowed = bool(filter_(record))
+        return _filters.FilterExplanation(allowed, "callable-filter", None, None)
 
     def complete(self):
         """Wait for the end of enqueued messages and asynchronous tasks scheduled by handlers.

@@ -1,6 +1,8 @@
 `Unreleased`_
 =============
 
+- Add new ``logger.validate_filter()`` method to validate a ``filter`` configuration (as accepted by ``logger.add()``) without adding a handler, returning the normalized mapping for ``dict`` filters.
+- Add new ``logger.preview()`` method to dry-run the dispatching of a record to an existing handler based on its current level and filter, explaining which rule determined the outcome.
 - Make file rotation more resilient to transient filesystem errors, such as on NFS (`#1547 <https://github.com/Delgan/loguru/pull/1547>`_).
 - Fix incomplete tracebacks when logging a ``BaseExceptionGroup`` containing non-``Exception`` errors (`#1542 <https://github.com/Delgan/loguru/issue/1542>`_, thanks `@Rajatendu1 <https://github.com/Rajatendu1>`_).
 
