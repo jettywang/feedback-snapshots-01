@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+gem "concurrent-ruby"
+gem "dry-configurable"
+gem "rspec"
+gem "warning"
