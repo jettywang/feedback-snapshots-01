@@ -57,6 +57,20 @@ module Lograge
     result || data
   end
 
+  # Optional filter for redirect locations.
+  #
+  # Set it to something responding to #call. It receives the redirect location
+  # (with the query string stripped) and the finished request event. Returning
+  # false suppresses the location entirely before formatting, so internal
+  # redirect targets never reach a shared log output. Any other return value
+  # keeps the location.
+  mattr_writer :location_filter
+  self.location_filter = nil
+
+  def location_filter
+    @@location_filter
+  end
+
   # Set conditions for events that should be ignored
   #
   # Currently supported formats are:
@@ -217,6 +231,7 @@ module Lograge
     Lograge.logger = lograge_config.logger
     Lograge.custom_options = lograge_config.custom_options
     Lograge.before_format = lograge_config.before_format
+    Lograge.location_filter = lograge_config.location_filter
     Lograge.log_level = lograge_config.log_level || :info
   end
 

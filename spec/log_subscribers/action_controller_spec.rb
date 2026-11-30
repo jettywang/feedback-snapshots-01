@@ -5,6 +5,7 @@ require 'active_support'
 require 'active_support/notifications'
 require 'active_support/core_ext/string'
 require 'logger'
+require 'stringio'
 require 'active_record'
 require 'rails'
 
@@ -37,6 +38,17 @@ describe Lograge::LogSubscribers::ActionController do
 
   before { Lograge.logger = logger }
 
+  def capture_log
+    output = StringIO.new
+    previous_logger = Lograge.logger
+    Lograge.logger = Logger.new(output).tap do |logger_instance|
+      logger_instance.formatter = ->(_, _, _, msg) { msg }
+    end
+    yield
+    output.string
+  ensure
+    Lograge.logger = previous_logger
+  end
   context 'with custom_options configured for cee output' do
     before do
       Lograge.formatter = ->(data) { "My test: #{JSON.dump(data)}" }
@@ -75,9 +87,10 @@ describe Lograge::LogSubscribers::ActionController do
       )
     end
 
-    it 'stores the location in a thread local variable' do
+    it 'stores the location keyed by the notification transaction id' do
       subscriber.redirect_to(redirect_event)
-      expect(RequestStore.store[:lograge_location]).to eq('http://example.com')
+      expect(RequestStore.store[:lograge_locations][redirect_event.transaction_id])
+        .to eq('http://example.com')
     end
   end
 
@@ -177,8 +190,19 @@ describe Lograge::LogSubscribers::ActionController do
     end
 
     context 'with a redirect' do
+      let(:redirect_event) do
+        ActiveSupport::Notifications::Event.new(
+          'redirect_to.action_controller',
+          Time.now,
+          Time.now,
+          1,
+          location: 'http://www.example.com?key=value'
+        )
+      end
+
       before do
-        RequestStore.store[:lograge_location] = 'http://www.example.com?key=value'
+        allow(event).to receive(:transaction_id).and_return(redirect_event.transaction_id)
+        subscriber.redirect_to(redirect_event)
       end
 
       it 'adds the location to the log line' do
@@ -186,15 +210,178 @@ describe Lograge::LogSubscribers::ActionController do
         expect(log_output.string).to match(%r{location=http://www.example.com})
       end
 
-      it 'removes the thread local variable' do
+      it 'removes the stored location for the request' do
         subscriber.process_action(event)
-        expect(RequestStore.store[:lograge_location]).to be_nil
+        expect(RequestStore.store[:lograge_locations][redirect_event.transaction_id]).to be_nil
       end
     end
 
     it 'does not include a location by default' do
       subscriber.process_action(event)
       expect(log_output.string).to_not include('location=')
+    end
+
+    context 'with interleaved redirect and completion notifications' do
+      let(:internal_location) { 'http://ops.internal.example.net/admin?token=secret' }
+
+      let(:redirect_event) do
+        ActiveSupport::Notifications::Event.new(
+          'redirect_to.action_controller',
+          Time.now,
+          Time.now,
+          1,
+          location: internal_location
+        )
+      end
+
+      let(:redirected_event) do
+        ActiveSupport::Notifications::Event.new(
+          'process_action.action_controller',
+          Time.now,
+          Time.now,
+          3,
+          status: 302,
+          controller: 'RedirectsController',
+          action: 'start',
+          format: 'text/html',
+          method: 'GET',
+          path: '/redirect?token=secret',
+          params: event_params,
+          db_runtime: 0.0,
+          view_runtime: 0.0
+        )
+      end
+
+      let(:normal_event) do
+        ActiveSupport::Notifications::Event.new(
+          'process_action.action_controller',
+          Time.now,
+          Time.now,
+          4,
+          status: 200,
+          controller: 'HomeController',
+          action: 'index',
+          format: 'application/json',
+          method: 'GET',
+          path: '/home',
+          params: event_params,
+          db_runtime: 0.0,
+          view_runtime: 0.0
+        )
+      end
+
+      before do
+        allow(redirected_event).to receive(:transaction_id).and_return('request-redirect')
+        allow(normal_event).to receive(:transaction_id).and_return('request-normal')
+
+        redirect_event.define_singleton_method(:transaction_id) { 'request-redirect' }
+      end
+
+      it 'only attaches the location to the request that actually redirected' do
+        subscriber.redirect_to(redirect_event)
+        redirect_line = capture_log { subscriber.process_action(redirected_event) }
+        normal_line = capture_log { subscriber.process_action(normal_event) }
+
+        expect(redirect_line).to include('status=302')
+        expect(redirect_line).to include('action=start')
+        expect(redirect_line).to include('location=http://ops.internal.example.net/admin')
+        expect(redirect_line).to_not include('token=secret')
+
+        expect(normal_line).to include('status=200')
+        expect(normal_line).to include('action=index')
+        expect(normal_line).to_not include('location=')
+        expect(normal_line).to_not include('ops.internal')
+      end
+
+      it 'keeps the sources separate in JSON output' do
+        Lograge.formatter = Lograge::Formatters::Json.new
+
+        subscriber.redirect_to(redirect_event)
+        redirected = JSON.parse(capture_log { subscriber.process_action(redirected_event) })
+        normal = JSON.parse(capture_log { subscriber.process_action(normal_event) })
+
+        expect(redirected).to include(
+          'status' => 302,
+          'action' => 'start',
+          'location' => 'http://ops.internal.example.net/admin'
+        )
+        expect(redirected['location']).to_not include('token=secret')
+
+        expect(normal).to include('status' => 200, 'action' => 'index')
+        expect(normal).to_not have_key('location')
+      end
+
+      it 'ignores a stored redirect whose action does not match the ending event' do
+        allow(event).to receive(:transaction_id).and_return('a-different-request')
+
+        subscriber.redirect_to(redirect_event)
+        subscriber.process_action(event)
+
+        expect(log_output.string).to_not include('location=')
+        expect(log_output.string).to_not include('ops.internal')
+        expect(log_output.string).to include('status=200')
+        expect(RequestStore.store[:lograge_locations]).to include('request-redirect')
+      end
+    end
+
+    context 'with a location_filter configured' do
+      after { Lograge.location_filter = nil }
+
+      let(:internal_redirect_event) do
+        ActiveSupport::Notifications::Event.new(
+          'redirect_to.action_controller',
+          Time.now,
+          Time.now,
+          1,
+          location: 'http://ops.internal.example.net/admin?token=secret'
+        )
+      end
+
+      before do
+        allow(event).to receive(:transaction_id).and_return(internal_redirect_event.transaction_id)
+        subscriber.redirect_to(internal_redirect_event)
+      end
+
+      it 'drops the location when the filter returns false and keeps status and route' do
+        Lograge.location_filter = ->(location, _event) { !location.start_with?('http://ops.internal') }
+
+        subscriber.process_action(event)
+
+        expect(log_output.string).to include('status=200')
+        expect(log_output.string).to include('controller=HomeController action=index')
+        expect(log_output.string).to_not include('location=')
+        expect(log_output.string).to_not include('ops.internal')
+        expect(log_output.string).to_not include('token=secret')
+      end
+
+      it 'keeps the location when the filter returns true' do
+        Lograge.location_filter = ->(_location, _event) { true }
+
+        subscriber.process_action(event)
+
+        expect(log_output.string).to include('location=http://ops.internal.example.net/admin')
+      end
+
+      it 'passes the request event to the filter for request-level decisions' do
+        seen = nil
+        Lograge.location_filter = ->(location, request_event) { seen = [location, request_event]; true }
+
+        subscriber.process_action(event)
+
+        expect(seen.first).to eq('http://ops.internal.example.net/admin')
+        expect(seen.last).to eq(event)
+      end
+
+      it 'omits the location key in JSON output instead of fabricating a value' do
+        Lograge.formatter = Lograge::Formatters::Json.new
+        Lograge.location_filter = ->(_location, _event) { false }
+
+        subscriber.process_action(event)
+
+        parsed = JSON.parse(log_output.string)
+        expect(parsed).to include('status' => 200, 'controller' => 'HomeController')
+        expect(parsed).to_not have_key('location')
+      end
     end
 
     context 'with unpermitted_parameters' do

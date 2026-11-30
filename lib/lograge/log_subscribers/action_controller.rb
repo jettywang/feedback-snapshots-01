@@ -8,7 +8,7 @@ module Lograge
       end
 
       def redirect_to(event)
-        RequestStore.store[:lograge_location] = event.payload[:location]
+        redirect_locations[event.transaction_id] = event.payload[:location]
       end
 
       def unpermitted_parameters(event)
@@ -55,12 +55,25 @@ module Lograge
         data
       end
 
-      def extract_location
-        location = RequestStore.store[:lograge_location]
+      def extract_location(event)
+        location = redirect_locations.delete(event.transaction_id)
         return {} unless location
 
-        RequestStore.store[:lograge_location] = nil
-        { location: strip_query_string(location) }
+        location = strip_query_string(location)
+        return {} if filtered_location?(location, event)
+
+        { location: location }
+      end
+
+      def redirect_locations
+        RequestStore.store[:lograge_locations] ||= {}
+      end
+
+      def filtered_location?(location, event)
+        filter = Lograge.location_filter
+        return false unless filter.respond_to?(:call)
+
+        filter.call(location, event) == false
       end
 
       def extract_unpermitted_params

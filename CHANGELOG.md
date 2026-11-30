@@ -1,5 +1,10 @@
 # Change Log
 
+### Unreleased
+
+* Key redirect locations by the notification's transaction id so a stored `redirect_to` location is only attached to the `process_action` event of the same request. A leftover location from a different request can no longer leak into an unrelated log line.
+* Add `config.lograge.location_filter`. Set it to a callable receiving the redirect location (with the query string stripped) and the finished request event. Returning `false` suppresses the `location` field before formatting, so internal redirect targets stay out of shared logs while the status code, controller and action are still logged.
+
 ### 0.16.0
 
 * Keep logging when the JSON and Cee formatters receive data that the json gem refuses to generate, such as non-ASCII binary strings (rejected since json 3.1) or invalid UTF-8. Affected strings, symbols and objects (such as exceptions with binary messages) are converted to UTF-8, replacing invalid bytes, instead of the whole log line being lost [#409](https://github.com/roidrage/lograge/issues/409)

@@ -188,6 +188,34 @@ Rails.application.configure do
 end
 ```
 
+### Filtering redirect locations
+
+The `location` of a redirect may contain an internal address that should not
+leave your infrastructure when the same Lograge output is shared with another
+team. Configure `location_filter` with anything responding to `#call`. It
+receives the redirect location (with the query string already stripped) and the
+finished request event. Returning `false` drops the `location` field entirely
+before the formatter runs, so no internal value is ever serialized; the status
+code, controller, action and every other field are still logged. Any other
+return value keeps the location:
+
+```ruby
+# config/environments/production.rb
+Rails.application.configure do
+  config.lograge.enabled = true
+
+  config.lograge.location_filter = lambda do |location, event|
+    # Hide internal-only redirect targets from shared log outputs.
+    !location.start_with?('http://ops.internal.example.com')
+  end
+end
+```
+
+A redirect location is only ever attached to the `process_action` event of the
+same request: Lograge stores it keyed by the instrumentation transaction id and
+discards it once the matching request finishes, so a stale redirect from another
+request can never show up in an unrelated log line.
+
 Lograge supports multiple output formats. The most common is the default
 lograge key-value format described above. Alternatively, you can also generate
 JSON logs in the json_event format used by [Logstash](http://logstash.net/).
@@ -245,8 +273,11 @@ are removed. If you happened to hook in your own, they'll be safe.
 Unfortunately, when a redirect is triggered by your application's code,
 ActionController fires two events. One for the redirect itself, and another one
 when the request is finished. Unfortunately, the final event doesn't include the
-redirect, so Lograge stores the redirect URL as a thread-local attribute and
-refers to it in `process_action`.
+redirect, so Lograge stores the redirect URL as a thread-local attribute, keyed
+by the instrumentation transaction id, and refers to it in `process_action`.
+The transaction id is shared by every event of the same request, so the
+location is only combined with the request that actually redirected and is
+removed again once that request finishes.
 
 The event itself contains most of the relevant information to build up the log
 line, including view processing and database access times.
