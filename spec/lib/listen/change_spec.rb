@@ -31,7 +31,7 @@ RSpec.describe Listen::Change do
       context 'with known change' do
         it 'notifies change directly to listener' do
           expect(config).to receive(:queue).
-            with(:file, :modified, Pathname.new('/dir'), 'file.rb', {})
+            with(:file, :modified, Pathname.new('/dir'), 'file.rb', {}, Pathname.new('/dir'))
 
           subject.invalidate(:file, 'file.rb', change: :modified)
         end
@@ -63,7 +63,7 @@ RSpec.describe Listen::Change do
           context 'listener listen' do
             it 'notifies change to listener' do
               expect(config).to receive(:queue).
-                with(:file, :modified, Pathname.new('/dir'), 'file.rb')
+                with(:file, :modified, Pathname.new('/dir'), 'file.rb', nil, Pathname.new('/dir'))
 
               subject.invalidate(:file, 'file.rb', {})
             end

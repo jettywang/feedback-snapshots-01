@@ -31,6 +31,10 @@ module Listen
     delegate start: :adapter
     delegate stop: :adapter
 
+    def directories
+      adapter.config.directories
+    end
+
     attr_reader :min_delay_between_events
 
     private

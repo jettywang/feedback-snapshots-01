@@ -9,6 +9,7 @@ RSpec.describe Listen::Event::Processor do
   let(:listener) { instance_double(Listen::Listener, 'listener') }
   let(:config) { instance_double(Listen::Event::Config, 'config', listener: listener) }
   let(:reasons) { instance_double(::Queue, 'reasons') }
+  let(:root) { Pathname.new('/watched/root') }
 
   subject { described_class.new(config, reasons) }
 
@@ -197,18 +198,19 @@ RSpec.describe Listen::Event::Processor do
 
               # resets latency check
               expect(config).to receive(:callable?).and_return(true)
+              allow(listener).to receive(:subscribers?).and_return(false)
 
               change = [:file, :modified, 'foo', 'bar']
-              resulting_changes = { modified: ['foo'], added: [], removed: [] }
+              resulting_changes = {
+                modified: [['foo', root]], added: [], removed: []
+              }
               allow(event_queue).to receive(:pop).and_return(change).exactly(4)
 
               allow(config).to receive(:optimize_changes).with([change, change, change]).
                 and_return(resulting_changes)
 
-              final_changes = [['foo'], [], []]
-              allow(config).to receive(:call) do |*changes|
+              expect(listener).to receive(:dispatch_changes).with(resulting_changes) do
                 state[:monotonic_time] = 4.0 # stopped
-                expect(changes).to eq(final_changes)
               end
 
               allow(listener).to receive(:wait_for_state).
@@ -228,11 +230,12 @@ RSpec.describe Listen::Event::Processor do
       before do
         allow(event_queue).to receive(:empty?).and_return(true)
         allow(config).to receive(:callable?).and_return(true)
-        resulting_changes = { modified: ['foo'], added: [], removed: [] }
+        allow(listener).to receive(:subscribers?).and_return(false)
+        resulting_changes = { modified: [['foo', root]], added: [], removed: [] }
         allow(config).to receive(:optimize_changes).with(anything).and_return(resulting_changes)
-        expect(config).to receive(:call).and_raise(ArgumentError, "bang!")
-        expect(config).to receive(:call).and_return(nil)
-        expect(config).to receive(:call).and_raise("error!")
+        expect(listener).to receive(:dispatch_changes).and_raise(ArgumentError, "bang!")
+        expect(listener).to receive(:dispatch_changes).and_return(nil)
+        expect(listener).to receive(:dispatch_changes).and_raise("error!")
       end
 
       it 'rescues and logs exception and continues' do

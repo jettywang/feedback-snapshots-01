@@ -73,9 +73,9 @@ RSpec.describe Listen::Event::Queue do
             and_return(dir_rel_path)
 
           expect(queue).to receive(:<<).
-            with([:file, :modified, dir_rel_path, 'foo', {}])
+            with([:file, :modified, dir_rel_path, 'foo', {}, watched_dir])
 
-          subject.<<([:file, :modified, watched_dir, 'foo', {}])
+          subject.<<([:file, :modified, watched_dir, 'foo', {}, watched_dir])
         end
       end
 
@@ -90,9 +90,9 @@ RSpec.describe Listen::Event::Queue do
             and_return(dir_rel_path)
 
           expect(queue).to receive(:<<).
-            with([:file, :modified, dir_rel_path, 'foo', {}])
+            with([:file, :modified, dir_rel_path, 'foo', {}, watched_dir])
 
-          subject.<<([:file, :modified, watched_dir, 'foo', {}])
+          subject.<<([:file, :modified, watched_dir, 'foo', {}, watched_dir])
         end
       end
 
@@ -108,9 +108,9 @@ RSpec.describe Listen::Event::Queue do
           allow(watched_dir).to receive(:+).with('foo') { foo_rel_path }
 
           expect(queue).to receive(:<<).
-            with([:file, :modified, watched_dir, 'foo', {}])
+            with([:file, :modified, watched_dir, 'foo', {}, watched_dir])
 
-          subject.<<([:file, :modified, watched_dir, 'foo', {}])
+          subject.<<([:file, :modified, watched_dir, 'foo', {}, watched_dir])
         end
       end
     end

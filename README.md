@@ -97,6 +97,48 @@ The callback receives **three** array parameters: `modified`, `added` and `remov
 Each of these three is always an array with 0 or more entries.
 Each array entry is an absolute path.
 
+### Root-scoped callbacks
+
+When one listener watches several directories, every event keeps the identity
+of the watched directory it came from (its "root") all the way from the
+adapter through batching, merging and delivery. Use `Listener#subscribe` to
+register a callback that only receives events from a single watched root.
+
+This is useful when two watched directories contain files with the same name
+(e.g. two `settings.yml` files) and the owners of those directories must not
+see each other's events.
+
+``` ruby
+listener = Listen.to('/srv/service-a', '/srv/service-b') do |modified, added, removed|
+  # legacy shared callback: still receives the changes from every root
+end
+
+listener.subscribe('/srv/service-a') do |modified, added, removed|
+  # only ever called with changes originating from /srv/service-a
+end
+
+listener.subscribe('/srv/service-b') do |modified, added, removed|
+  # only ever called with changes originating from /srv/service-b
+end
+
+listener.start
+```
+
+Authorization is based on the canonical real path of the directories passed to
+`Listen.to`, so how a path is displayed (absolute or relative, with or without
+a trailing slash, through `.`/`..`) never grants access to another root.
+Subscribing to a directory that is not an approved watched root raises an
+`ArgumentError`.
+
+Events whose root cannot be confirmed against an approved watched directory are
+never delivered to a root-scoped callback; they are logged with
+`Listen.logger` at `warn` level for diagnosis and still reach the shared
+callback so its behavior is unchanged.
+
+Note: The shared callback and the `:relative` option keep working exactly as
+before — root identity is carried separately from the displayed path, so
+changing the process working directory never rewrites event ownership.
+
 ### Pause / start / stop
 
 Listeners can also be easily paused and later un-paused with start:

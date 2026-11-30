@@ -53,11 +53,11 @@ module Listen
 
       if change
         options = cookie ? { cookie: cookie } : {}
-        @config.queue(type, change, watched_dir, rel_path, options)
+        @config.queue(type, change, watched_dir, rel_path, options, watched_dir)
       elsif type == :dir
         _scan_directory(rel_path, options)
       elsif (change = File.change(record, rel_path)) && !options[:silence]
-        @config.queue(:file, change, watched_dir, rel_path)
+        @config.queue(:file, change, watched_dir, rel_path, nil, watched_dir)
       end
     end
     # rubocop:enable Metrics/MethodLength

@@ -23,7 +23,7 @@ module Listen
 
     def smoosh_changes(changes)
       # TODO: adapter could be nil at this point (shutdown)
-      cookies = changes.group_by do |_, _, _, _, options|
+      cookies = changes.group_by do |_, _, _, _, options, _root|
         (options || {})[:cookie]
       end
       _squash_changes(_reinterpret_related_changes(cookies))
@@ -42,17 +42,21 @@ module Listen
     def _squash_changes(changes)
       # We combine here for backward compatibility
       # Newer clients should receive dir and path separately
-      changes = changes.map { |change, dir, path| [change, dir + path] }
+      changes = changes.map { |change, dir, path, root| [change, dir + path, root] }
 
-      actions = changes.group_by(&:last).map do |path, action_list|
-        [_logical_action_for(path, action_list.map(&:first)), path.to_s]
+      # Group by display path *and* root so same-named files in different
+      # watched roots never get merged together.
+      actions = changes.group_by { |_change, path, root| [path.to_s, root] }.map do |_key, action_list|
+        path = action_list.first[1]
+        root = action_list.first[2]
+        [_logical_action_for(path, action_list.map(&:first)), path, root]
       end
 
       config.debug("listen: raw changes: #{actions.inspect}")
 
       { modified: [], added: [], removed: [] }.tap do |squashed|
-        actions.each do |type, path|
-          squashed[type] << path unless type.nil?
+        actions.each do |type, path, root|
+          squashed[type] << [path.to_s, root] unless type.nil?
         end
         config.debug("listen: final changes: #{squashed.inspect}")
       end
@@ -94,11 +98,11 @@ module Listen
         if (editor_modified = editor_modified?(changes))
           [[:modified, *editor_modified]]
         else
-          not_silenced = changes.reject do |type, _, _, path, _|
+          not_silenced = changes.reject do |type, _, _, path, _, _|
             config.silenced?(Pathname(path), type)
           end
-          not_silenced.map do |_, change, dir, path, _|
-            [table.fetch(change, change), dir, path]
+          not_silenced.map do |_, change, dir, path, _, root|
+            [table.fetch(change, change), dir, path, root]
           end
         end
       end
@@ -108,21 +112,21 @@ module Listen
       return unless changes.size == 2
 
       from_type = from = nil
-      to_type = to_dir = to = nil
+      to_type = to_dir = to = to_root = nil
 
       changes.each do |data|
         case data[1]
         when :moved_from
           from_type, _from_change, _, from, = data
         when :moved_to
-          to_type, _to_change, to_dir, to, = data
+          to_type, _to_change, to_dir, to, _, to_root = data
         end
       end
 
       # Expect an ignored moved_from and non-ignored moved_to
       # to qualify as an "editor modify"
       if from && to && config.silenced?(Pathname(from), from_type) && !config.silenced?(Pathname(to), to_type)
-        [to_dir, to]
+        [to_dir, to, to_root]
       end
     end
   end

@@ -107,16 +107,15 @@ module Listen
         changes = [event]
         changes << config.event_queue.pop until config.event_queue.empty?
 
-        return unless config.callable?
+        return unless config.callable? || @listener.subscribers?
 
         hash = config.optimize_changes(changes)
-        result = [hash[:modified], hash[:added], hash[:removed]]
-        return if result.all?(&:empty?)
+        return if hash.values.all? { |entries| entries.empty? }
 
         block_start = MonotonicTime.now
         exception_note = " (exception)"
         ::Listen::Thread.rescue_and_log('_process_changes') do
-          config.call(*result)
+          @listener.dispatch_changes(hash)
           exception_note = nil
         end
         Listen.logger.debug "Callback#{exception_note} took #{MonotonicTime.now - block_start} sec"

@@ -23,17 +23,20 @@ module Listen
       end
 
       def <<(args)
-        type, change, dir, path, options = *args
+        type, change, dir, path, options, root = *args
         fail "Invalid type: #{type.inspect}" unless [:dir, :file].include? type
         fail "Invalid change: #{change.inspect}" unless change.is_a?(Symbol)
         fail "Invalid path: #{path.inspect}" unless path.is_a?(String)
 
-        dir = if @config.relative?
+        # `root` identifies the approved watched directory an event belongs
+        # to. It is kept separate from `dir` (used only for display) so a
+        # later working directory change cannot rewrite event ownership.
+        display_dir = if @config.relative?
           _safe_relative_from_cwd(dir)
         else
           dir
         end
-        @event_queue << [type, change, dir, path, options]
+        @event_queue << [type, change, display_dir, path, options, root]
       end
 
       delegate empty?: :@event_queue
