@@ -29,6 +29,7 @@ Reference Guide
    MachO
    MachoOGraph
    MachoOStandalone
+   releasecheck
    SymbolTable
    dyld
    dylib
