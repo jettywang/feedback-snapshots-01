@@ -68,12 +68,52 @@ does not register for CIMD clients, such as ``urn:ietf:params:oauth:grant-type:j
 matter of server policy, those entries are dropped rather than fatal: a document is refused only
 when it names neither ``authorization_code`` nor ``implicit``. ``refresh_token`` is implied by
 ``authorization_code`` and never registered on its own. Because an application stores a single
-grant, ``authorization_code`` is chosen when the document names both: it is the only grant a
-``private_key_jwt`` client may use, and RFC 9700 section 2.1.2 advises clients against the implicit
-grant. The draft defines no exchange through which the server could report the metadata it applied,
-so this is not a negotiation the draft specifies; it follows the precedent of RFC 7591 section 2,
-which lets a registration server replace requested values with suitable defaults (section 3.2.1).
-Each dropped grant is logged at ``INFO`` once the document has been accepted.
+grant, ``authorization_code`` is chosen as the *primary* grant when the document names both: it is
+the only grant a ``private_key_jwt`` client may use, and RFC 9700 section 2.1.2 advises clients
+against the implicit grant. The draft defines no exchange through which the server could report the
+metadata it applied, so this is not a negotiation the draft specifies; it follows the precedent of
+RFC 7591 section 2, which lets a registration server replace requested values with suitable defaults
+(section 3.2.1). Each dropped grant is logged at ``INFO`` once the document has been accepted.
+
+Authorization capabilities are approved individually
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. _cimd-capability-approval:
+
+The grants a document declares are authorization *capabilities*, and a document can change between
+re-fetches (the draft, section 6.3, warns operators about exactly this). A client that could add a
+grant to its document and have the server enable it on the next refresh would let the document, not
+an administrator, decide what the client may do. So the server separates the two states:
+
+* The **primary grant** the application was registered with is approved at once: the client needs
+  it to work at all, and, on first sight, this server chose it as a default the document cannot be
+  told about. The primary grant is fixed for the life of the row; a re-fetched document cannot
+  replace it (doing so would silently demote the old one and dodge review for the new).
+* Every **other** supported grant the document declares (``authorization_code`` and ``implicit``,
+  the redirect-based grants) is a separate capability, stored as a row in
+  :class:`~oauth2_provider.models.CIMDGrantApproval`. A capability added after registration is
+  stored ``pending`` and the authorization server **refuses** it (``allows_grant_type`` consults the
+  approval rows) until an administrator approves it, one capability at a time, in the Django admin
+  (the "Approve selected capabilities" action on the *CIMD grant approvals* page, or by editing the
+  row's status). ``approved_at`` records when the review happened.
+
+Refreshing the document never changes a capability's approval state:
+:func:`~oauth2_provider.authorization_server.cimd._reconcile_grant_capabilities` creates a row for
+each newly declared grant (primary → approved, others → pending) and leaves every existing row
+alone — a re-fetch that adds a grant stores it pending, and one that re-declares an already-approved
+capability keeps it approved. Approving a capability is an administrator's decision, not the
+document's, so a capability the document later stops declaring keeps its approval; re-declaring it
+does not re-prompt. Display metadata (``client_name`` and the display URIs) is not a capability: it
+is refreshed from the document on every fetch regardless of any pending capability, so a document
+may change its public profile and add a grant in the same refresh — the profile updates, the new
+grant stays pending.
+
+The approval rows are not a liveness signal. The :ref:`clearcimdapplications` command still deletes
+an expired registration that holds no live token or grant, and the rows are deleted with their
+application (``on_delete=CASCADE``); a pending row is never counted as a live token or grant, and
+therefore never keeps a dead registration alive nor becomes effective by being deleted or refreshed.
+A swapped application model needs a migration for the ``cimd_grant_approvals`` reverse relation and
+its own ``CIMDGrantApproval``-equivalent table (see the changelog).
 
 A document choosing ``none`` is always accepted, although the default advertised lists do not name
 that method. One choosing ``private_key_jwt`` is accepted only when the server advertises the method

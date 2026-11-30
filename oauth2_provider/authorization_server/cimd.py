@@ -46,22 +46,26 @@ from oauth2_provider.core import safe_fetch
 # of oauth2_provider.cimd through 3.4.1. The NAT64 check moved into the shared
 # SSRF-hardened fetcher, so keep the old name importable from this module.
 from oauth2_provider.core.safe_fetch import NAT64_PREFIX  # noqa: F401
-from oauth2_provider.models import AbstractApplication, get_application_model
+from oauth2_provider.models import (
+    CIMD_GRANT_TYPE_MAP,
+    CIMD_GRANT_TYPE_MAP_REVERSE,
+    AbstractApplication,
+    get_application_model,
+    get_cimd_grant_approval_model,
+)
 from oauth2_provider.settings import oauth2_settings
 
 
 log = logging.getLogger(__name__)
 
 # RFC 7591 grant_type name → DOT AbstractApplication.authorization_grant_type.
-# Mirrors GRANT_TYPE_MAP in views/dynamic_client_registration.py; kept as a
-# separate subset here because only redirect-based grants are offered to CIMD
-# clients (client_credentials is intentionally absent, even for a client that
-# authenticates with private_key_jwt) and device_code is out of scope for CIMD
-# (its grant would also need DeviceGrant.client_id widened to hold a URL).
-GRANT_TYPE_MAP = {
-    "authorization_code": "authorization-code",
-    "implicit": "implicit",
-}
+# Only redirect-based grants are offered to CIMD clients (client_credentials is
+# intentionally absent, even for a client that authenticates with
+# private_key_jwt) and device_code is out of scope for CIMD (its grant would also
+# need DeviceGrant.client_id widened to hold a URL). Defined on the model layer
+# too (CIMD_GRANT_TYPE_MAP), which maps them back for the approval record; keep
+# the two in step.
+GRANT_TYPE_MAP = CIMD_GRANT_TYPE_MAP
 # Implied by authorization_code (DOT issues refresh tokens alongside it), so it is
 # never registered on its own and never reported as a dropped grant.
 IGNORED_GRANT_TYPES = {"refresh_token"}
@@ -292,15 +296,26 @@ def _resolve_grant_type(grant_types: list[str]) -> str:
     Published clients rely on it: Claude's client metadata declares ``jwt-bearer``
     next to the ``authorization_code`` its connector actually uses.
 
-    ``Application`` stores a single grant, so one of the supported entries has to win.
-    ``authorization_code`` does: it is the only grant a ``private_key_jwt`` client may
-    use, and RFC 9700 section 2.1.2 advises clients against the implicit grant.
+    ``Application`` stores a single primary grant, so one of the supported entries
+    has to win. ``authorization_code`` does: it is the only grant a
+    ``private_key_jwt`` client may use, and RFC 9700 section 2.1.2 advises clients
+    against the implicit grant. The other supported entries become separately
+    approved capabilities (see :func:`_reconcile_grant_capabilities`).
     """
-    supported = [g for g in grant_types if g in GRANT_TYPE_MAP]
+    supported = supported_grant_types(grant_types)
     if not supported:
         raise CIMDError("client metadata declares no grant_type this server supports")
     preferred = "authorization_code" if "authorization_code" in supported else supported[0]
     return GRANT_TYPE_MAP[preferred]
+
+
+def supported_grant_types(grant_types: list[str]) -> list[str]:
+    """Return the RFC 7591 *grant_types* this server registers for CIMD clients.
+
+    Duplicate entries are dropped, keeping the document's order, so the primary
+    grant chosen by :func:`_resolve_grant_type` is stable.
+    """
+    return [g for g in dict.fromkeys(grant_types) if g in GRANT_TYPE_MAP]
 
 
 def _dropped_grant_types(grant_types: list[str], registered: str) -> list[str]:
@@ -617,11 +632,22 @@ def _fetch_validate_upsert(client_id: str) -> AbstractApplication:
     )
     previous_keys = None if created else (application.client_jwks, application.client_jwks_uri)
 
+    # The primary grant is stable for the life of the row. A re-fetched document
+    # may add capabilities, but it must not silently replace the primary grant
+    # (and so demote, or dodge the approval of, the one it replaces): doing so
+    # would let a document turn a pending capability it just added into the
+    # automatically approved primary one. The document's supported grants are
+    # reconciled as capabilities below instead.
+    declared_grants = metadata.get("grant_types", ["authorization_code"])
+    previous_grant = None if created else application.authorization_grant_type
+
     application.user = None
     application.registration_source = Application.RegistrationSource.CIMD
     application.cimd_expires_at = timezone.now() + timedelta(seconds=max_age)
     for field, value in kwargs.items():
         setattr(application, field, value)
+    if previous_grant is not None:
+        application.authorization_grant_type = previous_grant
 
     try:
         # validate_unique=False: client_id is the only unique field and is
@@ -649,9 +675,7 @@ def _fetch_validate_upsert(client_id: str) -> AbstractApplication:
         # Logged only once the row is saved, so a document refused by the
         # collision guard or by model validation never leaves a notice saying
         # it was registered.
-        dropped = _dropped_grant_types(
-            metadata.get("grant_types", ["authorization_code"]), application.authorization_grant_type
-        )
+        dropped = _dropped_grant_types(declared_grants, application.authorization_grant_type)
         if dropped:
             log.info(
                 "CIMD client %r declares grant_types %r, which this server does not "
@@ -660,6 +684,9 @@ def _fetch_validate_upsert(client_id: str) -> AbstractApplication:
                 dropped,
                 application.authorization_grant_type,
             )
+        _reconcile_grant_capabilities(
+            application, declared_grants, primary_grant=application.authorization_grant_type
+        )
         if previous_algorithm is not None and application.algorithm != previous_algorithm:
             log.info(
                 "CIMD application %r ID Token signing algorithm changed from %r to %r on re-fetch",
@@ -683,6 +710,42 @@ def _fetch_validate_upsert(client_id: str) -> AbstractApplication:
         ):
             log.info("CIMD application %r published new client keys on re-fetch", client_id)
     return application
+
+
+def _reconcile_grant_capabilities(application, declared_grants, *, primary_grant):
+    """Record the authorization capabilities *declared_grants* asks the client to use.
+
+    The primary grant stored on ``application.authorization_grant_type`` is
+    approved: the client needs it to work at all, and, on first sight, this
+    server chose it as a default the document cannot be told about. Every other
+    supported grant is a *new* capability that only an administrator may enable:
+    it is stored as ``pending`` and is refused until approved (see
+    ``AbstractApplication.allows_grant_type``). A capability that was already
+    approved keeps its approval across re-fetches, and one the document stopped
+    declaring is left as it is (an approval is an administrator's decision, not
+    the document's, so a later re-declaration does not re-prompt for it).
+
+    Display metadata is not part of this record: it is refreshed from the
+    document on every fetch regardless of the capabilities' approval state.
+    """
+    Approval = get_cimd_grant_approval_model()
+    primary_name = CIMD_GRANT_TYPE_MAP_REVERSE.get(primary_grant)
+    for name in supported_grant_types(declared_grants):
+        approval, was_created = Approval.objects.get_or_create(
+            application=application,
+            grant_type=name,
+            defaults={
+                "status": Approval.Status.APPROVED if name == primary_name else Approval.Status.PENDING
+            },
+        )
+        if was_created:
+            continue
+        # The primary grant is always approved; a stored row for it (stored when
+        # it was a later-declared capability that the document then promoted)
+        # is upgraded. Other rows keep whatever status an administrator set.
+        if name == primary_name and approval.status != Approval.Status.APPROVED:
+            approval.status = Approval.Status.APPROVED
+            approval.save(update_fields=["status", "approved_at"])
 
 
 def _backoff_cache_key(client_id):

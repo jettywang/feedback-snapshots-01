@@ -69,6 +69,11 @@ one transaction with the application rows locked, so a token minted concurrently
 between the check and the delete and be cascade-deleted with its application; batching keeps the
 number of rows locked at once bounded.
 
+A pending or approved CIMD authorization-capability record (see
+:ref:`CIMD <cimd-capability-approval>`) is not a live token or grant: it neither keeps an expired
+registration alive nor counts as an effective capability. The record rows are deleted with their
+application.
+
 .. _cleardcrapplications:
 
 cleardcrapplications

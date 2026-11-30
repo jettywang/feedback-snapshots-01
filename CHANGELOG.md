@@ -15,6 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 ### Added
+* CIMD authorization capabilities are approved one at a time. The grant a Client ID
+  Metadata Document application is first registered with stays approved, and any other
+  redirect-based grant the document declares (`authorization_code`, `implicit`) is stored
+  in the new `CIMDGrantApproval` model (migration `0033`) as `pending` until an
+  administrator approves it in the Django admin; until then `Application.allows_grant_type`
+  refuses it, so the client cannot use it. The primary grant is fixed for the life of the
+  row, so a re-fetched document cannot promote a newly added capability to it. Display
+  metadata (`client_name` and the display URIs) still updates on every refresh regardless
+  of a pending capability, and neither a refresh nor `clearcimdapplications` ever treats a
+  pending capability as approved. A swapped application model needs a migration for the
+  `CIMDGrantApproval` table; `related_name="cimd_grant_approvals"` is on the forward FK.
+  See `docs/cimd.rst`.
 * #1946 Support for Django 6.1. The PostgreSQL, MySQL and Oracle CI checks move from Django 6.0
   to 6.1, so they now cover Django 5.2 and 6.1.
 * #1902 ID Tokens can carry the `acr` claim (OpenID Connect Core 1.0 §2), reported by the new

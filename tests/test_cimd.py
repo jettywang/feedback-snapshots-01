@@ -2570,3 +2570,359 @@ def test_clearcimdapplications_skips_row_whose_source_changed_mid_run(mocker):
 
     # The row is no longer CIMD by lock time, so it is left untouched.
     assert Application.objects.filter(pk=app.pk).exists()
+
+
+# ---------------------------------------------------------------------------
+# Per-capability approval for CIMD documents
+#
+# A document maintains its public profile (display name and metadata) and may
+# also declare authorization capabilities. Display metadata updates with every
+# refresh, but a capability the document adds after registration stays pending
+# until an administrator approves it; refreshing or pruning an expired
+# registration never treats a pending capability as active.
+# ---------------------------------------------------------------------------
+
+
+def _capability_fetcher(**overrides):
+    """A fetcher returning a fixed document; tests swap the instance per refresh."""
+
+    class Fetcher:
+        def fetch(self, client_id):
+            return _document(**overrides), 3600
+
+    return Fetcher
+
+
+def _capabilities():
+    """Map grant_type -> (status, approved_at) for the stored CIMD application."""
+    from oauth2_provider.models import CIMDGrantApproval
+
+    return {
+        row.grant_type: (row.status, row.approved_at)
+        for row in CIMDGrantApproval.objects.filter(application__client_id=CLIENT_URL)
+    }
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_first_registration_records_the_primary_grant_as_approved(cimd_enabled):
+    """The grant the row is registered with is approved; it cannot be used otherwise."""
+    resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+
+    capabilities = _capabilities()
+    assert capabilities["authorization_code"][0] == "approved"
+    assert capabilities["authorization_code"][1] is not None
+    # No other capability is invented for the document.
+    assert set(capabilities) == {"authorization_code"}
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_document_adds_a_capability_and_it_stays_pending(cimd_enabled):
+    """A grant added by a later document is pending, not usable, and never approved."""
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_capability_fetcher())
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    assert app.authorization_grant_type == Application.GRANT_AUTHORIZATION_CODE
+
+    # The document now also declares the implicit grant.
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    _expire(app)
+    refreshed = refresh_if_stale(Application.objects.get(pk=app.pk), _oauthlib_request())
+
+    # The primary grant is unchanged; the implicit grant was added pending.
+    assert refreshed.authorization_grant_type == Application.GRANT_AUTHORIZATION_CODE
+    capabilities = _capabilities()
+    assert capabilities["implicit"][0] == "pending"
+    assert capabilities["implicit"][1] is None
+
+    # The pending capability is not usable: the stored row still refuses it.
+    stored = Application.objects.get(client_id=CLIENT_URL)
+    assert stored.allows_grant_type(Application.GRANT_AUTHORIZATION_CODE) is True
+    assert stored.allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_profile_and_capability_change_together_in_one_refresh(cimd_enabled):
+    """Display metadata updates while a newly declared capability stays pending.
+
+    This is the acceptance scenario: the document renames the client *and* adds
+    a grant in the same refresh. The name shown on the consent page updates; the
+    grant stays pending and is refused.
+    """
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_capability_fetcher(client_name="Old Name"))
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    assert app.name == "Old Name"
+
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(client_name="New Name", grant_types=["authorization_code", "implicit"])
+    )
+    _expire(app)
+    refreshed = refresh_if_stale(Application.objects.get(pk=app.pk), _oauthlib_request())
+
+    # Public profile updated.
+    assert refreshed.name == "New Name"
+    assert Application.objects.get(pk=app.pk).name == "New Name"
+    # Authorization capability did not become effective.
+    assert refreshed.allows_grant_type(Application.GRANT_IMPLICIT) is False
+    assert _capabilities()["implicit"][0] == "pending"
+
+
+def _approve_capability(grant_type="implicit"):
+    from oauth2_provider.models import CIMDGrantApproval
+
+    approval = CIMDGrantApproval.objects.get(application__client_id=CLIENT_URL, grant_type=grant_type)
+    approval.status = CIMDGrantApproval.Status.APPROVED
+    approval.save()
+    return approval
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_admin_approval_enables_the_capability_and_records_when(cimd_enabled):
+    """Approving the pending row is what makes the capability usable."""
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    stored = Application.objects.get(pk=app.pk)
+    assert stored.allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+    approval = _approve_capability("implicit")
+    assert approval.approved_at is not None
+
+    from oauth2_provider.models import CIMDGrantApproval
+
+    approval = CIMDGrantApproval.objects.get(pk=approval.pk)
+    assert approval.status == "approved"
+    assert approval.approved_at is not None
+    stored = Application.objects.get(pk=app.pk)
+    assert stored.allows_grant_type(Application.GRANT_IMPLICIT) is True
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_refresh_after_approval_keeps_the_approval(cimd_enabled):
+    """A re-fetch re-declaring the document does not revoke a capability an admin approved."""
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    approval = _approve_capability("implicit")
+    approved_at = approval.approved_at
+
+    _expire(app)
+    refreshed = refresh_if_stale(Application.objects.get(pk=app.pk), _oauthlib_request())
+
+    from oauth2_provider.models import CIMDGrantApproval
+
+    stored_approval = CIMDGrantApproval.objects.get(pk=approval.pk)
+    assert stored_approval.status == "approved"
+    assert stored_approval.approved_at == approved_at
+    assert refreshed.allows_grant_type(Application.GRANT_IMPLICIT) is True
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_refresh_cannot_silently_promote_a_new_capability_to_primary(cimd_enabled):
+    """A document that drops the primary grant and names only the new one must not auto-approve it."""
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_capability_fetcher())
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+
+    # The document now declares *only* the implicit grant.
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(_capability_fetcher(grant_types=["implicit"]))
+    _expire(app)
+    refreshed = refresh_if_stale(Application.objects.get(pk=app.pk), _oauthlib_request())
+
+    # The stored primary grant is fixed; implicit was recorded pending, not approved.
+    assert refreshed.authorization_grant_type == Application.GRANT_AUTHORIZATION_CODE
+    assert _capabilities()["implicit"][0] == "pending"
+    assert refreshed.allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_pending_capability_is_not_a_liveness_signal_for_pruning(cimd_enabled):
+    """clearcimdapplications deletes an expired tokenless registration, pending rows and all."""
+    from django.core.management import call_command
+
+    from oauth2_provider.models import CIMDGrantApproval
+
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    _expire(app)
+    assert CIMDGrantApproval.objects.filter(application=app).count() == 2
+
+    call_command("clearcimdapplications")
+
+    # No live token or grant: the row is pruned, and its approval rows go with it.
+    assert not Application.objects.filter(pk=app.pk).exists()
+    assert not CIMDGrantApproval.objects.filter(application_id=app.pk).exists()
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_refresh_does_not_make_a_pending_capability_effective_after_pruning_elsewhere(cimd_enabled):
+    """A stale in-memory row plus a pending capability stays pending on refresh.
+
+    Guards the "refreshing must not treat a pending capability as effective"
+    requirement literally: refreshing the application re-reads the pending row
+    and leaves it pending, and the capability stays unavailable.
+    """
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    assert _capabilities()["implicit"][0] == "pending"
+
+    # Refresh twice more (the document keeps declaring both grants); nothing flips.
+    for _ in range(2):
+        _expire(Application.objects.get(pk=app.pk))
+        refresh_if_stale(Application.objects.get(pk=app.pk), _oauthlib_request())
+        assert _capabilities()["implicit"][0] == "pending"
+        assert Application.objects.get(pk=app.pk).allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_capability_approval_stores_approved_at_and_clears_it_when_revoked(cimd_enabled):
+    """The approval record keeps its timestamp, and revoking clears both status and time."""
+    from oauth2_provider.models import CIMDGrantApproval
+
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    approval = _approve_capability("implicit")
+    assert approval.approved_at is not None
+
+    approval.status = CIMDGrantApproval.Status.PENDING
+    approval.save()
+    approval.refresh_from_db()
+    assert approval.approved_at is None
+    assert Application.objects.get(pk=app.pk).allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_two_consecutive_valid_documents_and_capability_outcome(cimd_enabled):
+    """The acceptance scenario end to end, with the second document served after the first.
+
+    Two valid documents for the same client are kept in the test database in
+    sequence. The second renames the client *and* adds the implicit grant. After
+    the refresh the stored profile is the new one, the approval record shows
+    ``authorization_code`` approved and ``implicit`` pending, and only the
+    approved capability is actually available. No external site is registered:
+    the documents are served by an injected fetcher.
+    """
+
+    class SequencedFetcher:
+        """Serves document 1 the first time, then document 2 on every later fetch."""
+
+        def __init__(self):
+            self.calls = 0
+
+        def fetch(self, client_id):
+            self.calls += 1
+            if self.calls == 1:
+                return (
+                    _document(
+                        client_name="Client One",
+                        grant_types=["authorization_code"],
+                        redirect_uris=["https://client.example.com/callback"],
+                    ),
+                    3600,
+                )
+            return (
+                _document(
+                    client_name="Client Two",
+                    grant_types=["authorization_code", "implicit"],
+                    redirect_uris=["https://client.example.com/callback"],
+                ),
+                3600,
+            )
+
+    fetcher = SequencedFetcher()
+    cimd_enabled.CIMD_METADATA_FETCHER = lambda: fetcher  # noqa: E731 - the setting's factory
+
+    # Document 1: first sight.
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    assert app.name == "Client One"
+    assert _capabilities()["authorization_code"][0] == "approved"
+
+    # Document 2: expiry triggers the refetch of the second valid document.
+    _expire(Application.objects.get(pk=app.pk))
+    refreshed = refresh_if_stale(Application.objects.get(pk=app.pk), _oauthlib_request())
+    assert fetcher.calls == 2
+
+    stored = Application.objects.get(pk=app.pk)
+    # 1. The public profile updated to document 2.
+    assert refreshed.name == "Client Two"
+    assert stored.name == "Client Two"
+    # 2. The approval records: original grant approved, new one pending.
+    capabilities = _capabilities()
+    assert capabilities["authorization_code"][0] == "approved"
+    assert capabilities["implicit"][0] == "pending"
+    assert capabilities["implicit"][1] is None
+    # 3. The usable capabilities: only the approved one is available.
+    assert stored.allows_grant_type(Application.GRANT_AUTHORIZATION_CODE) is True
+    assert stored.allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+    # An administrator approves the new capability and it becomes usable; the
+    # original approval is untouched.
+    _approve_capability("implicit")
+    stored = Application.objects.get(pk=app.pk)
+    assert stored.allows_grant_type(Application.GRANT_AUTHORIZATION_CODE) is True
+    assert stored.allows_grant_type(Application.GRANT_IMPLICIT) is True
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_approved_capability_is_usable_through_the_response_type_validator(cimd_enabled):
+    """The authorization endpoint's response-type check honours the approval record.
+
+    ``validate_response_type`` is what turns an ``implicit`` response type into
+    "does this client allow the implicit grant?": with the capability pending it
+    is refused, and only after an administrator approves it does the same
+    request validate.
+    """
+    from oauthlib.common import Request as OAuthlibRequest
+
+    from oauth2_provider.oauth2_validators import OAuth2Validator
+
+    cimd_enabled.CIMD_METADATA_FETCHER = _fetcher(
+        _capability_fetcher(grant_types=["authorization_code", "implicit"])
+    )
+    app = resolve_cimd_application(CLIENT_URL, _oauthlib_request())
+    request = OAuthlibRequest("https://example.com/authorize")
+
+    validator = OAuth2Validator()
+    assert validator.validate_response_type(CLIENT_URL, "token", app, request) is False
+
+    _approve_capability("implicit")
+    stored = Application.objects.get(pk=app.pk)
+    assert validator.validate_response_type(CLIENT_URL, "token", stored, request) is True
+
+
+@pytest.mark.django_db(databases="__all__")
+def test_admin_action_approves_a_pending_capability(admin_client):
+    """An administrator approves the pending capability through the admin changelist action."""
+    from django.urls import reverse
+
+    from oauth2_provider.models import CIMDGrantApproval, get_application_model
+
+    Application = get_application_model()
+    app = Application.objects.create(
+        client_id=CLIENT_URL,
+        client_type=Application.CLIENT_PUBLIC,
+        authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+        redirect_uris="https://client.example.com/callback",
+        registration_source=Application.RegistrationSource.CIMD,
+    )
+    row = CIMDGrantApproval.objects.create(application=app, grant_type="implicit")
+    assert row.status == CIMDGrantApproval.Status.PENDING
+    assert app.allows_grant_type(Application.GRANT_IMPLICIT) is False
+
+    response = admin_client.post(
+        reverse("admin:oauth2_provider_cimdgrantapproval_changelist"),
+        {"action": "approve_capabilities", "_selected_action": [row.pk]},
+    )
+    assert response.status_code in (200, 302), response.content[:200]
+
+    row.refresh_from_db()
+    assert row.status == CIMDGrantApproval.Status.APPROVED
+    assert row.approved_at is not None
+    assert Application.objects.get(pk=app.pk).allows_grant_type(Application.GRANT_IMPLICIT) is True

@@ -39,6 +39,18 @@ from .validators import AllowedURIValidator as AllowedURIValidator  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
+# RFC 7591 ``grant_types`` name → ``AbstractApplication`` grant constant, for the
+# redirect-based grants a CIMD document may declare. Defined here (rather than
+# imported from ``authorization_server.cimd``) so the model layer can map a
+# caller's grant constant back to the wire value the approval rows store without
+# importing the authorization-server package during model loading. The values
+# mirror ``AbstractApplication.GRANT_*`` (identical strings).
+CIMD_GRANT_TYPE_MAP = {
+    "authorization_code": "authorization-code",
+    "implicit": "implicit",
+}
+CIMD_GRANT_TYPE_MAP_REVERSE = {grant: name for name, grant in CIMD_GRANT_TYPE_MAP.items()}
+
 
 class ResourceJSONField(models.JSONField):
     """
@@ -188,6 +200,9 @@ class AbstractApplication(models.Model):
                                   ID Metadata Document
     * :attr:`cimd_expires_at` When the cached metadata document should be
                               re-fetched, for CIMD applications
+    * :attr:`cimd_grant_approvals` The authorization capabilities a CIMD
+                              document has declared and whether this server has
+                              approved each one (see :class:`CIMDGrantApproval`)
     * :attr:`require_pushed_authorization_requests` Whether this client may only
                               start an authorization request via PAR (:rfc:`9126`).
                               ``None`` defers to the server-wide setting.
@@ -900,7 +915,38 @@ class AbstractApplication(models.Model):
         return oauth2_settings.ALLOWED_ORIGIN_VALIDATOR(self)
 
     def allows_grant_type(self, *grant_types):
-        return self.authorization_grant_type in grant_types
+        """Whether the application is registered for one of *grant_types*.
+
+        For a CIMD application the stored ``authorization_grant_type`` is only
+        the document's primary grant. A capability the document declared later
+        is served only once an administrator approved it (see
+        :class:`CIMDGrantApproval`), so a pending or unknown capability is
+        refused even though the document asked for it.
+        """
+        if self.authorization_grant_type in grant_types:
+            return True
+        if self.registration_source != self.RegistrationSource.CIMD:
+            return False
+        return self._cimd_grant_is_approved(grant_types)
+
+    def _cimd_grant_is_approved(self, grant_types):
+        """Whether one of the RFC 7591 *grant_types* names an approved extra capability.
+
+        ``grant_types`` here are DOT's ``Application`` grant constants as passed
+        by the callers (:meth:`allows_grant_type`), so map them back to the
+        RFC 7591 names a CIMD document publishes before matching the approval
+        rows. An unsaved application has no rows and therefore no approved
+        capability.
+        """
+        if self.pk is None:
+            return False
+        names = {name for name, dot_grant in CIMD_GRANT_TYPE_MAP.items() if dot_grant in grant_types}
+        if not names:
+            return False
+        return self.cimd_grant_approvals.filter(
+            grant_type__in=names,
+            status=CIMDGrantApproval.Status.APPROVED,
+        ).exists()
 
     def is_usable(self, request):
         """
@@ -976,6 +1022,70 @@ class AbstractApplication(models.Model):
                 "client_secret so the plaintext secret is stored."
             )
         return jwk.JWK(kty="oct", k=base64url_encode(self.client_secret))
+
+
+class CIMDGrantApproval(models.Model):
+    """One authorization capability a CIMD document has declared.
+
+    A Client ID Metadata Document (draft-ietf-oauth-client-id-metadata-document)
+    lists the ``grant_types`` the client asks to use. The grant the application
+    was first registered with is approved automatically: the client could not
+    use the application at all otherwise, and the document cannot be served a
+    registration response in which a substitute could be reported. Every other
+    grant the document later adds is stored here as ``pending`` until an
+    administrator approves it, and the authorization server refuses to serve a
+    pending grant until then. ``approved_at`` records that review.
+
+    The rows are the authoritative record of the extra capabilities a CIMD
+    application may use: a metadata re-fetch refreshes the display metadata but
+    never flips a pending row to ``approved``, and pruning expired registrations
+    deletes the rows with their application rather than treating them as live.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pending approval")
+        APPROVED = "approved", _("Approved")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "grant_type"],
+                name="%(app_label)s_%(class)s_unique_application_grant",
+            ),
+        ]
+
+    id = models.BigAutoField(primary_key=True)
+    application = models.ForeignKey(
+        oauth2_settings.APPLICATION_MODEL,
+        on_delete=models.CASCADE,
+        related_name="cimd_grant_approvals",
+        verbose_name=_("application"),
+    )
+    # An RFC 7591 ``grant_types`` entry (e.g. ``authorization_code`` or
+    # ``implicit``), i.e. the wire value, not the Application grant constant.
+    grant_type = models.CharField(max_length=64, verbose_name=_("grant type"))
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.PENDING,
+        verbose_name=_("status"),
+    )
+    created = models.DateTimeField(auto_now_add=True, verbose_name=_("created"))
+    # Set when an administrator approves the capability; NULL while pending.
+    approved_at = models.DateTimeField(null=True, blank=True, default=None, verbose_name=_("approved at"))
+
+    def save(self, *args, **kwargs):
+        # The approval time is the audit record, so keep it consistent with the
+        # status however the row was changed (admin action, inline form, code).
+        if self.status == self.Status.APPROVED:
+            if self.approved_at is None:
+                self.approved_at = timezone.now()
+        else:
+            self.approved_at = None
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.application_id}:{self.grant_type} ({self.status})"
 
 
 class ApplicationManager(models.Manager):
@@ -1696,6 +1806,11 @@ def get_id_token_model():
 def get_refresh_token_model():
     """Return the RefreshToken model that is active in this project."""
     return apps.get_model(oauth2_settings.REFRESH_TOKEN_MODEL)
+
+
+def get_cimd_grant_approval_model():
+    """Return the CIMDGrantApproval model that is active in this project."""
+    return apps.get_model("oauth2_provider", "CIMDGrantApproval")
 
 
 def get_application_admin_class():

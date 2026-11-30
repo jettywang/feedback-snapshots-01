@@ -1,9 +1,11 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from django.utils.translation import ngettext
 
 from oauth2_provider.authorization_server.forms import ApplicationForm
 from oauth2_provider.models import (
+    CIMDGrantApproval,
     get_access_token_admin_class,
     get_access_token_model,
     get_application_admin_class,
@@ -57,6 +59,37 @@ def mask_credential(value):
     if len(value) < MASK_MIN_LENGTH:
         return "…"
     return "…%s" % value[-MASK_SUFFIX_LENGTH:]
+
+
+class CIMDGrantApprovalAdmin(admin.ModelAdmin):
+    """Review the extra authorization capabilities a CIMD document has declared.
+
+    A capability the document adds after registration is stored ``pending`` and
+    is refused by the authorization server until an administrator approves it
+    here. The audit timestamp is maintained by ``CIMDGrantApproval.save()``.
+    """
+
+    list_display = ("pk", "application", "grant_type", "status", "approved_at")
+    list_filter = ("status", "grant_type")
+    search_fields = ("application__client_id", "application__name")
+    list_select_related = ("application",)
+    raw_id_fields = ("application",)
+    readonly_fields = ("application", "grant_type", "created", "approved_at")
+    actions = ("approve_capabilities",)
+
+    @admin.action(description="Approve selected capabilities")
+    def approve_capabilities(self, request, queryset):
+        approved = 0
+        for approval in queryset:
+            if approval.status != CIMDGrantApproval.Status.APPROVED:
+                approval.status = CIMDGrantApproval.Status.APPROVED
+                approval.approved_at = timezone.now()
+                approval.save(update_fields=["status", "approved_at"])
+                approved += 1
+        self.message_user(
+            request,
+            ngettext("Approved %d capability.", "Approved %d capabilities.", approved) % approved,
+        )
 
 
 class ApplicationAdmin(admin.ModelAdmin):
@@ -292,3 +325,4 @@ admin.site.register(grant_model, grant_admin_class)
 admin.site.register(id_token_model, id_token_admin_class)
 admin.site.register(refresh_token_model, refresh_token_admin_class)
 admin.site.register(stored_authorization_request_model, StoredAuthorizationRequestAdmin)
+admin.site.register(CIMDGrantApproval, CIMDGrantApprovalAdmin)
