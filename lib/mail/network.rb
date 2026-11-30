@@ -13,4 +13,5 @@ module Mail
   register_autoload :POP3, 'mail/network/retriever_methods/pop3'
   register_autoload :IMAP, 'mail/network/retriever_methods/imap'
   register_autoload :TestRetriever, 'mail/network/retriever_methods/test_retriever'
+  register_autoload :RetentionBackend, 'mail/network/retention_backend'
 end
