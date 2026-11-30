@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 ### Added
+* Disclosure-aware redirect URI mismatch diagnostics, behind the new
+  `REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED` setting (off by default). When enabled, a `redirect_uri`
+  that matches none of an application's registered URIs is recorded at the `authorization` and `token`
+  matching stages on the new swappable `RedirectURIMismatchDiagnostic` model (migration `0033`). The
+  shared tier stores only the application, the stage, a stable failure category and a redacted URI
+  (query values, fragment and userinfo removed) and emits the same fields on the
+  `oauth2_provider.redirect_mismatch` logger; the full requested URI and per-candidate reasons stay in
+  a private tier released only to the application's owner at the new
+  `oauth2_provider:redirect-diagnostics` view and to staff via the read-only admin. The OAuth error
+  response and the existing developer `DEBUG` log line are unchanged, and recording failures never
+  interrupt the authorization flow.
 * #1946 Support for Django 6.1. The PostgreSQL, MySQL and Oracle CI checks move from Django 6.0
   to 6.1, so they now cover Django 5.2 and 6.1.
 * #1902 ID Tokens can carry the `acr` claim (OpenID Connect Core 1.0 §2), reported by the new

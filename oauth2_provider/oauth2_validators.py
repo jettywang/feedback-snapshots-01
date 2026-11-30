@@ -35,6 +35,7 @@ from .authorization_server.oidc.claims import (
 )
 from .authorization_server.oidc.server import signs_userinfo_for
 from .authorization_server.response_modes import response_mode_permitted
+from .core import redirect_diagnostics
 from .core.bcp import bcp_compliant
 from .core.exceptions import FatalClientError
 from .core.scopes import get_scopes_backend
@@ -44,11 +45,13 @@ from .models import (
     AbstractApplication,
     AbstractIDToken,
     AbstractRefreshToken,
+    check_redirect_to_uri_allowed,
     get_access_token_model,
     get_application_model,
     get_grant_model,
     get_id_token_model,
     get_refresh_token_model,
+    record_redirect_uri_mismatch,
     refresh_token_expire_timedelta,
     revoke_access_token,
     set_token_value,
@@ -468,7 +471,16 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
         Ensure the redirect_uri is listed in the Application instance redirect_uris field
         """
         grant = Grant.objects.get(code=code, application=client)
-        return grant.redirect_uri_allowed(redirect_uri)
+        allowed = grant.redirect_uri_allowed(redirect_uri)
+        if not allowed:
+            # The grant only compares against the single URI recorded at
+            # authorization time; re-run the registered-URI matcher to obtain the
+            # per-candidate reasons the token-stage diagnostic is built from.
+            _registered_allowed, reasons = check_redirect_to_uri_allowed(
+                redirect_uri, client.redirect_uris.split()
+            )
+            record_redirect_uri_mismatch(client, redirect_uri, redirect_diagnostics.STAGE_TOKEN, reasons)
+        return allowed
 
     def invalidate_authorization_code(self, client_id, code, request, *args, **kwargs):
         """
@@ -608,7 +620,9 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
         return default_scopes
 
     def validate_redirect_uri(self, client_id, redirect_uri, request, *args, **kwargs):
-        return request.client.redirect_uri_allowed(redirect_uri)
+        return request.client.redirect_uri_allowed(
+            redirect_uri, stage=redirect_diagnostics.STAGE_AUTHORIZATION
+        )
 
     def is_pkce_required(self, client_id, request):
         """

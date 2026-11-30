@@ -1,9 +1,13 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.forms.models import modelform_defines_fields, modelform_factory
+from django.http import Http404
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from oauth2_provider.models import get_application_model
+from oauth2_provider.models import (
+    get_application_model,
+    get_redirect_uri_mismatch_diagnostic_model,
+)
 from oauth2_provider.settings import oauth2_settings
 
 
@@ -106,3 +110,45 @@ class ApplicationUpdate(ApplicationOwnerIsUserMixin, ApplicationFormMixin, Updat
 
     context_object_name = "application"
     template_name = "oauth2_provider/application_form.html"
+
+
+class ApplicationRedirectDiagnosticsView(ApplicationOwnerIsUserMixin, ListView):
+    """
+    Admin-only (application-owner) view of a single application's redirect URI
+    mismatch diagnostics.
+
+    This is the private disclosure tier: unlike the team-shared log, which only
+    carries the redacted URI and the failure category, the owner of the
+    application is allowed to see the full requested URI and the per-candidate
+    reasons for each mismatch. Access is scoped through
+    :class:`ApplicationOwnerIsUserMixin`, so a user can only ever read the
+    diagnostics of an application they own.
+    """
+
+    context_object_name = "diagnostics"
+    template_name = "oauth2_provider/application_redirect_diagnostics.html"
+    paginate_by = 25
+
+    def get_application(self):
+        # Resolved once per request: get_queryset() and get_context_data() both
+        # need the ownership-checked application.
+        if not hasattr(self, "_application"):
+            application = get_application_model().objects.filter(pk=self.kwargs["pk"]).first()
+            if application is None or application.user_id != self.request.user.pk:
+                raise Http404
+            self._application = application
+        return self._application
+
+    def get_queryset(self):
+        application = self.get_application()
+        return (
+            get_redirect_uri_mismatch_diagnostic_model()
+            .objects.filter(application=application)
+            .order_by("-created")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["application"] = self.get_application()
+        context["diagnostics_enabled"] = oauth2_settings.REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED
+        return context

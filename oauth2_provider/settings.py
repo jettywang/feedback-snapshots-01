@@ -43,6 +43,11 @@ STORED_AUTHORIZATION_REQUEST_MODEL = getattr(
     "OAUTH2_PROVIDER_STORED_AUTHORIZATION_REQUEST_MODEL",
     "oauth2_provider.StoredAuthorizationRequest",
 )
+REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL = getattr(
+    settings,
+    "OAUTH2_PROVIDER_REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL",
+    "oauth2_provider.RedirectURIMismatchDiagnostic",
+)
 
 # Settings are grouped by the OAuth2/OIDC role they configure so related knobs
 # live together:
@@ -90,6 +95,7 @@ DEFAULTS = {
     "GRANT_MODEL": GRANT_MODEL,
     "REFRESH_TOKEN_MODEL": REFRESH_TOKEN_MODEL,
     "STORED_AUTHORIZATION_REQUEST_MODEL": STORED_AUTHORIZATION_REQUEST_MODEL,
+    "REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL": REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL,
     # Forms
     "APPLICATION_FORM_CLASS": "oauth2_provider.authorization_server.forms.ApplicationForm",
     # Admin classes
@@ -125,6 +131,12 @@ DEFAULTS = {
     "ALLOWED_SCHEMES": ["https"],
     "ALLOW_URI_WILDCARDS": False,
     "ALLOW_LOCALHOST_LOOPBACK": False,
+    # Record redirect URI mismatches as disclosure-safe diagnostics. When enabled,
+    # each mismatch is stored (public tier + admin-only detail) and a redacted,
+    # category-only line is emitted on the "oauth2_provider.redirect_mismatch"
+    # logger for a team-shared log area. The full URI and reasons stay gated to the
+    # application's owner. Defaults off so existing deployments opt in deliberately.
+    "REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED": False,
     # Factories building the validators Application.clean() applies to each redirect uri
     # and each allowed origin. Each is called with the application and returns a callable
     # taking one URI string. Keep these as import strings rather than direct references:

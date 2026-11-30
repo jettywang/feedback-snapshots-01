@@ -14,6 +14,7 @@ from oauth2_provider.authorization_server.views.application import (
     ApplicationDelete,
     ApplicationDetail,
     ApplicationList,
+    ApplicationRedirectDiagnosticsView,
     ApplicationRegistration,
     ApplicationUpdate,
 )
@@ -89,6 +90,11 @@ management_urlpatterns = [
     path("applications/<slug:pk>/", ApplicationDetail.as_view(), name="detail"),
     path("applications/<slug:pk>/delete/", ApplicationDelete.as_view(), name="delete"),
     path("applications/<slug:pk>/update/", ApplicationUpdate.as_view(), name="update"),
+    path(
+        "applications/<slug:pk>/redirect-diagnostics/",
+        ApplicationRedirectDiagnosticsView.as_view(),
+        name="redirect-diagnostics",
+    ),
     # Token management views
     path("authorized_tokens/", AuthorizedTokensListView.as_view(), name="authorized-token-list"),
     path(

@@ -544,6 +544,19 @@ SECURITY WARNING: Per RFC 8252 section 8.3, prefer registering the loopback IP l
 misconfigured name resolution, whereas ``127.0.0.1`` / ``[::1]`` cannot. Only enable this if you must
 support clients that register ``localhost``.
 
+REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Default: ``False``
+
+When ``True``, every ``redirect_uri`` that matches none of the URIs registered for an application is
+recorded as a :ref:`redirect-uri-mismatch-diagnostic` and a disclosure-safe line is emitted on the
+``oauth2_provider.redirect_mismatch`` logger. The feature is off by default so existing deployments opt
+in deliberately.
+
+The matching model is :setting:`OAUTH2_PROVIDER_REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL`
+(``oauth2_provider.RedirectURIMismatchDiagnostic``); swap it like the other toolkit models if you need
+custom storage.
+
 PKCE_REQUIRED
 ~~~~~~~~~~~~~
 Default: ``True``
@@ -1352,6 +1365,12 @@ not read, and while it is set without the new one ``manage.py check`` reports it
     ``AbstractStoredAuthorizationRequest.Meta.constraints``. Do not add ``unique=True`` to the field
     in your swapped model, for the same reason described under
     ``OAUTH2_PROVIDER_DEVICE_GRANT_MODEL``.
+
+OAUTH2_PROVIDER_REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The import string of the class (model) storing :ref:`redirect-uri-mismatch-diagnostic` events.
+Overwrite this value if you wrote your own implementation (subclass of
+``oauth2_provider.models.AbstractRedirectURIMismatchDiagnostic``).
 
 Settings imported from Django project
 -------------------------------------

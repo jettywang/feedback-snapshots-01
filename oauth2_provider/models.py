@@ -39,6 +39,11 @@ from .validators import AllowedURIValidator as AllowedURIValidator  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
+# Dedicated logger for disclosure-safe diagnostics meant to be forwarded to a
+# team-shared log area. It only ever receives the public fields of an event, so
+# operators can route it separately from the package's DEBUG detail logger.
+mismatch_logger = logging.getLogger("oauth2_provider.redirect_mismatch")
+
 
 class ResourceJSONField(models.JSONField):
     """
@@ -485,15 +490,21 @@ class AbstractApplication(models.Model):
         # (the assert would also be stripped entirely under `python -O`). See #958.
         raise errors.MissingRedirectURIError()
 
-    def redirect_uri_allowed(self, uri: str) -> bool:
+    def redirect_uri_allowed(self, uri: str, stage: Optional[str] = None) -> bool:
         """
         Checks if given url is one of the items in :attr:`redirect_uris` string
 
         :param uri: Url to check
+        :param stage: matching stage (e.g. ``"authorization"``/``"token"``). When
+            provided, a mismatch is also recorded as a disclosure-safe diagnostic
+            (see :func:`record_redirect_uri_mismatch`); when omitted, only the
+            DEBUG log line is emitted, as before.
         """
         allowed, reasons = check_redirect_to_uri_allowed(uri, self.redirect_uris.split())
         if not allowed:
             _log_registered_uri_mismatch("redirect_uri", uri, self.client_id, reasons)
+            if stage is not None:
+                record_redirect_uri_mismatch(self, uri, stage, reasons)
         return allowed
 
     def post_logout_redirect_uri_allowed(self, uri: str) -> bool:
@@ -1663,6 +1674,67 @@ def create_stored_authorization_request(
     )
 
 
+class AbstractRedirectURIMismatchDiagnostic(models.Model):
+    """
+    A redirect URI that matched none of the URIs registered for an application.
+
+    The event is kept in two disclosure tiers. The public columns
+    (``application``, ``client_id``, ``stage``, ``failure_category`` and
+    ``redacted_uri``) are safe to surface in a team-shared area: they say which
+    application and matching stage failed and what kind of mismatch it was,
+    without any value from the URL's query string or fragment. The full requested
+    URI and the per-candidate reasons live in ``requested_uri`` and ``reasons``
+    and are released only to the application's own administrator. See
+    :mod:`oauth2_provider.core.redirect_diagnostics` for the redaction and the
+    category vocabulary.
+
+    Fields:
+
+    * :attr:`application` The application whose registered URIs were checked.
+    * :attr:`client_id` Denormalized so an event survives the application being
+                         deleted and stays join-free for shared tooling.
+    * :attr:`stage` Where the comparison happened (``authorization``/``token``).
+    * :attr:`failure_category` A stable, public mismatch category.
+    * :attr:`redacted_uri` The requested URI with query values and fragment removed.
+    * :attr:`requested_uri` The full requested URI (admin-only disclosure).
+    * :attr:`reasons` The matcher's ``(candidate, reason)`` pairs (admin-only).
+    """
+
+    class Meta:
+        abstract = True
+        indexes = [
+            models.Index(fields=["application", "-created"], name="rumd_app_created_idx"),
+            models.Index(fields=["failure_category"], name="rumd_category_idx"),
+        ]
+
+    id = models.BigAutoField(primary_key=True)
+    application = models.ForeignKey(
+        oauth2_settings.APPLICATION_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="redirect_uri_mismatch_diagnostics",
+        verbose_name=_("application"),
+    )
+    client_id = models.CharField(max_length=100, db_index=True, verbose_name=_("client id"))
+    stage = models.CharField(max_length=32, verbose_name=_("matching stage"))
+    failure_category = models.CharField(max_length=32, verbose_name=_("failure category"))
+    redacted_uri = models.TextField(verbose_name=_("redacted redirect URI"))
+    # Admin-only columns: never exposed through the public/shared surface.
+    requested_uri = models.TextField(verbose_name=_("requested redirect URI"))
+    reasons = models.JSONField(default=list, verbose_name=_("mismatch reasons"))
+    created = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name=_("created"))
+
+    def __str__(self) -> str:
+        # Never render requested_uri: __str__ appears in admin breadcrumbs and logs.
+        return "RedirectURIMismatchDiagnostic #{self.pk}".format(self=self)
+
+
+class RedirectURIMismatchDiagnostic(AbstractRedirectURIMismatchDiagnostic):
+    class Meta(AbstractRedirectURIMismatchDiagnostic.Meta):
+        swappable = "OAUTH2_PROVIDER_REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL"
+
+
 def get_application_model():
     """Return the Application model that is active in this project."""
     return apps.get_model(oauth2_settings.APPLICATION_MODEL)
@@ -1676,6 +1748,11 @@ def get_device_grant_model():
 def get_stored_authorization_request_model() -> type[AbstractStoredAuthorizationRequest]:
     """Return the StoredAuthorizationRequest model that is active in this project."""
     return apps.get_model(oauth2_settings.STORED_AUTHORIZATION_REQUEST_MODEL)
+
+
+def get_redirect_uri_mismatch_diagnostic_model() -> type[AbstractRedirectURIMismatchDiagnostic]:
+    """Return the redirect URI mismatch diagnostic model that is active in this project."""
+    return apps.get_model(oauth2_settings.REDIRECT_URI_MISMATCH_DIAGNOSTIC_MODEL)
 
 
 def get_grant_model():
@@ -1971,6 +2048,70 @@ def _log_registered_uri_mismatch(
         client_id,
         _format_uri_mismatch_reasons(reasons),
     )
+
+
+def record_redirect_uri_mismatch(
+    application: "AbstractApplication",
+    uri: str,
+    stage: str,
+    reasons: list[tuple[Optional[str], str]],
+) -> Optional["AbstractRedirectURIMismatchDiagnostic"]:
+    """
+    Persist a redirect URI mismatch and emit its disclosure-safe log line.
+
+    This is the tiered counterpart to :func:`_log_registered_uri_mismatch`: the
+    DEBUG line there carries the full detail for a developer reading the local
+    log, whereas this stores the event and emits a WARNING line built only from
+    the public fields, so it is safe to forward to a team-shared log area. The
+    full requested URI and the per-candidate reasons are stored on the diagnostic
+    row but never logged here; they are released only to the application's own
+    administrator.
+
+    Failures are swallowed rather than turned into an authorization error:
+    diagnostics must never break the OAuth flow they observe.
+
+    :param application: application whose registered URIs were checked
+    :param uri: the client-supplied URI that matched nothing
+    :param stage: matching stage (see
+        :mod:`oauth2_provider.core.redirect_diagnostics`)
+    :param reasons: ``(candidate, reason)`` pairs from
+        :func:`check_redirect_to_uri_allowed`
+    """
+    if not oauth2_settings.REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED:
+        return None
+
+    # Imported here, not at module import time: core must stay importable before
+    # the app registry is ready, and the diagnostic vocabulary lives in core.
+    from .core.redirect_diagnostics import categorize_mismatch, redact_redirect_uri
+
+    try:
+        category = categorize_mismatch(reasons, uri)
+        redacted_uri = redact_redirect_uri(uri)
+        diagnostic = get_redirect_uri_mismatch_diagnostic_model().objects.create(
+            application=application,
+            client_id=application.client_id,
+            stage=stage,
+            failure_category=category,
+            redacted_uri=redacted_uri,
+            requested_uri=uri,
+            reasons=reasons,
+        )
+    except Exception:
+        # Defensive: diagnostics must never break the OAuth flow they observe.
+        logger.exception("Could not record a redirect URI mismatch diagnostic.")
+        return None
+
+    # Only public fields reach the shared logger. The full URI and the reasons
+    # stay on the row, gated behind the application's own administrator.
+    mismatch_logger.warning(
+        "redirect_uri mismatch: application_id=%s client_id=%r stage=%s category=%s redacted_uri=%s",
+        application.pk,
+        application.client_id,
+        stage,
+        category,
+        _loggable_uri(redacted_uri),
+    )
+    return diagnostic
 
 
 def check_redirect_to_uri_allowed(

@@ -129,6 +129,31 @@ redirect URIs. Two validation gates cover these settings:
    ``ALLOW_LOCALHOST_LOOPBACK`` only extends the any-port loopback exemption to
    ``http://localhost`` — it does not re-enable the ``http`` scheme.
 
+.. _redirect-uri-mismatch-diagnostic:
+
+Redirect URI mismatch diagnostics
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+A ``redirect_uri`` that matches none of the values registered for an application is rejected, but the
+people on call still need a decidable reason for the failure. Setting
+``REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED = True`` records each mismatch in two disclosure tiers:
+
+* A **shared (public) tier** safe to forward to a team log area. It names only the application
+  (``client_id``/``application_id``), the matching **stage** (``authorization`` or ``token``), a stable
+  **failure category** (e.g. ``scheme_mismatch``, ``host_mismatch``, ``path_mismatch``,
+  ``query_mismatch``), and a **redacted URI**. Redaction keeps the structural components
+  (scheme/host/port/path) but removes every query *value*, the fragment and any userinfo, so a
+  test-session token or other business field riding along in the URL cannot leak. This line is emitted
+  on the ``oauth2_provider.redirect_mismatch`` logger at ``WARNING``.
+* A **private (admin) tier** that keeps the full requested URI and the per-candidate matching reasons.
+  It is stored on the same record but released only to the application's owner, at
+  ``oauth2_provider:redirect-diagnostics`` (linked from the application detail page), and to staff
+  through the read-only Django admin.
+
+The OAuth error response itself is unchanged: it never echoes registered URIs or the rejected value,
+so an unauthenticated caller cannot enumerate a client's callbacks. The pre-existing developer
+``DEBUG`` line on the ``oauth2_provider`` logger (full detail, local log only) is unaffected. Recording
+is best-effort — a storage or logging failure never breaks the authorization flow it observes.
+
 Implicit grant (§2.1.2)
 ~~~~~~~~~~~~~~~~~~~~~~~~
 The implicit grant MUST NOT be used. Set

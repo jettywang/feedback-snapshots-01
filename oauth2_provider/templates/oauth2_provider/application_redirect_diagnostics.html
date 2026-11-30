@@ -1,0 +1,70 @@
+{% extends "oauth2_provider/base.html" %}
+
+{% load i18n %}
+{% block content %}
+    <div class="block-center">
+        <h3 class="block-center-heading">
+            {% blocktrans with name=application.name %}Redirect URI diagnostics for {{ name }}{% endblocktrans %}
+        </h3>
+
+        {% if not diagnostics_enabled %}
+            <p>
+                {% trans "Redirect URI mismatch diagnostics are currently disabled. Enable REDIRECT_URI_MISMATCH_DIAGNOSTICS_ENABLED to start recording events." %}
+            </p>
+        {% endif %}
+
+        {% if not diagnostics %}
+            <p>{% trans "No redirect URI mismatches have been recorded for this application." %}</p>
+        {% else %}
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>{% trans "When" %}</th>
+                        <th>{% trans "Stage" %}</th>
+                        <th>{% trans "Failure category" %}</th>
+                        <th>{% trans "Redacted URI (shared)" %}</th>
+                        <th>{% trans "Requested URI (owner only)" %}</th>
+                        <th>{% trans "Reasons (owner only)" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for diagnostic in diagnostics %}
+                        <tr>
+                            <td>{{ diagnostic.created|date:"Y-m-d H:i:s" }}</td>
+                            <td>{{ diagnostic.stage }}</td>
+                            <td>{{ diagnostic.failure_category }}</td>
+                            <td><code>{{ diagnostic.redacted_uri }}</code></td>
+                            <td><code>{{ diagnostic.requested_uri }}</code></td>
+                            <td>
+                                <ul class="unstyled">
+                                    {% for candidate, reason in diagnostic.reasons %}
+                                        <li>
+                                            {% if candidate %}<code>{{ candidate }}</code>:{% endif %}
+                                            {{ reason }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if is_paginated %}
+                <div class="pagination">
+                    {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}">&laquo;</a>
+                    {% endif %}
+                    <span>{% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span>
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}">&raquo;</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <div class="btn-toolbar">
+            <a class="btn" href="{% url "oauth2_provider:detail" application.pk %}">{% trans "Go Back" %}</a>
+        </div>
+    </div>
+{% endblock content %}

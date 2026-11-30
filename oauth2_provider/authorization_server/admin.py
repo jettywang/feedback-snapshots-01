@@ -12,6 +12,7 @@ from oauth2_provider.models import (
     get_grant_model,
     get_id_token_admin_class,
     get_id_token_model,
+    get_redirect_uri_mismatch_diagnostic_model,
     get_refresh_token_admin_class,
     get_refresh_token_model,
     get_stored_authorization_request_model,
@@ -273,12 +274,46 @@ class StoredAuthorizationRequestAdmin(admin.ModelAdmin):
         return mask_credential(obj.request_uri) if obj is not None else ""
 
 
+class RedirectURIMismatchDiagnosticAdmin(admin.ModelAdmin):
+    """Read-only admin for the two-tier redirect URI mismatch diagnostics.
+
+    The changelist exposes only the disclosure-safe columns (the shared tier);
+    the full requested URI and the per-candidate reasons appear on the change
+    page, which like the rest of the admin is gated to staff. Events are created
+    by the authorization server, never hand-edited.
+    """
+
+    list_display = ("pk", "client_id", "stage", "failure_category", "redacted_uri", "created")
+    list_filter = ("stage", "failure_category")
+    search_fields = ("client_id",)
+    readonly_fields = (
+        "application",
+        "client_id",
+        "stage",
+        "failure_category",
+        "redacted_uri",
+        "requested_uri",
+        "reasons",
+        "created",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 application_model = get_application_model()
 access_token_model = get_access_token_model()
 grant_model = get_grant_model()
 id_token_model = get_id_token_model()
 refresh_token_model = get_refresh_token_model()
 stored_authorization_request_model = get_stored_authorization_request_model()
+redirect_uri_mismatch_diagnostic_model = get_redirect_uri_mismatch_diagnostic_model()
 
 application_admin_class = get_application_admin_class()
 access_token_admin_class = get_access_token_admin_class()
@@ -292,3 +327,4 @@ admin.site.register(grant_model, grant_admin_class)
 admin.site.register(id_token_model, id_token_admin_class)
 admin.site.register(refresh_token_model, refresh_token_admin_class)
 admin.site.register(stored_authorization_request_model, StoredAuthorizationRequestAdmin)
+admin.site.register(redirect_uri_mismatch_diagnostic_model, RedirectURIMismatchDiagnosticAdmin)

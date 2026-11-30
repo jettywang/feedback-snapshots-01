@@ -285,3 +285,31 @@ def test_application_admin_exposes_can_introspect():
     assert "can_introspect" in _admin_form_fields(ApplicationAdmin, model, obj=None)
     assert "can_introspect" in _admin_form_fields(ApplicationAdmin, model, obj=model())
     assert "can_introspect" in ApplicationAdmin.list_filter
+
+
+def test_redirect_uri_mismatch_diagnostic_admin_is_read_only_and_keeps_shared_tier_clean():
+    """The diagnostic admin is read-only and hides the private tier from the changelist."""
+    from oauth2_provider.authorization_server.admin import RedirectURIMismatchDiagnosticAdmin
+    from oauth2_provider.models import get_redirect_uri_mismatch_diagnostic_model
+
+    model = get_redirect_uri_mismatch_diagnostic_model()
+    model_admin = RedirectURIMismatchDiagnosticAdmin(model, AdminSite())
+
+    # Events are produced by the server, never created or edited by hand.
+    assert model_admin.has_add_permission(None) is False
+    assert model_admin.has_change_permission(None) is False
+    assert model_admin.has_delete_permission(None) is False
+
+    # The changelist (the closest thing to a shared operator surface) shows only
+    # the public columns; the full requested URI and reasons stay off it.
+    assert "requested_uri" not in model_admin.list_display
+    assert "reasons" not in model_admin.list_display
+    assert "failure_category" in model_admin.list_display
+    assert "redacted_uri" in model_admin.list_display
+
+    # The full detail is still available on the change page, which is staff-gated.
+    assert "requested_uri" in model_admin.readonly_fields
+    assert "reasons" in model_admin.readonly_fields
+
+    # And the model is actually registered on the default admin site.
+    assert admin.site._registry[model] is not None
