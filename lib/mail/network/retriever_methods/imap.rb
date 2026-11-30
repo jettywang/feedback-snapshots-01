@@ -69,9 +69,12 @@ module Mail
     #           or a single-dimension array of search keywords and arguments.  Refer to  [IMAP] section 6.4.4 for a full list
     #           The default is 'ALL'
     #   search_charset: charset to pass to IMAP server search. Omitted by default. Example: 'UTF-8' or 'ASCII'.
+    #   trace: optional Mail::RetrievalTrace that records the query, UID order,
+    #          the selected UID window and each message actually read.
     #
     def find(options=nil, &block)
       options = validate_options(options)
+      trace = options[:trace]
 
       start do |imap|
         options[:read_only] ? imap.examine(options[:mailbox]) : imap.select(options[:mailbox])
@@ -79,16 +82,27 @@ module Mail
         uids = imap.uid_search(options[:keys], options[:search_charset])
           .to_a # older net-imap may return nil, newer may return ESearchResult struct
           .sort # RFC3501 does _not_ require UIDs to be returned in order
-        uids.reverse! if options[:what].to_sym == :last
-        uids = uids.first(options[:count]) if options[:count].is_a?(Integer)
-        uids.reverse! if (options[:what].to_sym == :last && options[:order].to_sym == :asc) ||
-                                (options[:what].to_sym != :last && options[:order].to_sym == :desc)
+
+        if trace
+          trace.record_request(request_options(options))
+          trace.record_scan(:basis => :imap_uid, :ids => uids)
+        end
+
+        selected_uids = select_uids(uids, options)
+
+        if trace
+          trace.record_selection(
+            :ids => selected_uids,
+            :window => selection_window(uids.size, selected_uids.size, options)
+          )
+        end
+
+        positions = selected_uids.map { |uid| [uid, uids.index(uid)] }
 
         if block_given?
-          uids.each do |uid|
+          positions.each do |uid, position|
             uid = options[:uid].to_i unless options[:uid].nil?
-            fetchdata = imap.uid_fetch(uid, ['RFC822', 'FLAGS'])[0]
-            new_message = Mail.new(fetchdata.attr['RFC822'])
+            new_message, fetchdata = read_imap_message(imap, uid, position, trace, ['RFC822', 'FLAGS'])
             new_message.mark_for_delete = true if options[:delete_after_find]
 
             if block.arity == 4
@@ -104,18 +118,74 @@ module Mail
           end
           imap.expunge if options[:delete_after_find]
         else
-          emails = []
-          uids.each do |uid|
+          emails = positions.map do |uid, position|
             uid = options[:uid].to_i unless options[:uid].nil?
-            fetchdata = imap.uid_fetch(uid, ['RFC822'])[0]
-            emails << Mail.new(fetchdata.attr['RFC822'])
+            new_message, _fetchdata = read_imap_message(imap, uid, position, trace, ['RFC822'])
             imap.uid_store(uid, "+FLAGS", [Net::IMAP::DELETED]) if options[:delete_after_find]
-            break unless options[:uid].nil?
+            new_message
           end
           imap.expunge if options[:delete_after_find]
           emails.size == 1 && options[:count] == 1 ? emails.first : emails
         end
       end
+    rescue StandardError => e
+      if trace
+        trace.record_error(e)
+        trace.finish!
+      end
+      raise
+    ensure
+      trace.finish! if trace && !trace.finished_at
+    end
+
+    # Select UIDs from the ascending server list. :what chooses the end of
+    # the mailbox, :order only chooses the direction of the returned list.
+    def select_uids(uids, options)
+      count = options[:count]
+      size = uids.size
+      selected =
+        if count == :all
+          uids.dup
+        else
+          limit = [count.to_i, size].min
+          if options[:what].to_sym == :last
+            limit.zero? ? [] : uids[(size - limit)..-1]
+          else
+            uids[0, limit]
+          end
+        end
+
+      selected.reverse! if options[:order].to_sym == :desc
+      selected
+    end
+
+    def selection_window(server_size, selected_size, options)
+      return nil if selected_size.zero? || server_size.zero?
+      return (0...server_size) if selected_size == server_size
+
+      if options[:what].to_sym == :last
+        (server_size - selected_size)...server_size
+      else
+        0...selected_size
+      end
+    end
+
+    # Fetch and parse one message. Both the fetch and the parse are part of the
+    # read attempt, so a failure in either is recorded against this UID only.
+    def read_imap_message(imap, uid, position, trace, fields)
+      fetchdata = imap.uid_fetch(uid, fields)[0]
+      raise IOError, "no message data returned for UID #{uid}" if fetchdata.nil?
+
+      new_message = Mail.new(fetchdata.attr['RFC822'])
+      trace.record_read(:position => position, :server_id => uid, :message => new_message) if trace
+      [new_message, fetchdata]
+    rescue StandardError => e
+      trace.record_failure(:position => position, :server_id => uid, :error => e) if trace
+      raise
+    end
+
+    def request_options(options)
+      options.reject { |key, _| key == :trace }
     end
 
     # Delete all emails from a IMAP mailbox

@@ -354,6 +354,40 @@ emails = Mail.all
 emails.length #=> LOTS!
 ```
 
+#### Auditing a retrieval
+
+`first` and `last` choose opposite ends of the server's own order. IMAP uses
+ascending UIDs, POP3 uses ascending message numbers; `:order` only reverses the
+returned list and never changes which messages were selected. Date headers are
+metadata and are not used for ordering, so equal `Date` values do not establish
+which message came first.
+
+Pass a `Mail::RetrievalTrace` as `:trace` to keep the query, the server order,
+the selected window and each message that was actually read:
+
+```ruby
+trace = Mail::RetrievalTrace.new(:pop3)
+emails = Mail.last(:count => 3, :trace => trace)
+
+puts trace.summary
+# Retrieval source: pop3
+# Query: what=last, order=asc, count=3, delete_after_find=false
+# Server order: pop3_message_number ascending, 20 message(s)
+# Selection: requested last 3 of 20 by pop3_message_number order; selected ascending positions 18..20 (3 message(s))
+# Read: 3 of 3 selected message(s) ids=[18, 19, 20]
+# Confirmable scope: all 3 selected message(s) were read; only headers of those messages are asserted
+# Status: complete
+```
+
+`trace.to_h` returns the same information as structured data, including
+`server_order`, `selection`, `read`, `status`, `unobserved_ids` and `caveats`.
+If reading fails part-way (for example a local parse or fetch error), the trace
+raises through to the caller but records the messages already read, the failing
+position and the remaining selected messages. `trace.summary` then states exactly
+what is confirmed: only the read messages are asserted, and no conclusion is
+drawn about selected messages that were never read or about messages outside
+the selection window.
+
 
 ### Reading an Email
 
