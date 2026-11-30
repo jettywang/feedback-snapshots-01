@@ -6,12 +6,24 @@ module Mail
     # overflow on old SMTP servers.
     MAX_ADDRESS_BYTESIZE = 2000
 
-    attr_reader :from, :to, :message
+    attr_reader :from, :to, :message_id, :message
 
     def initialize(mail)
       self.from = mail.smtp_envelope_from
       self.to = mail.smtp_envelope_to
       self.message = mail.encoded
+      self.message_id = mail.message_id
+    end
+
+    # Redacted, single-line view of the envelope suitable for shared logs.
+    #
+    # It is derived from the real SMTP envelope (not the header fields) and
+    # exposes only the Message-ID, the envelope from and the number of
+    # envelope recipients. Individual recipient addresses, including Bcc
+    # recipients, and the message contents are never revealed.
+    def log_summary
+      "Mail delivery via logger: message-id=<#{message_id}> " \
+        "envelope-from=<#{from}> recipients=#{to.length}"
     end
 
     def from=(addr)
@@ -40,6 +52,9 @@ module Mail
       @message = message
     end
 
+    def message_id=(message_id)
+      @message_id = message_id
+    end
 
     private
       def validate_addr(addr_name, addr)

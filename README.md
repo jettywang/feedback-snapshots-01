@@ -298,12 +298,26 @@ mail.deliver
 Mail may be "delivered" to a logfile, too, for development and testing:
 
 ```ruby
-# Delivers by logging the encoded message to $stdout
+# Delivers by logging a redacted envelope summary to $stdout
 mail.delivery_method :logger
 
 # Delivers to an existing logger at :debug severity
 mail.delivery_method :logger, logger: other_logger, severity: :debug
 ```
+
+The logger never writes the raw message. It logs a one-line summary built from
+the real SMTP envelope, containing only the Message-ID, the envelope from, and
+the number of envelope recipients:
+
+```text
+Mail delivery via logger: message-id=<4f5...@example> envelope-from=<bounce@example> recipients=3
+```
+
+Individual recipient addresses (including Bcc recipients) and the message
+contents are omitted, so the shared log is safe for on-call staff who only
+need an approved recipient overview. The summary is computed without changing
+the message or its destinations, and an explicitly set SMTP envelope is used
+as-is even when it differs from the `From`/`To` header fields.
 
 ### Getting Emails from a POP or IMAP Server:
 

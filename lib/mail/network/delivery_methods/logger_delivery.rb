@@ -1,6 +1,13 @@
 require 'mail/smtp_envelope'
 
 module Mail
+  # Rehearses delivery by writing a redacted envelope summary to a logger.
+  #
+  # The raw message, its contents and its recipient addresses are never
+  # logged. The summary (see SmtpEnvelope#log_summary) is derived from the
+  # real SMTP envelope and only exposes the Message-ID, the envelope from
+  # and the number of envelope recipients, so shared logs stay readable by
+  # on-call staff without leaking Bcc recipients or other destinations.
   class LoggerDelivery
     attr_reader :logger, :severity, :settings
 
@@ -11,7 +18,8 @@ module Mail
     end
 
     def deliver!(mail)
-      logger.log(severity) { Mail::SmtpEnvelope.new(mail).message }
+      envelope = Mail::SmtpEnvelope.new(mail)
+      logger.log(severity) { envelope.log_summary }
     end
 
     private
