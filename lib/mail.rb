@@ -17,6 +17,7 @@ module Mail # :doc:
 
   require 'mail/constants'
   require 'mail/utilities'
+  require 'mail/delivery_approval'
   require 'mail/configuration'
 
   @@autoloads = {}

@@ -305,6 +305,52 @@ mail.delivery_method :logger
 mail.delivery_method :logger, logger: other_logger, severity: :debug
 ```
 
+### Approving a delivery before interceptors run
+
+Delivery interceptors registered with `Mail.register_interceptor` run just
+before the delivery method is called.  If a template preview was approved and
+an interceptor then changes the message, the original approval may no longer
+describe what would actually be sent.
+
+`Mail::Message#approve_delivery!` records the SMTP envelope and the reviewed
+content after `ready_to_send!`.  When the message is delivered, Mail verifies
+it again after the interceptors have run and before handing it to the delivery
+method:
+
+```ruby
+mail = Mail.new do
+  from    'notifications@example.test'
+  to      'oncall@example.test'
+  cc      'backup@example.test'
+  subject 'Scheduled notification'
+  body    'The reviewed body'
+end
+
+mail.approve_delivery!
+mail.deliver
+```
+
+By default, metadata headers that do not select recipients may still be added
+or changed after approval, such as `X-Tracking-*`, `X-Request-ID` and
+`X-Correlation-ID`.  Use `:allowed_headers` to replace that list with exact
+header names or regular expressions:
+
+```ruby
+mail.approve_delivery!(:allowed_headers => ['X-Tracking-Id'])
+```
+
+If an interceptor changes the envelope sender, the envelope recipients, a
+header outside the whitelist, or the reviewed body, delivery is blocked with
+`Mail::DeliveryApproval::Mismatch`.  The test delivery method is not called.
+
+Observers are still notified in both cases.  `mail.delivery_outcome` describes
+what Mail actually did (`:delivered`, `:skipped`, `:blocked` or `:failed`) and
+exposes the approval verification.  For a blocked or failed attempt,
+`mail.delivery_outcome.reviewed_message` (also `mail.reviewed_message`) is the
+independent copy of the message as it looked when it was approved.
+
+Messages without an approval keep the existing interceptor behaviour.
+
 ### Getting Emails from a POP or IMAP Server:
 
 You can configure Mail to receive email using <code>retriever_method</code>

@@ -129,6 +129,11 @@ module Mail
 
       @mark_for_delete = false
 
+      @delivery_approval = nil
+      @delivery_outcome = nil
+      @delivery_failed = nil
+      @delivery_attempted = false
+
       if args.flatten.first.respond_to?(:each_pair)
         init_with_hash(args.flatten.first)
       else
@@ -241,19 +246,103 @@ module Mail
       Mail.inform_interceptors(self)
     end
 
+    # The approval captured by #approve_delivery!, or nil when this message
+    # has not been approved for delivery.
+    attr_reader :delivery_approval
+
+    # Attaches an approval captured elsewhere, for example from a template
+    # preview:
+    #
+    #   approval = Mail::DeliveryApproval.capture(preview)
+    #   mail.delivery_approval = approval
+    #   mail.deliver
+    def delivery_approval=(approval)
+      unless approval.nil? || approval.is_a?(DeliveryApproval)
+        raise ArgumentError, "expected a Mail::DeliveryApproval, got #{approval.class}"
+      end
+
+      @delivery_approval = approval
+    end
+
+    # The action Mail actually took during the most recent delivery cycle.
+    # See Mail::DeliveryApproval::Outcome.
+    attr_reader :delivery_outcome
+
+    # Captures the current SMTP envelope and reviewed content as a delivery
+    # approval.  Interceptors still run before delivery, but they may only
+    # change metadata headers permitted by +allowed_headers+ without
+    # invalidating the approval.
+    #
+    #   mail.approve_delivery!
+    #   mail.deliver
+    #
+    # Call this after the template preview has been signed off and before the
+    # delivery interceptors run.  Returns the Mail::DeliveryApproval.
+    def approve_delivery!(allowed_headers: nil)
+      @delivery_approval = DeliveryApproval.capture(self, :allowed_headers => allowed_headers)
+    end
+
+    # Returns the independent copy of the message that was reviewed when the
+    # delivery approval was captured.  A blocked delivery keeps this snapshot
+    # available even though the live message may carry interceptor changes.
+    def reviewed_message
+      delivery_approval && delivery_approval.reviewed_message
+    end
+
+    # Compares the live message with its delivery approval.  Returns nil when
+    # the message has no approval.
+    def verify_delivery_approval
+      delivery_approval && delivery_approval.verify(self)
+    end
+
+    # True when the message has no approval or when it still matches the
+    # approved envelope and reviewed content.
+    def delivery_approved?
+      verification = verify_delivery_approval
+      verification.nil? || verification.approved?
+    end
+
     # Delivers a mail object.
+    #
+    # When a delivery approval is attached, the message is verified after the
+    # interceptors have run and before the delivery method is called.  A
+    # mismatch raises Mail::DeliveryApproval::Mismatch; observers are still
+    # informed so they can see that the action was blocked and inspect the
+    # reviewed snapshot.
     #
     # Examples:
     #
     #  mail = Mail.read('file.eml')
     #  mail.deliver
     def deliver
+      @delivery_failed = nil
+      @delivery_outcome = nil
+      @delivery_attempted = false
       inform_interceptors
-      if delivery_handler
-        delivery_handler.deliver_mail(self) { do_delivery }
-      else
-        do_delivery
+
+      if (verification = verify_delivery_approval) && verification.blocked?
+        @delivery_outcome = DeliveryApproval::Outcome.new(:blocked, verification, delivery_approval, delivery_approval.reviewed_message)
+        inform_observers
+        raise DeliveryApproval::Mismatch.new(verification)
       end
+
+      begin
+        if delivery_handler
+          delivery_handler.deliver_mail(self) { do_delivery }
+        else
+          do_delivery
+        end
+      rescue Exception => error
+        # Without an approval Mail keeps its historical behaviour: the error
+        # propagates and observers are not notified.  With an approval the
+        # reviewed version stays available for the interrupted attempt.
+        if delivery_approval
+          @delivery_outcome = DeliveryApproval::Outcome.new(:failed, verification, delivery_approval, delivery_approval.reviewed_message)
+          inform_observers
+        end
+        raise error
+      end
+      @delivery_outcome = outcome_for(verification)
       inform_observers
       self
     end
@@ -262,11 +351,34 @@ module Mail
     # so use with caution.
     #
     # It still however fires off the interceptors and calls the observers callbacks if they are defined.
+    # A delivery approval is verified on the same path as #deliver.
     #
     # Returns self
     def deliver!
+      @delivery_failed = nil
+      @delivery_outcome = nil
+      @delivery_attempted = false
       inform_interceptors
-      response = delivery_method.deliver!(self)
+
+      if (verification = verify_delivery_approval) && verification.blocked?
+        @delivery_outcome = DeliveryApproval::Outcome.new(:blocked, verification, delivery_approval, delivery_approval.reviewed_message)
+        inform_observers
+        raise DeliveryApproval::Mismatch.new(verification)
+      end
+
+      begin
+        response = delivery_method.deliver!(self)
+      rescue Exception => error
+        # A delivery interruption keeps the reviewed version available to
+        # observers, but only once an approval makes an audit trail possible.
+        if delivery_approval
+          @delivery_outcome = DeliveryApproval::Outcome.new(:failed, verification, delivery_approval, delivery_approval.reviewed_message)
+          inform_observers
+        end
+        raise error
+      end
+
+      @delivery_outcome = DeliveryApproval::Outcome.new(:delivered, verification, delivery_approval, nil)
       inform_observers
       delivery_method.settings[:return_response] ? response : self
     end
@@ -391,6 +503,10 @@ module Mail
     def initialize_copy(original)
       super
       @header = @header.dup
+      @delivery_approval = nil
+      @delivery_outcome = nil
+      @delivery_failed = nil
+      @delivery_attempted = false
     end
 
     # Provides access to the raw source of the message as it was when it
@@ -1835,7 +1951,7 @@ module Mail
       end
       hash['delivery_handler'] = delivery_handler.to_s if delivery_handler
       hash['transport_encoding'] = transport_encoding.to_s
-      special_variables = [:@header, :@delivery_handler, :@transport_encoding]
+      special_variables = [:@header, :@delivery_handler, :@transport_encoding, :@delivery_approval, :@delivery_outcome, :@delivery_failed, :@delivery_attempted]
       if multipart?
         hash['multipart_body'] = []
         body.parts.map { |part| hash['multipart_body'] << part.to_yaml }
@@ -2143,12 +2259,27 @@ module Mail
     end
 
     def do_delivery
+      @delivery_failed = nil
       begin
         if perform_deliveries
+          @delivery_attempted = true
           delivery_method.deliver!(self)
         end
       rescue => e # Net::SMTP errors or sendmail pipe errors
+        @delivery_failed = e
         raise e if raise_delivery_errors
+      end
+    end
+
+    # Builds the outcome observers see after a delivery attempt.  A failed
+    # delivery keeps the reviewed snapshot so the interruption can be audited.
+    def outcome_for(verification)
+      if @delivery_failed
+        DeliveryApproval::Outcome.new(:failed, verification, delivery_approval, delivery_approval && delivery_approval.reviewed_message)
+      elsif @delivery_attempted
+        DeliveryApproval::Outcome.new(:delivered, verification, delivery_approval, nil)
+      else
+        DeliveryApproval::Outcome.new(:skipped, verification, delivery_approval, nil)
       end
     end
 
