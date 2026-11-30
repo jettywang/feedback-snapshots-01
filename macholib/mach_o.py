@@ -396,6 +396,21 @@ class mach_timestamp_helper(p_uint32):
         return time.ctime(self)
 
 
+def mach_version_string(value):
+    """
+    Decode a packed ``xxxx.yy.zz`` version into ``"X.Y.Z"``.
+
+    The ``minos``, ``sdk`` and ``version`` fields of the build-version
+    and minimum-version load commands all use this packing.
+    """
+    value = int(value)
+    return "%d.%d.%d" % (
+        (value >> 16) & 0xFFFF,
+        (value >> 8) & 0xFF,
+        value & 0xFF,
+    )
+
+
 def read_struct(f, s, **kw):
     return s.from_fileobj(f, **kw)
 
@@ -1214,7 +1229,13 @@ class build_version_command(Structure):
     )
 
     def describe(self):
-        return {}
+        return {
+            "platform": PLATFORM_NAMES.get(int(self.platform), int(self.platform)),
+            "platform_id": int(self.platform),
+            "minos": mach_version_string(self.minos),
+            "sdk": mach_version_string(self.sdk),
+            "ntools": int(self.ntools),
+        }
 
 
 class build_tool_version(Structure):

@@ -34,6 +34,7 @@ Reference Guide
    dylib
    framework
    macho_o
+   version_report
    ptypes
 
 Online Resources

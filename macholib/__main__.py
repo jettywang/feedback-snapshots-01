@@ -3,7 +3,7 @@ from __future__ import absolute_import, print_function
 import os
 import sys
 
-from macholib import macho_dump, macho_standalone
+from macholib import macho_dump, macho_standalone, version_report
 from macholib.util import is_platform_file
 
 gCommand = None
@@ -41,12 +41,17 @@ def walk_tree(callback, paths):
     return err
 
 
+def print_versions(fp, path):
+    print(version_report.format_report(version_report.report(path)), file=fp)
+
+
 def print_usage(fp):
     print("Usage:", file=fp)
     print("  python -mmacholib [help|--help]", file=fp)
     print("  python -mmacholib dump FILE ...", file=fp)
     print("  python -mmacholib find DIR ...", file=fp)
     print("  python -mmacholib standalone DIR ...", file=fp)
+    print("  python -mmacholib versions FILE ...", file=fp)
 
 
 def main():
@@ -66,6 +71,9 @@ def main():
     elif gCommand == "standalone":
         for dn in sys.argv[2:]:
             macho_standalone.standaloneApp(dn)
+
+    elif gCommand == "versions":
+        walk_tree(print_versions, sys.argv[2:])
 
     elif gCommand in ("help", "--help"):
         print_usage(sys.stdout)

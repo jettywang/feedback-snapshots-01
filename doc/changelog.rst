@@ -1,6 +1,16 @@
 Release history
 ===============
 
+Unreleased
+----------
+
+* Add ``macholib.version_report`` and ``python -m macholib versions``
+  for read-only reporting of ``LC_BUILD_VERSION`` and
+  ``LC_VERSION_MIN_*`` declarations per slice.
+
+* ``build_version_command.describe()`` now reports the platform,
+  minimum system version and SDK version.
+
 macholib 1.16.4
 ---------------
 
