@@ -1,0 +1,80 @@
+{
+  "child_self_report": {
+    "APP_ARGV": "[\"/Users/apple/Documents/\\u7528\\u6237\\u53cd\\u9988\\u9879\\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/build_step.py\", \"alpha\", \"beta\"]",
+    "APP_CWD": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+    "APP_CWD_POST": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+    "APP_ENV_LAB_BUILD_ID": "build-20261130-001",
+    "APP_ENV_LAB_PUBLIC_FLAG": "enabled",
+    "APP_ENV_LAB_SECRET_TOKEN": "<redacted:present-but-not-disclosed>",
+    "APP_ENV_PATH": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/.venv/bin:/Users/apple/.local/bin:/Users/apple/nodejs/bin:/opt/homebrew/opt/ruby/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/Users/apple/.local/bin:/Users/apple/nodejs/bin:/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Users/apple/.codex/tmp/arg0-macos/codex-arg0W2c2m3:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/apple/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/Users/apple/.local/bin:/Users/apple/miniconda3/bin:/Users/apple/miniconda3/condabin:/Users/apple/nodejs/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/apple/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+    "APP_HOSTNAME": "swappleMBP.lan",
+    "APP_PID": "35813",
+    "APP_PPID": "35810",
+    "APP_PRODUCT": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg/build-output.txt",
+    "APP_SAMPLE_T": "2026-11-29T18:02:29.955680+00:00|mono=367304.977227",
+    "WRAPPER_CWD_AFTER": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+    "WRAPPER_CWD_BEFORE": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+    "WRAPPER_PID": "35813"
+  },
+  "external_observation": {
+    "child_cwd_from_outside": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+    "child_cwd_source": "lsof",
+    "child_internal_cwd": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+    "child_internal_cwd_post_chdir": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+    "child_ppid_self_reported": "35810",
+    "external_cwd_poll_count": 0
+  },
+  "observability_boundaries": [
+    "in-process memory, open file descriptors and internal state are not readable from outside the process",
+    "a child that chdirs cannot have that new cwd captured by the recorder's parent-side os.getcwd()",
+    "env var *values* inside the child are only known if the child itself prints them; the spawn env is the only externally known input"
+  ],
+  "sampling_timeline": [
+    {
+      "detail": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+      "event": "recorder_cwd_at_start",
+      "utc": "2026-11-29T18:02:29.928688+00:00"
+    },
+    {
+      "detail": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+      "event": "materials_recorded",
+      "utc": "2026-11-29T18:02:29.929072+00:00"
+    },
+    {
+      "detail": "mono_delta=0.032887s",
+      "event": "process_lifetime",
+      "utc": "2026-11-29T18:02:29.929075+00:00 -> 2026-11-29T18:02:29.961964+00:00"
+    },
+    {
+      "detail": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+      "event": "products_recorded",
+      "utc": "2026-11-29T18:02:29.962262+00:00"
+    },
+    {
+      "detail": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+      "event": "environment_workdir_sampled",
+      "utc": "2026-11-29T18:02:29.962266+00:00"
+    }
+  ],
+  "spawn": {
+    "argv_used_at_spawn": [
+      "/bin/bash",
+      "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/wrapper_set_workdir.sh",
+      "alpha",
+      "beta"
+    ],
+    "child_pid": 35813,
+    "env_keys_present": [
+      "LAB_BUILD_ID",
+      "LAB_PRODUCT_NAME",
+      "LAB_PUBLIC_FLAG",
+      "LAB_SECRET_TOKEN",
+      "LC_CTYPE",
+      "PATH",
+      "__CF_USER_TEXT_ENCODING"
+    ],
+    "recorder_cwd": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+    "recorder_pid": 35810
+  },
+  "step": "build-b-wrapper"
+}

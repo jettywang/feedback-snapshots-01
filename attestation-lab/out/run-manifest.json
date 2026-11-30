@@ -1,0 +1,28 @@
+[
+  {
+    "step": "build-a-direct",
+    "recorder_cwd": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+    "command_sent": [
+      "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/.venv/bin/python",
+      "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/build_step.py",
+      "alpha",
+      "beta"
+    ],
+    "real_intoto_link": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/out/build-a-direct.link",
+    "surrogate_link": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/out/build-a-direct.surrogate.link.json",
+    "observer": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/out/build-a-direct.observer.json"
+  },
+  {
+    "step": "build-b-wrapper",
+    "recorder_cwd": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+    "command_sent": [
+      "/bin/bash",
+      "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/wrapper_set_workdir.sh",
+      "alpha",
+      "beta"
+    ],
+    "real_intoto_link": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/out/build-b-wrapper.link",
+    "surrogate_link": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/out/build-b-wrapper.surrogate.link.json",
+    "observer": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/out/build-b-wrapper.observer.json"
+  }
+]

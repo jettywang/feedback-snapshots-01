@@ -1,0 +1,246 @@
+{
+  "policy_id": "attestation-lab-disclosure-v1",
+  "disclosure_boundary_marker": "<not-observable-externally>",
+  "checks": [
+    {
+      "step": "build-a-direct",
+      "findings": [
+        {
+          "field": "command",
+          "link_value": [
+            "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/.venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/build_step.py",
+            "alpha",
+            "beta"
+          ],
+          "external_value": [
+            "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/.venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/build_step.py",
+            "alpha",
+            "beta"
+          ],
+          "verdict": "MATCH",
+          "note": "Link stores the requested argv; it cannot prove the OS resolved each element to the same binary/alias at exec time."
+        },
+        {
+          "field": "environment.workdir",
+          "link_value": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+          "child_self_reported_cwd": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+          "child_externally_observed_cwd": "<not-observable-externally:process-exited-before-poll>",
+          "external_observation_source": "none",
+          "verdict": "MATCH",
+          "link_vs_child_cwd": "MATCH",
+          "externally_corroborated": false,
+          "note": "Link workdir is the RECORDER parent's getcwd(), sampled after the child exits; the wrapper chdir moves only the child, so the two diverge without any change to this field."
+        },
+        {
+          "field": "environment keys vs disclosure policy",
+          "present_keys": [
+            "workdir"
+          ],
+          "allowed_keys": [
+            "workdir"
+          ],
+          "unauthorized_keys": [],
+          "verdict": "MATCH",
+          "note": "Implementation populates only workdir; variables/filesystem from the docstring example are never written."
+        },
+        {
+          "field": "byproducts.return-value",
+          "link_value": 0,
+          "verdict": "MATCH",
+          "note": "Captured by the parent via wait(); reliable. Stdout/stderr are only what the child chose to emit, not its internal state."
+        },
+        {
+          "field": "products (artifact paths)",
+          "product_paths": [
+            "build-output.txt",
+            "source.txt",
+            "subpkg/note.txt"
+          ],
+          "surrogate_product_paths": [
+            "build-output.txt",
+            "source.txt",
+            "subpkg/note.txt"
+          ],
+          "verdict": "MATCH",
+          "note": "A product under subpkg/ in the wrapper build is independent filesystem evidence that the child ran in subpkg, contradicting the root-level environment.workdir."
+        },
+        {
+          "field": "timestamp",
+          "link_value": "ABSENT (no time field in Link schema)",
+          "external_value": [
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "recorder_cwd_at_start",
+              "utc": "2026-11-29T18:02:29.842684+00:00"
+            },
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "materials_recorded",
+              "utc": "2026-11-29T18:02:29.843038+00:00"
+            },
+            {
+              "detail": "mono_delta=0.024171s",
+              "event": "process_lifetime",
+              "utc": "2026-11-29T18:02:29.843041+00:00 -> 2026-11-29T18:02:29.867215+00:00"
+            },
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "products_recorded",
+              "utc": "2026-11-29T18:02:29.867478+00:00"
+            },
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "environment_workdir_sampled",
+              "utc": "2026-11-29T18:02:29.867482+00:00"
+            }
+          ],
+          "verdict": "BOUNDARY",
+          "note": "in-toto records no start/end time. Sampling instants exist only in the separate observer record, never inside the signed Link."
+        },
+        {
+          "field": "env var disclosure",
+          "spawn_env_key_names": [
+            "LAB_BUILD_ID",
+            "LAB_PRODUCT_NAME",
+            "LAB_PUBLIC_FLAG",
+            "LAB_SECRET_TOKEN",
+            "LC_CTYPE",
+            "PATH",
+            "__CF_USER_TEXT_ENCODING"
+          ],
+          "publishable_names": [
+            "LAB_BUILD_ID",
+            "LAB_PUBLIC_FLAG",
+            "PATH"
+          ],
+          "secret_value_leaked": false,
+          "stdout_secret_line": "<redacted:present-but-not-disclosed>",
+          "verdict": "MATCH",
+          "note": "Only env var NAMES at spawn are externally knowable; values inside the child are disclosed solely by the child itself."
+        }
+      ]
+    },
+    {
+      "step": "build-b-wrapper",
+      "findings": [
+        {
+          "field": "command",
+          "link_value": [
+            "/bin/bash",
+            "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/wrapper_set_workdir.sh",
+            "alpha",
+            "beta"
+          ],
+          "external_value": [
+            "/bin/bash",
+            "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/wrapper_set_workdir.sh",
+            "alpha",
+            "beta"
+          ],
+          "verdict": "MATCH",
+          "note": "Link stores the requested argv; it cannot prove the OS resolved each element to the same binary/alias at exec time."
+        },
+        {
+          "field": "environment.workdir",
+          "link_value": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+          "child_self_reported_cwd": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+          "child_externally_observed_cwd": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg",
+          "external_observation_source": "lsof",
+          "verdict": "MISMATCH",
+          "link_vs_child_cwd": "MISMATCH",
+          "externally_corroborated": true,
+          "note": "Link workdir is the RECORDER parent's getcwd(), sampled after the child exits; the wrapper chdir moves only the child, so the two diverge without any change to this field."
+        },
+        {
+          "field": "environment keys vs disclosure policy",
+          "present_keys": [
+            "workdir"
+          ],
+          "allowed_keys": [
+            "workdir"
+          ],
+          "unauthorized_keys": [],
+          "verdict": "MATCH",
+          "note": "Implementation populates only workdir; variables/filesystem from the docstring example are never written."
+        },
+        {
+          "field": "byproducts.return-value",
+          "link_value": 0,
+          "verdict": "MATCH",
+          "note": "Captured by the parent via wait(); reliable. Stdout/stderr are only what the child chose to emit, not its internal state."
+        },
+        {
+          "field": "products (artifact paths)",
+          "product_paths": [
+            "source.txt",
+            "subpkg/build-output.txt",
+            "subpkg/note.txt"
+          ],
+          "surrogate_product_paths": [
+            "source.txt",
+            "subpkg/build-output.txt",
+            "subpkg/note.txt"
+          ],
+          "verdict": "MATCH",
+          "note": "A product under subpkg/ in the wrapper build is independent filesystem evidence that the child ran in subpkg, contradicting the root-level environment.workdir."
+        },
+        {
+          "field": "timestamp",
+          "link_value": "ABSENT (no time field in Link schema)",
+          "external_value": [
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "recorder_cwd_at_start",
+              "utc": "2026-11-29T18:02:29.928688+00:00"
+            },
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "materials_recorded",
+              "utc": "2026-11-29T18:02:29.929072+00:00"
+            },
+            {
+              "detail": "mono_delta=0.032887s",
+              "event": "process_lifetime",
+              "utc": "2026-11-29T18:02:29.929075+00:00 -> 2026-11-29T18:02:29.961964+00:00"
+            },
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "products_recorded",
+              "utc": "2026-11-29T18:02:29.962262+00:00"
+            },
+            {
+              "detail": "/Users/apple/Documents/用户反馈项目/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project",
+              "event": "environment_workdir_sampled",
+              "utc": "2026-11-29T18:02:29.962266+00:00"
+            }
+          ],
+          "verdict": "BOUNDARY",
+          "note": "in-toto records no start/end time. Sampling instants exist only in the separate observer record, never inside the signed Link."
+        },
+        {
+          "field": "env var disclosure",
+          "spawn_env_key_names": [
+            "LAB_BUILD_ID",
+            "LAB_PRODUCT_NAME",
+            "LAB_PUBLIC_FLAG",
+            "LAB_SECRET_TOKEN",
+            "LC_CTYPE",
+            "PATH",
+            "__CF_USER_TEXT_ENCODING"
+          ],
+          "publishable_names": [
+            "LAB_BUILD_ID",
+            "LAB_PUBLIC_FLAG",
+            "PATH"
+          ],
+          "secret_value_leaked": false,
+          "stdout_secret_line": "<redacted:present-but-not-disclosed>",
+          "verdict": "MATCH",
+          "note": "Only env var NAMES at spawn are externally knowable; values inside the child are disclosed solely by the child itself."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "_type": "link",
+  "byproducts": {
+    "return-value": 0,
+    "stderr": "",
+    "stdout": "WRAPPER_PID=35813\nWRAPPER_CWD_BEFORE=/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project\nWRAPPER_CWD_AFTER=/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg\nAPP_PID=35813\nAPP_PPID=35810\nAPP_ARGV=[\"/Users/apple/Documents/\\u7528\\u6237\\u53cd\\u9988\\u9879\\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/build_step.py\", \"alpha\", \"beta\"]\nAPP_HOSTNAME=swappleMBP.lan\nAPP_CWD=/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg\nAPP_ENV_PATH=/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/.venv/bin:/Users/apple/.local/bin:/Users/apple/nodejs/bin:/opt/homebrew/opt/ruby/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/Users/apple/.local/bin:/Users/apple/nodejs/bin:/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Users/apple/.codex/tmp/arg0-macos/codex-arg0W2c2m3:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/apple/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/Users/apple/.local/bin:/Users/apple/miniconda3/bin:/Users/apple/miniconda3/condabin:/Users/apple/nodejs/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/apple/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS\nAPP_ENV_LAB_BUILD_ID=build-20261130-001\nAPP_ENV_LAB_PUBLIC_FLAG=enabled\nAPP_ENV_LAB_SECRET_TOKEN=<redacted:present-but-not-disclosed>\nAPP_SAMPLE_T=2026-11-29T18:02:29.955680+00:00|mono=367304.977227\nAPP_CWD_POST=/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg\nAPP_PRODUCT=/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project/subpkg/build-output.txt\n"
+  },
+  "command": [
+    "/bin/bash",
+    "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/bin/wrapper_set_workdir.sh",
+    "alpha",
+    "beta"
+  ],
+  "environment": {
+    "workdir": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/batches/feedback-20261123-backend-security-280-jettywang/prepared/FB-20261123-SEC-JW-067/workspace/attestation-lab/project"
+  },
+  "materials": {
+    "source.txt": {
+      "sha256": "8757b0b28c6bafefaf207cfcf24c5f74267ce32444c07f24245896147b55b9bd"
+    },
+    "subpkg/note.txt": {
+      "sha256": "95463cb340e8d736df9b0f9fe2ed1e33497c580bf4d8d12f32f2772ce580428b"
+    }
+  },
+  "name": "build-b-wrapper",
+  "products": {
+    "source.txt": {
+      "sha256": "8757b0b28c6bafefaf207cfcf24c5f74267ce32444c07f24245896147b55b9bd"
+    },
+    "subpkg/build-output.txt": {
+      "sha256": "eeb14e3c9ba5ff76003d6165ed85c877536643796dfde2a818829d964263c2f3"
+    },
+    "subpkg/note.txt": {
+      "sha256": "95463cb340e8d736df9b0f9fe2ed1e33497c580bf4d8d12f32f2772ce580428b"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "policy_id": "attestation-lab-disclosure-v1",
+  "description": "Controls which Link/observer fields may appear in publicly shared records. Mirrors the conservative in-toto default where environment is empty and only workdir is ever populated.",
+  "link_environment": {
+    "allowed_keys": ["workdir"],
+    "denied_keys": ["variables", "filesystem", "hostname", "*secret*", "*token*", "*key*", "*password*"],
+    "note": "in_toto.runlib only ever writes environment.workdir; variables/filesystem exist in the Link docstring example but are never populated by this implementation."
+  },
+  "env_var_publication": {
+    "allowed_names": ["PATH", "LAB_BUILD_ID", "LAB_PUBLIC_FLAG"],
+    "redact_names": ["LAB_SECRET_TOKEN", "*SECRET*", "*TOKEN*", "*PASSWORD*", "*KEY*"],
+    "redaction_marker": "<redacted>",
+    "note": "Even the child process refuses to print LAB_SECRET_TOKEN; the spawn-time environment mapping is retained only as key names, never values."
+  },
+  "byproducts": {
+    "allow_stdout": true,
+    "allow_stderr": true,
+    "allow_return_value": true,
+    "scrub_patterns": ["(?i)token=\\S+", "(?i)secret=\\S+", "AKIA[0-9A-Z]{16}"]
+  },
+  "process_evidence": {
+    "publish": ["child_pid", "recorder_pid", "recorder_cwd", "child_cwd_from_outside", "child_cwd_source", "argv_used_at_spawn", "sampling_timeline"],
+    "boundary_marker": "<not-observable-externally>"
+  }
+}
