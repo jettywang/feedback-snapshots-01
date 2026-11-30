@@ -41,9 +41,9 @@ else:
     from typing_extensions import ContextManager
 
 if sys.version_info >= (3, 8):
-    from typing import Protocol, TypedDict
+    from typing import Literal, Protocol, TypedDict
 else:
-    from typing_extensions import Protocol, TypedDict
+    from typing_extensions import Literal, Protocol, TypedDict
 
 if sys.version_info >= (3, 14):
     import string.templatelib
@@ -99,6 +99,30 @@ class RecordException(NamedTuple):
     type: Optional[Type[BaseException]]
     value: Optional[BaseException]
     traceback: Optional[TracebackType]
+
+ParseUnit = Literal["characters", "bytes"]
+ParseStatus = Literal["ok", "cast_error", "incomplete", "unparsed_tail", "decode_error"]
+
+class ParseSpan(NamedTuple):
+    start: int
+    end: int
+    unit: ParseUnit
+
+class ParseSource(NamedTuple):
+    kind: Literal["text", "bytes"]
+    name: Optional[str]
+    seekable: bool
+    unit: ParseUnit
+
+class ParseResult(NamedTuple):
+    groups: Dict[str, Any]
+    span: Optional[ParseSpan]
+    source: ParseSource
+    raw: Any
+    status: ParseStatus
+    complete: bool
+    error: Optional[BaseException]
+    confirmed_span: ParseSpan
 
 class Record(TypedDict):
     elapsed: timedelta
@@ -340,7 +364,8 @@ class Logger:
         pattern: Union[str, Pattern[str]],
         *,
         cast: Union[Dict[str, Callable[[str], Any]], Callable[[Dict[str, str]], None]] = ...,
-        chunk: int = ...
+        chunk: int = ...,
+        include_location: Literal[False] = ...
     ) -> Generator[Dict[str, Any], None, None]: ...
     @overload
     def parse(
@@ -349,8 +374,29 @@ class Logger:
         pattern: Union[bytes, Pattern[bytes]],
         *,
         cast: Union[Dict[str, Callable[[bytes], Any]], Callable[[Dict[str, bytes]], None]] = ...,
-        chunk: int = ...
+        chunk: int = ...,
+        include_location: Literal[False] = ...
     ) -> Generator[Dict[str, Any], None, None]: ...
+    @overload
+    def parse(
+        self,
+        file: Union[str, PathLikeStr, TextIO],
+        pattern: Union[str, Pattern[str]],
+        *,
+        cast: Union[Dict[str, Callable[[str], Any]], Callable[[Dict[str, str]], None]] = ...,
+        chunk: int = ...,
+        include_location: Literal[True]
+    ) -> Generator[ParseResult, None, None]: ...
+    @overload
+    def parse(
+        self,
+        file: BinaryIO,
+        pattern: Union[bytes, Pattern[bytes]],
+        *,
+        cast: Union[Dict[str, Callable[[bytes], Any]], Callable[[Dict[str, bytes]], None]] = ...,
+        chunk: int = ...,
+        include_location: Literal[True]
+    ) -> Generator[ParseResult, None, None]: ...
     @overload
     def trace(__self, __message: LoggedStr, *args: Any, **kwargs: Any) -> None: ...  # noqa: N805
     @overload

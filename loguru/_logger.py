@@ -150,6 +150,18 @@ else:
 
 Level = namedtuple("Level", ["name", "no", "color", "icon"])  # noqa: PYI024
 
+ParseSpan = namedtuple("ParseSpan", ["start", "end", "unit"])  # noqa: PYI024
+ParseSource = namedtuple(  # noqa: PYI024
+    "ParseSource", ["kind", "name", "seekable", "unit"]
+)
+ParseResult = namedtuple(  # noqa: PYI024
+    "ParseResult",
+    ["groups", "span", "source", "raw", "status", "complete", "error", "confirmed_span"],
+)
+ParseMatch = namedtuple(  # noqa: PYI024
+    "ParseMatch", ["match", "span", "complete", "confirmed_span"]
+)
+
 start_time = aware_now()
 
 context = ContextVar("loguru_context", default={})
@@ -1937,7 +1949,7 @@ class Logger:
             self._core.enabled = enabled
 
     @staticmethod
-    def parse(file, pattern, *, cast={}, chunk=2**16):  # noqa: B006
+    def parse(file, pattern, *, cast={}, chunk=2**16, include_location=False):  # noqa: B006
         """Parse raw logs and extract each entry as a |dict|.
 
         The logging format has to be specified as the regex ``pattern``, it will then be
@@ -1961,12 +1973,71 @@ class Logger:
         chunk : |int|, optional
             The number of bytes read while iterating through the logs, this avoids having to load
             the whole file in memory.
+        include_location : |bool|, optional
+            If ``True``, each entry is yielded as a ``ParseResult`` namedtuple instead of a plain
+            |dict|. The result references the absolute interval of the original input where the
+            whole match was found, the identity of the source it came from, and the status of the
+            match. This is useful to correlate a parsed record with the exact bytes or characters
+            of a rotated archive. When ``False`` (the default), the behavior is unchanged: a
+            |dict| is yielded and any error raised by ``cast`` is propagated.
 
         Yields
         ------
         :class:`dict`
             The dict mapping regex named groups to matched values, as returned by |match.groupdict|
-            and optionally converted according to ``cast`` argument.
+            and optionally converted according to ``cast`` argument. This is yielded only when
+            ``include_location`` is ``False``.
+        ``ParseResult``
+            A tuple-like object with the following fields, yielded only when ``include_location``
+            is ``True``:
+
+            ``groups``
+                The dict mapping regex named groups to matched values, converted according to
+                ``cast`` when the conversion succeeded. On a conversion error, the original,
+                unconverted groups are kept so the match can still be inspected.
+            ``span``
+                A ``ParseSpan(start, end, unit)`` half-open interval locating the whole match in
+                the original input, or ``None`` for a decoding error (whose exact extent is
+                unknown). ``unit`` is ``"characters"`` for text sources and ``"bytes"`` for
+                binary sources.
+            ``source``
+                A ``ParseSource(kind, name, seekable, unit)`` describing the archive. ``kind`` is
+                ``"text"`` or ``"bytes"`` depending on the type of data returned by the source's
+                ``read()`` method. ``name`` is the path or the file object's ``name`` attribute
+                when available. ``seekable`` tells whether the source advertised random access.
+                Offsets are computed by counting the units actually read, so they remain valid for
+                non-seekable streams. For a seekable binary source, the starting position reported
+                by ``tell()`` is added, so ``span`` is an absolute byte range within the archive.
+                For a text source, ``span`` is expressed in characters counted from the start of
+                the parsing: the decoding layer does not expose a reliable mapping back to the raw
+                bytes, so these offsets must not be interpreted as byte offsets.
+            ``raw``
+                The exact matched input (``str`` or ``bytes``), or ``None`` for a decoding error.
+            ``status``
+                One of ``"ok"``, ``"cast_error"``, ``"incomplete"``, ``"unparsed_tail"`` or
+                ``"decode_error"``.
+            ``complete``
+                ``True`` only when the match is known to be a complete record. It is ``False``
+                for a final match that reaches the end of the input without a trailing newline,
+                for unparsed trailing input, and for a decoding error. Such results must not be
+                used as full evidence even though their observed span is reported.
+            ``error``
+                The exception raised by ``cast`` or by the decoding layer, or ``None``.
+            ``confirmed_span``
+                A ``ParseSpan`` describing the contiguous region of the input consumed by this
+                call that has been fully read and decoded and can therefore be relied upon.
+                Anything at or after its ``end`` is not guaranteed to be complete evidence. For
+                regular matches this ends at the match; for an incomplete record or an unparsed
+                tail it ends where that uncertain region starts; for a decoding error it ends at
+                the last successfully decoded position. Earlier results already yielded keep
+                their own ``confirmed_span`` and are not invalidated by a later error.
+
+            In this mode, a failing ``cast`` does not stop the iteration: a result with status
+            ``"cast_error"`` is yielded and parsing continues. A decoding error stops the
+            iteration after all matches found in the successfully decoded prefix have been
+            yielded, followed by a single ``"decode_error"`` result. Non-whitespace input left
+            after the last match at the end of the source is reported once as an
+            ``"unparsed_tail"`` result.
 
         Examples
         --------
@@ -1985,6 +2056,10 @@ class Logger:
         >>> with open("file.log") as file:
         ...     for log in logger.parse(file, reg, cast=cast):
         ...         print(log["date"], log["something_else"])
+
+        >>> with open("file.log", "rb") as file:
+        ...     for log in logger.parse(file, rb"(?P<num>\\d+)", include_location=True):
+        ...         print(log.span, log.source.name)  # Byte offsets and archive identity.
         """
         if isinstance(file, (str, PathLike)):
 
@@ -2028,6 +2103,59 @@ class Logger:
             ) from None
 
         with opener() as fileobj:
+            if include_location:
+                probe = fileobj.read(0)
+                source = Logger._describe_source(fileobj, probe)
+                base = 0
+
+                if source.kind == "bytes" and source.seekable:
+                    # For a binary source, "tell()" is a genuine byte position, so the reported
+                    # offsets can be made absolute within the archive rather than relative to
+                    # the current stream position. This is not done for text sources because
+                    # "tell()" then returns an opaque cookie, not a character offset.
+                    try:
+                        base = fileobj.tell()
+                    except (OSError, ValueError):
+                        base = 0
+
+                iterator = Logger._find_iter_located(fileobj, regex, chunk, source, probe, base)
+
+                for found in iterator:
+                    if isinstance(found, ParseResult):
+                        yield found
+                        continue
+
+                    match, span, complete, confirmed_span = found
+                    groups = match.groupdict()
+
+                    try:
+                        converted = dict(groups)
+                        cast_function(converted)
+                    except Exception as error:
+                        yield ParseResult(
+                            groups=groups,
+                            span=span,
+                            source=source,
+                            raw=match.group(0),
+                            status="cast_error",
+                            complete=complete,
+                            error=error,
+                            confirmed_span=confirmed_span,
+                        )
+                    else:
+                        yield ParseResult(
+                            groups=converted,
+                            span=span,
+                            source=source,
+                            raw=match.group(0),
+                            status="ok" if complete else "incomplete",
+                            complete=complete,
+                            error=None,
+                            confirmed_span=confirmed_span,
+                        )
+
+                return
+
             matches = Logger._find_iter(fileobj, regex, chunk)
 
             for match in matches:
@@ -2052,6 +2180,144 @@ class Logger:
                 end = matches[-2].end()
                 buffer = buffer[end:]
                 yield from matches[:-1]
+
+    @staticmethod
+    def _describe_source(fileobj, probe):
+        seekable = False
+        name = getattr(fileobj, "name", None)
+
+        if name is not None:
+            name = str(name)
+
+        seekable_method = getattr(fileobj, "seekable", None)
+
+        if callable(seekable_method):
+            try:
+                seekable = bool(seekable_method())
+            except (OSError, ValueError):
+                seekable = False
+
+        # The offsets are computed by counting the data actually returned by "read()". They are
+        # therefore expressed in whatever unit the source produces: raw bytes for a binary source
+        # and characters for a text source (the decoding layer does not expose a reliable mapping
+        # back to the bytes that were read from the underlying archive).
+        if isinstance(probe, bytes):
+            return ParseSource(kind="bytes", name=name, seekable=seekable, unit="bytes")
+
+        return ParseSource(kind="text", name=name, seekable=seekable, unit="characters")
+
+    @staticmethod
+    def _ends_with_newline(buffer, end):
+        if end <= 0:
+            return False
+
+        last = buffer[end - 1 : end]
+
+        if isinstance(buffer, bytes):
+            return last == b"\n" or last == b"\r"
+
+        return last == "\n" or last == "\r"
+
+    @staticmethod
+    def _make_match(match, buffer_start, source, complete, base=0):
+        start = base + buffer_start + match.start()
+        end = base + buffer_start + match.end()
+        span = ParseSpan(start=start, end=end, unit=source.unit)
+
+        if complete:
+            confirmed_span = ParseSpan(start=base, end=end, unit=source.unit)
+        else:
+            # The bytes or characters of the match were read and decoded, but its end is at the
+            # end of the source without a terminating newline: the record may be truncated.
+            # Only the part strictly preceding it can be considered complete evidence.
+            confirmed_span = ParseSpan(start=base, end=start, unit=source.unit)
+
+        return ParseMatch(
+            match=match, span=span, complete=complete, confirmed_span=confirmed_span
+        )
+
+    @staticmethod
+    def _decode_error(source, error, buffer, buffer_start, base=0):
+        decoded_end = base + buffer_start + len(buffer)
+        return ParseResult(
+            groups={},
+            span=None,
+            source=source,
+            raw=None,
+            status="decode_error",
+            complete=False,
+            error=error,
+            confirmed_span=ParseSpan(start=base, end=decoded_end, unit=source.unit),
+        )
+
+    @staticmethod
+    def _find_iter_located(fileobj, regex, chunk, source, buffer, base=0):
+        buffer_start = 0
+        last_end = base
+
+        while True:
+            try:
+                text = fileobj.read(chunk)
+            except UnicodeDecodeError as error:
+                # The tail of the source could not be decoded. Matches already found in the
+                # successfully decoded prefix are reported, then the failure is signalled once.
+                # A match reaching the end of the decoded prefix may itself be truncated.
+                matches = list(regex.finditer(buffer))
+
+                for index, match in enumerate(matches):
+                    is_last = index == len(matches) - 1
+                    at_end = match.end() == len(buffer)
+                    complete = not (is_last and at_end)
+                    yield Logger._make_match(match, buffer_start, source, complete, base)
+
+                yield Logger._decode_error(source, error, buffer, buffer_start, base)
+                return
+
+            if not text:
+                break
+
+            buffer += text
+            matches = list(regex.finditer(buffer))
+
+            if len(matches) > 1:
+                end = matches[-2].end()
+
+                for match in matches[:-1]:
+                    yield Logger._make_match(match, buffer_start, source, True, base)
+                    last_end = base + buffer_start + match.end()
+
+                buffer = buffer[end:]
+                buffer_start += end
+
+        matches = list(regex.finditer(buffer))
+
+        for index, match in enumerate(matches):
+            is_last = index == len(matches) - 1
+            at_end = match.end() == len(buffer)
+            complete = not (
+                is_last and at_end and not Logger._ends_with_newline(buffer, match.end())
+            )
+            yield Logger._make_match(match, buffer_start, source, complete, base)
+            last_end = base + buffer_start + match.end()
+
+        trailing = buffer[last_end - base - buffer_start :]
+
+        if trailing and trailing.strip():
+            # Input was left after the last match and is not covered by any record. It cannot be
+            # used as evidence of a parsed entry, but its observed bounds are reported so the
+            # caller knows where the unparsed region starts.
+            yield ParseResult(
+                groups={},
+                span=ParseSpan(
+                    start=last_end, end=base + buffer_start + len(buffer), unit=source.unit
+                ),
+                source=source,
+                raw=trailing,
+                status="unparsed_tail",
+                complete=False,
+                error=None,
+                confirmed_span=ParseSpan(start=base, end=last_end, unit=source.unit),
+            )
 
     @staticmethod
     def _template_to_string(template):
