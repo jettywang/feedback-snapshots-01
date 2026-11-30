@@ -28,6 +28,7 @@ Reference Guide
 
    MachO
    MachoOGraph
+   GraphExport
    MachoOStandalone
    SymbolTable
    dyld

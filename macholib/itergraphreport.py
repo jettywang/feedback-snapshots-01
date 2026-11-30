@@ -28,9 +28,14 @@ def itergraphreport(nodes, describe_edge, name="G"):
     for item in attr.items():
         yield "\t%s;\n" % (cpatt % item,)
 
+    # ``nodes`` is the output of ``Graph.describe_node`` for every node id
+    # returned by ``Graph.iterdfs``. The first element is the node id and the
+    # second element is the node object (or None for the ObjectGraph root).
+    nodes = list(nodes)
+
     # find all packages (subgraphs)
     for node, data, _outgoing, _incoming in nodes:
-        nodetoident[node] = getattr(data, "identifier", node)
+        nodetoident[node] = getattr(data, "graphident", node)
 
     # create sets for subgraph, write out descriptions
     for node, data, outgoing, incoming in nodes:
@@ -40,7 +45,7 @@ def itergraphreport(nodes, describe_edge, name="G"):
 
         # describe node
         yield '\t"%s" [%s];\n' % (
-            node,
+            nodetoident[node],
             ",".join(
                 [
                     (cpatt % item)
