@@ -15,6 +15,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 ### Added
+* Claims-parameter consent can narrow value-constrained claims, and grants and access tokens record where
+  their claims came from (OpenID Connect Core 1.0 §5.5). A consent page may now post back a `claims`
+  request that keeps only some of a claim request's `value` / `values`; the claim's destination
+  (`id_token` or `userinfo`) and its `essential` value stay as the client requested, since both are part
+  of what the End-User was shown. Adding or dropping a value constraint, moving a claim to the other
+  destination, or broadening the values is still refused with `invalid_request`. The original `essential`
+  is carried into the stored request. New `Grant.claims_source` and `AccessToken.claims_source` fields
+  (migration `0033`) record `consent`, `request` (recorded without an interactive consent, such as
+  `skip_authorization`) or `legacy` (recorded before provenance was tracked); a refresh keeps both the
+  request and its source. Reusing an earlier authorization is decided per destination: a prior `consent`
+  token covers a new request only for the same member and when its values allow every requested value,
+  while a `request` or `legacy` token covers nothing; `prompt=none` then answers `consent_required` rather
+  than treating a stored request as fine-grained consent. New `OIDC_CLAIMS_LEGACY_CONSENT` setting (default
+  `"honour"`) governs legacy rows: `"honour"` keeps serving them without treating them as fine-grained
+  consent, and `"require-consent"` withholds them (UserInfo and ID Token omit the non-scope claims, and a
+  refresh fails with `invalid_grant`). An unknown value is reported by `manage.py check` as
+  `oauth2_provider.E009`. Swapped grant and access token models need a migration for the new fields.
 * #1946 Support for Django 6.1. The PostgreSQL, MySQL and Oracle CI checks move from Django 6.0
   to 6.1, so they now cover Django 5.2 and 6.1.
 * #1902 ID Tokens can carry the `acr` claim (OpenID Connect Core 1.0 §2), reported by the new

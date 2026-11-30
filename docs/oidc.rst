@@ -645,7 +645,8 @@ every requested name is listed and the error is logged.
 ``approval_prompt=auto`` asks for consent again when a client requests claims that
 an earlier authorization did not include. The claims request is kept on the access
 token (``AccessToken.claims``), so the ``UserInfo`` endpoint and refreshed tokens
-honour it.
+honour it, and its provenance is kept beside it (``AccessToken.claims_source``;
+see below).
 
 The consent form posts the claims request back in its ``claims`` field, together
 with a signed copy of the request as the client sent it (``claims_request``). A
@@ -653,7 +654,18 @@ customised consent page can offer partial consent by posting back a ``claims``
 value with some individual claim requests removed; the declined claim requests are
 then dropped. A declined claim that a granted scope also covers is still released
 through that scope (section 5.4); to withhold it, the End-User declines the scope.
-Anything else, such as adding or changing a claim request, a missing or altered
+Consent can also *narrow* a claim request that constrains its value: a request for
+``{"values": ["a@example.com", "b@example.com"]}`` may be approved as
+``{"values": ["a@example.com"]}``. The claim request must keep its destination
+(``id_token`` or ``userinfo``) and its ``essential`` value, since both are part of
+what the End-User was shown, and it may not add a value constraint the client did
+not request or drop one, which would change the request rather than narrow it.
+The stored request carries the original ``essential`` value.
+
+The ID Token and UserInfo are approved separately: a claim requested for one is
+not covered by consent to the same-named claim for the other, and a consent page
+that moves a claim request between them is refused. Anything else, such as adding
+a claim request, broadening ``value`` / ``values``, a missing or altered
 signature, dropping the ``openid`` scope while claims are requested, or changing the
 ``response_type``, is refused with ``invalid_request``. The ``sub`` and
 essential ``acr`` checks always apply to the request as the client sent it, since
@@ -668,6 +680,23 @@ if the End-User can't send the authorization request without it: when the client
 use PAR (``require_pushed_authorization_requests``). A signed request object alone is
 not enough: a client can't be made to send one, so the End-User can send the same
 request without it.
+
+Where the released claims came from is recorded on the grant and the access token
+(``Grant.claims_source``, ``AccessToken.claims_source``): ``consent`` when the
+End-User approved the request on the consent page, ``request`` when the request
+skipped an interactive consent (an application with ``skip_authorization``), and
+``legacy`` for a row written before provenance was tracked. A refreshed token
+carries the source of the token it was issued from, so a refresh still shows which
+approval its claims came from. Reusing an earlier authorization without a consent
+page (``approval_prompt=auto``, ``prompt=none``) is decided per destination: a new
+request is covered only when a prior ``consent`` token's request allows every claim
+it asks for, for the same member, and is at least as broad in ``value`` /
+``values``. A prior ``request`` or ``legacy`` token covers nothing, so a newly
+requested claim always gets a consent page (or ``consent_required`` for
+``prompt=none``). Rows from before provenance was tracked follow the explicit
+``OIDC_CLAIMS_LEGACY_CONSENT`` compatibility rule (see :ref:`oidc_claims_parameter_enabled`
+settings); under the default ``"honour"`` they keep working but are never treated as
+fine-grained consent.
 
 The request is validated, and the ``sub`` value and an essential ``acr`` checked,
 in ``OAuth2Validator.validate_user_match``; an override of that method must call

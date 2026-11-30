@@ -887,6 +887,28 @@ claims, as it always has, so a code issued just before the setting is enabled an
 just after (within ``AUTHORIZATION_CODE_EXPIRE_SECONDS``) is honoured without the consent
 page having listed them.
 
+OIDC_CLAIMS_LEGACY_CONSENT
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+Default: ``"honour"``
+
+How a claims request recorded before the OP tracked provenance is treated. Grants and access
+tokens record where their claims request came from (``consent``, ``request`` or ``legacy``);
+rows written before that column existed have a blank value, so a request the End-User approved
+cannot be told from one that was only stored at the authorization endpoint.
+
+``"honour"`` keeps the pre-provenance behavior: such a request is still served, so existing
+authorizations and refresh tokens keep working after an upgrade, but it is never treated as
+fine-grained consent -- a newly requested claim it does not cover still needs a consent page,
+and a ``prompt=none`` request for one gets ``consent_required``.
+
+``"require-consent"`` refuses to serve it: the claims not released through a granted scope
+(OpenID Connect Core 1.0 section 5.4) are left out of UserInfo and the ID Token, and a refresh
+of a token carrying a legacy claims request fails with ``invalid_grant``, so the client has to
+start a new authorization the End-User approves. Choose it to require fresh, attributable
+consent at the cost of re-authorizing clients after the upgrade.
+
+Any other value is reported by ``manage.py check`` as ``oauth2_provider.E009``.
+
 OIDC_ISS_ENDPOINT
 ~~~~~~~~~~~~~~~~~
 Default: ``""``

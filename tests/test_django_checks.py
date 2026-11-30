@@ -383,3 +383,32 @@ class StoredAuthorizationRequestModelSettingCheckTestCase(TestCase):
         # call_command skips system checks by default; manage.py migrate does not.
         with self.assertRaisesMessage(SystemCheckError, "oauth2_provider.E008"):
             call_command("migrate", "--check", verbosity=0, skip_checks=False)
+
+
+@pytest.mark.usefixtures("oauth2_settings")
+class ClaimsLegacyConsentCheckTestCase(TestCase):
+    def _ids(self):
+        from oauth2_provider.core.checks import validate_claims_legacy_consent_configuration
+
+        return [m.id for m in validate_claims_legacy_consent_configuration(None)]
+
+    def test_check_is_registered(self):
+        from django.core.checks.registry import registry as checks_registry
+
+        from oauth2_provider.core.checks import validate_claims_legacy_consent_configuration
+
+        self.assertIn(
+            validate_claims_legacy_consent_configuration,
+            checks_registry.get_checks(),
+        )
+
+    def test_default_is_valid(self):
+        self.assertEqual(self._ids(), [])
+
+    def test_require_consent_is_valid(self):
+        self.oauth2_settings.OIDC_CLAIMS_LEGACY_CONSENT = "require-consent"
+        self.assertEqual(self._ids(), [])
+
+    def test_unknown_value_is_an_error(self):
+        self.oauth2_settings.OIDC_CLAIMS_LEGACY_CONSENT = "ignore"
+        self.assertEqual(self._ids(), ["oauth2_provider.E009"])

@@ -32,6 +32,13 @@ MAX_SAFE_INTEGER = 2**53
 # requesting them releases no information about the End-User.
 PROTOCOL_CLAIMS = ("sub", "acr", "auth_time")
 
+# The ``claims_source`` values recorded on a grant or access token. They match
+# ``oauth2_provider.models.ClaimsSource``; kept here as plain strings so the
+# OIDC helpers stay independent of the app registry.
+CLAIMS_SOURCE_CONSENT = "consent"
+CLAIMS_SOURCE_REQUEST = "request"
+CLAIMS_SOURCE_LEGACY = "legacy"
+
 
 def _invalid(description: str, request: OauthlibRequest | None) -> InvalidRequestError:
     return InvalidRequestError(description=description, uri=CLAIMS_PARAMETER_URI, request=request)
@@ -140,15 +147,114 @@ def _value_problem(value: object) -> str | None:
 
 
 def is_subset_claims_request(subset: dict, original: dict) -> bool:
-    """Whether a normalized claims request only drops individual claim requests
-    from ``original``, keeping every other one unchanged (partial consent)."""
-    for member, requested in subset.items():
+    """Whether a normalized claims request is a narrowing of ``original``.
+
+    Consent may drop individual claim requests, and may narrow a claim request
+    that constrains its value (section 5.5.1): the consented request may keep
+    only some of the requested ``value`` / ``values``. It may not broaden one,
+    add a claim request, move a claim to the other member, or change
+    ``essential``: the claim's destination (``id_token`` or ``userinfo``) and
+    its ``essential`` semantics are fixed by the request the End-User consented
+    to. A claim request that was unconstrained may be kept or dropped, but not
+    given a value constraint the client did not request.
+
+    ``is_subset_claims_request`` only answers the question; use
+    :func:`narrowed_claims_request` to get the effective consented request with
+    the original ``essential`` values carried over.
+    """
+    return narrowed_claims_request(subset, original) is not None
+
+
+def narrowed_claims_request(consented: dict, original: dict) -> dict | None:
+    """
+    The effective claims request after consent, or ``None`` if *consented* is
+    not a narrowing of *original* (see :func:`is_subset_claims_request`).
+
+    ``essential`` semantics come from the request the End-User was shown: when
+    consent omits ``essential`` from a claim request, the original value is
+    carried into the result. ``value`` and ``values`` are kept as consent
+    stated them, narrowed to a subset of the originally allowed values.
+    """
+    effective = {}
+    for member, requested in consented.items():
         if member not in original:
-            return False
+            return None
+        effective_member = {}
         for name, spec in requested.items():
-            if name not in original[member] or not _json_equal(spec, original[member][name]):
-                return False
-    return True
+            if name not in original[member]:
+                return None
+            original_spec = original[member][name]
+            if not _claim_request_narrows(spec, original_spec):
+                return None
+            effective_member[name] = _with_original_essential(spec, original_spec)
+        effective[member] = effective_member
+    return effective
+
+
+def _allowed_values(spec: object) -> list | None:
+    """The values a normalized claim request allows, or ``None`` when it does
+    not constrain the value."""
+    if not isinstance(spec, dict):
+        return None
+    if "value" in spec:
+        return [spec["value"]]
+    values = spec.get("values")
+    if isinstance(values, list):
+        return values
+    return None
+
+
+def _essential(spec: object) -> bool:
+    """Whether an individual claim request marks the claim essential. A missing
+    ``essential`` means the same as ``false`` (section 5.5.1)."""
+    return isinstance(spec, dict) and spec.get("essential") is True
+
+
+def _claim_request_narrows(spec: object, original: object) -> bool:
+    """Whether one individual claim request is a narrowing of ``original``."""
+    if spec is not None and not isinstance(spec, dict):
+        return False
+    if original is not None and not isinstance(original, dict):
+        return False
+    consented = spec or {}
+    requested = original or {}
+
+    # essential is part of the authorization, not of the value selection: consent
+    # may omit it (the original's value is carried), but may not flip it.
+    if "essential" in consented and _essential(consented) != _essential(requested):
+        return False
+
+    original_values = _allowed_values(requested)
+    consented_values = _allowed_values(consented)
+    if original_values is None:
+        # The client requested the claim unconstrained. Consent may keep that or
+        # drop the claim, but adding a value constraint would be a new, narrower
+        # request the End-User was never shown, not a narrowing of this one.
+        return consented_values is None
+    if consented_values is None:
+        # Dropping the constraint would broaden the claim to every value.
+        return False
+    # An empty ``values`` array allows no value at all: a narrowing, not a broadening.
+    return all(
+        any(_json_equal(value, allowed) for allowed in original_values) for value in consented_values
+    )
+
+
+def _with_original_essential(spec: object, original: object) -> object:
+    """Carry the original ``essential`` into a consented claim request.
+
+    ``essential`` is decided by the request the End-User was shown, so it is
+    removed from the consented request and copied from the original: ``true``
+    when the original had it, absent otherwise (the default is ``false``). A
+    bare ``null`` claim request stays ``null`` unless the original marked it
+    essential.
+    """
+    if spec is None:
+        return {"essential": True} if _essential(original) else None
+    effective = {k: v for k, v in spec.items() if k != "essential"}
+    if _essential(original):
+        effective["essential"] = True
+    return effective
 
 
 def requests_claim_value(spec: object) -> bool:
@@ -169,6 +275,49 @@ def requested_claim_names(claims: object) -> set[str]:
         if isinstance(requested, dict):
             names.update(requested)
     return names - set(PROTOCOL_CLAIMS)
+
+
+def claims_request_covered(requested: object, granted: object) -> bool:
+    """
+    Whether an earlier authorization's claims request *granted* covers the
+    claims *requested* now, per member (``id_token`` or ``userinfo``).
+
+    A claim approved for one member does not cover the same-named claim for the
+    other: the End-User approves each destination separately. A value constraint
+    must be at least as broad in *granted*: a request for an unconstrained claim
+    is not covered by a consent narrowed to particular values, and a narrowed
+    request is covered only by a consent that allows every value it names.
+    ``essential`` is informational (section 5.5.1), so it does not affect
+    coverage.
+    """
+    if not isinstance(requested, dict):
+        return True
+    if not isinstance(granted, dict):
+        return False
+    for member in CLAIMS_REQUEST_MEMBERS:
+        wanted = requested.get(member)
+        if not isinstance(wanted, dict):
+            continue
+        allowed = granted.get(member)
+        if not isinstance(allowed, dict):
+            return False
+        for name, spec in wanted.items():
+            if name not in allowed:
+                return False
+            wanted_values = _allowed_values(spec)
+            granted_values = _allowed_values(allowed[name])
+            if wanted_values is None:
+                # An unconstrained request could release any value, so a consent
+                # narrowed to particular values does not cover it.
+                if granted_values is not None:
+                    return False
+                continue
+            if granted_values is None:
+                # The consent allows any value, so it covers the narrower request.
+                continue
+            if not all(any(_json_equal(value, ok) for ok in granted_values) for value in wanted_values):
+                return False
+    return True
 
 
 def _json_equal(a: object, b: object) -> bool:

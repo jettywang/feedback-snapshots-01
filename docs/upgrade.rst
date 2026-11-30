@@ -290,6 +290,27 @@ A security fix also changes who the token introspection endpoint answers.
 * **Django 4.2, 5.0 and 5.1 and Python 3.10 are no longer supported (#1944).** Upgrade to Django
   5.2 or newer and Python 3.11 or newer first.
 
+* **Run ``migrate`` — grants and access tokens record claims provenance.** The new
+  ``claims_source`` field (migration ``0033``) records where a ``claims`` request came from:
+  ``consent``, ``request``, or ``legacy`` for rows written before it existed. Run
+  ``python manage.py migrate``; if you swapped the Grant or AccessToken model, run
+  ``makemigrations`` for your app first. Existing rows are left blank and are read as
+  ``legacy``.
+
+  With the default ``OIDC_CLAIMS_LEGACY_CONSENT = "honour"``, those existing grants and
+  refresh tokens keep working exactly as before: their claims request is still served. They are
+  *not* treated as fine-grained consent, so under ``approval_prompt=auto`` or ``prompt=none`` a
+  request for a claim that a legacy token does not cover still asks for consent (or gets
+  ``consent_required``). If you would rather force every client through a fresh, attributable
+  consent after the upgrade, set ``OIDC_CLAIMS_LEGACY_CONSENT = "require-consent"``: UserInfo
+  and the ID Token then omit the claims not released through a granted scope, and a refresh of a
+  legacy token fails with ``invalid_grant``.
+
+* **Consent can now narrow value-constrained claims.** A custom consent page may post back a
+  ``claims`` field that keeps only some of a claim request's ``value`` / ``values``. The claim's
+  destination and ``essential`` value are taken from the request the End-User was shown. No action
+  is needed for deployments using the bundled consent page.
+
 .. note::
    For the full, authoritative list of changes in every release — including the releases that
    asked nothing of you and so have no section here — see the :doc:`changelog`.

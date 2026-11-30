@@ -28,6 +28,8 @@ from oauthlib.openid import RequestValidator
 
 from .authorization_server import cimd, client_assertions
 from .authorization_server.oidc.claims import (
+    CLAIMS_SOURCE_LEGACY,
+    CLAIMS_SOURCE_REQUEST,
     claim_value_matches,
     normalize_claims_request,
     requests_claim_value,
@@ -515,6 +517,9 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
                 request.acr = grant.acr or None
                 if grant.claims:
                     request.claims = json.loads(grant.claims)
+                # Where the stored claims request came from: a grant written before
+                # this was recorded has a blank value and is legacy.
+                request.claims_source = grant.claims_source or CLAIMS_SOURCE_LEGACY
                 return True
             return False
 
@@ -812,6 +817,9 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
                 self._set_token_value(access_token, token["access_token"])
                 access_token.application = request.client
                 access_token.resource = getattr(request, "resource", [])  # RFC 8707
+                if oauth2_settings.OIDC_CLAIMS_PARAMETER_ENABLED:
+                    access_token.claims = self._claims_request_to_store(request)
+                    access_token.claims_source = self._claims_source_to_store(request)
                 access_token.save()
 
             # else create fresh with access & refresh tokens
@@ -912,6 +920,7 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
             source_refresh_token=source_refresh_token,
             resource=getattr(request, "resource", []),  # RFC 8707
             claims=self._claims_request_to_store(request),  # OIDC Core 5.5
+            claims_source=self._claims_source_to_store(request),  # OIDC Core 5.5
         )
         self._set_token_value(access_token, token["access_token"])
         access_token.save()
@@ -926,6 +935,34 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
         if not oauth2_settings.OIDC_CLAIMS_PARAMETER_ENABLED:
             return {}
         return safe_normalize_claims_request(getattr(request, "claims", None))
+
+    @staticmethod
+    def _claims_source_to_store(request: OauthlibRequest) -> str:
+        """
+        Where the claims request on an access token came from: ``consent`` when
+        the End-User approved the authorization request interactively, and
+        ``request`` when the request skipped consent (an application with
+        ``skip_authorization``) or reused an earlier grant. A token minted from
+        an authorization code or a refresh token carries the source of what it
+        was issued from, so provenance is not recomputed from the token request
+        (which may be a client-driven refresh) or lost on rotation.
+
+        A token without a claims request records no source: there is nothing to
+        attribute.
+        """
+        if not oauth2_settings.OIDC_CLAIMS_PARAMETER_ENABLED:
+            return ""
+        if not safe_normalize_claims_request(getattr(request, "claims", None)):
+            return ""
+        source = vars(request).get("claims_source")
+        if source:
+            return source
+        # A code exchange or refresh has no consent step of its own; the grant
+        # or token it came from decided the approval (validate_code copies it,
+        # validate_refresh_token copies it below).
+        if getattr(request, "grant_type", None) in ("authorization_code", "refresh_token"):
+            return CLAIMS_SOURCE_LEGACY
+        return CLAIMS_SOURCE_REQUEST
 
     def _create_authorization_code(self, request, code, expires=None):
         if not expires:
@@ -957,6 +994,7 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
             nonce=request.nonce or "",
             acr=self._get_id_token_acr(request) or "",
             claims=json.dumps(request.claims or {}),
+            claims_source=self._claims_source_to_store(request),
             resource=resource,
         )
 
@@ -1160,11 +1198,25 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
                 return False
 
         if oauth2_settings.OIDC_CLAIMS_PARAMETER_ENABLED:
-            # Carry the claims request (OIDC Core 5.5) into the refreshed tokens. Within
-            # the rotation grace window the paired access token is gone, so read it from
-            # the access token this refresh token already minted.
+            # Carry the claims request (OIDC Core 5.5) and its provenance into the
+            # refreshed tokens. Within the rotation grace window the paired access
+            # token is gone, so read it from the access token this refresh token
+            # already minted.
             source = rt.access_token or AccessToken.objects.filter(source_refresh_token=rt).first()
             request.claims = source.claims if source is not None else {}
+            request.claims_source = (
+                (source.claims_source or CLAIMS_SOURCE_LEGACY) if source is not None else ""
+            )
+            if (
+                request.claims
+                and request.claims_source == CLAIMS_SOURCE_LEGACY
+                and oauth2_settings.OIDC_CLAIMS_LEGACY_CONSENT != "honour"
+            ):
+                # A request recorded before provenance was tracked cannot be told
+                # apart from one the End-User approved, so refusing it here means a
+                # refresh needs a fresh authorization rather than serving claims
+                # nobody demonstrably consented to.
+                return False
 
         request.user = rt.user
         # Use the raw token presented in the request, not rt.token: under hashed-at-rest
@@ -1249,8 +1301,17 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
         ``get_claim_dict()`` can supply. Override this to narrow what a client may
         request, for example per application or per user. Returns an empty mapping
         unless ``OIDC_CLAIMS_PARAMETER_ENABLED`` is set.
+
+        A legacy claims request (one recorded before provenance was tracked) is
+        only served while ``OIDC_CLAIMS_LEGACY_CONSENT`` is ``"honour"``; it is
+        never treated as fine-grained consent (see ``_approved_claims``).
         """
         if not oauth2_settings.OIDC_CLAIMS_PARAMETER_ENABLED:
+            return {}
+        if (
+            getattr(request, "claims_source", "") == CLAIMS_SOURCE_LEGACY
+            and oauth2_settings.OIDC_CLAIMS_LEGACY_CONSENT != "honour"
+        ):
             return {}
         return safe_normalize_claims_request(getattr(request, "claims", None)).get(target, {})
 
@@ -1643,7 +1704,16 @@ class OAuth2Validator(ResourceServerValidatorMixin, RequestValidator):
             # The claims request is the one the access token was issued for, never a
             # parameter sent to the UserInfo endpoint itself. Set before any claim is
             # computed, so get_additional_claims sees it too.
-            request.claims = getattr(request.access_token, "claims", None) or {}
+            access_token = getattr(request, "access_token", None)
+            request.claims = getattr(access_token, "claims", None) or {}
+            request.claims_source = getattr(access_token, "claims_source", "") or ""
+            if request.claims and request.claims_source == CLAIMS_SOURCE_LEGACY:
+                # A request recorded before provenance was tracked is not proof the
+                # End-User approved these claims. Under the default compatibility
+                # rule it is still served, but it is labelled legacy; with the strict
+                # rule it is withheld (the scope claims are unaffected, section 5.4).
+                if oauth2_settings.OIDC_CLAIMS_LEGACY_CONSENT != "honour":
+                    request.claims = {}
         claims = self.get_oidc_claims(request.access_token, None, request)
         return self._add_requested_claims(claims, request, "userinfo")
 

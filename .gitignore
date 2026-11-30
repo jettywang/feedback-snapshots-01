@@ -74,3 +74,6 @@ venv/
 /tests/openid-conformance-suite/.certs/
 /tests/openid-conformance-suite/.runner/
 /tests/openid-conformance-suite/reports/
+
+# Claims-parameter consent evidence written by tests/test_oidc_claims_consent_evidence.py
+/.claims-consent-evidence/

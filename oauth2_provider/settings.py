@@ -253,6 +253,14 @@ DEFAULTS = {
     # OIDC Core §5.5: honour the ``claims`` request parameter, which requests individual
     # claims for the ID Token and UserInfo. ``False`` ignores it, as before.
     "OIDC_CLAIMS_PARAMETER_ENABLED": False,
+    # How a claims request recorded before provenance was tracked (a blank
+    # ``claims_source`` on a grant or access token) is treated. ``"honour"`` (the
+    # default) keeps the pre-provenance behavior: the stored request is served, but
+    # it is never treated as fine-grained consent -- a request for claims it does not
+    # cover still needs fresh consent. ``"require-consent"`` refuses to serve it, so
+    # the client has to obtain a new authorization the End-User approves. It never
+    # applies to a grant whose provenance is ``consent``.
+    "OIDC_CLAIMS_LEGACY_CONSENT": "honour",
     "OIDC_RSA_PRIVATE_KEY": "",
     "OIDC_RSA_PRIVATE_KEYS_INACTIVE": [],
     "OIDC_JWKS_MAX_AGE_SECONDS": 3600,

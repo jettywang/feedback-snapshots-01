@@ -363,6 +363,30 @@ def validate_refresh_token_configuration(app_configs, **kwargs):
 
 
 @checks.register(checks.Tags.security)
+def validate_claims_legacy_consent_configuration(app_configs, **kwargs):
+    """Report an unknown ``OIDC_CLAIMS_LEGACY_CONSENT`` value at startup.
+
+    The setting only accepts the two documented values; anything else would make
+    the compatibility decision depend on how each call site compares it, which is
+    exactly the kind of ambiguity it exists to remove.
+    """
+    value = oauth2_settings.OIDC_CLAIMS_LEGACY_CONSENT
+    if value in ("honour", "require-consent"):
+        return []
+    return [
+        checks.Error(
+            "OAUTH2_PROVIDER['OIDC_CLAIMS_LEGACY_CONSENT'] must be 'honour' or 'require-consent'.",
+            hint=(
+                "Set it to 'honour' to keep serving claims requests recorded before provenance "
+                "was tracked (without treating them as fine-grained consent), or to "
+                "'require-consent' to refuse them and make the client obtain a new authorization."
+            ),
+            id="oauth2_provider.E009",
+        )
+    ]
+
+
+@checks.register(checks.Tags.security)
 def validate_access_token_expiry_configuration(app_configs, **kwargs):
     """
     Report a misconfigured ``ACCESS_TOKEN_EXPIRE_SECONDS`` at startup.

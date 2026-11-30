@@ -91,6 +91,25 @@ class ClaimsRequestJSONField(models.JSONField):
             raise ValidationError(_("The claims request must be a JSON object."), code="invalid")
 
 
+class ClaimsSource(models.TextChoices):
+    """
+    Where the claims request recorded on a grant or access token came from.
+
+    ``CONSENT`` is a request the End-User was shown and approved, including one
+    they narrowed (partial consent). ``REQUEST`` is a request recorded without an
+    interactive consent step (an application with ``skip_authorization``, or a
+    prior grant that covered it), so it is not fine-grained consent either.
+    ``LEGACY`` is a request recorded before the OP tracked provenance, whose
+    ``claims`` column cannot tell a request the End-User approved from one that
+    was merely stored. It is governed by ``OIDC_CLAIMS_LEGACY_CONSENT`` and is
+    never treated as consent the End-User gave to those claims.
+    """
+
+    CONSENT = "consent", _("Claims request approved by the End-User")
+    REQUEST = "request", _("Claims request recorded without an interactive consent")
+    LEGACY = "legacy", _("Claims request recorded before provenance was tracked")
+
+
 class ClientSecretField(models.CharField):
     def pre_save(self, model_instance, add):
         secret = getattr(model_instance, self.attname)
@@ -1010,6 +1029,8 @@ class AbstractGrant(models.Model):
     * :attr:`code_challenge` PKCE code challenge
     * :attr:`code_challenge_method` PKCE code challenge transform algorithm
     * :attr:`resource` RFC 8707 resource indicator(s), JSON-encoded array of URIs
+    * :attr:`claims` The OIDC ``claims`` request (Core 5.5) the grant was issued for
+    * :attr:`claims_source` Where that claims request came from (see :class:`ClaimsSource`)
     """
 
     CODE_CHALLENGE_PLAIN = "plain"
@@ -1053,6 +1074,16 @@ class AbstractGrant(models.Model):
         max_length=255, blank=True, default="", verbose_name=_("authentication context class reference")
     )
     claims = models.TextField(blank=True, verbose_name=_("claims"))
+    # Where ``claims`` came from. Blank means it was not recorded, which only
+    # predates this field: a non-empty request then cannot be told from one the
+    # End-User approved, so it is treated as legacy (see OIDC_CLAIMS_LEGACY_CONSENT).
+    claims_source = models.CharField(
+        max_length=16,
+        blank=True,
+        default="",
+        choices=ClaimsSource.choices,
+        verbose_name=_("claims source"),
+    )
 
     resource = ResourceJSONField(blank=True, default=list, verbose_name=_("resource"))
 
@@ -1108,6 +1139,7 @@ class AbstractAccessToken(models.Model):
     * :attr:`scope` Allowed scopes
     * :attr:`resource` RFC 8707 resource indicator(s) - JSON-encoded array of URIs
     * :attr:`claims` The OIDC ``claims`` request (Core 5.5) the token was issued for
+    * :attr:`claims_source` Where that claims request came from (see :class:`ClaimsSource`)
     """
 
     id = models.BigAutoField(primary_key=True)
@@ -1159,6 +1191,15 @@ class AbstractAccessToken(models.Model):
     # The normalized OIDC claims request (Core 5.5) behind this token, so the UserInfo
     # endpoint and a refresh know which individual claims were requested.
     claims = ClaimsRequestJSONField(blank=True, default=dict, verbose_name=_("claims"))
+    # Where ``claims`` came from (see :class:`ClaimsSource`), carried across a refresh
+    # so a refreshed token still shows which approval its claims came from.
+    claims_source = models.CharField(
+        max_length=16,
+        blank=True,
+        default="",
+        choices=ClaimsSource.choices,
+        verbose_name=_("claims source"),
+    )
 
     created = models.DateTimeField(auto_now_add=True, verbose_name=_("created"))
     updated = models.DateTimeField(auto_now=True, verbose_name=_("updated"))

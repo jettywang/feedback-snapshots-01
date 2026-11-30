@@ -106,7 +106,8 @@ This template gets passed the following context variables:
   :ref:`OIDC_CLAIMS_PARAMETER_ENABLED <oidc_claims_parameter_enabled>` is set). They can be released beyond what
   the scopes cover, so list them to the user. With the setting on, the form's hidden ``claims_request`` field
   (a signed copy of the claims request) must be posted back with the form, as the hidden-field loop below does;
-  see :ref:`oidc-claims-parameter` for partial consent;
+  see :ref:`oidc-claims-parameter` for partial consent, including narrowing a claim request that constrains
+  its ``value`` / ``values``;
 
 - ``application`` - An :class:`~oauth2_provider.models.Application` object
 

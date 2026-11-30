@@ -36,8 +36,11 @@ from oauth2_provider.authorization_server import par, stored_requests
 from oauth2_provider.authorization_server.forms import AllowForm
 from oauth2_provider.authorization_server.oidc import request_objects
 from oauth2_provider.authorization_server.oidc.claims import (
+    CLAIMS_SOURCE_CONSENT,
+    CLAIMS_SOURCE_REQUEST,
     PROTOCOL_CLAIMS,
-    is_subset_claims_request,
+    claims_request_covered,
+    narrowed_claims_request,
     normalize_claims_request,
     requested_claim_names,
     safe_normalize_claims_request,
@@ -201,8 +204,13 @@ class AuthorizationView(BaseAuthorizationView, FormView):
                 return self._fatal_invalid_request("The claims posted with the consent form are not valid.")
             # Always set, so oauthlib never falls back to a claims query parameter.
             credentials["claims"], credentials["claims_original"] = claims
+            # The End-User approved (or narrowed) this request on the consent page.
+            credentials["claims_source"] = CLAIMS_SOURCE_CONSENT
         elif form.cleaned_data.get("claims", False):
             credentials["claims"] = form.cleaned_data.get("claims")
+            # Consent was skipped or had already been given, so this request was
+            # not approved interactively for these claims.
+            credentials["claims_source"] = CLAIMS_SOURCE_REQUEST
         if form.cleaned_data.get("acr_values", False):
             credentials["acr_values"] = form.cleaned_data.get("acr_values")
         if form.cleaned_data.get("resource", False):  # RFC 8707
@@ -294,9 +302,14 @@ class AuthorizationView(BaseAuthorizationView, FormView):
         normalized claims requests, or ``None`` if the form was tampered with.
 
         The hidden ``claims`` field may drop individual claim requests the End-User
-        declined (partial consent), but must otherwise match the signed original:
-        it can never add or alter one. The original still decides the ``sub`` and
-        essential ``acr`` checks, which concern the authentication, not the release.
+        declined (partial consent), and may narrow a claim request that constrains
+        its value (section 5.5.1) to some of the values requested. It can never add
+        a claim request, move one to the other member (the ID Token and UserInfo are
+        approved separately), broaden a ``value`` / ``values``, or change
+        ``essential``: those are decided by the request the End-User was shown. The
+        result carries the original ``essential`` values, and the original still
+        decides the ``sub`` and essential ``acr`` checks, which concern the
+        authentication, not the release.
         """
         try:
             signed = signing.loads(cleaned_data.get("claims_request") or "", salt=cls._CLAIMS_REQUEST_SALT)
@@ -314,9 +327,10 @@ class AuthorizationView(BaseAuthorizationView, FormView):
         except (ValueError, RecursionError, InvalidRequestError):
             # RecursionError: JSON nested deeper than the parser can follow.
             return None
-        if not is_subset_claims_request(consented, original):
+        narrowed = narrowed_claims_request(consented, original)
+        if narrowed is None:
             return None
-        return consented, original
+        return narrowed, original
 
     def _releasable_claim_names(
         self, application: "AbstractApplication", scopes: list[str], credentials: dict
@@ -844,6 +858,10 @@ class AuthorizationView(BaseAuthorizationView, FormView):
             # This is useful for in-house applications-> assume an in-house applications
             # are already approved.
             if application.skip_authorization:
+                # No consent page was shown, so this request's claims are not an
+                # interactive approval. A caller that already knows the source (a
+                # reused grant) keeps it; otherwise it is a plain request.
+                credentials.setdefault("claims_source", CLAIMS_SOURCE_REQUEST)
                 uri, headers, body, status = self.create_authorization_response(
                     request=self.request, scopes=" ".join(scopes), credentials=credentials, allow=True
                 )
@@ -872,9 +890,18 @@ class AuthorizationView(BaseAuthorizationView, FormView):
                 for token in tokens:
                     if (
                         token.allow_scopes(scopes)
-                        and requested_claims <= requested_claim_names(token.claims)
+                        and claims_request_covered(
+                            credentials.get("claims"), self._approved_claims(token)
+                        )
                         and (not resources_checked or self._resources_covered(credentials, token.resource))
                     ):
+                        # Any claims this request keeps are covered by the earlier
+                        # authorization's consent; without claims there is nothing
+                        # to attribute, so a plain request is recorded.
+                        credentials.setdefault(
+                            "claims_source",
+                            CLAIMS_SOURCE_CONSENT if credentials.get("claims") else CLAIMS_SOURCE_REQUEST,
+                        )
                         uri, headers, body, status = self.create_authorization_response(
                             request=self.request,
                             scopes=" ".join(scopes),
@@ -898,6 +925,22 @@ class AuthorizationView(BaseAuthorizationView, FormView):
             self._releasable_claim_names(application, scopes, credentials) if requested_claims else []
         )
         return self.render_to_response(self.get_context_data(**kwargs))
+
+    @staticmethod
+    def _approved_claims(token) -> dict:
+        """The claims request an earlier token represents for what a new request
+        may reuse without asking again.
+
+        A token whose claims came from consent (``consent``) covers what the
+        End-User approved. A token recorded without an interactive consent
+        (``request``) or before provenance was tracked (``legacy``) is not
+        fine-grained consent, so it covers nothing: a request for individual
+        claims it happens to carry still gets the consent page. The claims the
+        granted scopes release are unaffected (OIDC Core 1.0 section 5.4).
+        """
+        if getattr(token, "claims_source", "") != CLAIMS_SOURCE_CONSENT:
+            return {}
+        return token.claims or {}
 
     @staticmethod
     def _resources_covered(credentials: dict, granted: list[str]) -> bool:

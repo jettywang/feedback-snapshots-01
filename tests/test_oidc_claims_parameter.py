@@ -21,6 +21,7 @@ from oauthlib.oauth2.rfc6749.errors import InvalidRequestError
 
 from oauth2_provider.authorization_server.oidc.claims import (
     claim_value_matches,
+    claims_request_covered,
     normalize_claims_request,
     requested_claim_names,
     safe_normalize_claims_request,
@@ -703,7 +704,7 @@ def test_consent_page_lists_requested_claims(oauth2_settings, test_user, applica
     assert rsp.context["form"].initial["claims"] == json.dumps(requested)
 
 
-def _prior_token(user, application, claims):
+def _prior_token(user, application, claims, source="consent"):
     return AccessToken.objects.create(
         user=user,
         application=application,
@@ -711,6 +712,7 @@ def _prior_token(user, application, claims):
         scope="openid",
         expires=timezone.now() + timedelta(hours=1),
         claims=claims,
+        claims_source=source if claims else "",
     )
 
 
@@ -721,7 +723,9 @@ def _prior_token(user, application, claims):
     [
         ({}, True),
         ({"userinfo": {"email": None}}, True),
-        ({"id_token": {"name": None}}, False),
+        # The same claim for the other destination is a different approval.
+        ({"id_token": {"name": None}}, True),
+        ({"userinfo": {"name": None}}, False),
     ],
 )
 def test_auto_approval_prompts_for_new_claims(
@@ -746,7 +750,8 @@ def test_auto_approval_prompts_for_new_claims(
     [
         ({}, False),
         ({"userinfo": {"email": None}}, False),
-        ({"id_token": {"name": None}}, True),
+        ({"id_token": {"name": None}}, False),
+        ({"userinfo": {"name": None}}, True),
     ],
 )
 def test_prompt_none_consent_required_for_new_claims(
@@ -837,6 +842,39 @@ def test_requested_claim_names():
     assert requested_claim_names({"userinfo": {"a": None}, "id_token": {"b": None, "a": {}}}) == {"a", "b"}
     # sub is always returned, so it is never listed as an extra claim.
     assert requested_claim_names({"id_token": {"sub": {"value": "1"}, "a": None}}) == {"a"}
+
+
+@pytest.mark.parametrize(
+    "requested,granted,covered",
+    [
+        # Same claim, same destination.
+        ({"userinfo": {"email": None}}, {"userinfo": {"email": None}}, True),
+        # The same claim for the other destination is not covered.
+        ({"id_token": {"email": None}}, {"userinfo": {"email": None}}, False),
+        ({"userinfo": {"email": None}}, {"id_token": {"email": None}}, False),
+        # A narrower later request is covered by a broader consent.
+        (
+            {"userinfo": {"email": {"values": ["a@example.com"]}}},
+            {"userinfo": {"email": {"values": ["a@example.com", "b@example.com"]}}},
+            True,
+        ),
+        # A broader later request is not covered by a narrower consent.
+        (
+            {"userinfo": {"email": {"values": ["a@example.com", "b@example.com"]}}},
+            {"userinfo": {"email": {"values": ["a@example.com"]}}},
+            False,
+        ),
+        # An unconstrained request is not covered by a value-constrained consent.
+        ({"userinfo": {"email": None}}, {"userinfo": {"email": {"value": "a@example.com"}}}, False),
+        # A value-constrained request is covered by an unconstrained consent.
+        ({"userinfo": {"email": {"value": "a@example.com"}}}, {"userinfo": {"email": None}}, True),
+        # An empty consent covers only an empty request.
+        (None, {}, True),
+        ({"userinfo": {"email": None}}, {}, False),
+    ],
+)
+def test_claims_request_covered(requested, granted, covered):
+    assert claims_request_covered(requested, granted) is covered
 
 
 @pytest.mark.parametrize(
@@ -1691,3 +1729,318 @@ def test_consent_listing_ignores_client_sent_parameters(oauth2_settings, test_us
     )
 
     assert rsp.context["requested_claims"] == ["email"]
+
+
+# Consent may narrow a claim request that constrains its value, per destination,
+# and a refresh keeps both the constraint and where it came from.
+
+NARROWING_SETTINGS = deepcopy(SETTINGS)
+NARROWING_SETTINGS["SCOPES"].update({"email": "return email address"})
+
+
+def _consented_code_flow(
+    client,
+    user,
+    application,
+    requested,
+    consented,
+    scope="openid",
+):
+    """Authorize with *requested*, post *consented* as the approved claims request,
+    and exchange the code; return the token response and the stored grant."""
+    code = _authorize(
+        client, user, application, "code", requested, scope, consented_claims=json.dumps(consented)
+    )["code"][0]
+    grant = Grant.objects.get(code=code)
+    client.logout()
+    token_data = _token(
+        client,
+        application,
+        {"grant_type": "authorization_code", "code": code, "redirect_uri": "http://example.org"},
+    )
+    return token_data, grant
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_consent_narrows_value_for_one_destination(
+    oauth2_settings, test_user, application, client, oidc_key
+):
+    # The client asks for the same claim, with two allowed values, in both places.
+    # Consent keeps only one value for UserInfo and drops the ID Token request, so
+    # the two destinations differ even though the claim name is the same.
+    requested = {
+        "id_token": {"email": {"values": [test_user.email, "other@example.com"]}},
+        "userinfo": {"email": {"values": [test_user.email, "other@example.com"]}},
+    }
+    consented = {"userinfo": {"email": {"values": [test_user.email]}}}
+    token_data, grant = _consented_code_flow(client, test_user, application, requested, consented)
+
+    assert "email" not in _claims(token_data["id_token"], oidc_key)
+    assert _userinfo(client, token_data["access_token"])["email"] == test_user.email
+    assert json.loads(grant.claims) == consented
+    assert grant.claims_source == "consent"
+    assert AccessToken.objects.get(user=test_user).claims == consented
+    assert AccessToken.objects.get(user=test_user).claims_source == "consent"
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_consent_narrowing_keeps_essential_from_original(
+    oauth2_settings, test_user, application, client, oidc_key
+):
+    # essential is part of the approval, so a narrowed request keeps the original's.
+    requested = {"userinfo": {"email": {"essential": True, "values": [test_user.email, "x@example.com"]}}}
+    consented = {"userinfo": {"email": {"values": [test_user.email]}}}
+    token_data, grant = _consented_code_flow(client, test_user, application, requested, consented)
+
+    assert json.loads(grant.claims) == {
+        "userinfo": {"email": {"essential": True, "values": [test_user.email]}}
+    }
+    assert _userinfo(client, token_data["access_token"])["email"] == test_user.email
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+@pytest.mark.parametrize(
+    "requested,consented",
+    [
+        # Broadens the allowed values.
+        (
+            {"userinfo": {"email": {"values": ["test@example.com"]}}},
+            {"userinfo": {"email": {"values": ["test@example.com", "other@example.com"]}}},
+        ),
+        # Drops the constraint entirely.
+        (
+            {"userinfo": {"email": {"values": ["test@example.com"]}}},
+            {"userinfo": {"email": None}},
+        ),
+        # Moves the claim to the other destination.
+        (
+            {"userinfo": {"email": {"values": ["test@example.com"]}}},
+            {"id_token": {"email": {"values": ["test@example.com"]}}},
+        ),
+        # Flips essential.
+        (
+            {"userinfo": {"email": {"essential": True, "values": ["test@example.com"]}}},
+            {"userinfo": {"email": {"essential": False, "values": ["test@example.com"]}}},
+        ),
+        # Adds a value constraint the client did not request.
+        (
+            {"userinfo": {"email": None}},
+            {"userinfo": {"email": {"value": "test@example.com"}}},
+        ),
+    ],
+)
+def test_consent_cannot_broaden_or_move_claims(
+    oauth2_settings, test_user, application, client, requested, consented
+):
+    url, fields = _consent_form(client, test_user, application, "code", requested)
+    rsp = client.post(url, data={**fields, "claims": json.dumps(consented), "allow": True})
+
+    assert rsp.status_code == 400
+    assert rsp.context["error"].error == "invalid_request"
+    assert not Grant.objects.exists()
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_refresh_keeps_narrowed_claims_and_source(oauth2_settings, test_user, application, client, oidc_key):
+    requested = {"userinfo": {"email": {"values": [test_user.email, "other@example.com"]}}}
+    consented = {"userinfo": {"email": {"values": [test_user.email]}}}
+    token_data, _grant = _consented_code_flow(client, test_user, application, requested, consented)
+    refreshed = _token(
+        client,
+        application,
+        {"grant_type": "refresh_token", "refresh_token": token_data["refresh_token"]},
+    )
+
+    token = AccessToken.objects.get(token=refreshed["access_token"])
+    assert token.claims == {"userinfo": {"email": {"values": [test_user.email]}}}
+    assert token.claims_source == "consent"
+    assert _userinfo(client, refreshed["access_token"])["email"] == test_user.email
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_same_claim_different_destinations_need_separate_consent(
+    oauth2_settings, test_user, application, client, oidc_key
+):
+    # Approving email for UserInfo does not approve the same name for the ID Token.
+    requested = {"userinfo": {"email": None}}
+    token_data = _code_flow(client, test_user, application, requested)
+
+    assert "email" not in _claims(token_data["id_token"], oidc_key)
+    assert _userinfo(client, token_data["access_token"])["email"] == test_user.email
+
+    _prior_token(test_user, application, {"userinfo": {"email": None}})
+    client.force_login(test_user)
+    params = _params(application, "code", {"id_token": {"email": None}}, prompt="none")
+    rsp = client.get(reverse("oauth2_provider:authorize"), data=params)
+
+    assert _redirect_params(rsp)["error"] == ["consent_required"]
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_reused_authorization_narrows_with_prior_consent(
+    oauth2_settings, test_user, application, client, oidc_key
+):
+    # A prior consent allowed two values; a later request for one of them is covered
+    # by that consent and is served without a new consent page.
+    _prior_token(
+        test_user,
+        application,
+        {"userinfo": {"email": {"values": [test_user.email, "other@example.com"]}}},
+        source="consent",
+    )
+    client.force_login(test_user)
+    params = _params(
+        application,
+        "code",
+        {"userinfo": {"email": {"values": [test_user.email]}}},
+        prompt="none",
+    )
+    rsp = client.get(reverse("oauth2_provider:authorize"), data=params)
+
+    assert "code" in _redirect_params(rsp)
+    grant = Grant.objects.get()
+    assert json.loads(grant.claims) == {"userinfo": {"email": {"values": [test_user.email]}}}
+    assert grant.claims_source == "consent"
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_prior_consent_for_narrower_values_does_not_cover_broader_request(
+    oauth2_settings, test_user, application, client
+):
+    _prior_token(
+        test_user,
+        application,
+        {"userinfo": {"email": {"values": [test_user.email]}}},
+        source="consent",
+    )
+    client.force_login(test_user)
+    params = _params(
+        application,
+        "code",
+        {"userinfo": {"email": {"values": [test_user.email, "other@example.com"]}}},
+        prompt="none",
+    )
+    rsp = client.get(reverse("oauth2_provider:authorize"), data=params)
+
+    assert _redirect_params(rsp)["error"] == ["consent_required"]
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+@pytest.mark.parametrize("source", ["", "request", "legacy"])
+def test_unapproved_prior_claims_are_not_fine_grained_consent(
+    oauth2_settings, test_user, application, client, source
+):
+    # A token recorded before provenance was tracked, or without an interactive
+    # consent, is not consent to those claims: the same request still asks again.
+    _prior_token(test_user, application, {"userinfo": {"email": None}}, source=source)
+    client.force_login(test_user)
+    params = _params(application, "code", {"userinfo": {"email": None}}, prompt="none")
+    rsp = client.get(reverse("oauth2_provider:authorize"), data=params)
+
+    assert _redirect_params(rsp)["error"] == ["consent_required"]
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_legacy_grant_is_honoured_but_labelled_legacy(
+    oauth2_settings, test_user, application, client, oidc_key
+):
+    # Default compatibility rule: a code issued before provenance was recorded is
+    # served as before, but the token says its claims came from a legacy record.
+    requested = {"userinfo": {"name": None}}
+    code = _authorize(client, test_user, application, "code", requested)["code"][0]
+    # Simulate a grant written before claims_source existed.
+    Grant.objects.filter(code=code).update(claims_source="")
+    client.logout()
+    token_data = _token(
+        client,
+        application,
+        {"grant_type": "authorization_code", "code": code, "redirect_uri": "http://example.org"},
+    )
+
+    assert _userinfo(client, token_data["access_token"])["name"] == test_user.get_username()
+    assert AccessToken.objects.get(user=test_user).claims_source == "legacy"
+
+
+STRICT_LEGACY_SETTINGS = deepcopy(NARROWING_SETTINGS)
+STRICT_LEGACY_SETTINGS["OIDC_CLAIMS_LEGACY_CONSENT"] = "require-consent"
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(STRICT_LEGACY_SETTINGS)
+def test_legacy_grant_withheld_under_strict_rule(
+    oauth2_settings, test_user, application, client, oidc_key
+):
+    # Opting out of the compatibility rule: a legacy claims request is not served,
+    # while the claims the granted scope releases are unaffected (section 5.4).
+    requested = {"userinfo": {"name": None}}
+    code = _authorize(client, test_user, application, "code", requested)["code"][0]
+    Grant.objects.filter(code=code).update(claims_source="")
+    client.logout()
+    token_data = _token(
+        client,
+        application,
+        {"grant_type": "authorization_code", "code": code, "redirect_uri": "http://example.org"},
+    )
+
+    userinfo = _userinfo(client, token_data["access_token"])
+    assert "name" not in userinfo
+    assert userinfo == {"sub": str(test_user.pk)}
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(STRICT_LEGACY_SETTINGS)
+def test_legacy_refresh_is_refused_under_strict_rule(oauth2_settings, test_user, application, client):
+    # A refresh token whose claims were recorded before provenance is refused, so
+    # the client has to obtain a new authorization instead of silently continuing.
+    token_data, _grant = _consented_code_flow(
+        client,
+        test_user,
+        application,
+        {"userinfo": {"name": None}},
+        {"userinfo": {"name": None}},
+    )
+    AccessToken.objects.update(claims_source="")
+
+    rsp = post_form(
+        client,
+        reverse("oauth2_provider:token"),
+        data={
+            "client_id": application.client_id,
+            "client_secret": CLEARTEXT_SECRET,
+            "grant_type": "refresh_token",
+            "refresh_token": token_data["refresh_token"],
+        },
+    )
+
+    assert rsp.status_code == 400
+    assert rsp.json()["error"] == "invalid_grant"
+
+
+@pytest.mark.django_db(databases="__all__")
+@pytest.mark.oauth2_settings(NARROWING_SETTINGS)
+def test_skip_authorization_is_not_recorded_as_consent(oauth2_settings, test_user, application, client):
+    application.skip_authorization = True
+    application.save()
+    client.force_login(test_user)
+    params = _params(application, "code", {"userinfo": {"name": None}})
+    rsp = client.get(reverse("oauth2_provider:authorize"), data=params)
+    code = _redirect_params(rsp)["code"][0]
+
+    grant = Grant.objects.get(code=code)
+    assert grant.claims_source == "request"
+    client.logout()
+    token_data = _token(
+        client,
+        application,
+        {"grant_type": "authorization_code", "code": code, "redirect_uri": "http://example.org"},
+    )
+    assert AccessToken.objects.get(token=token_data["access_token"]).claims_source == "request"
