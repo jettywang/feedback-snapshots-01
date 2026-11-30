@@ -5,11 +5,14 @@ require 'action_pack'
 require 'active_support'
 require 'active_support/core_ext/class/attribute'
 require 'active_support/log_subscriber'
-require 'request_store'
+require 'lograge/request_store'
 
 module Lograge
   module LogSubscribers
     class Base < ActiveSupport::LogSubscriber
+      AUDIT_EVENT = 'scrub_request_store.lograge'
+      private_constant :AUDIT_EVENT
+
       def logger
         Lograge.logger.presence || super
       end
@@ -17,13 +20,34 @@ module Lograge
       private
 
       def process_main_event(event)
-        return if Lograge.ignore?(event)
+        return scrub_request_store(event, reason: :ignored) if Lograge.ignore?(event)
 
         payload = event.payload
         data = extract_request(event, payload)
         data = before_format(data, payload)
         formatted_message = Lograge.formatter.call(data)
         logger.send(Lograge.log_level, formatted_message)
+        scrub_request_store(event, reason: :completed)
+      rescue StandardError
+        # A failure while building the summary must not leave any permitted
+        # request fragment behind in thread-local storage.
+        scrub_request_store(event, reason: :error)
+        raise
+      end
+
+      # Discards the temporary request fragments Lograge was allowed to hold
+      # and emits an instrumentation event carrying only the names of the keys
+      # that were present (never their values), so the cleanup can be audited
+      # without retaining any request data itself.
+      def scrub_request_store(event, reason:)
+        discarded_keys = Lograge::RequestStore.scrub!
+        ActiveSupport::Notifications.instrument(
+          AUDIT_EVENT,
+          keys: discarded_keys,
+          reason: reason,
+          event: event.name
+        )
+        discarded_keys
       end
 
       def extract_request(event, payload)

@@ -1,5 +1,11 @@
 # Change Log
 
+### Unreleased
+
+* Keep the redirect location and unpermitted parameter keys in a dedicated `Lograge::RequestStore` namespace instead of writing them to the top-level `RequestStore`, so application-owned request data is never touched. Only the two explicitly permitted keys may be stored; any other key raises `ArgumentError`
+* Scrub every temporary request fragment automatically when `process_action` finishes, including ignored events (`:ignored`) and failures in the `before_format` callback or formatter (`:error`), instead of relying solely on the `RequestStore` middleware. A normal completion reports `:completed`
+* Emit a `scrub_request_store.lograge` instrumentation event on every scrub, carrying only the held key names, the reason and the originating event, so the cleanup can be audited without retaining any request values
+
 ### 0.16.0
 
 * Keep logging when the JSON and Cee formatters receive data that the json gem refuses to generate, such as non-ASCII binary strings (rejected since json 3.1) or invalid UTF-8. Affected strings, symbols and objects (such as exceptions with binary messages) are converted to UTF-8, replacing invalid bytes, instead of the whole log line being lost [#409](https://github.com/roidrage/lograge/issues/409)

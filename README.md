@@ -245,8 +245,52 @@ are removed. If you happened to hook in your own, they'll be safe.
 Unfortunately, when a redirect is triggered by your application's code,
 ActionController fires two events. One for the redirect itself, and another one
 when the request is finished. Unfortunately, the final event doesn't include the
-redirect, so Lograge stores the redirect URL as a thread-local attribute and
-refers to it in `process_action`.
+redirect, so Lograge stores the redirect URL (and any unpermitted parameter
+keys) in a scoped request store and refers to it in `process_action`.
+
+## Request data lifecycle ##
+
+Lograge is only allowed to hold a small, explicit set of request fragments
+while it builds the single summary line:
+
+- `lograge_location` — the redirect target captured by `redirect_to`
+- `lograge_unpermitted_params` — parameter keys rejected by strong parameters
+
+These values live under a dedicated `Lograge::RequestStore` namespace inside
+the thread-local [`request_store`](https://github.com/steveklabnik/request_store),
+never at the top level, so application code that uses `RequestStore` for its own
+data is never read, overwritten or cleared by Lograge. Writing a key that is not
+on the permit list raises `ArgumentError`.
+
+Every temporary value is discarded by `Lograge::RequestStore.scrub!` when the
+request has been processed, regardless of how it ends:
+
+- a normally formatted request is scrubbed with reason `:completed`
+- an event that matches an `ignore` rule is scrubbed with reason `:ignored`,
+  even though it never reaches the formatter
+- if the `before_format` callback or the formatter raises, the fragments are
+  scrubbed with reason `:error` before the exception is re-raised
+
+The surrounding `RequestStore` middleware still resets the whole store when the
+response body is closed, but Lograge no longer depends on that to avoid leaking
+its own fragments across requests.
+
+Each scrub emits a `scrub_request_store.lograge` instrumentation event whose
+payload contains only the names of the keys that were held (`:keys`), the
+`:reason`, and the originating event name — never the request values
+themselves. You can subscribe to it to verify the cleanup:
+
+```ruby
+ActiveSupport::Notifications.subscribe('scrub_request_store.lograge') do |*args|
+  event = ActiveSupport::Notifications::Event.new(*args)
+  Audit.log(event.payload[:reason], event.payload[:keys])
+end
+```
+
+After the scrub, only the formatted summary that your configured formatter and
+`custom_options` allow remains in the log line; the raw fragments are gone from
+thread-local storage. The default Rails logging behaviour is unchanged unless
+`keep_original_rails_log` is left at its default.
 
 The event itself contains most of the relevant information to build up the log
 line, including view processing and database access times.

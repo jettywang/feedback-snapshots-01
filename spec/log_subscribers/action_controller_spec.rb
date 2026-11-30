@@ -4,9 +4,8 @@ require 'lograge/log_subscribers/action_controller'
 require 'active_support'
 require 'active_support/notifications'
 require 'active_support/core_ext/string'
+require 'action_dispatch'
 require 'logger'
-require 'active_record'
-require 'rails'
 
 describe Lograge::LogSubscribers::ActionController do
   let(:log_output) { StringIO.new }
@@ -75,9 +74,9 @@ describe Lograge::LogSubscribers::ActionController do
       )
     end
 
-    it 'stores the location in a thread local variable' do
+    it 'stores the location in the scoped request store' do
       subscriber.redirect_to(redirect_event)
-      expect(RequestStore.store[:lograge_location]).to eq('http://example.com')
+      expect(Lograge::RequestStore[:lograge_location]).to eq('http://example.com')
     end
   end
 
@@ -92,9 +91,9 @@ describe Lograge::LogSubscribers::ActionController do
       )
     end
 
-    it 'stores the parameters in a thread local variable' do
+    it 'stores the parameters in the scoped request store' do
       subscriber.unpermitted_parameters(unpermitted_parameters_event)
-      expect(RequestStore.store[:lograge_unpermitted_params]).to eq(%w[foo bar])
+      expect(Lograge::RequestStore[:lograge_unpermitted_params]).to eq(%w[foo bar])
     end
   end
 
@@ -178,7 +177,7 @@ describe Lograge::LogSubscribers::ActionController do
 
     context 'with a redirect' do
       before do
-        RequestStore.store[:lograge_location] = 'http://www.example.com?key=value'
+        Lograge::RequestStore[:lograge_location] = 'http://www.example.com?key=value'
       end
 
       it 'adds the location to the log line' do
@@ -186,9 +185,10 @@ describe Lograge::LogSubscribers::ActionController do
         expect(log_output.string).to match(%r{location=http://www.example.com})
       end
 
-      it 'removes the thread local variable' do
+      it 'removes the value from the scoped request store' do
         subscriber.process_action(event)
-        expect(RequestStore.store[:lograge_location]).to be_nil
+        expect(Lograge::RequestStore[:lograge_location]).to be_nil
+        expect(Lograge::RequestStore).to be_empty
       end
     end
 
@@ -199,7 +199,7 @@ describe Lograge::LogSubscribers::ActionController do
 
     context 'with unpermitted_parameters' do
       before do
-        RequestStore.store[:lograge_unpermitted_params] = %w[florb blarf]
+        Lograge::RequestStore[:lograge_unpermitted_params] = %w[florb blarf]
       end
 
       it 'adds the unpermitted_params to the log line' do
@@ -207,9 +207,10 @@ describe Lograge::LogSubscribers::ActionController do
         expect(log_output.string).to include('unpermitted_params=["florb", "blarf"]')
       end
 
-      it 'removes the thread local variable' do
+      it 'removes the value from the scoped request store' do
         subscriber.process_action(event)
-        expect(RequestStore.store[:lograge_unpermitted_params]).to be_nil
+        expect(Lograge::RequestStore[:lograge_unpermitted_params]).to be_nil
+        expect(Lograge::RequestStore).to be_empty
       end
     end
 
