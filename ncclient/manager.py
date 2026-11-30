@@ -413,6 +413,17 @@ class Manager:
         """Whether currently connected to the NETCONF server."""
         return self._session.connected
 
+    @property
+    def connection_trace(self):
+        """Last confirmed stage of this manager's transport connection.
+
+        This is a :class:`~ncclient.transport.diagnostics.ConnectionTrace`.
+        On a successful connection its ``last_confirmed`` is
+        ``device_capabilities``. A failed ``connect`` raises an exception
+        carrying the same object as ``exception.trace``.
+        """
+        return self._session.connection_trace
+
     async_mode = property(fget=lambda self: self._async_mode,
                           fset=__set_async_mode)
     """Specify whether operations are executed asynchronously (`True`) or

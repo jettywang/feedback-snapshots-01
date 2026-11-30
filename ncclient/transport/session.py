@@ -28,6 +28,9 @@ from ncclient.xml_ import *
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import TransportError, SessionError, SessionCloseError
+from ncclient.transport.diagnostics import (
+    ConnectionTrace, DEVICE_CAPABILITIES, annotate_error,
+)
 from ncclient.transport.notify import Notification
 
 logger = logging.getLogger('ncclient.transport.session')
@@ -65,6 +68,7 @@ class Session(Thread):
         self.logger.debug('%r created: client_capabilities=%r',
                           self, self._client_capabilities)
         self._device_handler = None # Should be set by child class
+        self._trace = ConnectionTrace(self.__class__.__name__)
 
     def _dispatch_message(self, raw):
         try:
@@ -105,8 +109,19 @@ class Session(Thread):
         def ok_cb(id, capabilities):
             self._id = id
             self._server_capabilities = capabilities
+            self._trace.confirm(
+                DEVICE_CAPABILITIES,
+                detail="received server hello (session-id=%s)" % id,
+                session_id=id,
+                capability_count=len(capabilities),
+            )
             init_event.set()
         def err_cb(err):
+            self._trace.fail(
+                DEVICE_CAPABILITIES,
+                "invalid server hello: %s" % err,
+                error_type=type(err).__name__,
+            )
             error[0] = err
             init_event.set()
         self.add_listener(NotificationHandler(self._notification_q))
@@ -118,11 +133,17 @@ class Session(Thread):
         # we expect server's hello message, if server doesn't responds in 60 seconds raise exception
         init_event.wait(timeout)
         if not init_event.is_set():
-            raise SessionError("Capability exchange timed out")
+            err = self._trace.fail(
+                DEVICE_CAPABILITIES,
+                "capability exchange timed out",
+                timeout=timeout,
+            )
+            raise annotate_error(
+                SessionError("Capability exchange timed out"), err)
         # received hello message or an error happened
         self.remove_listener(listener)
         if error[0]:
-            raise error[0]
+            raise annotate_error(error[0], self._trace)
         #if ':base:1.0' not in self.server_capabilities:
         #    raise MissingCapabilityError(':base:1.0')
         if 'urn:ietf:params:netconf:base:1.1' in self._server_capabilities and 'urn:ietf:params:netconf:base:1.1' in self._client_capabilities:
@@ -288,6 +309,11 @@ class Session(Thread):
     def id(self):
         """A string representing the `session-id`. If the session has not been initialized it will be `None`"""
         return self._id
+
+    @property
+    def connection_trace(self):
+        """Last confirmed stage of the most recent connection attempt."""
+        return self._trace
 
 
 class SessionListener:

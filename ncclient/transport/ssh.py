@@ -30,6 +30,9 @@ except ImportError:
 
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
+from ncclient.transport.diagnostics import (
+    PREFLIGHT, REMOTE_VERIFICATION, TRANSPORT_ESTABLISHED, annotate_error,
+)
 
 import paramiko
 
@@ -112,6 +115,7 @@ class SSHSession(Session):
         self.parser = DefaultXMLParser(self)  # SAX or DOM parser
 
         self.logger = SessionLoggerAdapter(logger, {'session': self})
+        self._trace.transport = 'SSH'
 
     def _dispatch_message(self, raw):
         # Provide basic response message
@@ -222,8 +226,26 @@ class SSHSession(Session):
 
         *auth_handler* is a handler function to use for interactive authentication (e.g. two-factor challenge).
         """
+        trace = self._trace
+        trace.begin_attempt()
         if not (host or sock_fd or sock):
-            raise SSHError("Missing host, socket or socket fd")
+            detail = "Missing host, socket or socket fd"
+            trace.fail(
+                PREFLIGHT, detail,
+                host=host, port=port, username=username,
+                sock_fd=sock_fd, sock_provided=sock is not None,
+            )
+            raise annotate_error(SSHError(detail), trace)
+        trace.confirm(
+            PREFLIGHT,
+            detail="SSH connection parameters accepted",
+            host=host,
+            port=port,
+            username=username,
+            hostkey_verify=hostkey_verify,
+            sock_fd=sock_fd,
+            sock_provided=sock is not None,
+        )
 
         self._host = host
 
@@ -296,7 +318,10 @@ class SSHSession(Session):
                         continue
                     break
                 else:
-                    raise SSHError("Could not open socket to %s:%s" % (host, port))
+                    detail = "Could not open socket to %s:%s" % (host, port)
+                    trace.fail(TRANSPORT_ESTABLISHED, detail,
+                               host=host, port=port)
+                    raise annotate_error(SSHError(detail), trace)
         elif sock is None:
             sock = socket.fromfd(int(sock_fd), socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(timeout)
@@ -317,7 +342,10 @@ class SSHSession(Session):
                     pass
             if not hostkey_obj:
                 # We've tried all known host key types and haven't found a suitable one to use - bail
-                raise SSHError("Couldn't find suitable paramiko key class for host key %s" % hostkey_b64)
+                detail = ("Couldn't find suitable paramiko key class for host key %s"
+                          % hostkey_b64)
+                trace.fail(REMOTE_VERIFICATION, detail, hostkey_b64=hostkey_b64)
+                raise annotate_error(SSHError(detail), trace)
             self._transport._preferred_keys = _preferred_host_key_algorithms(
                 [hostkey_obj.get_name()]
             )
@@ -336,7 +364,9 @@ class SSHSession(Session):
         try:
             self._transport.start_client()
         except paramiko.SSHException as e:
-            raise SSHError('Negotiation failed: %s' % e)
+            detail = 'Negotiation failed: %s' % e
+            trace.fail(TRANSPORT_ESTABLISHED, detail, host=host, port=port)
+            raise annotate_error(SSHError(detail), trace)
 
         if hostkey_verify:
             server_key_obj = self._transport.get_remote_server_key()
@@ -357,7 +387,32 @@ class SSHSession(Session):
                 is_known_host = any(self._host_keys.check(lookup, server_key_obj) for lookup in known_hosts_lookups)
 
             if not is_known_host and not unknown_host_cb(host, fingerprint):
-                raise SSHUnknownHostError(known_hosts_lookups[0], fingerprint)
+                err = SSHUnknownHostError(known_hosts_lookups[0], fingerprint)
+                trace.fail(
+                    REMOTE_VERIFICATION,
+                    str(err),
+                    host=host,
+                    port=port,
+                    host_key_type=server_key_obj.get_name(),
+                    host_key_fingerprint=fingerprint,
+                )
+                raise annotate_error(err, trace)
+            trace.confirm(
+                REMOTE_VERIFICATION,
+                detail="SSH host key accepted",
+                host=host,
+                port=port,
+                host_key_type=server_key_obj.get_name(),
+                host_key_fingerprint=fingerprint,
+            )
+        else:
+            trace.skip(
+                REMOTE_VERIFICATION,
+                "SSH host key verification disabled",
+                host=host,
+                port=port,
+                hostkey_verify=False,
+            )
 
         # Authenticating with our private key/identity
         if key_filename is None:
@@ -367,7 +422,14 @@ class SSHSession(Session):
         else:
             key_filenames = key_filename
 
-        self._auth(username, password, key_filenames, allow_agent, look_for_keys, auth_handler)
+        try:
+            self._auth(username, password, key_filenames, allow_agent,
+                       look_for_keys, auth_handler)
+        except Exception as exc:
+            trace.fail(TRANSPORT_ESTABLISHED,
+                       "SSH authentication failed",
+                       host=host, port=port, username=username)
+            raise annotate_error(exc, trace)
 
         self._connected = True      # there was no error authenticating
         self._closing.clear()
@@ -404,13 +466,28 @@ class SSHSession(Session):
                 if not handle_exception:
                     continue
             self._channel_name = self._channel.get_name()
-            self._post_connect(timeout)
+            trace.confirm(
+                TRANSPORT_ESTABLISHED,
+                detail="SSH session established using subsystem %s" % subname,
+                host=host,
+                port=port,
+                username=username,
+                subsystem=subname,
+                channel_name=self._channel_name,
+            )
+            try:
+                self._post_connect(timeout)
+            except Exception as exc:
+                raise annotate_error(exc, trace)
             # for further upcoming RPC responses, vendor can chose their
             # choice of parser. Say DOM or SAX
             self.parser = self._device_handler.get_xml_parser(self)
             return
-        raise SSHError("Could not open connection, possibly due to unacceptable"
-                       " SSH subsystem name.")
+        detail = ("Could not open connection, possibly due to unacceptable"
+                  " SSH subsystem name.")
+        trace.fail(TRANSPORT_ESTABLISHED, detail,
+                   host=host, port=port, username=username)
+        raise annotate_error(SSHError(detail), trace)
 
     def _auth(self, username, password, key_filenames, allow_agent,
               look_for_keys, auth_handler):

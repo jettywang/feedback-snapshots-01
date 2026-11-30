@@ -7,4 +7,5 @@ Complete API documentation
     extending
     xml_
     transport
+    connection_diagnostics
     operations

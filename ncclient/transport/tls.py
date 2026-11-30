@@ -24,6 +24,9 @@ from ssl import CERT_REQUIRED, SSLContext, SSLError
 from ncclient.capabilities import Capabilities
 from ncclient.logging_ import SessionLoggerAdapter
 from ncclient.transport.errors import TLSError
+from ncclient.transport.diagnostics import (
+    PREFLIGHT, REMOTE_VERIFICATION, TRANSPORT_ESTABLISHED, annotate_error,
+)
 from ncclient.transport.session import Session
 from ncclient.transport.parser import DefaultXMLParser
 
@@ -33,6 +36,22 @@ DEFAULT_TLS_NETCONF_PORT = 6513
 DEFAULT_TLS_TIMEOUT = 120
 
 BUF_SIZE = 4096
+
+
+def _certificate_fingerprint(certfile):
+    """Return a SHA-256 fingerprint of the certificate file's bytes.
+
+    This is deliberately file-based so a temporary or replacement certificate
+    can be identified from the failed attempt without needing a working TLS
+    stack or parsing the certificate's validity dates.
+    """
+    try:
+        import hashlib
+        with open(certfile, 'rb') as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        return ':'.join(digest[i:i + 2] for i in range(0, len(digest), 2))
+    except Exception:
+        return None
 
 
 class TLSSession(Session):
@@ -49,6 +68,7 @@ class TLSSession(Session):
         self._closing = threading.Event()
         self.parser = DefaultXMLParser(self)
         self.logger = SessionLoggerAdapter(logger, {'session': self})
+        self._trace.transport = 'TLS'
 
     def _dispatch_message(self, raw):
         self.logger.info("Received message from host")
@@ -87,12 +107,31 @@ class TLSSession(Session):
 
         :raise TLSError if the connection can not be established.
         """
+        trace = self._trace
+        trace.begin_attempt()
+        missing = None
         if host is None:
-            raise TLSError('Missing host')
-        if certfile is None:
-            raise TLSError('Missing client certificate file')
-        if protocol is None:
-            raise TLSError('Missing TLS protocol')
+            missing = 'Missing host'
+        elif certfile is None:
+            missing = 'Missing client certificate file'
+        elif protocol is None:
+            missing = 'Missing TLS protocol'
+        if missing is not None:
+            trace.fail(
+                PREFLIGHT, missing,
+                host=host, port=port, certfile=certfile,
+                protocol=protocol, check_hostname=check_hostname,
+            )
+            raise annotate_error(TLSError(missing), trace)
+        trace.confirm(
+            PREFLIGHT,
+            detail="TLS connection parameters accepted",
+            host=host,
+            port=port,
+            certfile=certfile,
+            certificate_sha256=_certificate_fingerprint(certfile),
+            check_hostname=check_hostname,
+        )
 
         ssl_context = SSLContext(protocol)
         ssl_context.verify_mode = CERT_REQUIRED
@@ -100,17 +139,32 @@ class TLSSession(Session):
         try:
             ssl_context.load_cert_chain(certfile=certfile, keyfile=keyfile)
         except SSLError:
-            raise TLSError('Bad client private key / certificate pair')
+            trace.fail(REMOTE_VERIFICATION,
+                       'Bad client private key / certificate pair',
+                       certfile=certfile, keyfile=keyfile)
+            raise annotate_error(
+                TLSError('Bad client private key / certificate pair'), trace)
         except IOError:
-            raise TLSError('Private key / certificate pair not found')
+            trace.fail(REMOTE_VERIFICATION,
+                       'Private key / certificate pair not found',
+                       certfile=certfile, keyfile=keyfile)
+            raise annotate_error(
+                TLSError('Private key / certificate pair not found'), trace)
 
         if ca_certs:
             try:
                 ssl_context.load_verify_locations(cafile=ca_certs)
             except SSLError:
-                raise TLSError('Bad Certification Authority file')
+                trace.fail(REMOTE_VERIFICATION,
+                           'Bad Certification Authority file',
+                           ca_certs=ca_certs)
+                raise annotate_error(
+                    TLSError('Bad Certification Authority file'), trace)
             except IOError:
-                raise TLSError('CA certificate file not found')
+                trace.fail(REMOTE_VERIFICATION,
+                           'CA certificate file not found', ca_certs=ca_certs)
+                raise annotate_error(
+                    TLSError('CA certificate file not found'), trace)
 
         sock = socket.socket(AF_INET, SOCK_STREAM)
         ssl_sock = ssl_context.wrap_socket(
@@ -121,17 +175,40 @@ class TLSSession(Session):
         try:
             ssl_sock.connect((host, port))
         except Exception:
-            raise TLSError("Could not connect to %s:%s" % (host, port))
+            detail = "Could not connect to %s:%s" % (host, port)
+            trace.fail(TRANSPORT_ESTABLISHED, detail,
+                       host=host, port=port)
+            raise annotate_error(TLSError(detail), trace)
 
         try:
             ssl_sock.do_handshake()
-        except Exception:
-            raise TLSError("Unsuccessful TLS handshake with %s:%s" % (host, port))
+        except Exception as exc:
+            trace.fail(
+                REMOTE_VERIFICATION,
+                "Unsuccessful TLS handshake with %s:%s" % (host, port),
+                host=host, port=port, phase="handshake",
+                certificate_sha256=_certificate_fingerprint(certfile),
+                verify_code=getattr(exc, 'verify_code', None),
+                verify_message=getattr(exc, 'verify_message', None),
+            )
+            raise annotate_error(
+                TLSError("Unsuccessful TLS handshake with %s:%s" % (host, port)),
+                trace)
 
+        trace.confirm(
+            TRANSPORT_ESTABLISHED,
+            detail="TLS handshake completed",
+            host=host,
+            port=port,
+            certificate_sha256=_certificate_fingerprint(certfile),
+        )
         self._host = host
         self._socket = ssl_sock
         self._connected = True
-        self._post_connect()
+        try:
+            self._post_connect()
+        except Exception as exc:
+            raise annotate_error(exc, trace)
 
     def _transport_read(self):
         return self._socket.recv(BUF_SIZE)
