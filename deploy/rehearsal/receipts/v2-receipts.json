@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "vendor-pack-v2",
+  "description": "Receipts captured by the vendor-pack-v2 adapter. These demonstrate transforms that only exist in v2, and act as the historical corpus that must remain interpretable after any future adapter change.",
+  "receipts": [
+    {
+      "receipt_id": "rcpt-v2-get-ok",
+      "captured_profile": "vendor-pack-v2",
+      "captured_handler_class": "DefaultDeviceHandler",
+      "operation_id": "read-get",
+      "method": "get",
+      "reply_class": "ncclient.operations.retrieve.GetReply",
+      "payload": "payloads/standard-ok.xml",
+      "request_signature_sha256": null,
+      "notes": "Same read path as v1; preserved so unchanged reads can retain their old approval.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v2-junos-get-schema-monitoring",
+      "captured_profile": "vendor-pack-v2",
+      "captured_handler_class": "JunosDeviceHandler",
+      "operation_id": "read-get-schema",
+      "method": "get_schema",
+      "reply_class": "ncclient.operations.retrieve.GetSchemaReply",
+      "payload": "payloads/junos-get-schema-monitoring-ns.xml",
+      "request_signature_sha256": null,
+      "notes": "Junos handler leaves a correct monitoring namespace untouched.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v2-junos-get-schema-base-ns",
+      "captured_profile": "vendor-pack-v2",
+      "captured_handler_class": "JunosDeviceHandler",
+      "operation_id": "read-get-schema",
+      "method": "get_schema",
+      "reply_class": "ncclient.operations.retrieve.GetSchemaReply",
+      "payload": "payloads/junos-get-schema-base-ns.xml",
+      "request_signature_sha256": null,
+      "notes": "Junos handler repairs a <data> element delivered in the base namespace. Generic v1 cannot parse this as schema text.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v2-junos-software-information",
+      "captured_profile": "vendor-pack-v2",
+      "captured_handler_class": "JunosDeviceHandler",
+      "operation_id": "junos-command",
+      "method": "command",
+      "reply_class": "ncclient.operations.rpc.RPCReply",
+      "payload": "payloads/junos-software-information.xml",
+      "request_signature_sha256": null,
+      "notes": "Junos uses server-scoped XML without a NETCONF namespace; reading it requires the Junos reply transform.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v2-sros-md-cli",
+      "captured_profile": "vendor-pack-v2",
+      "captured_handler_class": "SrosDeviceHandler",
+      "operation_id": "sros-md-cli-raw-command",
+      "method": "md_cli_raw_command",
+      "reply_class": "ncclient.operations.rpc.RPCReply",
+      "payload": "payloads/sros-md-cli-output.xml",
+      "request_signature_sha256": null,
+      "notes": "Vendor execution receipt: only v2 exposes md_cli_raw_command.",
+      "sample_id": "nokia-sros"
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+{
+  "schema_version": "1.0",
+  "description": "Manager methods exercised against every device sample. Arguments deliberately mirror examples/vendor usage so the probe measures the real call path rather than synthetic XML.",
+  "common": [
+    {
+      "operation_id": "read-get",
+      "method": "get",
+      "args": [],
+      "kwargs": {},
+      "approval_family": "read",
+      "sample_examples": [
+        "examples/vendor/juniper/get-inventory.py"
+      ]
+    },
+    {
+      "operation_id": "read-get-config",
+      "method": "get_config",
+      "args": [],
+      "kwargs": {
+        "source": "running"
+      },
+      "approval_family": "read",
+      "sample_examples": [
+        "examples/vendor/juniper/get-config-jnpr.py",
+        "examples/vendor/nokia/sros/get_config.py"
+      ]
+    },
+    {
+      "operation_id": "read-get-schema",
+      "method": "get_schema",
+      "args": [
+        "junos-configuration"
+      ],
+      "kwargs": {
+        "format": "yang"
+      },
+      "approval_family": "read",
+      "sample_examples": [
+        "examples/vendor/juniper/get-xnm-information.py"
+      ]
+    },
+    {
+      "operation_id": "read-get-config-defaults",
+      "method": "get_config",
+      "args": [],
+      "kwargs": {
+        "source": "running",
+        "with_defaults": "report-all"
+      },
+      "approval_family": "read",
+      "sample_examples": [
+        "examples/vendor/nokia/sros/get_config.py"
+      ]
+    },
+    {
+      "operation_id": "lock-candidate",
+      "method": "lock",
+      "args": [],
+      "kwargs": {
+        "target": "candidate"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py",
+        "examples/vendor/nokia/sros/commit.py"
+      ]
+    },
+    {
+      "operation_id": "edit-config-candidate",
+      "method": "edit_config",
+      "args": [],
+      "kwargs": {
+        "target": "candidate",
+        "config": "<config xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\"><system xmlns=\"urn:ietf:params:xml:ns:yang:ietf-system\"><hostname>rehearsal</hostname></system></config>"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py",
+        "examples/vendor/nokia/sros/commit.py"
+      ]
+    },
+    {
+      "operation_id": "edit-config-test",
+      "method": "edit_config",
+      "args": [],
+      "kwargs": {
+        "target": "candidate",
+        "test_option": "test-then-set",
+        "error_option": "rollback-on-error",
+        "config": "<config xmlns=\"urn:ietf:params:xml:ns:netconf:base:1.0\"><system xmlns=\"urn:ietf:params:xml:ns:yang:ietf-system\"><hostname>rehearsal</hostname></system></config>"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/base/nc04.py"
+      ]
+    },
+    {
+      "operation_id": "commit-plain",
+      "method": "commit",
+      "args": [],
+      "kwargs": {},
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py",
+        "examples/vendor/nokia/sros/commit.py"
+      ]
+    },
+    {
+      "operation_id": "commit-confirmed",
+      "method": "commit",
+      "args": [],
+      "kwargs": {
+        "confirmed": true,
+        "timeout": "300"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py",
+        "examples/vendor/nokia/sros/commit.py"
+      ]
+    },
+    {
+      "operation_id": "discard-changes",
+      "method": "discard_changes",
+      "args": [],
+      "kwargs": {},
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py"
+      ]
+    },
+    {
+      "operation_id": "validate-candidate",
+      "method": "validate",
+      "args": [],
+      "kwargs": {
+        "source": "candidate"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py"
+      ]
+    },
+    {
+      "operation_id": "copy-running-to-startup",
+      "method": "copy_config",
+      "args": [],
+      "kwargs": {
+        "source": "running",
+        "target": "startup"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "docs/source/index.rst"
+      ]
+    },
+    {
+      "operation_id": "unlock-candidate",
+      "method": "unlock",
+      "args": [],
+      "kwargs": {
+        "target": "candidate"
+      },
+      "approval_family": "write",
+      "sample_examples": [
+        "examples/vendor/juniper/edit-config-jnpr.py",
+        "examples/vendor/nokia/sros/commit.py"
+      ]
+    }
+  ],
+  "by_native_handler": {
+    "junos": [
+      {
+        "operation_id": "junos-get-configuration",
+        "method": "get_configuration",
+        "args": [],
+        "kwargs": {
+          "format": "xml"
+        },
+        "approval_family": "read",
+        "sample_examples": [
+          "examples/vendor/juniper/get-configuration-jnpr.py"
+        ]
+      },
+      {
+        "operation_id": "junos-command",
+        "method": "command",
+        "args": [
+          "show version"
+        ],
+        "kwargs": {
+          "format": "text"
+        },
+        "approval_family": "exec",
+        "sample_examples": [
+          "examples/vendor/juniper/command-jnpr.py"
+        ]
+      },
+      {
+        "operation_id": "junos-load-configuration",
+        "method": "load_configuration",
+        "args": [],
+        "kwargs": {
+          "action": "set",
+          "config": "set interfaces em0 description rehearsal"
+        },
+        "approval_family": "write",
+        "sample_examples": [
+          "examples/vendor/juniper/set-description.py"
+        ]
+      },
+      {
+        "operation_id": "junos-rollback",
+        "method": "rollback",
+        "args": [],
+        "kwargs": {
+          "rollback": 1
+        },
+        "approval_family": "write",
+        "sample_examples": [
+          "examples/vendor/juniper/rollback.py"
+        ]
+      }
+    ],
+    "sros": [
+      {
+        "operation_id": "sros-md-cli-raw-command",
+        "method": "md_cli_raw_command",
+        "args": [
+          "show version"
+        ],
+        "kwargs": {},
+        "approval_family": "exec",
+        "sample_examples": [
+          "examples/vendor/nokia/sros/md_cli_raw_command.py"
+        ]
+      },
+      {
+        "operation_id": "sros-commit-comment",
+        "method": "commit",
+        "args": [],
+        "kwargs": {
+          "comment": "change window 42"
+        },
+        "approval_family": "write",
+        "sample_examples": [
+          "examples/vendor/nokia/sros/commit.py"
+        ]
+      }
+    ],
+    "alu": [
+      {
+        "operation_id": "alu-get-configuration",
+        "method": "get_configuration",
+        "args": [],
+        "kwargs": {},
+        "approval_family": "read",
+        "sample_examples": [
+          "examples/vendor/alu/get_config.py"
+        ]
+      },
+      {
+        "operation_id": "alu-load-configuration",
+        "method": "load_configuration",
+        "args": [],
+        "kwargs": {
+          "format": "cli",
+          "config": "configure port 1/1/1\n    description \"rehearsal\"\nexit"
+        },
+        "approval_family": "write",
+        "sample_examples": [
+          "examples/vendor/alu/edit_config.py"
+        ]
+      },
+      {
+        "operation_id": "alu-show-cli",
+        "method": "show_cli",
+        "args": [],
+        "kwargs": {
+          "command": "show version"
+        },
+        "approval_family": "exec",
+        "sample_examples": [
+          "examples/vendor/alu/get_config.py"
+        ]
+      }
+    ],
+    "nexus": [
+      {
+        "operation_id": "nexus-exec-command",
+        "method": "exec_command",
+        "args": [
+          [
+            "show version"
+          ]
+        ],
+        "kwargs": {},
+        "approval_family": "exec",
+        "sample_examples": [
+          "examples/vendor/cisco/nxosapi.py"
+        ]
+      }
+    ],
+    "iosxe": [
+      {
+        "operation_id": "iosxe-save-config",
+        "method": "save_config",
+        "args": [],
+        "kwargs": {},
+        "approval_family": "exec",
+        "sample_examples": [
+          "examples/vendor/cisco/csr1000v_example.py"
+        ]
+      }
+    ]
+  }
+}

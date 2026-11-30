@@ -1,0 +1,10 @@
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" xmlns:junos="http://xml.juniper.net/junos/12.1X46/junos" message-id="urn:uuid:55555555-5555-5555-5555-555555555555">
+  <software-information>
+    <host-name>R1</host-name>
+    <product-model>mx960</product-model>
+    <package-information>
+      <name>junos</name>
+      <comment>JUNOS Base OS boot [12.3R6.6]</comment>
+    </package-information>
+  </software-information>
+</rpc-reply>

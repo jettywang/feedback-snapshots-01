@@ -1,0 +1,199 @@
+{
+  "schema_version": "1.0",
+  "description": "Device samples drawn from the repository's examples/vendor tree, plus narrowed capability profiles that model devices which do not declare a capability the adapter relies on.",
+  "capability_profiles": {
+    "netconf-core": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:base:1.1",
+      "urn:ietf:params:netconf:capability:writable-running:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:confirmed-commit:1.0",
+      "urn:ietf:params:netconf:capability:rollback-on-error:1.0",
+      "urn:ietf:params:netconf:capability:startup:1.0",
+      "urn:ietf:params:netconf:capability:url:1.0?scheme=http,ftp,file,https,sftp",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "urn:ietf:params:netconf:capability:xpath:1.0",
+      "urn:ietf:params:netconf:capability:notification:1.0",
+      "urn:ietf:params:netconf:capability:interleave:1.0",
+      "urn:ietf:params:netconf:capability:with-defaults:1.0?basic-mode=explicit&also-supported=report-all"
+    ],
+    "junos": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:base:1.1",
+      "urn:ietf:params:netconf:capability:writable-running:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:confirmed-commit:1.0",
+      "urn:ietf:params:netconf:capability:rollback-on-error:1.0",
+      "urn:ietf:params:netconf:capability:url:1.0?scheme=http,ftp,file,https,sftp",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "urn:ietf:params:netconf:capability:xpath:1.0",
+      "urn:ietf:params:netconf:capability:notification:1.0",
+      "urn:ietf:params:netconf:capability:with-defaults:1.0?basic-mode=explicit&also-supported=report-all",
+      "http://xml.juniper.net/netconf/junos/1.0",
+      "http://xml.juniper.net/xnm/1.1/xnm?module=junos-configuration"
+    ],
+    "sros": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:base:1.1",
+      "urn:ietf:params:netconf:capability:writable-running:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:confirmed-commit:1.0",
+      "urn:ietf:params:netconf:capability:rollback-on-error:1.0",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "urn:ietf:params:netconf:capability:notification:1.0",
+      "urn:ietf:params:netconf:capability:with-defaults:1.0?basic-mode=explicit&also-supported=report-all",
+      "urn:ietf:params:xml:ns:yang:1",
+      "urn:nokia.com:sros:ns:yang:sr:oper-global?module=nokia-oper-global&revision=2023-01-01",
+      "urn:nokia.com:sros:ns:yang:sr:ietf-netconf-augments?module=nokia-ietf-netconf-augments&revision=2023-01-01",
+      "urn:nokia.com:sros:ns:yang:sr:conf?module=nokia-conf&revision=2023-01-01"
+    ],
+    "alu": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:capability:writable-running:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "urn:alcatel-lucent.com:sros:ns:yang:conf-r13?module=conf-r13"
+    ],
+    "nexus": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:capability:writable-running:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "urn:ietf:params:netconf:capability:notification:1.0",
+      "http://www.cisco.com/nxos:1.0",
+      "http://www.cisco.com/nxos:1.0:vlan_mgr_cli"
+    ],
+    "iosxe": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:capability:writable-running:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "urn:ietf:params:netconf:capability:with-defaults:1.0?basic-mode=explicit&also-supported=report-all",
+      "http://cisco.com/yang/cisco-ia?module=cisco-ia"
+    ],
+    "legacy-junos-no-candidate": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:capability:validate:1.0",
+      "http://xml.juniper.net/netconf/junos/1.0"
+    ],
+    "legacy-sros-no-yang": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:ietf:params:netconf:capability:validate:1.0"
+    ],
+    "legacy-alu-read-only": [
+      "urn:ietf:params:netconf:base:1.0",
+      "urn:ietf:params:netconf:capability:candidate:1.0",
+      "urn:alcatel-lucent.com:sros:ns:yang:conf-r13?module=conf-r13"
+    ]
+  },
+  "samples": [
+    {
+      "sample_id": "juniper-mx",
+      "label": "Juniper MX / Junos",
+      "native_handler": "junos",
+      "source_examples": [
+        "examples/vendor/juniper/get-configuration-jnpr.py",
+        "examples/vendor/juniper/command-jnpr.py",
+        "examples/vendor/juniper/rollback.py",
+        "examples/vendor/juniper/edit-config-jnpr.py"
+      ],
+      "capability_profile": "junos",
+      "device_params": {},
+      "notes": "Junos vendor handler overrides commit and adds get_configuration, load_configuration, command, rollback."
+    },
+    {
+      "sample_id": "nokia-sros",
+      "label": "Nokia SR OS",
+      "native_handler": "sros",
+      "source_examples": [
+        "examples/vendor/nokia/sros/commit.py",
+        "examples/vendor/nokia/sros/md_cli_raw_command.py",
+        "examples/vendor/nokia/sros/get_config.py"
+      ],
+      "capability_profile": "sros",
+      "device_params": {},
+      "notes": "SR OS vendor handler overrides commit with an augmented comment element and adds md_cli_raw_command."
+    },
+    {
+      "sample_id": "nokia-sros-private",
+      "label": "Nokia SR OS (private candidate)",
+      "native_handler": "sros",
+      "source_examples": [
+        "examples/vendor/nokia/sros/config_mode.py"
+      ],
+      "capability_profile": "sros",
+      "device_params": {
+        "config_mode": "private"
+      },
+      "notes": "Private candidate mode only changes the client capability advertisement; requests should match nokia-sros."
+    },
+    {
+      "sample_id": "alcatel-sr",
+      "label": "Alcatel-Lucent SR",
+      "native_handler": "alu",
+      "source_examples": [
+        "examples/vendor/alu/get_config.py",
+        "examples/vendor/alu/edit_config.py"
+      ],
+      "capability_profile": "alu",
+      "device_params": {},
+      "notes": "ALU handler adds get_configuration, load_configuration and show_cli."
+    },
+    {
+      "sample_id": "cisco-nexus",
+      "label": "Cisco Nexus",
+      "native_handler": "nexus",
+      "source_examples": [
+        "examples/vendor/cisco/nxosapi.py"
+      ],
+      "capability_profile": "nexus",
+      "device_params": {},
+      "notes": "Nexus handler adds exec_command."
+    },
+    {
+      "sample_id": "cisco-csr1000v",
+      "label": "Cisco CSR1000v (IOS-XE handler)",
+      "native_handler": "iosxe",
+      "source_examples": [
+        "examples/vendor/cisco/csr1000v_example.py"
+      ],
+      "capability_profile": "iosxe",
+      "device_params": {},
+      "notes": "The CSR example used the deprecated csr alias; the upgrade path is the iosxe handler, which adds save_config."
+    },
+    {
+      "sample_id": "juniper-mx-legacy",
+      "label": "Juniper MX without :candidate",
+      "native_handler": "junos",
+      "source_examples": [
+        "examples/vendor/juniper/get-configuration-jnpr.py"
+      ],
+      "capability_profile": "legacy-junos-no-candidate",
+      "device_params": {},
+      "notes": "Capability-gap sample: same vendor handler, but the device does not declare :candidate."
+    },
+    {
+      "sample_id": "nokia-sros-legacy",
+      "label": "Nokia SR OS without YANG 1.1 action support",
+      "native_handler": "sros",
+      "source_examples": [
+        "examples/vendor/nokia/sros/md_cli_raw_command.py"
+      ],
+      "capability_profile": "legacy-sros-no-yang",
+      "device_params": {},
+      "notes": "Capability-gap sample: no YANG 1.1, no oper-global model, no confirmed-commit."
+    },
+    {
+      "sample_id": "alcatel-sr-classic",
+      "label": "Alcatel-Lucent SR without writable-running",
+      "native_handler": "alu",
+      "source_examples": [
+        "examples/vendor/alu/edit_config.py"
+      ],
+      "capability_profile": "legacy-alu-read-only",
+      "device_params": {},
+      "notes": "Capability-gap sample: config edit targets running, but :writable-running is not declared."
+    }
+  ]
+}

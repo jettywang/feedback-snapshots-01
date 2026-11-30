@@ -1,0 +1,8 @@
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:22222222-2222-2222-2222-222222222222">
+  <rpc-error>
+    <error-type>application</error-type>
+    <error-tag>operation-failed</error-tag>
+    <error-severity>error</error-severity>
+    <error-message>lock denied by another session</error-message>
+  </rpc-error>
+</rpc-reply>

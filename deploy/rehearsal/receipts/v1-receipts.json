@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "generic-v1",
+  "description": "Receipts captured while generic-v1 was the approved adapter. They stay bound to generic-v1 even after the adapter upgrade.",
+  "receipts": [
+    {
+      "receipt_id": "rcpt-v1-get-ok",
+      "captured_profile": "generic-v1",
+      "captured_handler_class": "DefaultDeviceHandler",
+      "operation_id": "read-get",
+      "method": "get",
+      "reply_class": "ncclient.operations.retrieve.GetReply",
+      "payload": "payloads/standard-ok.xml",
+      "request_signature_sha256": null,
+      "notes": "Empty <ok/> reply; any handler parses it, but the receipt is still pinned to its originating profile.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v1-lock-rpc-error",
+      "captured_profile": "generic-v1",
+      "captured_handler_class": "DefaultDeviceHandler",
+      "operation_id": "lock-candidate",
+      "method": "lock",
+      "reply_class": "ncclient.operations.rpc.RPCReply",
+      "payload": "payloads/standard-rpc-error.xml",
+      "request_signature_sha256": null,
+      "notes": "Standard rpc-error must remain readable and raise RPCError exactly as before.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v1-get-schema-monitoring",
+      "captured_profile": "generic-v1",
+      "captured_handler_class": "DefaultDeviceHandler",
+      "operation_id": "read-get-schema",
+      "method": "get_schema",
+      "reply_class": "ncclient.operations.retrieve.GetSchemaReply",
+      "payload": "payloads/junos-get-schema-monitoring-ns.xml",
+      "request_signature_sha256": null,
+      "notes": "Standards-compliant monitoring namespace; used as the control for the Junos repair path.",
+      "sample_id": "juniper-mx"
+    },
+    {
+      "receipt_id": "rcpt-v1-alu-get",
+      "captured_profile": "generic-v1",
+      "captured_handler_class": "DefaultDeviceHandler",
+      "operation_id": "alu-get-configuration",
+      "method": "get_configuration",
+      "reply_class": "ncclient.operations.retrieve.GetReply",
+      "payload": "payloads/alu-get-config.xml",
+      "request_signature_sha256": null,
+      "notes": "ALU-shaped data parsed by the generic reply class.",
+      "sample_id": "alcatel-sr"
+    }
+  ]
+}

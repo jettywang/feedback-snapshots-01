@@ -1,0 +1,3 @@
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:33333333-3333-3333-3333-333333333333">
+  <data xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-monitoring">module junos-configuration { namespace "http://xml.juniper.net/xnm/1.1/xnm"; }</data>
+</rpc-reply>

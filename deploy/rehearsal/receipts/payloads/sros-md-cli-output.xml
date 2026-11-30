@@ -1,0 +1,5 @@
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:77777777-7777-7777-7777-777777777777">
+  <results xmlns="urn:nokia.com:sros:ns:yang:sr:oper-global">
+    <md-cli-output-block>TiMOS-B-23.3.R1 both/x86_64 Nokia 7750 SR</md-cli-output-block>
+  </results>
+</rpc-reply>

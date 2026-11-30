@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "vendor-pack-v2",
+  "label": "Vendor handler pack (v2)",
+  "version": "2.0",
+  "description": "Upgrade candidate: the same device samples now resolve to their vendor handlers. Read paths stay on standard RPCs; write and execution paths use vendor RPCs or vendor response transforms.",
+  "transport": {
+    "mode": "offline",
+    "connect": false,
+    "note": "Requests are captured from real manager operations against an in-memory session."
+  },
+  "adapter": {
+    "handler_strategy": {
+      "mode": "sample-native"
+    },
+    "device_params": {},
+    "device_params_by_sample": {}
+  },
+  "samples_file": "../samples/devices.json",
+  "operation_catalog": "../samples/operations.json",
+  "receipts_file": "../receipts/v2-receipts.json"
+}

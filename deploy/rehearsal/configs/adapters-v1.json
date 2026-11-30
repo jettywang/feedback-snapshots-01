@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "profile_id": "generic-v1",
+  "label": "Generic adapter baseline (v1)",
+  "version": "1.0",
+  "description": "Baseline manager deployment: every device sample uses the generic netconf handler. This is the adapter version operators already approved in production.",
+  "transport": {
+    "mode": "offline",
+    "connect": false,
+    "note": "Requests are captured from real manager operations against an in-memory session."
+  },
+  "adapter": {
+    "handler_strategy": {
+      "mode": "fixed",
+      "name": "default"
+    },
+    "device_params": {},
+    "device_params_by_sample": {}
+  },
+  "samples_file": "../samples/devices.json",
+  "operation_catalog": "../samples/operations.json",
+  "receipts_file": "../receipts/v1-receipts.json"
+}

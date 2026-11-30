@@ -1,0 +1,9 @@
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:66666666-6666-6666-6666-666666666666">
+  <data>
+    <configure xmlns="urn:alcatel-lucent.com:sros:ns:yang:conf-r13">
+      <system>
+        <name>sr-1</name>
+      </system>
+    </configure>
+  </data>
+</rpc-reply>
