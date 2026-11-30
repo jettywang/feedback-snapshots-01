@@ -81,9 +81,9 @@ The shipped templates use these class names, which a replacement stylesheet need
 cover: ``container``, ``block-center``, ``block-center-heading``, ``unstyled``,
 ``control-group`` (plus ``error``), ``control-label``, ``controls``, ``form-horizontal``,
 ``input-block-level``, ``help-block``, ``help-inline``, ``btn``, ``btn-large``,
-``btn-primary``, ``btn-danger``, ``btn-success`` and ``btn-toolbar``. They are the
-Bootstrap 2 names the templates have always used, so a Bootstrap-based override keeps
-working.
+``btn-primary``, ``btn-danger``, ``btn-success``, ``btn-toolbar`` and ``request-source``.
+They are the Bootstrap 2 names the templates have always used, so a Bootstrap-based override
+keeps working.
 
 authorize.html
 --------------
@@ -123,6 +123,15 @@ This template gets passed the following context variables:
 - ``response_type`` - Passed in the URI, already validated.
 - ``response_mode`` - Passed in the URI (optional).
 - ``state`` - Passed in the URI (optional).
+- ``request_source`` - How the authorization parameters were confirmed: ``request_object`` for a
+  signed OpenID Connect request object, ``request_object_unsigned`` for an unsigned one, ``form``
+  for the OAuth 2.0 parameters sent the usual way, ``par`` for a pushed request, or ``unknown`` when
+  a stored request carries no usable evidence. A custom page may show it; the hidden
+  ``request_source`` field is display-only and is not trusted on the POST, because the source is
+  recorded when the request is stored.
+- ``request_session_id`` - An opaque identifier of the browser session the stored request is bound
+  to, or the current session's identifier, so a custom page can correlate the request with the
+  session it will be resumed from. It is not derived from the session key and is not a credential.
 - ``form`` - An :class:`~oauth2_provider.forms.AllowForm` with all the hidden fields already filled with the values above.
 
 .. important::

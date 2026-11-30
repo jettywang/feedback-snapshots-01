@@ -26,6 +26,12 @@ from django.http import HttpRequest
 AUTH_TIME_SESSION_KEY = "_oauth2_provider_auth_time"
 AUTH_EVENT_SESSION_KEY = "_oauth2_provider_auth_event"
 
+# An opaque identifier of this browser session, kept in the session's data. It
+# outlives Django's rotation of the session key at login, so a stored
+# authorization request bound to it can still be resumed after the user logs in,
+# and it is not itself a credential for the session.
+SESSION_ID_SESSION_KEY = "_oauth2_provider_session_id"
+
 
 @receiver(user_logged_in, dispatch_uid="oauth2_provider.record_authentication_time")
 def record_authentication_time(
@@ -55,3 +61,22 @@ def get_session_authentication_event(request: HttpRequest) -> str | None:
     session = getattr(request, "session", None)
     event = session.get(AUTH_EVENT_SESSION_KEY) if session is not None else None
     return event if isinstance(event, str) else None
+
+
+def get_session_id(request: HttpRequest) -> str:
+    """An opaque identifier of the current browser session, created on first use.
+
+    Kept in the session's data rather than derived from its key, so it survives
+    the key rotation Django performs at login and is never a credential itself.
+    A request without a session (a stateless API call, say) has no identifier and
+    gets an empty string.
+    """
+    session = getattr(request, "session", None)
+    if session is None:
+        return ""
+    session_id = session.get(SESSION_ID_SESSION_KEY)
+    if isinstance(session_id, str) and session_id:
+        return session_id
+    session_id = uuid.uuid4().hex
+    session[SESSION_ID_SESSION_KEY] = session_id
+    return session_id

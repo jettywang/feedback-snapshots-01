@@ -47,6 +47,7 @@ from oauth2_provider.authorization_server.response_modes import add_params_to_au
 from oauth2_provider.authorization_server.sessions import (
     get_session_authentication_event,
     get_session_authentication_time,
+    get_session_id,
 )
 from oauth2_provider.authorization_server.views.mixins import AuthorizationServerViewMixin
 from oauth2_provider.core.compat import login_not_required
@@ -56,7 +57,12 @@ from oauth2_provider.core.scopes import get_scopes_backend
 from oauth2_provider.core.signals import app_authorized
 from oauth2_provider.core.utils import add_iss_to_redirect
 from oauth2_provider.core.views import FormEncodedRequestMixin
-from oauth2_provider.models import get_access_token_model, get_application_model, get_device_grant_model
+from oauth2_provider.models import (
+    AbstractStoredAuthorizationRequestSource,
+    get_access_token_model,
+    get_application_model,
+    get_device_grant_model,
+)
 from oauth2_provider.resource_server.validators import is_valid_resource_uri
 from oauth2_provider.settings import oauth2_settings
 
@@ -138,6 +144,12 @@ class AuthorizationView(BaseAuthorizationView, FormView):
     the ``POST`` request would be lost between the two steps above, so they are temporarily stored in
     hidden fields on the form.
     A possible alternative could be keeping such information in the session.
+
+    How the authorization parameters were confirmed is different: a request object is
+    resolved once and kept in the stored-request store, and the consent page reads the
+    source and the browser-session binding back from there (:meth:`_form_request_source`).
+    The hidden ``request_source`` field is display-only; the POST is never trusted to
+    assert a source the store did not record.
 
     The endpoint is used in the following flows:
     * Authorization code
@@ -382,23 +394,71 @@ class AuthorizationView(BaseAuthorizationView, FormView):
 
         The consume/binding/expiry logic lives in
         :mod:`oauth2_provider.authorization_server.stored_requests`; here we only
-        re-inject the resolved parameters into the request and render errors.
+        re-inject the resolved parameters into the request, keeping the stored
+        provenance and session binding for the deferred consent page, and render
+        errors. A request bound to another browser session is refused without
+        consuming it, so the session it was stored for can still open it.
         """
+        session_id = get_session_id(request)
         try:
-            parameters = stored_requests.consume_authorization_request(
-                request_uri, request.GET.get("client_id")
+            stored_request = stored_requests.consume_authorization_request_data(
+                request_uri, request.GET.get("client_id"), session_id=session_id
             )
         except stored_requests.StoredAuthorizationRequestError as error:
             return self._fatal_invalid_request(error.description)
         self.stored_request = True
         self.stored_request_uri = request_uri
+        self.stored_request_source = stored_request.source
+        self.stored_request_session_id = stored_request.session_id or session_id
         # Re-inject the stored parameters so the existing authorization flow, which
         # reads from the query string, proceeds unchanged. Any parameters supplied
         # alongside request_uri are intentionally ignored: the stored request was
         # validated in full before it was stored and is authoritative (RFC 9126),
         # which prevents parameter injection.
-        self._replace_query(request, parameters)
+        self._replace_query(request, stored_request.parameters)
         return None
+
+    def _session_id(self) -> str:
+        """The opaque identifier of the current browser session, or ``""`` without one.
+
+        The identifier is only materialized for a request that is bound to a
+        session by the flow (a stored request, or the consent page POST); an
+        ordinary authorization request does not pay for a new session record.
+        """
+        return get_session_id(self.request)
+
+    def _form_request_source(self) -> str:
+        """How the parameters shown by this consent page were confirmed.
+
+        A stored request keeps the source recorded when it was stored (and
+        ``unknown`` when it was stored before sources were recorded, or by a
+        producer that could not establish one). A request that went straight to
+        this page was sent with the OAuth 2.0 parameters, so its source is
+        ``form``.
+        """
+        if self.stored_request:
+            source = self.stored_request_source
+            if source in AbstractStoredAuthorizationRequestSource.values:
+                return source
+            return AbstractStoredAuthorizationRequestSource.UNKNOWN
+        return AbstractStoredAuthorizationRequestSource.FORM
+
+    def _bind_stored_request_session(self) -> None:
+        """Bind the stored request being authorized to the browser session showing it.
+
+        A stored request may be consumed before the end-user logs in (``prompt``,
+        ``max_age``), and its reference can be followed by another browser that
+        learns it. Binding it here, on the consent page, records which session the
+        authorization parameters were presented to, so the provenance reported with
+        them belongs to one session. A request stored again for a login keeps the
+        binding it already has instead.
+        """
+        if not self.stored_request:
+            return
+        session_id = self._session_id()
+        if not session_id:
+            return
+        self.stored_request_session_id = self.stored_request_session_id or session_id
 
     @staticmethod
     def _replace_query(request: http.HttpRequest, parameters: dict) -> None:
@@ -477,15 +537,20 @@ class AuthorizationView(BaseAuthorizationView, FormView):
             # decide how this is reported (an unknown client is never redirected).
             return self._request_object_error_response(request, InvalidRequestObject)
         try:
-            parameters = request_objects.resolve_request_object(
+            parameters, source = request_objects.resolve_request_object_with_source(
                 dict(request.GET.lists()), application, request
             )
         except request_objects.RequestObjectError as error:
             return self._request_object_error_response(request, error.error_class, error.description)
-        return self._store_resolved_request(request, application, parameters)
+        return self._store_resolved_request(request, application, parameters, source=source)
 
     def _store_resolved_request(
-        self, request: http.HttpRequest, application: "AbstractApplication", parameters: dict[str, list[str]]
+        self,
+        request: http.HttpRequest,
+        application: "AbstractApplication",
+        parameters: dict[str, list[str]],
+        *,
+        source: str,
     ) -> http.HttpResponse:
         """Store the assembled authorization request and redirect to its reference.
 
@@ -493,10 +558,12 @@ class AuthorizationView(BaseAuthorizationView, FormView):
         section 6): it is kept on the server in the stored-request store and the
         user agent is redirected to this endpoint with only ``client_id`` and a
         single-use ``request_uri``, which the rest of the flow resolves like any
-        stored request. It is first validated in full, as the store requires
-        (see :mod:`oauth2_provider.authorization_server.stored_requests`), so an
-        invalid request is reported now, before the end-user is asked to log in
-        (sections 3.1.2.2 and 3.1.2.3), with the response :meth:`get` would give.
+        stored request. The ``source`` evidence (a signed or unsigned request
+        object) is stored with it, so a consent page opened later still knows how
+        the parameters were confirmed. It is first validated in full, as the store
+        requires (see :mod:`oauth2_provider.authorization_server.stored_requests`),
+        so an invalid request is reported now, before the end-user is asked to log
+        in (sections 3.1.2.2 and 3.1.2.3), with the response :meth:`get` would give.
 
         An anonymous end-user's ``prompt`` is acted on here, before the request
         is stored: ``none`` is answered with ``login_required`` and ``create``
@@ -537,6 +604,8 @@ class AuthorizationView(BaseAuthorizationView, FormView):
             application.client_id,
             stored,
             expires_in=oauth2_settings.OIDC_REQUEST_OBJECT_STORE_LIFETIME_SECONDS,
+            source=source,
+            session_id=self._session_id(),
         )
         reference = {"client_id": [application.client_id], "request_uri": [request_uri]}
         location = f"{escape_uri_path(request.path)}?{urlencode(reference, doseq=True)}"
@@ -682,6 +751,8 @@ class AuthorizationView(BaseAuthorizationView, FormView):
         # request_uri, which can be used only once (RFC 9126 section 4).
         self.stored_request = False
         self.stored_request_uri = None
+        self.stored_request_source = None
+        self.stored_request_session_id = ""
         if request.method == "POST" and not self.is_consent_submission(request):
             # An authorization request sent by POST (OpenID Connect Core 1.0
             # section 3.1.2.1) is redirected to the same request sent by GET, so
@@ -825,10 +896,21 @@ class AuthorizationView(BaseAuthorizationView, FormView):
             # For skip_authorization path: add list to credentials
             credentials["resource"] = resource_list
 
+        # Lets the consent page show how these parameters were confirmed, and which
+        # browser session they are bound to. The POST is not trusted to repeat either.
+        self.request_source = self._form_request_source()
+        self._bind_stored_request_session()
+        self.request_session_id = self.stored_request_session_id or self._session_id()
         self.oauth2_data = kwargs
         # following two loc are here only because of https://code.djangoproject.com/ticket/17795
         form = self.get_form(self.get_form_class())
         kwargs["form"] = form
+        # A hidden field shown by the default template; it is never trusted on the
+        # POST, so a custom template may display it only.
+        form.initial["request_source"] = self.request_source
+        form.initial["request_session_id"] = self.request_session_id
+        kwargs["request_source"] = self.request_source
+        kwargs["request_session_id"] = self.request_session_id
 
         # Check to see if the user has already granted access and return
         # a successful response depending on "approval_prompt" url parameter
@@ -963,7 +1045,9 @@ class AuthorizationView(BaseAuthorizationView, FormView):
 
         Its ``request_uri`` has already been used (RFC 9126 section 4), so a
         login partway through the request returns to a new one, and the request
-        stays on the server.
+        stays on the server. The provenance and session binding already
+        established for it are kept, so the consent page still reports them after
+        the login.
         """
         parameters = dict(self.request.GET.lists())
         client_id = self.request.GET["client_id"]
@@ -971,7 +1055,11 @@ class AuthorizationView(BaseAuthorizationView, FormView):
         # in full when first stored. Stored in the shape the store documents.
         stored = {key: values if key == "resource" else values[-1] for key, values in parameters.items()}
         request_uri = stored_requests.store_authorization_request(
-            client_id, stored, expires_in=oauth2_settings.PAR_REQUEST_URI_LIFETIME_SECONDS
+            client_id,
+            stored,
+            expires_in=oauth2_settings.PAR_REQUEST_URI_LIFETIME_SECONDS,
+            source=self.stored_request_source or AbstractStoredAuthorizationRequestSource.UNKNOWN,
+            session_id=self.stored_request_session_id,
         )
         return {"client_id": [client_id], "request_uri": [request_uri]}
 

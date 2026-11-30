@@ -159,6 +159,20 @@ def set_token_value(token_instance: "AbstractAccessToken | AbstractRefreshToken"
         token_instance._raw_token = None
 
 
+class AbstractStoredAuthorizationRequestSource(models.TextChoices):
+    """How the parameters of a stored authorization request were confirmed.
+
+    Kept on its own so modules that only need the vocabulary (the request object
+    resolver, say) can import it without the model's app registry dependencies.
+    """
+
+    UNKNOWN = "unknown", _("Unknown")
+    FORM = "form", _("Form parameters")
+    REQUEST_OBJECT = "request_object", _("Signed request object")
+    REQUEST_OBJECT_UNSIGNED = "request_object_unsigned", _("Unsigned request object")
+    PAR = "par", _("Pushed authorization request")
+
+
 class AbstractApplication(models.Model):
     """
     An Application instance represents a Client on the Authorization server.
@@ -1614,7 +1628,20 @@ class AbstractStoredAuthorizationRequest(models.Model):
     * :attr:`parameters` The authorization-request parameters, stored as a JSON
                          mapping (client-authentication parameters excluded).
     * :attr:`expires` When the request URI ceases to be valid.
+    * :attr:`source` How the parameters were confirmed before they were stored:
+                     ``request_object`` for a signed request object,
+                     ``request_object_unsigned`` for an unsigned one,
+                     ``form`` for the OAuth 2.0 parameters sent the usual way,
+                     ``par`` for a pushed authorization request, and ``unknown``
+                     when a stored request carries no usable source evidence.
+    * :attr:`session_id` An opaque identifier of the browser session that was
+                       authorized to resume this request. It is kept in the
+                       Django session's data, so it survives the session key
+                       rotation of a login; blank means the request is not bound
+                       to a browser session.
     """
+
+    Source = AbstractStoredAuthorizationRequestSource
 
     class Meta:
         abstract = True
@@ -1634,6 +1661,25 @@ class AbstractStoredAuthorizationRequest(models.Model):
     parameters = models.JSONField(default=dict, verbose_name=_("parameters"))
     expires = models.DateTimeField(verbose_name=_("expires"))
     created = models.DateTimeField(auto_now_add=True, verbose_name=_("created"))
+    # Rows written before this field existed read as unknown, which is also the
+    # explicit value a producer that cannot establish the source stores.
+    source = models.CharField(
+        max_length=32,
+        choices=Source.choices,
+        default=Source.UNKNOWN,
+        verbose_name=_("request source"),
+    )
+    session_id = models.CharField(
+        max_length=64,
+        default="",
+        blank=True,
+        verbose_name=_("session id"),
+    )
+
+    @property
+    def request_source(self) -> str:
+        """The stored source, normalized to :attr:`Source.UNKNOWN` when it is missing."""
+        return self.source if self.source in self.Source.values else self.Source.UNKNOWN
 
     def is_expired(self) -> bool:
         """Whether the request URI has passed its ``expires`` deadline."""
@@ -1653,13 +1699,24 @@ class StoredAuthorizationRequest(AbstractStoredAuthorizationRequest):
 
 
 def create_stored_authorization_request(
-    request_uri: str, client_id: str, parameters: dict, expires_in: int
+    request_uri: str,
+    client_id: str,
+    parameters: dict,
+    expires_in: int,
+    *,
+    source: str = AbstractStoredAuthorizationRequestSource.UNKNOWN,
+    session_id: str = "",
 ) -> AbstractStoredAuthorizationRequest:
+    if source not in AbstractStoredAuthorizationRequestSource.values:
+        # Missing or unusable evidence is recorded explicitly, never guessed.
+        source = AbstractStoredAuthorizationRequestSource.UNKNOWN
     return get_stored_authorization_request_model().objects.create(
         request_uri=request_uri,
         client_id=client_id,
         parameters=parameters,
         expires=timezone.now() + timedelta(seconds=expires_in),
+        source=source,
+        session_id=session_id,
     )
 
 

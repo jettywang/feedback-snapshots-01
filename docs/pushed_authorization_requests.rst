@@ -98,6 +98,30 @@ client credentials and no ``request`` or ``request_uri`` parameter. The authoriz
 relies on this when it treats a stored request as authoritative. Code that stores requests through
 ``oauth2_provider.authorization_server.stored_requests`` must keep to that contract.
 
+**How the parameters were confirmed.** Each row also records its ``source`` and, when it is bound to
+one, the browser session (``session_id``). The source is the evidence the consent page shows when it
+is opened later, so the store never infers it from the parameters:
+
+* ``request_object`` — a signed OpenID Connect request object (by value or fetched by reference);
+* ``request_object_unsigned`` — an unsigned request object (``alg`` ``none``), kept separate so it
+  is not reported as signed;
+* ``form`` — the OAuth 2.0 parameters sent the usual way, which the consent page validates itself;
+* ``par`` — an RFC 9126 pushed request;
+* ``unknown`` — no usable evidence: a row stored before sources were recorded, or a producer that
+  could not establish one. It is never guessed.
+
+``consume_authorization_request_data()`` returns the parameters with their ``source`` and
+``session_id``; ``consume_authorization_request()`` keeps its parameters-only return for existing
+callers. A request stored again for a login keeps the source and session it already had. A request
+bound to a browser session can only be resumed by that session: presenting its ``request_uri`` from
+another session is refused without consuming it, so the original browser can still use it. The
+default ``authorize.html`` shows the source, and a custom template receives both as
+``request_source`` and ``request_session_id`` in the context.
+
+Projects that swap ``OAUTH2_PROVIDER_STORED_AUTHORIZATION_REQUEST_MODEL`` add the ``source``
+(``CharField``, default ``"unknown"``) and ``session_id`` (``CharField``, blank, default ``""``)
+fields to their model, as for any other new field.
+
 Requiring PAR
 -------------
 

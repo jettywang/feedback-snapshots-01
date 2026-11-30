@@ -360,7 +360,10 @@ logs or ``Referer`` headers, cannot be edited there, and are not limited by URL 
 object is resolved, and a ``request_uri`` fetched, exactly once, before the user is asked to log in.
 Every valid request object therefore stores a row (see :ref:`stored-authorization-requests`); one
 that is never redeemed is removed once it expires by the ``cleartokens`` management command, so
-run it regularly when request objects are enabled.
+run it regularly when request objects are enabled. The row records that the parameters came from a
+signed request object (or an unsigned one, separately), so a consent page opened after the
+resolution still reports that evidence; a request bound to the browser session that stored it can
+only be resumed by that session.
 
 For a user who is not logged in, the stored request's ``prompt`` is acted on when the request object
 is resolved: ``none`` is answered with ``login_required`` at once, and ``create`` sends the user to

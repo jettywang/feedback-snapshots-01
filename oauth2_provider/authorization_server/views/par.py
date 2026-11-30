@@ -10,6 +10,7 @@ from oauth2_provider.authorization_server.views.mixins import AuthorizationServe
 from oauth2_provider.core.compat import login_not_required
 from oauth2_provider.core.exceptions import OAuthToolkitError
 from oauth2_provider.core.views import FormEncodedRequestMixin
+from oauth2_provider.models import AbstractStoredAuthorizationRequestSource
 from oauth2_provider.settings import oauth2_settings
 
 
@@ -118,7 +119,10 @@ class PushedAuthorizationRequestView(FormEncodedRequestMixin, AuthorizationServe
         parameters = par.collect_pushed_parameters(request)
         expires_in = oauth2_settings.PAR_REQUEST_URI_LIFETIME_SECONDS
         request_uri = stored_requests.store_authorization_request(
-            client.client_id, parameters, expires_in=expires_in
+            client.client_id,
+            parameters,
+            expires_in=expires_in,
+            source=AbstractStoredAuthorizationRequestSource.PAR,
         )
         return self._json_response({"request_uri": request_uri, "expires_in": expires_in}, status=201)
 

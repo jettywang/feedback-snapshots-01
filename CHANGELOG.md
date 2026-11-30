@@ -17,6 +17,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 * #1946 Support for Django 6.1. The PostgreSQL, MySQL and Oracle CI checks move from Django 6.0
   to 6.1, so they now cover Django 5.2 and 6.1.
+* Stored authorization requests keep how their parameters were confirmed, and which browser session
+  may resume them (new `source` and `session_id` fields, migration `0033`). A signed request object
+  is recorded as `request_object`, an unsigned one as `request_object_unsigned`, the OAuth 2.0
+  parameters sent the usual way as `form`, and a pushed request as `par`; a row stored before the
+  field existed, or by a producer that cannot establish the source, reads as `unknown` rather than
+  being guessed. `stored_requests.consume_authorization_request_data()` returns the parameters with
+  their `source` and `session_id` (`consume_authorization_request()` keeps its parameters-only
+  return), the consent page receives both as `request_source` and `request_session_id`, and the
+  default `authorize.html` shows the source. A stored request bound to a browser session is refused
+  from another session, without consuming it, so a deferred consent page still reports the evidence
+  it was stored with and belongs to one session. Swapped stored-request models need a migration for
+  the new fields.
 * #1902 ID Tokens can carry the `acr` claim (OpenID Connect Core 1.0 §2), reported by the new
   `OAuth2Validator.get_acr(request)` hook. It is called at the authorization endpoint, where
   `request.user` is the session user and `request.acr_values` holds the client's `acr_values`, and

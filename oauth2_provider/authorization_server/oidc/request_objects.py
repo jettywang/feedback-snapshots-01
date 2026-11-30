@@ -156,11 +156,24 @@ def resolve_request_object(
 ) -> dict[str, list[str]]:
     """Validate the request object in *parameters* and assemble the authorization request.
 
-    *parameters* are the authorization request's OAuth 2.0 parameters, as
-    lists of values, carrying ``request`` or a non-PAR ``request_uri``.
-    *application* is the client identified by their ``client_id``. Returns
-    the assembled parameters (OpenID Connect Core 1.0 section 6.3.3), without
-    ``request`` and ``request_uri``. Raises :class:`RequestObjectError`.
+    See :func:`resolve_request_object_with_source`; this function keeps the
+    long-standing parameters-only API for callers that do not need the evidence.
+    """
+    assembled, _source = resolve_request_object_with_source(parameters, application, request)
+    return assembled
+
+
+def resolve_request_object_with_source(
+    parameters: Mapping[str, list[str]], application: "AbstractApplication", request: HttpRequest
+) -> tuple[dict[str, list[str]], str]:
+    """Validate and assemble the request, returning it with its source evidence.
+
+    Returns the assembled parameters (OpenID Connect Core 1.0 section 6.3.3) as
+    :func:`resolve_request_object` does, and the
+    :class:`~oauth2_provider.models.AbstractStoredAuthorizationRequest.Source`
+    value for the request object: a signed object is ``request_object`` and an
+    unsigned one ``request_object_unsigned``. The caller records it with the
+    assembled request, so the evidence survives a deferred consent page.
     """
     request_object = _single(parameters, "request")
     request_uri = _single(parameters, "request_uri")
@@ -211,7 +224,7 @@ def resolve_request_object(
                 "A parameter the request object carries must not be repeated.", InvalidRequestError
             )
         assembled[name] = _parameter_values(name, value)
-    return assembled
+    return assembled, _object_source(request_object)
 
 
 def _single(parameters: Mapping[str, list[str]], name: str) -> str | None:
@@ -219,6 +232,20 @@ def _single(parameters: Mapping[str, list[str]], name: str) -> str | None:
     if len(values) > 1:
         raise RequestObjectError(f"The {name} parameter must not be repeated.", InvalidRequestError)
     return values[0] if values else None
+
+
+def _object_source(request_object: str) -> str:
+    """The provenance of an already verified *request_object*.
+
+    Verification happened in :func:`_decode`, so reading the JOSE header here is
+    safe, and a value other than ``none`` means the object was signed.
+    """
+    from oauth2_provider.models import AbstractStoredAuthorizationRequestSource
+
+    header = _json_segment(request_object.strip().split(".")[0], "header")
+    if header.get("alg") == "none":
+        return AbstractStoredAuthorizationRequestSource.REQUEST_OBJECT_UNSIGNED
+    return AbstractStoredAuthorizationRequestSource.REQUEST_OBJECT
 
 
 def _fetch_request_object(request_uri: str, application: "AbstractApplication") -> str:

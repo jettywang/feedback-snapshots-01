@@ -22,6 +22,21 @@
                     {% endfor %}
                 </ul>
 
+                <p class="request-source">
+                    {% trans "Authorization parameters confirmed by:" %}
+                    {% if request_source == "request_object" %}
+                        {% trans "signed request object" %}
+                    {% elif request_source == "request_object_unsigned" %}
+                        {% trans "unsigned request object" %}
+                    {% elif request_source == "form" %}
+                        {% trans "form parameters" %}
+                    {% elif request_source == "par" %}
+                        {% trans "pushed authorization request" %}
+                    {% else %}
+                        {% trans "unknown source" %}
+                    {% endif %}
+                </p>
+
                 {% if requested_claims %}
                     <p>{% trans "Application also requests the following information" %}</p>
                     <ul>
