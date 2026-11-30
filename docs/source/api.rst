@@ -5,6 +5,7 @@ Complete API documentation
     
     capabilities
     extending
+    compliance
     xml_
     transport
     operations
