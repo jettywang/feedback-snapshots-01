@@ -20,7 +20,7 @@ from ncclient.operations.rpc import RPC, RPCReply, RPCError, RaiseMode, GenericR
 from ncclient.operations.retrieve import Get, GetConfig, GetSchema, GetReply, Dispatch
 from ncclient.operations.edit import EditConfig, CopyConfig, DeleteConfig, Validate, Commit, DiscardChanges, CancelCommit
 from ncclient.operations.session import CloseSession, KillSession
-from ncclient.operations.lock import Lock, Unlock, LockContext
+from ncclient.operations.lock import Lock, Unlock, LockContext, LockState
 from ncclient.operations.subscribe import CreateSubscription
 
 # others...
