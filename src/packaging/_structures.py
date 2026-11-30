@@ -15,9 +15,10 @@ discards the stale ``_key`` cache and recomputes it from the core version fields
 
 from __future__ import annotations
 
-__lazy_modules__ = {"dataclasses"}
+__lazy_modules__ = {"collections.abc", "dataclasses"}
 
 import dataclasses
+from collections.abc import Callable, Mapping
 from typing import Any, TypeVar
 
 _T = TypeVar("_T")
@@ -54,11 +55,35 @@ def _dataclass_setstate(self: Any, state: Any) -> None:  # noqa: ANN401
         object.__setattr__(self, field.name, value)
 
 
-def dict_state_pickle_compat(cls: type[_T]) -> type[_T]:
+def dict_state_pickle_compat(
+    cls: type[_T] | None = None,
+    *,
+    added_fields: Mapping[str, Any] | None = None,
+) -> type[_T] | Callable[[type[_T]], type[_T]]:
     """Let a frozen slots dataclass load pickles that have a dict as the state.
 
     This must be applied after ``@dataclass``, as Python 3.10 always replaces
     a ``__setstate__`` that is defined in the class body.
+
+    *added_fields* names fields added after older pickles were written; when
+    absent from a dict state they are restored to the given value. This is for
+    compatibility only, not for accepting arbitrary wrong states.
     """
-    cls.__setstate__ = _dataclass_setstate  # type: ignore[attr-defined]
-    return cls
+    def decorate(target: type[_T]) -> type[_T]:
+        def setstate(self: Any, state: Any) -> None:  # noqa: ANN401
+            if isinstance(state, dict) and added_fields:
+                additions = {
+                    key: value
+                    for key, value in added_fields.items()
+                    if key not in state
+                }
+                if additions:
+                    state = {**state, **additions}
+            _dataclass_setstate(self, state)
+
+        target.__setstate__ = setstate  # type: ignore[attr-defined]
+        return target
+
+    if cls is None:
+        return decorate
+    return decorate(cls)

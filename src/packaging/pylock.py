@@ -9,6 +9,7 @@ from __future__ import annotations
 __lazy_modules__ = {
     "collections.abc",
     "datetime",
+    "enum",
     "urllib.parse",
     f"{__spec__.parent}.markers",
     f"{__spec__.parent}.specifiers",
@@ -18,6 +19,7 @@ __lazy_modules__ = {
 }
 
 import dataclasses
+import enum
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -63,6 +65,7 @@ if TYPE_CHECKING:  # pragma: no cover
 _logger = logging.getLogger(__name__)
 
 __all__ = [
+    "ApprovedArtifact",
     "Package",
     "PackageArchive",
     "PackageDirectory",
@@ -73,6 +76,10 @@ __all__ = [
     "PylockSelectError",
     "PylockUnsupportedVersionError",
     "PylockValidationError",
+    "SelectionResult",
+    "SelectionStatus",
+    "SelectionTarget",
+    "TargetSelection",
     "is_valid_pylock_path",
 ]
 
@@ -337,6 +344,171 @@ class PylockSelectError(Exception):
     """
 
 
+class SelectionStatus(enum.Enum):
+    """Outcome of auditing one package for one target.
+
+    .. versionadded:: 26.4
+    """
+
+    #: The artifact chosen for the target is covered by an approval declaration.
+    APPROVED = enum.auto()
+
+    #: No wheel matches the target tags and no sdist is available as a fallback.
+    NO_COMPATIBLE_ARTIFACT = enum.auto()
+
+    #: A compatible artifact exists, but the selected one is not approved.
+    PATCH_EVIDENCE_MISSING = enum.auto()
+
+    #: A direct source has no distribution artifact whose hashes could be approved.
+    NOT_APPLICABLE = enum.auto()
+
+
+@dict_state_pickle_compat
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ApprovedArtifact:
+    """An approval declaration for one distribution artifact.
+
+    Approval is bound to the artifact file name and at least one hash, never
+    to the package version alone. A declaration matches when the file name is
+    identical and every declared hash algorithm/value is present in the lock
+    entry.
+
+    .. versionadded:: 26.4
+    """
+
+    filename: str
+    hashes: Mapping[str, str]
+    evidence: str | None = None
+
+    @classmethod
+    def _from_dict(cls, d: Mapping[str, Any]) -> Self:
+        return cls(
+            filename=_get_required(d, str, "filename"),
+            hashes=_get_required_as(d, Mapping, _validate_hashes, "hashes"),  # type: ignore[type-abstract]
+            evidence=_get(d, str, "evidence"),
+        )
+
+    def __post_init__(self) -> None:
+        if not self.filename:
+            raise PylockValidationError("Approved artifact must have a file name")
+        _validate_hashes(self.hashes)
+
+    def matches(self, filename: str, hashes: Mapping[str, str]) -> bool:
+        """Check whether this approval covers the given artifact."""
+        return self.filename == filename and all(
+            hashes.get(algorithm) == value
+            for algorithm, value in self.hashes.items()
+        )
+
+
+@dict_state_pickle_compat
+@dataclass(frozen=True, kw_only=True, slots=True)
+class SelectionTarget:
+    """One interpreter target to audit a pylock against.
+
+    *environment* selects markers and the Python requirement. *tags* selects
+    wheels. Each defaults to the running interpreter when omitted.
+
+    .. versionadded:: 26.4
+    """
+
+    name: str
+    environment: Environment | None = None
+    tags: Sequence[Tag] | None = None
+
+
+@dict_state_pickle_compat
+@dataclass(frozen=True, kw_only=True, slots=True)
+class SelectionResult:
+    """The audited selection of one package for one target.
+
+    *artifact* is the artifact tag selection picked for the target, even when
+    the audit does not approve it. *candidates* lists the artifacts that
+    matched the target tags, in the original tag-priority order, so a failed
+    audit can show what was considered. For a selected wheel, *matched_tags*
+    is the intersection of its tags with the target tags.
+
+    .. versionadded:: 26.4
+    """
+
+    package: Package
+    status: SelectionStatus
+    artifact: (
+        PackageVcs
+        | PackageDirectory
+        | PackageArchive
+        | PackageWheel
+        | PackageSdist
+        | None
+    )
+    matched_tags: frozenset[Tag] = frozenset()
+    candidates: Sequence[PackageWheel | PackageSdist] = ()
+    approved: ApprovedArtifact | None = None
+
+    @property
+    def artifact_filename(self) -> str | None:
+        """The selected artifact's file name, if it has one."""
+        artifact = self.artifact
+        if isinstance(artifact, (PackageSdist, PackageWheel)):
+            return artifact.filename
+        return None
+
+    @property
+    def explanation(self) -> str:
+        """A short governance conclusion for this result."""
+        if self.status is SelectionStatus.APPROVED:
+            assert self.approved is not None
+            evidence = f" ({self.approved.evidence})" if self.approved.evidence else ""
+            return f"approved: {self.artifact_filename}{evidence}"
+        if self.status is SelectionStatus.NO_COMPATIBLE_ARTIFACT:
+            return (
+                "no compatible artifact: no wheel matches the target tags "
+                "and no sdist is available"
+            )
+        if self.status is SelectionStatus.PATCH_EVIDENCE_MISSING:
+            return (
+                f"patch evidence missing: selected {self.artifact_filename} "
+                "is not covered by an approval"
+            )
+        if self.status is SelectionStatus.NOT_APPLICABLE:
+            return "not applicable: the package has a direct source"
+        return "not applicable: no artifact to approve"  # pragma: no cover
+
+
+@dict_state_pickle_compat
+@dataclass(frozen=True, kw_only=True, slots=True)
+class TargetSelection:
+    """Audit results for every package selected for one target.
+
+    .. versionadded:: 26.4
+    """
+
+    target: SelectionTarget
+    results: Sequence[SelectionResult]
+    error: PylockSelectError | None = None
+
+    @property
+    def ok(self) -> bool:
+        """Whether the target was selectable and every artifact is approved."""
+        return self.error is None and all(
+            result.status in {SelectionStatus.APPROVED, SelectionStatus.NOT_APPLICABLE}
+            for result in self.results
+        )
+
+    @property
+    def failures(self) -> Sequence[SelectionResult]:
+        """Results that could not be approved."""
+        return [
+            result
+            for result in self.results
+            if result.status
+            in {
+                SelectionStatus.NO_COMPATIBLE_ARTIFACT,
+                SelectionStatus.PATCH_EVIDENCE_MISSING,
+            }
+        ]
+
+
 @dict_state_pickle_compat
 @dataclass(frozen=True, kw_only=True, slots=True)
 class PackageVcs:
@@ -405,6 +577,17 @@ class PackageArchive:
         )
         _validate_path_url(package_archive.path, package_archive.url)
         return package_archive
+
+    @property
+    def filename(self) -> str:
+        """Get the filename of the archive.
+
+        .. versionadded:: 26.4
+        """
+        filename = _path_name(self.path) or _url_name(self.url)
+        if not filename:
+            raise PylockValidationError("Cannot determine archive filename")
+        return filename
 
 
 @dict_state_pickle_compat
@@ -587,7 +770,7 @@ class Package:
         return not (self.sdist or self.wheels)
 
 
-@dict_state_pickle_compat
+@dict_state_pickle_compat(added_fields={"approved_artifacts": None})
 @dataclass(frozen=True, kw_only=True, slots=True)
 class Pylock:
     """Represent a validated pylock file."""
@@ -601,6 +784,7 @@ class Pylock:
     created_by: str
     packages: Sequence[Package]
     tool: Mapping[str, Any] | None = None
+    approved_artifacts: Sequence[ApprovedArtifact] | None = None
 
     @classmethod
     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
@@ -614,6 +798,9 @@ class Pylock:
             requires_python=_get_as(d, str, SpecifierSet, "requires-python"),
             packages=_get_required_sequence_of_objects(d, Package, "packages"),
             tool=_get(d, Mapping, "tool"),  # type: ignore[type-abstract]
+            approved_artifacts=_get_sequence_of_objects(  # type: ignore[type-abstract]
+                d, ApprovedArtifact, "approved-artifacts"
+            ),
         )
         # Prereleases of the next major version are unsupported too.
         if not Version("1") <= pylock.lock_version < Version("2.dev0"):
@@ -692,30 +879,37 @@ class Pylock:
             Raise :class:`PylockSelectError` if passed extras or dependency groups
             that are not declared in the corresponding pylock fields.
         """
-        canonical_extras = {canonicalize_name(extra) for extra in extras or ()}
-        unknown_extras = canonical_extras - set(self.extras or ())
-        if unknown_extras:
-            raise PylockSelectError(
-                f"Undeclared extras: {', '.join(sorted(unknown_extras))}"
+        compatible_tags_selector, selected_packages = self._prepare_selection(
+            environment=environment,
+            tags=tags,
+            extras=extras,
+            dependency_groups=dependency_groups,
+        )
+
+        # #. For each package to be installed:
+        for package_index, package in selected_packages.values():
+            yield package, _select_artifact(
+                package,
+                package_index,
+                compatible_tags_selector,
+                prefer_sdist_predicate=prefer_sdist_predicate,
             )
 
-        canonical_dependency_groups = {
-            canonicalize_name(dependency_group)
-            for dependency_group in dependency_groups or ()
-        }
-        unknown_dependency_groups = canonical_dependency_groups - {
-            canonicalize_name(dependency_group)
-            for dependency_group in [
-                *(self.dependency_groups or ()),
-                *(self.default_groups or ()),
-            ]
-        }
-        if unknown_dependency_groups:
-            raise PylockSelectError(
-                f"Undeclared dependency groups: "
-                f"{', '.join(sorted(unknown_dependency_groups))}"
-            )
-
+    def _prepare_selection(
+        self,
+        *,
+        environment: Environment | None,
+        tags: Sequence[Tag] | None,
+        extras: Collection[str] | None,
+        dependency_groups: Collection[str] | None,
+    ) -> tuple[
+        Callable[[Iterable[tuple[_T, AbstractSet[Tag]]]], Iterator[_T]],
+        dict[str, tuple[int, Package]],
+    ]:
+        """Resolve extras, groups, markers, and Python constraints for a target."""
+        canonical_extras, canonical_dependency_groups = self._validate_selection_scope(
+            extras, dependency_groups
+        )
         compatible_tags_selector = create_compatible_tags_selector(
             tags if tags is not None else sys_tags()
         )
@@ -819,59 +1013,248 @@ class Pylock:
             # #. Add the package to the set of packages to install.
             selected_packages_by_name[package.name] = (package_index, package)
 
-        # #. For each package to be installed:
-        for package_index, package in selected_packages_by_name.values():
-            # - If :ref:`pylock-packages-vcs` is set:
-            if package.vcs is not None:
-                yield package, package.vcs
+        return compatible_tags_selector, selected_packages_by_name
 
-            # - Else if :ref:`pylock-packages-directory` is set:
-            elif package.directory is not None:
-                yield package, package.directory
+    def _validate_selection_scope(
+        self,
+        extras: Collection[str] | None,
+        dependency_groups: Collection[str] | None,
+    ) -> tuple[set[str], set[str]]:
+        canonical_extras = {canonicalize_name(extra) for extra in extras or ()}
+        unknown_extras = canonical_extras - set(self.extras or ())
+        if unknown_extras:
+            raise PylockSelectError(
+                f"Undeclared extras: {', '.join(sorted(unknown_extras))}"
+            )
 
-            # - Else if :ref:`pylock-packages-archive` is set:
-            elif package.archive is not None:
-                yield package, package.archive
+        canonical_dependency_groups = {
+            canonicalize_name(dependency_group)
+            for dependency_group in dependency_groups or ()
+        }
+        unknown_dependency_groups = canonical_dependency_groups - {
+            canonicalize_name(dependency_group)
+            for dependency_group in [
+                *(self.dependency_groups or ()),
+                *(self.default_groups or ()),
+            ]
+        }
+        if unknown_dependency_groups:
+            raise PylockSelectError(
+                f"Undeclared dependency groups: "
+                f"{', '.join(sorted(unknown_dependency_groups))}"
+            )
+        return canonical_extras, canonical_dependency_groups
 
-            # - Else if source preference selects an available
-            #   :ref:`pylock-packages-sdist`:
-            elif (
-                package.sdist is not None
-                and prefer_sdist_predicate is not None
-                and prefer_sdist_predicate(package.name)
-            ):
-                yield package, package.sdist
+    def audit_targets(
+        self,
+        targets: Sequence[SelectionTarget],
+        *,
+        extras: Collection[str] | None = None,
+        dependency_groups: Collection[str] | None = None,
+        prefer_sdist_predicate: Callable[[NormalizedName], bool] | None = None,
+        approved_artifacts: Sequence[ApprovedArtifact] | None = None,
+    ) -> Sequence[TargetSelection]:
+        """Audit the selected artifact for each target against approvals.
 
-            # - Else if there are entries for :ref:`pylock-packages-wheels`:
-            elif package.wheels:
-                # #. Look for the appropriate wheel file based on
-                #    :ref:`pylock-packages-wheels-name`; if one is not found then move
-                #    on to :ref:`pylock-packages-sdist` or an error MUST be raised about
-                #    a lack of source for the project.
-                best_wheel = next(
-                    compatible_tags_selector(
-                        (wheel, parse_wheel_filename(wheel.filename)[-1])
-                        for wheel in package.wheels
-                    ),
-                    None,
-                )
-                if best_wheel:
-                    yield package, best_wheel
-                elif package.sdist is not None:
-                    yield package, package.sdist
-                else:
-                    raise PylockSelectError(
-                        f"No wheel found matching the provided tags "
-                        f"for package {package.name!r} "
-                        f"at packages[{package_index}], "
-                        f"and no sdist available as a fallback"
+        Each target is selected independently with the same rules as
+        :meth:`select`, so the original tag priority and the source preference
+        still decide the final artifact. Only after an artifact is selected is
+        it checked against :attr:`approved_artifacts`. An unapproved selection
+        is reported as :attr:`SelectionStatus.PATCH_EVIDENCE_MISSING`; it is
+        never silently replaced by a lower-priority approved artifact, so the
+        caller can decide whether to relax the target.
+
+        A result with :attr:`SelectionStatus.NO_COMPATIBLE_ARTIFACT` means no
+        wheel matched the target tags and no sdist could be used. A package
+        with only a direct source (VCS, directory, or archive) is reported as
+        :attr:`SelectionStatus.NOT_APPLICABLE`, because it has no distribution
+        hashes that could be covered by an approval.
+
+        *approved_artifacts*, when given, is combined with the approvals
+        declared on the lock file. An approval declared by the caller does not
+        widen a lock-file approval: both bind to file name and hashes.
+
+        .. versionadded:: 26.4
+        """
+        # Argument errors are caller mistakes and should surface immediately.
+        self._validate_selection_scope(extras, dependency_groups)
+        approval_index: dict[str, list[ApprovedArtifact]] = {}
+        for approved in [
+            *(self.approved_artifacts or ()),
+            *(approved_artifacts or ()),
+        ]:
+            approval_index.setdefault(approved.filename, []).append(approved)
+        audited: list[TargetSelection] = []
+        for target in targets:
+            try:
+                audited.append(
+                    self._audit_target(
+                        target,
+                        extras=extras,
+                        dependency_groups=dependency_groups,
+                        prefer_sdist_predicate=prefer_sdist_predicate,
+                        approval_index=approval_index,
                     )
+                )
+            except PylockSelectError as error:
+                # Keep the other targets' results; this target itself is not
+                # selectable, e.g. its Python does not satisfy the lock.
+                audited.append(TargetSelection(target=target, results=(), error=error))
+        return audited
 
-            # - Else if no :ref:`pylock-packages-wheels` file is found or
-            #   :ref:`pylock-packages-sdist` is solely set:
-            elif package.sdist is not None:
-                yield package, package.sdist
-
+    def _audit_target(
+        self,
+        target: SelectionTarget,
+        *,
+        extras: Collection[str] | None,
+        dependency_groups: Collection[str] | None,
+        prefer_sdist_predicate: Callable[[NormalizedName], bool] | None,
+        approval_index: Mapping[str, Sequence[ApprovedArtifact]],
+    ) -> TargetSelection:
+        environment = target.environment
+        target_tags = target.tags if target.tags is not None else sys_tags()
+        selector, selected_packages = self._prepare_selection(
+            environment=environment,
+            tags=target_tags,
+            extras=extras,
+            dependency_groups=dependency_groups,
+        )
+        results: list[SelectionResult] = []
+        for package_index, package in selected_packages.values():
+            try:
+                artifact = _select_artifact(
+                    package,
+                    package_index,
+                    selector,
+                    prefer_sdist_predicate=prefer_sdist_predicate,
+                )
+            except PylockSelectError:
+                results.append(
+                    SelectionResult(
+                        package=package,
+                        status=SelectionStatus.NO_COMPATIBLE_ARTIFACT,
+                        artifact=None,
+                        candidates=list(self._matching_wheels(package, target_tags)),
+                    )
+                )
+                continue
+            if isinstance(artifact, PackageWheel):
+                wheel_tags = parse_wheel_filename(artifact.filename)[-1]
+                matched_tags = frozenset(wheel_tags).intersection(target_tags)
+                candidates = self._matching_wheels(package, target_tags)
+            elif isinstance(artifact, PackageSdist):
+                matched_tags = frozenset()
+                candidates = [*self._matching_wheels(package, target_tags), artifact]
             else:
-                # Covered by lock.validate() which is a precondition for this method.
-                raise NotImplementedError  # pragma: no cover
+                results.append(
+                    SelectionResult(
+                        package=package,
+                        status=SelectionStatus.NOT_APPLICABLE,
+                        artifact=artifact,
+                    )
+                )
+                continue
+
+            approved = _approved_for(
+                approval_index, artifact.filename, artifact.hashes
+            )
+            results.append(
+                SelectionResult(
+                    package=package,
+                    status=(
+                        SelectionStatus.APPROVED
+                        if approved is not None
+                        else SelectionStatus.PATCH_EVIDENCE_MISSING
+                    ),
+                    artifact=artifact,
+                    matched_tags=frozenset(matched_tags),
+                    candidates=candidates,
+                    approved=approved,
+                )
+            )
+        return TargetSelection(target=target, results=results)
+
+    def _matching_wheels(
+        self, package: Package, tags: Sequence[Tag]
+    ) -> Sequence[PackageWheel]:
+        selector = create_compatible_tags_selector(tags)
+        return list(
+            selector(
+                (wheel, parse_wheel_filename(wheel.filename)[-1])
+                for wheel in package.wheels or ()
+            )
+        )
+
+
+def _approved_for(
+    approval_index: Mapping[str, Sequence[ApprovedArtifact]],
+    filename: str,
+    hashes: Mapping[str, str],
+) -> ApprovedArtifact | None:
+    for approved in approval_index.get(filename, ()):
+        if approved.matches(filename, hashes):
+            return approved
+    return None
+
+
+def _select_artifact(
+    package: Package,
+    package_index: int,
+    compatible_tags_selector: Callable[
+        [Iterable[tuple[_T, AbstractSet[Tag]]]], Iterator[_T]
+    ],
+    *,
+    prefer_sdist_predicate: Callable[[NormalizedName], bool] | None,
+) -> PackageVcs | PackageDirectory | PackageArchive | PackageWheel | PackageSdist:
+    # - If :ref:`pylock-packages-vcs` is set:
+    if package.vcs is not None:
+        return package.vcs
+
+    # - Else if :ref:`pylock-packages-directory` is set:
+    if package.directory is not None:
+        return package.directory
+
+    # - Else if :ref:`pylock-packages-archive` is set:
+    if package.archive is not None:
+        return package.archive
+
+    # - Else if source preference selects an available
+    #   :ref:`pylock-packages-sdist`:
+    if (
+        package.sdist is not None
+        and prefer_sdist_predicate is not None
+        and prefer_sdist_predicate(package.name)
+    ):
+        return package.sdist
+
+    # - Else if there are entries for :ref:`pylock-packages-wheels`:
+    if package.wheels:
+        # #. Look for the appropriate wheel file based on
+        #    :ref:`pylock-packages-wheels-name`; if one is not found then move
+        #    on to :ref:`pylock-packages-sdist` or an error MUST be raised about
+        #    a lack of source for the project.
+        best_wheel = next(
+            compatible_tags_selector(
+                (wheel, parse_wheel_filename(wheel.filename)[-1])
+                for wheel in package.wheels
+            ),
+            None,
+        )
+        if best_wheel:
+            return best_wheel
+        if package.sdist is not None:
+            return package.sdist
+        raise PylockSelectError(
+            f"No wheel found matching the provided tags "
+            f"for package {package.name!r} "
+            f"at packages[{package_index}], "
+            f"and no sdist available as a fallback"
+        )
+
+    # - Else if no :ref:`pylock-packages-wheels` file is found or
+    #   :ref:`pylock-packages-sdist` is solely set:
+    if package.sdist is not None:
+        return package.sdist
+
+    # Covered by lock.validate() which is a precondition for this method.
+    raise NotImplementedError  # pragma: no cover

@@ -4,6 +4,18 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
+Features:
+
+* Add :class:`~packaging.pylock.SelectionTarget`,
+  :class:`~packaging.pylock.ApprovedArtifact`,
+  :class:`~packaging.pylock.SelectionResult`,
+  :class:`~packaging.pylock.TargetSelection`, and
+  :meth:`Pylock.audit_targets() <packaging.pylock.Pylock.audit_targets>` to
+  report, per interpreter target, which artifact tag selection picked and
+  whether an approval covers it. Approvals bind to an artifact file name and
+  hashes, never to a version alone. Approved artifacts may also be declared in
+  the lock file under ``approved-artifacts``.
+
 Removals:
 
 * Drop support for EOL Python 3.9. (:pull:`1263`)

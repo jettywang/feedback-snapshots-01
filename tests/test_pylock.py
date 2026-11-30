@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import datetime
 import pickle
 import sys
@@ -26,7 +27,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import NormalizedName
 from packaging.version import Version
 
-from .test_direct_url import _dict_state
+from .test_direct_url import _dict_state, _OldPickle
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -987,3 +988,15 @@ def test_pickle_old_dict_state_loads() -> None:
     pylock = _pickle_example()
     # Dataclass equality also checks the type of each nested object.
     assert pickle.loads(pickle.dumps(_dict_state(pylock))) == pylock
+
+
+def test_pickle_old_state_without_approved_artifacts() -> None:
+    """A 26.3 pickle predates ``approved_artifacts`` and must still load."""
+    state = {
+        f.name: _dict_state(getattr(_pickle_example(), f.name))
+        for f in dataclasses.fields(Pylock)
+        if f.name != "approved_artifacts"
+    }
+    loaded = pickle.loads(pickle.dumps(_OldPickle(Pylock, state)))
+    assert loaded.approved_artifacts is None
+    assert loaded.packages == _pickle_example().packages
