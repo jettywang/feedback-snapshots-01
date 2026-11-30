@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+gem "nokogiri"
+gem "crass"
+gem "minitest", "~>5.0"
+gem "minitest-mock"
