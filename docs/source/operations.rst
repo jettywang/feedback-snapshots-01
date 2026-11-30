@@ -125,6 +125,38 @@ Subscribing
     :members: request
     :show-inheritance:
 
+Guarded publish
+---------------
+
+An optional pre-commit check for rolling an approved configuration out to a
+fleet. Each device re-confirms the approval preconditions against its actual
+effective datastore immediately before the change becomes effective. When the
+preconditions no longer hold, the advertised capabilities are insufficient, or
+the baseline changed while the change was queued, the device is *held* for
+manual review and no ``commit`` RPC is sent.
+
+Candidate modifications (staged but not yet effective) and effective
+configuration are reported separately, and the receipt names the datastore
+that was actually allowed for the change.
+
+.. autoclass:: PublishGuard
+    :members: publish
+
+.. autoclass:: PublishReceipt
+    :members:
+
+.. autoclass:: Precondition
+    :members: evaluate
+
+.. autoclass:: PreconditionResult
+    :members:
+
+.. autofunction:: xpath_precondition
+
+.. autofunction:: config_fingerprint
+
+.. autofunction:: publish_fleet
+
 Exceptions
 ----------
 

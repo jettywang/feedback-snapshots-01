@@ -325,6 +325,35 @@ class Manager:
                    raise_mode=self._raise_mode,
                    huge_tree=self._huge_tree).request(*args, **kwds)
 
+    def publish_checked(self, config, preconditions=None, target=None,
+                        baseline_fingerprint=None, fingerprint_fn=None,
+                        require_validate=True, filter=None, device=None,
+                        **edit_kwargs):
+        """Publish *config* with an optional pre-commit approval re-check.
+
+        Wraps :class:`~ncclient.operations.preflight.PublishGuard`: the
+        effective datastore is read with :meth:`get`, the approval
+        *preconditions* and *baseline_fingerprint* are re-checked against the
+        actual datastore, the candidate is confirmed with :meth:`validate`
+        when available, and :meth:`commit` is sent only when every check
+        passes. A device that cannot be confirmed is held for manual review and
+        never receives a ``commit``.
+
+        Returns a :class:`~ncclient.operations.preflight.PublishReceipt`
+        describing which datastore was actually allowed and whether the change
+        is effective or merely staged in the candidate.
+        """
+        guard = operations.PublishGuard(
+            self,
+            preconditions=preconditions,
+            baseline_fingerprint=baseline_fingerprint,
+            fingerprint_fn=fingerprint_fn,
+            require_validate=require_validate,
+            filter=filter,
+            device=device,
+        )
+        return guard.publish(config, target=target, **edit_kwargs)
+
     def locked(self, target):
         """Returns a context manager for a lock on a datastore, where
         *target* is the name of the configuration datastore to lock, e.g.::

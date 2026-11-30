@@ -1,3 +1,12 @@
+Unreleased
+----------
+
+* Optional pre-commit publish guard (`Manager.publish_checked` /
+  `ncclient.operations.preflight`): re-check approval preconditions and the
+  baseline against the actual datastore before commit, hold devices that
+  cannot be confirmed, and distinguish staged candidate changes from
+  effective configuration in the publish receipt.
+
 version 0.6.11
 -------------
 

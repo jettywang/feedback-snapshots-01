@@ -25,6 +25,18 @@ from ncclient.operations.subscribe import CreateSubscription
 
 # others...
 from ncclient.operations.flowmon import PoweroffMachine, RebootMachine
+from ncclient.operations.preflight import (
+    PublishGuard,
+    PublishReceipt,
+    Precondition,
+    PreconditionResult,
+    config_fingerprint,
+    xpath_precondition,
+    publish_fleet,
+    STATUS_HELD,
+    STATUS_COMMITTED,
+    STATUS_APPLIED,
+)
 
 __all__ = [
     'RPC',
@@ -49,4 +61,14 @@ __all__ = [
     'CreateSubscription',
     'PoweroffMachine',
     'RebootMachine',
+    'PublishGuard',
+    'PublishReceipt',
+    'Precondition',
+    'PreconditionResult',
+    'config_fingerprint',
+    'xpath_precondition',
+    'publish_fleet',
+    'STATUS_HELD',
+    'STATUS_COMMITTED',
+    'STATUS_APPLIED',
 ]

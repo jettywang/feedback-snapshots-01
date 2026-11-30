@@ -114,6 +114,8 @@ Presence of capabilities is verified to the extent possible, and you can expect 
 
     .. automethod:: locked(target)
 
+    .. automethod:: publish_checked
+
     .. automethod:: take_notification(block=True, timeout=None)
 
     .. autoattribute:: async_mode
