@@ -56,3 +56,14 @@ class TLSError(TransportError):
 
 class UnixSocketError (TransportError):
     pass
+
+class ConnectionScopeError(TransportError):
+    """A connection was rejected by the connection scope admission policy.
+
+    The :attr:`decision` holds the :class:`~ncclient.transport.policy.AdmissionDecision`
+    that explains why the selected channel and device identity were refused.
+    """
+
+    def __init__(self, decision):
+        self.decision = decision
+        super(ConnectionScopeError, self).__init__(decision.reason)

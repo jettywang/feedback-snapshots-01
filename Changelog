@@ -1,3 +1,13 @@
+unreleased
+----------
+
+* Connection scope admission control: declare and verify the accepted scope
+  (local / private / remote) per management entry point. Admission is decided
+  from the selected channel and device identity; the legacy ``transport``
+  keyword keeps its original meaning. Local, TLS and SSH choices (including the
+  libssh alternative) are recorded on a `ConnectionDouble`, and unregistered
+  alternatives are refused with a clear `ConnectionScopeError` reason.
+
 version 0.6.11
 -------------
 

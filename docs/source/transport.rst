@@ -41,3 +41,38 @@ Errors
 
 .. autoexception:: SSHUnknownHostError
     :show-inheritance:
+
+Connection scope admission
+--------------------------
+
+A device management entry point can be reached over a local socket, a TLS or
+SSH session on the dedicated (private) network, or a plain remote endpoint.
+The admission layer lets a caller declare the scope it expects and verifies
+that the channel actually selected, together with the device identity, is
+admitted under one policy. The legacy ``transport`` keyword keeps its original
+meaning and never drives an admission decision.
+
+.. autoclass:: ncclient.transport.policy.ConnectionScope
+    :members:
+
+.. autoclass:: ncclient.transport.policy.TransportKind
+    :members:
+
+.. autoclass:: ncclient.transport.policy.DeviceIdentity
+    :members:
+
+.. autoclass:: ncclient.transport.policy.AdmissionDecision
+    :members:
+
+.. autoclass:: ncclient.transport.policy.ConnectionPolicy
+    :members:
+
+.. autoclass:: ncclient.transport.policy.ConnectionDouble
+    :members:
+
+.. autofunction:: ncclient.transport.policy.classify_host
+
+.. autofunction:: ncclient.transport.policy.transport_scope
+
+.. autoexception:: ConnectionScopeError
+    :show-inheritance:

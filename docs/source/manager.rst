@@ -23,6 +23,31 @@ A :class:`Manager` instance is created using a factory function.
 
 .. autodata:: connect
 
+Declaring a connection scope
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some operations are only allowed over the dedicated (private) network. Pass a
+:class:`~ncclient.transport.policy.ConnectionPolicy` as ``connection_policy``
+and the accepted :class:`~ncclient.transport.policy.ConnectionScope` as
+``connection_scope`` to any factory (or to :data:`connect`). Admission is
+decided from the channel that is actually selected and the device identity;
+the legacy ``transport`` keyword is unchanged. A refused connection raises
+:class:`~ncclient.transport.ConnectionScopeError`, and every local, TLS and SSH
+choice -- including supported alternatives such as libssh -- is recorded on the
+policy's :class:`~ncclient.transport.policy.ConnectionDouble`::
+
+    from ncclient import manager
+    from ncclient.transport import ConnectionPolicy, ConnectionScope
+
+    policy = ConnectionPolicy()
+    policy.allow(TransportKind.SSH, ConnectionScope.PRIVATE)
+
+    with manager.connect(
+            host="10.0.0.5",
+            connection_policy=policy,
+            connection_scope=ConnectionScope.PRIVATE) as m:
+        m.get_config("running")
+
 Manager
 -------
 

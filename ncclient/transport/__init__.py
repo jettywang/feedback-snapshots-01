@@ -19,6 +19,18 @@ from importlib.metadata import metadata, PackageNotFoundError
 
 from ncclient.transport.session import Session, SessionListener, NetconfBase
 from ncclient.transport.errors import *
+from ncclient.transport.policy import (
+    ConnectionScope,
+    TransportKind,
+    DeviceIdentity,
+    AdmissionDecision,
+    ConnectionDouble,
+    ConnectionPolicy,
+    default_policy,
+    default_double,
+    classify_host,
+    transport_scope,
+)
 
 
 def __getattr__(name):
@@ -53,6 +65,17 @@ __all__ = [
     'SSHSession',
     'TLSSession',
     'UnixSocketSession',
+    'ConnectionScopeError',
+    'ConnectionScope',
+    'TransportKind',
+    'DeviceIdentity',
+    'AdmissionDecision',
+    'ConnectionDouble',
+    'ConnectionPolicy',
+    'default_policy',
+    'default_double',
+    'classify_host',
+    'transport_scope',
 ]
 
 #

@@ -20,6 +20,7 @@ It exposes all core functionality.
 
 from ncclient import operations
 from ncclient import transport
+from ncclient.transport import policy as connection_policy
 import socket
 import logging
 import functools
@@ -112,6 +113,58 @@ def _extract_nc_params(kwds):
 
     return nc_params
 
+
+def _extract_connection_policy(kwds):
+    """Pull the admission-control parameters out of connection keywords.
+
+    The legacy ``transport`` keyword is intentionally left untouched and keeps
+    its original meaning; admission is decided from the selected
+    :class:`~ncclient.transport.policy.TransportKind` and the device identity.
+
+    Returns a ``(policy, scope, explicit)`` tuple. ``scope`` is normalized to a
+    :class:`~ncclient.transport.policy.ConnectionScope`. When the caller does
+    not declare anything, the process-wide default policy and
+    :attr:`ConnectionScope.ANY` are returned and ``explicit`` is ``False`` so
+    the legacy forwarding signature is left unchanged.
+    """
+    explicit = "connection_policy" in kwds or "connection_scope" in kwds
+    policy = kwds.pop("connection_policy", None) or connection_policy.default_policy()
+    scope = kwds.pop("connection_scope", None)
+    if scope is None:
+        scope = connection_policy.ConnectionScope.ANY
+    elif not isinstance(scope, connection_policy.ConnectionScope):
+        scope = connection_policy.ConnectionScope(scope)
+    return policy, scope, explicit
+
+
+def _admit_connection(kind, kwds, policy, scope):
+    """Verify the selected channel and identity under the policy.
+
+    Raises :class:`~ncclient.transport.policy.ConnectionScopeError` with a clear
+    reason when the channel is not admitted. Returns the recorded
+    :class:`~ncclient.transport.policy.AdmissionDecision` otherwise.
+    """
+    identity = connection_policy.DeviceIdentity.from_kwds(kwds)
+    decision = policy.admit(kind, identity, scope)
+    if not decision.admitted:
+        logger.warning("connection refused: %s", decision.reason)
+        raise transport.ConnectionScopeError(decision)
+    logger.info("connection admitted: %s", decision.reason)
+    return decision
+
+
+def _identity_kwds(kwds, device_params):
+    """Reconstruct keywords carrying the device identity for an admission check.
+
+    The parameter dictionaries are popped from the connection keywords before a
+    session is built, so the device name is reattached here solely to resolve
+    the :class:`~ncclient.transport.policy.DeviceIdentity`.
+    """
+    identity_kwds = dict(kwds)
+    if device_params is not None:
+        identity_kwds["device_params"] = device_params
+    return identity_kwds
+
 def connect_ssh(*args, **kwds):
     """Initialize a :class:`Manager` over the SSH transport.
     For documentation of arguments see :meth:`ncclient.transport.SSHSession.connect`.
@@ -143,12 +196,16 @@ def connect_ssh(*args, **kwds):
     device_params = _extract_device_params(kwds)
     manager_params = _extract_manager_params(kwds)
     nc_params = _extract_nc_params(kwds)
+    policy, scope, _explicit = _extract_connection_policy(kwds)
     ignore_errors, raise_mode = _extract_errors_params(kwds)
     manager_params["raise_mode"] = raise_mode
 
     device_handler = make_device_handler(device_params, ignore_errors)
     device_handler.add_additional_ssh_connect_params(kwds)
     device_handler.add_additional_netconf_params(nc_params)
+    _admit_connection(
+        connection_policy.TransportKind.SSH,
+        _identity_kwds(kwds, device_params), policy, scope)
     session = transport.SSHSession(device_handler)
 
     try:
@@ -161,18 +218,23 @@ def connect_ssh(*args, **kwds):
 
 def connect_libssh(*args, **kwargs):
     """Initialize a :class:`Manager` over the LibSSH transport."""
-    if not hasattr(transport, 'libssh'):
-        raise ValueError("LibSSH transport is not available, install 'ssh-python' package.")
-
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
+    policy, scope, _explicit = _extract_connection_policy(kwargs)
     ignore_errors, raise_mode = _extract_errors_params(kwargs)
     manager_params["raise_mode"] = raise_mode
 
     device_handler = make_device_handler(device_params, ignore_errors)
     device_handler.add_additional_ssh_connect_params(kwargs)
     device_handler.add_additional_netconf_params(nc_params)
+    _admit_connection(
+        connection_policy.TransportKind.LIBSSH,
+        _identity_kwds(kwargs, device_params), policy, scope)
+
+    if not hasattr(transport, 'libssh'):
+        raise ValueError("LibSSH transport is not available, install 'ssh-python' package.")
+
     session = transport.libssh.LibSSHSession(device_handler)
 
     session.connect(*args, **kwargs)
@@ -183,11 +245,15 @@ def connect_tls(*args, **kwargs):
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
+    policy, scope, _explicit = _extract_connection_policy(kwargs)
     ignore_errors, raise_mode = _extract_errors_params(kwargs)
     manager_params["raise_mode"] = raise_mode
 
     device_handler = make_device_handler(device_params, ignore_errors)
     device_handler.add_additional_netconf_params(nc_params)
+    _admit_connection(
+        connection_policy.TransportKind.TLS,
+        _identity_kwds(kwargs, device_params), policy, scope)
     session = transport.TLSSession(device_handler)
 
     session.connect(*args, **kwargs)
@@ -199,11 +265,15 @@ def connect_uds(*args, **kwargs):
     device_params = _extract_device_params(kwargs)
     manager_params = _extract_manager_params(kwargs)
     nc_params = _extract_nc_params(kwargs)
+    policy, scope, _explicit = _extract_connection_policy(kwargs)
     ignore_errors, raise_mode = _extract_errors_params(kwargs)
     manager_params["raise_mode"] = raise_mode
 
     device_handler = make_device_handler(device_params, ignore_errors)
     device_handler.add_additional_netconf_params(nc_params)
+    _admit_connection(
+        connection_policy.TransportKind.LOCAL,
+        _identity_kwds(kwargs, device_params), policy, scope)
     session = transport.UnixSocketSession(device_handler)
 
     session.connect(*args, **kwargs)
@@ -213,15 +283,19 @@ def connect_uds(*args, **kwargs):
 def connect_ioproc(*args, **kwds):
     device_params = _extract_device_params(kwds)
     manager_params = _extract_manager_params(kwds)
+    policy, scope, _explicit = _extract_connection_policy(kwds)
     ignore_errors, raise_mode = _extract_errors_params(kwds)
     manager_params["raise_mode"] = raise_mode
+
+    device_handler = make_device_handler(device_params, ignore_errors)
+    _admit_connection(
+        connection_policy.TransportKind.IOPROC,
+        _identity_kwds(kwds, device_params), policy, scope)
 
     if device_params:
         import_string = 'ncclient.transport.third_party.'
         import_string += device_params['name'] + '.ioproc'
         third_party_import = __import__(import_string, fromlist=['IOProc'])
-
-    device_handler = make_device_handler(device_params, ignore_errors)
 
     session = third_party_import.IOProc(device_handler)
     session.connect()
@@ -230,16 +304,33 @@ def connect_ioproc(*args, **kwds):
 
 
 def connect(*args, **kwds):
+    policy, scope, explicit = _extract_connection_policy(kwds)
+    # Only forward policy keywords the caller actually supplied, so the legacy
+    # factory call signature is preserved when admission control is unused.
+    forwarded = {}
+    if explicit:
+        forwarded = dict(connection_policy=policy, connection_scope=scope)
     if "host" in kwds:
         host = kwds["host"]
         device_params = kwds.get('device_params', {})
         if host == 'localhost' and device_params.get('name') == 'junos' \
                 and device_params.get('local'):
-            return connect_ioproc(*args, **kwds)
+            return connect_ioproc(*args, **forwarded, **kwds)
         elif kwds.pop("use_libssh", False):
-            return connect_libssh(*args, **kwds)
+            return connect_libssh(*args, **forwarded, **kwds)
         else:
-            return connect_ssh(*args, **kwds)
+            if explicit:
+                # libssh is the supported SSH alternative. Evaluate it under
+                # the same policy so that, even when it is not directly
+                # registered, the connection double carries a clear refusal.
+                # The selected SSH channel is evaluated and recorded by
+                # connect_ssh itself.
+                identity = connection_policy.DeviceIdentity.from_kwds(kwds)
+                alternative = policy.evaluate(
+                    connection_policy.TransportKind.LIBSSH, identity, scope)
+                if policy.double is not None:
+                    policy.double.record(alternative)
+            return connect_ssh(*args, **forwarded, **kwds)
 
 def call_home(*args, **kwds):
     host = kwds["host"]
@@ -412,6 +503,12 @@ class Manager:
     def connected(self):
         """Whether currently connected to the NETCONF server."""
         return self._session.connected
+
+    @property
+    def connection_double(self):
+        """The :class:`~ncclient.transport.policy.ConnectionDouble` recording
+        the local, TLS and SSH channel choices evaluated for this process."""
+        return connection_policy.default_double()
 
     async_mode = property(fget=lambda self: self._async_mode,
                           fset=__set_async_mode)
