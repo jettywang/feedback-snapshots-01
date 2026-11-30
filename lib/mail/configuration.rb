@@ -38,6 +38,8 @@ module Mail
         Mail::Exim
       when :file
         Mail::FileDelivery
+      when :archive
+        Mail::ArchiveDelivery
       when :smtp_connection
         Mail::SMTPConnection
       when :test
