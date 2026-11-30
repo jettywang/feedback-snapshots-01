@@ -172,6 +172,68 @@ Symbol keys with the same name are treated as the same key: the value is stored
 under the key that was already present, so overriding `'status'` updates
 `data[:status]` and the key is only logged once.
 
+### Protecting identity fields
+
+Some log fields are identities rather than ordinary request data, for example
+an audit actor identifier that Rails already carries in the notification
+payload. If `custom_options`, `custom_payload` or `before_format` return a key
+with the same name, that value must not be able to become the identity in the
+shared log line.
+
+`config.lograge.protected_fields` locks those fields to an approved source:
+
+```ruby
+# config/environments/production.rb
+Rails.application.configure do
+  # A bare field name approves the Rails notification payload.
+  # A Hash pins each field to a specific source.
+  config.lograge.protected_fields = {
+    actor_id: :payload,          # the raw Rails notification payload
+    request_id: :built_in,       # a field Lograge itself extracted
+    tenant_id: :custom_payload   # explicitly approved custom payload
+  }
+end
+```
+
+Supported sources are `:payload`, `:built_in`, `:custom_options` and
+`:custom_payload`. A bare name (String, Symbol or an Array of them) defaults to
+`:payload`, which keeps the configuration compact for the common case.
+`:payload` and `:built_in` both describe values Rails supplied to Lograge, so
+either may satisfy the other. A protected field configured with
+`:custom_options` or `:custom_payload` is only filled from that exact custom
+source.
+
+For every protected field the policy decides the value after
+`custom_options`/`custom_payload` and `before_format` have run, but before the
+formatter sees the data. The approved value is written to the field's own key.
+Any custom value using that name is kept in the same log line under
+`custom_<field>` (for example `custom_actor_id`), so existing custom fields
+remain available in a position that cannot be confused with the identity.
+
+Deep flattening cannot change that decision. When the configured formatter is
+`Lograge::Formatters::KeyValueDeep`, a nested key such as
+`actor: { id: '...' }` would flatten to `actor_id`; that leaf is renamed to
+`actor_custom_id` before flattening. Other nested fields keep their names, and
+formatters that do not flatten nested data are left as-is.
+
+The final decision is also exposed as an in-process controlled diagnostic,
+never on the log line:
+
+```ruby
+Lograge.protected_fields = { actor_id: :payload }
+# after an event:
+Lograge.field_diagnostics
+# => [{ field: "actor_id", approved_source: :payload, value: "audit-7f3a",
+#       decision: :approved,
+#       candidates: [{ source: :payload, value: "audit-7f3a", approved: true },
+#                    { source: :custom_options, value: "...", approved: false,
+#                      relocated_to: :custom_actor_id }] }]
+```
+
+Set `config.lograge.field_diagnostics` to a callable to forward the same
+structure to a separate, access-controlled channel. Diagnostics are per event,
+per thread and are not merged into the public log output.
+
 To further clean up your logging, you can also tell Lograge to skip log messages
 meeting given criteria.  You can skip log messages generated from certain controller
 actions, or you can write a custom handler to skip messages based on data in the log event:

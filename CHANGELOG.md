@@ -1,5 +1,10 @@
 # Change Log
 
+### Unreleased
+
+* Add `config.lograge.protected_fields` to lock identity-bearing fields (such as an audit actor identifier present in the Rails notification payload) to an approved source. Values from `custom_options`, `custom_payload` or `before_format` using the same name are kept under `custom_<field>` instead of replacing the identity. The decision is made after those hooks and before the formatter, so every output format sees the same provenance; `Lograge.field_diagnostics` exposes the controlled decision without adding it to the shared log line.
+* Prevent `Lograge::Formatters::KeyValueDeep` from synthesizing a protected field name from nested data: a nested leaf that would flatten onto a protected name is renamed under `custom_` before flattening, while other nested fields keep their positions.
+
 ### 0.16.0
 
 * Keep logging when the JSON and Cee formatters receive data that the json gem refuses to generate, such as non-ASCII binary strings (rejected since json 3.1) or invalid UTF-8. Affected strings, symbols and objects (such as exceptions with binary messages) are converted to UTF-8, replacing invalid bytes, instead of the whole log line being lost [#409](https://github.com/roidrage/lograge/issues/409)

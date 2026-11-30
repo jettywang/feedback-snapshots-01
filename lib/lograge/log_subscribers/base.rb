@@ -20,8 +20,10 @@ module Lograge
         return if Lograge.ignore?(event)
 
         payload = event.payload
+        reset_field_sources
         data = extract_request(event, payload)
         data = before_format(data, payload)
+        data = apply_field_policy(data, payload)
         formatted_message = Lograge.formatter.call(data)
         logger.send(Lograge.log_level, formatted_message)
       end
@@ -33,7 +35,39 @@ module Lograge
         data.merge!(extract_runtimes(event, payload))
         data.merge!(extract_location)
         data.merge!(extract_unpermitted_params)
+        @lograge_built_in = data.dup
         merge_options(data, custom_options(event))
+      end
+
+      def reset_field_sources
+        @lograge_built_in = nil
+        @lograge_custom_options = nil
+        @lograge_custom_payload = nil
+      end
+
+      def field_sources
+        sources = {}
+        sources[:built_in] = @lograge_built_in if @lograge_built_in
+        sources[:custom_options] = @lograge_custom_options if @lograge_custom_options
+        sources[:custom_payload] = @lograge_custom_payload if @lograge_custom_payload
+        sources
+      end
+
+      def apply_field_policy(data, payload)
+        policy = Lograge.field_policy
+        if policy.empty?
+          Lograge.field_diagnostics = nil
+          return data
+        end
+
+        result = policy.enforce(
+          data,
+          payload: payload,
+          sources: field_sources,
+          flatten: Lograge.formatter.is_a?(Formatters::KeyValueDeep)
+        )
+        Lograge.record_field_diagnostics(result.diagnostics)
+        result.data
       end
 
       %i[initial_data extract_status extract_runtimes
@@ -70,7 +104,10 @@ module Lograge
 
       def custom_options(event)
         options = Lograge.custom_options(event) || {}
-        merge_options(options.dup, event.payload[:custom_payload] || {})
+        custom_payload = event.payload[:custom_payload] || {}
+        @lograge_custom_options = options
+        @lograge_custom_payload = custom_payload
+        merge_options(options.dup, custom_payload)
       end
 
       # Merges +options+ into +data+. A String key overrides an existing Symbol

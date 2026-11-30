@@ -2,6 +2,7 @@
 
 require 'logger'
 require 'lograge/version'
+require 'lograge/field_policy'
 require 'lograge/formatters/helpers/method_and_path'
 require 'lograge/formatters/helpers/safe_json'
 require 'lograge/formatters/cee'
@@ -55,6 +56,47 @@ module Lograge
     result = nil
     result = @@before_format.call(data, payload) if @@before_format
     result || data
+  end
+
+  # Protected fields are identity-bearing values (for example an audit actor
+  # identifier) that must only be populated from an approved source. Configure
+  # them as a Hash of +field name => source+, where source is one of
+  # +:payload+, +:built_in+, +:custom_options+ or +:custom_payload+. A bare
+  # field name (String/Symbol or Array of them) defaults to +:payload+.
+  #
+  # Values for a protected field from any other source are moved to a
+  # +custom_<field>+ key before the formatter runs, so existing custom fields
+  # keep working without being able to define the identity. Nested data that
+  # would flatten onto a protected name is moved the same way.
+  mattr_accessor :protected_fields
+  self.protected_fields = nil
+
+  # The diagnostics from the most recent event on the current thread,
+  # describing which source supplied each protected field and what happened to
+  # rejected candidates. This is an in-process, controlled view; it is never
+  # added to the log line.
+  def field_diagnostics
+    Thread.current[:lograge_field_diagnostics]
+  end
+
+  def field_diagnostics=(diagnostics)
+    Thread.current[:lograge_field_diagnostics] = diagnostics
+  end
+
+  # Optional callable that receives the field diagnostics for each event, for
+  # applications that want to forward them to a separate controlled channel.
+  mattr_accessor :field_diagnostics_callback
+  self.field_diagnostics_callback = nil
+
+  def record_field_diagnostics(diagnostics)
+    self.field_diagnostics = diagnostics.map(&:to_h)
+    callback = @@field_diagnostics_callback
+    callback.call(self.field_diagnostics) if callback
+    self.field_diagnostics
+  end
+
+  def field_policy
+    FieldPolicy.new(@@protected_fields)
   end
 
   # Set conditions for events that should be ignored
@@ -217,6 +259,8 @@ module Lograge
     Lograge.logger = lograge_config.logger
     Lograge.custom_options = lograge_config.custom_options
     Lograge.before_format = lograge_config.before_format
+    Lograge.protected_fields = lograge_config.protected_fields
+    Lograge.field_diagnostics_callback = lograge_config.field_diagnostics
     Lograge.log_level = lograge_config.log_level || :info
   end
 
