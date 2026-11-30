@@ -23,7 +23,8 @@ resource_metadata_urlpatterns = [
     # https://host/resource1), the document lives at
     # /.well-known/oauth-protected-resource/<resource_path>. The captured suffix
     # is reflected back into the resource identifier; the view reads it from the
-    # request path.
+    # request path. With OAUTH2_PROTECTED_RESOURCES configured, only suffixes that
+    # name an approved identifier are served (anything else is a 404).
     path(
         ".well-known/oauth-protected-resource/<path:resource_path>",
         OAuthProtectedResourceMetadataView.as_view(),

@@ -1782,6 +1782,61 @@ class TestOAuthProtectedResourceMetadataView(TestCase):
         self.assertEqual(response.status_code, 200)
         assert response.json()["resource"] == "http://testserver/tenant1"
 
+    @override_settings(ROOT_URLCONF="tests.urls_split_metadata")
+    def test_registered_resources_publish_one_document_each(self):
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "http://testserver/tenant1": {
+                "authorization_servers": ["https://as-one.example.com"],
+                "scopes_supported": ["read"],
+                "resource_name": "Tenant One",
+            },
+            "http://testserver/tenant2": {
+                "authorization_servers": ["https://as-two.example.com"],
+                "scopes_supported": [],
+            },
+        }
+        first = self.client.get("/.well-known/oauth-protected-resource/tenant1")
+        second = self.client.get("/.well-known/oauth-protected-resource/tenant2")
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(
+            first.json(),
+            {
+                "resource": "http://testserver/tenant1",
+                "authorization_servers": ["https://as-one.example.com"],
+                "scopes_supported": ["read"],
+                "bearer_methods_supported": ["header"],
+                "resource_name": "Tenant One",
+            },
+        )
+        self.assertEqual(second.status_code, 200)
+        # An empty scopes list is a valid response: the field is omitted (RFC 9728 §3.2).
+        self.assertEqual(
+            second.json(),
+            {
+                "resource": "http://testserver/tenant2",
+                "authorization_servers": ["https://as-two.example.com"],
+                "bearer_methods_supported": ["header"],
+            },
+        )
+
+    @override_settings(ROOT_URLCONF="tests.urls_split_metadata")
+    def test_registered_resources_do_not_publish_unapproved_paths(self):
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "http://testserver/tenant1": {"authorization_servers": ["https://as.example.com"]}
+        }
+        response = self.client.get("/.well-known/oauth-protected-resource/tenant2")
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(ROOT_URLCONF="tests.urls_split_metadata")
+    def test_registered_resource_metadata_url_matches_identifier(self):
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "http://testserver": {"authorization_servers": ["https://as.example.com"]}
+        }
+        response = self.client.get("/.well-known/oauth-protected-resource")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["resource"], "http://testserver")
+
     @override_settings(ROOT_URLCONF="tests.urls_oidc_discovery_only")
     def test_authorization_servers_omitted_when_route_unregistered(self):
         """authorization_servers is [] when neither OIDC_ISS_ENDPOINT nor the RFC 8414

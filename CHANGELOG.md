@@ -15,6 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 ### Added
+* RFC 9728 protected resources can be approved per resource with the new
+  `OAUTH2_PROTECTED_RESOURCES` setting: a mapping from each public resource identifier to
+  its `authorization_servers`, `scopes_supported` and human-readable metadata. Each approved
+  identifier publishes its own document at the RFC 9728 path-component location, unapproved
+  paths are not published, and a malformed registry is reported by the new
+  `oauth2_provider.E009` check and raises `ImproperlyConfigured`. Protected-resource views,
+  the RFC 9728 decorators and the DRF authenticator accept `resource_identifier=` so each
+  mount's `WWW-Authenticate` challenge advertises that resource's document instead of a
+  server-wide default; a view naming an unapproved identifier fails loudly. A request that
+  authenticates with an RFC 8707 token bound to a different resource is rejected with
+  `invalid_token`. The existing single-document configuration
+  (`OAUTH2_PROTECTED_RESOURCE_*`, no registry) is unchanged.
 * #1946 Support for Django 6.1. The PostgreSQL, MySQL and Oracle CI checks move from Django 6.0
   to 6.1, so they now cover Django 5.2 and 6.1.
 * #1902 ID Tokens can carry the `acr` claim (OpenID Connect Core 1.0 §2), reported by the new

@@ -242,6 +242,40 @@ class TestProtectedResourceMetadataMixin(BaseTest):
         self.assertEqual(response.status_code, 401)
         assert 'resource_metadata="{}"'.format(url) in response["WWW-Authenticate"]
 
+    def test_resource_identifier_derives_the_advertised_document(self):
+        """A view bound to an approved resource advertises that resource's document."""
+
+        class TestView(ProtectedResourceMetadataMixin, ProtectedResourceMixin, View):
+            server_class = Server
+            validator_class = OAuth2Validator
+            resource_identifier = "https://api.example.com/v1"
+
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "https://api.example.com/v1": {"authorization_servers": ["https://as.example.com"]}
+        }
+        request = self.request_factory.get("/fake-req")
+        response = TestView.as_view()(request)
+        self.assertEqual(response.status_code, 401)
+        assert (
+            'resource_metadata="https://api.example.com/.well-known/oauth-protected-resource/v1"'
+            in response["WWW-Authenticate"]
+        )
+
+    def test_unapproved_resource_identifier_fails_configuration(self):
+        """Naming a resource that was not approved is a configuration error, not a 404 URL."""
+
+        class TestView(ProtectedResourceMetadataMixin, ProtectedResourceMixin, View):
+            server_class = Server
+            validator_class = OAuth2Validator
+            resource_identifier = "https://api.example.com/not-approved"
+
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "https://api.example.com/v1": {"authorization_servers": ["https://as.example.com"]}
+        }
+        request = self.request_factory.get("/fake-req")
+        with self.assertRaisesMessage(ImproperlyConfigured, "not in"):
+            TestView.as_view()(request)
+
     def test_insufficient_scope_yields_403(self):
         """RFC 6750: a valid token with insufficient scope is a 403, still with a challenge."""
 

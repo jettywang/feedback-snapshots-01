@@ -1,6 +1,8 @@
 from datetime import timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ImproperlyConfigured
 from django.test import RequestFactory
 from django.utils import timezone
 
@@ -20,6 +22,7 @@ AccessToken = get_access_token_model()
 UserModel = get_user_model()
 
 
+@pytest.mark.usefixtures("oauth2_settings")
 class TestProtectedResourceDecorator(TestCase):
     request_factory = RequestFactory()
 
@@ -64,6 +67,34 @@ class TestProtectedResourceDecorator(TestCase):
         challenge = response["WWW-Authenticate"]
         assert challenge.startswith("Bearer")
         assert 'resource_metadata="http://testserver/o/.well-known/oauth-protected-resource"' in challenge
+
+    def test_metadata_decorator_with_resource_identifier_advertises_that_document(self):
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "https://api.example.com/v2": {"authorization_servers": ["https://as.example.com"]}
+        }
+
+        @protected_resource_metadata(resource_identifier="https://api.example.com/v2")
+        def view(request, *args, **kwargs):
+            return "protected contents"
+
+        request = self.request_factory.get("/fake-resource")
+        response = view(request)
+        self.assertEqual(response.status_code, 401)
+        assert (
+            'resource_metadata="https://api.example.com/.well-known/oauth-protected-resource/v2"'
+            in response["WWW-Authenticate"]
+        )
+
+    def test_metadata_decorator_unapproved_identifier_fails_configuration(self):
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {}
+
+        @protected_resource_metadata(resource_identifier="https://api.example.com/v2")
+        def view(request, *args, **kwargs):
+            return "protected contents"
+
+        request = self.request_factory.get("/fake-resource")
+        with self.assertRaisesMessage(ImproperlyConfigured, "not in"):
+            view(request)
 
     def test_access_denied_rw_metadata_decorator_advertises_metadata(self):
         @rw_protected_resource_metadata()

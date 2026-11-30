@@ -71,6 +71,76 @@ Every advertised value is produced by a ``get_*`` method on
 resources (the RFC 9728 path-component form) can subclass the view and customise the
 document per resource.
 
+Several approved resources per host
+-----------------------------------
+
+A resource server that serves more than one protected resource should list the
+resources the operator approved in ``OAUTH2_PROVIDER['OAUTH2_PROTECTED_RESOURCES']``.
+Each key is the resource's public identifier — an absolute ``http(s)`` URL with no
+fragment — and each value is a dict of optional overrides::
+
+    OAUTH2_PROVIDER = {
+        "OAUTH2_PROTECTED_RESOURCES": {
+            "https://api.example.com/v1": {
+                "authorization_servers": ["https://auth-one.example.com"],
+                "scopes_supported": ["read"],
+                "resource_name": "Things v1",
+            },
+            "https://api.example.com/v2": {
+                "authorization_servers": ["https://auth-two.example.com"],
+                "scopes_supported": ["read", "write"],
+                "resource_name": "Things v2",
+            },
+        },
+    }
+
+With the registry configured:
+
+* the two resources publish their documents at
+  ``/.well-known/oauth-protected-resource/v1`` and
+  ``/.well-known/oauth-protected-resource/v2`` respectively (the RFC 9728
+  path-component form), each with its own ``authorization_servers`` and scopes;
+* a path not in the registry is not published (``404``), so a client cannot make
+  the server describe a resource the administrator did not approve;
+* ``resource`` is the registered identifier verbatim, satisfying RFC 9728 §3.3
+  (and the §5.1 rule that the value equal the URL the client requested).
+
+The registry is validated when it is read: a malformed identifier, an unknown
+option key, or a value of the wrong type raises
+``ImproperlyConfigured`` rather than producing a wrong document. The
+``oauth2_provider.E009`` system check reports the same problem from
+``manage.py check``. Leaving the setting empty keeps the legacy behaviour
+described above, where the document is derived from the request URL and the
+``OAUTH2_PROTECTED_RESOURCE_*`` settings.
+
+Each protected-resource view (or decorator, or DRF authenticator) that serves a
+registered resource should name it, so its challenge advertises that resource's own
+document rather than a server-wide default::
+
+    from oauth2_provider.resource_server.views.generic import ProtectedResourceMetadataView
+
+    class ThingsV1View(ProtectedResourceMetadataView):
+        resource_identifier = "https://api.example.com/v1"
+
+        def get(self, request, *args, **kwargs): ...
+
+The same value is accepted as ``resource_identifier=`` by
+``protected_resource_metadata`` / ``rw_protected_resource_metadata`` (and the
+plain decorators when ``advertise_metadata=True``) and set as an attribute on
+``OAuth2ProtectedResourceAuthentication``. A view that names an identifier missing
+from the registry fails with ``ImproperlyConfigured`` on the first request — a typo
+must not silently advertise a document that does not exist. Views that name no
+resource are unchanged, so existing configurations without a registry keep
+working.
+
+When a view names its resource, a successfully authenticated request is also bound
+to it: a valid RFC 8707 access token whose audiences cover a *different* resource is
+rejected with an RFC 6750 ``invalid_token`` challenge, so a token minted for one
+mount cannot open another. Unrestricted tokens (no resource indicators) still work.
+The same binding applies to ``protected_resource_metadata`` /
+``rw_protected_resource_metadata`` and to ``OAuth2ProtectedResourceAuthentication``
+when they are given ``resource_identifier``.
+
 Advertising metadata in ``WWW-Authenticate`` challenges
 -------------------------------------------------------
 
@@ -117,7 +187,8 @@ resource whose identifier includes a path (e.g. a multi-tenant deployment) — s
 mixin / DRF authenticator, or pass ``resource_metadata_url=`` to the decorators. RFC
 9728 §3.3 expects the advertised metadata URL — and the ``resource`` value it returns
 — to match the resource identifier, so path-based resources should advertise their
-path-component URL.
+path-component URL. Alternatively, name the approved identifier with
+``resource_identifier`` as described above and the URL is derived for you.
 
 .. note::
 

@@ -10,6 +10,7 @@ from django.test import override_settings
 from oauth2_provider.authorization_server.oidc.server import Server
 from oauth2_provider.core.checks import (
     validate_access_token_expiry_configuration,
+    validate_protected_resources_configuration,
     validate_refresh_token_configuration,
     validate_response_types_supported,
     validate_stored_authorization_request_model_setting,
@@ -26,6 +27,16 @@ from .common_testing import OAuth2ProviderTestCase as TestCase
 class DjangoChecksTestCase(TestCase):
     def test_checks_pass(self):
         call_command("check")
+
+    @pytest.mark.usefixtures("oauth2_settings")
+    def test_protected_resources_configuration_check(self):
+        assert validate_protected_resources_configuration(None) == []
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "not-a-url": {"authorization_servers": ["https://as.example.com"]}
+        }
+        messages = validate_protected_resources_configuration(None)
+        assert [message.id for message in messages] == ["oauth2_provider.E009"]
+        assert isinstance(messages[0], checks.Error)
 
     # CrossDatabaseRouter claims AccessToken is in beta while everything else is in alpha.
     # This will cause the database checks to fail.

@@ -9,6 +9,7 @@ challenge string so the RFC 9728 opt-in mixin and decorator emit it consistently
 
 from collections import OrderedDict
 
+from oauth2_provider.core.protected_resources import resolve_resource_metadata_url
 from oauth2_provider.settings import oauth2_settings
 
 
@@ -40,7 +41,13 @@ def challenge_status(oauth2_error):
     return 401
 
 
-def build_bearer_challenge(request, oauth2_error=None, realm=None, resource_metadata_url=_UNSET):
+def build_bearer_challenge(
+    request,
+    oauth2_error=None,
+    realm=None,
+    resource_metadata_url=_UNSET,
+    resource_identifier=None,
+):
     """Build a ``WWW-Authenticate: Bearer`` challenge value.
 
     ``oauth2_error`` is the structured error dict oauthlib stashes on the request
@@ -54,6 +61,12 @@ def build_bearer_challenge(request, oauth2_error=None, realm=None, resource_meta
     advertise the RFC 9728 path-component form for a path-based/multi-tenant
     resource, or ``None`` to omit the parameter.
 
+    ``resource_identifier`` names the approved resource (RFC 9728 section 2) the
+    protected view represents; when a URL is not passed explicitly, the document
+    is derived from it (RFC 9728 section 3), so each mount advertises its own
+    metadata document. It takes precedence over the default root route but not
+    over an explicit ``resource_metadata_url``.
+
     Parameters are rendered as comma-separated ``key="value"`` auth-params (no
     space after the comma, matching the DRF header builder), with values escaped
     for the quoted-string form; a bare ``Bearer`` is returned when there is nothing
@@ -65,7 +78,10 @@ def build_bearer_challenge(request, oauth2_error=None, realm=None, resource_meta
     if oauth2_error:
         attributes.update(oauth2_error)
     if resource_metadata_url is _UNSET:
-        resource_metadata_url = oauth2_settings.oauth2_resource_metadata_url(request)
+        if resource_identifier is not None:
+            resource_metadata_url = resolve_resource_metadata_url(resource_identifier)
+        else:
+            resource_metadata_url = oauth2_settings.oauth2_resource_metadata_url(request)
     if resource_metadata_url:
         attributes["resource_metadata"] = resource_metadata_url
     if not attributes:

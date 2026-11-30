@@ -5,25 +5,63 @@ from django.http import HttpResponse, HttpResponseForbidden
 from oauthlib.oauth2 import Server
 
 from oauth2_provider.core.backends_oauthlib import OAuthLibCore
+from oauth2_provider.core.protected_resources import resolve_resource_metadata_url
 from oauth2_provider.core.scopes import get_scopes_backend
 from oauth2_provider.oauth2_validators import OAuth2Validator
 from oauth2_provider.resource_server.www_authenticate import build_bearer_challenge, challenge_status
 from oauth2_provider.settings import oauth2_settings
 
 
-def _denied_response(request, oauthlib_request, advertise_metadata, resource_metadata_url=None):
+def _resource_audience_mismatch(oauthlib_request, identifier):
+    """Whether a valid token is audience-bound to a different protected resource."""
+    if identifier is None:
+        return False
+    access_token = getattr(oauthlib_request, "access_token", None)
+    if access_token is None or not access_token.resource:
+        return False
+    if access_token.allows_audience(identifier):
+        return False
+    oauthlib_request.oauth2_error = {
+        "error": "invalid_token",
+        "error_description": "The access token is not valid for this resource.",
+    }
+    return True
+
+
+def _check_resource_approved(identifier):
+    """Raise ``ImproperlyConfigured`` unless *identifier* is an approved resource."""
+    if identifier not in oauth2_settings.protected_resources:
+        raise ImproperlyConfigured(
+            f"This protected-resource decorator names {identifier!r}, which is not in "
+            "OAUTH2_PROVIDER['OAUTH2_PROTECTED_RESOURCES']. Add the identifier there so "
+            "the resource is approved, or remove resource_identifier."
+        )
+
+
+def _denied_response(
+    request,
+    oauthlib_request,
+    advertise_metadata,
+    resource_metadata_url=None,
+    resource_identifier=None,
+):
     """Failure response for the protected-resource decorators.
 
     Returns a bare ``403`` by default; when ``advertise_metadata`` is set, returns a
     ``WWW-Authenticate: Bearer`` challenge carrying the RFC 9728 ``resource_metadata``
     parameter, with an RFC 6750 status of ``401`` for a missing/invalid token or
     ``403`` for ``insufficient_scope``. ``resource_metadata_url`` overrides the
-    advertised document (default: this server's root metadata route).
+    advertised document (default: the document of ``resource_identifier`` when
+    given, otherwise this server's root metadata route).
     """
     if not advertise_metadata:
         return HttpResponseForbidden()
     oauth2_error = getattr(oauthlib_request, "oauth2_error", None)
-    extra = {} if resource_metadata_url is None else {"resource_metadata_url": resource_metadata_url}
+    extra = {}
+    if resource_metadata_url is not None:
+        extra["resource_metadata_url"] = resource_metadata_url
+    elif resource_identifier is not None:
+        extra["resource_metadata_url"] = resolve_resource_metadata_url(resource_identifier)
     challenge = build_bearer_challenge(request, oauth2_error=oauth2_error, **extra)
     # RFC 6750: insufficient_scope is a 403, other Bearer errors a 401.
     response = HttpResponse(status=challenge_status(oauth2_error))
@@ -37,6 +75,7 @@ def protected_resource(
     server_cls=Server,
     advertise_metadata=False,
     resource_metadata_url=None,
+    resource_identifier=None,
 ):
     """
     Decorator to protect views by providing OAuth2 authentication out of the box,
@@ -53,20 +92,31 @@ def protected_resource(
     instead of a bare ``403`` — as an RFC 6750 ``401`` (missing/invalid token) or
     ``403`` (``insufficient_scope``). ``resource_metadata_url`` advertises a specific
     metadata document (e.g. the RFC 9728 path-component form) instead of the server's
-    root route.
+    root route. ``resource_identifier`` names the approved RFC 9728 resource; its
+    own metadata document is advertised when no explicit URL is passed.
     """
     _scopes = scopes or []
 
     def decorator(view_func):
         @wraps(view_func)
         def _validate(request, *args, **kwargs):
+            if advertise_metadata and resource_identifier is not None:
+                _check_resource_approved(resource_identifier)
             validator = validator_cls()
             core = OAuthLibCore(server_cls(validator))
             valid, oauthlib_req = core.verify_request(request, scopes=_scopes)
+            if valid and _resource_audience_mismatch(oauthlib_req, resource_identifier):
+                valid = False
             if valid:
                 request.resource_owner = oauthlib_req.user
                 return view_func(request, *args, **kwargs)
-            return _denied_response(request, oauthlib_req, advertise_metadata, resource_metadata_url)
+            return _denied_response(
+                request,
+                oauthlib_req,
+                advertise_metadata,
+                resource_metadata_url,
+                resource_identifier,
+            )
 
         return _validate
 
@@ -74,7 +124,11 @@ def protected_resource(
 
 
 def protected_resource_metadata(
-    scopes=None, validator_cls=OAuth2Validator, server_cls=Server, resource_metadata_url=None
+    scopes=None,
+    validator_cls=OAuth2Validator,
+    server_cls=Server,
+    resource_metadata_url=None,
+    resource_identifier=None,
 ):
     """
     RFC 9728 variant of :func:`protected_resource`: on failed authentication the
@@ -87,6 +141,7 @@ def protected_resource_metadata(
         server_cls=server_cls,
         advertise_metadata=True,
         resource_metadata_url=resource_metadata_url,
+        resource_identifier=resource_identifier,
     )
 
 
@@ -96,6 +151,7 @@ def rw_protected_resource(
     server_cls=Server,
     advertise_metadata=False,
     resource_metadata_url=None,
+    resource_identifier=None,
 ):
     """
     Decorator to protect views by providing OAuth2 authentication and read/write scopes
@@ -118,6 +174,8 @@ def rw_protected_resource(
     def decorator(view_func):
         @wraps(view_func)
         def _validate(request, *args, **kwargs):
+            if advertise_metadata and resource_identifier is not None:
+                _check_resource_approved(resource_identifier)
             # Check if provided scopes are acceptable
             provided_scopes = get_scopes_backend().get_all_scopes()
             read_write_scopes = [oauth2_settings.READ_SCOPE, oauth2_settings.WRITE_SCOPE]
@@ -141,10 +199,18 @@ def rw_protected_resource(
             validator = validator_cls()
             core = OAuthLibCore(server_cls(validator))
             valid, oauthlib_req = core.verify_request(request, scopes=required_scopes)
+            if valid and _resource_audience_mismatch(oauthlib_req, resource_identifier):
+                valid = False
             if valid:
                 request.resource_owner = oauthlib_req.user
                 return view_func(request, *args, **kwargs)
-            return _denied_response(request, oauthlib_req, advertise_metadata, resource_metadata_url)
+            return _denied_response(
+                request,
+                oauthlib_req,
+                advertise_metadata,
+                resource_metadata_url,
+                resource_identifier,
+            )
 
         return _validate
 
@@ -152,7 +218,11 @@ def rw_protected_resource(
 
 
 def rw_protected_resource_metadata(
-    scopes=None, validator_cls=OAuth2Validator, server_cls=Server, resource_metadata_url=None
+    scopes=None,
+    validator_cls=OAuth2Validator,
+    server_cls=Server,
+    resource_metadata_url=None,
+    resource_identifier=None,
 ):
     """
     RFC 9728 variant of :func:`rw_protected_resource`: on failed authentication the
@@ -165,4 +235,5 @@ def rw_protected_resource_metadata(
         server_cls=server_cls,
         advertise_metadata=True,
         resource_metadata_url=resource_metadata_url,
+        resource_identifier=resource_identifier,
     )

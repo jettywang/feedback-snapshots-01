@@ -1234,12 +1234,40 @@ Token introspection ``exp`` (expiration) values are Unix timestamps and are inte
 the previous workaround behavior of reinterpreting the ``exp`` wall-clock time as being in the
 configured time zone, but configuring it now emits a ``DeprecationWarning``.
 
+OAUTH2_PROTECTED_RESOURCES
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+Default: ``{}``
+
+Administrator-approved protected resources (RFC 9728), keyed by resource identifier::
+
+    OAUTH2_PROTECTED_RESOURCES = {
+        "https://api.example.com/v1": {
+            "authorization_servers": ["https://auth.example.com"],
+            "scopes_supported": ["read", "write"],
+            "resource_name": "Example API v1",
+            "resource_documentation": "https://docs.example.com",
+            "resource_policy_uri": "https://example.com/policy",
+            "resource_tos_uri": "https://example.com/tos",
+        },
+    }
+
+Each identifier must be an absolute ``http(s)`` URL with a host and no fragment.
+Each document is served at the RFC 9728 well-known location derived from the
+identifier (``/.well-known/oauth-protected-resource/<path>`` for a path-based
+identifier), and a path not listed here is not published. ``scopes_supported``
+falls back to the configured scopes backend when omitted; an empty list advertises
+none. ``authorization_servers`` falls back to this server's own issuer. A malformed
+registry raises ``ImproperlyConfigured`` (and the ``oauth2_provider.E009`` check
+reports it). Empty by default, which keeps the single request-derived document.
+See :doc:`protected_resource_metadata`.
+
 OAUTH2_PROTECTED_RESOURCE_IDENTIFIER
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Default: ``""``
 
 The ``resource`` identifier advertised by the :doc:`protected_resource_metadata`
-endpoint. When empty it is derived from the request URL.
+endpoint when ``OAUTH2_PROTECTED_RESOURCES`` is empty. When both are empty it is
+derived from the request URL.
 
 OAUTH2_PROTECTED_RESOURCE_AUTHORIZATION_SERVERS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

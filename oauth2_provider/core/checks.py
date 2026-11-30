@@ -558,3 +558,34 @@ def validate_userinfo_jwt_expiry_configuration(
             )
         ]
     return []
+
+
+@checks.register(checks.Tags.security)
+def validate_protected_resources_configuration(
+    app_configs: Sequence[AppConfig] | None, **kwargs: Any
+) -> list[checks.CheckMessage]:
+    """Report a malformed ``OAUTH2_PROTECTED_RESOURCES`` registry.
+
+    The registry is what makes an RFC 9728 resource *approved*: the metadata view
+    publishes only identifiers listed there and a protected-resource view that names
+    an unlisted one refuses every request. Parsing it here turns a bad entry into a
+    reported configuration error (``manage.py check``, or at request time) rather
+    than a 500 or a silently wrong document.
+    """
+    try:
+        oauth2_settings.protected_resources
+    except ImproperlyConfigured as exc:
+        return [
+            checks.Error(
+                str(exc),
+                hint=(
+                    "OAUTH2_PROVIDER['OAUTH2_PROTECTED_RESOURCES'] maps each approved "
+                    "resource identifier (an absolute http(s) URL) to a dict with any of "
+                    "'authorization_servers', 'scopes_supported', 'resource_name', "
+                    "'resource_documentation', 'resource_policy_uri' and "
+                    "'resource_tos_uri'."
+                ),
+                id="oauth2_provider.E009",
+            )
+        ]
+    return []

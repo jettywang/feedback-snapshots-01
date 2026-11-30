@@ -124,11 +124,29 @@ class OAuth2ProtectedResourceCustomUrlView(MockView):
     authentication_classes = [OAuth2ProtectedResourceCustomUrlAuthentication]
 
 
+class OAuth2ProtectedResourceIdentifierAuthentication(OAuth2ProtectedResourceAuthentication):
+    resource_identifier = "https://api.example.com/v3"
+
+
+class OAuth2ProtectedResourceIdentifierView(MockView):
+    authentication_classes = [OAuth2ProtectedResourceIdentifierAuthentication]
+
+
+class OAuth2ProtectedResourceUnapprovedAuthentication(OAuth2ProtectedResourceAuthentication):
+    resource_identifier = "https://api.example.com/not-approved"
+
+
+class OAuth2ProtectedResourceUnapprovedView(MockView):
+    authentication_classes = [OAuth2ProtectedResourceUnapprovedAuthentication]
+
+
 urlpatterns = [
     path("oauth2/", include("oauth2_provider.urls")),
     path("oauth2-test/", OAuth2View.as_view()),
     path("oauth2-protected-resource-test/", OAuth2ProtectedResourceView.as_view()),
     path("oauth2-protected-resource-custom-url/", OAuth2ProtectedResourceCustomUrlView.as_view()),
+    path("oauth2-protected-resource-identifier/", OAuth2ProtectedResourceIdentifierView.as_view()),
+    path("oauth2-protected-resource-unapproved/", OAuth2ProtectedResourceUnapprovedView.as_view()),
     path("oauth2-scoped-test/", ScopedView.as_view()),
     path("oauth2-scoped-missing-auth/", TokenHasScopeViewWrongAuth.as_view()),
     path("oauth2-read-write-test/", ReadWriteScopedView.as_view()),
@@ -229,6 +247,25 @@ class TestOAuth2Authentication(TestCase):
             'Bearer realm="api",'
             'resource_metadata="https://api.example.com/.well-known/oauth-protected-resource/tenant1"',
         )
+
+    def test_protected_resource_authentication_resource_identifier(self):
+        """An authenticator bound to an approved resource advertises its document."""
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {
+            "https://api.example.com/v3": {"authorization_servers": ["https://as.example.com"]}
+        }
+        response = self.client.get("/oauth2-protected-resource-identifier/")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(
+            response["WWW-Authenticate"],
+            'Bearer realm="api",resource_metadata="https://api.example.com/'
+            '.well-known/oauth-protected-resource/v3"',
+        )
+
+    def test_protected_resource_authentication_unapproved_identifier(self):
+        """An unapproved resource identifier is a configuration error."""
+        self.oauth2_settings.OAUTH2_PROTECTED_RESOURCES = {}
+        with self.assertRaises(ImproperlyConfigured):
+            self.client.get("/oauth2-protected-resource-unapproved/")
 
     def test_authentication_or_scope_denied(self):
         # user is not authenticated

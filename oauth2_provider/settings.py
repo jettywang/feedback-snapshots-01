@@ -27,6 +27,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.module_loading import import_string
 from oauthlib.common import Request
 
+from oauth2_provider.core.protected_resources import parse_protected_resources
 from oauth2_provider.core.utils import set_oauthlib_user_to_device_request_user, user_code_generator
 
 
@@ -335,6 +336,12 @@ DEFAULTS = {
     # and the workaround will be removed in a future release.
     "AUTHENTICATION_SERVER_EXP_TIME_ZONE": "UTC",
     # RFC 9728 Protected Resource Metadata
+    # Administrator-approved resources, keyed by their public resource identifier:
+    # {"https://api.example.com/v1": {"authorization_servers": [...], ...}}.
+    # Empty keeps the historical request-derived single document.
+    "OAUTH2_PROTECTED_RESOURCES": {},
+    # Legacy single-resource knobs, still honoured when OAUTH2_PROTECTED_RESOURCES is
+    # empty (and as the server-wide fallbacks for a resource that omits them).
     "OAUTH2_PROTECTED_RESOURCE_IDENTIFIER": "",
     "OAUTH2_PROTECTED_RESOURCE_AUTHORIZATION_SERVERS": [],
     "OAUTH2_PROTECTED_RESOURCE_BEARER_METHODS_SUPPORTED": ["header"],
@@ -684,6 +691,20 @@ class OAuth2ProviderSettings:
         return abs_url[: -len("/.well-known/openid-configuration")]
 
     # --- Resource Server metadata helpers ---
+
+    @property
+    def protected_resources(self):
+        """The validated ``OAUTH2_PROTECTED_RESOURCES`` registry (identifier -> resource).
+
+        Parsing happens on first access so a malformed entry raises
+        ``ImproperlyConfigured`` at request time (or in the ``check`` command), not
+        at import time, and so the value follows ``override_settings`` reloads.
+        """
+        return parse_protected_resources(self.OAUTH2_PROTECTED_RESOURCES)
+
+    def get_protected_resource(self, identifier):
+        """Return the approved :class:`ProtectedResource` named *identifier*, or ``None``."""
+        return self.protected_resources.get(identifier)
 
     def oauth2_resource_identifier(self, request):
         """
