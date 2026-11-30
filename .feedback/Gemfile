@@ -1,0 +1,6 @@
+source "https://rubygems.org"
+gem "dry-core"
+gem "zeitwerk"
+gem "rspec"
+gem "rspec-benchmark"
+gem "warning"
