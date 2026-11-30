@@ -33,6 +33,10 @@ module Listen
 
     attr_reader :min_delay_between_events
 
+    def snapshots
+      @adapter.snapshots
+    end
+
     private
 
     attr_reader :adapter

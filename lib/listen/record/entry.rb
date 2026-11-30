@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'listen/filesystem'
+
 module Listen
   # @private api
   class Record
@@ -23,7 +25,7 @@ module Listen
       end
 
       def meta
-        lstat = ::File.lstat(sys_path)
+        lstat = Filesystem.lstat(sys_path)
         { mtime: lstat.mtime.to_f, mode: lstat.mode, size: lstat.size }
       end
 
@@ -41,7 +43,7 @@ module Listen
       end
 
       def real_path
-        @real_path ||= ::File.realpath(sys_path)
+        @real_path ||= Filesystem.realpath(sys_path)
       end
 
       private
@@ -52,13 +54,13 @@ module Listen
       end
 
       def _entries(dir)
-        return Dir.entries(dir) unless RUBY_ENGINE == 'jruby'
+        return Filesystem.entries(dir) unless RUBY_ENGINE == 'jruby'
 
         # JRuby inconsistency workaround, see:
         # https://github.com/jruby/jruby/issues/3840
-        exists = ::File.exist?(dir)
-        directory = ::File.directory?(dir)
-        return Dir.entries(dir) unless exists && !directory
+        exists = Filesystem.exist?(dir)
+        directory = Filesystem.directory?(dir)
+        return Filesystem.entries(dir) unless exists && !directory
         raise Errno::ENOTDIR, dir
       end
     end

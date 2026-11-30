@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require 'digest'
+require 'listen/error'
+require 'listen/filesystem'
 
 module Listen
   class File
@@ -9,7 +11,7 @@ module Listen
     # rubocop:disable Metrics/PerceivedComplexity
     def self.change(record, rel_path)
       path = Pathname.new(record.root) + rel_path
-      lstat = path.lstat
+      lstat = Filesystem.lstat(path)
 
       data = { mtime: lstat.mtime.to_f, mode: lstat.mode, size: lstat.size }
 
@@ -72,7 +74,15 @@ module Listen
       if record_data[:sha] && sha != record_data[:sha]
         :modified
       end
-    rescue SystemCallError
+    rescue SystemCallError => error
+      if ::Listen::Error.unreadable?(error)
+        record.mark_unreadable(rel_path, error) if record.respond_to?(:mark_unreadable)
+        Listen.logger.debug do
+          "lstat could not read #{rel_path.inspect} (#{error.class}: #{error.message}); " \
+            'keeping previous data as unverified'
+        end
+        return
+      end
       record.unset_path(rel_path)
       :removed
     rescue

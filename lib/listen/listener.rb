@@ -132,5 +132,29 @@ module Listen
     def only(regexps)
       @silencer_controller.replace_with_only(regexps)
     end
+
+    # Per-root record coverage. Once the adapter is configured (i.e. on
+    # start), each root reports whether its snapshot is complete and which
+    # subtrees could not be read (and for how long, if they recovered).
+    #
+    # @return [Hash] root path => {
+    #   complete: Boolean,
+    #   unreadable_paths: [String],
+    #   gaps: [{ path:, opened_at:, closed_at:, ... }]
+    # }
+    def coverage
+      return {} unless @backend.respond_to?(:snapshots)
+      snapshots = @backend.snapshots
+      snapshots.each_with_object({}) do |(root, snapshot), result|
+        result[root.to_s] = snapshot.record.coverage
+      end
+    end
+
+    # False until the listener has been started and every watched root has
+    # a complete snapshot; an unstarted or empty listener is not "complete".
+    def complete?
+      statuses = coverage.values
+      !statuses.empty? && statuses.all? { |status| status[:complete] }
+    end
   end
 end

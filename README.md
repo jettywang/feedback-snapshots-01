@@ -120,6 +120,37 @@ listener.stop        # stop both listening to changes and processing them
 
   Note: You should keep track of all started listeners and `stop` them properly on finish.
 
+### Partial readability (unreadable subtrees)
+
+A watched subtree can become temporarily unreadable, e.g. when permissions
+are tightened during maintenance while another subtree keeps changing.
+Listen keeps listening: it reports `complete: false` and lists the pending
+subtrees, still delivers normal incremental events for every readable
+subtree, and reconciles the unreadable one against the approved snapshot
+once it can be read again. Previous entries of an unreadable subtree are
+**not** reported as removed; they stay in the record, marked unverified.
+
+``` ruby
+listener = Listen.to('config-a', 'config-b') { |modified, added, removed| }
+
+listener.start
+listener.coverage
+# => { "config-a" => { complete: true,  unreadable_paths: [], gaps: [] },
+#      "config-b" => { complete: false, unreadable_paths: ["archive"],
+#                      gaps: [{ path: "archive", opened_at: 12.3,
+#                               closed_at: nil, exception: "Errno::EACCES" }] } }
+listener.complete? # => false
+```
+
+`unreadable_paths` is the set of subtrees whose current contents could not
+be confirmed. `gaps` keeps the outage windows that were observed: a gap gets
+`closed_at` and `closed_by: :readable` when the subtree reads again, so the
+maintenance interval remains accounted for after recovery. Removing the path
+or replacing it closes the gap with `closed_by: :removed` instead.
+
+A local, deterministic drill that injects `EACCES` on one subtree and then
+restores it is available in `demo/partial_readability_demo.rb`.
+
 ### Ignore / ignore!
 
 `Listen` ignores some directories and extensions by default (See DEFAULT_IGNORED_FILES and DEFAULT_IGNORED_EXTENSIONS in Listen::Silencer).

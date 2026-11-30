@@ -85,6 +85,12 @@ module Listen
         config.queue.close # this causes queue.pop to return `nil` to the front-end
       end
 
+      # Snapshot/record access for every watched root. Empty until the
+      # adapter has been configured (i.e. started).
+      def snapshots
+        @snapshots || {}
+      end
+
       private
 
       def _stop

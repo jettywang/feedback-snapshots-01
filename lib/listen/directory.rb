@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require 'set'
+require 'listen/error'
+require 'listen/filesystem'
 
 module Listen
   # TODO: refactor (turn it into a normal object, cache the stat, etc)
@@ -13,11 +15,12 @@ module Listen
       dir = Pathname.new(record.root)
       previous = record.dir_entries(rel_path)
 
-      record.add_dir(rel_path)
-
       # TODO: use children(with_directory: false)
       path = dir + rel_path
-      current = Set.new(_children(path))
+      current = _initial_children(record, rel_path, path)
+      return if current.nil?
+
+      record.add_dir(rel_path)
 
       Listen.logger.debug do
         format('%s: %s(%s): %s -> %s',
@@ -29,7 +32,9 @@ module Listen
       full_path = nil
       begin
         current.each do |full_path|
-          type = ::File.lstat(full_path.to_s).directory? ? :dir : :file
+          type = _entry_type(full_path, record, dir)
+          next if type.nil?
+
           item_rel_path = full_path.relative_path_from(dir).to_s
           _change(snapshot, type, item_rel_path, options)
         end
@@ -37,7 +42,8 @@ module Listen
         # The directory changed meanwhile, so rescan it
         rescan_attempts += 1
         if rescan_attempts <= MAX_RESCAN_ATTEMPTS
-          current = Set.new(_children(path))
+          current = _initial_children(record, rel_path, path)
+          return if current.nil?
           retry
         end
 
@@ -51,6 +57,7 @@ module Listen
       previous = previous.reject { |entry, _| current.include?(path + entry) }
 
       _async_changes(snapshot, Pathname.new(rel_path), previous, options)
+      _record_readable(record, rel_path)
     rescue Errno::ENOENT, Errno::EHOSTDOWN
       record.unset_path(rel_path)
       _async_changes(snapshot, Pathname.new(rel_path), previous, options)
@@ -71,6 +78,60 @@ module Listen
       other.ascend do |ascendant|
         break true if base == ascendant
       end
+    end
+
+    # Reads the type of an entry without turning a per-entry permission
+    # problem into a removal. The subtree whose metadata cannot be read is
+    # frozen and reported as unverified instead.
+    def self._entry_type(full_path, record, dir)
+      type = Filesystem.lstat(full_path.to_s).directory? ? :dir : :file
+      item_rel_path = full_path.relative_path_from(dir).to_s
+      # A directory is only proven readable once its own scan enumerates
+      # it; a successful lstat on the directory itself is not enough.
+      _clear_readable_gap(record, item_rel_path) if type == :file
+      type
+    rescue SystemCallError => error
+      _handle_entry_error(record, full_path, dir, error)
+    end
+
+    # nil means the directory is unreadable and was recorded as pending.
+    def self._initial_children(record, rel_path, path)
+      Set.new(_children(path))
+    rescue SystemCallError => error
+      raise unless ::Listen::Error.unreadable?(error)
+
+      _record_unreadable(record, rel_path, error)
+      nil
+    end
+
+    def self._handle_entry_error(record, full_path, dir, error)
+      raise unless ::Listen::Error.unreadable?(error)
+
+      item_rel_path = full_path.relative_path_from(dir).to_s
+      _record_unreadable(record, item_rel_path, error)
+      nil
+    end
+
+    def self._clear_readable_gap(record, rel_path)
+      return unless record.respond_to?(:unreadable?)
+      return unless record.unreadable?(rel_path)
+      record.mark_readable(rel_path)
+    end
+
+    def self._record_unreadable(record, rel_path, error)
+      return unless record.respond_to?(:mark_unreadable)
+      record.add_dir(rel_path) if record.respond_to?(:add_dir)
+      record.mark_unreadable(rel_path, error)
+      Listen.logger.warn do
+        "scan: cannot read #{rel_path.inspect} (#{error.class}: #{error.message}); "
+          'keeping previous entries as unverified'
+      end
+    end
+
+    def self._record_readable(record, rel_path)
+      return unless record.respond_to?(:unreadable?) && record.unreadable?(rel_path)
+      record.mark_readable(rel_path)
+      Listen.logger.info { "scan: #{rel_path.inspect} readable again; coverage restored" }
     end
 
     def self._async_changes(snapshot, path, previous, options)
@@ -94,14 +155,14 @@ module Listen
     end
 
     def self._children(path)
-      return path.children unless RUBY_ENGINE == 'jruby'
+      return Filesystem.children(path) unless RUBY_ENGINE == 'jruby'
 
       # JRuby inconsistency workaround, see:
       # https://github.com/jruby/jruby/issues/3840
-      exists = path.exist?
-      directory = path.directory?
+      exists = Filesystem.exist?(path)
+      directory = Filesystem.directory?(path)
       exists && !directory and raise Errno::ENOTDIR, path.to_s
-      path.children
+      Filesystem.children(path)
     end
   end
 end
