@@ -1,0 +1,32 @@
+case_field,classification,internal_database_column,external_treatment,external_column
+body_sha256,allowed,body_sha256,retained as-is,body_sha256
+browser,allowed,browser,retained as-is,browser
+cookie_name,restricted: free text,cookie_name,redacted placeholder; never emitted,
+data,restricted: free text,data,redacted placeholder; never emitted,
+data_type,allowed,data_type,retained as-is,data_type
+field_name,restricted: free text,field_name,redacted placeholder; never emitted,
+from_visit,allowed,from_visit,retained as-is,from_visit
+full_path,restricted: path,full_path,masked; withheld from external timeline,
+message,restricted: free text,message,redacted placeholder; never emitted,
+mime_type,allowed,mime_type,retained as-is,mime_type
+name,restricted: identifier,name,redacted placeholder; never emitted,
+profile,restricted: path,profile,masked; withheld from external timeline,
+received_bytes,allowed,received_bytes,retained as-is,received_bytes
+row_number,allowed,row_number,retained as-is,row_number
+row_type,allowed,row_type,retained as-is,row_type
+source_item,restricted: path,source_item,masked; withheld from external timeline,
+source_path,restricted: path,source_path,masked; withheld from external timeline,
+state_friendly,allowed,state_friendly,retained as-is,state_friendly
+tab_id,allowed,tab_id,retained as-is,tab_id
+target_path,restricted: path,target_path,masked; withheld from external timeline,
+timestamp,allowed,timestamp,retained as-is,timestamp
+title,restricted: free text,title,redacted placeholder; never emitted,
+total_bytes,allowed,total_bytes,retained as-is,total_bytes
+transition,allowed,transition,retained as-is,transition
+typed_count,allowed,typed_count,retained as-is,typed_count
+url,unclassified (deny by default),url,withheld externally; kept internally,
+value,restricted: free text,value,redacted placeholder; never emitted,
+visit_count,allowed,visit_count,retained as-is,visit_count
+visit_id,allowed,visit_id,retained as-is,visit_id
+window_id,allowed,window_id,retained as-is,window_id
+record_id,derived identifier,record_id,stable hash over structural fields,record_id

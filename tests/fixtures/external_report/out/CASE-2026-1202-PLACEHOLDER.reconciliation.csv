@@ -1,0 +1,6 @@
+record_id,row_number,source_category,external_timestamp,internal_row_type,match_in_internal_db,match_in_external_xlsx
+HSID-d029ea001b62814f,1,url,2026-11-28T09:00:00+00:00,url,yes,yes
+HSID-25fe361c282d6531,2,download,2026-11-28T10:00:00+00:00,download,yes,yes
+HSID-8526f9a088c6ff81,3,cookie,2026-11-28T10:00:00+00:00,cookie (created),yes,yes
+HSID-b129836991269a55,4,autofill,2026-11-28T11:00:00+00:00,autofill,yes,yes
+HSID-b3cd0b670a14e22c,5,login,2026-11-28T12:00:00+00:00,login,yes,yes
