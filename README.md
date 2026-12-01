@@ -117,6 +117,7 @@ The `pdfplumber.Page` class is at the core of `pdfplumber`. Most things you'll d
 |`.within_bbox(bounding_box, relative=False, strict=True)`| Similar to `.crop`, but only retains objects that fall *entirely within* the bounding box.|
 |`.outside_bbox(bounding_box, relative=False, strict=True)`| Similar to `.crop` and `.within_bbox`, but only retains objects that fall *entirely outside* the bounding box.|
 |`.filter(test_function)`| Returns a version of the page with only the `.objects` for which `test_function(obj)` returns `True`.|
+|`.redact(bounding_boxes, relative=False)`| Returns a version of the page in which chars and images intersecting the given bounding box — or list of bounding boxes, each a `(x0, top, x1, bottom)` 4-tuple in page coordinates — are hidden from all extraction methods (`.extract_text`, `.extract_words`, `.extract_tables`, etc.). Page geometry (lines, rects, curves) is preserved, so table structures and cell assignments remain intact; cells whose contents were redacted extract as empty strings. Because the bounding boxes are interpreted in page coordinates, the redacted view composes with `.crop`/`.within_bbox` in either order. Pass `relative=True` to express the boxes as offsets from the top-left of the (possibly cropped) page's bounding box. Note: this is an extraction-level view — it does not modify the underlying PDF or affect `.to_image()` rendering.|
 
 ... and also has the following method:
 

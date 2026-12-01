@@ -570,6 +570,21 @@ class Page(Container):
     def filter(self, test_function: Callable[[T_obj], bool]) -> "FilteredPage":
         return FilteredPage(self, test_function)
 
+    def redact(
+        self,
+        bboxes: Union[T_bbox, List[T_bbox]],
+        relative: bool = False,
+    ) -> "RedactedPage":
+        """
+        Returns a derived page in which chars and images intersecting the
+        given bounding box(es) are hidden from all extraction methods
+        (text, words, tables, etc.). Bounding boxes are interpreted in
+        page coordinates unless `relative` is True, and page geometry
+        (lines, rects, curves) is preserved so that table structures —
+        and cell assignments — remain intact.
+        """
+        return RedactedPage(self, bboxes, relative=relative)
+
     def dedupe_chars(self, **kwargs: Any) -> "FilteredPage":
         """
         Removes duplicate chars — those sharing the same text and positioning
@@ -726,6 +741,65 @@ class FilteredPage(DerivedPage):
             return self._objects
         self._objects: Dict[str, T_obj_list] = {
             k: list(filter(self.filter_fn, v))
+            for k, v in self.parent_page.objects.items()
+        }
+        return self._objects
+
+
+class RedactedPage(DerivedPage):
+    """
+    A view of a page in which text-bearing objects (chars, images)
+    intersecting the redaction bounding boxes are hidden, while page
+    geometry (lines, rects, curves) is preserved so that table structures
+    remain intact. Redaction bboxes are expressed in the parent page's
+    coordinate system, so this view composes with .crop/.within_bbox
+    in either order without further coordinate conversion.
+    """
+
+    REDACTED_OBJECT_TYPES = ("char", "image")
+
+    def __init__(
+        self,
+        parent_page: Page,
+        bboxes: Union[T_bbox, List[T_bbox]],
+        relative: bool = False,
+    ):
+        if all(isinstance(v, numbers.Number) for v in bboxes):
+            bbox_seq = [bboxes]  # type: ignore[list-item]
+        else:
+            bbox_seq = list(bboxes)  # type: ignore[arg-type]
+
+        if relative:
+            o_x0, o_top, _, _ = parent_page.bbox
+            bbox_seq = [
+                (b[0] + o_x0, b[1] + o_top, b[2] + o_x0, b[3] + o_top)
+                for b in bbox_seq
+            ]
+
+        for b in bbox_seq:
+            utils.calculate_area(b)
+
+        self.bbox = parent_page.bbox
+        self.redaction_bboxes: List[T_bbox] = [tuple(b) for b in bbox_seq]
+        super().__init__(parent_page)
+
+    def is_redacted(self, obj: T_obj) -> bool:
+        obj_bbox = utils.obj_to_bbox(obj)
+        return any(
+            utils.get_bbox_overlap(obj_bbox, b) is not None
+            for b in self.redaction_bboxes
+        )
+
+    @property
+    def objects(self) -> Dict[str, T_obj_list]:
+        if hasattr(self, "_objects"):
+            return self._objects
+        self._objects: Dict[str, T_obj_list] = {
+            k: (
+                [obj for obj in v if not self.is_redacted(obj)]
+                if k in self.REDACTED_OBJECT_TYPES
+                else list(v)
+            )
             for k, v in self.parent_page.objects.items()
         }
         return self._objects

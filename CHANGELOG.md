@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+- Add `Page.redact(bboxes, relative=False)`, returning a `RedactedPage` view in which chars and images intersecting the given page-coordinate bounding boxes are hidden from all extraction methods (`.extract_text`, `.extract_words`, `.extract_tables`, etc.), while page geometry (lines, rects, curves) is preserved so that table structures and cell assignments remain intact. The view composes with `.crop`/`.within_bbox` in either order without further coordinate conversion.
+
 ## [0.11.11] — 2026-11-20
 
 ### Fixed
