@@ -1,0 +1,472 @@
+{
+  "generator": "forensic_diag/make_fixture.py",
+  "note": "Construction-side intent only; diagnose.py re-verifies from page objects.",
+  "rotation_degrees": 90,
+  "coordinate_convention": {
+    "frame": "pdfplumber logical frame: origin top-left, points",
+    "bridge_rotate90_zero_origin": "(logical_x, logical_top) = (raw_pdf_y, raw_pdf_x)",
+    "verified_by": "forensic_diag/diagnose.py against pdfplumber + pypdfium2"
+  },
+  "pdfs": {
+    "full": {
+      "path": "rotated_repeated_headers.pdf",
+      "raw_mediabox": [
+        0,
+        0,
+        612.0,
+        792.0
+      ],
+      "logical_page": {
+        "width": 792.0,
+        "height": 612.0
+      }
+    },
+    "crop_file": {
+      "path": "rotated_repeated_headers_crop.pdf",
+      "raw_mediabox": [
+        0,
+        0,
+        446.0,
+        696.0
+      ],
+      "logical_page": {
+        "width": 696.0,
+        "height": 446.0
+      },
+      "crop_region_in_full_logical": {
+        "x0": 48.0,
+        "top": 102.0,
+        "x1": 744.0,
+        "bottom": 548.0
+      },
+      "local_to_full_logical": {
+        "full_x": "local_x + 48.0",
+        "full_top": "local_top + 102.0"
+      }
+    }
+  },
+  "in_memory_crop_bbox_full_logical": [
+    48.0,
+    102.0,
+    744.0,
+    548.0
+  ],
+  "grid": {
+    "col_x": [
+      60.0,
+      200.0,
+      300.0,
+      500.0,
+      600.0,
+      732.0
+    ],
+    "row_top": [
+      110.0,
+      150.0,
+      215.0,
+      280.0,
+      345.0,
+      410.0,
+      475.0,
+      540.0
+    ]
+  },
+  "cells": [
+    [
+      "ROW-TITLE",
+      "CODE",
+      "CHECK-ITEM",
+      "QTY",
+      "VERDICT"
+    ],
+    [
+      "ROW-HDR-A",
+      "A-01",
+      "LINE-EDGE-PROVEN",
+      "3",
+      "MATCH"
+    ],
+    [
+      "ROW-HDR-A",
+      "A-02",
+      "TEXT-ALIGN-ONLY",
+      "7",
+      "MATCH"
+    ],
+    [
+      "ROW-HDR-B",
+      "B-01",
+      "CROP-ROTATE-XFORM",
+      "2",
+      "HOLD"
+    ],
+    [
+      "ROW-HDR-B",
+      "B-02",
+      "REPEATED-LABEL",
+      "9",
+      "MATCH"
+    ],
+    [
+      "ROW-HDR-C",
+      "C-01",
+      "COORD-MAP-CHECK",
+      "4",
+      "REVIEW"
+    ],
+    [
+      "ROW-HDR-C",
+      "C-02",
+      "UNPROVEN-EDGE",
+      "6",
+      "HOLD"
+    ]
+  ],
+  "text_layout": {
+    "font": "Helvetica (PDF standard Type1)",
+    "font_size_header": 14.0,
+    "font_size_data": 14.0,
+    "pad_x": 11.0,
+    "header_baseline_offset": 27.0,
+    "data_baseline_offset": 38.0
+  },
+  "drawn_lines": [
+    {
+      "id": "H0",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        110.0,
+        732.0,
+        110.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          60.0
+        ],
+        [
+          110.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H1",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        150.0,
+        732.0,
+        150.0
+      ],
+      "raw_endpoints": [
+        [
+          150.0,
+          60.0
+        ],
+        [
+          150.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H2",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        215.0,
+        732.0,
+        215.0
+      ],
+      "raw_endpoints": [
+        [
+          215.0,
+          60.0
+        ],
+        [
+          215.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H3",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        280.0,
+        732.0,
+        280.0
+      ],
+      "raw_endpoints": [
+        [
+          280.0,
+          60.0
+        ],
+        [
+          280.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H4",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        345.0,
+        732.0,
+        345.0
+      ],
+      "raw_endpoints": [
+        [
+          345.0,
+          60.0
+        ],
+        [
+          345.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H5",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        410.0,
+        732.0,
+        410.0
+      ],
+      "raw_endpoints": [
+        [
+          410.0,
+          60.0
+        ],
+        [
+          410.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H6",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        475.0,
+        732.0,
+        475.0
+      ],
+      "raw_endpoints": [
+        [
+          475.0,
+          60.0
+        ],
+        [
+          475.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "H7",
+      "orientation": "h",
+      "logical_bbox": [
+        60.0,
+        540.0,
+        732.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          540.0,
+          60.0
+        ],
+        [
+          540.0,
+          732.0
+        ]
+      ]
+    },
+    {
+      "id": "V0",
+      "orientation": "v",
+      "logical_bbox": [
+        60.0,
+        110.0,
+        60.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          60.0
+        ],
+        [
+          540.0,
+          60.0
+        ]
+      ]
+    },
+    {
+      "id": "V1",
+      "orientation": "v",
+      "logical_bbox": [
+        200.0,
+        110.0,
+        200.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          200.0
+        ],
+        [
+          540.0,
+          200.0
+        ]
+      ]
+    },
+    {
+      "id": "V2",
+      "orientation": "v",
+      "logical_bbox": [
+        300.0,
+        110.0,
+        300.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          300.0
+        ],
+        [
+          540.0,
+          300.0
+        ]
+      ]
+    },
+    {
+      "id": "V3",
+      "orientation": "v",
+      "logical_bbox": [
+        500.0,
+        110.0,
+        500.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          500.0
+        ],
+        [
+          540.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "id": "V4",
+      "orientation": "v",
+      "logical_bbox": [
+        600.0,
+        110.0,
+        600.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          600.0
+        ],
+        [
+          540.0,
+          600.0
+        ]
+      ]
+    },
+    {
+      "id": "V5",
+      "orientation": "v",
+      "logical_bbox": [
+        732.0,
+        110.0,
+        732.0,
+        540.0
+      ],
+      "raw_endpoints": [
+        [
+          110.0,
+          732.0
+        ],
+        [
+          540.0,
+          732.0
+        ]
+      ]
+    }
+  ],
+  "selected_cells": [
+    {
+      "row": 0,
+      "col": 0,
+      "label": "header-row-title"
+    },
+    {
+      "row": 0,
+      "col": 4,
+      "label": "header-verdict"
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "label": "repeat-A-first"
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "label": "repeat-A-second"
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "label": "code-A01"
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "label": "code-A02"
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "label": "long-item-B01"
+    },
+    {
+      "row": 4,
+      "col": 2,
+      "label": "repeat-label-B02"
+    },
+    {
+      "row": 5,
+      "col": 3,
+      "label": "qty-C01"
+    },
+    {
+      "row": 6,
+      "col": 4,
+      "label": "verdict-C02"
+    },
+    {
+      "row": 6,
+      "col": 0,
+      "label": "repeat-C-last"
+    }
+  ]
+}
