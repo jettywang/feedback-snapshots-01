@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import typing as _t
+from pathlib import Path
 
 import click
 from pip._internal.commands import create_command
@@ -410,6 +411,54 @@ ask = click.option(
     "--ask",
     is_flag=True,
     help="Show what would happen, then ask whether to continue",
+)
+
+plan = click.option(
+    "--plan",
+    "plan",
+    type=click.Path(dir_okay=False, writable=True, path_type=Path),
+    default=None,
+    help="Write the reviewable sync plan to this file without changing the environment.",
+)
+
+apply_plan = click.option(
+    "--apply-plan",
+    "apply_plan",
+    type=click.Path(
+        dir_okay=False,
+        readable=True,
+        exists=True,
+        path_type=Path,
+    ),
+    default=None,
+    help=(
+        "Execute only the actions in a previously written plan, after checking "
+        "that the plan still applies to this environment."
+    ),
+)
+
+plan_file = click.option(
+    "--plan-file",
+    "plan_file",
+    type=click.Path(
+        dir_okay=False,
+        readable=True,
+        exists=True,
+        path_type=Path,
+    ),
+    default=None,
+    help="Alias for --apply-plan, intended for non-interactive CI jobs.",
+)
+
+plan_receipt = click.option(
+    "--plan-receipt",
+    "plan_receipt",
+    type=click.Path(dir_okay=False, writable=True, path_type=Path),
+    default=None,
+    help=(
+        "Write a machine-readable receipt of planned, completed, and failed "
+        "actions during --apply-plan execution."
+    ),
 )
 
 force = click.option(

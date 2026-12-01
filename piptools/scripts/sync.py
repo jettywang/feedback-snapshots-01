@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import os
 import shlex
 import shutil
@@ -42,6 +43,12 @@ Examples:
     Preview what would be installed or uninstalled:
     $ pip-sync --dry-run
 \b
+    Write an approval plan without changing the environment:
+    $ pip-sync --plan sync-plan.json
+\b
+    Apply a previously approved plan, checking the environment first:
+    $ pip-sync --apply-plan sync-plan.json
+\b
     Ask for confirmation before making changes:
     $ pip-sync --ask
 """
@@ -66,6 +73,10 @@ Examples:
 @options.client_cert
 @options.src_files
 @options.pip_args
+@options.plan
+@options.apply_plan
+@options.plan_file
+@options.plan_receipt
 @options.config
 @options.no_config
 def cli(
@@ -85,16 +96,39 @@ def cli(
     client_cert: str | None,
     src_files: tuple[str, ...],
     pip_args_str: str | None,
+    plan: Path | None,
+    apply_plan: Path | None,
+    plan_file: Path | None,
+    plan_receipt: Path | None,
     config: Path | None,
     no_config: bool,
 ) -> None:
     """Synchronize virtual environment with requirements.txt."""
     log.verbosity = verbose - quiet
 
+    if apply_plan and plan:
+        log.error("Cannot write a plan with --plan and apply one with --apply-plan")
+        sys.exit(2)
+
+    if apply_plan and plan_file:
+        log.error("Pass only one of --apply-plan or --plan-file")
+        sys.exit(2)
+
+    if apply_plan is None:
+        apply_plan = plan_file
+
+    approved_plan = None
+    if apply_plan:
+        try:
+            approved_plan = sync.Plan.read(apply_plan)
+        except (OSError, ValueError) as exc:
+            log.error(str(exc))
+            sys.exit(2)
+
     if not src_files:
         if os.path.exists(DEFAULT_REQUIREMENTS_FILE):
             src_files = (DEFAULT_REQUIREMENTS_FILE,)
-        else:
+        elif approved_plan is None:
             msg = "No requirement files given and no {} found in the current directory"
             log.error(msg.format(DEFAULT_REQUIREMENTS_FILE))
             sys.exit(2)
@@ -114,6 +148,20 @@ def cli(
     if config:
         log.debug(f"Using pip-tools configuration defaults found in '{config!s}'.")
 
+    if approved_plan is not None:
+        if python_executable is None:
+            python_executable = approved_plan.python_executable
+        elif sync._normalized_executable(
+            python_executable
+        ) != sync._normalized_executable(approved_plan.python_executable):
+            log.error(
+                "The approved plan targets interpreter {!r}, but "
+                "--python-executable selects {!r}.".format(
+                    approved_plan.python_executable, python_executable
+                )
+            )
+            sys.exit(2)
+
     if python_executable:
         _validate_python_executable(python_executable)
 
@@ -122,17 +170,24 @@ def cli(
     session = install_command._build_session(options)
     finder = install_command._build_package_finder(options=options, session=session)
 
-    # Parse requirements file. Note, all options inside requirements file
-    # will be collected by the finder.
-    requirements = flat_map(
-        lambda src: parse_requirements(src, finder=finder, session=session), src_files
-    )
+    if src_files:
+        # Parse requirements file. Note, all options inside requirements file
+        # will be collected by the finder.
+        requirements = flat_map(
+            lambda src: parse_requirements(src, finder=finder, session=session),
+            src_files,
+        )
 
-    try:
-        merged_requirements = sync.merge(requirements, ignore_conflicts=force)
-    except PipToolsError as e:
-        log.error(str(e))
-        sys.exit(2)
+        try:
+            merged_requirements = sync.merge(requirements, ignore_conflicts=force)
+        except PipToolsError as e:
+            log.error(str(e))
+            sys.exit(2)
+    else:
+        # The approved plan is self-contained: replay its normalized inputs.
+        merged_requirements = [
+            sync.requirement_from_plan_line(line) for line in approved_plan.requirements
+        ]
 
     paths = (
         None
@@ -141,8 +196,14 @@ def cli(
     )
     installed_dists = _get_installed_distributions(
         user_only=user_only,
-        local_only=python_executable is None,
+        local_only=paths is None,
         paths=paths,
+    )
+    target_executable = python_executable or sys.executable
+    current_plan = sync.build_plan(
+        target_executable,
+        merged_requirements,
+        installed_dists,
     )
     to_install, to_uninstall = sync.diff(merged_requirements, installed_dists)
 
@@ -159,16 +220,38 @@ def cli(
     ) + shlex.split(pip_args_str or "")
     install_flags = filter_deprecated_pip_args(install_flags)
 
-    sys.exit(
-        sync.sync(
-            to_install,
-            to_uninstall,
-            dry_run=dry_run,
-            install_flags=install_flags,
-            ask=ask,
-            python_executable=python_executable,
-        )
+    if plan is not None:
+        try:
+            current_plan.write(plan)
+        except OSError as exc:
+            log.error(f"Could not write sync plan to {plan}: {exc}")
+            sys.exit(2)
+        log.info(f"Wrote sync plan to {plan}")
+        if not dry_run and not ask:
+            sys.exit(0)
+
+    receipt = sync.SyncReceipt() if plan_receipt else None
+    result = sync.sync(
+        to_install,
+        to_uninstall,
+        dry_run=dry_run,
+        install_flags=install_flags,
+        ask=ask,
+        python_executable=python_executable,
+        approved_plan=approved_plan,
+        current_plan=current_plan if approved_plan else None,
+        receipt=receipt,
     )
+    if receipt is not None:
+        try:
+            plan_receipt.write_text(
+                json.dumps(receipt.to_dict(), indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            log.error(f"Could not write sync receipt to {plan_receipt}: {exc}")
+            sys.exit(2)
+    sys.exit(result)
 
 
 def _validate_python_executable(python_executable: str) -> None:

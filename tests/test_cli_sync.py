@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -447,3 +448,492 @@ def test_tool_specific_config_option(run, runner, tmp_path_cwd, make_config_file
     out = runner.pip_sync(["--config", config_file.as_posix()], expect_exit_code=1)
 
     assert "Would install:" in out.stdout
+
+
+def _write_plan(path, *, requirements, installed, install, uninstall):
+    from piptools.sync import Plan
+
+    plan = Plan(
+        python_executable=os.path.abspath(sys.executable),
+        requirements=tuple(requirements),
+        installed=tuple(installed),
+        install=tuple(install),
+        uninstall=tuple(uninstall),
+    )
+    plan.write(path)
+    return plan
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_allows_unrelated_requirements_comment_change(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\nclick==4.0\n")
+    installed = [fake_dist("django==1.7")]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=installed
+    ):
+        runner.pip_sync(["--plan", "approved.json"])
+
+        requirements_file.write_text(
+            "# unrelated comment\n\nClick==4.0\ndjango==1.8  # same pin\n"
+        )
+        runner.pip_sync(["--apply-plan", "approved.json"])
+
+    call_args = [call[0][0] for call in run.call_args_list]
+    assert any(args[3] == "install" for args in call_args)
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_blocks_same_name_distribution_replacement(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    url = "example @ file:///approved.zip#sha1=approved"
+    requirements_file.write_text(f"{url}\n")
+    approved_dist = [fake_dist(url)]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=approved_dist
+    ):
+        runner.pip_sync(["--plan", "approved.json"])
+
+    replacement = [fake_dist("example @ file:///replacement.zip#sha1=replacement")]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=replacement
+    ):
+        out = runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=2)
+
+    run.assert_not_called()
+    assert "uninstall actions added" in out.stderr
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_reports_completed_action_after_install_failure(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    installed = [fake_dist("obsolete==1.0")]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=installed
+    ):
+        runner.pip_sync(["--plan", "approved.json"])
+
+    def fail_on_install(command, check):
+        if command[3] == "install":
+            raise subprocess.CalledProcessError(1, command)
+
+    run.side_effect = fail_on_install
+    with mock.patch.object(
+        sync,
+        "_get_installed_distributions",
+        return_value=installed,
+    ):
+        out = runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=1)
+
+    assert run.call_count == 2
+    assert run.call_args_list[0][0][0][3] == "uninstall"
+    assert run.call_args_list[1][0][0][3] == "install"
+    assert "completed: uninstall obsolete" in out.stderr
+    assert "failed: install from" in out.stderr
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_blocks_when_only_uninstall_changes(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    approved_installed = [fake_dist("django==1.7")]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=approved_installed
+    ):
+        runner.pip_sync(["--plan", "approved.json"])
+
+    current_installed = [
+        fake_dist("django==1.7"),
+        fake_dist("unexpected==1.0"),
+    ]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=current_installed
+    ):
+        out = runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=2)
+
+    run.assert_not_called()
+    assert "uninstall actions added" in out.stderr
+    assert "unexpected" in out.stderr
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_blocks_when_python_executable_changes(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("django==1.7")]
+    ):
+        runner.pip_sync(["--plan", "approved.json"])
+
+    with (
+        mock.patch.object(sync, "_validate_python_executable", lambda _: None),
+        mock.patch.object(
+            sync,
+            "get_sys_path_for_python_executable",
+            lambda executable: [executable],
+        ),
+        mock.patch.object(
+            sync,
+            "_get_installed_distributions",
+            return_value=[fake_dist("django==1.7")],
+        ),
+    ):
+        out = runner.pip_sync(
+            [
+                "--apply-plan",
+                "approved.json",
+                "--python-executable",
+                "/target/python3.10",
+            ],
+            expect_exit_code=2,
+        )
+
+    run.assert_not_called()
+    assert "approved plan targets interpreter" in out.stderr
+
+
+def test_apply_plan_reports_actions_after_real_failing_install(
+    runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("nonexistent-package==1.0\n")
+    installed = [fake_dist("obsolete==1.0")]
+
+    # Use a tiny Python shim as the target interpreter: the first pip call
+    # succeeds, the second one fails, just like a real pip install failure.
+    shim_dir = tmp_path_cwd / "shim"
+    shim_dir.mkdir()
+    shim = shim_dir / "python"
+    log = tmp_path_cwd / "calls.log"
+    shim.write_text(
+        "#!/bin/sh\n"
+        'echo "$@" >> {log}\n'
+        'case "$3" in\n'
+        "  uninstall) exit 0 ;;\n"
+        "  install) exit 1 ;;\n"
+        "esac\n"
+        "exit 0\n".format(log=log)
+    )
+    shim.chmod(0o755)
+
+    with (
+        mock.patch.object(sync, "_validate_python_executable", lambda _: None),
+        mock.patch.object(
+            sync,
+            "get_sys_path_for_python_executable",
+            lambda executable: [executable],
+        ),
+        mock.patch.object(sync, "_get_installed_distributions", return_value=installed),
+        mock.patch("piptools.sync.run") as run,
+    ):
+        runner.pip_sync(
+            ["--plan", "approved.json", "--python-executable", str(shim)],
+            expect_exit_code=0,
+        )
+        run.assert_not_called()
+
+    with (
+        mock.patch.object(sync, "_validate_python_executable", lambda _: None),
+        mock.patch.object(
+            sync,
+            "get_sys_path_for_python_executable",
+            lambda executable: [executable],
+        ),
+        mock.patch.object(sync, "_get_installed_distributions", return_value=installed),
+    ):
+        out = runner.pip_sync(
+            [
+                "--apply-plan",
+                "approved.json",
+                "--python-executable",
+                str(shim),
+            ],
+            expect_exit_code=1,
+        )
+
+    calls = log.read_text().splitlines()
+    assert len(calls) == 2
+    assert "uninstall" in calls[0]
+    assert "install" in calls[1]
+    assert "completed: uninstall obsolete" in out.stderr
+    assert "failed: install from" in out.stderr
+
+
+def test_plan_apply_timing_scenarios(runner, tmp_path_cwd, fake_dist):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("stable==1.0\nobsolete==1.0\n")
+    approved_installed = [fake_dist("obsolete==1.0")]
+
+    with (
+        mock.patch.object(
+            sync, "_get_installed_distributions", return_value=approved_installed
+        ),
+        mock.patch("piptools.sync.run") as run,
+    ):
+        runner.pip_sync(["--plan", "approved.json"])
+        run.assert_not_called()
+
+        # Unrelated display changes (comments, ordering, casing) do not
+        # invalidate the approved plan.
+        requirements_file.write_text(
+            "# regenerated\nobsolete==1.0  # same pin\nStable==1.0\n"
+        )
+        runner.pip_sync(["--apply-plan", "approved.json"])
+        assert run.call_count == 1
+        assert run.call_args[0][0][3] == "install"
+
+        # A same-name replacement changes the installed distribution and
+        # introduces an uninstall which was not in the approved plan.  Even
+        # though the install set is unchanged, no command may be issued.
+        run.reset_mock()
+        replacement_installed = [
+            fake_dist("stable @ file:///replacement.zip#sha1=replacement"),
+            fake_dist("obsolete==1.0"),
+        ]
+        with mock.patch.object(
+            sync,
+            "_get_installed_distributions",
+            return_value=replacement_installed,
+        ):
+            blocked = runner.pip_sync(
+                ["--apply-plan", "approved.json"], expect_exit_code=2
+            )
+        run.assert_not_called()
+        assert "uninstall actions added" in blocked.stderr
+
+
+def test_ask_without_plan_keeps_existing_interactive_flow(
+    runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with (
+        mock.patch.object(
+            sync,
+            "_get_installed_distributions",
+            return_value=[fake_dist("django==1.7")],
+        ),
+        mock.patch("piptools.sync.run") as run,
+    ):
+        out = runner.pip_sync(["--ask"], input="y\n", expect_exit_code=0)
+
+    assert run.call_count == 1
+    assert "Would install:" in out.stdout
+    assert "Would you like to proceed" in out.stdout
+
+
+def test_ask_with_mismatched_plan_stops_before_prompt(runner, tmp_path_cwd, fake_dist):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with (
+        mock.patch.object(
+            sync,
+            "_get_installed_distributions",
+            return_value=[fake_dist("django==1.7")],
+        ),
+        mock.patch("piptools.sync.run") as run,
+    ):
+        runner.pip_sync(["--plan", "approved.json"], expect_exit_code=0)
+        run.assert_not_called()
+
+    with mock.patch.object(
+        sync,
+        "_get_installed_distributions",
+        return_value=[fake_dist("django==1.7"), fake_dist("intruder==1.0")],
+    ):
+        out = runner.pip_sync(
+            ["--apply-plan", "approved.json", "--ask"],
+            input="y\n",
+            expect_exit_code=2,
+        )
+
+    run.assert_not_called()
+    assert "Would you like to proceed" not in out.stdout
+    assert "no longer matches" in out.stderr
+
+
+def test_apply_plan_rejects_malformed_plan(runner, tmp_path_cwd):
+    (tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE).write_text("django==1.8\n")
+    (tmp_path_cwd / "bad.json").write_text("not json")
+
+    out = runner.pip_sync(["--apply-plan", "bad.json"], expect_exit_code=2)
+    assert "Invalid pip-sync plan" in out.stderr
+
+
+def test_apply_plan_requires_existing_file(runner, tmp_path_cwd):
+    (tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE).write_text("django==1.8\n")
+    runner.pip_sync(["--apply-plan", "missing.json"], expect_exit_code=2)
+
+
+def test_apply_plan_uses_approved_interpreter_by_default(
+    runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+
+    class TargetDist:
+        key = "django"
+        version = "1.7"
+        requires: list = []
+        direct_url = None
+
+    with (
+        mock.patch.object(sync, "_validate_python_executable", lambda _: None),
+        mock.patch.object(
+            sync,
+            "get_sys_path_for_python_executable",
+            lambda executable: [executable],
+        ),
+        mock.patch.object(
+            sync, "_get_installed_distributions", return_value=[TargetDist()]
+        ),
+        mock.patch("piptools.sync.run") as run,
+    ):
+        runner.pip_sync(
+            ["--plan", "approved.json", "--python-executable", "/target/python3.12"],
+            expect_exit_code=0,
+        )
+
+        runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=0)
+
+    call_args = [call[0][0] for call in run.call_args_list]
+    assert call_args[0][0] == "/target/python3.12"
+
+
+@mock.patch("piptools.sync.run")
+def test_plan_receipt_lists_actions_after_success(run, runner, tmp_path_cwd, fake_dist):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("flask==1.0")]
+    ):
+        runner.pip_sync(["--plan", "approved.json"], expect_exit_code=0)
+        runner.pip_sync(
+            ["--apply-plan", "approved.json", "--plan-receipt", "receipt.json"]
+        )
+
+    receipt = json.loads((tmp_path_cwd / "receipt.json").read_text())
+    assert receipt["plan_matched"]
+    assert receipt["failed"] is None
+    assert any("uninstall flask" in action for action in receipt["issued"])
+    assert any("install django==1.8" in action for action in receipt["issued"])
+    assert receipt["not_performed"] == []
+
+
+@mock.patch("piptools.sync.run")
+def test_plan_receipt_records_failure_and_unperformed(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("flask==1.0")]
+    ):
+        runner.pip_sync(["--plan", "approved.json"], expect_exit_code=0)
+
+    def fail_on_install(command, check):
+        if command[3] == "install":
+            raise subprocess.CalledProcessError(1, command)
+
+    run.side_effect = fail_on_install
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("flask==1.0")]
+    ):
+        runner.pip_sync(
+            ["--apply-plan", "approved.json", "--plan-receipt", "receipt.json"],
+            expect_exit_code=1,
+        )
+
+    receipt = json.loads((tmp_path_cwd / "receipt.json").read_text())
+    assert receipt["plan_matched"]
+    assert receipt["failed"] is not None
+    assert receipt["issued"] == ["uninstall flask"]
+    assert "install django==1.8" in receipt["not_performed"]
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_blocks_semantic_requirements_change(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("django==1.7")]
+    ):
+        runner.pip_sync(["--plan", "approved.json"], expect_exit_code=0)
+
+        requirements_file.write_text("django==1.9\n")
+        out = runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=2)
+
+    run.assert_not_called()
+    assert "input requirements" in out.stderr
+    assert "django==1.9" in out.stderr
+
+
+@mock.patch("piptools.sync.run")
+def test_plan_writes_artifact_without_running_pip(run, runner, tmp_path_cwd, fake_dist):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("flask==1.0")]
+    ):
+        out = runner.pip_sync(["--plan", "plan.json"], expect_exit_code=0)
+
+    run.assert_not_called()
+    assert "Wrote sync plan to" in out.stderr
+    plan = json.loads((tmp_path_cwd / "plan.json").read_text())
+    assert plan["install"] == ["django==1.8"]
+    assert plan["uninstall"] == ["flask"]
+    assert plan["installed"]
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_keeps_approved_actions_after_display_changes(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\nclick==4.0\n")
+    installed = [fake_dist("flask==1.0")]
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=installed
+    ):
+        runner.pip_sync(["--plan", "approved.json"], expect_exit_code=0)
+
+        requirements_file.write_text("# comment\nclick==4.0\nDjango==1.8\n")
+        runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=0)
+
+    call_args = [call[0][0] for call in run.call_args_list]
+    assert call_args[0][3] == "uninstall"
+    assert "flask" in call_args[0]
+    assert call_args[1][3] == "install"
+    assert "-r" in call_args[1]
+
+
+@mock.patch("piptools.sync.run")
+def test_apply_plan_works_without_requirements_file(
+    run, runner, tmp_path_cwd, fake_dist
+):
+    requirements_file = tmp_path_cwd / sync.DEFAULT_REQUIREMENTS_FILE
+    requirements_file.write_text("django==1.8\n")
+    with mock.patch.object(
+        sync, "_get_installed_distributions", return_value=[fake_dist("flask==1.0")]
+    ):
+        runner.pip_sync(["--plan", "approved.json"], expect_exit_code=0)
+        requirements_file.unlink()
+        runner.pip_sync(["--apply-plan", "approved.json"], expect_exit_code=0)
+
+    call_args = [call[0][0] for call in run.call_args_list]
+    assert call_args[0][3] == "uninstall"
+    assert "flask" in call_args[0]
+    assert call_args[1][3] == "install"

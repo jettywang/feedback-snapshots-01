@@ -494,6 +494,53 @@ Any valid `pip install` flags or arguments may be passed with `pip-sync`'s
 $ pip-sync requirements.txt --pip-args "--no-cache-dir --no-deps"
 ```
 
+#### Reviewing and applying a sync plan
+
+A preview may be reviewed in a separate step from the execution. Write a
+plan without changing the environment:
+
+```console
+$ pip-sync --plan sync-plan.json requirements.txt
+```
+
+The plan records the target interpreter, the normalized input requirements,
+the installed distributions which were observed, and the exact install and
+uninstall actions which would be executed. Comments, ordering, and
+formatting in the requirements files do not affect the plan.
+
+The execution step consumes the plan, recomputes the environment, and checks
+that the approved plan still applies before issuing any `pip` command:
+
+```console
+$ pip-sync --apply-plan sync-plan.json requirements.txt
+```
+
+The plan is self-contained, so `requirements.txt` may be omitted in an
+environment which only has the approved artifact.
+
+Execution stops with exit code `2`, before the first install or uninstall
+command, if the target interpreter changed, the input requirements changed,
+the installed distributions changed, the install actions changed, or the
+environment now requires an uninstall which was not part of the approved
+plan. A same-name distribution which was replaced between review and
+execution is reported as such.
+
+If an approved install subsequently fails, the exit status is nonzero and
+stderr lists the actions which completed and the command which failed. The
+environment may already have been modified, so generate and approve a new
+plan before retrying. `--plan-file` is an alias for `--apply-plan` for
+non-interactive CI jobs.
+
+To capture the outcome in a form CI can inspect, pass `--plan-receipt`:
+
+```console
+$ pip-sync --apply-plan sync-plan.json --plan-receipt sync-receipt.json
+```
+
+The receipt records whether the plan matched, the planned actions, the
+actions which were issued, the failing command (if any), and the actions
+which were not performed.
+
 **Note**: `pip-sync` will not upgrade or uninstall packaging tools like
 `setuptools`, `pip`, or `pip-tools` itself.
 Use `python -m pip install --upgrade` to upgrade those packages.

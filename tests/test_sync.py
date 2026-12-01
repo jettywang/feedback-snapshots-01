@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import dataclasses
 import io
 import os
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -687,3 +689,320 @@ def test_sync_uninstall_pip_command(run):
         [sys.executable, "-m", "pip", "uninstall", "-y", *sorted(to_uninstall)],
         check=True,
     )
+
+
+def test_plan_roundtrip_is_stable(tmp_path, from_line):
+    requirements = [from_line("django==1.8"), from_line("click==4.0")]
+
+    plan = piptools.sync.build_plan(sys.executable, requirements, [])
+    path = tmp_path / "plan.json"
+    plan.write(path)
+
+    assert piptools.sync.Plan.read(path) == plan
+
+
+def test_plan_ignores_comments_and_ordering(fake_dist, from_line):
+    installed = [fake_dist("django==1.7")]
+    requirements = [from_line("django==1.8"), from_line("click==4.0")]
+    reordered = [from_line("click==4.0"), from_line("django==1.8")]
+
+    first = piptools.sync.build_plan(sys.executable, requirements, installed)
+    second = piptools.sync.build_plan(sys.executable, reordered, installed)
+
+    assert first.requirements == second.requirements
+    assert piptools.sync.plan_mismatches(first, second) == []
+
+
+def test_plan_detects_replaced_distribution(fake_dist, from_line):
+    requirement = from_line("example @ file:///approved.zip#sha1=approved")
+    approved_dist = fake_dist("example @ file:///approved.zip#sha1=approved")
+    replacement = fake_dist("example @ file:///replacement.zip#sha1=replacement")
+
+    approved = piptools.sync.build_plan(sys.executable, [requirement], [approved_dist])
+    current = piptools.sync.build_plan(sys.executable, [requirement], [replacement])
+
+    assert approved.install == approved.uninstall == ()
+    assert current.install
+    assert current.uninstall
+    reasons = piptools.sync.plan_mismatches(approved, current)
+    assert any("install actions added" in reason for reason in reasons)
+    assert any("uninstall actions added" in reason for reason in reasons)
+
+
+def test_plan_blocks_new_uninstall_even_with_same_installs(fake_dist, from_line):
+    requirement = from_line("django==1.8")
+    approved = piptools.sync.build_plan(
+        sys.executable, [requirement], [fake_dist("django==1.7")]
+    )
+    current = piptools.sync.build_plan(
+        sys.executable,
+        [requirement],
+        [fake_dist("django==1.7"), fake_dist("leftover==1.0")],
+    )
+
+    assert approved.install == current.install
+    reasons = piptools.sync.plan_mismatches(approved, current)
+    assert any("uninstall actions added" in reason for reason in reasons)
+
+
+def test_plan_detects_interpreter_change():
+    plan = piptools.sync.Plan(
+        python_executable="/usr/bin/python3.10",
+        requirements=("django==1.8",),
+        installed=(),
+        install=("django==1.8",),
+        uninstall=(),
+    )
+    current = dataclasses.replace(plan, python_executable="/usr/bin/python3.11")
+
+    assert piptools.sync.plan_mismatches(plan, current)
+
+
+def test_sync_apply_plan_refuses_before_first_command(
+    monkeypatch, capsys, fake_dist, from_line
+):
+    import piptools.sync as sync_module
+
+    requirement = from_line("django==1.8")
+    approved = piptools.sync.build_plan(
+        sys.executable, [requirement], [fake_dist("django==1.7")]
+    )
+    current = piptools.sync.build_plan(
+        sys.executable,
+        [requirement],
+        [fake_dist("django==1.7"), fake_dist("intruder==1.0")],
+    )
+
+    with mock.patch.object(sync_module, "run") as run:
+        result = sync_module.sync(
+            set(),
+            set(),
+            python_executable=sys.executable,
+            approved_plan=approved,
+            current_plan=current,
+        )
+
+    run.assert_not_called()
+    assert result == 2
+    captured = capsys.readouterr()
+    assert "no longer matches" in captured.err
+    assert "intruder" in captured.err
+
+
+def test_sync_reports_actions_before_install_failure(monkeypatch, capsys, from_line):
+    import piptools.sync as sync_module
+
+    calls = []
+
+    def failing_run(command, check):
+        calls.append(command)
+        if command[3] == "uninstall":
+            return
+        raise subprocess.CalledProcessError(1, command)
+
+    approved = piptools.sync.Plan(
+        python_executable=sys.executable,
+        requirements=("django==1.8",),
+        installed=(),
+        install=("django==1.8",),
+        uninstall=("click",),
+    )
+    current = dataclasses.replace(approved)
+
+    with mock.patch.object(sync_module, "run", failing_run):
+        result = sync_module.sync(
+            set(),
+            set(),
+            python_executable=sys.executable,
+            approved_plan=approved,
+            current_plan=current,
+        )
+
+    assert result == 1
+    assert calls[0][3] == "uninstall"
+    assert calls[1][3] == "install"
+    captured = capsys.readouterr()
+    assert "completed: uninstall click" in captured.err
+    assert "failed: install from" in captured.err
+
+
+def test_plan_rejects_unknown_format(tmp_path):
+    path = tmp_path / "plan.json"
+    path.write_text('{"__format__": 99}')
+
+    with pytest.raises(ValueError, match="Unknown pip-sync plan format"):
+        piptools.sync.Plan.read(path)
+
+
+def test_plan_rejects_malformed_json(tmp_path):
+    path = tmp_path / "plan.json"
+    path.write_text("not json")
+
+    with pytest.raises(ValueError, match="Invalid pip-sync plan"):
+        piptools.sync.Plan.read(path)
+
+
+def test_sync_apply_plan_executes_only_approved_actions(capsys, fake_dist, from_line):
+    import piptools.sync as sync_module
+
+    requirement = from_line("django==1.8")
+    installed = [fake_dist("flask==1.0")]
+    approved = piptools.sync.build_plan(sys.executable, [requirement], installed)
+    current = piptools.sync.build_plan(sys.executable, [requirement], installed)
+
+    commands = []
+    install_inputs = []
+
+    def recording_run(command, check):
+        commands.append(command)
+        if command[3] == "install":
+            with open(command[command.index("-r") + 1]) as req_file:
+                install_inputs.append(req_file.read())
+
+    with mock.patch.object(sync_module, "run", recording_run):
+        result = sync_module.sync(
+            set(),
+            set(),
+            python_executable=sys.executable,
+            approved_plan=approved,
+            current_plan=current,
+        )
+
+    assert result == 0
+    assert [command[3] for command in commands] == ["uninstall", "install"]
+    assert "flask" in commands[0]
+    install_line = f"{sys.executable} -m pip install"
+    assert install_line in " ".join(commands[1])
+
+
+def test_sync_receipt_records_completed_and_not_performed(fake_dist, from_line):
+    import piptools.sync as sync_module
+
+    approved = piptools.sync.build_plan(
+        sys.executable, [from_line("django==1.8")], [fake_dist("flask==1.0")]
+    )
+    current = dataclasses.replace(approved)
+    receipt = sync_module.SyncReceipt()
+
+    def failing_run(command, check):
+        if command[3] == "install":
+            raise subprocess.CalledProcessError(1, command)
+
+    with mock.patch.object(sync_module, "run", failing_run):
+        result = sync_module.sync(
+            set(),
+            set(),
+            python_executable=sys.executable,
+            approved_plan=approved,
+            current_plan=current,
+            receipt=receipt,
+        )
+
+    assert result == 1
+    assert receipt.plan_matched
+    assert receipt.issued == ["uninstall flask"]
+    assert receipt.failed is not None
+    assert "install django==1.8" in receipt.planned
+    assert all(action not in receipt.not_performed for action in receipt.issued)
+
+
+def test_sync_receipt_marks_mismatch_with_no_issued_actions(fake_dist, from_line):
+    import piptools.sync as sync_module
+
+    approved = piptools.sync.build_plan(
+        sys.executable, [from_line("django==1.8")], [fake_dist("django==1.7")]
+    )
+    current = piptools.sync.build_plan(
+        sys.executable,
+        [from_line("django==1.8")],
+        [fake_dist("django==1.7"), fake_dist("intruder==1.0")],
+    )
+    receipt = sync_module.SyncReceipt()
+
+    with mock.patch.object(sync_module, "run") as run:
+        result = sync_module.sync(
+            set(),
+            set(),
+            python_executable=sys.executable,
+            approved_plan=approved,
+            current_plan=current,
+            receipt=receipt,
+        )
+
+    run.assert_not_called()
+    assert result == 2
+    assert not receipt.plan_matched
+    assert receipt.issued == []
+    assert receipt.not_performed == receipt.planned
+
+
+def test_plan_treats_path_alias_and_symlink_as_same_interpreter():
+    basename = os.path.basename(sys.executable)
+    plan = piptools.sync.Plan(
+        python_executable=sys.executable,
+        requirements=("django==1.8",),
+        installed=(),
+        install=("django==1.8",),
+        uninstall=(),
+    )
+    alias = dataclasses.replace(plan, python_executable=basename)
+
+    assert piptools.sync.plan_mismatches(plan, alias) == []
+
+
+def test_plan_records_installed_distributions(fake_dist, from_line):
+    installed = [fake_dist("django==1.7"), fake_dist("flask==1.0")]
+    plan = piptools.sync.build_plan(
+        sys.executable, [from_line("django==1.8")], installed
+    )
+
+    assert len(plan.installed) == 2
+    assert any('"name":"django"' in entry for entry in plan.installed)
+    assert any('"name":"flask"' in entry for entry in plan.installed)
+
+
+def test_plan_detects_installed_distribution_change(fake_dist, from_line):
+    requirement = from_line("django==1.8")
+    approved = piptools.sync.build_plan(
+        sys.executable, [requirement], [fake_dist("django==1.7")]
+    )
+    current = piptools.sync.build_plan(
+        sys.executable, [requirement], [fake_dist("django==1.6")]
+    )
+
+    reasons = piptools.sync.plan_mismatches(approved, current)
+    assert any("installed distributions" in reason for reason in reasons)
+
+
+def test_apply_plan_replays_approved_install_lines(monkeypatch):
+    import piptools.sync as sync_module
+
+    approved = piptools.sync.Plan(
+        python_executable=sys.executable,
+        requirements=("django==1.8",),
+        installed=(),
+        install=("django==1.8",),
+        uninstall=(),
+    )
+    current = approved
+    commands = []
+    install_inputs = []
+
+    def recording_run(command, check):
+        commands.append(command)
+        if command[3] == "install":
+            with open(command[command.index("-r") + 1]) as req_file:
+                install_inputs.append(req_file.read())
+
+    with mock.patch.object(sync_module, "run", recording_run):
+        result = sync_module.sync(
+            set(),
+            set(),
+            python_executable=sys.executable,
+            approved_plan=approved,
+            current_plan=current,
+        )
+
+    assert result == 0
+    assert len(commands) == 1
+    assert install_inputs == ["django==1.8"]
