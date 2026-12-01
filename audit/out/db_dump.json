@@ -1,0 +1,97 @@
+{
+  "queried_at_real": "2026-12-01T17:57:49Z",
+  "db_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/data/approval_attribution.sqlite3",
+  "versions": [
+    {
+      "id": 1,
+      "item_type": "Approval",
+      "item_id": 1,
+      "event": "update",
+      "whodunnit": "林岚",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1001",
+      "request_channel": "http-request",
+      "client_ip": "10.20.3.11",
+      "object_yaml_length": 211,
+      "object_changes_head": "---\nstatus:\n- submitted\n- approved\ndecision_note:\n-\n- 审批专员林岚在请求 req-20261120-1001 中核准季度采购预算\n",
+      "created_at": "2026-11-20 09:00:00"
+    },
+    {
+      "id": 2,
+      "item_type": "Approval",
+      "item_id": 2,
+      "event": "update",
+      "whodunnit": "沈策",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1002",
+      "request_channel": "http-outer",
+      "client_ip": "10.20.3.12",
+      "object_yaml_length": 212,
+      "object_changes_head": "---\nstatus:\n- submitted\n- approved\ndecision_note:\n-\n- 嵌套服务上下文：主管沈策代审；外层请求的 controller_info 仍在作用域内\n",
+      "created_at": "2026-11-20 09:00:00"
+    },
+    {
+      "id": 3,
+      "item_type": "Approval",
+      "item_id": 4,
+      "event": "update",
+      "whodunnit": null,
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": null,
+      "request_channel": null,
+      "client_ip": null,
+      "object_yaml_length": 217,
+      "object_changes_head": "---\nstatus:\n- submitted\n- approved\ndecision_note:\n-\n- 后台自动核准（批次 JOB-BATCH-20261120-7781）：满足小额免审策略\n",
+      "created_at": "2026-11-20 09:00:00"
+    }
+  ],
+  "approvals": [
+    {
+      "id": 1,
+      "code": "APV-20261120-1001",
+      "title": "季度采购预算审批",
+      "status": "approved",
+      "approver_id": "u-linlan",
+      "approver_name": "林岚",
+      "decision_note": "审批专员林岚在请求 req-20261120-1001 中核准季度采购预算",
+      "created_at": "2026-11-20 09:00:00",
+      "updated_at": "2026-11-20 09:00:00"
+    },
+    {
+      "id": 2,
+      "code": "APV-20261120-1002",
+      "title": "跨部门数据共享申请",
+      "status": "approved",
+      "approver_id": "u-linlan",
+      "approver_name": "林岚",
+      "decision_note": "嵌套服务上下文：主管沈策代审；外层请求的 controller_info 仍在作用域内",
+      "created_at": "2026-11-20 09:00:00",
+      "updated_at": "2026-11-20 09:00:00"
+    },
+    {
+      "id": 3,
+      "code": "APV-20261120-1003",
+      "title": "合同用印审批（回滚演练）",
+      "status": "submitted",
+      "approver_id": "u-linlan",
+      "approver_name": "林岚",
+      "decision_note": null,
+      "created_at": "2026-11-20 09:00:00",
+      "updated_at": "2026-11-20 09:00:00"
+    },
+    {
+      "id": 4,
+      "code": "APV-20261120-1004",
+      "title": "差旅报销自动核准（后台任务）",
+      "status": "approved",
+      "approver_id": "u-linlan",
+      "approver_name": "林岚",
+      "decision_note": "后台自动核准（批次 JOB-BATCH-20261120-7781）：满足小额免审策略",
+      "created_at": "2026-11-20 09:00:00",
+      "updated_at": "2026-11-20 09:00:00"
+    }
+  ]
+}

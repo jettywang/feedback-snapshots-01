@@ -1,0 +1,258 @@
+{
+  "generated_at_real": "2026-12-01T17:57:49Z",
+  "environment": {
+    "started_at_real": "2026-12-01T17:57:49Z",
+    "fictional_clock": "2026-11-20T09:00:00Z",
+    "ruby": "4.0.7",
+    "ruby_platform": "arm64-darwin25",
+    "sqlite3_gem": "2.10.2",
+    "sqlite_driver": "3.54.1",
+    "activerecord": "8.1.4.1",
+    "paper_trail": "17.0.0",
+    "db_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/data/approval_attribution.sqlite3",
+    "rerun_command": "bash audit/run.sh",
+    "library_source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/lib/paper_trail.rb",
+    "behavior_note": "未修改 PaperTrail 源码；仅 prepend 只读 save! 观测器；未改任何 PT 配置。"
+  },
+  "layer_definition": {
+    "layer1_sources": "各来源（请求 whodunnit / controller_info / 模型 meta 声明与解析值）在场景代码中被设置或声明的值——source_ledger.json",
+    "layer2_boundary": "PaperTrail 事件回调组装出的 Version 属性与 save! 前瞬间的请求作用域实时值——persistence_trace.json",
+    "layer3_table": "用独立 sqlite3 连接从 SQLite 版本表/审批表直读的实际持久化行——db_dump.json"
+  },
+  "rows_by_code": {
+    "APV-20261120-1001": {
+      "id": 1,
+      "item_type": "Approval",
+      "item_id": 1,
+      "event": "update",
+      "whodunnit": "林岚",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1001",
+      "request_channel": "http-request",
+      "client_ip": "10.20.3.11",
+      "object_yaml_length": 211,
+      "object_changes_head": "---\nstatus:\n- submitted\n- approved\ndecision_note:\n-\n- 审批专员林岚在请求 req-20261120-1001 中核准季度采购预算\n",
+      "created_at": "2026-11-20 09:00:00"
+    },
+    "APV-20261120-1002": {
+      "id": 2,
+      "item_type": "Approval",
+      "item_id": 2,
+      "event": "update",
+      "whodunnit": "沈策",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1002",
+      "request_channel": "http-outer",
+      "client_ip": "10.20.3.12",
+      "object_yaml_length": 212,
+      "object_changes_head": "---\nstatus:\n- submitted\n- approved\ndecision_note:\n-\n- 嵌套服务上下文：主管沈策代审；外层请求的 controller_info 仍在作用域内\n",
+      "created_at": "2026-11-20 09:00:00"
+    },
+    "APV-20261120-1004": {
+      "id": 3,
+      "item_type": "Approval",
+      "item_id": 4,
+      "event": "update",
+      "whodunnit": null,
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": null,
+      "request_channel": null,
+      "client_ip": null,
+      "object_yaml_length": 217,
+      "object_changes_head": "---\nstatus:\n- submitted\n- approved\ndecision_note:\n-\n- 后台自动核准（批次 JOB-BATCH-20261120-7781）：满足小额免审策略\n",
+      "created_at": "2026-11-20 09:00:00"
+    }
+  },
+  "checks": [
+    {
+      "name": "SQLite 库文件已生成且含 4 条虚构审批",
+      "pass": true,
+      "detail": "approvals=4"
+    },
+    {
+      "name": "versions 表实际只有 3 条版本（S1/S2/S4；S3 已回滚；播种 create 已关闭）",
+      "pass": true,
+      "detail": "versions=3 ids=[1, 2, 3]"
+    },
+    {
+      "name": "S1 版本存在且 event=update",
+      "pass": true,
+      "detail": "{\"id\" => 1, \"event\" => \"update\"}"
+    },
+    {
+      "name": "S1 实际 whodunnit=林岚（请求作用域唯一来源）",
+      "pass": true,
+      "detail": "whodunnit=\"林岚\""
+    },
+    {
+      "name": "S1 碰撞列 actor_label 实际=林岚",
+      "pass": true,
+      "detail": "actor_label=\"林岚\""
+    },
+    {
+      "name": "S1 控制器专属列 request_id/channel/ip 均落库",
+      "pass": true,
+      "detail": "{\"request_id\" => \"req-20261120-1001\", \"request_channel\" => \"http-request\", \"client_ip\" => \"10.20.3.11\"}"
+    },
+    {
+      "name": "S1 模型专属标记 model_meta_tag 落库",
+      "pass": true,
+      "detail": "model_meta_tag=\"Approval#has_paper_trail(meta).actor_label<-approver_name\""
+    },
+    {
+      "name": "S2 版本存在",
+      "pass": true,
+      "detail": "{\"id\" => 2}"
+    },
+    {
+      "name": "S2 实际 whodunnit=沈策（最内层嵌套作用域生效）",
+      "pass": true,
+      "detail": "whodunnit=\"沈策\""
+    },
+    {
+      "name": "S2 碰撞列 actor_label=林岚（外层 controller_info/模型同值）",
+      "pass": true,
+      "detail": "actor_label=\"林岚\""
+    },
+    {
+      "name": "S2 外层控制器元数据键保留并落库（request_id 仍为外层 req-1002）",
+      "pass": true,
+      "detail": "{\"request_id\" => \"req-20261120-1002\", \"request_channel\" => \"http-outer\"}"
+    },
+    {
+      "name": "S2 内层回调瞬间 controller_info 仍是外层哈希内容",
+      "pass": true,
+      "detail": "\"req-20261120-1002\""
+    },
+    {
+      "name": "S2 内层块退出后外层 whodunnit 恢复为林岚",
+      "pass": true,
+      "detail": "\"林岚\""
+    },
+    {
+      "name": "S2 外层块退出后请求作用域回到基线（whodunnit=nil）",
+      "pass": true,
+      "detail": "{whodunnit: nil, ci: nil}"
+    },
+    {
+      "name": "S3 回滚后审批状态仍为 submitted",
+      "pass": true,
+      "detail": "status=\"submitted\""
+    },
+    {
+      "name": "S3 versions 表无该审批的任何版本行（同事务回滚）",
+      "pass": true,
+      "detail": "versions_for_APV-20261120-1003=nil"
+    },
+    {
+      "name": "S3 边界观测到一次 save! 尝试且当时已持久化（随后随事务回滚；rowid 可被后续版本复用）",
+      "pass": true,
+      "detail": "trace_save={id: 3, persisted: true}; 回滚后同 id 被其他记录复用=true"
+    },
+    {
+      "name": "S4 后台任务版本存在",
+      "pass": true,
+      "detail": "{\"id\" => 3}"
+    },
+    {
+      "name": "S4 实际 whodunnit 为 NULL（后台任务无请求操作者）",
+      "pass": true,
+      "detail": "whodunnit=nil"
+    },
+    {
+      "name": "S4 actor_label=林岚 且仅由模型 meta 提供（控制器列全空）",
+      "pass": true,
+      "detail": "{\"whodunnit\" => nil, \"actor_label\" => \"林岚\", \"model_meta_tag\" => \"Approval#has_paper_trail(meta).actor_label<-approver_name\", \"request_id\" => nil, \"request_channel\" => nil, \"client_ip\" => nil}"
+    },
+    {
+      "name": "S4 save! 边界快照记录 live whodunnit=nil 且 controller_info=nil",
+      "pass": true,
+      "detail": "{whodunnit: nil, controller_info: nil, request_store_paper_trail_keys: [\"enabled\"]}"
+    },
+    {
+      "name": "层2 save! 边界快照与层3 表内实际值逐列一致（3 条存活版本）",
+      "pass": true,
+      "detail": "traces=3 mismatches=0"
+    },
+    {
+      "name": "合并探针 P1 模型单独产出 actor_label=林岚",
+      "pass": true,
+      "detail": "{\"whodunnit\" => nil, \"actor_label\" => \"林岚\", \"model_meta_tag\" => \"Approval#has_paper_trail(meta).actor_label<-approver_name\"}"
+    },
+    {
+      "name": "合并探针 P2 同值碰撞后仍为林岚",
+      "pass": true,
+      "detail": "{\"whodunnit\" => nil, \"actor_label\" => \"林岚\", \"model_meta_tag\" => \"Approval#has_paper_trail(meta).actor_label<-approver_name\"}"
+    },
+    {
+      "name": "合并探针 P3 控制器异值覆盖模型值",
+      "pass": true,
+      "detail": "{\"whodunnit\" => nil, \"actor_label\" => \"周砚-控制器异值覆盖\", \"model_meta_tag\" => \"Approval#has_paper_trail(meta).actor_label<-approver_name\"}"
+    }
+  ],
+  "conclusions": {
+    "S1": {
+      "headline": "可确认执行上下文，也可确认责任方（请求操作者 林岚）",
+      "context": "HTTP 请求 req-20261120-1001；request_channel/client_ip 等控制器列与来源台账一致落库。",
+      "actor": "versions.whodunnit 实际值=『林岚』。该列在库代码中唯一来源是 Events::Update#data 里的 PaperTrail.request.whodunnit（lib/paper_trail/events/update.rb:30），与台账输入、save! 边界快照三方一致。",
+      "field_provider": "碰撞列 actor_label 由模型 meta（proc 读 approver_name）与 controller_info 同时提供且同值；表内值本身不能区分来源。按 merge 顺序（先模型赋值 base.rb:206-209，后控制器 data.merge 覆盖 base.rb:197-200），回调瞬间的有效最终提供方是请求控制器；模型独立产出同值。",
+      "uncertainty": "无关键缺口：在本核对的来源台账+边界快照证据下，责任人为虚构审批专员 林岚（u-linlan）。"
+    },
+    "S2": {
+      "headline": "可确认嵌套作用域语义；跨列名称不一致揭示“同名”假象",
+      "context": "外层 HTTP 请求 req-20261120-1002 内开启内层服务作用域；作用域进出的 whodunnit/controller_info 恢复均有观测断言。",
+      "actor": "versions.whodunnit 实际值=『沈策』，即最内层 PaperTrail.request(whodunnit:) 的值（Request.with 键级 merge，lib/paper_trail/request.rb:80-88、115-119）。",
+      "field_provider": "actor_label=『林岚』与 request_id=req-...1002 来自外层 controller_info：内层只覆盖 :whodunnit，未覆盖 :controller_info，store 中外层哈希在回调时仍生效；模型 meta 同值碰撞。",
+      "uncertainty": "该行证明 meta 显示名（林岚）与 PT 官方操作者（沈策）可以不同；排查时若只看名称类列会把代审动作错误归给外层的林岚。"
+    },
+    "S3": {
+      "headline": "回滚更新：版本行不存在，不能归因",
+      "context": "事务内 update 成功并在 after_update 中组装/插入版本（trace 有 save! 记录），随后显式 raise。",
+      "actor": "审批 UPDATE 与 Version INSERT 处于同一 SQLite 事务；异常导致 ROLLBACK，approvals.status 回到 submitted，versions 无 A-1003 行。PT 的 after_rollback 仅 versions.reset（lib/paper_trail/model_config.rb:114 → lib/paper_trail/record_trail.rb:18）。",
+      "field_provider": "来源台账记录了该次尝试设置的 whodunnit=林岚 与控制器元数据，但它们没有进入版本表；台账是操作意图证据，不是版本证据。",
+      "uncertainty": "对一次已回滚的改动，不存在 PaperTrail 版本，任何“操作者”归因都不成立；不得用日志/台账中的尝试冒充版本记录。"
+    },
+    "S4": {
+      "headline": "只能确认执行上下文（后台任务）与字段的模型来源；自然人责任人资料不足，不能确定",
+      "context": "独立线程运行 ApprovalAutoTransitionJob（批次 JOB-BATCH-20261120-7781，pid=67056，thread=664）；线程内 RequestStore 为空，回调边界快照 live whodunnit=nil、controller_info=nil。",
+      "actor": "versions.whodunnit 实际为 NULL——PaperTrail 没有为这次写入记录官方操作者。版本行里的『林岚』位于 actor_label 元数据列，语义是审批单 approvals.approver_name 的回显（模型 meta proc），不是执行时认证的身份。",
+      "field_provider": "actor_label 的唯一实际来源是模型声明的 meta（resolve_model_meta 与合并探针 P1 一致；控制器侧为空）。即“提供字段的一方”是模型/记录映射规则，而非某个在执行上下文中自证身份的人。",
+      "uncertainty": "真实事故中若缺少作业调度日志、任务运行身份或队列消息元数据，无法从 versions 表确定后台任务代表哪个自然人运行；把 actor_label 的同名『林岚』当作操作者，正是题目所述“两个版本显示同一操作者名称”的误判来源。本虚构核对借助独立台账只能确认执行上下文是该后台任务批次。"
+    }
+  },
+  "merge_probes": [
+    {
+      "id": "P1",
+      "label": "仅模型 meta（无 controller_info）",
+      "assembled_data": {
+        "whodunnit": null,
+        "actor_label": "林岚",
+        "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name"
+      },
+      "interpretation": "actor_label 由模型 proc 解析 approver_name 得到『林岚』"
+    },
+    {
+      "id": "P2",
+      "label": "模型 + 控制器同值碰撞",
+      "assembled_data": {
+        "whodunnit": null,
+        "actor_label": "林岚",
+        "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name"
+      },
+      "interpretation": "两路均为『林岚』；merge 后值相同，版本列本身无法区分提供者"
+    },
+    {
+      "id": "P3",
+      "label": "模型与控制器异值（控制器后合并）",
+      "assembled_data": {
+        "whodunnit": null,
+        "actor_label": "周砚-控制器异值覆盖",
+        "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name"
+      },
+      "interpretation": "最终 actor_label 为控制器值，实证 Events::Base#merge_metadata_from_controller_into 的 data.merge 覆盖模型值"
+    }
+  ]
+}

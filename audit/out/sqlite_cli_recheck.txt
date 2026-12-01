@@ -1,0 +1,24 @@
+== versions 归因列（实际持久化值） ==
+id  item_id  event   whodunnit  actor_label  model_meta_tag                                             request_id         request_channel
+--  -------  ------  ---------  -----------  ---------------------------------------------------------  -----------------  ---------------
+1   1        update  林岚       林岚         Approval#has_paper_trail(meta).actor_label<-approver_name  req-20261120-1001  http-request   
+2   2        update  沈策       林岚         Approval#has_paper_trail(meta).actor_label<-approver_name  req-20261120-1002  http-outer     
+3   4        update             林岚         Approval#has_paper_trail(meta).actor_label<-approver_name                                    
+
+== approvals 审批记录 ==
+id  code               status     approver_id  approver_name
+--  -----------------  ---------  -----------  -------------
+1   APV-20261120-1001  approved   u-linlan     林岚         
+2   APV-20261120-1002  approved   u-linlan     林岚         
+3   APV-20261120-1003  submitted  u-linlan     林岚         
+4   APV-20261120-1004  approved   u-linlan     林岚         
+
+== S3 回滚单 APV-20261120-1003 的版本数（期望 0，状态仍 submitted） ==
+code               status     version_count
+-----------------  ---------  -------------
+APV-20261120-1003  submitted  0            
+
+== versions 全量 JSON（供独立核对） ==
+[{"id":1,"item_type":"Approval","item_id":1,"event":"update","whodunnit":"林岚","actor_label":"林岚","model_meta_tag":"Approval#has_paper_trail(meta).actor_label<-approver_name","request_id":"req-20261120-1001","request_channel":"http-request","client_ip":"10.20.3.11","created_at":"2026-11-20 09:00:00"},
+{"id":2,"item_type":"Approval","item_id":2,"event":"update","whodunnit":"沈策","actor_label":"林岚","model_meta_tag":"Approval#has_paper_trail(meta).actor_label<-approver_name","request_id":"req-20261120-1002","request_channel":"http-outer","client_ip":"10.20.3.12","created_at":"2026-11-20 09:00:00"},
+{"id":3,"item_type":"Approval","item_id":4,"event":"update","whodunnit":null,"actor_label":"林岚","model_meta_tag":"Approval#has_paper_trail(meta).actor_label<-approver_name","request_id":null,"request_channel":null,"client_ip":null,"created_at":"2026-11-20 09:00:00"}]

@@ -1,0 +1,45 @@
+-- create_table(:approvals)
+   -> 0.0029s
+-- create_table(:versions)
+   -> 0.0002s
+-- add_index(:versions, [:item_type, :item_id])
+   -> 0.0001s
+-- add_index(:approvals, :code, {unique: true})
+   -> 0.0001s
+
+== 归因核对断言 ==
+[PASS] SQLite 库文件已生成且含 4 条虚构审批  (approvals=4)
+[PASS] versions 表实际只有 3 条版本（S1/S2/S4；S3 已回滚；播种 create 已关闭）  (versions=3 ids=[1, 2, 3])
+[PASS] S1 版本存在且 event=update  ({"id" => 1, "event" => "update"})
+[PASS] S1 实际 whodunnit=林岚（请求作用域唯一来源）  (whodunnit="林岚")
+[PASS] S1 碰撞列 actor_label 实际=林岚  (actor_label="林岚")
+[PASS] S1 控制器专属列 request_id/channel/ip 均落库  ({"request_id" => "req-20261120-1001", "request_channel" => "http-request", "client_ip" => "10.20.3.11"})
+[PASS] S1 模型专属标记 model_meta_tag 落库  (model_meta_tag="Approval#has_paper_trail(meta).actor_label<-approver_name")
+[PASS] S2 版本存在  ({"id" => 2})
+[PASS] S2 实际 whodunnit=沈策（最内层嵌套作用域生效）  (whodunnit="沈策")
+[PASS] S2 碰撞列 actor_label=林岚（外层 controller_info/模型同值）  (actor_label="林岚")
+[PASS] S2 外层控制器元数据键保留并落库（request_id 仍为外层 req-1002）  ({"request_id" => "req-20261120-1002", "request_channel" => "http-outer"})
+[PASS] S2 内层回调瞬间 controller_info 仍是外层哈希内容  ("req-20261120-1002")
+[PASS] S2 内层块退出后外层 whodunnit 恢复为林岚  ("林岚")
+[PASS] S2 外层块退出后请求作用域回到基线（whodunnit=nil）  ({whodunnit: nil, ci: nil})
+[PASS] S3 回滚后审批状态仍为 submitted  (status="submitted")
+[PASS] S3 versions 表无该审批的任何版本行（同事务回滚）  (versions_for_APV-20261120-1003=nil)
+[PASS] S3 边界观测到一次 save! 尝试且当时已持久化（随后随事务回滚；rowid 可被后续版本复用）  (trace_save={id: 3, persisted: true}; 回滚后同 id 被其他记录复用=true)
+[PASS] S4 后台任务版本存在  ({"id" => 3})
+[PASS] S4 实际 whodunnit 为 NULL（后台任务无请求操作者）  (whodunnit=nil)
+[PASS] S4 actor_label=林岚 且仅由模型 meta 提供（控制器列全空）  ({"whodunnit" => nil, "actor_label" => "林岚", "model_meta_tag" => "Approval#has_paper_trail(meta).actor_label<-approver_name", "request_id" => nil, "request_channel" => nil, "client_ip" => nil})
+[PASS] S4 save! 边界快照记录 live whodunnit=nil 且 controller_info=nil  ({whodunnit: nil, controller_info: nil, request_store_paper_trail_keys: ["enabled"]})
+[PASS] 层2 save! 边界快照与层3 表内实际值逐列一致（3 条存活版本）  (traces=3 mismatches=0)
+[PASS] 合并探针 P1 模型单独产出 actor_label=林岚  ({"whodunnit" => nil, "actor_label" => "林岚", "model_meta_tag" => "Approval#has_paper_trail(meta).actor_label<-approver_name"})
+[PASS] 合并探针 P2 同值碰撞后仍为林岚  ({"whodunnit" => nil, "actor_label" => "林岚", "model_meta_tag" => "Approval#has_paper_trail(meta).actor_label<-approver_name"})
+[PASS] 合并探针 P3 控制器异值覆盖模型值  ({"whodunnit" => nil, "actor_label" => "周砚-控制器异值覆盖", "model_meta_tag" => "Approval#has_paper_trail(meta).actor_label<-approver_name"})
+
+== 产物 ==
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/out/reconciliation.md
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/out/reconciliation.json
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/out/source_ledger.json
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/out/persistence_trace.json
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/out/db_dump.json
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58258/workspace-002/audit/data/approval_attribution.sqlite3
+
+核对结果: 25/25 断言通过

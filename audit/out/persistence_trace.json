@@ -1,0 +1,131 @@
+[
+  {
+    "captured_at_fictional": "2026-11-20T09:00:00Z",
+    "attributes_before_save": {
+      "id": null,
+      "item_type": "Approval",
+      "item_id": 1,
+      "event": "update",
+      "whodunnit": "林岚",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1001",
+      "request_channel": "http-request",
+      "client_ip": "10.20.3.11",
+      "created_at": "2026-11-20T09:00:00Z"
+    },
+    "live_request": {
+      "whodunnit": "林岚",
+      "controller_info": {
+        "actor_label": "林岚",
+        "request_channel": "http-request",
+        "request_id": "req-20261120-1001",
+        "client_ip": "10.20.3.11"
+      },
+      "request_store_paper_trail_keys": [
+        "enabled",
+        "whodunnit",
+        "controller_info"
+      ]
+    },
+    "save_result": {
+      "id": 1,
+      "persisted": true
+    }
+  },
+  {
+    "captured_at_fictional": "2026-11-20T09:00:00Z",
+    "attributes_before_save": {
+      "id": null,
+      "item_type": "Approval",
+      "item_id": 2,
+      "event": "update",
+      "whodunnit": "沈策",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1002",
+      "request_channel": "http-outer",
+      "client_ip": "10.20.3.12",
+      "created_at": "2026-11-20T09:00:00Z"
+    },
+    "live_request": {
+      "whodunnit": "沈策",
+      "controller_info": {
+        "actor_label": "林岚",
+        "request_channel": "http-outer",
+        "request_id": "req-20261120-1002",
+        "client_ip": "10.20.3.12"
+      },
+      "request_store_paper_trail_keys": [
+        "enabled",
+        "whodunnit",
+        "controller_info"
+      ]
+    },
+    "save_result": {
+      "id": 2,
+      "persisted": true
+    }
+  },
+  {
+    "captured_at_fictional": "2026-11-20T09:00:00Z",
+    "attributes_before_save": {
+      "id": null,
+      "item_type": "Approval",
+      "item_id": 3,
+      "event": "update",
+      "whodunnit": "林岚",
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": "req-20261120-1003",
+      "request_channel": "http-request",
+      "client_ip": "10.20.3.13",
+      "created_at": "2026-11-20T09:00:00Z"
+    },
+    "live_request": {
+      "whodunnit": "林岚",
+      "controller_info": {
+        "actor_label": "林岚",
+        "request_channel": "http-request",
+        "request_id": "req-20261120-1003",
+        "client_ip": "10.20.3.13"
+      },
+      "request_store_paper_trail_keys": [
+        "enabled",
+        "whodunnit",
+        "controller_info"
+      ]
+    },
+    "save_result": {
+      "id": 3,
+      "persisted": true
+    }
+  },
+  {
+    "captured_at_fictional": "2026-11-20T09:00:00Z",
+    "attributes_before_save": {
+      "id": null,
+      "item_type": "Approval",
+      "item_id": 4,
+      "event": "update",
+      "whodunnit": null,
+      "actor_label": "林岚",
+      "model_meta_tag": "Approval#has_paper_trail(meta).actor_label<-approver_name",
+      "request_id": null,
+      "request_channel": null,
+      "client_ip": null,
+      "created_at": "2026-11-20T09:00:00Z"
+    },
+    "live_request": {
+      "whodunnit": null,
+      "controller_info": null,
+      "request_store_paper_trail_keys": [
+        "enabled"
+      ]
+    },
+    "save_result": {
+      "id": 3,
+      "persisted": true
+    }
+  }
+]
