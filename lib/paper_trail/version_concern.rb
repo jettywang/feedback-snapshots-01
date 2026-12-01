@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "paper_trail/attribute_serializers/object_changes_attribute"
+require "paper_trail/visibility"
 require "paper_trail/queries/versions/where_attribute_changes"
 require "paper_trail/queries/versions/where_object"
 require "paper_trail/queries/versions/where_object_changes"
@@ -67,13 +68,20 @@ module PaperTrail
       # Given an attribute like `"name"`, query the `versions.object_changes`
       # column for any changes that modified the provided attribute.
       #
+      # Pass an optional `visibility` policy to apply a disclosure policy to
+      # this query. See `PaperTrail::Visibility`.
+      #
       # @api public
-      def where_attribute_changes(attribute)
+      def where_attribute_changes(attribute, *options, **attributes)
         unless attribute.is_a?(String) || attribute.is_a?(Symbol)
           raise ArgumentError, "expected to receive a String or Symbol"
         end
 
-        Queries::Versions::WhereAttributeChanges.new(self, attribute).execute
+        visibility = Visibility.extract_policy(options, attributes)
+        Visibility.attach(
+          Queries::Versions::WhereAttributeChanges.new(self, attribute, visibility).execute,
+          visibility
+        )
       end
 
       # Given a hash of attributes like `name: 'Joan'`, query the
@@ -95,10 +103,23 @@ module PaperTrail
       # operator is used. For example, a text column will use `like`, and a
       # jsonb column will use `@>`.
       #
+      # Pass an optional disclosure policy as `visibility:`:
+      #
+      # ```
+      # Version.where_object(name: "Joan", visibility: :partner)
+      # Version.where_object({ name: "Joan" }, visibility: :partner)
+      # ```
+      #
+      # See `PaperTrail::Visibility`.
+      #
       # @api public
-      def where_object(args = {})
+      def where_object(*args, **attributes)
+        args, visibility = Visibility.extract_option(args, attributes)
         raise ArgumentError, "expected to receive a Hash" unless args.is_a?(Hash)
-        Queries::Versions::WhereObject.new(self, args).execute
+        Visibility.attach(
+          Queries::Versions::WhereObject.new(self, args, visibility).execute,
+          visibility
+        )
       end
 
       # Given a hash of attributes like `name: 'Joan'`, query the
@@ -126,10 +147,17 @@ module PaperTrail
       # operator is used. For example, a text column will use `like`, and a
       # jsonb column will use `@>`.
       #
+      # Pass an optional disclosure policy as `visibility:`.
+      # See `PaperTrail::Visibility`.
+      #
       # @api public
-      def where_object_changes(args = {})
+      def where_object_changes(*args, **attributes)
+        args, visibility = Visibility.extract_option(args, attributes)
         raise ArgumentError, "expected to receive a Hash" unless args.is_a?(Hash)
-        Queries::Versions::WhereObjectChanges.new(self, args).execute
+        Visibility.attach(
+          Queries::Versions::WhereObjectChanges.new(self, args, visibility).execute,
+          visibility
+        )
       end
 
       # Given a hash of attributes like `name: 'Joan'`, query the
@@ -141,10 +169,17 @@ module PaperTrail
       # `where_object_changes` which will find both the changes before and
       # after.
       #
+      # Pass an optional disclosure policy as `visibility:`.
+      # See `PaperTrail::Visibility`.
+      #
       # @api public
-      def where_object_changes_from(args = {})
+      def where_object_changes_from(*args, **attributes)
+        args, visibility = Visibility.extract_option(args, attributes)
         raise ArgumentError, "expected to receive a Hash" unless args.is_a?(Hash)
-        Queries::Versions::WhereObjectChangesFrom.new(self, args).execute
+        Visibility.attach(
+          Queries::Versions::WhereObjectChangesFrom.new(self, args, visibility).execute,
+          visibility
+        )
       end
 
       # Given a hash of attributes like `name: 'Joan'`, query the
@@ -156,10 +191,17 @@ module PaperTrail
       # `where_object_changes` which will find both the changes before and
       # after.
       #
+      # Pass an optional disclosure policy as `visibility:`.
+      # See `PaperTrail::Visibility`.
+      #
       # @api public
-      def where_object_changes_to(args = {})
+      def where_object_changes_to(*args, **attributes)
+        args, visibility = Visibility.extract_option(args, attributes)
         raise ArgumentError, "expected to receive a Hash" unless args.is_a?(Hash)
-        Queries::Versions::WhereObjectChangesTo.new(self, args).execute
+        Visibility.attach(
+          Queries::Versions::WhereObjectChangesTo.new(self, args, visibility).execute,
+          visibility
+        )
       end
 
       def primary_key_is_int?
@@ -238,13 +280,105 @@ module PaperTrail
       end
     end
 
+    # Returns the serialized object with hidden attributes removed when the
+    # version came from a public `where_*` query. The raw stored value remains
+    # available via `self[:object]` and is unchanged in the database.
+    #
+    # @api public
+    def object
+      project_history_column(:object, super)
+    end
+
+    # Returns the serialized changes with hidden attributes removed when the
+    # version came from a public `where_*` query. The raw stored value remains
+    # available via `self[:object_changes]`.
+    #
+    # @api public
+    def object_changes
+      project_history_column(:object_changes, super)
+    end
+
+    # Returns all column values, with hidden `object`/`object_changes`
+    # attributes removed when the version came from a public `where_*` query.
+    #
+    # @api public
+    def attributes
+      super.tap do |attrs|
+        next unless visibility_policy.public?
+        attrs["object"] = project_history_column(:object, attrs["object"]) if attrs.key?("object")
+        if attrs.key?("object_changes")
+          attrs["object_changes"] = project_history_column(:object_changes, attrs["object_changes"])
+        end
+      end
+    end
+
+    # Read a column value without exposing hidden history attributes when the
+    # version came from a public `where_*` query. Internal versions (no
+    # policy) keep returning the raw stored value.
+    #
+    # @api public
+    def read_attribute(attr_name, &block)
+      value = super(attr_name, &block)
+      project_isolated_attribute(attr_name, value)
+    end
+
+    # Display a version without hidden history attributes when the version
+    # came from a public `where_*` query.
+    #
+    # @api public
+    def inspect
+      policy = visibility_policy
+      return super unless policy.public?
+      attrs = attributes.map { |key, value| "#{key}: #{value.inspect}" }
+      "#<#{self.class.name} #{attrs.join(", ")}>"
+    end
+
+    # Inspect a single attribute without hidden history when the version came
+    # from a public `where_*` query.
+    #
+    # @api public
+    def attribute_for_inspect(attr_name)
+      name = attr_name.to_s
+      if %w[object object_changes].include?(name) && visibility_policy.public?
+        return project_history_column(name.to_sym, _read_attribute(name)).inspect
+      end
+      super
+    end
+
+    # Project one of the two history columns when read directly. `persistence`
+    # uses the internal attribute set, not this public reader, so hidden values
+    # are still writable by PaperTrail itself.
+    # @api private
+    def project_isolated_attribute(attr_name, value)
+      name = attr_name.to_s
+      return value unless %w[object object_changes].include?(name)
+      project_history_column(name.to_sym, value)
+    end
+
+    # Project a raw `object` or `object_changes` column value for a public
+    # policy, whether the column is JSON or a serialized text column.
+    # @api private
+    def project_history_column(column, value)
+      policy = visibility_policy
+      return value unless policy.public? && !value.nil?
+      json_column = if column == :object
+        self.class.object_col_is_json?
+      else
+        self.class.object_changes_col_is_json?
+      end
+      raw = json_column ? value : ::PaperTrail.serializer.load(value)
+      projected = column == :object ? policy.project_object(raw) : policy.project_changes(raw)
+      json_column ? projected : ::PaperTrail.serializer.dump(projected)
+    end
+
     # @api private
     def object_deserialized
-      if self.class.object_col_is_json?
+      datum = if self.class.object_col_is_json?
         object
       else
         PaperTrail.serializer.load(object)
       end
+      visibility_policy.project_object(datum)
     end
 
     # Restore the item from this version.
@@ -275,12 +409,17 @@ module PaperTrail
     # Returns what changed in this version of the item.
     # `ActiveModel::Dirty#changes`. returns `nil` if your `versions` table does
     # not have an `object_changes` text column.
+    #
+    # When the version came from a `where_*` query with a public visibility
+    # policy, hidden attributes are omitted.
     def changeset
       return nil unless self.class.column_names.include? "object_changes"
-      @changeset ||= load_changeset
+      @changeset ||= visibility_policy.project_changes(load_changeset)
     end
 
     # Returns who put the item into the state stored in this version.
+    #
+    # @api public
     def paper_trail_originator
       @paper_trail_originator ||= previous.try(:whodunnit)
     end
@@ -293,11 +432,11 @@ module PaperTrail
     alias version_author terminator
 
     def next
-      @next ||= sibling_versions.subsequent(self).first
+      @next ||= Visibility.attach(sibling_versions.subsequent(self), visibility_policy).first
     end
 
     def previous
-      @previous ||= sibling_versions.preceding(self).first
+      @previous ||= Visibility.attach(sibling_versions.preceding(self), visibility_policy).first
     end
 
     # Returns an integer representing the chronological position of the
@@ -307,6 +446,15 @@ module PaperTrail
     # @api public
     def index
       @index ||= RecordHistory.new(sibling_versions, self.class).index(self)
+    end
+
+    # Returns the visibility policy attached by a `where_*` query, or the
+    # unrestricted internal policy. A public policy removes hidden attributes
+    # from `object`, `object_changes`, `attributes`, and `changeset`.
+    #
+    # @api public
+    def visibility_policy
+      @paper_trail_visibility_policy || Visibility.policy(nil)
     end
 
     private

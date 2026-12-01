@@ -55,6 +55,7 @@ Choose version:
   - [3.c. Diffing Versions](#3c-diffing-versions)
   - [3.d. Deleting Old Versions](#3d-deleting-old-versions)
   - [3.e. Queries](#3e-queries)
+  - [3.e.1. Restricting What Queries Disclose](#3e1-restricting-what-queries-disclose)
   - [3.f. Defunct `item_id`s](#3f-defunct-item_ids)
 - [4. Saving More Information About Versions](#4-saving-more-information-about-versions)
   - [4.a. Finding Out Who Was Responsible For A Change](#4a-finding-out-who-was-responsible-for-a-change)
@@ -826,6 +827,60 @@ Only `where_object` supports text columns. Your `object_changes` column should
 be a `json` or `jsonb` column if possible. If you must use a `text` column,
 you'll have to write a [custom
 `object_changes_adapter`](#6c-custom-object-changes).
+
+### 3.e.1. Restricting What Queries Disclose
+
+By default, every query and every version read is internal: all attributes are
+visible, and all `where_*` predicates are allowed. That default is unchanged.
+Applications that share history with a less-privileged reader can register an
+optional policy:
+
+```ruby
+PaperTrail::Visibility.define(
+  :partner,
+  restricted: %i[secret_note],
+  # Values explicitly approved for this reader can still be used in
+  # `where_object_changes_from` / `where_object_changes_to`.
+  authorized_values: { secret_note: %w[approved_old] }
+)
+```
+
+Then pass the policy as `visibility:` to any of the query methods:
+
+```ruby
+version = Widget.paper_trail.version_class
+
+version.where_object_changes(name: "apple", visibility: :partner)
+version.where_object_changes({ name: "apple" }, visibility: :partner)
+version.where_object_changes_from(
+  secret_note: "approved_old",
+  visibility: :partner
+)
+version.where_attribute_changes(:name, visibility: :partner)
+```
+
+A policy does two separate things:
+
+- Output: restricted attributes are removed from `object`, `object_changes`,
+  `changeset`, `attributes`, `read_attribute`, `[]`, `pluck(:object*)`,
+  `inspect`, and `as_json` / `to_json` for versions returned by that query.
+  The raw value is still stored and remains available to an internal reader.
+- Predicates: a restricted field may only be named in a predicate when its
+  value is listed in `authorized_values`. Otherwise the query returns no rows
+  for that predicate, regardless of what the stored value is. This prevents
+  hit counts from revealing a restricted old value. Existence checks (for
+  example `where_attribute_changes(:secret_note)`) remain suppressed even for
+  an authorized value, because "it changed" is itself a disclosure.
+
+Use `visible:` instead of `restricted:` to allowlist disclosed fields
+(`visible: %w[name]`). The same policy applies to JSON and JSONB columns and to
+versions stored as serialized text; callers can compare the two storage forms
+with the same query and get the same disclosure result.
+
+The raw stored column can still be read by an application that intentionally
+uses the internal path (for example `version[:object]` on a version that did
+not come from a public query). That is deliberate: the policy governs the
+query path, not the database.
 
 ### 3.f. Defunct `item_id`s
 

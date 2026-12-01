@@ -11,7 +11,14 @@ recommendations of [keepachangelog.com](http://keepachangelog.com/).
 
 ### Added
 
-- None
+- Optional `visibility:` policies for `PaperTrail::Version` queries. A
+  `PaperTrail::Visibility.define` policy can hide restricted history fields
+  from `object`, `object_changes`, `changeset`, `attributes`, `read_attribute`,
+  `[]`, `pluck`, `inspect`, and JSON serialization, while allowing explicitly
+  authorized values in `where_object_changes_from` / `where_object_changes_to`.
+  Unauthorized predicates on a restricted field return no rows, so hit counts
+  cannot reveal old values. The same policy applies to JSON and serialized text
+  columns. Existing internal queries are unaffected.
 
 ### Fixed
 

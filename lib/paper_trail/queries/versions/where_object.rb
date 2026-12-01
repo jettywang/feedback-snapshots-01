@@ -10,16 +10,20 @@ module PaperTrail
         # - version_model_class - The class that VersionConcern was mixed into.
         # - attributes - A `Hash` of attributes and values. See the public API
         #   documentation for details.
+        # - visibility - An optional policy name or `Visibility::Policy`.
         # @api private
-        def initialize(version_model_class, attributes)
+        def initialize(version_model_class, attributes, visibility = nil)
           @version_model_class = version_model_class
           @attributes = attributes
+          @policy = PaperTrail::Visibility.policy(visibility)
         end
 
         # @api private
         def execute
           column = @version_model_class.columns_hash["object"]
           raise Error, "where_object requires an object column" unless column
+
+          return @version_model_class.none if hidden_attribute_in_attributes?
 
           case column.type
           when :jsonb
@@ -32,6 +36,13 @@ module PaperTrail
         end
 
         private
+
+        # @api private
+        def hidden_attribute_in_attributes?
+          @attributes.any? do |field, value|
+            PaperTrail::Visibility.suppress_value?(@policy, field, value)
+          end
+        end
 
         # @api private
         def json
