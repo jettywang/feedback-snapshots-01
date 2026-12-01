@@ -1,0 +1,3 @@
+#!/bin/sh
+# ci-sync-trace synthetic interpreter entrypoint (not a real Python build).
+exec '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/.venv/bin/python' "$@"

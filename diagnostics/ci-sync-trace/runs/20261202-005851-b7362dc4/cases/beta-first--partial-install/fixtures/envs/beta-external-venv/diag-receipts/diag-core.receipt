@@ -1,0 +1,9 @@
+{
+  "package": "diag-core",
+  "version": "1.8.2",
+  "hashes": [
+    "sha256:afd0d7cfa17c7fdb483d93f0c0c43b6f9644cfc4b3fdd57bc2507b0e6bdafeae"
+  ],
+  "simulated": true,
+  "note": "ci-sync-trace fake installer receipt; no real install"
+}

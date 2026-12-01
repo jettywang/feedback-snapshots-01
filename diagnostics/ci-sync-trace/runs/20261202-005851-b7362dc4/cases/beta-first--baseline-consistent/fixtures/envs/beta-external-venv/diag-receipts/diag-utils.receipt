@@ -1,0 +1,9 @@
+{
+  "package": "diag-utils",
+  "version": "3.0.7",
+  "hashes": [
+    "sha256:e7303429b00470c3133f159e4a52675c04a6320f504f33b64d45ade878d27e16"
+  ],
+  "simulated": true,
+  "note": "ci-sync-trace fake installer receipt; no real install"
+}

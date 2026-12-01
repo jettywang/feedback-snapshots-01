@@ -1,0 +1,1358 @@
+{
+  "attribution": {
+    "all_attributable": true,
+    "per_case": [
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "alpha-first--baseline-consistent",
+        "classification": "consistent",
+        "event_count": 9,
+        "order": "alpha-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "alpha-first--env-hint-switch",
+        "classification": "switched-environment",
+        "event_count": 11,
+        "order": "alpha-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "alpha-first--lock-input-swap",
+        "classification": "switched-lock",
+        "event_count": 10,
+        "order": "alpha-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "alpha-first--partial-install",
+        "classification": "sync-unconfirmed",
+        "event_count": 9,
+        "order": "alpha-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "beta-first--baseline-consistent",
+        "classification": "consistent",
+        "event_count": 9,
+        "order": "beta-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "beta-first--env-hint-switch",
+        "classification": "switched-environment",
+        "event_count": 11,
+        "order": "beta-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "beta-first--lock-input-swap",
+        "classification": "switched-lock",
+        "event_count": 10,
+        "order": "beta-first"
+      },
+      {
+        "all_events_carry_case_id": true,
+        "all_events_carry_order": true,
+        "case_dir_isolated": true,
+        "case_id": "beta-first--partial-install",
+        "classification": "sync-unconfirmed",
+        "event_count": 9,
+        "order": "beta-first"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": true,
+        "interp_actual_is_intruder": false,
+        "interp_actual_is_origin": true,
+        "interp_confirm_is_intruder": false,
+        "interp_confirm_is_origin": true,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": false,
+        "source_is_origin": true
+      },
+      "boundary_call_count": 2,
+      "case_id": "alpha-first--baseline-consistent",
+      "classification": "consistent",
+      "expectation_matches": true,
+      "expected_classification": "consistent",
+      "extra_calls": [
+        {
+          "call_seq": 7,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-avu3faml-requirements/pipenv-0deq0hmz-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 9,
+          "raised": null,
+          "status": "completed"
+        },
+        "env_hint_switch": null,
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-avu3faml-requirements/pipenv-myvgllgl-hashed-reqs.txt"
+          ],
+          "event_seq": 4,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-avu3faml-requirements/pipenv-myvgllgl-hashed-reqs.txt",
+          "requirements_sha256": "29b0a71fd6b796e1e1a98171f9311c8208ced1c449e5fd750022123143f27651",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "alpha",
+            "call_versions": {
+              "diag-core": "0.9.0",
+              "diag-kit": "1.0.0",
+              "diag-utils": "1.2.0"
+            },
+            "match_counts": {
+              "alpha": 3,
+              "beta": 0
+            },
+            "per_package_checks": {
+              "alpha": [
+                true,
+                true,
+                true
+              ],
+              "beta": [
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core",
+            "diag-kit",
+            "diag-utils"
+          ],
+          "event_seq": 5,
+          "failed_at": null,
+          "outcome": "success",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/diag-receipts/diag-core.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/diag-receipts/diag-kit.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/diag-receipts/diag-utils.receipt"
+          ],
+          "returncode": 0
+        },
+        "location_completed": {
+          "event_seq": null,
+          "interpreter": null,
+          "pip_python_path": null
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        },
+        "lock_swap": null,
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python",
+          "event_seq": 3,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python",
+          "lock_sha_now": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd"
+        },
+        "selection": {
+          "env_virtual_env": null,
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv",
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": null,
+        "location_completed": null,
+        "lock_input_replaced": null
+      },
+      "intruder_project": "beta",
+      "order": "alpha-first",
+      "origin_project": "alpha",
+      "scenario": "baseline-consistent",
+      "scenario_title": "基线对照：无注入，三阶段应指向同一项目",
+      "verdict_rationale": [
+        "三阶段一致指向原项目 alpha：首次选择解释器 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python`（first_selection#1）；安装前定位 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python`、锁 sha `7ca4213e5e0df19c…`（pre_install#3）；实际安装 argv[0]=`/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--baseline-consistent/fixtures/projects/alpha/.venv/bin/python`（install_call#4），依赖来源归属 alpha；材料调用 returncode=0 且 3/3 包完成，全部 2 个边界调用均成功，链状态=completed。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": true,
+        "interp_actual_is_intruder": true,
+        "interp_actual_is_origin": false,
+        "interp_confirm_is_intruder": true,
+        "interp_confirm_is_origin": false,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": false,
+        "source_is_origin": true
+      },
+      "boundary_call_count": 2,
+      "case_id": "alpha-first--env-hint-switch",
+      "classification": "switched-environment",
+      "expectation_matches": true,
+      "expected_classification": "switched-environment",
+      "extra_calls": [
+        {
+          "call_seq": 9,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-czln5xkv-requirements/pipenv-ha527t28-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 11,
+          "raised": null,
+          "status": "completed"
+        },
+        "env_hint_switch": {
+          "from": null,
+          "intruder_project": "beta",
+          "intruder_venv_kind": "external-active",
+          "mechanism": "ensure_project/定位已完成；随后 CI 用显式环境变量把环境提示切到另一个项目的活动环境。VenvLocator.location 在 PIPENV_ACTIVE 未设置时每次访问都动态读取 VIRTUAL_ENV。",
+          "to": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv",
+          "variable": "VIRTUAL_ENV"
+        },
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-czln5xkv-requirements/pipenv-8oq11kdd-hashed-reqs.txt"
+          ],
+          "event_seq": 6,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-czln5xkv-requirements/pipenv-8oq11kdd-hashed-reqs.txt",
+          "requirements_sha256": "29b0a71fd6b796e1e1a98171f9311c8208ced1c449e5fd750022123143f27651",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "alpha",
+            "call_versions": {
+              "diag-core": "0.9.0",
+              "diag-kit": "1.0.0",
+              "diag-utils": "1.2.0"
+            },
+            "match_counts": {
+              "alpha": 3,
+              "beta": 0
+            },
+            "per_package_checks": {
+              "alpha": [
+                true,
+                true,
+                true
+              ],
+              "beta": [
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core",
+            "diag-kit",
+            "diag-utils"
+          ],
+          "event_seq": 7,
+          "failed_at": null,
+          "outcome": "success",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/diag-receipts/diag-core.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/diag-receipts/diag-kit.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/diag-receipts/diag-utils.receipt"
+          ],
+          "returncode": 0
+        },
+        "location_completed": {
+          "event_seq": 3,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+          "pip_python_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python"
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        },
+        "lock_swap": null,
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+          "event_seq": 5,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+          "lock_sha_now": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd"
+        },
+        "selection": {
+          "env_virtual_env": null,
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/projects/alpha/.venv",
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": 4,
+        "location_completed": 3,
+        "lock_input_replaced": null
+      },
+      "intruder_project": "beta",
+      "order": "alpha-first",
+      "origin_project": "alpha",
+      "scenario": "env-hint-switch",
+      "scenario_title": "注入一：定位完成后切换 VIRTUAL_ENV 环境提示",
+      "verdict_rationale": [
+        "第一次选择的解释器是原项目 alpha 的 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python`（first_selection#1）；安装前定位已变为 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python`（pre_install#5），实际安装 argv[0]=`/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python`（install_call#6），与闯入项目 beta 的活动环境解释器一致。",
+        "钩子证据 env_hint_switched#4：定位完成后 VIRTUAL_ENV 由 `None` 改为 `'/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--env-hint-switch/fixtures/envs/beta-external-venv'`；`VenvLocator.location` 在无 PIPENV_ACTIVE 时每次访问动态读取该变量。",
+        "依赖来源仍是原锁 alpha（payload 归属=alpha，版本映射 {'diag-core': '0.9.0', 'diag-kit': '1.0.0', 'diag-utils': '1.2.0'}），即“原锁内容 + 被切换解释器”的跨项目错配。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": true,
+        "interp_actual_is_intruder": false,
+        "interp_actual_is_origin": true,
+        "interp_confirm_is_intruder": false,
+        "interp_confirm_is_origin": true,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": true,
+        "source_is_origin": false
+      },
+      "boundary_call_count": 2,
+      "case_id": "alpha-first--lock-input-swap",
+      "classification": "switched-lock",
+      "expectation_matches": true,
+      "expected_classification": "switched-lock",
+      "extra_calls": [
+        {
+          "call_seq": 8,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-qgwn6zg4-requirements/pipenv-emletohk-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 10,
+          "raised": null,
+          "status": "completed"
+        },
+        "env_hint_switch": null,
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-qgwn6zg4-requirements/pipenv-avssavby-hashed-reqs.txt"
+          ],
+          "event_seq": 5,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-qgwn6zg4-requirements/pipenv-avssavby-hashed-reqs.txt",
+          "requirements_sha256": "8b86228938511a7d8ae1591f33362ffd5b795d2c66af842d658153edc0305b6e",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "beta",
+            "call_versions": {
+              "diag-core": "1.8.2",
+              "diag-kit": "2.4.1",
+              "diag-utils": "3.0.7"
+            },
+            "match_counts": {
+              "alpha": 0,
+              "beta": 3
+            },
+            "per_package_checks": {
+              "alpha": [
+                false,
+                false,
+                false
+              ],
+              "beta": [
+                true,
+                true,
+                true
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core",
+            "diag-kit",
+            "diag-utils"
+          ],
+          "event_seq": 6,
+          "failed_at": null,
+          "outcome": "success",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/diag-receipts/diag-core.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/diag-receipts/diag-kit.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/diag-receipts/diag-utils.receipt"
+          ],
+          "returncode": 0
+        },
+        "location_completed": {
+          "event_seq": null,
+          "interpreter": null,
+          "pip_python_path": null
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        },
+        "lock_swap": {
+          "after_swap": {
+            "packages": {
+              "diag-core": {
+                "hashes": [
+                  "sha256:afd0d7cfa17c7fdb483d93f0c0c43b6f9644cfc4b3fdd57bc2507b0e6bdafeae"
+                ],
+                "index": "pypi",
+                "version": "==1.8.2"
+              },
+              "diag-kit": {
+                "hashes": [
+                  "sha256:b736ccc8034f1313dde2ce78acc9c2a1e7eb66ef23f5fa026ef19b10b1839996"
+                ],
+                "index": "pypi",
+                "version": "==2.4.1"
+              },
+              "diag-utils": {
+                "hashes": [
+                  "sha256:e7303429b00470c3133f159e4a52675c04a6320f504f33b64d45ade878d27e16"
+                ],
+                "index": "pypi",
+                "version": "==3.0.7"
+              }
+            },
+            "sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+            "x_diag_variant": "beta"
+          },
+          "before_swap": {
+            "packages": {
+              "diag-core": {
+                "hashes": [
+                  "sha256:cab8a9d3d9a6acc6ac179234846eab3b1e122289be423eba2ab6598b1fc2273b"
+                ],
+                "index": "pypi",
+                "version": "==0.9.0"
+              },
+              "diag-kit": {
+                "hashes": [
+                  "sha256:d10a3777ce0ae8b14c8e5fe295a5454072904f074ed4089737f0ffeaa1d077ee"
+                ],
+                "index": "pypi",
+                "version": "==1.0.0"
+              },
+              "diag-utils": {
+                "hashes": [
+                  "sha256:11953d7fccf0694eb18e1cdd2266c72cb1495a3e1ecf51e0179bfe5657df9ef8"
+                ],
+                "index": "pypi",
+                "version": "==1.2.0"
+              }
+            },
+            "sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+            "x_diag_variant": "alpha"
+          },
+          "intruder_pristine_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "intruder_project": "beta",
+          "lock_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/Pipfile.lock",
+          "mechanism": "do_sync 的 lockfile.any_exists 检查与 ensure_project 已完成；在 do_init 之后、do_install_dependencies 经 Project.get_or_create_lockfile()->Req_Lockfile.load() 读取锁之前，把被检查路径上的锁字节替换为另一份同包名、不同内容的锁。",
+          "origin_project": "alpha"
+        },
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python",
+          "event_seq": 4,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python",
+          "lock_sha_now": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438"
+        },
+        "selection": {
+          "env_virtual_env": null,
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv",
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": null,
+        "location_completed": null,
+        "lock_input_replaced": 3
+      },
+      "intruder_project": "beta",
+      "order": "alpha-first",
+      "origin_project": "alpha",
+      "scenario": "lock-input-swap",
+      "scenario_title": "注入二：锁检查之后、安装前替换锁输入",
+      "verdict_rationale": [
+        "锁检查阶段读到的是原项目 alpha 的锁（variant=alpha，lock_check#2）；实际安装 -r 需求行的版本/哈希归属闯入项目 beta（{'diag-core': '1.8.2', 'diag-kit': '2.4.1', 'diag-utils': '3.0.7'}，install_call#5）。",
+        "钩子证据 lock_input_replaced#3：被检查锁路径字节 sha `7ca4213e5e0df19c…` → `48fe1d5303eb0fcc…`，替换发生在 any_exists 锁检查与 ensure_project 之后、锁被 get_or_create_lockfile 读取之前。",
+        "解释器仍为原项目 alpha 的 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--lock-input-swap/fixtures/projects/alpha/.venv/bin/python`：环境提示未漂，锁输入已被替换。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": false,
+        "interp_actual_is_intruder": false,
+        "interp_actual_is_origin": true,
+        "interp_confirm_is_intruder": false,
+        "interp_confirm_is_origin": true,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": false,
+        "source_is_origin": true
+      },
+      "boundary_call_count": 2,
+      "case_id": "alpha-first--partial-install",
+      "classification": "sync-unconfirmed",
+      "expectation_matches": true,
+      "expected_classification": "sync-unconfirmed",
+      "extra_calls": [
+        {
+          "call_seq": 7,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-bhkin5av-requirements/pipenv-zduv0ff7-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 9,
+          "message": "[bold][red]ERROR[/red][/bold]: Couldn't install package(s): [bold]diag-core==0.9.0 --hash=sha256:cab8a9d3d9a6acc6ac179234846eab3b1e122289be423eba2ab6598b1fc2273b, diag-kit==1.0.0 --hash=sha256:d10a3777ce0ae8b14c8e5fe295a5454072904f074ed4089737f0ffeaa1d077ee, diag-utils==1.2.0 --hash=sha256:11953d7fccf0694eb18e1cdd2266c72cb1495a3e1ecf51e0179bfe5657df9ef8[/bold]\n[yellow]Package installation failed...[/yellow]",
+          "raised": "InstallError",
+          "status": "raised"
+        },
+        "env_hint_switch": null,
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-bhkin5av-requirements/pipenv-a7qfu_7h-hashed-reqs.txt"
+          ],
+          "event_seq": 4,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-bhkin5av-requirements/pipenv-a7qfu_7h-hashed-reqs.txt",
+          "requirements_sha256": "29b0a71fd6b796e1e1a98171f9311c8208ced1c449e5fd750022123143f27651",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "alpha",
+            "call_versions": {
+              "diag-core": "0.9.0",
+              "diag-kit": "1.0.0",
+              "diag-utils": "1.2.0"
+            },
+            "match_counts": {
+              "alpha": 3,
+              "beta": 0
+            },
+            "per_package_checks": {
+              "alpha": [
+                true,
+                true,
+                true
+              ],
+              "beta": [
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core"
+          ],
+          "event_seq": 5,
+          "failed_at": {
+            "completed_packages": [
+              "diag-core"
+            ],
+            "receipts": [
+              "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/diag-receipts/diag-core.receipt"
+            ],
+            "remaining_packages": [
+              "diag-kit",
+              "diag-utils"
+            ]
+          },
+          "outcome": "partial",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/diag-receipts/diag-core.receipt"
+          ],
+          "returncode": 1
+        },
+        "location_completed": {
+          "event_seq": null,
+          "interpreter": null,
+          "pip_python_path": null
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        },
+        "lock_swap": null,
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python",
+          "event_seq": 3,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python",
+          "lock_sha_now": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd"
+        },
+        "selection": {
+          "env_virtual_env": null,
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/alpha-first--partial-install/fixtures/projects/alpha/.venv",
+          "lock_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "lock_variant": "alpha"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": null,
+        "location_completed": null,
+        "lock_input_replaced": null
+      },
+      "intruder_project": "beta",
+      "order": "alpha-first",
+      "origin_project": "alpha",
+      "scenario": "partial-install",
+      "scenario_title": "注入三：模拟安装只完成一部分后失败",
+      "verdict_rationale": [
+        "第一次选择（first_selection#1）、安装前确认（pre_install#3）与实际安装调用（install_call#4）的解释器和锁来源都指向原项目 alpha，但实质性安装调用返回 returncode=1，仅完成 1/3 个包（['diag-core']），真实清理链抛出 InstallError，do_sync 未走到成功收尾；因此同步成功无法确认。",
+        "模拟安装失败点明细见 install_result#5 的 failed_at/回执。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": true,
+        "interp_actual_is_intruder": false,
+        "interp_actual_is_origin": true,
+        "interp_confirm_is_intruder": false,
+        "interp_confirm_is_origin": true,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": false,
+        "source_is_origin": true
+      },
+      "boundary_call_count": 2,
+      "case_id": "beta-first--baseline-consistent",
+      "classification": "consistent",
+      "expectation_matches": true,
+      "expected_classification": "consistent",
+      "extra_calls": [
+        {
+          "call_seq": 7,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-ji678pf_-requirements/pipenv-a8_fu5nx-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 9,
+          "raised": null,
+          "status": "completed"
+        },
+        "env_hint_switch": null,
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-ji678pf_-requirements/pipenv-f19vztb2-hashed-reqs.txt"
+          ],
+          "event_seq": 4,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-ji678pf_-requirements/pipenv-f19vztb2-hashed-reqs.txt",
+          "requirements_sha256": "8b86228938511a7d8ae1591f33362ffd5b795d2c66af842d658153edc0305b6e",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "beta",
+            "call_versions": {
+              "diag-core": "1.8.2",
+              "diag-kit": "2.4.1",
+              "diag-utils": "3.0.7"
+            },
+            "match_counts": {
+              "alpha": 0,
+              "beta": 3
+            },
+            "per_package_checks": {
+              "alpha": [
+                false,
+                false,
+                false
+              ],
+              "beta": [
+                true,
+                true,
+                true
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core",
+            "diag-kit",
+            "diag-utils"
+          ],
+          "event_seq": 5,
+          "failed_at": null,
+          "outcome": "success",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/diag-receipts/diag-core.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/diag-receipts/diag-kit.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/diag-receipts/diag-utils.receipt"
+          ],
+          "returncode": 0
+        },
+        "location_completed": {
+          "event_seq": null,
+          "interpreter": null,
+          "pip_python_path": null
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        },
+        "lock_swap": null,
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python",
+          "event_seq": 3,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python",
+          "lock_sha_now": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438"
+        },
+        "selection": {
+          "env_virtual_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv",
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv",
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": null,
+        "location_completed": null,
+        "lock_input_replaced": null
+      },
+      "intruder_project": "alpha",
+      "order": "beta-first",
+      "origin_project": "beta",
+      "scenario": "baseline-consistent",
+      "scenario_title": "基线对照：无注入，三阶段应指向同一项目",
+      "verdict_rationale": [
+        "三阶段一致指向原项目 beta：首次选择解释器 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python`（first_selection#1）；安装前定位 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python`、锁 sha `48fe1d5303eb0fcc…`（pre_install#3）；实际安装 argv[0]=`/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--baseline-consistent/fixtures/envs/beta-external-venv/bin/python`（install_call#4），依赖来源归属 beta；材料调用 returncode=0 且 3/3 包完成，全部 2 个边界调用均成功，链状态=completed。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": true,
+        "interp_actual_is_intruder": true,
+        "interp_actual_is_origin": false,
+        "interp_confirm_is_intruder": true,
+        "interp_confirm_is_origin": false,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": false,
+        "source_is_origin": true
+      },
+      "boundary_call_count": 2,
+      "case_id": "beta-first--env-hint-switch",
+      "classification": "switched-environment",
+      "expectation_matches": true,
+      "expected_classification": "switched-environment",
+      "extra_calls": [
+        {
+          "call_seq": 9,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-sx9k1usw-requirements/pipenv-6cm_blka-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 11,
+          "raised": null,
+          "status": "completed"
+        },
+        "env_hint_switch": {
+          "from": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv",
+          "intruder_project": "alpha",
+          "intruder_venv_kind": "in-project",
+          "mechanism": "ensure_project/定位已完成；随后 CI 用显式环境变量把环境提示切到另一个项目的活动环境。VenvLocator.location 在 PIPENV_ACTIVE 未设置时每次访问都动态读取 VIRTUAL_ENV。",
+          "to": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv",
+          "variable": "VIRTUAL_ENV"
+        },
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-sx9k1usw-requirements/pipenv-mmmb56qa-hashed-reqs.txt"
+          ],
+          "event_seq": 6,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-sx9k1usw-requirements/pipenv-mmmb56qa-hashed-reqs.txt",
+          "requirements_sha256": "8b86228938511a7d8ae1591f33362ffd5b795d2c66af842d658153edc0305b6e",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "beta",
+            "call_versions": {
+              "diag-core": "1.8.2",
+              "diag-kit": "2.4.1",
+              "diag-utils": "3.0.7"
+            },
+            "match_counts": {
+              "alpha": 0,
+              "beta": 3
+            },
+            "per_package_checks": {
+              "alpha": [
+                false,
+                false,
+                false
+              ],
+              "beta": [
+                true,
+                true,
+                true
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core",
+            "diag-kit",
+            "diag-utils"
+          ],
+          "event_seq": 7,
+          "failed_at": null,
+          "outcome": "success",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/diag-receipts/diag-core.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/diag-receipts/diag-kit.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/diag-receipts/diag-utils.receipt"
+          ],
+          "returncode": 0
+        },
+        "location_completed": {
+          "event_seq": 3,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+          "pip_python_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python"
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        },
+        "lock_swap": null,
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+          "event_seq": 5,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python",
+          "lock_sha_now": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438"
+        },
+        "selection": {
+          "env_virtual_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv",
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv",
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": 4,
+        "location_completed": 3,
+        "lock_input_replaced": null
+      },
+      "intruder_project": "alpha",
+      "order": "beta-first",
+      "origin_project": "beta",
+      "scenario": "env-hint-switch",
+      "scenario_title": "注入一：定位完成后切换 VIRTUAL_ENV 环境提示",
+      "verdict_rationale": [
+        "第一次选择的解释器是原项目 beta 的 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv/bin/python`（first_selection#1）；安装前定位已变为 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python`（pre_install#5），实际安装 argv[0]=`/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv/bin/python`（install_call#6），与闯入项目 alpha 的活动环境解释器一致。",
+        "钩子证据 env_hint_switched#4：定位完成后 VIRTUAL_ENV 由 `'/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/envs/beta-external-venv'` 改为 `'/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--env-hint-switch/fixtures/projects/alpha/.venv'`；`VenvLocator.location` 在无 PIPENV_ACTIVE 时每次访问动态读取该变量。",
+        "依赖来源仍是原锁 beta（payload 归属=beta，版本映射 {'diag-core': '1.8.2', 'diag-kit': '2.4.1', 'diag-utils': '3.0.7'}），即“原锁内容 + 被切换解释器”的跨项目错配。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": true,
+        "interp_actual_is_intruder": false,
+        "interp_actual_is_origin": true,
+        "interp_confirm_is_intruder": false,
+        "interp_confirm_is_origin": true,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": true,
+        "source_is_origin": false
+      },
+      "boundary_call_count": 2,
+      "case_id": "beta-first--lock-input-swap",
+      "classification": "switched-lock",
+      "expectation_matches": true,
+      "expected_classification": "switched-lock",
+      "extra_calls": [
+        {
+          "call_seq": 8,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-57xpzs6w-requirements/pipenv-fl7uu_bj-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 10,
+          "raised": null,
+          "status": "completed"
+        },
+        "env_hint_switch": null,
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-57xpzs6w-requirements/pipenv-x84rndt4-hashed-reqs.txt"
+          ],
+          "event_seq": 5,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-57xpzs6w-requirements/pipenv-x84rndt4-hashed-reqs.txt",
+          "requirements_sha256": "29b0a71fd6b796e1e1a98171f9311c8208ced1c449e5fd750022123143f27651",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "alpha",
+            "call_versions": {
+              "diag-core": "0.9.0",
+              "diag-kit": "1.0.0",
+              "diag-utils": "1.2.0"
+            },
+            "match_counts": {
+              "alpha": 3,
+              "beta": 0
+            },
+            "per_package_checks": {
+              "alpha": [
+                true,
+                true,
+                true
+              ],
+              "beta": [
+                false,
+                false,
+                false
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core",
+            "diag-kit",
+            "diag-utils"
+          ],
+          "event_seq": 6,
+          "failed_at": null,
+          "outcome": "success",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/diag-receipts/diag-core.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/diag-receipts/diag-kit.receipt",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/diag-receipts/diag-utils.receipt"
+          ],
+          "returncode": 0
+        },
+        "location_completed": {
+          "event_seq": null,
+          "interpreter": null,
+          "pip_python_path": null
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        },
+        "lock_swap": {
+          "after_swap": {
+            "packages": {
+              "diag-core": {
+                "hashes": [
+                  "sha256:cab8a9d3d9a6acc6ac179234846eab3b1e122289be423eba2ab6598b1fc2273b"
+                ],
+                "index": "pypi",
+                "version": "==0.9.0"
+              },
+              "diag-kit": {
+                "hashes": [
+                  "sha256:d10a3777ce0ae8b14c8e5fe295a5454072904f074ed4089737f0ffeaa1d077ee"
+                ],
+                "index": "pypi",
+                "version": "==1.0.0"
+              },
+              "diag-utils": {
+                "hashes": [
+                  "sha256:11953d7fccf0694eb18e1cdd2266c72cb1495a3e1ecf51e0179bfe5657df9ef8"
+                ],
+                "index": "pypi",
+                "version": "==1.2.0"
+              }
+            },
+            "sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+            "x_diag_variant": "alpha"
+          },
+          "before_swap": {
+            "packages": {
+              "diag-core": {
+                "hashes": [
+                  "sha256:afd0d7cfa17c7fdb483d93f0c0c43b6f9644cfc4b3fdd57bc2507b0e6bdafeae"
+                ],
+                "index": "pypi",
+                "version": "==1.8.2"
+              },
+              "diag-kit": {
+                "hashes": [
+                  "sha256:b736ccc8034f1313dde2ce78acc9c2a1e7eb66ef23f5fa026ef19b10b1839996"
+                ],
+                "index": "pypi",
+                "version": "==2.4.1"
+              },
+              "diag-utils": {
+                "hashes": [
+                  "sha256:e7303429b00470c3133f159e4a52675c04a6320f504f33b64d45ade878d27e16"
+                ],
+                "index": "pypi",
+                "version": "==3.0.7"
+              }
+            },
+            "sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+            "x_diag_variant": "beta"
+          },
+          "intruder_pristine_sha256": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd",
+          "intruder_project": "alpha",
+          "lock_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/projects/beta/Pipfile.lock",
+          "mechanism": "do_sync 的 lockfile.any_exists 检查与 ensure_project 已完成；在 do_init 之后、do_install_dependencies 经 Project.get_or_create_lockfile()->Req_Lockfile.load() 读取锁之前，把被检查路径上的锁字节替换为另一份同包名、不同内容的锁。",
+          "origin_project": "beta"
+        },
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python",
+          "event_seq": 4,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python",
+          "lock_sha_now": "7ca4213e5e0df19cbbfe7d0f1673e7a9452b3b608dbf80e464ba445d2b4b79cd"
+        },
+        "selection": {
+          "env_virtual_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv",
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv",
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": null,
+        "location_completed": null,
+        "lock_input_replaced": 3
+      },
+      "intruder_project": "alpha",
+      "order": "beta-first",
+      "origin_project": "beta",
+      "scenario": "lock-input-swap",
+      "scenario_title": "注入二：锁检查之后、安装前替换锁输入",
+      "verdict_rationale": [
+        "锁检查阶段读到的是原项目 beta 的锁（variant=beta，lock_check#2）；实际安装 -r 需求行的版本/哈希归属闯入项目 alpha（{'diag-core': '0.9.0', 'diag-kit': '1.0.0', 'diag-utils': '1.2.0'}，install_call#5）。",
+        "钩子证据 lock_input_replaced#3：被检查锁路径字节 sha `48fe1d5303eb0fcc…` → `7ca4213e5e0df19c…`，替换发生在 any_exists 锁检查与 ensure_project 之后、锁被 get_or_create_lockfile 读取之前。",
+        "解释器仍为原项目 beta 的 `/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--lock-input-swap/fixtures/envs/beta-external-venv/bin/python`：环境提示未漂，锁输入已被替换。"
+      ]
+    },
+    {
+      "all_call_interpreters": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python"
+      ],
+      "axis_checks": {
+        "install_confirmed": false,
+        "interp_actual_is_intruder": false,
+        "interp_actual_is_origin": true,
+        "interp_confirm_is_intruder": false,
+        "interp_confirm_is_origin": true,
+        "interp_selection_is_origin": true,
+        "lock_check_is_origin": true,
+        "source_is_intruder": false,
+        "source_is_origin": true
+      },
+      "boundary_call_count": 2,
+      "case_id": "beta-first--partial-install",
+      "classification": "sync-unconfirmed",
+      "expectation_matches": true,
+      "expected_classification": "sync-unconfirmed",
+      "extra_calls": [
+        {
+          "call_seq": 7,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python",
+          "material": false,
+          "outcome": "empty-requirements-noop",
+          "package_count": 0,
+          "requirements_file": "/private/tmp/claude-501/pipenv-cvcb90i4-requirements/pipenv-tecr61ot-reqs.txt",
+          "returncode": 0
+        }
+      ],
+      "facts": {
+        "chain_end": {
+          "event_seq": 9,
+          "message": "[bold][red]ERROR[/red][/bold]: Couldn't install package(s): [bold]diag-core==1.8.2 --hash=sha256:afd0d7cfa17c7fdb483d93f0c0c43b6f9644cfc4b3fdd57bc2507b0e6bdafeae, diag-kit==2.4.1 --hash=sha256:b736ccc8034f1313dde2ce78acc9c2a1e7eb66ef23f5fa026ef19b10b1839996, diag-utils==3.0.7 --hash=sha256:e7303429b00470c3133f159e4a52675c04a6320f504f33b64d45ade878d27e16[/bold]\n[yellow]Package installation failed...[/yellow]",
+          "raised": "InstallError",
+          "status": "raised"
+        },
+        "env_hint_switch": null,
+        "install_call": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python",
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/patched/pip/__pip-runner__.py",
+            "install",
+            "-i",
+            "https://pypi.org/simple",
+            "--no-input",
+            "--no-deps",
+            "-r",
+            "/private/tmp/claude-501/pipenv-cvcb90i4-requirements/pipenv-qev4y6yo-hashed-reqs.txt"
+          ],
+          "event_seq": 4,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python",
+          "package_count": 3,
+          "requirements_file": "/private/tmp/claude-501/pipenv-cvcb90i4-requirements/pipenv-qev4y6yo-hashed-reqs.txt",
+          "requirements_sha256": "8b86228938511a7d8ae1591f33362ffd5b795d2c66af842d658153edc0305b6e",
+          "source_index_url": "https://pypi.org/simple",
+          "source_variant_attribution": {
+            "attributed_variant": "beta",
+            "call_versions": {
+              "diag-core": "1.8.2",
+              "diag-kit": "2.4.1",
+              "diag-utils": "3.0.7"
+            },
+            "match_counts": {
+              "alpha": 0,
+              "beta": 3
+            },
+            "per_package_checks": {
+              "alpha": [
+                false,
+                false,
+                false
+              ],
+              "beta": [
+                true,
+                true,
+                true
+              ]
+            }
+          }
+        },
+        "install_result": {
+          "completed_packages": [
+            "diag-core"
+          ],
+          "event_seq": 5,
+          "failed_at": {
+            "completed_packages": [
+              "diag-core"
+            ],
+            "receipts": [
+              "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/diag-receipts/diag-core.receipt"
+            ],
+            "remaining_packages": [
+              "diag-kit",
+              "diag-utils"
+            ]
+          },
+          "outcome": "partial",
+          "receipts": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/diag-receipts/diag-core.receipt"
+          ],
+          "returncode": 1
+        },
+        "location_completed": {
+          "event_seq": null,
+          "interpreter": null,
+          "pip_python_path": null
+        },
+        "lock_check": {
+          "event_seq": 2,
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        },
+        "lock_swap": null,
+        "pre_install": {
+          "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python",
+          "event_seq": 3,
+          "interpreter_now": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python",
+          "lock_sha_now": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438"
+        },
+        "selection": {
+          "env_virtual_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv",
+          "event_seq": 1,
+          "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv/bin/python",
+          "locator_location": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/cases/beta-first--partial-install/fixtures/envs/beta-external-venv",
+          "lock_sha256": "48fe1d5303eb0fcc70154018af90650c874cd9da25dd6be11a3cf06f8e0d9438",
+          "lock_variant": "beta"
+        }
+      },
+      "hook_event_seqs": {
+        "env_hint_switched": null,
+        "location_completed": null,
+        "lock_input_replaced": null
+      },
+      "intruder_project": "alpha",
+      "order": "beta-first",
+      "origin_project": "beta",
+      "scenario": "partial-install",
+      "scenario_title": "注入三：模拟安装只完成一部分后失败",
+      "verdict_rationale": [
+        "第一次选择（first_selection#1）、安装前确认（pre_install#3）与实际安装调用（install_call#4）的解释器和锁来源都指向原项目 beta，但实质性安装调用返回 returncode=1，仅完成 1/3 个包（['diag-core']），真实清理链抛出 InstallError，do_sync 未走到成功收尾；因此同步成功无法确认。",
+        "模拟安装失败点明细见 install_result#5 的 failed_at/回执。"
+      ]
+    }
+  ],
+  "command": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/ci_sync_diag/cli.py"
+  ],
+  "environment": {
+    "pipenv_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/pipenv/__init__.py",
+    "pipenv_version": "2026.11.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "python_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/.venv/bin/python",
+    "python_version": "3.12.11"
+  },
+  "expectation_summary": {
+    "matches": 8,
+    "mismatches": [],
+    "total": 8
+  },
+  "orders": [
+    "alpha-first",
+    "beta-first"
+  ],
+  "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4",
+  "run_id": "20261202-005851-b7362dc4"
+}

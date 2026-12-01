@@ -1,0 +1,17 @@
+[[source]]
+name = "pypi"
+url = "https://pypi.org/simple"
+verify_ssl = true
+
+[packages]
+diag-kit = "==1.0.0"
+diag-utils = "==1.2.0"
+diag-core = "==0.9.0"
+
+[requires]
+python_version = "3.12"
+
+[pipenv]
+venv_in_project = true
+
+# synthetic diagnostic Pipfile for ci-sync-trace

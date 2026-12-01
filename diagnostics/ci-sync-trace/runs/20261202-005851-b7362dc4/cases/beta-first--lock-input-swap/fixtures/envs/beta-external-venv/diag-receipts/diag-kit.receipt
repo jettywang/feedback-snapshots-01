@@ -1,0 +1,9 @@
+{
+  "package": "diag-kit",
+  "version": "1.0.0",
+  "hashes": [
+    "sha256:d10a3777ce0ae8b14c8e5fe295a5454072904f074ed4089737f0ffeaa1d077ee"
+  ],
+  "simulated": true,
+  "note": "ci-sync-trace fake installer receipt; no real install"
+}

@@ -1,0 +1,9 @@
+# Synthetic diagnostic activate script for ci-sync-trace
+# This file exists so pipenv's VenvLocator.exists() sees a valid venv layout.
+# It does not activate anything; the install subprocess is faked.
+VIRTUAL_ENV='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/fixture-template/fixtures/envs/beta-external-venv'
+export VIRTUAL_ENV
+PATH="/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/fixture-template/fixtures/envs/beta-external-venv/bin:$PATH"
+export PATH
+DIAG_VENV_MARKER='{"diag_variant": "beta", "diag_env_kind": "external-active", "diag_interpreter_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/diagnostics/ci-sync-trace/runs/20261202-005851-b7362dc4/fixture-template/fixtures/envs/beta-external-venv/bin/python", "diag_python_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58273/workspace/.venv/bin/python"}'
+export DIAG_VENV_MARKER

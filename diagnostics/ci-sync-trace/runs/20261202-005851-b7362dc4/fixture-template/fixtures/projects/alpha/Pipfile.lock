@@ -1,0 +1,44 @@
+{
+    "_meta": {
+        "hash": {
+            "sha256": "0a153d319b9b8188a37ada0ce75e4ff50eab01bf4c10e22d5a141b33d3de5dd7"
+        },
+        "pipfile-spec": 6,
+        "requires": {
+            "python_version": "3.12"
+        },
+        "sources": [
+            {
+                "name": "pypi",
+                "url": "https://pypi.org/simple",
+                "verify_ssl": true
+            }
+        ],
+        "x-diag-note": "synthetic diagnostic lock; no real packages",
+        "x-diag-variant": "alpha"
+    },
+    "default": {
+        "diag-core": {
+            "hashes": [
+                "sha256:cab8a9d3d9a6acc6ac179234846eab3b1e122289be423eba2ab6598b1fc2273b"
+            ],
+            "index": "pypi",
+            "version": "==0.9.0"
+        },
+        "diag-kit": {
+            "hashes": [
+                "sha256:d10a3777ce0ae8b14c8e5fe295a5454072904f074ed4089737f0ffeaa1d077ee"
+            ],
+            "index": "pypi",
+            "version": "==1.0.0"
+        },
+        "diag-utils": {
+            "hashes": [
+                "sha256:11953d7fccf0694eb18e1cdd2266c72cb1495a3e1ecf51e0179bfe5657df9ef8"
+            ],
+            "index": "pypi",
+            "version": "==1.2.0"
+        }
+    },
+    "develop": {}
+}
