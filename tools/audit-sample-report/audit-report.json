@@ -1,0 +1,678 @@
+{
+  "wheel": "auditsmall-1.0.0-py3-none-any.whl",
+  "pipeline": {
+    "source_flag": "installer/sources.py:333-334 (external_attr >> 16, mode & 0o111)",
+    "core_dispatch": "installer/_core.py:97-128 (get_contents -> write_file) and :85-94 (entry points -> write_script)",
+    "destination_chmod": "installer/destinations.py:191-192 (make_file_executable) and :249-252 (entry-point exec mirror)",
+    "exec_formula": "installer/utils.py:270-272 (chmod(0o777 & ~umask | 0o111))"
+  },
+  "source_declarations": [
+    {
+      "wheel_path": "auditsmall-1.0.0.data/data/auditsmall/payload.bin",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.data/data/auditsmall/runnable.bin",
+      "declared_unix_mode": "0o0755",
+      "wheelfile_is_executable": true
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.data/headers/auditsmall.h",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.data/scripts/declared-tool",
+      "declared_unix_mode": "0o0755",
+      "wheelfile_is_executable": true
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.data/scripts/plain-script",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.dist-info/METADATA",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.dist-info/RECORD",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.dist-info/WHEEL",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.dist-info/entry_points.txt",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall-1.0.0.dist-info/top_level.txt",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall/__init__.py",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall/_run_marker.py",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    },
+    {
+      "wheel_path": "auditsmall/cli.py",
+      "declared_unix_mode": "0o0644",
+      "wheelfile_is_executable": false
+    }
+  ],
+  "runs": [
+    {
+      "umask": "0o022",
+      "shared_group_dir": {
+        "path": "data",
+        "configured_mode": "0o2775",
+        "mode_after_install": "0o0775",
+        "setgid_retained": false
+      },
+      "directory_modes": [
+        {
+          "path": "data",
+          "mode": "0o0775",
+          "setgid": false
+        },
+        {
+          "path": "data/auditsmall",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "headers",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "platlib",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib/auditsmall",
+          "mode": "0o0755",
+          "setgid": false
+        },
+        {
+          "path": "purelib/auditsmall-1.0.0.dist-info",
+          "mode": "0o0755",
+          "setgid": false
+        },
+        {
+          "path": "scripts",
+          "mode": "0o0700",
+          "setgid": false
+        }
+      ],
+      "rows": [
+        {
+          "scheme": "data",
+          "path": "auditsmall/payload.bin",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "data",
+          "path": "auditsmall/runnable.bin",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": true,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "headers",
+          "path": "auditsmall.h",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/METADATA",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/RECORD",
+          "role": "generated RECORD (finalize_installation)",
+          "write_entry": null,
+          "entry_is_executable": null,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/WHEEL",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/entry_points.txt",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/top_level.txt",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/__init__.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/_run_marker.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/cli.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "scripts",
+          "path": "auditsmall-cli",
+          "role": "generated console entry point -> auditsmall.cli:main",
+          "write_entry": "script",
+          "entry_is_executable": true,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "auditsmall-gui",
+          "role": "generated gui entry point -> auditsmall.gui:launch",
+          "write_entry": "script",
+          "entry_is_executable": true,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "declared-tool",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": true,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "plain-script",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0644",
+          "final_has_exec_bit": false
+        }
+      ],
+      "checks": {
+        "sentinel_module_imported": false,
+        "pycache_generated": [],
+        "package_code_executed": false,
+        "preseeded_files": {
+          "data/auditsmall/payload.bin": {
+            "preexisting_mode": "0o0755",
+            "final_mode": "0o0755",
+            "exec_bit_retained_without_declaration": true
+          }
+        }
+      }
+    },
+    {
+      "umask": "0o027",
+      "shared_group_dir": {
+        "path": "data",
+        "configured_mode": "0o2775",
+        "mode_after_install": "0o0775",
+        "setgid_retained": false
+      },
+      "directory_modes": [
+        {
+          "path": "data",
+          "mode": "0o0775",
+          "setgid": false
+        },
+        {
+          "path": "data/auditsmall",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "headers",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "platlib",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib/auditsmall",
+          "mode": "0o0750",
+          "setgid": false
+        },
+        {
+          "path": "purelib/auditsmall-1.0.0.dist-info",
+          "mode": "0o0750",
+          "setgid": false
+        },
+        {
+          "path": "scripts",
+          "mode": "0o0700",
+          "setgid": false
+        }
+      ],
+      "rows": [
+        {
+          "scheme": "data",
+          "path": "auditsmall/payload.bin",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "data",
+          "path": "auditsmall/runnable.bin",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": true,
+          "final_mode": "0o0751",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "headers",
+          "path": "auditsmall.h",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/METADATA",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/RECORD",
+          "role": "generated RECORD (finalize_installation)",
+          "write_entry": null,
+          "entry_is_executable": null,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/WHEEL",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/entry_points.txt",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/top_level.txt",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/__init__.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/_run_marker.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/cli.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "scripts",
+          "path": "auditsmall-cli",
+          "role": "generated console entry point -> auditsmall.cli:main",
+          "write_entry": "script",
+          "entry_is_executable": true,
+          "final_mode": "0o0751",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "auditsmall-gui",
+          "role": "generated gui entry point -> auditsmall.gui:launch",
+          "write_entry": "script",
+          "entry_is_executable": true,
+          "final_mode": "0o0751",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "declared-tool",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": true,
+          "final_mode": "0o0751",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "plain-script",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0640",
+          "final_has_exec_bit": false
+        }
+      ],
+      "checks": {
+        "sentinel_module_imported": false,
+        "pycache_generated": [],
+        "package_code_executed": false,
+        "preseeded_files": {
+          "data/auditsmall/payload.bin": {
+            "preexisting_mode": "0o0755",
+            "final_mode": "0o0755",
+            "exec_bit_retained_without_declaration": true
+          }
+        }
+      }
+    },
+    {
+      "umask": "0o077",
+      "shared_group_dir": {
+        "path": "data",
+        "configured_mode": "0o2775",
+        "mode_after_install": "0o0775",
+        "setgid_retained": false
+      },
+      "directory_modes": [
+        {
+          "path": "data",
+          "mode": "0o0775",
+          "setgid": false
+        },
+        {
+          "path": "data/auditsmall",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "headers",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "platlib",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib/auditsmall",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "purelib/auditsmall-1.0.0.dist-info",
+          "mode": "0o0700",
+          "setgid": false
+        },
+        {
+          "path": "scripts",
+          "mode": "0o0700",
+          "setgid": false
+        }
+      ],
+      "rows": [
+        {
+          "scheme": "data",
+          "path": "auditsmall/payload.bin",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0755",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "data",
+          "path": "auditsmall/runnable.bin",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": true,
+          "final_mode": "0o0711",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "headers",
+          "path": "auditsmall.h",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/METADATA",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/RECORD",
+          "role": "generated RECORD (finalize_installation)",
+          "write_entry": null,
+          "entry_is_executable": null,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/WHEEL",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/entry_points.txt",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall-1.0.0.dist-info/top_level.txt",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/__init__.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/_run_marker.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "purelib",
+          "path": "auditsmall/cli.py",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        },
+        {
+          "scheme": "scripts",
+          "path": "auditsmall-cli",
+          "role": "generated console entry point -> auditsmall.cli:main",
+          "write_entry": "script",
+          "entry_is_executable": true,
+          "final_mode": "0o0711",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "auditsmall-gui",
+          "role": "generated gui entry point -> auditsmall.gui:launch",
+          "write_entry": "script",
+          "entry_is_executable": true,
+          "final_mode": "0o0711",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "declared-tool",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": true,
+          "final_mode": "0o0711",
+          "final_has_exec_bit": true
+        },
+        {
+          "scheme": "scripts",
+          "path": "plain-script",
+          "role": "wheel member",
+          "write_entry": "file",
+          "entry_is_executable": false,
+          "final_mode": "0o0600",
+          "final_has_exec_bit": false
+        }
+      ],
+      "checks": {
+        "sentinel_module_imported": false,
+        "pycache_generated": [],
+        "package_code_executed": false,
+        "preseeded_files": {
+          "data/auditsmall/payload.bin": {
+            "preexisting_mode": "0o0755",
+            "final_mode": "0o0755",
+            "exec_bit_retained_without_declaration": true
+          }
+        }
+      }
+    }
+  ]
+}
