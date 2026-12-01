@@ -1,0 +1,5 @@
+{
+  "generation": "2026.11",
+  "created_at": "2026-11-15T00:00:00Z",
+  "note": "Adds the swid type and tightens the PyPI name pattern."
+}

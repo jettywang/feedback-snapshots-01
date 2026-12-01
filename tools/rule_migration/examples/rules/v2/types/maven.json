@@ -1,0 +1,15 @@
+{
+  "type": "maven",
+  "type_name": "Maven",
+  "namespace_requirement": "required",
+  "namespace_case_sensitive": true,
+  "name_case_sensitive": true,
+  "version_case_sensitive": true,
+  "allowed_qualifiers": [
+    "repository_url",
+    "type",
+    "vcs_url"
+  ],
+  "name_pattern": null,
+  "note": "classifier replaced by vcs_url in the strict maven qualifier list from 2026.11."
+}

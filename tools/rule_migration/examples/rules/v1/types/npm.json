@@ -1,0 +1,11 @@
+{
+  "type": "npm",
+  "type_name": "Node NPM packages",
+  "namespace_requirement": "optional",
+  "namespace_case_sensitive": false,
+  "name_case_sensitive": false,
+  "version_case_sensitive": true,
+  "allowed_qualifiers": ["repository_url", "vcs_url"],
+  "name_pattern": null,
+  "note": "Unchanged between the two generations."
+}

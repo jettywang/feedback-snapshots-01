@@ -1,0 +1,14 @@
+{
+  "type": "npm",
+  "type_name": "Node NPM packages",
+  "namespace_requirement": "optional",
+  "namespace_case_sensitive": false,
+  "name_case_sensitive": true,
+  "version_case_sensitive": true,
+  "allowed_qualifiers": [
+    "repository_url",
+    "vcs_url"
+  ],
+  "name_pattern": null,
+  "note": "Name case rule relaxed in 2026.11: uppercase npm names no longer warn."
+}

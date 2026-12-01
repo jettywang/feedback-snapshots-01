@@ -1,0 +1,11 @@
+{
+  "type": "maven",
+  "type_name": "Maven",
+  "namespace_requirement": "required",
+  "namespace_case_sensitive": true,
+  "name_case_sensitive": true,
+  "version_case_sensitive": true,
+  "allowed_qualifiers": ["classifier", "repository_url", "type"],
+  "name_pattern": null,
+  "note": "Unchanged between the two generations."
+}

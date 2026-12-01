@@ -1,0 +1,11 @@
+{
+  "type": "swid",
+  "type_name": "ISO-IEC 19770-2 SWID",
+  "namespace_requirement": "optional",
+  "namespace_case_sensitive": true,
+  "name_case_sensitive": true,
+  "version_case_sensitive": true,
+  "allowed_qualifiers": ["tag_id"],
+  "name_pattern": null,
+  "note": "New type introduced in generation 2026.11; no rule existed before."
+}

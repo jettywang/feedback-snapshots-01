@@ -1,0 +1,11 @@
+{
+  "type": "pypi",
+  "type_name": "PyPI",
+  "namespace_requirement": "prohibited",
+  "namespace_case_sensitive": true,
+  "name_case_sensitive": false,
+  "version_case_sensitive": false,
+  "allowed_qualifiers": ["file_name", "repository_url"],
+  "name_pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+  "note": "New rule: names must match the normalized PEP 503 distribution name pattern."
+}
