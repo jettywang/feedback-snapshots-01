@@ -1,0 +1,11 @@
+批次 archive_sdist  规则集 internal-license-approval-rules/v1
+原审批单 APR-2026-1128-007 / demo-release 1.4.2 / 记录的规范化表达式 'MIT'
+
+顺序  制品 id                             MV     packaging 制品结论
+1   arch-sdist-example                2.1    OK        manual_review
+
+[manual_review] arch-sdist-example
+    - arch-sdist-example:F01 [必须人工核对] free_text_license_requires_manual_confirmation @ `fixtures/archives/demo-release-1.4.2.tar.gz!demo-release-1.4.2/PKG-INFO:7` （头 `License`，第 1 次出现，packaging 路由 `raw:license`）
+
+JSON report : /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/archive_sdist.json
+Markdown    : /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/archive_sdist.md

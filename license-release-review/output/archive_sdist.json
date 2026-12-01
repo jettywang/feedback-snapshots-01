@@ -1,0 +1,159 @@
+{
+  "batch_id": "archive_sdist",
+  "rule_set_id": "internal-license-approval-rules/v1",
+  "ticket": {
+    "ticket_id": "APR-2026-1128-007",
+    "project": "demo-release",
+    "version": "1.4.2",
+    "approved_license_expression": "MIT",
+    "recorded_as": "normalized License-Expression only",
+    "approver": "release-legal-oncall",
+    "approved_at": "2026-11-28T09:30:00+08:00",
+    "source_ticket_note": "原发布审批单只登记了规范化许可表达式 MIT，未记录声明所在邮件头、元数据版本或原始头文本。",
+    "drill_only": true
+  },
+  "ticket_normalized_expression": "MIT",
+  "review_order": [
+    "arch-sdist-example"
+  ],
+  "artifacts": {
+    "arch-sdist-example": {
+      "artifact_id": "arch-sdist-example",
+      "spec": {
+        "id": "arch-sdist-example",
+        "archive_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/archives/demo-release-1.4.2.tar.gz",
+        "metadata_member": null,
+        "kind": "sdist",
+        "note": "Single-artifact archive review."
+      },
+      "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/archives/demo-release-1.4.2.tar.gz!demo-release-1.4.2/PKG-INFO",
+      "source_text": "Metadata-Version: 2.1\nName: demo-release\nVersion: 1.4.2\nSummary: Drill artifact B - sdist built from the same commit (legacy free-text License)\nAuthor-Email: Release Bot <release@example.invalid>\nProject-URL: Homepage, https://example.invalid/demo-release\nLicense: MIT\n\n",
+      "sha256": "6c07abc8e0b31dbbeddd99fba740609cbe053173c0c0930775d37e2b61bb2c43",
+      "metadata_version": "2.1",
+      "metadata_version_valid": true,
+      "packaging_ok": true,
+      "packaging_errors": [],
+      "header_inventory": [
+        {
+          "header_name": "metadata-version",
+          "original_name": "Metadata-Version",
+          "ordinal": 1,
+          "line_start": 1,
+          "line_end": 1,
+          "raw_header_block": "Metadata-Version: 2.1",
+          "parser_value": "2.1",
+          "routing": "raw:metadata_version",
+          "raw_field": "metadata_version"
+        },
+        {
+          "header_name": "name",
+          "original_name": "Name",
+          "ordinal": 1,
+          "line_start": 2,
+          "line_end": 2,
+          "raw_header_block": "Name: demo-release",
+          "parser_value": "demo-release",
+          "routing": "raw:name",
+          "raw_field": "name"
+        },
+        {
+          "header_name": "version",
+          "original_name": "Version",
+          "ordinal": 1,
+          "line_start": 3,
+          "line_end": 3,
+          "raw_header_block": "Version: 1.4.2",
+          "parser_value": "1.4.2",
+          "routing": "raw:version",
+          "raw_field": "version"
+        },
+        {
+          "header_name": "summary",
+          "original_name": "Summary",
+          "ordinal": 1,
+          "line_start": 4,
+          "line_end": 4,
+          "raw_header_block": "Summary: Drill artifact B - sdist built from the same commit (legacy free-text License)",
+          "parser_value": "Drill artifact B - sdist built from the same commit (legacy free-text License)",
+          "routing": "raw:summary",
+          "raw_field": "summary"
+        },
+        {
+          "header_name": "author-email",
+          "original_name": "Author-Email",
+          "ordinal": 1,
+          "line_start": 5,
+          "line_end": 5,
+          "raw_header_block": "Author-Email: Release Bot <release@example.invalid>",
+          "parser_value": "Release Bot <release@example.invalid>",
+          "routing": "raw:author_email",
+          "raw_field": "author_email"
+        },
+        {
+          "header_name": "project-url",
+          "original_name": "Project-URL",
+          "ordinal": 1,
+          "line_start": 6,
+          "line_end": 6,
+          "raw_header_block": "Project-URL: Homepage, https://example.invalid/demo-release",
+          "parser_value": null,
+          "routing": "raw:project_urls",
+          "raw_field": "project_urls"
+        },
+        {
+          "header_name": "license",
+          "original_name": "License",
+          "ordinal": 1,
+          "line_start": 7,
+          "line_end": 7,
+          "raw_header_block": "License: MIT",
+          "parser_value": "MIT",
+          "routing": "raw:license",
+          "raw_field": "license"
+        }
+      ],
+      "findings": [
+        {
+          "finding_id": "arch-sdist-example:F01",
+          "declaration_kind": "license_free_text",
+          "decision": "manual_confirm",
+          "reason_code": "free_text_license_requires_manual_confirmation",
+          "summary": "旧格式自由文本 License 头（原始值与审批记录字面相同；其文本可被 packaging 规范化为 'MIT'，恰好等于审批单表达式，但这只是“看起来相同”，不改变证据渠道）。License 是自由文本字段，packaging 不对其做 SPDX 结构化校验；按内部规则不能仅凭值相同复用原审批，必须逐件人工确认。",
+          "rule_basis": "自由文本 License 不属于 Core Metadata 2.4 的 License-Expression 结构化声明；旧值与当前结构化值不自动混用。",
+          "raw_value": "MIT",
+          "normalized_expression": "MIT",
+          "metadata_version": "2.1",
+          "required_metadata_version": null,
+          "packaging_errors": [],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/archives/demo-release-1.4.2.tar.gz!demo-release-1.4.2/PKG-INFO",
+            "artifact_id": "arch-sdist-example",
+            "artifact_kind": "sdist",
+            "archive": null,
+            "metadata_member": null,
+            "commit": null,
+            "header_name": "license",
+            "header_original_name": "License",
+            "header_ordinal": 1,
+            "line_start": 7,
+            "line_end": 7,
+            "raw_header_block": "License: MIT",
+            "raw_value": "MIT",
+            "routing": "raw:license"
+          },
+          "related_values": [],
+          "upgrade_hint": {
+            "target_header": "License-Expression: MIT",
+            "target_metadata_version": "2.4",
+            "note": "迁移路径：在构建元数据中改用 License-Expression 并将 Metadata-Version 提升到 2.4（或由支持 PEP 639 的构建后端生成）；升级后重跑本审查，工具不会代为改写或放行。"
+          }
+        }
+      ],
+      "verdict": "manual_review",
+      "reusable_finding_ids": [],
+      "manual_finding_ids": [
+        "arch-sdist-example:F01"
+      ]
+    }
+  }
+}

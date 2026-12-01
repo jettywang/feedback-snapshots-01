@@ -1,0 +1,36 @@
+{
+  "batch_id": "DRILL-20261202-ORDER-A",
+  "description": "发布演练原始顺序：wheel(新表达式) -> sdist(旧自由文本) -> 双声明歧义件",
+  "project": "demo-release",
+  "version": "1.4.2",
+  "source_commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+  "artifacts": [
+    {
+      "id": "art-wheel-new-expression",
+      "path": "../metadata/demo_release-1.4.2-wheel.METADATA",
+      "kind": "wheel",
+      "archive": "dist/demo_release-1.4.2-py3-none-any.whl",
+      "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+      "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+      "note": "同一提交构建的 wheel，元数据 2.4，带合法 License-Expression。"
+    },
+    {
+      "id": "art-sdist-legacy-license",
+      "path": "../metadata/demo-release-1.4.2-sdist.PKG-INFO",
+      "kind": "sdist",
+      "archive": "dist/demo-release-1.4.2.tar.gz",
+      "metadata_member": "demo-release-1.4.2/PKG-INFO",
+      "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+      "note": "同一提交构建的 sdist，元数据 2.1，仅带自由文本 License: MIT。"
+    },
+    {
+      "id": "art-dual-ambiguous-headers",
+      "path": "../metadata/demo_release-1.4.2-dual.METADATA",
+      "kind": "wheel",
+      "archive": "dist/demo_release-1.4.2+drilldual-py3-none-any.whl",
+      "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+      "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+      "note": "第三份本地元数据：同时有合法 License-Expression 与两条冲突的重复 License 头。"
+    }
+  ]
+}

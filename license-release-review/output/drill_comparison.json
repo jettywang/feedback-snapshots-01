@@ -1,0 +1,44 @@
+{
+  "order_invariant_pass": true,
+  "original_batch_id": "DRILL-20261202-ORDER-A",
+  "swapped_batch_id": "DRILL-20261202-ORDER-B-SWAPPED",
+  "original_order": [
+    "art-wheel-new-expression",
+    "art-sdist-legacy-license",
+    "art-dual-ambiguous-headers"
+  ],
+  "swapped_order": [
+    "art-sdist-legacy-license",
+    "art-wheel-new-expression",
+    "art-dual-ambiguous-headers"
+  ],
+  "per_artifact": [
+    {
+      "artifact_id": "art-wheel-new-expression",
+      "verdict_original": "reuse_approved",
+      "verdict_swapped": "reuse_approved",
+      "verdict_equal": true,
+      "findings_equal": true,
+      "inventory_equal": true,
+      "full_review_equal": true
+    },
+    {
+      "artifact_id": "art-sdist-legacy-license",
+      "verdict_original": "manual_review",
+      "verdict_swapped": "manual_review",
+      "verdict_equal": true,
+      "findings_equal": true,
+      "inventory_equal": true,
+      "full_review_equal": true
+    },
+    {
+      "artifact_id": "art-dual-ambiguous-headers",
+      "verdict_original": "manual_review",
+      "verdict_swapped": "manual_review",
+      "verdict_equal": true,
+      "findings_equal": true,
+      "inventory_equal": true,
+      "full_review_equal": true
+    }
+  ]
+}

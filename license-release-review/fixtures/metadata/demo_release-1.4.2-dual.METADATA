@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: demo-release
+Version: 1.4.2
+Summary: Drill artifact C - structured expression plus ambiguous duplicate License headers
+Author-Email: Release Bot <release@example.invalid>
+Project-URL: Homepage, https://example.invalid/demo-release
+License-Expression: MIT
+License: MIT
+License: Apache-2.0
+

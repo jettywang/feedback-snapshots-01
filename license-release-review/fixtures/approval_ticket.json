@@ -1,0 +1,11 @@
+{
+  "ticket_id": "APR-2026-1128-007",
+  "project": "demo-release",
+  "version": "1.4.2",
+  "approved_license_expression": "MIT",
+  "recorded_as": "normalized License-Expression only",
+  "approver": "release-legal-oncall",
+  "approved_at": "2026-11-28T09:30:00+08:00",
+  "source_ticket_note": "原发布审批单只登记了规范化许可表达式 MIT，未记录声明所在邮件头、元数据版本或原始头文本。",
+  "drill_only": true
+}

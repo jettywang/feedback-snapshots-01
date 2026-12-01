@@ -1,0 +1,546 @@
+{
+  "batch_id": "DRILL-20261202-ORDER-B-SWAPPED",
+  "rule_set_id": "internal-license-approval-rules/v1",
+  "ticket": {
+    "ticket_id": "APR-2026-1128-007",
+    "project": "demo-release",
+    "version": "1.4.2",
+    "approved_license_expression": "MIT",
+    "recorded_as": "normalized License-Expression only",
+    "approver": "release-legal-oncall",
+    "approved_at": "2026-11-28T09:30:00+08:00",
+    "source_ticket_note": "原发布审批单只登记了规范化许可表达式 MIT，未记录声明所在邮件头、元数据版本或原始头文本。",
+    "drill_only": true
+  },
+  "ticket_normalized_expression": "MIT",
+  "review_order": [
+    "art-sdist-legacy-license",
+    "art-wheel-new-expression",
+    "art-dual-ambiguous-headers"
+  ],
+  "artifacts": {
+    "art-sdist-legacy-license": {
+      "artifact_id": "art-sdist-legacy-license",
+      "spec": {
+        "id": "art-sdist-legacy-license",
+        "path": "../metadata/demo-release-1.4.2-sdist.PKG-INFO",
+        "kind": "sdist",
+        "archive": "dist/demo-release-1.4.2.tar.gz",
+        "metadata_member": "demo-release-1.4.2/PKG-INFO",
+        "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+        "note": "同一提交构建的 sdist，元数据 2.1，仅带自由文本 License: MIT。"
+      },
+      "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo-release-1.4.2-sdist.PKG-INFO",
+      "source_text": "Metadata-Version: 2.1\nName: demo-release\nVersion: 1.4.2\nSummary: Drill artifact B - sdist built from the same commit (legacy free-text License)\nAuthor-Email: Release Bot <release@example.invalid>\nProject-URL: Homepage, https://example.invalid/demo-release\nLicense: MIT\n\n",
+      "sha256": "6c07abc8e0b31dbbeddd99fba740609cbe053173c0c0930775d37e2b61bb2c43",
+      "metadata_version": "2.1",
+      "metadata_version_valid": true,
+      "packaging_ok": true,
+      "packaging_errors": [],
+      "header_inventory": [
+        {
+          "header_name": "metadata-version",
+          "original_name": "Metadata-Version",
+          "ordinal": 1,
+          "line_start": 1,
+          "line_end": 1,
+          "raw_header_block": "Metadata-Version: 2.1",
+          "parser_value": "2.1",
+          "routing": "raw:metadata_version",
+          "raw_field": "metadata_version"
+        },
+        {
+          "header_name": "name",
+          "original_name": "Name",
+          "ordinal": 1,
+          "line_start": 2,
+          "line_end": 2,
+          "raw_header_block": "Name: demo-release",
+          "parser_value": "demo-release",
+          "routing": "raw:name",
+          "raw_field": "name"
+        },
+        {
+          "header_name": "version",
+          "original_name": "Version",
+          "ordinal": 1,
+          "line_start": 3,
+          "line_end": 3,
+          "raw_header_block": "Version: 1.4.2",
+          "parser_value": "1.4.2",
+          "routing": "raw:version",
+          "raw_field": "version"
+        },
+        {
+          "header_name": "summary",
+          "original_name": "Summary",
+          "ordinal": 1,
+          "line_start": 4,
+          "line_end": 4,
+          "raw_header_block": "Summary: Drill artifact B - sdist built from the same commit (legacy free-text License)",
+          "parser_value": "Drill artifact B - sdist built from the same commit (legacy free-text License)",
+          "routing": "raw:summary",
+          "raw_field": "summary"
+        },
+        {
+          "header_name": "author-email",
+          "original_name": "Author-Email",
+          "ordinal": 1,
+          "line_start": 5,
+          "line_end": 5,
+          "raw_header_block": "Author-Email: Release Bot <release@example.invalid>",
+          "parser_value": "Release Bot <release@example.invalid>",
+          "routing": "raw:author_email",
+          "raw_field": "author_email"
+        },
+        {
+          "header_name": "project-url",
+          "original_name": "Project-URL",
+          "ordinal": 1,
+          "line_start": 6,
+          "line_end": 6,
+          "raw_header_block": "Project-URL: Homepage, https://example.invalid/demo-release",
+          "parser_value": null,
+          "routing": "raw:project_urls",
+          "raw_field": "project_urls"
+        },
+        {
+          "header_name": "license",
+          "original_name": "License",
+          "ordinal": 1,
+          "line_start": 7,
+          "line_end": 7,
+          "raw_header_block": "License: MIT",
+          "parser_value": "MIT",
+          "routing": "raw:license",
+          "raw_field": "license"
+        }
+      ],
+      "findings": [
+        {
+          "finding_id": "art-sdist-legacy-license:F01",
+          "declaration_kind": "license_free_text",
+          "decision": "manual_confirm",
+          "reason_code": "free_text_license_requires_manual_confirmation",
+          "summary": "旧格式自由文本 License 头（原始值与审批记录字面相同；其文本可被 packaging 规范化为 'MIT'，恰好等于审批单表达式，但这只是“看起来相同”，不改变证据渠道）。License 是自由文本字段，packaging 不对其做 SPDX 结构化校验；按内部规则不能仅凭值相同复用原审批，必须逐件人工确认。",
+          "rule_basis": "自由文本 License 不属于 Core Metadata 2.4 的 License-Expression 结构化声明；旧值与当前结构化值不自动混用。",
+          "raw_value": "MIT",
+          "normalized_expression": "MIT",
+          "metadata_version": "2.1",
+          "required_metadata_version": null,
+          "packaging_errors": [],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo-release-1.4.2-sdist.PKG-INFO",
+            "artifact_id": "art-sdist-legacy-license",
+            "artifact_kind": "sdist",
+            "archive": "dist/demo-release-1.4.2.tar.gz",
+            "metadata_member": "demo-release-1.4.2/PKG-INFO",
+            "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+            "header_name": "license",
+            "header_original_name": "License",
+            "header_ordinal": 1,
+            "line_start": 7,
+            "line_end": 7,
+            "raw_header_block": "License: MIT",
+            "raw_value": "MIT",
+            "routing": "raw:license"
+          },
+          "related_values": [],
+          "upgrade_hint": {
+            "target_header": "License-Expression: MIT",
+            "target_metadata_version": "2.4",
+            "note": "迁移路径：在构建元数据中改用 License-Expression 并将 Metadata-Version 提升到 2.4（或由支持 PEP 639 的构建后端生成）；升级后重跑本审查，工具不会代为改写或放行。"
+          }
+        }
+      ],
+      "verdict": "manual_review",
+      "reusable_finding_ids": [],
+      "manual_finding_ids": [
+        "art-sdist-legacy-license:F01"
+      ]
+    },
+    "art-wheel-new-expression": {
+      "artifact_id": "art-wheel-new-expression",
+      "spec": {
+        "id": "art-wheel-new-expression",
+        "path": "../metadata/demo_release-1.4.2-wheel.METADATA",
+        "kind": "wheel",
+        "archive": "dist/demo_release-1.4.2-py3-none-any.whl",
+        "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+        "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+        "note": "同一提交构建的 wheel，元数据 2.4，带合法 License-Expression。"
+      },
+      "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo_release-1.4.2-wheel.METADATA",
+      "source_text": "Metadata-Version: 2.4\nName: demo-release\nVersion: 1.4.2\nSummary: Drill artifact A - wheel built from the migration commit (new structured metadata)\nAuthor-Email: Release Bot <release@example.invalid>\nProject-URL: Homepage, https://example.invalid/demo-release\nLicense-Expression: MIT\n\n",
+      "sha256": "2cb5a0cc1ad1f4dc575169ea5efc9ef702587955e3891ba9ce0ae1793e957561",
+      "metadata_version": "2.4",
+      "metadata_version_valid": true,
+      "packaging_ok": true,
+      "packaging_errors": [],
+      "header_inventory": [
+        {
+          "header_name": "metadata-version",
+          "original_name": "Metadata-Version",
+          "ordinal": 1,
+          "line_start": 1,
+          "line_end": 1,
+          "raw_header_block": "Metadata-Version: 2.4",
+          "parser_value": "2.4",
+          "routing": "raw:metadata_version",
+          "raw_field": "metadata_version"
+        },
+        {
+          "header_name": "name",
+          "original_name": "Name",
+          "ordinal": 1,
+          "line_start": 2,
+          "line_end": 2,
+          "raw_header_block": "Name: demo-release",
+          "parser_value": "demo-release",
+          "routing": "raw:name",
+          "raw_field": "name"
+        },
+        {
+          "header_name": "version",
+          "original_name": "Version",
+          "ordinal": 1,
+          "line_start": 3,
+          "line_end": 3,
+          "raw_header_block": "Version: 1.4.2",
+          "parser_value": "1.4.2",
+          "routing": "raw:version",
+          "raw_field": "version"
+        },
+        {
+          "header_name": "summary",
+          "original_name": "Summary",
+          "ordinal": 1,
+          "line_start": 4,
+          "line_end": 4,
+          "raw_header_block": "Summary: Drill artifact A - wheel built from the migration commit (new structured metadata)",
+          "parser_value": "Drill artifact A - wheel built from the migration commit (new structured metadata)",
+          "routing": "raw:summary",
+          "raw_field": "summary"
+        },
+        {
+          "header_name": "author-email",
+          "original_name": "Author-Email",
+          "ordinal": 1,
+          "line_start": 5,
+          "line_end": 5,
+          "raw_header_block": "Author-Email: Release Bot <release@example.invalid>",
+          "parser_value": "Release Bot <release@example.invalid>",
+          "routing": "raw:author_email",
+          "raw_field": "author_email"
+        },
+        {
+          "header_name": "project-url",
+          "original_name": "Project-URL",
+          "ordinal": 1,
+          "line_start": 6,
+          "line_end": 6,
+          "raw_header_block": "Project-URL: Homepage, https://example.invalid/demo-release",
+          "parser_value": null,
+          "routing": "raw:project_urls",
+          "raw_field": "project_urls"
+        },
+        {
+          "header_name": "license-expression",
+          "original_name": "License-Expression",
+          "ordinal": 1,
+          "line_start": 7,
+          "line_end": 7,
+          "raw_header_block": "License-Expression: MIT",
+          "parser_value": "MIT",
+          "routing": "raw:license_expression",
+          "raw_field": "license_expression"
+        }
+      ],
+      "findings": [
+        {
+          "finding_id": "art-wheel-new-expression:F01",
+          "declaration_kind": "license_expression_structured",
+          "decision": "reuse_approval",
+          "reason_code": "structured_expression_matches_ticket",
+          "summary": "结构化 License-Expression 'MIT' 规范化为 'MIT'，在 Metadata-Version 2.4 下通过 packaging 校验，且与原审批单 APR-2026-1128-007 记录的规范化表达式 'MIT' 一致：本声明项可复用原审批。",
+          "rule_basis": "在对应元数据版本下验证通过的结构化声明，且规范化结果等于审批单记录的规范化表达式，方可自动复用原审批。",
+          "raw_value": "MIT",
+          "normalized_expression": "MIT",
+          "metadata_version": "2.4",
+          "required_metadata_version": "2.4",
+          "packaging_errors": [],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo_release-1.4.2-wheel.METADATA",
+            "artifact_id": "art-wheel-new-expression",
+            "artifact_kind": "wheel",
+            "archive": "dist/demo_release-1.4.2-py3-none-any.whl",
+            "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+            "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+            "header_name": "license-expression",
+            "header_original_name": "License-Expression",
+            "header_ordinal": 1,
+            "line_start": 7,
+            "line_end": 7,
+            "raw_header_block": "License-Expression: MIT",
+            "raw_value": "MIT",
+            "routing": "raw:license_expression"
+          },
+          "related_values": [],
+          "upgrade_hint": null
+        }
+      ],
+      "verdict": "reuse_approved",
+      "reusable_finding_ids": [
+        "art-wheel-new-expression:F01"
+      ],
+      "manual_finding_ids": []
+    },
+    "art-dual-ambiguous-headers": {
+      "artifact_id": "art-dual-ambiguous-headers",
+      "spec": {
+        "id": "art-dual-ambiguous-headers",
+        "path": "../metadata/demo_release-1.4.2-dual.METADATA",
+        "kind": "wheel",
+        "archive": "dist/demo_release-1.4.2+drilldual-py3-none-any.whl",
+        "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+        "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+        "note": "第三份本地元数据：同时有合法 License-Expression 与两条冲突的重复 License 头。"
+      },
+      "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo_release-1.4.2-dual.METADATA",
+      "source_text": "Metadata-Version: 2.4\nName: demo-release\nVersion: 1.4.2\nSummary: Drill artifact C - structured expression plus ambiguous duplicate License headers\nAuthor-Email: Release Bot <release@example.invalid>\nProject-URL: Homepage, https://example.invalid/demo-release\nLicense-Expression: MIT\nLicense: MIT\nLicense: Apache-2.0\n\n",
+      "sha256": "fdc87b2ada810e5f12db958073ea78ce90c8d08531201250b968a1906fe3fbb4",
+      "metadata_version": "2.4",
+      "metadata_version_valid": true,
+      "packaging_ok": false,
+      "packaging_errors": [
+        {
+          "field": "license",
+          "message": "'license' has invalid data",
+          "type": "InvalidMetadata"
+        }
+      ],
+      "header_inventory": [
+        {
+          "header_name": "metadata-version",
+          "original_name": "Metadata-Version",
+          "ordinal": 1,
+          "line_start": 1,
+          "line_end": 1,
+          "raw_header_block": "Metadata-Version: 2.4",
+          "parser_value": "2.4",
+          "routing": "raw:metadata_version",
+          "raw_field": "metadata_version"
+        },
+        {
+          "header_name": "name",
+          "original_name": "Name",
+          "ordinal": 1,
+          "line_start": 2,
+          "line_end": 2,
+          "raw_header_block": "Name: demo-release",
+          "parser_value": "demo-release",
+          "routing": "raw:name",
+          "raw_field": "name"
+        },
+        {
+          "header_name": "version",
+          "original_name": "Version",
+          "ordinal": 1,
+          "line_start": 3,
+          "line_end": 3,
+          "raw_header_block": "Version: 1.4.2",
+          "parser_value": "1.4.2",
+          "routing": "raw:version",
+          "raw_field": "version"
+        },
+        {
+          "header_name": "summary",
+          "original_name": "Summary",
+          "ordinal": 1,
+          "line_start": 4,
+          "line_end": 4,
+          "raw_header_block": "Summary: Drill artifact C - structured expression plus ambiguous duplicate License headers",
+          "parser_value": "Drill artifact C - structured expression plus ambiguous duplicate License headers",
+          "routing": "raw:summary",
+          "raw_field": "summary"
+        },
+        {
+          "header_name": "author-email",
+          "original_name": "Author-Email",
+          "ordinal": 1,
+          "line_start": 5,
+          "line_end": 5,
+          "raw_header_block": "Author-Email: Release Bot <release@example.invalid>",
+          "parser_value": "Release Bot <release@example.invalid>",
+          "routing": "raw:author_email",
+          "raw_field": "author_email"
+        },
+        {
+          "header_name": "project-url",
+          "original_name": "Project-URL",
+          "ordinal": 1,
+          "line_start": 6,
+          "line_end": 6,
+          "raw_header_block": "Project-URL: Homepage, https://example.invalid/demo-release",
+          "parser_value": null,
+          "routing": "raw:project_urls",
+          "raw_field": "project_urls"
+        },
+        {
+          "header_name": "license-expression",
+          "original_name": "License-Expression",
+          "ordinal": 1,
+          "line_start": 7,
+          "line_end": 7,
+          "raw_header_block": "License-Expression: MIT",
+          "parser_value": "MIT",
+          "routing": "raw:license_expression",
+          "raw_field": "license_expression"
+        },
+        {
+          "header_name": "license",
+          "original_name": "License",
+          "ordinal": 1,
+          "line_start": 8,
+          "line_end": 8,
+          "raw_header_block": "License: MIT",
+          "parser_value": "MIT",
+          "routing": "unparsed:license",
+          "raw_field": null
+        },
+        {
+          "header_name": "license",
+          "original_name": "License",
+          "ordinal": 2,
+          "line_start": 9,
+          "line_end": 9,
+          "raw_header_block": "License: Apache-2.0",
+          "parser_value": "Apache-2.0",
+          "routing": "unparsed:license",
+          "raw_field": null
+        }
+      ],
+      "findings": [
+        {
+          "finding_id": "art-dual-ambiguous-headers:F01",
+          "declaration_kind": "license_expression_structured",
+          "decision": "reuse_approval",
+          "reason_code": "structured_expression_matches_ticket",
+          "summary": "结构化 License-Expression 'MIT' 规范化为 'MIT'，在 Metadata-Version 2.4 下通过 packaging 校验，且与原审批单 APR-2026-1128-007 记录的规范化表达式 'MIT' 一致：本声明项可复用原审批。",
+          "rule_basis": "在对应元数据版本下验证通过的结构化声明，且规范化结果等于审批单记录的规范化表达式，方可自动复用原审批。",
+          "raw_value": "MIT",
+          "normalized_expression": "MIT",
+          "metadata_version": "2.4",
+          "required_metadata_version": "2.4",
+          "packaging_errors": [],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo_release-1.4.2-dual.METADATA",
+            "artifact_id": "art-dual-ambiguous-headers",
+            "artifact_kind": "wheel",
+            "archive": "dist/demo_release-1.4.2+drilldual-py3-none-any.whl",
+            "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+            "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+            "header_name": "license-expression",
+            "header_original_name": "License-Expression",
+            "header_ordinal": 1,
+            "line_start": 7,
+            "line_end": 7,
+            "raw_header_block": "License-Expression: MIT",
+            "raw_value": "MIT",
+            "routing": "raw:license_expression"
+          },
+          "related_values": [],
+          "upgrade_hint": null
+        },
+        {
+          "finding_id": "art-dual-ambiguous-headers:F02",
+          "declaration_kind": "unparsed_raw_header",
+          "decision": "manual_confirm",
+          "reason_code": "duplicate_single_value_header_unparsed",
+          "summary": "单值字段 'license' 重复出现 2 次（原值序列：['MIT', 'Apache-2.0']）；packaging 不替调用方择一，整组进入 unparsed。本件是第 1 个原头（'MIT'，位于 fixtures/metadata/demo_release-1.4.2-dual.METADATA:8），必须逐件人工核对以判定有效声明与歧义处理。",
+          "rule_basis": "预期只出现一次的头被重复时，packaging 把所有原值保留在 unparsed；内部规则要求每个原头逐件确认，禁止工具静默取首/取末。",
+          "raw_value": "MIT",
+          "normalized_expression": null,
+          "metadata_version": "2.4",
+          "required_metadata_version": null,
+          "packaging_errors": [
+            {
+              "field": "license",
+              "message": "'license' has invalid data",
+              "type": "InvalidMetadata"
+            }
+          ],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo_release-1.4.2-dual.METADATA",
+            "artifact_id": "art-dual-ambiguous-headers",
+            "artifact_kind": "wheel",
+            "archive": "dist/demo_release-1.4.2+drilldual-py3-none-any.whl",
+            "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+            "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+            "header_name": "license",
+            "header_original_name": "License",
+            "header_ordinal": 1,
+            "line_start": 8,
+            "line_end": 8,
+            "raw_header_block": "License: MIT",
+            "raw_value": "MIT",
+            "routing": "unparsed:license"
+          },
+          "related_values": [
+            "MIT",
+            "Apache-2.0"
+          ],
+          "upgrade_hint": null
+        },
+        {
+          "finding_id": "art-dual-ambiguous-headers:F03",
+          "declaration_kind": "unparsed_raw_header",
+          "decision": "manual_confirm",
+          "reason_code": "duplicate_single_value_header_unparsed",
+          "summary": "单值字段 'license' 重复出现 2 次（原值序列：['MIT', 'Apache-2.0']）；packaging 不替调用方择一，整组进入 unparsed。本件是第 2 个原头（'Apache-2.0'，位于 fixtures/metadata/demo_release-1.4.2-dual.METADATA:9），必须逐件人工核对以判定有效声明与歧义处理。",
+          "rule_basis": "预期只出现一次的头被重复时，packaging 把所有原值保留在 unparsed；内部规则要求每个原头逐件确认，禁止工具静默取首/取末。",
+          "raw_value": "Apache-2.0",
+          "normalized_expression": null,
+          "metadata_version": "2.4",
+          "required_metadata_version": null,
+          "packaging_errors": [
+            {
+              "field": "license",
+              "message": "'license' has invalid data",
+              "type": "InvalidMetadata"
+            }
+          ],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/metadata/demo_release-1.4.2-dual.METADATA",
+            "artifact_id": "art-dual-ambiguous-headers",
+            "artifact_kind": "wheel",
+            "archive": "dist/demo_release-1.4.2+drilldual-py3-none-any.whl",
+            "metadata_member": "demo_release-1.4.2.dist-info/METADATA",
+            "commit": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+            "header_name": "license",
+            "header_original_name": "License",
+            "header_ordinal": 2,
+            "line_start": 9,
+            "line_end": 9,
+            "raw_header_block": "License: Apache-2.0",
+            "raw_value": "Apache-2.0",
+            "routing": "unparsed:license"
+          },
+          "related_values": [
+            "MIT",
+            "Apache-2.0"
+          ],
+          "upgrade_hint": null
+        }
+      ],
+      "verdict": "manual_review",
+      "reusable_finding_ids": [
+        "art-dual-ambiguous-headers:F01"
+      ],
+      "manual_finding_ids": [
+        "art-dual-ambiguous-headers:F02",
+        "art-dual-ambiguous-headers:F03"
+      ]
+    }
+  }
+}

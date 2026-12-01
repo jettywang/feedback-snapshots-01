@@ -1,0 +1,11 @@
+批次 archive_wheel  规则集 internal-license-approval-rules/v1
+原审批单 APR-2026-1128-007 / demo-release 1.4.2 / 记录的规范化表达式 'MIT'
+
+顺序  制品 id                             MV     packaging 制品结论
+1   arch-wheel-example                2.4    OK        reuse_approved
+
+[reuse_approved] arch-wheel-example
+    - arch-wheel-example:F01 [可复用原审批] structured_expression_matches_ticket @ `fixtures/archives/demo_release-1.4.2-py3-none-any.whl!demo_release-1.4.2.dist-info/METADATA:7` （头 `License-Expression`，第 1 次出现，packaging 路由 `raw:license_expression`）
+
+JSON report : /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/archive_wheel.json
+Markdown    : /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/archive_wheel.md

@@ -1,0 +1,68 @@
+== Using interpreter: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/.venv/bin/python
+========================================================================
+License approval review prototype - self tests
+========================================================================
+[PASS] packaging normalization
+       canonicalize_license_expression normalizes case/operators as expected
+[PASS] three-fixture drill decisions and traceability
+       A reuses approval; B free-text manual despite identical normalized value; C has 1 reusable expression + 2 per-occurrence duplicate-License manual items; traceability and order invariance verified
+[PASS] metadata-version gate (2.3 vs License-Expression 2.4)
+       Metadata-Version 2.3 + License-Expression is rejected by the version gate
+[PASS] unparseable expression rejection
+       invalid SPDX expression fails canonicalization and is not evidence
+[PASS] wheel/sdist archive source parity
+       wheel/sdist archive members parse to the same metadata and verdicts as the loose snippets
+
+All 5 self-test group(s) passed.
+
+==============================================================================
+DRILL RUN 1 - original order
+==============================================================================
+批次 DRILL-20261202-ORDER-A  规则集 internal-license-approval-rules/v1
+原审批单 APR-2026-1128-007 / demo-release 1.4.2 / 记录的规范化表达式 'MIT'
+
+顺序  制品 id                             MV     packaging 制品结论
+1   art-wheel-new-expression          2.4    OK        reuse_approved
+2   art-sdist-legacy-license          2.1    OK        manual_review
+3   art-dual-ambiguous-headers        2.4    ERROR     manual_review
+
+[reuse_approved] art-wheel-new-expression
+    - art-wheel-new-expression:F01 [可复用原审批] structured_expression_matches_ticket @ `fixtures/metadata/demo_release-1.4.2-wheel.METADATA:7` （头 `License-Expression`，第 1 次出现，packaging 路由 `raw:license_expression`）
+[manual_review] art-sdist-legacy-license
+    - art-sdist-legacy-license:F01 [必须人工核对] free_text_license_requires_manual_confirmation @ `fixtures/metadata/demo-release-1.4.2-sdist.PKG-INFO:7` （头 `License`，第 1 次出现，packaging 路由 `raw:license`）
+[manual_review] art-dual-ambiguous-headers
+    - art-dual-ambiguous-headers:F01 [可复用原审批] structured_expression_matches_ticket @ `fixtures/metadata/demo_release-1.4.2-dual.METADATA:7` （头 `License-Expression`，第 1 次出现，packaging 路由 `raw:license_expression`）
+    - art-dual-ambiguous-headers:F02 [必须人工核对] duplicate_single_value_header_unparsed @ `fixtures/metadata/demo_release-1.4.2-dual.METADATA:8` （头 `License`，第 1 次出现，packaging 路由 `unparsed:license`）
+    - art-dual-ambiguous-headers:F03 [必须人工核对] duplicate_single_value_header_unparsed @ `fixtures/metadata/demo_release-1.4.2-dual.METADATA:9` （头 `License`，第 2 次出现，packaging 路由 `unparsed:license`）
+
+==============================================================================
+DRILL RUN 2 - wheel/sdist order swapped
+==============================================================================
+批次 DRILL-20261202-ORDER-B-SWAPPED  规则集 internal-license-approval-rules/v1
+原审批单 APR-2026-1128-007 / demo-release 1.4.2 / 记录的规范化表达式 'MIT'
+
+顺序  制品 id                             MV     packaging 制品结论
+1   art-sdist-legacy-license          2.1    OK        manual_review
+2   art-wheel-new-expression          2.4    OK        reuse_approved
+3   art-dual-ambiguous-headers        2.4    ERROR     manual_review
+
+[manual_review] art-sdist-legacy-license
+    - art-sdist-legacy-license:F01 [必须人工核对] free_text_license_requires_manual_confirmation @ `fixtures/metadata/demo-release-1.4.2-sdist.PKG-INFO:7` （头 `License`，第 1 次出现，packaging 路由 `raw:license`）
+[reuse_approved] art-wheel-new-expression
+    - art-wheel-new-expression:F01 [可复用原审批] structured_expression_matches_ticket @ `fixtures/metadata/demo_release-1.4.2-wheel.METADATA:7` （头 `License-Expression`，第 1 次出现，packaging 路由 `raw:license_expression`）
+[manual_review] art-dual-ambiguous-headers
+    - art-dual-ambiguous-headers:F01 [可复用原审批] structured_expression_matches_ticket @ `fixtures/metadata/demo_release-1.4.2-dual.METADATA:7` （头 `License-Expression`，第 1 次出现，packaging 路由 `raw:license_expression`）
+    - art-dual-ambiguous-headers:F02 [必须人工核对] duplicate_single_value_header_unparsed @ `fixtures/metadata/demo_release-1.4.2-dual.METADATA:8` （头 `License`，第 1 次出现，packaging 路由 `unparsed:license`）
+    - art-dual-ambiguous-headers:F03 [必须人工核对] duplicate_single_value_header_unparsed @ `fixtures/metadata/demo_release-1.4.2-dual.METADATA:9` （头 `License`，第 2 次出现，packaging 路由 `unparsed:license`）
+
+==============================================================================
+ORDER INVARIANT: PASS
+  - art-wheel-new-expression: reuse_approved -> reuse_approved (verdict_equal=True, findings_equal=True)
+  - art-sdist-legacy-license: manual_review -> manual_review (verdict_equal=True, findings_equal=True)
+  - art-dual-ambiguous-headers: manual_review -> manual_review (verdict_equal=True, findings_equal=True)
+
+Reports:
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/order_original.md
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/order_swapped.md
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/drill_comparison.md
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/output/drill_comparison.json

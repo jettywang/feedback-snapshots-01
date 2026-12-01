@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: demo-release
+Version: 1.4.2
+Summary: Drill artifact A - wheel built from the migration commit (new structured metadata)
+Author-Email: Release Bot <release@example.invalid>
+Project-URL: Homepage, https://example.invalid/demo-release
+License-Expression: MIT
+

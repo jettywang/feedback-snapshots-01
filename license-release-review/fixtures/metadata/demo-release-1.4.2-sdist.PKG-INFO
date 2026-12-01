@@ -1,0 +1,8 @@
+Metadata-Version: 2.1
+Name: demo-release
+Version: 1.4.2
+Summary: Drill artifact B - sdist built from the same commit (legacy free-text License)
+Author-Email: Release Bot <release@example.invalid>
+Project-URL: Homepage, https://example.invalid/demo-release
+License: MIT
+

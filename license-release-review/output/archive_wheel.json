@@ -1,0 +1,155 @@
+{
+  "batch_id": "archive_wheel",
+  "rule_set_id": "internal-license-approval-rules/v1",
+  "ticket": {
+    "ticket_id": "APR-2026-1128-007",
+    "project": "demo-release",
+    "version": "1.4.2",
+    "approved_license_expression": "MIT",
+    "recorded_as": "normalized License-Expression only",
+    "approver": "release-legal-oncall",
+    "approved_at": "2026-11-28T09:30:00+08:00",
+    "source_ticket_note": "原发布审批单只登记了规范化许可表达式 MIT，未记录声明所在邮件头、元数据版本或原始头文本。",
+    "drill_only": true
+  },
+  "ticket_normalized_expression": "MIT",
+  "review_order": [
+    "arch-wheel-example"
+  ],
+  "artifacts": {
+    "arch-wheel-example": {
+      "artifact_id": "arch-wheel-example",
+      "spec": {
+        "id": "arch-wheel-example",
+        "archive_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/archives/demo_release-1.4.2-py3-none-any.whl",
+        "metadata_member": null,
+        "kind": "wheel",
+        "note": "Single-artifact archive review."
+      },
+      "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/archives/demo_release-1.4.2-py3-none-any.whl!demo_release-1.4.2.dist-info/METADATA",
+      "source_text": "Metadata-Version: 2.4\nName: demo-release\nVersion: 1.4.2\nSummary: Drill artifact A - wheel built from the migration commit (new structured metadata)\nAuthor-Email: Release Bot <release@example.invalid>\nProject-URL: Homepage, https://example.invalid/demo-release\nLicense-Expression: MIT\n\n",
+      "sha256": "2cb5a0cc1ad1f4dc575169ea5efc9ef702587955e3891ba9ce0ae1793e957561",
+      "metadata_version": "2.4",
+      "metadata_version_valid": true,
+      "packaging_ok": true,
+      "packaging_errors": [],
+      "header_inventory": [
+        {
+          "header_name": "metadata-version",
+          "original_name": "Metadata-Version",
+          "ordinal": 1,
+          "line_start": 1,
+          "line_end": 1,
+          "raw_header_block": "Metadata-Version: 2.4",
+          "parser_value": "2.4",
+          "routing": "raw:metadata_version",
+          "raw_field": "metadata_version"
+        },
+        {
+          "header_name": "name",
+          "original_name": "Name",
+          "ordinal": 1,
+          "line_start": 2,
+          "line_end": 2,
+          "raw_header_block": "Name: demo-release",
+          "parser_value": "demo-release",
+          "routing": "raw:name",
+          "raw_field": "name"
+        },
+        {
+          "header_name": "version",
+          "original_name": "Version",
+          "ordinal": 1,
+          "line_start": 3,
+          "line_end": 3,
+          "raw_header_block": "Version: 1.4.2",
+          "parser_value": "1.4.2",
+          "routing": "raw:version",
+          "raw_field": "version"
+        },
+        {
+          "header_name": "summary",
+          "original_name": "Summary",
+          "ordinal": 1,
+          "line_start": 4,
+          "line_end": 4,
+          "raw_header_block": "Summary: Drill artifact A - wheel built from the migration commit (new structured metadata)",
+          "parser_value": "Drill artifact A - wheel built from the migration commit (new structured metadata)",
+          "routing": "raw:summary",
+          "raw_field": "summary"
+        },
+        {
+          "header_name": "author-email",
+          "original_name": "Author-Email",
+          "ordinal": 1,
+          "line_start": 5,
+          "line_end": 5,
+          "raw_header_block": "Author-Email: Release Bot <release@example.invalid>",
+          "parser_value": "Release Bot <release@example.invalid>",
+          "routing": "raw:author_email",
+          "raw_field": "author_email"
+        },
+        {
+          "header_name": "project-url",
+          "original_name": "Project-URL",
+          "ordinal": 1,
+          "line_start": 6,
+          "line_end": 6,
+          "raw_header_block": "Project-URL: Homepage, https://example.invalid/demo-release",
+          "parser_value": null,
+          "routing": "raw:project_urls",
+          "raw_field": "project_urls"
+        },
+        {
+          "header_name": "license-expression",
+          "original_name": "License-Expression",
+          "ordinal": 1,
+          "line_start": 7,
+          "line_end": 7,
+          "raw_header_block": "License-Expression: MIT",
+          "parser_value": "MIT",
+          "routing": "raw:license_expression",
+          "raw_field": "license_expression"
+        }
+      ],
+      "findings": [
+        {
+          "finding_id": "arch-wheel-example:F01",
+          "declaration_kind": "license_expression_structured",
+          "decision": "reuse_approval",
+          "reason_code": "structured_expression_matches_ticket",
+          "summary": "结构化 License-Expression 'MIT' 规范化为 'MIT'，在 Metadata-Version 2.4 下通过 packaging 校验，且与原审批单 APR-2026-1128-007 记录的规范化表达式 'MIT' 一致：本声明项可复用原审批。",
+          "rule_basis": "在对应元数据版本下验证通过的结构化声明，且规范化结果等于审批单记录的规范化表达式，方可自动复用原审批。",
+          "raw_value": "MIT",
+          "normalized_expression": "MIT",
+          "metadata_version": "2.4",
+          "required_metadata_version": "2.4",
+          "packaging_errors": [],
+          "evidence": {
+            "source_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58238/workspace/license-release-review/fixtures/archives/demo_release-1.4.2-py3-none-any.whl!demo_release-1.4.2.dist-info/METADATA",
+            "artifact_id": "arch-wheel-example",
+            "artifact_kind": "wheel",
+            "archive": null,
+            "metadata_member": null,
+            "commit": null,
+            "header_name": "license-expression",
+            "header_original_name": "License-Expression",
+            "header_ordinal": 1,
+            "line_start": 7,
+            "line_end": 7,
+            "raw_header_block": "License-Expression: MIT",
+            "raw_value": "MIT",
+            "routing": "raw:license_expression"
+          },
+          "related_values": [],
+          "upgrade_hint": null
+        }
+      ],
+      "verdict": "reuse_approved",
+      "reusable_finding_ids": [
+        "arch-wheel-example:F01"
+      ],
+      "manual_finding_ids": []
+    }
+  }
+}

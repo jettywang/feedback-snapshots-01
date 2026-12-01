@@ -1,0 +1,15 @@
+========================================================================
+License approval review prototype - self tests
+========================================================================
+[PASS] packaging normalization
+       canonicalize_license_expression normalizes case/operators as expected
+[PASS] three-fixture drill decisions and traceability
+       A reuses approval; B free-text manual despite identical normalized value; C has 1 reusable expression + 2 per-occurrence duplicate-License manual items; traceability and order invariance verified
+[PASS] metadata-version gate (2.3 vs License-Expression 2.4)
+       Metadata-Version 2.3 + License-Expression is rejected by the version gate
+[PASS] unparseable expression rejection
+       invalid SPDX expression fails canonicalization and is not evidence
+[PASS] wheel/sdist archive source parity
+       wheel/sdist archive members parse to the same metadata and verdicts as the loose snippets
+
+All 5 self-test group(s) passed.
