@@ -82,6 +82,22 @@ def do_update(project, ctx: RoutineContext):
     )
 
     if not outdated:
+        # CI per-group admission (freeze-window gate).  Opt-in via
+        # --admission-plan / --admit-group / --admission-file /
+        # --require-admission or PIPENV_GROUP_ADMISSION /
+        # PIPENV_ADMIT_GROUPS.  When inactive ``ctx.admission`` is None
+        # and the historical lock+sync path below runs unchanged.  The
+        # admission handler resolves the complete candidate, reports the
+        # group diff, and only writes Pipfile.lock / runs sync after all
+        # substantively affected groups are approved; a blocked gate
+        # exits with group_admission.BLOCKED_EXIT_CODE before any side
+        # effect.
+        if ctx.admission is not None and ctx.admission.enabled:
+            from pipenv.routines.group_admission import handle_admitted_update
+
+            handle_admitted_update(project, ctx)
+            return
+
         # Build a ctx for do_sync that mirrors the pre-T_C.9 keyword
         # forwarding: the do_update ctx's target_env (with the possibly
         # PIPENV_USE_SYSTEM-overridden ``system``), policy.clear,

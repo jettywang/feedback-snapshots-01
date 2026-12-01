@@ -439,6 +439,82 @@ def _add_upgrade_options(p):
     _add_lock_only_option(p)
 
 
+def _add_group_admission_options(p):
+    """CI per-group update admission (freeze-window gate).
+
+    All flags are opt-in: without any of them (and without the
+    ``PIPENV_GROUP_ADMISSION`` / ``PIPENV_ADMIT_GROUPS`` environment)
+    ``pipenv update`` behaves exactly as before.
+    """
+    p.add_argument(
+        "--admission-plan",
+        dest="admission_plan",
+        action="store_true",
+        default=False,
+        help=(
+            "Resolve the complete candidate lock and print the per-group "
+            "admission report (which requested/impacted/cosmetic groups "
+            "change and which deployments markers affect) without writing "
+            "Pipfile.lock or installing anything."
+        ),
+    )
+    p.add_argument(
+        "--admission-json",
+        "--json",
+        dest="admission_json",
+        action="store_true",
+        default=False,
+        help="Emit the admission report/decision as machine-readable JSON.",
+    )
+    p.add_argument(
+        "--admit-group",
+        dest="admit_groups",
+        action="append",
+        default=None,
+        metavar="GROUP",
+        help=(
+            "Approve (admit) GROUP for this update; repeatable. Canonical "
+            "lock sections (default, develop, <custom>) or Pipfile categories "
+            "(packages, dev-packages) are accepted. Also read from "
+            "PIPENV_ADMIT_GROUPS (comma/space separated)."
+        ),
+    )
+    p.add_argument(
+        "--admission-file",
+        dest="admission_file",
+        default=None,
+        metavar="FILE",
+        help=(
+            "JSON approval document listing approved_groups and optionally "
+            "binding candidate_digest from a prior --admission-plan run."
+        ),
+    )
+    p.add_argument(
+        "--target-env",
+        dest="target_envs",
+        action="append",
+        default=None,
+        metavar="NAME[:key=value,...]",
+        help=(
+            "Target deployment interpreter for marker projection, e.g. "
+            "deploy-py311:python_version=3.11. Repeatable. The report uses "
+            "these to say which deployment an environment-gated indirect "
+            "change affects."
+        ),
+    )
+    p.add_argument(
+        "--require-admission",
+        dest="require_admission",
+        action="store_true",
+        default=False,
+        help=(
+            "Enable the admission gate even when no --admit-group/--admission-file "
+            "is supplied; every substantively changed group then blocks the "
+            "update until approved."
+        ),
+    )
+
+
 # ── PIPENV_ environment variable overlay ─────────────────────────────────────
 
 # Destination names for boolean (store_true) arguments — needed to apply the
@@ -457,6 +533,9 @@ _BOOL_DESTS = frozenset(
         "skip_lock",
         "dev_only",
         "all_categories",
+        "admission_plan",
+        "admission_json",
+        "require_admission",
     }
 )
 
@@ -853,6 +932,7 @@ def build_parser():
     _add_system_option(p)
     _add_install_options(p)
     _add_upgrade_options(p)
+    _add_group_admission_options(p)
 
     # ── graph ─────────────────────────────────────────────────────────────────
     p = subs.add_parser(

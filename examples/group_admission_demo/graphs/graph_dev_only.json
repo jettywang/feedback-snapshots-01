@@ -1,0 +1,72 @@
+{
+  "profile": "dev-only",
+  "description": "Same dev top-level update (devtool 1.0.0 -> 2.0.0) stays inside the develop group: devtool 2 requires sharedlib>=2 while the deploy top-level deployapp pins sharedlib<2, so the default (deployment) group keeps sharedlib 1.4.2.",
+  "runner_python": "3.12",
+  "targets": [
+    {"name": "deploy-py311", "markers": {"python_version": "3.11", "sys_platform": "linux"}},
+    {"name": "deploy-py312", "markers": {"python_version": "3.12", "sys_platform": "linux"}}
+  ],
+  "pipfile_text": "[[source]]\nurl = \"https://offline-example.invalid/simple\"\nverify_ssl = true\nname = \"offline\"\n\n[packages]\ndeployapp = \"==1.0.0\"\n\n[dev-packages]\ndevtool = \"==2.0.0\"\n\n[test]\ntestrunner = \"==1.0.0\"\n\n[requires]\npython_version = \"3.12\"\n",
+  "states": {
+    "baseline": {
+      "packages": {
+        "devtool": {
+          "1.0.0": {"requires_python": ">=3.8", "deps": {"sharedlib": ">=1,<2"}}
+        },
+        "deployapp": {
+          "1.0.0": {"requires_python": ">=3.8", "deps": {"sharedlib": ">=1,<2"}}
+        },
+        "testrunner": {
+          "1.0.0": {"requires_python": ">=3.8", "deps": {"six": ">=1"}}
+        },
+        "sharedlib": {
+          "1.4.2": {"requires_python": ">=3.8", "lock_markers": "python_version >= '3.8'", "deps": {}}
+        },
+        "six": {
+          "1.16.0": {"requires_python": ">=2.7", "lock_markers": "python_version >= '3.8'", "deps": {}}
+        }
+      },
+      "groups": {
+        "develop": {"devtool": ["==1.0.0"]},
+        "default": {"deployapp": ["==1.0.0"]},
+        "test": {"testrunner": ["==1.0.0"]}
+      }
+    },
+    "candidate": {
+      "groups": {
+        "develop": {"devtool": ["==2.0.0"]},
+        "default": {"deployapp": ["==1.0.0"]},
+        "test": {"testrunner": ["==1.0.0"]}
+      }
+    }
+  },
+  "packages": {
+    "devtool": {
+      "1.0.0": {"requires_python": ">=3.8", "deps": {"sharedlib": ">=1,<2"}},
+      "2.0.0": {"requires_python": ">=3.10", "deps": {"sharedlib": ">=2,<3"}}
+    },
+    "deployapp": {
+      "1.0.0": {"requires_python": ">=3.8", "deps": {"sharedlib": ">=1,<2"}}
+    },
+    "testrunner": {
+      "1.0.0": {"requires_python": ">=3.8", "deps": {"six": ">=1"}}
+    },
+    "sharedlib": {
+      "1.4.2": {"requires_python": ">=3.8", "lock_markers": "python_version >= '3.8'", "deps": {}},
+      "2.0.0": {"requires_python": ">=3.8", "lock_markers": "python_version >= '3.8'", "deps": {}}
+    },
+    "six": {
+      "1.16.0": {"requires_python": ">=2.7", "lock_markers": "python_version >= \"3.8\"", "deps": {}}
+    }
+  },
+  "expected": {
+    "requested_groups": ["develop"],
+    "groups": {
+      "develop": {"classification": "requested", "substantive": ["devtool", "sharedlib"]},
+      "default": {"classification": "unchanged", "substantive": []},
+      "test": {"classification": "cosmetic-only", "substantive": [], "cosmetic": ["six"]}
+    },
+    "required_groups": ["develop"],
+    "approval_sequence": [["develop"]]
+  }
+}

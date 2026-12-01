@@ -95,6 +95,7 @@ commands
 configuration
 virtualenv
 workflows
+group_admission
 best_practices
 security
 troubleshooting

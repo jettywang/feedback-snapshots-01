@@ -372,6 +372,7 @@ def cmd_audit(args, state):
 
 def cmd_update(args, state):
     from pipenv.routines.context import RoutineContext
+    from pipenv.routines.group_admission import admission_options_from_args
     from pipenv.routines.update import do_update
 
     if state.installstate.all_categories:
@@ -386,6 +387,11 @@ def cmd_update(args, state):
     dry_run_intent = bool(getattr(args, "outdated", False)) or bool(
         getattr(args, "dry_run", False)
     )
+
+    # Opt-in per-group admission (CI freeze-window gate).  Returns None
+    # unless an admission flag / PIPENV_* admission environment is set,
+    # in which case do_update takes the plan→gate→commit path.
+    admission = admission_options_from_args(args)
 
     ctx = RoutineContext.from_cli(
         # target_env
@@ -409,6 +415,8 @@ def cmd_update(args, state):
         bare=args.bare,
         quiet=state.quiet,
         resolver=state.resolver,
+        # group admission
+        admission=admission,
     )
     do_update(state.project, ctx)
 

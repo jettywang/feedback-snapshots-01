@@ -138,6 +138,35 @@ class ExecutionOptions:
 
 
 @dataclass(frozen=True)
+class AdmissionOptions:
+    """CI-facing per-group update admission (freeze-window gate).
+
+    When ``enabled`` is False (the default) ``pipenv update`` follows the
+    historical lock+sync path exactly.  When enabled, the update first
+    resolves the *complete* candidate lock for every Pipfile category and
+    builds a group-impact report against the on-disk lock.  The candidate
+    lock is written and the sync/install step runs only after every group
+    carrying a substantive solver change is present in the approval set
+    (CLI ``--admit-group``, ``--admission-file`` or
+    ``PIPENV_ADMIT_GROUPS``).
+
+    ``plan_only`` (``pipenv update --admission-plan``) resolves and reports
+    without any lock write or install.  ``json_output`` selects the
+    machine-readable report on stdout.  ``target_specs`` carries raw
+    ``NAME:key=value,...`` target-environment specs used for marker
+    projection across deployment interpreters.
+    """
+
+    enabled: bool = False
+    plan_only: bool = False
+    json_output: bool = False
+    require: bool = False
+    admit_groups: Sequence[str] = ()
+    admission_file: str | None = None
+    target_specs: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
 class RoutineContext:
     """Top-level routine context.
 
@@ -154,6 +183,7 @@ class RoutineContext:
     execution_options: ExecutionOptions = field(
         default_factory=ExecutionOptions
     )
+    admission: AdmissionOptions | None = None
 
     @classmethod
     def from_cli(  # noqa: PLR0913 — single CLI-defaults materialization point; see design doc section 4
@@ -198,6 +228,7 @@ class RoutineContext:
         verbose: bool = False,
         write: bool = True,
         resolver: str | None = None,
+        admission: AdmissionOptions | None = None,
     ) -> RoutineContext:
         """Single materialization point for CLI defaults.
 
@@ -258,4 +289,5 @@ class RoutineContext:
                 write=write,
                 resolver=resolver,
             ),
+            admission=admission,
         )
