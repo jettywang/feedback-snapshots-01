@@ -1,0 +1,8 @@
+{
+  "batch_id": "case-2026-1202-object-list",
+  "documents": [
+    {"tag": "doc-a", "source": "evidence/hello_structure.pdf", "pages": "1-2"},
+    {"tag": "doc-b", "source": "evidence/issue-33-lorem-ipsum.pdf", "pages": "1-2"},
+    {"tag": "doc-c", "source": "evidence/issue-140-example.pdf", "pages": "1"}
+  ]
+}

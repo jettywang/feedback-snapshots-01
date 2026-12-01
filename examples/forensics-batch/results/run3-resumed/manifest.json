@@ -1,0 +1,77 @@
+{
+  "batch_id": "case-2026-1202-object-list",
+  "generated_at": "2026-12-01T17:43:06+00:00",
+  "documents": [
+    {
+      "tag": "doc-a",
+      "source": "evidence/hello_structure.pdf",
+      "doc_id": "949dccc013e2cc2f44e515225ace59bd5e4aa53ee38db1297094e7640d6e4f2a",
+      "marked_pages": [
+        1,
+        2
+      ],
+      "pages_completed": [
+        1,
+        2
+      ],
+      "pending_pages": [],
+      "objects_emitted": 54,
+      "status": "complete",
+      "page_records": [
+        {
+          "page": 1,
+          "objects": 11,
+          "sha256": "23da7cb2babd5a28ec0f7e60e8ee70197132c4498b5881360ee757f85a2eefb1"
+        },
+        {
+          "page": 2,
+          "objects": 43,
+          "sha256": "b2ee5156175da3816e7d9a2d8b6a1d2ce925610b8b87aa75240ce24fcc8ec043"
+        }
+      ]
+    },
+    {
+      "tag": "doc-b",
+      "source": "evidence/issue-33-lorem-ipsum.pdf",
+      "doc_id": "951e9ab1d5ec310429f89173357a7c9f84b08153fd7f81b5d060ed2487869f16",
+      "marked_pages": [
+        1,
+        2
+      ],
+      "pages_completed": [
+        1,
+        2
+      ],
+      "pending_pages": [],
+      "objects_emitted": 3821,
+      "status": "complete",
+      "page_records": [
+        {
+          "page": 1,
+          "objects": 2722,
+          "sha256": "2e7923f21bc15c874fce62bc4a139bc9b053b536a32cd3aea84871f8736bdb7e"
+        },
+        {
+          "page": 2,
+          "objects": 1099,
+          "sha256": "233ba76f7ece70480ea44a37e022e34ade7aceae0fd5356c8eca8526777886d5"
+        }
+      ]
+    },
+    {
+      "tag": "doc-c",
+      "source": "evidence/issue-140-example.pdf",
+      "doc_id": null,
+      "marked_pages": [
+        1
+      ],
+      "pages_completed": [],
+      "pending_pages": [
+        1
+      ],
+      "objects_emitted": 0,
+      "status": "pending",
+      "page_records": []
+    }
+  ]
+}
