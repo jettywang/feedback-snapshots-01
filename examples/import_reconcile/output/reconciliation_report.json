@@ -1,0 +1,1156 @@
+{
+  "generated_at": "2026-12-02T00:00:00Z",
+  "similarity_threshold": 0.7,
+  "summary": {
+    "batch_id": "import-batch-20261202-01",
+    "ledger_id": "gov-package-ledger-raw-v1",
+    "import_coordinates": 14,
+    "import_groups": 11,
+    "legacy_records": 11,
+    "items": {
+      "linked": 7,
+      "merged": 1,
+      "new": 1,
+      "pending_review": 2
+    },
+    "proven_merge_records": 4,
+    "conflicts": {
+      "total": 3,
+      "pending_human_review": 2,
+      "separated_by_purl_type": 1
+    },
+    "legacy_trace": {
+      "incorporated": 9,
+      "preserved_unmatched": 2
+    },
+    "access_grants_consolidated": 14,
+    "issues": 0,
+    "similarity_threshold": 0.7
+  },
+  "items": [
+    {
+      "item_key": "npm:@babel/core",
+      "canonical_purl": "pkg:npm/%40babel/core@7.24.7",
+      "ecosystem": "npm",
+      "canonical_name": "@babel/core",
+      "rule_id": "npm_case_insensitive",
+      "disposition": "linked",
+      "match_basis": "exact_raw",
+      "rationale": "Identity key 'npm:@babel/core' matches 1 legacy record(s) under proof rule 'npm_case_insensitive'. Raw spelling variants are proven equivalent by the ecosystem normalization rule 'npm_case_insensitive' (canonical form '@babel/core'): import IMP-002 raw '@Babel/Core'. 2 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-001",
+        "IMP-002"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-001",
+          "source": "registry-scan",
+          "ecosystem": "npm",
+          "raw_name": "@babel/core",
+          "version": "7.24.7",
+          "purl": "pkg:npm/%40babel/core@7.24.7",
+          "canonical_name": "@babel/core"
+        },
+        {
+          "import_ref": "IMP-002",
+          "source": "manifest-upload",
+          "ecosystem": "npm",
+          "raw_name": "@Babel/Core",
+          "version": "7.24.7",
+          "purl": "pkg:npm/%40babel/core@7.24.7",
+          "canonical_name": "@babel/core"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-NPM-0001",
+          "ecosystem": "npm",
+          "raw_name": "@babel/core",
+          "raw_coordinate": "npm:@babel/core",
+          "version": "7.24.0",
+          "purl": "pkg:npm/%40babel/core@7.24.0",
+          "owner": "frontend-platform",
+          "access": [
+            "team-frontend:maintain",
+            "secops:read"
+          ],
+          "link_basis": "exact_raw"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-NPM-0001"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-frontend:maintain",
+          "legacy_id": "LEG-NPM-0001"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-NPM-0001"
+        }
+      ],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "npm:lodash",
+      "canonical_purl": "pkg:npm/lodash@4.17.21",
+      "ecosystem": "npm",
+      "canonical_name": "lodash",
+      "rule_id": "npm_case_insensitive",
+      "disposition": "linked",
+      "match_basis": "normalized_equivalent",
+      "rationale": "Identity key 'npm:lodash' matches 1 legacy record(s) under proof rule 'npm_case_insensitive'. Raw spelling variants are proven equivalent by the ecosystem normalization rule 'npm_case_insensitive' (canonical form 'lodash'): import IMP-003 raw 'Lodash'. 1 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-003"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-003",
+          "source": "manifest-upload",
+          "ecosystem": "npm",
+          "raw_name": "Lodash",
+          "version": "4.17.21",
+          "purl": "pkg:npm/lodash@4.17.21",
+          "canonical_name": "lodash"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-NPM-0002",
+          "ecosystem": "npm",
+          "raw_name": "lodash",
+          "raw_coordinate": "npm:lodash",
+          "version": "4.17.21",
+          "purl": "pkg:npm/lodash@4.17.21",
+          "owner": "frontend-platform",
+          "access": [
+            "team-frontend:read"
+          ],
+          "link_basis": "normalized_equivalent"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-NPM-0002"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-frontend:read",
+          "legacy_id": "LEG-NPM-0002"
+        }
+      ],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "npm:react",
+      "canonical_purl": "pkg:npm/react@18.3.1",
+      "ecosystem": "npm",
+      "canonical_name": "react",
+      "rule_id": "npm_case_insensitive",
+      "disposition": "linked",
+      "match_basis": "exact_raw",
+      "rationale": "Identity key 'npm:react' matches 1 legacy record(s) under proof rule 'npm_case_insensitive'. 2 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-004"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-004",
+          "source": "registry-scan",
+          "ecosystem": "npm",
+          "raw_name": "react",
+          "version": "18.3.1",
+          "purl": "pkg:npm/react@18.3.1",
+          "canonical_name": "react"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-NPM-0003",
+          "ecosystem": "npm",
+          "raw_name": "react",
+          "raw_coordinate": "npm:react",
+          "version": "18.3.1",
+          "purl": "pkg:npm/react@18.3.1",
+          "owner": "frontend-core",
+          "access": [
+            "team-frontend:admin",
+            "secops:read"
+          ],
+          "link_basis": "exact_raw"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-NPM-0003"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-frontend:admin",
+          "legacy_id": "LEG-NPM-0003"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-NPM-0003"
+        }
+      ],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "npm:react-dom",
+      "canonical_purl": "pkg:npm/react-dom@18.3.1",
+      "ecosystem": "npm",
+      "canonical_name": "react-dom",
+      "rule_id": "npm_case_insensitive",
+      "disposition": "pending_review",
+      "match_basis": null,
+      "rationale": "No proven identity match in the legacy index; one or more similar legacy names were found but similarity is not a normalization proof, so the group is held for manual review and no legacy access is copied onto it.",
+      "import_refs": [
+        "IMP-005"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-005",
+          "source": "registry-scan",
+          "ecosystem": "npm",
+          "raw_name": "react-dom",
+          "version": "18.3.1",
+          "purl": "pkg:npm/react-dom@18.3.1",
+          "canonical_name": "react-dom"
+        }
+      ],
+      "legacy_refs": [],
+      "legacy_ids": [],
+      "access_grants": [],
+      "conflict_ids": [
+        "CF-001"
+      ]
+    },
+    {
+      "item_key": "npm:requests",
+      "canonical_purl": "pkg:npm/requests@2.0.1",
+      "ecosystem": "npm",
+      "canonical_name": "requests",
+      "rule_id": "npm_case_insensitive",
+      "disposition": "linked",
+      "match_basis": "exact_raw",
+      "rationale": "Identity key 'npm:requests' matches 1 legacy record(s) under proof rule 'npm_case_insensitive'. 1 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-006"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-006",
+          "source": "manifest-upload",
+          "ecosystem": "npm",
+          "raw_name": "requests",
+          "version": "2.0.1",
+          "purl": "pkg:npm/requests@2.0.1",
+          "canonical_name": "requests"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-NPM-0004",
+          "ecosystem": "npm",
+          "raw_name": "requests",
+          "raw_coordinate": "npm:requests",
+          "version": "2.0.1",
+          "purl": "pkg:npm/requests@2.0.1",
+          "owner": "integrations",
+          "access": [
+            "team-integrations:write"
+          ],
+          "link_basis": "exact_raw"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-NPM-0004"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-integrations:write",
+          "legacy_id": "LEG-NPM-0004"
+        }
+      ],
+      "conflict_ids": [
+        "CF-003"
+      ]
+    },
+    {
+      "item_key": "npm:@angular/core",
+      "canonical_purl": "pkg:npm/%40angular/core@17.3.4",
+      "ecosystem": "npm",
+      "canonical_name": "@angular/core",
+      "rule_id": "npm_case_insensitive",
+      "disposition": "linked",
+      "match_basis": "normalized_equivalent",
+      "rationale": "Identity key 'npm:@angular/core' matches 1 legacy record(s) under proof rule 'npm_case_insensitive'. Raw spelling variants are proven equivalent by the ecosystem normalization rule 'npm_case_insensitive' (canonical form '@angular/core'): legacy LEG-NPM-0005 raw '@Angular/Core'. 1 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-007"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-007",
+          "source": "registry-scan",
+          "ecosystem": "npm",
+          "raw_name": "@angular/core",
+          "version": "17.3.4",
+          "purl": "pkg:npm/%40angular/core@17.3.4",
+          "canonical_name": "@angular/core"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-NPM-0005",
+          "ecosystem": "npm",
+          "raw_name": "@Angular/Core",
+          "raw_coordinate": "npm:@Angular/Core",
+          "version": "17.3.0",
+          "purl": "pkg:npm/%40angular/core@17.3.0",
+          "owner": "frontend-frameworks",
+          "access": [
+            "team-frontend:maintain"
+          ],
+          "link_basis": "normalized_equivalent"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-NPM-0005"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-frontend:maintain",
+          "legacy_id": "LEG-NPM-0005"
+        }
+      ],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "pypi:requests",
+      "canonical_purl": "pkg:pypi/requests@2.32.3",
+      "ecosystem": "pypi",
+      "canonical_name": "requests",
+      "rule_id": "pypi_pep503_name_normalization",
+      "disposition": "linked",
+      "match_basis": "normalized_equivalent",
+      "rationale": "Identity key 'pypi:requests' matches 1 legacy record(s) under proof rule 'pypi_pep503_name_normalization'. Raw spelling variants are proven equivalent by the ecosystem normalization rule 'pypi_pep503_name_normalization' (canonical form 'requests'): import IMP-008 raw 'Requests'. 2 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-008"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-008",
+          "source": "registry-scan",
+          "ecosystem": "pypi",
+          "raw_name": "Requests",
+          "version": "2.32.3",
+          "purl": "pkg:pypi/requests@2.32.3",
+          "canonical_name": "requests"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-PY-0001",
+          "ecosystem": "pypi",
+          "raw_name": "requests",
+          "raw_coordinate": "pypi:requests",
+          "version": "2.31.0",
+          "purl": "pkg:pypi/requests@2.31.0",
+          "owner": "platform-eng",
+          "access": [
+            "team-platform:admin",
+            "secops:read"
+          ],
+          "link_basis": "normalized_equivalent"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-PY-0001"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-platform:admin",
+          "legacy_id": "LEG-PY-0001"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-PY-0001"
+        }
+      ],
+      "conflict_ids": [
+        "CF-003"
+      ]
+    },
+    {
+      "item_key": "pypi:python-dateutil",
+      "canonical_purl": "pkg:pypi/python-dateutil@2.9.0",
+      "ecosystem": "pypi",
+      "canonical_name": "python-dateutil",
+      "rule_id": "pypi_pep503_name_normalization",
+      "disposition": "merged",
+      "match_basis": "exact_raw",
+      "rationale": "Identity key 'pypi:python-dateutil' matches 2 legacy record(s) under proof rule 'pypi_pep503_name_normalization'. Raw spelling variants are proven equivalent by the ecosystem normalization rule 'pypi_pep503_name_normalization' (canonical form 'python-dateutil'): import IMP-009 raw 'python_dateutil'; import IMP-010 raw 'Python-Dateutil'; legacy LEG-PY-0002 raw 'python_dateutil'. The legacy index stores 2 distinct old ids (LEG-PY-0002, LEG-PY-0003) for one proven item; they are consolidated into a single PURL item and every old id and raw coordinate is retained. 3 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-009",
+        "IMP-010",
+        "IMP-011"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-009",
+          "source": "manifest-upload",
+          "ecosystem": "pypi",
+          "raw_name": "python_dateutil",
+          "version": "2.9.0",
+          "purl": "pkg:pypi/python-dateutil@2.9.0",
+          "canonical_name": "python-dateutil"
+        },
+        {
+          "import_ref": "IMP-010",
+          "source": "manifest-upload",
+          "ecosystem": "pypi",
+          "raw_name": "Python-Dateutil",
+          "version": "2.9.0",
+          "purl": "pkg:pypi/python-dateutil@2.9.0",
+          "canonical_name": "python-dateutil"
+        },
+        {
+          "import_ref": "IMP-011",
+          "source": "registry-scan",
+          "ecosystem": "pypi",
+          "raw_name": "python-dateutil",
+          "version": "2.9.0",
+          "purl": "pkg:pypi/python-dateutil@2.9.0",
+          "canonical_name": "python-dateutil"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-PY-0002",
+          "ecosystem": "pypi",
+          "raw_name": "python_dateutil",
+          "raw_coordinate": "pypi:python_dateutil",
+          "version": "2.9.0.post0",
+          "purl": "pkg:pypi/python-dateutil@2.9.0.post0",
+          "owner": "data-platform",
+          "access": [
+            "team-data:read"
+          ],
+          "link_basis": "exact_raw"
+        },
+        {
+          "legacy_id": "LEG-PY-0003",
+          "ecosystem": "pypi",
+          "raw_name": "python-dateutil",
+          "raw_coordinate": "pypi:python-dateutil",
+          "version": "2.8.2",
+          "purl": "pkg:pypi/python-dateutil@2.8.2",
+          "owner": "data-platform",
+          "access": [
+            "team-data:write",
+            "secops:read"
+          ],
+          "link_basis": "exact_raw"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-PY-0002",
+        "LEG-PY-0003"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-data:read",
+          "legacy_id": "LEG-PY-0002"
+        },
+        {
+          "grant": "team-data:write",
+          "legacy_id": "LEG-PY-0003"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-PY-0003"
+        }
+      ],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "pypi:django",
+      "canonical_purl": "pkg:pypi/django@5.0.6",
+      "ecosystem": "pypi",
+      "canonical_name": "django",
+      "rule_id": "pypi_pep503_name_normalization",
+      "disposition": "linked",
+      "match_basis": "exact_raw",
+      "rationale": "Identity key 'pypi:django' matches 1 legacy record(s) under proof rule 'pypi_pep503_name_normalization'. Raw spelling variants are proven equivalent by the ecosystem normalization rule 'pypi_pep503_name_normalization' (canonical form 'django'): import IMP-012 raw 'Django'; legacy LEG-PY-0004 raw 'Django'. 2 access grant(s) are carried onto the merged item with per-grant legacy provenance; no grant is copied from a record without a proven identity link.",
+      "import_refs": [
+        "IMP-012"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-012",
+          "source": "registry-scan",
+          "ecosystem": "pypi",
+          "raw_name": "Django",
+          "version": "5.0.6",
+          "purl": "pkg:pypi/django@5.0.6",
+          "canonical_name": "django"
+        }
+      ],
+      "legacy_refs": [
+        {
+          "legacy_id": "LEG-PY-0004",
+          "ecosystem": "pypi",
+          "raw_name": "Django",
+          "raw_coordinate": "pypi:Django",
+          "version": "5.0.6",
+          "purl": "pkg:pypi/django@5.0.6",
+          "owner": "backend-web",
+          "access": [
+            "team-backend:maintain",
+            "secops:read"
+          ],
+          "link_basis": "exact_raw"
+        }
+      ],
+      "legacy_ids": [
+        "LEG-PY-0004"
+      ],
+      "access_grants": [
+        {
+          "grant": "team-backend:maintain",
+          "legacy_id": "LEG-PY-0004"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-PY-0004"
+        }
+      ],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "pypi:django-allauth",
+      "canonical_purl": "pkg:pypi/django-allauth@0.63.0",
+      "ecosystem": "pypi",
+      "canonical_name": "django-allauth",
+      "rule_id": "pypi_pep503_name_normalization",
+      "disposition": "new",
+      "match_basis": null,
+      "rationale": "No legacy record shares identity key 'pypi:django-allauth' under rule 'pypi_pep503_name_normalization' and no similar legacy name reaches the review threshold 0.7; register this as a new PURL-governed item with no inherited access.",
+      "import_refs": [
+        "IMP-013"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-013",
+          "source": "registry-scan",
+          "ecosystem": "pypi",
+          "raw_name": "django-allauth",
+          "version": "0.63.0",
+          "purl": "pkg:pypi/django-allauth@0.63.0",
+          "canonical_name": "django-allauth"
+        }
+      ],
+      "legacy_refs": [],
+      "legacy_ids": [],
+      "access_grants": [],
+      "conflict_ids": []
+    },
+    {
+      "item_key": "pypi:urllib",
+      "canonical_purl": "pkg:pypi/urllib@2.0.0",
+      "ecosystem": "pypi",
+      "canonical_name": "urllib",
+      "rule_id": "pypi_pep503_name_normalization",
+      "disposition": "pending_review",
+      "match_basis": null,
+      "rationale": "No proven identity match in the legacy index; one or more similar legacy names were found but similarity is not a normalization proof, so the group is held for manual review and no legacy access is copied onto it.",
+      "import_refs": [
+        "IMP-014"
+      ],
+      "raw_coordinates": [
+        {
+          "import_ref": "IMP-014",
+          "source": "manifest-upload",
+          "ecosystem": "pypi",
+          "raw_name": "urllib",
+          "version": "2.0.0",
+          "purl": "pkg:pypi/urllib@2.0.0",
+          "canonical_name": "urllib"
+        }
+      ],
+      "legacy_refs": [],
+      "legacy_ids": [],
+      "access_grants": [],
+      "conflict_ids": [
+        "CF-002"
+      ]
+    }
+  ],
+  "merge_records": [
+    {
+      "merge_id": "MG-001",
+      "item_key": "npm:lodash",
+      "canonical_purl": "pkg:npm/lodash@4.17.21",
+      "rule_id": "npm_case_insensitive",
+      "rule_description": "npm package names and scopes are case-insensitive: fold the scope (without its leading '@') and the package name to lower case, as required by the npm PURL type definition.",
+      "merge_type": "normalized_link",
+      "members": [
+        {
+          "side": "import",
+          "ref": "IMP-003",
+          "legacy_id": null,
+          "raw_coordinate": "npm:Lodash",
+          "raw_name": "Lodash",
+          "canonical_name": "lodash",
+          "purl": "pkg:npm/lodash@4.17.21",
+          "basis": "import_variant",
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-NPM-0002",
+          "legacy_id": "LEG-NPM-0002",
+          "raw_coordinate": "npm:lodash",
+          "raw_name": "lodash",
+          "canonical_name": "lodash",
+          "purl": "pkg:npm/lodash@4.17.21",
+          "basis": "normalized_equivalent",
+          "access": [
+            "team-frontend:read"
+          ]
+        }
+      ],
+      "consolidated_access": [
+        {
+          "grant": "team-frontend:read",
+          "legacy_id": "LEG-NPM-0002"
+        }
+      ],
+      "reason": "Rule npm_case_insensitive proves that all listed raw coordinates canonicalize to 'lodash' in ecosystem 'npm'; merging is allowed because equivalence is deterministic and documented, not inferred from name similarity."
+    },
+    {
+      "merge_id": "MG-002",
+      "item_key": "npm:@angular/core",
+      "canonical_purl": "pkg:npm/%40angular/core@17.3.4",
+      "rule_id": "npm_case_insensitive",
+      "rule_description": "npm package names and scopes are case-insensitive: fold the scope (without its leading '@') and the package name to lower case, as required by the npm PURL type definition.",
+      "merge_type": "normalized_link",
+      "members": [
+        {
+          "side": "import",
+          "ref": "IMP-007",
+          "legacy_id": null,
+          "raw_coordinate": "npm:@angular/core",
+          "raw_name": "@angular/core",
+          "canonical_name": "@angular/core",
+          "purl": "pkg:npm/%40angular/core@17.3.4",
+          "basis": "import_variant",
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-NPM-0005",
+          "legacy_id": "LEG-NPM-0005",
+          "raw_coordinate": "npm:@Angular/Core",
+          "raw_name": "@Angular/Core",
+          "canonical_name": "@angular/core",
+          "purl": "pkg:npm/%40angular/core@17.3.0",
+          "basis": "normalized_equivalent",
+          "access": [
+            "team-frontend:maintain"
+          ]
+        }
+      ],
+      "consolidated_access": [
+        {
+          "grant": "team-frontend:maintain",
+          "legacy_id": "LEG-NPM-0005"
+        }
+      ],
+      "reason": "Rule npm_case_insensitive proves that all listed raw coordinates canonicalize to '@angular/core' in ecosystem 'npm'; merging is allowed because equivalence is deterministic and documented, not inferred from name similarity."
+    },
+    {
+      "merge_id": "MG-003",
+      "item_key": "pypi:requests",
+      "canonical_purl": "pkg:pypi/requests@2.32.3",
+      "rule_id": "pypi_pep503_name_normalization",
+      "rule_description": "PyPI/PEP 503 name equivalence: lower-case the name and collapse every run of '-', '_' and '.' separators into a single '-'.",
+      "merge_type": "normalized_link",
+      "members": [
+        {
+          "side": "import",
+          "ref": "IMP-008",
+          "legacy_id": null,
+          "raw_coordinate": "pypi:Requests",
+          "raw_name": "Requests",
+          "canonical_name": "requests",
+          "purl": "pkg:pypi/requests@2.32.3",
+          "basis": "import_variant",
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-PY-0001",
+          "legacy_id": "LEG-PY-0001",
+          "raw_coordinate": "pypi:requests",
+          "raw_name": "requests",
+          "canonical_name": "requests",
+          "purl": "pkg:pypi/requests@2.31.0",
+          "basis": "normalized_equivalent",
+          "access": [
+            "team-platform:admin",
+            "secops:read"
+          ]
+        }
+      ],
+      "consolidated_access": [
+        {
+          "grant": "team-platform:admin",
+          "legacy_id": "LEG-PY-0001"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-PY-0001"
+        }
+      ],
+      "reason": "Rule pypi_pep503_name_normalization proves that all listed raw coordinates canonicalize to 'requests' in ecosystem 'pypi'; merging is allowed because equivalence is deterministic and documented, not inferred from name similarity."
+    },
+    {
+      "merge_id": "MG-004",
+      "item_key": "pypi:python-dateutil",
+      "canonical_purl": "pkg:pypi/python-dateutil@2.9.0",
+      "rule_id": "pypi_pep503_name_normalization",
+      "rule_description": "PyPI/PEP 503 name equivalence: lower-case the name and collapse every run of '-', '_' and '.' separators into a single '-'.",
+      "merge_type": "legacy_variant_consolidation",
+      "members": [
+        {
+          "side": "import",
+          "ref": "IMP-009",
+          "legacy_id": null,
+          "raw_coordinate": "pypi:python_dateutil",
+          "raw_name": "python_dateutil",
+          "canonical_name": "python-dateutil",
+          "purl": "pkg:pypi/python-dateutil@2.9.0",
+          "basis": "import_variant",
+          "access": []
+        },
+        {
+          "side": "import",
+          "ref": "IMP-010",
+          "legacy_id": null,
+          "raw_coordinate": "pypi:Python-Dateutil",
+          "raw_name": "Python-Dateutil",
+          "canonical_name": "python-dateutil",
+          "purl": "pkg:pypi/python-dateutil@2.9.0",
+          "basis": "import_variant",
+          "access": []
+        },
+        {
+          "side": "import",
+          "ref": "IMP-011",
+          "legacy_id": null,
+          "raw_coordinate": "pypi:python-dateutil",
+          "raw_name": "python-dateutil",
+          "canonical_name": "python-dateutil",
+          "purl": "pkg:pypi/python-dateutil@2.9.0",
+          "basis": "import_variant",
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-PY-0002",
+          "legacy_id": "LEG-PY-0002",
+          "raw_coordinate": "pypi:python_dateutil",
+          "raw_name": "python_dateutil",
+          "canonical_name": "python-dateutil",
+          "purl": "pkg:pypi/python-dateutil@2.9.0.post0",
+          "basis": "exact_raw",
+          "access": [
+            "team-data:read"
+          ]
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-PY-0003",
+          "legacy_id": "LEG-PY-0003",
+          "raw_coordinate": "pypi:python-dateutil",
+          "raw_name": "python-dateutil",
+          "canonical_name": "python-dateutil",
+          "purl": "pkg:pypi/python-dateutil@2.8.2",
+          "basis": "exact_raw",
+          "access": [
+            "team-data:write",
+            "secops:read"
+          ]
+        }
+      ],
+      "consolidated_access": [
+        {
+          "grant": "team-data:read",
+          "legacy_id": "LEG-PY-0002"
+        },
+        {
+          "grant": "team-data:write",
+          "legacy_id": "LEG-PY-0003"
+        },
+        {
+          "grant": "secops:read",
+          "legacy_id": "LEG-PY-0003"
+        }
+      ],
+      "reason": "Rule pypi_pep503_name_normalization proves that all listed raw coordinates canonicalize to 'python-dateutil' in ecosystem 'pypi'; merging is allowed because equivalence is deterministic and documented, not inferred from name similarity."
+    }
+  ],
+  "conflicts": [
+    {
+      "conflict_id": "CF-001",
+      "kind": "similar_name_unproven",
+      "status": "pending_human_review",
+      "title": "Similar names require manual confirmation: npm:react-dom",
+      "reason": "No ecosystem normalization rule equates 'npm:react-dom' with the similar legacy identity key(s): npm:react (similarity 0.71). Sequence similarity at/above threshold 0.7 is a hint only and is not proof of identity.",
+      "item_key": "npm:react-dom",
+      "candidates": [
+        {
+          "side": "import",
+          "ref": "IMP-005",
+          "legacy_id": null,
+          "ecosystem": "npm",
+          "raw_name": "react-dom",
+          "raw_coordinate": "npm:react-dom",
+          "version": "18.3.1",
+          "purl": "pkg:npm/react-dom@18.3.1",
+          "similarity": null,
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-NPM-0003",
+          "legacy_id": "LEG-NPM-0003",
+          "ecosystem": "npm",
+          "raw_name": "react",
+          "raw_coordinate": "npm:react",
+          "version": "18.3.1",
+          "purl": "pkg:npm/react@18.3.1",
+          "similarity": 0.7143,
+          "access": [
+            "team-frontend:admin",
+            "secops:read"
+          ]
+        }
+      ],
+      "recommended_action": "Keep the coordinates as separate items; do not merge them and do not transfer access qualifications. A governance owner should confirm whether they are the same package and, if so, record an explicit alias/merge decision."
+    },
+    {
+      "conflict_id": "CF-002",
+      "kind": "similar_name_unproven",
+      "status": "pending_human_review",
+      "title": "Similar names require manual confirmation: pypi:urllib",
+      "reason": "No ecosystem normalization rule equates 'pypi:urllib' with the similar legacy identity key(s): pypi:urllib3 (similarity 0.92). Sequence similarity at/above threshold 0.7 is a hint only and is not proof of identity.",
+      "item_key": "pypi:urllib",
+      "candidates": [
+        {
+          "side": "import",
+          "ref": "IMP-014",
+          "legacy_id": null,
+          "ecosystem": "pypi",
+          "raw_name": "urllib",
+          "raw_coordinate": "pypi:urllib",
+          "version": "2.0.0",
+          "purl": "pkg:pypi/urllib@2.0.0",
+          "similarity": null,
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-PY-0005",
+          "legacy_id": "LEG-PY-0005",
+          "ecosystem": "pypi",
+          "raw_name": "urllib3",
+          "raw_coordinate": "pypi:urllib3",
+          "version": "2.2.2",
+          "purl": "pkg:pypi/urllib3@2.2.2",
+          "similarity": 0.9231,
+          "access": [
+            "team-platform:read"
+          ]
+        }
+      ],
+      "recommended_action": "Keep the coordinates as separate items; do not merge them and do not transfer access qualifications. A governance owner should confirm whether they are the same package and, if so, record an explicit alias/merge decision."
+    },
+    {
+      "conflict_id": "CF-003",
+      "kind": "cross_ecosystem_same_name",
+      "status": "separated_by_purl_type",
+      "title": "Same normalized name across ecosystems: 'requests' (npm, pypi)",
+      "reason": "The raw name 'requests' normalizes to the same name in ecosystems ['npm', 'pypi'], but a PURL identity always includes its type: pkg:npm/requests and the other type-specific PURLs are different packages. Name-only normalization would incorrectly collide them.",
+      "item_key": null,
+      "candidates": [
+        {
+          "side": "import",
+          "ref": "IMP-006",
+          "legacy_id": null,
+          "ecosystem": "npm",
+          "raw_name": "requests",
+          "raw_coordinate": "npm:requests",
+          "version": "2.0.1",
+          "purl": "pkg:npm/requests@2.0.1",
+          "similarity": null,
+          "access": []
+        },
+        {
+          "side": "import",
+          "ref": "IMP-008",
+          "legacy_id": null,
+          "ecosystem": "pypi",
+          "raw_name": "Requests",
+          "raw_coordinate": "pypi:Requests",
+          "version": "2.32.3",
+          "purl": "pkg:pypi/requests@2.32.3",
+          "similarity": null,
+          "access": []
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-NPM-0004",
+          "legacy_id": "LEG-NPM-0004",
+          "ecosystem": "npm",
+          "raw_name": "requests",
+          "raw_coordinate": "npm:requests",
+          "version": "2.0.1",
+          "purl": "pkg:npm/requests@2.0.1",
+          "similarity": null,
+          "access": [
+            "team-integrations:write"
+          ]
+        },
+        {
+          "side": "legacy",
+          "ref": "LEG-PY-0001",
+          "legacy_id": "LEG-PY-0001",
+          "ecosystem": "pypi",
+          "raw_name": "requests",
+          "raw_coordinate": "pypi:requests",
+          "version": "2.31.0",
+          "purl": "pkg:pypi/requests@2.31.0",
+          "similarity": null,
+          "access": [
+            "team-platform:admin",
+            "secops:read"
+          ]
+        }
+      ],
+      "recommended_action": "Keep each PURL type as an independent item and never move access qualifications between ecosystems. The record is retained for governance awareness and name-reuse policy review."
+    }
+  ],
+  "legacy_trace": [
+    {
+      "legacy_id": "LEG-NPM-0001",
+      "ecosystem": "npm",
+      "raw_name": "@babel/core",
+      "raw_coordinate": "npm:@babel/core",
+      "version": "7.24.0",
+      "purl": "pkg:npm/%40babel/core@7.24.0",
+      "owner": "frontend-platform",
+      "access": [
+        "team-frontend:maintain",
+        "secops:read"
+      ],
+      "identity_key": "npm:@babel/core",
+      "status": "incorporated",
+      "resolved_item_key": "npm:@babel/core",
+      "related_conflicts": []
+    },
+    {
+      "legacy_id": "LEG-NPM-0002",
+      "ecosystem": "npm",
+      "raw_name": "lodash",
+      "raw_coordinate": "npm:lodash",
+      "version": "4.17.21",
+      "purl": "pkg:npm/lodash@4.17.21",
+      "owner": "frontend-platform",
+      "access": [
+        "team-frontend:read"
+      ],
+      "identity_key": "npm:lodash",
+      "status": "incorporated",
+      "resolved_item_key": "npm:lodash",
+      "related_conflicts": []
+    },
+    {
+      "legacy_id": "LEG-NPM-0003",
+      "ecosystem": "npm",
+      "raw_name": "react",
+      "raw_coordinate": "npm:react",
+      "version": "18.3.1",
+      "purl": "pkg:npm/react@18.3.1",
+      "owner": "frontend-core",
+      "access": [
+        "team-frontend:admin",
+        "secops:read"
+      ],
+      "identity_key": "npm:react",
+      "status": "incorporated",
+      "resolved_item_key": "npm:react",
+      "related_conflicts": [
+        "CF-001"
+      ]
+    },
+    {
+      "legacy_id": "LEG-NPM-0004",
+      "ecosystem": "npm",
+      "raw_name": "requests",
+      "raw_coordinate": "npm:requests",
+      "version": "2.0.1",
+      "purl": "pkg:npm/requests@2.0.1",
+      "owner": "integrations",
+      "access": [
+        "team-integrations:write"
+      ],
+      "identity_key": "npm:requests",
+      "status": "incorporated",
+      "resolved_item_key": "npm:requests",
+      "related_conflicts": [
+        "CF-003"
+      ]
+    },
+    {
+      "legacy_id": "LEG-NPM-0005",
+      "ecosystem": "npm",
+      "raw_name": "@Angular/Core",
+      "raw_coordinate": "npm:@Angular/Core",
+      "version": "17.3.0",
+      "purl": "pkg:npm/%40angular/core@17.3.0",
+      "owner": "frontend-frameworks",
+      "access": [
+        "team-frontend:maintain"
+      ],
+      "identity_key": "npm:@angular/core",
+      "status": "incorporated",
+      "resolved_item_key": "npm:@angular/core",
+      "related_conflicts": []
+    },
+    {
+      "legacy_id": "LEG-PY-0001",
+      "ecosystem": "pypi",
+      "raw_name": "requests",
+      "raw_coordinate": "pypi:requests",
+      "version": "2.31.0",
+      "purl": "pkg:pypi/requests@2.31.0",
+      "owner": "platform-eng",
+      "access": [
+        "team-platform:admin",
+        "secops:read"
+      ],
+      "identity_key": "pypi:requests",
+      "status": "incorporated",
+      "resolved_item_key": "pypi:requests",
+      "related_conflicts": [
+        "CF-003"
+      ]
+    },
+    {
+      "legacy_id": "LEG-PY-0002",
+      "ecosystem": "pypi",
+      "raw_name": "python_dateutil",
+      "raw_coordinate": "pypi:python_dateutil",
+      "version": "2.9.0.post0",
+      "purl": "pkg:pypi/python-dateutil@2.9.0.post0",
+      "owner": "data-platform",
+      "access": [
+        "team-data:read"
+      ],
+      "identity_key": "pypi:python-dateutil",
+      "status": "incorporated",
+      "resolved_item_key": "pypi:python-dateutil",
+      "related_conflicts": []
+    },
+    {
+      "legacy_id": "LEG-PY-0003",
+      "ecosystem": "pypi",
+      "raw_name": "python-dateutil",
+      "raw_coordinate": "pypi:python-dateutil",
+      "version": "2.8.2",
+      "purl": "pkg:pypi/python-dateutil@2.8.2",
+      "owner": "data-platform",
+      "access": [
+        "team-data:write",
+        "secops:read"
+      ],
+      "identity_key": "pypi:python-dateutil",
+      "status": "incorporated",
+      "resolved_item_key": "pypi:python-dateutil",
+      "related_conflicts": []
+    },
+    {
+      "legacy_id": "LEG-PY-0004",
+      "ecosystem": "pypi",
+      "raw_name": "Django",
+      "raw_coordinate": "pypi:Django",
+      "version": "5.0.6",
+      "purl": "pkg:pypi/django@5.0.6",
+      "owner": "backend-web",
+      "access": [
+        "team-backend:maintain",
+        "secops:read"
+      ],
+      "identity_key": "pypi:django",
+      "status": "incorporated",
+      "resolved_item_key": "pypi:django",
+      "related_conflicts": []
+    },
+    {
+      "legacy_id": "LEG-PY-0005",
+      "ecosystem": "pypi",
+      "raw_name": "urllib3",
+      "raw_coordinate": "pypi:urllib3",
+      "version": "2.2.2",
+      "purl": "pkg:pypi/urllib3@2.2.2",
+      "owner": "platform-eng",
+      "access": [
+        "team-platform:read"
+      ],
+      "identity_key": "pypi:urllib3",
+      "status": "preserved_unmatched",
+      "resolved_item_key": null,
+      "related_conflicts": [
+        "CF-002"
+      ]
+    },
+    {
+      "legacy_id": "LEG-PY-0006",
+      "ecosystem": "pypi",
+      "raw_name": "PyYAML",
+      "raw_coordinate": "pypi:PyYAML",
+      "version": "6.0.1",
+      "purl": "pkg:pypi/pyyaml@6.0.1",
+      "owner": "data-platform",
+      "access": [
+        "team-data:write"
+      ],
+      "identity_key": "pypi:pyyaml",
+      "status": "preserved_unmatched",
+      "resolved_item_key": null,
+      "related_conflicts": []
+    }
+  ],
+  "normalization_rules": [
+    {
+      "rule_id": "npm_case_insensitive",
+      "ecosystems": "npm",
+      "description": "npm package names and scopes are case-insensitive: fold the scope (without its leading '@') and the package name to lower case, as required by the npm PURL type definition."
+    },
+    {
+      "rule_id": "pypi_pep503_name_normalization",
+      "ecosystems": "pypi",
+      "description": "PyPI/PEP 503 name equivalence: lower-case the name and collapse every run of '-', '_' and '.' separators into a single '-'."
+    },
+    {
+      "rule_id": "raw_coordinate_verbatim",
+      "ecosystems": "*",
+      "description": "No ecosystem normalization proof is registered for this type; the raw coordinate is compared verbatim after trimming whitespace, so spelling variants are never treated as the same item automatically."
+    }
+  ],
+  "issues": [],
+  "ledger_id": "gov-package-ledger-raw-v1",
+  "batch_id": "import-batch-20261202-01"
+}

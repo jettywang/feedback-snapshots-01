@@ -1,0 +1,94 @@
+{
+  "ledger_id": "gov-package-ledger-raw-v1",
+  "description": "迁移到 PURL 之前的治理台账：以生态 + 原始包名（逐字保留）为索引，旧编号独立。access 是该旧条目持有的访问资格，归一化核对不得把它转到另一个包。",
+  "entries": [
+    {
+      "legacy_id": "LEG-NPM-0001",
+      "ecosystem": "npm",
+      "raw_name": "@babel/core",
+      "version": "7.24.0",
+      "owner": "frontend-platform",
+      "access": ["team-frontend:maintain", "secops:read"]
+    },
+    {
+      "legacy_id": "LEG-NPM-0002",
+      "ecosystem": "npm",
+      "raw_name": "lodash",
+      "version": "4.17.21",
+      "owner": "frontend-platform",
+      "access": ["team-frontend:read"]
+    },
+    {
+      "legacy_id": "LEG-NPM-0003",
+      "ecosystem": "npm",
+      "raw_name": "react",
+      "version": "18.3.1",
+      "owner": "frontend-core",
+      "access": ["team-frontend:admin", "secops:read"]
+    },
+    {
+      "legacy_id": "LEG-NPM-0004",
+      "ecosystem": "npm",
+      "raw_name": "requests",
+      "version": "2.0.1",
+      "owner": "integrations",
+      "access": ["team-integrations:write"]
+    },
+    {
+      "legacy_id": "LEG-NPM-0005",
+      "ecosystem": "npm",
+      "raw_name": "@Angular/Core",
+      "version": "17.3.0",
+      "owner": "frontend-frameworks",
+      "access": ["team-frontend:maintain"]
+    },
+    {
+      "legacy_id": "LEG-PY-0001",
+      "ecosystem": "pypi",
+      "raw_name": "requests",
+      "version": "2.31.0",
+      "owner": "platform-eng",
+      "access": ["team-platform:admin", "secops:read"]
+    },
+    {
+      "legacy_id": "LEG-PY-0002",
+      "ecosystem": "pypi",
+      "raw_name": "python_dateutil",
+      "version": "2.9.0.post0",
+      "owner": "data-platform",
+      "access": ["team-data:read"]
+    },
+    {
+      "legacy_id": "LEG-PY-0003",
+      "ecosystem": "pypi",
+      "raw_name": "python-dateutil",
+      "version": "2.8.2",
+      "owner": "data-platform",
+      "access": ["team-data:write", "secops:read"]
+    },
+    {
+      "legacy_id": "LEG-PY-0004",
+      "ecosystem": "pypi",
+      "raw_name": "Django",
+      "version": "5.0.6",
+      "owner": "backend-web",
+      "access": ["team-backend:maintain", "secops:read"]
+    },
+    {
+      "legacy_id": "LEG-PY-0005",
+      "ecosystem": "pypi",
+      "raw_name": "urllib3",
+      "version": "2.2.2",
+      "owner": "platform-eng",
+      "access": ["team-platform:read"]
+    },
+    {
+      "legacy_id": "LEG-PY-0006",
+      "ecosystem": "pypi",
+      "raw_name": "PyYAML",
+      "version": "6.0.1",
+      "owner": "data-platform",
+      "access": ["team-data:write"]
+    }
+  ]
+}

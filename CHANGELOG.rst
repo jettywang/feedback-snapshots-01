@@ -11,6 +11,14 @@ Changelog
 - Fix type hint for ``BasePurlType.allowed_qualifiers``
   https://github.com/package-url/packageurl-python/pull/213
 
+- Add ``packageurl.contrib.reconcile``: a reusable import reconciliation
+  step for migrating a raw-name indexed governance ledger to PURL. It preserves
+  legacy ids and raw coordinates, merges only normalization-proven equivalents
+  (npm case folding, PEP 503 PyPI normalization), keeps access qualifications
+  pinned to proven links, and emits manual-review conflict records for
+  unproven look-alikes and cross-ecosystem same-name collisions. Includes
+  npm/PyPI fixtures, tests and a runnable demo under ``examples/import_reconcile/``.
+
 0.17.6 (2025-11-24)
 -------------------
 

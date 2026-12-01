@@ -1,0 +1,20 @@
+{
+  "batch_id": "import-batch-20261202-01",
+  "description": "待核对的导入坐标：npm 与 PyPI 两个生态的合法坐标，包含大小写/分隔符变体、跨生态同名与仅相似名称。",
+  "coordinates": [
+    {"import_ref": "IMP-001", "ecosystem": "npm", "raw_name": "@babel/core", "version": "7.24.7", "source": "registry-scan"},
+    {"import_ref": "IMP-002", "ecosystem": "npm", "raw_name": "@Babel/Core", "version": "7.24.7", "source": "manifest-upload"},
+    {"import_ref": "IMP-003", "ecosystem": "npm", "raw_name": "Lodash", "version": "4.17.21", "source": "manifest-upload"},
+    {"import_ref": "IMP-004", "ecosystem": "npm", "raw_name": "react", "version": "18.3.1", "source": "registry-scan"},
+    {"import_ref": "IMP-005", "ecosystem": "npm", "raw_name": "react-dom", "version": "18.3.1", "source": "registry-scan"},
+    {"import_ref": "IMP-006", "ecosystem": "npm", "raw_name": "requests", "version": "2.0.1", "source": "manifest-upload"},
+    {"import_ref": "IMP-007", "ecosystem": "npm", "raw_name": "@angular/core", "version": "17.3.4", "source": "registry-scan"},
+    {"import_ref": "IMP-008", "ecosystem": "pypi", "raw_name": "Requests", "version": "2.32.3", "source": "registry-scan"},
+    {"import_ref": "IMP-009", "ecosystem": "pypi", "raw_name": "python_dateutil", "version": "2.9.0", "source": "manifest-upload"},
+    {"import_ref": "IMP-010", "ecosystem": "pypi", "raw_name": "Python-Dateutil", "version": "2.9.0", "source": "manifest-upload"},
+    {"import_ref": "IMP-011", "ecosystem": "pypi", "raw_name": "python-dateutil", "version": "2.9.0", "source": "registry-scan"},
+    {"import_ref": "IMP-012", "ecosystem": "pypi", "raw_name": "Django", "version": "5.0.6", "source": "registry-scan"},
+    {"import_ref": "IMP-013", "ecosystem": "pypi", "raw_name": "django-allauth", "version": "0.63.0", "source": "registry-scan"},
+    {"import_ref": "IMP-014", "ecosystem": "pypi", "raw_name": "urllib", "version": "2.0.0", "source": "manifest-upload"}
+  ]
+}

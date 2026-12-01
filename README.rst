@@ -92,6 +92,43 @@ PURL to URL
     >>> purl2url.get_inferred_urls("pkg:gem/bundler@2.3.23")
     ["https://rubygems.org/gems/bundler/versions/2.3.23", "https://rubygems.org/downloads/bundler-2.3.23.gem"]
 
+Import reconciliation (legacy raw-name ledger -> PURL)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`packageurl.contrib.reconcile.reconcile_imports` is a reusable import checking
+step for governance ledgers that are indexed by the raw package names of
+multiple ecosystems.  It keeps every legacy id and raw coordinate in the
+report, merges raw spellings into one PURL item only when an ecosystem
+normalization rule proves they are the same package (npm case-folding, PEP 503
+PyPI name normalization, ...), carries access qualifications only along proven
+identity links, and emits conflict records (unproven look-alikes and
+cross-ecosystem same-name collisions) for manual handling.
+
+::
+
+    >>> from packageurl.contrib.reconcile import reconcile_imports
+    >>> report = reconcile_imports(
+    ...     coordinates=[{"import_ref": "IMP-1", "ecosystem": "pypi", "raw_name": "Requests"}],
+    ...     legacy_index=[{"legacy_id": "LEG-1", "ecosystem": "pypi", "raw_name": "requests",
+    ...                    "access": ["team-platform:admin"]}],
+    ... )
+    >>> report.items[0].disposition
+    'linked'
+    >>> report.items[0].legacy_ids
+    ['LEG-1']
+    >>> report.items[0].access_grants
+    [{'grant': 'team-platform:admin', 'legacy_id': 'LEG-1'}]
+    >>> report.summary["items"]["linked"]
+    1
+
+The returned :class:`~packageurl.contrib.reconcile.ReconciliationReport`
+serializes to JSON (``report.to_json()``) or Markdown
+(``report.render_markdown()``) and contains the per-item decisions, proven
+merge evidence, manual conflict records and a trace of every legacy id.
+A runnable two-ecosystem demo with sample coordinates and an existing index
+lives in ``examples/import_reconcile/``; its generated JSON/Markdown report
+shows why similar names merge and why look-alikes stay pending review.
+
 Run tests
 =========
 
