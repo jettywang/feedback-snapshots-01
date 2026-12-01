@@ -11,6 +11,12 @@ Changelog
 - Fix type hint for ``BasePurlType.allowed_qualifiers``
   https://github.com/package-url/packageurl-python/pull/213
 
+- Add ``packageurl.contrib.provenance`` with an offline member provenance
+  check that reconciles a purl subpath against source tree listings, release
+  archive member indexes and confirmed source-to-archive path mappings, and
+  reports reviewable attribution evidence including ambiguous normalized
+  path collisions.
+
 0.17.6 (2025-11-24)
 -------------------
 
