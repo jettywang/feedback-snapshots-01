@@ -22,7 +22,7 @@ from pip._internal.utils.urls import path_to_url
 
 from piptools._compat import tempfile_compat
 from piptools.build import ProjectMetadata
-from piptools.exceptions import PipToolsError
+from piptools.exceptions import NoCandidateFound, PipToolsError
 from piptools.repositories import PyPIRepository
 from piptools.utils import COMPILE_EXCLUDE_OPTIONS
 
@@ -2032,6 +2032,173 @@ def test_unreachable_index_urls(runner, tmp_path_cwd, cli_options, expected_mess
     stderr_lines = out.stderr.splitlines()
     assert "No versions found" in stderr_lines
     assert expected_message in stderr_lines
+
+
+@legacy_resolver_only
+def test_unreachable_index_urls_hide_private_query_params(runner, tmp_path_cwd):
+    """
+    Credentials and private query parameters of index URLs must not leak
+    into the error output.
+    """
+    (tmp_path_cwd / "requirements.in").write_text("some-package")
+
+    out = runner.pip_compile(
+        [
+            "--index-url",
+            "scheme://audit-user:s3cr3t-pass@host/simple?token=tok-SECRET1",
+        ],
+        expect_exit_code=2,
+    )
+
+    stderr_lines = out.stderr.splitlines()
+    assert "No versions found" in stderr_lines
+    assert "Was scheme://audit-user:****@host/simple reachable?" in stderr_lines
+    assert "s3cr3t-pass" not in out.stderr
+    assert "tok-SECRET1" not in out.stderr
+
+
+def test_no_candidate_found_redacts_url_credentials_and_query_params():
+    """
+    The NoCandidateFound message keeps redacted source labels but must not
+    carry credentials or private query parameters.
+    """
+    finder = mock.Mock()
+    finder.index_urls = [
+        "https://audit-user:s3cr3t-pass@mirror.internal/simple/?token=tok-SECRET1"
+    ]
+    ireq = install_req_from_line("some-package")
+
+    message = str(NoCandidateFound(ireq, [], finder))
+
+    assert "https://audit-user:****@mirror.internal/simple/" in message
+    assert "s3cr3t-pass" not in message
+    assert "tok-SECRET1" not in message
+
+
+def _write_simple_index(index_dir, packages):
+    """
+    Lay out a PEP 503 simple index at ``index_dir/simple`` serving the given
+    wheels (project name -> filenames in MINIMAL_WHEELS_PATH).
+    """
+    simple_dir = index_dir / "simple"
+    for project, filenames in packages.items():
+        project_dir = simple_dir / project
+        project_dir.mkdir(parents=True)
+        anchors = []
+        for filename in filenames:
+            shutil.copy(MINIMAL_WHEELS_PATH / filename, project_dir / filename)
+            anchors.append(f'<a href="{filename}">{filename}</a>')
+        (project_dir / "index.html").write_text("".join(anchors))
+
+
+def test_shared_lock_file_matches_internal_lock(runner, tmp_path_cwd):
+    """
+    The same project resolves candidates from two index sources (local
+    stand-ins for the approved indexes). The shared lock file must carry the
+    same packages, hashes and markers as the internal lock file, so external
+    reviewers can re-check the resolution decisions.
+    """
+    internal_index = tmp_path_cwd / "internal-index"
+    public_index = tmp_path_cwd / "public-index"
+    _write_simple_index(
+        internal_index,
+        {
+            "small-fake-a": ["small_fake_a-0.1-py2.py3-none-any.whl"],
+            "small-fake-b": ["small_fake_b-0.1-py2.py3-none-any.whl"],
+        },
+    )
+    _write_simple_index(
+        public_index,
+        {"small-fake-a": ["small_fake_a-0.2-py2.py3-none-any.whl"]},
+    )
+    internal_url = path_to_url((internal_index / "simple").as_posix())
+    public_url = path_to_url((public_index / "simple").as_posix())
+
+    (tmp_path_cwd / "requirements.in").write_text(
+        "small-fake-a\nsmall-fake-b; python_version >= '3.8'\n"
+    )
+
+    runner.pip_compile(
+        [
+            "--index-url",
+            internal_url,
+            "--extra-index-url",
+            public_url,
+            "--generate-hashes",
+            "--strip-extras",
+            "--shared-lock-file",
+            "shared-requirements.txt",
+        ]
+    )
+
+    internal_lock = (tmp_path_cwd / "requirements.txt").read_text()
+    shared_lock = (tmp_path_cwd / "shared-requirements.txt").read_text()
+
+    # Actual reads: candidates were collected from both sources. The best
+    # small-fake-a candidate (0.2) only exists in the public stand-in, while
+    # small-fake-b is only served by the internal one.
+    assert "small-fake-a==0.2" in internal_lock
+    assert "small-fake-b==0.1" in internal_lock
+
+    # The internal lock keeps the full source URLs so that compile/sync can
+    # still reach the approved indexes.
+    assert f"--index-url {internal_url}" in internal_lock
+    assert f"--extra-index-url {public_url}" in internal_lock
+
+    # The shared lock carries the same pins, hashes and markers.
+    assert "small-fake-a==0.2" in shared_lock
+    assert "small-fake-b==0.1" in shared_lock
+    assert 'python_version >= "3.8"' in shared_lock
+    internal_hashes = {
+        line.strip() for line in internal_lock.splitlines() if "--hash=" in line
+    }
+    shared_hashes = {
+        line.strip() for line in shared_lock.splitlines() if "--hash=" in line
+    }
+    assert internal_hashes == shared_hashes != set()
+
+    # Only the shared lock is marked as a sanitized copy.
+    assert "sanitized copy" in shared_lock
+    assert "sanitized copy" not in internal_lock
+
+
+def test_shared_lock_file_omits_credentials_and_query_params(
+    runner, tmp_path_cwd
+):
+    """
+    Credentials and private query parameters of index URLs stay in the local
+    (internal) lock file only; the shared lock file reduces the URLs to
+    source labels.
+    """
+    (tmp_path_cwd / "requirements.in").write_text("")
+    internal_url = (
+        "https://audit-user:s3cr3t-pass@mirror.internal/simple/?token=tok-INTERNAL1"
+    )
+    extra_url = (
+        "https://audit-user:s3cr3t-pass@proxy.internal/simple/?token=tok-INTERNAL2"
+    )
+
+    runner.pip_compile(
+        [
+            "--index-url",
+            internal_url,
+            "--extra-index-url",
+            extra_url,
+            "--strip-extras",
+            "--shared-lock-file",
+            "shared-requirements.txt",
+        ]
+    )
+
+    internal_lock = (tmp_path_cwd / "requirements.txt").read_text()
+    assert f"--index-url {internal_url}" in internal_lock
+    assert f"--extra-index-url {extra_url}" in internal_lock
+
+    shared_lock = (tmp_path_cwd / "shared-requirements.txt").read_text()
+    assert "--index-url https://mirror.internal/simple/" in shared_lock
+    assert "--extra-index-url https://proxy.internal/simple/" in shared_lock
+    for secret in ("audit-user", "s3cr3t-pass", "tok-INTERNAL1", "tok-INTERNAL2"):
+        assert secret not in shared_lock
 
 
 @pytest.mark.parametrize("subdep_already_pinned", (True, False))

@@ -4,10 +4,12 @@ import sys
 
 import pytest
 from pip._internal.models.format_control import FormatControl
+from pip._vendor.packaging.markers import Marker
 
 from piptools.scripts.compile import cli
 from piptools.utils import comment
 from piptools.writer import (
+    MESSAGE_SANITIZED_SHARED_LOCK,
     MESSAGE_UNHASHED_PACKAGE,
     MESSAGE_UNINSTALLABLE,
     MESSAGE_UNSAFE_PACKAGES,
@@ -415,6 +417,109 @@ def test_write_index_options_no_emit_index(writer):
     writer.emit_index_url = False
     with pytest.raises(StopIteration):
         next(writer.write_index_options())
+
+
+def test_write_index_options_sanitized(writer):
+    """
+    Sanitized index options keep the source labels but drop credentials,
+    query parameters and fragments.
+    """
+    writer.sanitize_urls = True
+    writer.index_urls = [
+        "https://user:password@mirror.internal:8443/simple/?token=secret#frag",
+        "https://user:password@proxy.internal/simple/",
+    ]
+    assert list(writer.write_index_options()) == [
+        "--index-url https://mirror.internal:8443/simple/",
+        "--extra-index-url https://proxy.internal/simple/",
+    ]
+
+
+def test_write_index_options_sanitized_default_index(writer):
+    """
+    A default index URL must still be recognized and skipped once sanitized.
+    """
+    writer.sanitize_urls = True
+    writer.default_index_url = "https://pypi.org/simple"
+    writer.index_urls = ["https://user:password@pypi.org/simple?token=secret"]
+    assert list(writer.write_index_options()) == []
+
+
+def test_write_find_links_sanitized(writer):
+    """
+    Sanitized find-links drop credentials and query parameters from URLs
+    while leaving local paths untouched.
+    """
+    writer.sanitize_urls = True
+    writer.find_links = [
+        "https://user:password@mirror.internal/packages?token=secret",
+        "./local-dir",
+    ]
+    assert list(writer.write_find_links()) == [
+        "--find-links https://mirror.internal/packages",
+        "--find-links ./local-dir",
+    ]
+
+
+def test_write_header_sanitized(writer, monkeypatch):
+    """
+    The header of a sanitized lock file must not carry credentials or
+    private query parameters from the compile command, and must state that
+    it is a sanitized copy.
+    """
+    monkeypatch.setenv(
+        "CUSTOM_COMPILE_COMMAND",
+        "pip-compile"
+        " --index-url=https://user:password@mirror.internal/simple/?token=secret",
+    )
+    writer.sanitize_urls = True
+
+    header = list(writer.write_header())
+
+    assert comment("#    pip-compile --index-url=https://mirror.internal/simple/") in (
+        header
+    )
+    assert MESSAGE_SANITIZED_SHARED_LOCK in header
+    assert not any("password" in line for line in header)
+    assert not any("token=secret" in line for line in header)
+
+
+def test_iter_lines_sanitized_keeps_packages_hashes_and_markers(writer, from_line):
+    """
+    Sanitizing URLs must only affect the emitted options: packages, hashes
+    and markers stay identical to the internal lock file.
+    """
+    writer.emit_header = False
+    writer.index_urls = [
+        "https://user:password@mirror.internal/simple/?token=secret"
+    ]
+    ireq = from_line("test==1.2")
+    markers = {"test": Marker('python_version >= "3.8"')}
+    hashes = {ireq: {"sha256:fakehash"}}
+
+    def render() -> list[str]:
+        return list(
+            writer._iter_lines(
+                {ireq},
+                unsafe_requirements=set(),
+                unsafe_packages=set(),
+                markers=markers,
+                hashes=hashes,
+            )
+        )
+
+    writer.sanitize_urls = False
+    internal_lines = render()
+    writer.sanitize_urls = True
+    shared_lines = render()
+
+    pin_line = 'test==1.2 ; python_version >= "3.8" \\\n    --hash=sha256:fakehash'
+    assert pin_line in internal_lines
+    assert pin_line in shared_lines
+    assert "--index-url https://user:password@mirror.internal/simple/?token=secret" in (
+        internal_lines
+    )
+    assert "--index-url https://mirror.internal/simple/" in shared_lines
 
 
 @pytest.mark.parametrize(

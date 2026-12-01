@@ -24,6 +24,8 @@ from .utils import (
     format_requirement,
     get_compile_command,
     key_from_ireq,
+    sanitize_url_for_sharing,
+    sanitize_urls_in_text,
     strip_extras,
 )
 
@@ -53,6 +55,13 @@ MESSAGE_UNSAFE_PACKAGES = comment(
 MESSAGE_UNINSTALLABLE = (
     "The generated requirements file may be rejected by pip install. "
     "See # WARNING lines for details."
+)
+
+MESSAGE_SANITIZED_SHARED_LOCK = comment(
+    "# This sanitized copy is intended for external review: packages, hashes"
+    "\n# and markers match the internal lock file, while index and find-links"
+    "\n# URLs are reduced to source labels without credentials or private"
+    "\n# query parameters."
 )
 
 
@@ -103,6 +112,7 @@ class OutputWriter:
         find_links: list[str],
         emit_find_links: bool,
         emit_options: bool,
+        sanitize_urls: bool = False,
     ) -> None:
         self.dst_file = dst_file
         self.click_ctx = click_ctx
@@ -122,6 +132,7 @@ class OutputWriter:
         self.find_links = find_links
         self.emit_find_links = emit_find_links
         self.emit_options = emit_options
+        self.sanitize_urls = sanitize_urls
 
     def _sort_key(self, ireq: InstallRequirement) -> tuple[bool, str]:
         return (not ireq.editable, key_from_ireq(ireq))
@@ -138,12 +149,19 @@ class OutputWriter:
             compile_command = os.environ.get(
                 "CUSTOM_COMPILE_COMMAND"
             ) or get_compile_command(self.click_ctx)
+            if self.sanitize_urls:
+                compile_command = sanitize_urls_in_text(compile_command)
             yield comment(f"#    {compile_command}")
             yield comment("#")
+            if self.sanitize_urls:
+                yield MESSAGE_SANITIZED_SHARED_LOCK
+                yield comment("#")
 
     def write_index_options(self) -> Iterator[str]:
         if self.emit_index_url:
             for index, index_url in enumerate(dedup(self.index_urls)):
+                if self.sanitize_urls:
+                    index_url = sanitize_url_for_sharing(index_url)
                 if index == 0 and index_url.rstrip("/") == self.default_index_url:
                     continue
                 flag = "--index-url" if index == 0 else "--extra-index-url"
@@ -181,6 +199,8 @@ class OutputWriter:
     def write_find_links(self) -> Iterator[str]:
         if self.emit_find_links:
             for find_link in dedup(self.find_links):
+                if self.sanitize_urls:
+                    find_link = sanitize_url_for_sharing(find_link)
                 yield f"--find-links {find_link}"
 
     def write_flags(self) -> Iterator[str]:

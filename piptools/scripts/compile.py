@@ -139,6 +139,7 @@ Examples:
 @options.resolver
 @options.emit_index_url
 @options.emit_options
+@options.shared_lock_file
 @options.unsafe_package
 @options.config
 @options.no_config
@@ -184,6 +185,7 @@ def cli(
     resolver_name: str,
     emit_index_url: bool,
     emit_options: bool,
+    shared_lock_file: _t.BinaryIO | None,
     unsafe_package: tuple[str, ...],
     config: Path | None,
     no_config: bool,
@@ -561,6 +563,41 @@ def cli(
         },
         hashes=hashes,
     )
+
+    if shared_lock_file is not None and not dry_run:
+        shared_writer = OutputWriter(
+            shared_lock_file,
+            click_ctx=ctx,
+            dry_run=False,
+            emit_header=header,
+            emit_index_url=emit_index_url,
+            emit_trusted_host=emit_trusted_host,
+            annotate=annotate,
+            annotation_style=annotation_style,
+            strip_extras=strip_extras,
+            default_index_url=repository.DEFAULT_INDEX_URL,
+            index_urls=repository.finder.index_urls,
+            trusted_hosts=repository.finder.trusted_hosts,
+            format_control=repository.finder.format_control,
+            linesep=linesep,
+            allow_unsafe=allow_unsafe,
+            find_links=repository.finder.find_links,
+            emit_find_links=emit_find_links,
+            emit_options=emit_options,
+            sanitize_urls=True,
+        )
+        shared_writer.write(
+            results=results,
+            unsafe_packages=resolver.unsafe_packages,
+            unsafe_requirements=resolver.unsafe_constraints,
+            markers={
+                key_from_ireq(ireq): ireq.markers
+                for ireq in constraints
+                if ireq.markers
+            },
+            hashes=hashes,
+        )
+        log.info(f"Sanitized shared lock file written to {shared_lock_file.name}.")
 
     if dry_run:
         log.info("Dry-run, so nothing updated.")

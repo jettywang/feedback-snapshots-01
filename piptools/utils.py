@@ -11,6 +11,7 @@ import shlex
 import typing as _t
 from collections.abc import Iterable, Iterator
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import click
 from click.core import ParameterSource
@@ -235,6 +236,68 @@ def dedup(iterable: Iterable[_T]) -> Iterable[_T]:
     order-preserved.
     """
     return iter(dict.fromkeys(iterable))
+
+
+def strip_url_query_and_fragment(url: str) -> str:
+    """
+    Remove the query string and fragment from a URL, which may carry private
+    tokens. Values that don't look like URLs (e.g. local paths) are returned
+    unchanged.
+    """
+    if "://" not in url:
+        return url
+    parts = urlsplit(url)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+
+
+def sanitize_url_for_sharing(url: str) -> str:
+    """
+    Reduce a URL to its source label for artifacts shared with external
+    reviewers: drop credentials, query parameters and fragment, keeping only
+    scheme, host (with port) and path. Values that don't look like URLs
+    (e.g. local paths) are returned unchanged.
+    """
+    if "://" not in url:
+        return url
+    parts = urlsplit(url)
+    try:
+        port = parts.port
+    except ValueError:  # pragma: no cover
+        port = None
+    netloc = parts.hostname or ""
+    if port is not None:
+        netloc = f"{netloc}:{port}"
+    return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+
+
+_url_in_text_re = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"']+")
+
+
+def sanitize_urls_in_text(text: str) -> str:
+    """
+    Replace every URL found in a text (e.g. a command line) with its
+    sanitized source label, see :func:`sanitize_url_for_sharing`.
+    """
+    return _url_in_text_re.sub(lambda match: sanitize_url_for_sharing(match[0]), text)
+
+
+def redact_url_credentials(url: str) -> str:
+    """
+    Redact credentials and drop the query string and fragment of a URL, so
+    that neither user passwords nor private query parameters leak into log
+    or error messages. Values that don't look like URLs (e.g. local paths)
+    are returned unchanged.
+    """
+    if "://" not in url:
+        return url
+    return strip_url_query_and_fragment(redact_auth_from_url(url))
+
+
+def redact_urls_in_text(text: str) -> str:
+    """
+    Apply :func:`redact_url_credentials` to every URL found in a text.
+    """
+    return _url_in_text_re.sub(lambda match: redact_url_credentials(match[0]), text)
 
 
 def drop_extras(ireq: InstallRequirement) -> None:

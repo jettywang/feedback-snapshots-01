@@ -363,6 +363,19 @@ emit_options = click.option(
     help="Add options to generated file",
 )
 
+shared_lock_file = click.option(
+    "--shared-lock-file",
+    nargs=1,
+    default=None,
+    type=click.File("w+b", atomic=True, lazy=True),
+    help=(
+        "Also write a sanitized copy of the lock file to PATH, suitable for "
+        "sharing with external reviewers: packages, hashes and markers are "
+        "kept, while index and find-links URLs are reduced to source labels "
+        "without credentials or private query parameters."
+    ),
+)
+
 unsafe_package = click.option(
     "--unsafe-package",
     multiple=True,

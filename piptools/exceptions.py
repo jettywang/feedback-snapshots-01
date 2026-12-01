@@ -6,9 +6,9 @@ from collections.abc import Iterable
 from pip._internal.index.package_finder import PackageFinder
 from pip._internal.models.candidate import InstallationCandidate
 from pip._internal.req import InstallRequirement
-from pip._internal.utils.misc import redact_auth_from_url
 
 from ._internal import _pip_api
+from .utils import redact_url_credentials
 
 
 class PipToolsError(Exception):
@@ -61,7 +61,7 @@ class NoCandidateFound(PipToolsError):
             lines.extend(f"  {ireq}" for ireq in source_ireqs)
         else:
             redacted_urls = tuple(
-                redact_auth_from_url(url) for url in self.finder.index_urls
+                redact_url_credentials(url) for url in self.finder.index_urls
             )
             lines.append("No versions found")
             lines.append(

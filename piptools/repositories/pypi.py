@@ -34,7 +34,7 @@ from pip._vendor.requests import Session
 from .._compat import create_wheel_cache
 from .._internal import _pip_api
 from ..exceptions import NoCandidateFound
-from ..logging import log
+from ..logging import install_url_redaction_filter, log
 from ..utils import (
     as_tuple,
     is_pinned_requirement,
@@ -102,6 +102,10 @@ class PyPIRepository(BaseRepository):
             no_color=self.options.no_color,
             user_log_file=self.options.log,
         )
+        # pip's setup_logging replaces the root handlers, so the redaction
+        # filter has to be (re-)installed afterwards to keep credentials and
+        # private query parameters of URLs out of pip's own messages.
+        install_url_redaction_filter()
 
     def clear_caches(self) -> None:
         rmtree(self._download_dir, ignore_errors=True)

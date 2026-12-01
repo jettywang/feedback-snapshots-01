@@ -8,9 +8,44 @@ from collections.abc import Iterator
 
 import click
 
+from .utils import redact_urls_in_text
+
 # Initialise the builtin logging module for other component using it.
 # Ex: pip
 logging.basicConfig()
+
+
+class UrlCredentialRedactionFilter(logging.Filter):
+    """
+    Redact credentials and private query parameters of URLs found in log
+    records, so that e.g. pip's own messages don't leak them to the console
+    or log files.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+        except Exception:  # pragma: no cover
+            return True
+        redacted = redact_urls_in_text(message)
+        if redacted != message:
+            record.msg = redacted
+            record.args = ()
+        return True
+
+
+def install_url_redaction_filter() -> None:
+    """
+    Attach :class:`UrlCredentialRedactionFilter` to every root logger
+    handler. Must be (re-)applied after pip reconfigures logging, since
+    pip's ``setup_logging`` replaces the root handlers.
+    """
+    for handler in logging.getLogger().handlers:
+        if not any(
+            isinstance(filter_, UrlCredentialRedactionFilter)
+            for filter_ in handler.filters
+        ):
+            handler.addFilter(UrlCredentialRedactionFilter())
 
 
 class LogContext:

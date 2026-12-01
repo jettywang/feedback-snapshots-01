@@ -33,7 +33,10 @@ from piptools.utils import (
     lookup_table,
     lookup_table_from_tuples,
     override_defaults_from_config_file,
+    sanitize_url_for_sharing,
+    sanitize_urls_in_text,
     select_config_file,
+    strip_url_query_and_fragment,
 )
 
 
@@ -826,3 +829,56 @@ def test_select_config_file_prefers_pip_tools_toml_over_pyproject_toml(tmp_path_
             """))
 
     assert select_config_file(()) == pip_tools_file
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    (
+        pytest.param(
+            "https://user:password@mirror.internal:8443/simple/?token=secret#frag",
+            "https://mirror.internal:8443/simple/",
+            id="credentials, query and fragment are dropped",
+        ),
+        pytest.param(
+            "https://pypi.org/simple",
+            "https://pypi.org/simple",
+            id="clean url is unchanged",
+        ),
+        pytest.param(
+            "file:///data/simple/?token=secret",
+            "file:///data/simple/",
+            id="file url query is dropped",
+        ),
+        pytest.param("local-dir", "local-dir", id="local path is unchanged"),
+        pytest.param(
+            "./relative/path",
+            "./relative/path",
+            id="relative path is unchanged",
+        ),
+    ),
+)
+def test_sanitize_url_for_sharing(url, expected):
+    assert sanitize_url_for_sharing(url) == expected
+
+
+def test_sanitize_urls_in_text():
+    text = (
+        "pip-compile"
+        " --index-url=https://user:password@mirror.internal/simple/?token=secret"
+        " --extra-index-url https://proxy.internal/simple/"
+    )
+    assert sanitize_urls_in_text(text) == (
+        "pip-compile"
+        " --index-url=https://mirror.internal/simple/"
+        " --extra-index-url https://proxy.internal/simple/"
+    )
+
+
+def test_strip_url_query_and_fragment():
+    assert (
+        strip_url_query_and_fragment(
+            "scheme://user:****@host/simple?token=secret#frag"
+        )
+        == "scheme://user:****@host/simple"
+    )
+    assert strip_url_query_and_fragment("local-dir") == "local-dir"
