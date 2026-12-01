@@ -78,6 +78,9 @@ PURL to URL
   from a Package URL.
 - `packageurl.contrib.purl2url.get_inferred_urls(purl)` return all inferred URLs
   (repository, download) from a Package URL.
+- `packageurl.contrib.purl2url.get_controlled_download_url(purl, scope)` and
+  `get_controlled_repo_url(purl, scope)` return targets with provenance when an
+  approved repository scope is provided.
 
 ::
 
@@ -91,6 +94,52 @@ PURL to URL
 
     >>> purl2url.get_inferred_urls("pkg:gem/bundler@2.3.23")
     ["https://rubygems.org/gems/bundler/versions/2.3.23", "https://rubygems.org/downloads/bundler-2.3.23.gem"]
+
+Controlled PURL to URL conversion
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For approval workflows where only some repositories are allowed, pass an
+approved ``RepositoryScope``. This does not fetch anything: it reuses the same
+offline conversion rules and reports how each target was selected::
+
+    >>> from packageurl.contrib import purl2url
+
+    >>> scope = purl2url.RepositoryScope("https://mirror.example.com/maven2")
+
+    >>> result = purl2url.get_controlled_download_url(
+    ...     "pkg:maven/org.example/thing@1.0?repository_url=https://mirror.example.com/maven2",
+    ...     scope,
+    ... )
+    >>> result.url
+    "https://mirror.example.com/maven2/org/example/thing/1.0/thing-1.0.jar"
+    >>> result.coordinates_status.value, result.download_status.value
+    ('approved', 'approved')
+    >>> result.coordinates.rule
+    'pkg:maven/.*'
+    >>> result.download.source.value
+    'rule'
+
+A target outside the scope is reported with ``status='out-of-scope'``, its
+``candidate_url`` and a reason, but ``url`` stays ``None``. A purl without
+enough evidence is ``status='rejected'``. The coordinate target and the actual
+download target have independent statuses and are available as
+``result.coordinates`` and ``result.download``.
+
+Use ``register_conversion`` to add local rules without editing the global
+routers::
+
+    >>> purl2url.register_conversion("pkg:thing/.*", build_thing_url)
+
+Pass ``repo_router`` and ``download_router`` to ``register_conversion`` to
+register on isolated routers instead, and pass the same routers to the
+controlled conversion functions to use them::
+
+    >>> purl2url.get_controlled_download_url(
+    ...     "pkg:thing/ns/name@1.0",
+    ...     scope,
+    ...     repo_router=repo_router,
+    ...     download_router=download_router,
+    ... )
 
 Run tests
 =========

@@ -4,6 +4,16 @@ Changelog
 0.18.0 (unlreleased)
 --------------------
 
+- Add a controlled ``purl2url`` conversion with an approved repository scope.
+  It keeps the existing offline ``get_repo_url`` and ``get_download_url``
+  behavior, reports the matched rule, the default repository fallback and
+  whether each target is within scope, and keeps coordinate and download
+  statuses independent. An optional ``repository_urls`` or ``aliases``
+  argument can be used instead of a ``RepositoryScope``.
+
+- Add ``register_conversion`` to register local purl-to-url rules, optionally
+  on isolated routers.
+
 - Add support for Python 3.14
 
 - Drop support for Python 3.8

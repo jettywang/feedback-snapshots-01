@@ -143,6 +143,16 @@ class Router(object):
         if pattern in self.route_map:
             raise RouteAlreadyDefined(pattern)
         self.route_map[pattern] = Rule(pattern, endpoint)
+        self._is_routable = None
+
+    def remove(self, pattern):
+        """
+        Remove the rule registered for `pattern`, if any, and return the removed
+        Rule or None.
+        """
+        rule = self.route_map.pop(pattern, None)
+        self._is_routable = None
+        return rule
 
     def route(self, *patterns):
         """
@@ -182,19 +192,23 @@ class Router(object):
         # call the callable
         return endpoint(string, *args, **kwargs)
 
-    def resolve(self, string):
+    def resolve_rules(self, string):
         """
-        Resolve a string: given a string (typically a URI) resolve and
-        return the best endpoint function for that string.
-
-        Ambiguous resolution is not allowed in order to keep things in
-        check when there are hundreds rules: if multiple routes are
-        possible for a string (typically a URI), a MultipleRoutesDefined
-        TypeError is raised.
+        Return the list of Rules matching `string` in registration order.
         """
         # TODO: we could improve the performance of this by using a single
         # regex and named groups if this ever becomes a bottleneck.
-        candidates = [r for r in self.route_map.values() if r.match(string)]
+        return [r for r in self.route_map.values() if r.match(string)]
+
+    def resolve_rule(self, string):
+        """
+        Resolve a string and return the matching Rule or raise
+        NoRouteAvailable or MultipleRoutesDefined.
+
+        This is like `resolve()` but also exposes the matched rule, which is
+        useful when the selected conversion rule needs to be reported.
+        """
+        candidates = self.resolve_rules(string)
 
         if not candidates:
             raise NoRouteAvailable(string)
@@ -206,7 +220,19 @@ class Router(object):
             msg = "%(string)r matches multiple patterns %(pats)r" % locals()
             raise MultipleRoutesDefined(msg)
 
-        return candidates[0].endpoint
+        return candidates[0]
+
+    def resolve(self, string):
+        """
+        Resolve a string: given a string (typically a URI) resolve and
+        return the best endpoint function for that string.
+
+        Ambiguous resolution is not allowed in order to keep things in
+        check when there are hundreds rules: if multiple routes are
+        possible for a string (typically a URI), a MultipleRoutesDefined
+        TypeError is raised.
+        """
+        return self.resolve_rule(string).endpoint
 
     def is_routable(self, string):
         """

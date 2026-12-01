@@ -27,6 +27,7 @@
 import pytest
 
 from packageurl.contrib import purl2url
+from packageurl.contrib import route
 
 
 def test_purl2url_get_repo_url():
@@ -194,3 +195,303 @@ def test_purl2url_get_repo_url_with_invalid_purls():
         with pytest.raises(Exception) as e_info:
             purl2url.get_repo_url(purl)
             assert "Invalid PURL" == e_info
+
+
+def test_purl2url_controlled_conversion_with_local_registered_rules():
+    from packageurl.contrib import purl2url
+
+    def build_local_maven_download_url(purl):
+        purl_data = purl2url.PackageURL.from_string(purl)
+        namespace = purl_data.namespace
+        name = purl_data.name
+        version = purl_data.version
+        repository_url = purl_data.qualifiers.get("repository_url")
+        if not (namespace and name and version and repository_url):
+            return
+        namespace = namespace.replace(".", "/")
+        return f"{repository_url}/{namespace}/{name}/{version}/{name}-{version}.jar"
+
+    def build_local_npm_download_url(purl):
+        purl_data = purl2url.PackageURL.from_string(purl)
+        name = purl_data.name
+        version = purl_data.version
+        if not (name and version):
+            return
+        return f"https://mirror.example.com/npm/{name}/{version}/{name}-{version}.tgz"
+
+    purl2url.register_conversion("pkg:maven/local-.*", build_local_maven_download_url)
+    try:
+        scope = purl2url.RepositoryScope(
+            "https://mirror.example.com/maven2",
+            aliases=("https://mirror.example.com/npm",),
+        )
+
+        purl = (
+            "pkg:maven/local-org.example/thing@1.0"
+            "?repository_url=https://mirror.example.com/maven2"
+        )
+        result = purl2url.get_controlled_download_url(purl, scope)
+        assert result.url == (
+            "https://mirror.example.com/maven2/local-org/example/thing/1.0/thing-1.0.jar"
+        )
+        assert result.coordinates_status == purl2url.ConversionStatus.APPROVED
+        assert result.download_status == purl2url.ConversionStatus.APPROVED
+        assert result.coordinates.rule == "pkg:maven/local-.*"
+        assert result.coordinates.source == purl2url.URLSource.RULE
+
+        purl_without_repository = "pkg:maven/local-org.example/thing@1.0"
+        result = purl2url.get_controlled_download_url(purl_without_repository, scope)
+        assert result.url is None
+        assert result.coordinates_status == purl2url.ConversionStatus.REJECTED
+        assert result.download_status == purl2url.ConversionStatus.REJECTED
+        assert result.download.reason == "no download target"
+    finally:
+        purl2url.unregister_conversion("pkg:maven/local-.*")
+
+    purl2url.register_conversion("pkg:npm/local-.*", build_local_npm_download_url)
+    try:
+        scope = purl2url.RepositoryScope("https://mirror.example.com/npm")
+        result = purl2url.get_controlled_download_url("pkg:npm/local-thing@1.0", scope)
+        assert result.url == "https://mirror.example.com/npm/local-thing/1.0/local-thing-1.0.tgz"
+        assert result.coordinates_status == purl2url.ConversionStatus.APPROVED
+        assert result.download_status == purl2url.ConversionStatus.APPROVED
+        assert result.coordinates.rule == "pkg:npm/local-.*"
+    finally:
+        purl2url.unregister_conversion("pkg:npm/local-.*")
+
+
+def test_purl2url_controlled_conversion_keeps_coordinates_and_download_apart():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.com")
+    purl = (
+        "pkg:maven/org.example/thing@1.0"
+        "?repository_url=https://mirror.example.com/maven2"
+        "&download_url=https://elsewhere.example.com/thing-1.0.jar"
+    )
+    result = purl2url.get_controlled_download_url(purl, scope)
+    assert result.coordinates.url == "https://mirror.example.com/maven2/org/example/thing/1.0"
+    assert result.url == (
+        "https://mirror.example.com/maven2/org/example/thing/1.0/thing-1.0.jar"
+    )
+    assert result.coordinates_status == purl2url.ConversionStatus.APPROVED
+    assert result.download_status == purl2url.ConversionStatus.APPROVED
+
+
+def test_purl2url_controlled_conversion_reports_out_of_scope_target():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.com/maven2")
+    purl = (
+        "pkg:maven/org.example/thing@1.0"
+        "?repository_url=https://mirror.example.com/maven2"
+        "&download_url=https://elsewhere.example.com/thing-1.0.jar"
+    )
+    result = purl2url.get_controlled_download_url(purl, scope)
+    assert result.coordinates_status == purl2url.ConversionStatus.APPROVED
+    # The rule still has enough coordinates to build a target from the purl's
+    # repository mapping, so the explicit download_url qualifier is kept as
+    # provenance but does not bypass the rule output.
+    assert result.download_status == purl2url.ConversionStatus.APPROVED
+    assert result.download.source == purl2url.URLSource.RULE
+    assert result.download.candidate_url == (
+        "https://mirror.example.com/maven2/org/example/thing/1.0/thing-1.0.jar"
+    )
+
+    outside_scope = purl2url.RepositoryScope("https://mirror.example.com/other")
+    result = purl2url.get_controlled_download_url(purl, outside_scope)
+    assert result.coordinates_status == purl2url.ConversionStatus.OUT_OF_SCOPE
+    assert result.download_status == purl2url.ConversionStatus.OUT_OF_SCOPE
+    assert result.url is None
+    assert result.download.reason == "target not in approved scope"
+
+
+def test_purl2url_controlled_conversion_explains_default_repository_fallback():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://repo.internal.example/maven2")
+    purl = "pkg:maven/org.example/thing@1.0"
+    result = purl2url.get_controlled_download_url(purl, scope)
+
+    assert result.url is None
+    assert result.coordinates_status == purl2url.ConversionStatus.OUT_OF_SCOPE
+    assert result.download_status == purl2url.ConversionStatus.OUT_OF_SCOPE
+    assert result.download.rule == "pkg:maven/.*"
+    assert result.download.source == purl2url.URLSource.DEFAULT_REPOSITORY
+    assert result.download.used_default_repository
+    assert result.download.repository_url == "https://repo.maven.apache.org/maven2/"
+    assert result.download.candidate_url == (
+        "https://repo.maven.apache.org/maven2/org/example/thing/1.0/thing-1.0.jar"
+    )
+    assert result.download.reason == "default repository used: no usable repository mapping"
+
+    maven_scope = purl2url.RepositoryScope("https://repo.maven.apache.org/maven2")
+    result = purl2url.get_controlled_download_url(purl, maven_scope)
+    assert result.url == "https://repo.maven.apache.org/maven2/org/example/thing/1.0/thing-1.0.jar"
+    assert result.download_status == purl2url.ConversionStatus.APPROVED
+    assert result.download.used_default_repository
+
+
+def test_purl2url_controlled_conversion_falls_back_to_download_url_qualifier():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.com")
+    purl = "pkg:generic/thing?download_url=https://mirror.example.com/thing-1.0.tgz"
+    result = purl2url.get_controlled_download_url(purl, scope)
+
+    # A generic purl has no repository coordinates, so its coordinate target is
+    # rejected, while the explicit download link is independently approved.
+    assert result.coordinates_status == purl2url.ConversionStatus.REJECTED
+    assert result.coordinates.reason == "no registered repository rule"
+    assert result.download_status == purl2url.ConversionStatus.APPROVED
+    assert result.url == "https://mirror.example.com/thing-1.0.tgz"
+    assert result.download.source == purl2url.URLSource.DOWNLOAD_URL_QUALIFIER
+    assert result.download.rule is None
+
+
+def test_purl2url_controlled_conversion_rejects_insufficient_target_evidence():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.com/npm")
+    purl = "pkg:npm/local-thing"
+    result = purl2url.get_controlled_download_url(purl, scope)
+
+    assert result.url is None
+    assert result.coordinates_status == purl2url.ConversionStatus.OUT_OF_SCOPE
+    assert result.download_status == purl2url.ConversionStatus.REJECTED
+    assert result.download.candidate_url is None
+    assert result.download.rule is None
+    assert result.download.reason == "no download target"
+
+
+def test_purl2url_controlled_conversion_requires_scope():
+    from packageurl.contrib import purl2url
+
+    purl = "pkg:maven/org.example/thing@1.0"
+    result = purl2url.get_controlled_download_url(purl, purl2url.RepositoryScope())
+
+    assert result.url is None
+    assert result.coordinates_status == purl2url.ConversionStatus.REJECTED
+    assert result.download_status == purl2url.ConversionStatus.REJECTED
+    assert result.download.reason == "no approved repository scope"
+
+
+def test_purl2url_repository_scope_boundaries():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.com/maven2")
+    assert scope.is_within_scope("https://mirror.example.com/maven2/org/example")
+    assert scope.is_within_scope("https://mirror.example.com/maven2")
+    assert not scope.is_within_scope("https://mirror.example.com/maven2evil/org")
+    assert not scope.is_within_scope("http://mirror.example.com/maven2/org")
+    assert not scope.is_within_scope("https://mirror.example.com.evil/maven2/org")
+
+    scoped_with_alias = purl2url.RepositoryScope(
+        "https://mirror.example.com/maven2",
+        aliases=("https://cdn.example.net/maven2",),
+    )
+    assert scoped_with_alias.is_within_scope("https://cdn.example.net/maven2/org/example")
+    assert not scoped_with_alias.is_within_scope("https://cdn.example.net.evil/maven2/org/example")
+
+
+def test_purl2url_controlled_mode_keeps_plain_offline_inference():
+    from packageurl.contrib import purl2url
+
+    purl = "pkg:maven/org.apache.commons/commons-io@1.3.2"
+    assert purl2url.get_repo_url(purl) == (
+        "https://repo.maven.apache.org/maven2/org/apache/commons/commons-io/1.3.2"
+    )
+    assert purl2url.get_download_url(purl) == (
+        "https://repo.maven.apache.org/maven2/org/apache/commons/commons-io/1.3.2"
+        "/commons-io-1.3.2.jar"
+    )
+    assert purl2url.get_repo_url(purl, scope=purl2url.RepositoryScope("https://mirror.example.com"))
+    assert purl2url.get_download_url(purl, scope=purl2url.RepositoryScope("https://mirror.example.com"))
+
+
+def test_purl2url_controlled_conversions_can_use_isolated_routers():
+    from packageurl.contrib import purl2url
+    from packageurl.contrib import route
+
+    local_repo_router = route.Router()
+    local_download_router = route.Router()
+
+    def build_local_thing_repo_url(purl):
+        purl_data = purl2url.PackageURL.from_string(purl)
+        if purl_data.type != "thing":
+            return
+        return (
+            f"https://mirror.example.org/thing/"
+            f"{purl_data.namespace}/{purl_data.name}/{purl_data.version}"
+        )
+
+    def build_local_thing_download_url(purl):
+        purl_data = purl2url.PackageURL.from_string(purl)
+        if not purl_data.version:
+            return
+        return (
+            f"https://mirror.example.org/thing/"
+            f"{purl_data.name}-{purl_data.version}.tgz"
+        )
+
+    purl2url.register_conversion(
+        "pkg:thing/.*",
+        build_local_thing_repo_url,
+        repo_router=local_repo_router,
+        download_router=local_download_router,
+        download=False,
+    )
+    purl2url.register_conversion(
+        "pkg:thing/.*",
+        build_local_thing_download_url,
+        repo_router=local_repo_router,
+        download_router=local_download_router,
+        repo=False,
+    )
+
+    scope = purl2url.RepositoryScope("https://mirror.example.org/thing")
+    conversion = purl2url.get_controlled_download_url(
+        "pkg:thing/ns/name@1.0",
+        scope,
+        repo_router=local_repo_router,
+        download_router=local_download_router,
+    )
+    assert conversion.coordinates.rule == "pkg:thing/.*"
+    assert conversion.coordinates.source == purl2url.URLSource.DEFAULT_REPOSITORY
+    assert conversion.coordinates_status == purl2url.ConversionStatus.APPROVED
+    assert conversion.download.url == "https://mirror.example.org/thing/name-1.0.tgz"
+    assert conversion.download_status == purl2url.ConversionStatus.APPROVED
+
+    assert not local_repo_router.is_routable("pkg:maven/org.example/thing@1.0")
+    assert local_repo_router.resolve_rule("pkg:thing/ns/name@1.0").endpoint is (
+        build_local_thing_repo_url
+    )
+    assert local_download_router.resolve_rule("pkg:thing/ns/name@1.0").endpoint is (
+        build_local_thing_download_url
+    )
+
+
+def test_purl2url_controlled_download_keeps_download_url_as_provenance():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.org")
+    purl = (
+        "pkg:generic/thing-1.0.tgz"
+        "?download_url=https://mirror.example.org/thing-1.0.tgz"
+    )
+    result = purl2url.get_controlled_download_url(purl, scope)
+
+    assert result.coordinates_status == purl2url.ConversionStatus.REJECTED
+    assert result.download_status == purl2url.ConversionStatus.APPROVED
+    assert result.download.rule is None
+    assert result.download.source == purl2url.URLSource.DOWNLOAD_URL_QUALIFIER
+    assert result.download.candidate_url == "https://mirror.example.org/thing-1.0.tgz"
+    assert result.url == "https://mirror.example.org/thing-1.0.tgz"
+
+
+def test_purl2url_repository_scope_rejects_path_traversal():
+    from packageurl.contrib import purl2url
+
+    scope = purl2url.RepositoryScope("https://mirror.example.com/maven2")
+    assert not scope.is_within_scope("https://mirror.example.com/maven2/../other/evil")
+    assert not scope.is_within_scope("https://mirror.example.com/maven2/%2e%2e/other/evil")
