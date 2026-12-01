@@ -1,0 +1,436 @@
+{
+  "run_at": "2026-12-01T16:36:44.583727Z",
+  "database": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58256/workspace/.feedback/recovery/out/recovery_test.sqlite3",
+  "plan_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58256/workspace/.feedback/recovery/out/recovery-plan.json",
+  "markdown_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58256/workspace/.feedback/recovery/out/recovery-plan.md",
+  "request": {
+    "request_id": "REV-280-READONLY-001",
+    "reviewer": "security-review",
+    "purpose": "安全审阅先核对 PaperTrail 可恢复的历史字段与精确差异，批准绑定计划指纹；本阶段不更新真实数据。",
+    "items": [
+      {
+        "case_no": "SEC-280-A",
+        "target_version_id": 7,
+        "approved_fields": [
+          "status",
+          "severity",
+          "owner"
+        ]
+      },
+      {
+        "case_no": "SEC-280-B",
+        "target_version_id": 11,
+        "approved_fields": [
+          "status",
+          "severity",
+          "owner"
+        ]
+      },
+      {
+        "case_no": "SEC-280-C",
+        "target_version_id": 3,
+        "approved_fields": [
+          "status",
+          "severity",
+          "material_ref"
+        ]
+      }
+    ]
+  },
+  "plan_summary_at_plan": {
+    "READY": [
+      "SEC-280-A",
+      "SEC-280-B"
+    ],
+    "BLOCKED_DRIFT": [],
+    "BLOCKED_MISSING_MATERIAL": [
+      "SEC-280-C"
+    ],
+    "OTHER": []
+  },
+  "gates_at_gate": [
+    {
+      "verdict": "READY",
+      "evaluated_at": "2026-12-01T16:36:44.582660Z",
+      "reasons": [
+        "当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。"
+      ],
+      "drift": {
+        "baseline_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+        "live_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+        "baseline_match": true,
+        "baseline_latest_version_id": 7,
+        "live_latest_version_id": 7,
+        "latest_version_moved": false,
+        "changed_columns": [],
+        "approved_drift_fields": []
+      },
+      "field_gates": [
+        {
+          "field": "status",
+          "live_value": "closed",
+          "planned_historical_value": "confirmed",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "severity",
+          "live_value": "low",
+          "planned_historical_value": "high",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "owner",
+          "live_value": "unassigned",
+          "planned_historical_value": "lin",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        }
+      ],
+      "missing_fields": [],
+      "item_key": "SEC-280-A"
+    },
+    {
+      "verdict": "BLOCKED_DRIFT",
+      "evaluated_at": "2026-12-01T16:36:44.582885Z",
+      "reasons": [
+        "计划快照后当前记录的批准字段已变化（status: \"closed\" → \"reopened\"; owner: \"unassigned\" → \"chen\"）。原批准绑定的差异与指纹失效，必须重审受影响变更并重新生成计划、重新批准。"
+      ],
+      "drift": {
+        "baseline_fingerprint": "sha256:db4c212c079c408e6439cbb746f6bb1e850ec55eec05b1a44ab5c55388ce0c47",
+        "live_fingerprint": "sha256:d2cfbea7699cbdaa40c6a74f57bff64c01e155c818e65983439e67bdd22239b2",
+        "baseline_match": false,
+        "baseline_latest_version_id": 11,
+        "live_latest_version_id": 12,
+        "latest_version_moved": true,
+        "changed_columns": [
+          {
+            "column": "status",
+            "baseline_value": "closed",
+            "live_value": "reopened"
+          },
+          {
+            "column": "owner",
+            "baseline_value": "unassigned",
+            "live_value": "chen"
+          },
+          {
+            "column": "summary",
+            "baseline_value": "反馈-280：批量导出可指定他人任务。",
+            "live_value": "反馈-280：批量导出越权；值班官 chen 重新打开并补充处置记录（计划后变更）。"
+          },
+          {
+            "column": "lock_version",
+            "baseline_value": 3,
+            "live_value": 4
+          },
+          {
+            "column": "updated_at",
+            "baseline_value": "2026-12-01 16:36:44.569192",
+            "live_value": "2026-12-01 16:36:44.581857"
+          }
+        ],
+        "approved_drift_fields": [
+          "status",
+          "owner"
+        ]
+      },
+      "field_gates": [
+        {
+          "field": "status",
+          "live_value": "reopened",
+          "planned_historical_value": "confirmed",
+          "recoverable_now": true,
+          "drifted_since_plan": true
+        },
+        {
+          "field": "severity",
+          "live_value": "low",
+          "planned_historical_value": "high",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "owner",
+          "live_value": "chen",
+          "planned_historical_value": "chen",
+          "recoverable_now": true,
+          "drifted_since_plan": true
+        }
+      ],
+      "missing_fields": [],
+      "item_key": "SEC-280-B"
+    },
+    {
+      "verdict": "BLOCKED_MISSING_MATERIAL",
+      "evaluated_at": "2026-12-01T16:36:44.583108Z",
+      "reasons": [
+        "批准字段 material_ref 在目标版本中仍无可恢复快照（资料缺项）：需补入材料来源，或把这些字段移出本次批准范围后重新出计划。"
+      ],
+      "drift": {
+        "baseline_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+        "live_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+        "baseline_match": true,
+        "baseline_latest_version_id": 3,
+        "live_latest_version_id": 3,
+        "latest_version_moved": false,
+        "changed_columns": [],
+        "approved_drift_fields": []
+      },
+      "field_gates": [
+        {
+          "field": "status",
+          "live_value": "closed",
+          "planned_historical_value": "confirmed",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "severity",
+          "live_value": "low",
+          "planned_historical_value": "critical",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "material_ref",
+          "live_value": null,
+          "planned_historical_value": null,
+          "recoverable_now": false,
+          "drifted_since_plan": false
+        }
+      ],
+      "missing_fields": [
+        "material_ref"
+      ],
+      "item_key": "SEC-280-C"
+    }
+  ],
+  "checks": [
+    {
+      "name": "ALTER TABLE 后模型识别 material_ref 列",
+      "passed": true,
+      "detail": "[\"id\", \"case_no\", \"title\", \"status\", \"severity\", \"owner\", \"summary\", \"lock_version\", \"created_at\", \"updated_at\", \"material_ref\"]"
+    },
+    {
+      "name": "A 计划时闸门为 READY",
+      "passed": true,
+      "detail": "[\"当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。\"]"
+    },
+    {
+      "name": "B 计划时闸门为 READY（基线新鲜）",
+      "passed": true,
+      "detail": "[\"当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。\"]"
+    },
+    {
+      "name": "C 计划时因资料缺项 BLOCKED_MISSING_MATERIAL",
+      "passed": true,
+      "detail": "[\"批准字段 material_ref 在目标版本中仍无可恢复快照（资料缺项）：需补入材料来源，或把这些字段移出本次批准范围后重新出计划。\"]"
+    },
+    {
+      "name": "A 字段 status 可恢复且 reify↔changeset 交叉一致",
+      "passed": true,
+      "detail": "{\"field\" => \"status\", \"current_value\" => \"closed\", \"historical_value\" => \"confirmed\", \"recoverable\" => true, \"snapshot_has_key\" => true, \"source\" => \"paper_trail:versions.object via Version#reify(dup: true)\", \"target_changeset\" => {\"before\" => \"confirmed\", \"after\" => \"closed\"}, \"cross_check\" => \"match_reify_equals_changeset_before\", \"cross_check_detail\" => nil, \"reason_code\" => nil, \"reason\" => nil}"
+    },
+    {
+      "name": "A 字段 severity 可恢复且 reify↔changeset 交叉一致",
+      "passed": true,
+      "detail": "{\"field\" => \"severity\", \"current_value\" => \"low\", \"historical_value\" => \"high\", \"recoverable\" => true, \"snapshot_has_key\" => true, \"source\" => \"paper_trail:versions.object via Version#reify(dup: true)\", \"target_changeset\" => {\"before\" => \"high\", \"after\" => \"low\"}, \"cross_check\" => \"match_reify_equals_changeset_before\", \"cross_check_detail\" => nil, \"reason_code\" => nil, \"reason\" => nil}"
+    },
+    {
+      "name": "A 字段 owner 可恢复且 reify↔changeset 交叉一致",
+      "passed": true,
+      "detail": "{\"field\" => \"owner\", \"current_value\" => \"unassigned\", \"historical_value\" => \"lin\", \"recoverable\" => true, \"snapshot_has_key\" => true, \"source\" => \"paper_trail:versions.object via Version#reify(dup: true)\", \"target_changeset\" => {\"before\" => \"lin\", \"after\" => \"unassigned\"}, \"cross_check\" => \"match_reify_equals_changeset_before\", \"cross_check_detail\" => nil, \"reason_code\" => nil, \"reason\" => nil}"
+    },
+    {
+      "name": "C 可恢复字段 status 交叉一致",
+      "passed": true,
+      "detail": "{\"field\" => \"status\", \"current_value\" => \"closed\", \"historical_value\" => \"confirmed\", \"recoverable\" => true, \"snapshot_has_key\" => true, \"source\" => \"paper_trail:versions.object via Version#reify(dup: true)\", \"target_changeset\" => {\"before\" => \"confirmed\", \"after\" => \"closed\"}, \"cross_check\" => \"match_reify_equals_changeset_before\", \"cross_check_detail\" => nil, \"reason_code\" => nil, \"reason\" => nil}"
+    },
+    {
+      "name": "C 可恢复字段 severity 交叉一致",
+      "passed": true,
+      "detail": "{\"field\" => \"severity\", \"current_value\" => \"low\", \"historical_value\" => \"critical\", \"recoverable\" => true, \"snapshot_has_key\" => true, \"source\" => \"paper_trail:versions.object via Version#reify(dup: true)\", \"target_changeset\" => {\"before\" => \"critical\", \"after\" => \"low\"}, \"cross_check\" => \"match_reify_equals_changeset_before\", \"cross_check_detail\" => nil, \"reason_code\" => nil, \"reason\" => nil}"
+    },
+    {
+      "name": "C material_ref 标记为快照缺项",
+      "passed": true,
+      "detail": "{\"field\" => \"material_ref\", \"current_value\" => nil, \"historical_value\" => nil, \"recoverable\" => false, \"snapshot_has_key\" => false, \"source\" => nil, \"target_changeset\" => nil, \"cross_check\" => \"no_change_record_for_field\", \"cross_check_detail\" => nil, \"reason_code\" => \"FIELD_ABSENT_FROM_VERSION_SNAPSHOT\", \"reason\" => \"目标版本 object 快照不含该字段：该字段在版本写入时不存在、被 skip 排除或未纳入追踪；PaperTrail 没有其历史值。\"}"
+    },
+    {
+      "name": "C 全同族版本均无 material_ref 捕获",
+      "passed": true,
+      "detail": "{\"field\" => \"material_ref\", \"reason_code\" => \"FIELD_ABSENT_FROM_VERSION_SNAPSHOT\", \"reason\" => \"目标版本 object 快照不含该字段：该字段在版本写入时不存在、被 skip 排除或未纳入追踪；PaperTrail 没有其历史值。\", \"target_version_id\" => 3, \"snapshot_has_key\" => false, \"sibling_captures\" => []}"
+    },
+    {
+      "name": "条目 SEC-280-A 的 plan_fingerprint 可由绑定载荷重算",
+      "passed": true,
+      "detail": "stored=sha256:33b8681621813a4b3403e3dfc639518346c3af9051178896b6c0b9ee50459461 recomputed=sha256:33b8681621813a4b3403e3dfc639518346c3af9051178896b6c0b9ee50459461"
+    },
+    {
+      "name": "条目 SEC-280-B 的 plan_fingerprint 可由绑定载荷重算",
+      "passed": true,
+      "detail": "stored=sha256:1fd0bdfe8c0aedf6197bda9cc3cf3a094730f869f067c76ad47b313764e64fb1 recomputed=sha256:1fd0bdfe8c0aedf6197bda9cc3cf3a094730f869f067c76ad47b313764e64fb1"
+    },
+    {
+      "name": "条目 SEC-280-C 的 plan_fingerprint 可由绑定载荷重算",
+      "passed": true,
+      "detail": "stored=sha256:5efec6b3cd36853ac76f65502d46a938f268fb75fa17ed0f27ad912f965c7e7f recomputed=sha256:5efec6b3cd36853ac76f65502d46a938f268fb75fa17ed0f27ad912f965c7e7f"
+    },
+    {
+      "name": "A 复核仍为 READY（正常计划可进入下一阶段）",
+      "passed": true,
+      "detail": "[\"当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。\"]"
+    },
+    {
+      "name": "B 复核变为 BLOCKED_DRIFT",
+      "passed": true,
+      "detail": "[\"计划快照后当前记录的批准字段已变化（status: \\\"closed\\\" → \\\"reopened\\\"; owner: \\\"unassigned\\\" → \\\"chen\\\"）。原批准绑定的差异与指纹失效，必须重审受影响变更并重新生成计划、重新批准。\"]"
+    },
+    {
+      "name": "B 检测到最新版本移动",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "B 受影响的批准字段为 status 与 owner",
+      "passed": true,
+      "detail": "[\"status\", \"owner\"]"
+    },
+    {
+      "name": "B 漂移明细包含 status closed→reopened",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "C 复核仍为 BLOCKED_MISSING_MATERIAL",
+      "passed": true,
+      "detail": "[\"批准字段 material_ref 在目标版本中仍无可恢复快照（资料缺项）：需补入材料来源，或把这些字段移出本次批准范围后重新出计划。\"]"
+    },
+    {
+      "name": "C 缺失字段明确为 material_ref",
+      "passed": true,
+      "detail": "[\"material_ref\"]"
+    },
+    {
+      "name": "从磁盘重载 recovery-plan.json 后复核结论一致",
+      "passed": true,
+      "detail": "[\"READY\", \"BLOCKED_DRIFT\", \"BLOCKED_MISSING_MATERIAL\"]"
+    },
+    {
+      "name": "A 错误批准指纹被 approval_binding 层拒绝",
+      "passed": true,
+      "detail": "{\"applied\" => false, \"stage\" => \"approval_binding\", \"expected_plan_fingerprint\" => \"sha256:33b8681621813a4b3403e3dfc639518346c3af9051178896b6c0b9ee50459461\", \"received_plan_fingerprint\" => \"sha256:tampered\", \"message\" => \"批准未绑定到当前计划指纹；审批必须引用本项 plan_fingerprint。\"}"
+    },
+    {
+      "name": "A 被拒后没有产生新版本（仍为事故版本 7）",
+      "passed": true,
+      "detail": "latest=7"
+    },
+    {
+      "name": "A 持匹配指纹的批准执行成功",
+      "passed": true,
+      "detail": "{\"applied\" => true, \"approver\" => \"security-review@local-drill\", \"new_version_id\" => 13, \"new_version_whodunnit\" => \"recovery-apply:security-review@local-drill\", \"new_version_object_changes\" => {\"status\" => [\"closed\", \"confirmed\"], \"severity\" => [\"low\", \"high\"], \"owner\" => [\"unassigned\", \"lin\"], \"lock_version\" => [3, 4], \"updated_at\" => [2026-12-01 16:36:44.566 UTC, 2026-12-01 16:36:44.587 UTC]}, \"before_row\" => {\"id\" => 2, \"case_no\" => \"SEC-280-A\", \"title\" => \"登录页验证码可被绕过\", \"status\" => \"closed\","
+    },
+    {
+      "name": "A 三个批准字段写入后逐字段校验通过",
+      "passed": true,
+      "detail": "[{\"field\" => \"status\", \"expected_value\" => \"confirmed\", \"actual_value\" => \"confirmed\", \"verified\" => true}, {\"field\" => \"severity\", \"expected_value\" => \"high\", \"actual_value\" => \"high\", \"verified\" => true}, {\"field\" => \"owner\", \"expected_value\" => \"lin\", \"actual_value\" => \"lin\", \"verified\" => true}]"
+    },
+    {
+      "name": "A 当前行恢复为事故前好状态 confirmed/high/lin",
+      "passed": true,
+      "detail": "{\"id\" => 2, \"case_no\" => \"SEC-280-A\", \"title\" => \"登录页验证码可被绕过\", \"status\" => \"confirmed\", \"severity\" => \"high\", \"owner\" => \"lin\", \"summary\" => \"反馈-280：验证码校验可通过重放绕过；已复现。\", \"lock_version\" => 4, \"created_at\" => \"2026-12-01 16:36:44.564455\", \"updated_at\" => \"2026-12-01 16:36:44.587866\", \"material_ref\" => \"MAT-280-A1\"}"
+    },
+    {
+      "name": "A 未批准字段 material_ref 未被触碰",
+      "passed": true,
+      "detail": "MAT-280-A1"
+    },
+    {
+      "name": "A 恢复新版本的差异与计划批准差异逐对一致",
+      "passed": true,
+      "detail": "{\"status\" => [\"closed\", \"confirmed\"], \"severity\" => [\"low\", \"high\"], \"owner\" => [\"unassigned\", \"lin\"], \"lock_version\" => [3, 4], \"updated_at\" => [\"2026-12-01T16:36:44.566000Z\", \"2026-12-01T16:36:44.587000Z\"]}"
+    },
+    {
+      "name": "A 恢复版本 whodunnit 记录批准人",
+      "passed": true,
+      "detail": "recovery-apply:security-review@local-drill"
+    },
+    {
+      "name": "B 漂移闸门拒绝写入（即使指纹匹配）",
+      "passed": true,
+      "detail": "{\"applied\" => false, \"stage\" => \"gate\", \"verdict\" => \"BLOCKED_DRIFT\", \"reasons\" => [\"计划快照后当前记录的批准字段已变化（status: \\\"closed\\\" → \\\"reopened\\\"; owner: \\\"unassigned\\\" → \\\"chen\\\"）。原批准绑定的差异与指纹失效，必须重审受影响变更并重新生成计划、重新批准。\"], \"message\" => \"闸门未通过（BLOCKED_DRIFT），执行器拒绝写入。\"}"
+    },
+    {
+      "name": "B 拒绝后最新版本仍是计划后的值班官版本 12",
+      "passed": true,
+      "detail": "latest=12"
+    },
+    {
+      "name": "C 缺项闸门拒绝整项写入",
+      "passed": true,
+      "detail": "{\"applied\" => false, \"stage\" => \"gate\", \"verdict\" => \"BLOCKED_MISSING_MATERIAL\", \"reasons\" => [\"批准字段 material_ref 在目标版本中仍无可恢复快照（资料缺项）：需补入材料来源，或把这些字段移出本次批准范围后重新出计划。\"], \"message\" => \"闸门未通过（BLOCKED_MISSING_MATERIAL），执行器拒绝写入。\"}"
+    },
+    {
+      "name": "C 拒绝后最新版本仍是事故版本 3",
+      "passed": true,
+      "detail": "latest=3"
+    },
+    {
+      "name": "C 收窄到可恢复字段后计划闸门 READY",
+      "passed": true,
+      "detail": "[\"当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。\"]"
+    },
+    {
+      "name": "C 收窄范围执行成功且校验通过",
+      "passed": true,
+      "detail": "{\"applied\" => true, \"approver\" => \"security-review@local-drill\", \"new_version_id\" => 14, \"new_version_whodunnit\" => \"recovery-apply:security-review@local-drill\", \"new_version_object_changes\" => {\"status\" => [\"closed\", \"confirmed\"], \"severity\" => [\"low\", \"critical\"], \"lock_version\" => [2, 3], \"updated_at\" => [2026-12-01 16:36:44.562 UTC, 2026-12-01 16:36:44.591 UTC]}, \"before_row\" => {\"id\" => 1, \"case_no\" => \"SEC-280-C\", \"title\" => \"导出接口存在未授权访问\", \"status\" => \"closed\", \"severity\" => \"low\", \"owner\""
+    },
+    {
+      "name": "C 收窄恢复后 status=confirmed、severity=critical",
+      "passed": true,
+      "detail": "{\"id\" => 1, \"case_no\" => \"SEC-280-C\", \"title\" => \"导出接口存在未授权访问\", \"status\" => \"confirmed\", \"severity\" => \"critical\", \"owner\" => \"wang\", \"summary\" => \"反馈-280：导出任务可越权读取其他租户材料。\", \"lock_version\" => 3, \"created_at\" => \"2026-12-01 16:36:44.550248\", \"updated_at\" => \"2026-12-01 16:36:44.591436\", \"material_ref\" => nil}"
+    }
+  ],
+  "apply_drill_database": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58256/workspace/.feedback/recovery/out/recovery_apply_drill.sqlite3",
+  "apply_drill": [
+    {
+      "item_key": "SEC-280-A（伪造批准）",
+      "approval": false,
+      "applied": false,
+      "verdict": "APPROVAL_BINDING_REJECTED",
+      "evidence": "执行器在写入前比对 plan_fingerprint 失败；latest_version_id 保持 7"
+    },
+    {
+      "item_key": "SEC-280-A",
+      "approval": true,
+      "applied": true,
+      "verdict": "READY",
+      "evidence": "写入 v13（whodunnit=recovery-apply:security-review@local-drill）；status=confirmed✓，severity=high✓，owner=lin✓"
+    },
+    {
+      "item_key": "SEC-280-B",
+      "approval": true,
+      "applied": false,
+      "verdict": "BLOCKED_DRIFT",
+      "evidence": "Gate 拒绝：status,owner 已漂移；latest 仍为 v12"
+    },
+    {
+      "item_key": "SEC-280-C（原批准范围）",
+      "approval": true,
+      "applied": false,
+      "verdict": "BLOCKED_MISSING_MATERIAL",
+      "evidence": "material_ref 无历史捕获；latest 仍为 v3"
+    },
+    {
+      "item_key": "SEC-280-C（收窄字段）",
+      "approval": true,
+      "applied": true,
+      "verdict": "READY",
+      "evidence": "仅恢复 status/severity（v14）；material_ref 仍待外部材料补齐，未写入"
+    }
+  ],
+  "all_checks_passed": true
+}

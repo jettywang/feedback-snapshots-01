@@ -1,0 +1,511 @@
+{
+  "plan_schema": "pt-recovery-plan/1",
+  "request_id": "REV-280-READONLY-001",
+  "reviewer": "security-review",
+  "purpose": "安全审阅先核对 PaperTrail 可恢复的历史字段与精确差异，批准绑定计划指纹；本阶段不更新真实数据。",
+  "generated_at": "2026-12-01T16:36:44.580855Z",
+  "generator": {
+    "plan_schema": "pt-recovery-plan/1",
+    "ruby": "4.0.7",
+    "paper_trail": "17.0.0",
+    "activerecord": "8.1.4.1",
+    "serializer": "PaperTrail::Serializers::JSON"
+  },
+  "policy": {
+    "mode": "read-only",
+    "planner_performs_writes": false,
+    "approved_field_whitelist": "Only fields listed in an item's approved_fields may be restored.",
+    "approval_binding": "Approval must reference the item plan_fingerprint, which covers target version, field scope, baseline and proposed values.",
+    "drift_rule": "A current-record update after the plan snapshot changes the baseline fingerprint; affected approved fields must be re-reviewed and the plan regenerated.",
+    "missing_material_rule": "An approved field absent from the target snapshot and all sibling captures blocks the item until material is sourced or scope is narrowed."
+  },
+  "items": [
+    {
+      "item_key": "SEC-280-A",
+      "request_id": "REV-280-READONLY-001",
+      "item_type": "CaseRecord",
+      "item_id": 2,
+      "record_table": "case_records",
+      "requested_fields": [
+        "status",
+        "severity",
+        "owner"
+      ],
+      "approved_fields": [
+        "status",
+        "severity",
+        "owner"
+      ],
+      "target_version": {
+        "id": 7,
+        "event": "update",
+        "whodunnit": "batch-svc-280",
+        "created_at": "2026-12-01T16:36:44.566496Z",
+        "object_sha256": "d484657716efb55eb748ad2e0dca63c59c452180bfc561e61434c7ca58a9925f",
+        "object_changes_present": true,
+        "semantics": "For an update version, `object` is the before-change image; Version#reify reconstructs that state without persisting."
+      },
+      "current_state_at_plan": {
+        "row": {
+          "id": 2,
+          "case_no": "SEC-280-A",
+          "title": "登录页验证码可被绕过",
+          "status": "closed",
+          "severity": "low",
+          "owner": "unassigned",
+          "summary": "反馈-280：验证码校验可通过重放绕过；已复现。",
+          "lock_version": 3,
+          "created_at": "2026-12-01 16:36:44.564455",
+          "updated_at": "2026-12-01 16:36:44.566496",
+          "material_ref": "MAT-280-A1"
+        },
+        "latest_version_id": 7,
+        "fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88"
+      },
+      "proposed_changes": [
+        {
+          "field": "status",
+          "current_value": "closed",
+          "historical_value": "confirmed",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "confirmed",
+            "after": "closed"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        },
+        {
+          "field": "severity",
+          "current_value": "low",
+          "historical_value": "high",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "high",
+            "after": "low"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        },
+        {
+          "field": "owner",
+          "current_value": "unassigned",
+          "historical_value": "lin",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "lin",
+            "after": "unassigned"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        }
+      ],
+      "missing_materials": [],
+      "binding_payload": {
+        "plan_schema": "pt-recovery-plan/1",
+        "request_id": "REV-280-READONLY-001",
+        "item_key": "SEC-280-A",
+        "item_type": "CaseRecord",
+        "item_id": 2,
+        "target_version_id": 7,
+        "target_event": "update",
+        "approved_fields": [
+          "owner",
+          "severity",
+          "status"
+        ],
+        "baseline_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+        "proposed_values": {
+          "status": "confirmed",
+          "severity": "high",
+          "owner": "lin"
+        }
+      },
+      "plan_fingerprint": "sha256:33b8681621813a4b3403e3dfc639518346c3af9051178896b6c0b9ee50459461",
+      "gate_at_plan": {
+        "verdict": "READY",
+        "evaluated_at": "2026-12-01T16:36:44.575106Z",
+        "reasons": [
+          "当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。"
+        ],
+        "drift": {
+          "baseline_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+          "live_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+          "baseline_match": true,
+          "baseline_latest_version_id": 7,
+          "live_latest_version_id": 7,
+          "latest_version_moved": false,
+          "changed_columns": [],
+          "approved_drift_fields": []
+        },
+        "field_gates": [
+          {
+            "field": "status",
+            "live_value": "closed",
+            "planned_historical_value": "confirmed",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          },
+          {
+            "field": "severity",
+            "live_value": "low",
+            "planned_historical_value": "high",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          },
+          {
+            "field": "owner",
+            "live_value": "unassigned",
+            "planned_historical_value": "lin",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          }
+        ],
+        "missing_fields": []
+      }
+    },
+    {
+      "item_key": "SEC-280-B",
+      "request_id": "REV-280-READONLY-001",
+      "item_type": "CaseRecord",
+      "item_id": 3,
+      "record_table": "case_records",
+      "requested_fields": [
+        "status",
+        "severity",
+        "owner"
+      ],
+      "approved_fields": [
+        "status",
+        "severity",
+        "owner"
+      ],
+      "target_version": {
+        "id": 11,
+        "event": "update",
+        "whodunnit": "batch-svc-280",
+        "created_at": "2026-12-01T16:36:44.569192Z",
+        "object_sha256": "cab4bedc289b6e7dc97ec4b4389356ea2de1cfba5865ecad01f02da4d8ad395c",
+        "object_changes_present": true,
+        "semantics": "For an update version, `object` is the before-change image; Version#reify reconstructs that state without persisting."
+      },
+      "current_state_at_plan": {
+        "row": {
+          "id": 3,
+          "case_no": "SEC-280-B",
+          "title": "批量导出任务越权",
+          "status": "closed",
+          "severity": "low",
+          "owner": "unassigned",
+          "summary": "反馈-280：批量导出可指定他人任务。",
+          "lock_version": 3,
+          "created_at": "2026-12-01 16:36:44.567223",
+          "updated_at": "2026-12-01 16:36:44.569192",
+          "material_ref": "MAT-280-B1"
+        },
+        "latest_version_id": 11,
+        "fingerprint": "sha256:db4c212c079c408e6439cbb746f6bb1e850ec55eec05b1a44ab5c55388ce0c47"
+      },
+      "proposed_changes": [
+        {
+          "field": "status",
+          "current_value": "closed",
+          "historical_value": "confirmed",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "confirmed",
+            "after": "closed"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        },
+        {
+          "field": "severity",
+          "current_value": "low",
+          "historical_value": "high",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "high",
+            "after": "low"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        },
+        {
+          "field": "owner",
+          "current_value": "unassigned",
+          "historical_value": "chen",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "chen",
+            "after": "unassigned"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        }
+      ],
+      "missing_materials": [],
+      "binding_payload": {
+        "plan_schema": "pt-recovery-plan/1",
+        "request_id": "REV-280-READONLY-001",
+        "item_key": "SEC-280-B",
+        "item_type": "CaseRecord",
+        "item_id": 3,
+        "target_version_id": 11,
+        "target_event": "update",
+        "approved_fields": [
+          "owner",
+          "severity",
+          "status"
+        ],
+        "baseline_fingerprint": "sha256:db4c212c079c408e6439cbb746f6bb1e850ec55eec05b1a44ab5c55388ce0c47",
+        "proposed_values": {
+          "status": "confirmed",
+          "severity": "high",
+          "owner": "chen"
+        }
+      },
+      "plan_fingerprint": "sha256:1fd0bdfe8c0aedf6197bda9cc3cf3a094730f869f067c76ad47b313764e64fb1",
+      "gate_at_plan": {
+        "verdict": "READY",
+        "evaluated_at": "2026-12-01T16:36:44.575855Z",
+        "reasons": [
+          "当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。"
+        ],
+        "drift": {
+          "baseline_fingerprint": "sha256:db4c212c079c408e6439cbb746f6bb1e850ec55eec05b1a44ab5c55388ce0c47",
+          "live_fingerprint": "sha256:db4c212c079c408e6439cbb746f6bb1e850ec55eec05b1a44ab5c55388ce0c47",
+          "baseline_match": true,
+          "baseline_latest_version_id": 11,
+          "live_latest_version_id": 11,
+          "latest_version_moved": false,
+          "changed_columns": [],
+          "approved_drift_fields": []
+        },
+        "field_gates": [
+          {
+            "field": "status",
+            "live_value": "closed",
+            "planned_historical_value": "confirmed",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          },
+          {
+            "field": "severity",
+            "live_value": "low",
+            "planned_historical_value": "high",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          },
+          {
+            "field": "owner",
+            "live_value": "unassigned",
+            "planned_historical_value": "chen",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          }
+        ],
+        "missing_fields": []
+      }
+    },
+    {
+      "item_key": "SEC-280-C",
+      "request_id": "REV-280-READONLY-001",
+      "item_type": "CaseRecord",
+      "item_id": 1,
+      "record_table": "case_records",
+      "requested_fields": [
+        "status",
+        "severity",
+        "material_ref"
+      ],
+      "approved_fields": [
+        "status",
+        "severity",
+        "material_ref"
+      ],
+      "target_version": {
+        "id": 3,
+        "event": "update",
+        "whodunnit": "batch-svc-280",
+        "created_at": "2026-12-01T16:36:44.562021Z",
+        "object_sha256": "bd77ea6831e795674972f169b0010b4d2ac08c3892a26e58582e99cd9dc0a6fc",
+        "object_changes_present": true,
+        "semantics": "For an update version, `object` is the before-change image; Version#reify reconstructs that state without persisting."
+      },
+      "current_state_at_plan": {
+        "row": {
+          "id": 1,
+          "case_no": "SEC-280-C",
+          "title": "导出接口存在未授权访问",
+          "status": "closed",
+          "severity": "low",
+          "owner": "wang",
+          "summary": "反馈-280：导出任务可越权读取其他租户材料。",
+          "lock_version": 2,
+          "created_at": "2026-12-01 16:36:44.550248",
+          "updated_at": "2026-12-01 16:36:44.562021",
+          "material_ref": null
+        },
+        "latest_version_id": 3,
+        "fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443"
+      },
+      "proposed_changes": [
+        {
+          "field": "status",
+          "current_value": "closed",
+          "historical_value": "confirmed",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "confirmed",
+            "after": "closed"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        },
+        {
+          "field": "severity",
+          "current_value": "low",
+          "historical_value": "critical",
+          "recoverable": true,
+          "snapshot_has_key": true,
+          "source": "paper_trail:versions.object via Version#reify(dup: true)",
+          "target_changeset": {
+            "before": "critical",
+            "after": "low"
+          },
+          "cross_check": "match_reify_equals_changeset_before",
+          "cross_check_detail": null,
+          "reason_code": null,
+          "reason": null
+        },
+        {
+          "field": "material_ref",
+          "current_value": null,
+          "historical_value": null,
+          "recoverable": false,
+          "snapshot_has_key": false,
+          "source": null,
+          "target_changeset": null,
+          "cross_check": "no_change_record_for_field",
+          "cross_check_detail": null,
+          "reason_code": "FIELD_ABSENT_FROM_VERSION_SNAPSHOT",
+          "reason": "目标版本 object 快照不含该字段：该字段在版本写入时不存在、被 skip 排除或未纳入追踪；PaperTrail 没有其历史值。"
+        }
+      ],
+      "missing_materials": [
+        {
+          "field": "material_ref",
+          "reason_code": "FIELD_ABSENT_FROM_VERSION_SNAPSHOT",
+          "reason": "目标版本 object 快照不含该字段：该字段在版本写入时不存在、被 skip 排除或未纳入追踪；PaperTrail 没有其历史值。",
+          "target_version_id": 3,
+          "snapshot_has_key": false,
+          "sibling_captures": []
+        }
+      ],
+      "binding_payload": {
+        "plan_schema": "pt-recovery-plan/1",
+        "request_id": "REV-280-READONLY-001",
+        "item_key": "SEC-280-C",
+        "item_type": "CaseRecord",
+        "item_id": 1,
+        "target_version_id": 3,
+        "target_event": "update",
+        "approved_fields": [
+          "material_ref",
+          "severity",
+          "status"
+        ],
+        "baseline_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+        "proposed_values": {
+          "status": "confirmed",
+          "severity": "critical",
+          "material_ref": null
+        }
+      },
+      "plan_fingerprint": "sha256:5efec6b3cd36853ac76f65502d46a938f268fb75fa17ed0f27ad912f965c7e7f",
+      "gate_at_plan": {
+        "verdict": "BLOCKED_MISSING_MATERIAL",
+        "evaluated_at": "2026-12-01T16:36:44.580579Z",
+        "reasons": [
+          "批准字段 material_ref 在目标版本中仍无可恢复快照（资料缺项）：需补入材料来源，或把这些字段移出本次批准范围后重新出计划。"
+        ],
+        "drift": {
+          "baseline_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+          "live_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+          "baseline_match": true,
+          "baseline_latest_version_id": 3,
+          "live_latest_version_id": 3,
+          "latest_version_moved": false,
+          "changed_columns": [],
+          "approved_drift_fields": []
+        },
+        "field_gates": [
+          {
+            "field": "status",
+            "live_value": "closed",
+            "planned_historical_value": "confirmed",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          },
+          {
+            "field": "severity",
+            "live_value": "low",
+            "planned_historical_value": "critical",
+            "recoverable_now": true,
+            "drifted_since_plan": false
+          },
+          {
+            "field": "material_ref",
+            "live_value": null,
+            "planned_historical_value": null,
+            "recoverable_now": false,
+            "drifted_since_plan": false
+          }
+        ],
+        "missing_fields": [
+          "material_ref"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "READY": [
+      "SEC-280-A",
+      "SEC-280-B"
+    ],
+    "BLOCKED_DRIFT": [],
+    "BLOCKED_MISSING_MATERIAL": [
+      "SEC-280-C"
+    ],
+    "OTHER": []
+  }
+}

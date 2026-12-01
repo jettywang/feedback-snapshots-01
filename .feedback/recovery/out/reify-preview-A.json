@@ -1,0 +1,37 @@
+{
+  "version": {
+    "id": 7,
+    "item_type": "CaseRecord",
+    "item_id": "2",
+    "event": "update",
+    "whodunnit": "batch-svc-280",
+    "created_at": "2026-12-01T16:36:44.566496Z"
+  },
+  "snapshot_keys": [
+    "status",
+    "severity",
+    "owner",
+    "id",
+    "case_no",
+    "title",
+    "summary",
+    "lock_version",
+    "created_at",
+    "updated_at",
+    "material_ref"
+  ],
+  "reified_attributes": {
+    "id": 2,
+    "case_no": "SEC-280-A",
+    "title": "登录页验证码可被绕过",
+    "status": "confirmed",
+    "severity": "high",
+    "owner": "lin",
+    "summary": "反馈-280：验证码校验可通过重放绕过；已复现。",
+    "lock_version": 2,
+    "created_at": "2026-12-01T16:36:44.564000Z",
+    "updated_at": "2026-12-01T16:36:44.565000Z",
+    "material_ref": "MAT-280-A1"
+  },
+  "note": "reify 只在内存重建历史记录，不执行任何写库操作。"
+}

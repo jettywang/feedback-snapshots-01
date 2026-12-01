@@ -1,0 +1,36 @@
+{
+  "version": {
+    "id": 3,
+    "item_type": "CaseRecord",
+    "item_id": "1",
+    "event": "update",
+    "whodunnit": "batch-svc-280",
+    "created_at": "2026-12-01T16:36:44.562021Z"
+  },
+  "snapshot_keys": [
+    "status",
+    "severity",
+    "id",
+    "case_no",
+    "title",
+    "owner",
+    "summary",
+    "lock_version",
+    "created_at",
+    "updated_at"
+  ],
+  "reified_attributes": {
+    "id": 1,
+    "case_no": "SEC-280-C",
+    "title": "导出接口存在未授权访问",
+    "status": "confirmed",
+    "severity": "critical",
+    "owner": "wang",
+    "summary": "反馈-280：导出任务可越权读取其他租户材料。",
+    "lock_version": 1,
+    "created_at": "2026-12-01T16:36:44.550000Z",
+    "updated_at": "2026-12-01T16:36:44.560000Z",
+    "material_ref": null
+  },
+  "note": "reify 只在内存重建历史记录，不执行任何写库操作。"
+}

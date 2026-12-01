@@ -1,0 +1,157 @@
+{
+  "plan_request_id": "REV-280-READONLY-001",
+  "verified_at": "2026-12-01T16:36:45.068482Z",
+  "gates": [
+    {
+      "verdict": "READY",
+      "reasons": [
+        "当前状态与计划基线指纹一致；全部批准字段均可由目标版本 reify 恢复且交叉校验通过；计划指纹仍有效，可进入批准后的执行阶段。"
+      ],
+      "drift": {
+        "baseline_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+        "live_fingerprint": "sha256:587813c85d40f0dc3f1ee469a17252a525ef3f32311b631f0db68fab75fe8c88",
+        "baseline_match": true,
+        "baseline_latest_version_id": 7,
+        "live_latest_version_id": 7,
+        "latest_version_moved": false,
+        "changed_columns": [],
+        "approved_drift_fields": []
+      },
+      "missing_fields": [],
+      "field_gates": [
+        {
+          "field": "status",
+          "live_value": "closed",
+          "planned_historical_value": "confirmed",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "severity",
+          "live_value": "low",
+          "planned_historical_value": "high",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "owner",
+          "live_value": "unassigned",
+          "planned_historical_value": "lin",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        }
+      ]
+    },
+    {
+      "verdict": "BLOCKED_DRIFT",
+      "reasons": [
+        "计划快照后当前记录的批准字段已变化（status: \"closed\" → \"reopened\"; owner: \"unassigned\" → \"chen\"）。原批准绑定的差异与指纹失效，必须重审受影响变更并重新生成计划、重新批准。"
+      ],
+      "drift": {
+        "baseline_fingerprint": "sha256:db4c212c079c408e6439cbb746f6bb1e850ec55eec05b1a44ab5c55388ce0c47",
+        "live_fingerprint": "sha256:d2cfbea7699cbdaa40c6a74f57bff64c01e155c818e65983439e67bdd22239b2",
+        "baseline_match": false,
+        "baseline_latest_version_id": 11,
+        "live_latest_version_id": 12,
+        "latest_version_moved": true,
+        "changed_columns": [
+          {
+            "column": "status",
+            "baseline_value": "closed",
+            "live_value": "reopened"
+          },
+          {
+            "column": "owner",
+            "baseline_value": "unassigned",
+            "live_value": "chen"
+          },
+          {
+            "column": "summary",
+            "baseline_value": "反馈-280：批量导出可指定他人任务。",
+            "live_value": "反馈-280：批量导出越权；值班官 chen 重新打开并补充处置记录（计划后变更）。"
+          },
+          {
+            "column": "lock_version",
+            "baseline_value": 3,
+            "live_value": 4
+          },
+          {
+            "column": "updated_at",
+            "baseline_value": "2026-12-01 16:36:44.569192",
+            "live_value": "2026-12-01 16:36:44.581857"
+          }
+        ],
+        "approved_drift_fields": [
+          "status",
+          "owner"
+        ]
+      },
+      "missing_fields": [],
+      "field_gates": [
+        {
+          "field": "status",
+          "live_value": "reopened",
+          "planned_historical_value": "confirmed",
+          "recoverable_now": true,
+          "drifted_since_plan": true
+        },
+        {
+          "field": "severity",
+          "live_value": "low",
+          "planned_historical_value": "high",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "owner",
+          "live_value": "chen",
+          "planned_historical_value": "chen",
+          "recoverable_now": true,
+          "drifted_since_plan": true
+        }
+      ]
+    },
+    {
+      "verdict": "BLOCKED_MISSING_MATERIAL",
+      "reasons": [
+        "批准字段 material_ref 在目标版本中仍无可恢复快照（资料缺项）：需补入材料来源，或把这些字段移出本次批准范围后重新出计划。"
+      ],
+      "drift": {
+        "baseline_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+        "live_fingerprint": "sha256:12a1f43c5b5db7077d10fc625bfb3ff1001b0bcd343a315aa0499ca455c51443",
+        "baseline_match": true,
+        "baseline_latest_version_id": 3,
+        "live_latest_version_id": 3,
+        "latest_version_moved": false,
+        "changed_columns": [],
+        "approved_drift_fields": []
+      },
+      "missing_fields": [
+        "material_ref"
+      ],
+      "field_gates": [
+        {
+          "field": "status",
+          "live_value": "closed",
+          "planned_historical_value": "confirmed",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "severity",
+          "live_value": "low",
+          "planned_historical_value": "critical",
+          "recoverable_now": true,
+          "drifted_since_plan": false
+        },
+        {
+          "field": "material_ref",
+          "live_value": null,
+          "planned_historical_value": null,
+          "recoverable_now": false,
+          "drifted_since_plan": false
+        }
+      ]
+    }
+  ]
+}
