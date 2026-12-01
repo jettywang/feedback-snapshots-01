@@ -1,0 +1,220 @@
+{
+  "contract": {
+    "name": "pdfplumber.shared_export",
+    "version": "1.0"
+  },
+  "profile": "internal",
+  "format": "json",
+  "columns": [
+    "metadata",
+    "pages[].page_number",
+    "pages[].width",
+    "pages[].height",
+    "pages[].rotation",
+    "pages[].text",
+    "pages[].annotations[]",
+    "diagnostics"
+  ],
+  "metadata": {
+    "Title": "关于开展2026年度公开信息核对工作的公告",
+    "Author": "占位作者·乙（Placeholder Author B）",
+    "Subject": "公开公告结构化提取样例（可对外）",
+    "Creator": "pdfplumber export contract acceptance",
+    "Producer": "pdfplumber-export-contract-fixture/stdlib",
+    "CreationDate": "D:20261202000000+08'00'",
+    "ModDate": "D:20261202000000+08'00'"
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "width": 595,
+      "height": 842,
+      "rotation": 0,
+      "text": "关于开展2026年度公开信息核对工作的公告\n各相关单位、广大市民：\n为做好公共信息服务，现就本年度公告信息的公开核对工作安排如下。\n一、核对范围：本公告两页内容均为可对外公开的公告正文与页面结构信息。\n二、核对方式：请通过官方渠道查阅全文，页码以每页页脚标注为准。\n三、服务时间：公开服务热线12345，工作日9:00至17:00。\n四、对外提供的结构化提取仅包含公告文字与页结构，\n不含文档元数据与页内私有注记。\n特此公告。\n发布单位：示例公共服务中心\n发布日期：2026年12月2日\n第 1 页 / 共 2 页",
+      "annotations": [
+        {
+          "page_number": 1,
+          "annot_index": 0,
+          "object_type": "annot",
+          "subtype": "Text",
+          "title": "内审员-乙（占位作者乙）",
+          "contents": "私有注记B-第1页：内部复核标记 PRIVATE-NOTE-B-77；该作者为占位作者·乙，备注仅供内部留查，禁止随公开导出外发。",
+          "uri": null,
+          "x0": 516,
+          "y0": 800,
+          "x1": 540,
+          "y1": 824,
+          "top": 18,
+          "bottom": 42,
+          "doctop": 18,
+          "width": 24,
+          "height": 24
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "width": 595,
+      "height": 842,
+      "rotation": 0,
+      "text": "公告正文（续）\n五、本公告共两页，每页均保留独立页码，便于外部检查定位。\n六、文档级元数据（如占位作者）与页级注记属于内部来源，\n不进入两种公开导出；内部导出经授权后方可查阅。\n七、当PDF没有明示注记资料时，处理报告仍会记录注记来源的\n检查结果（数量为零、状态为缺失），可供事后查询。\n八、对提取结果有疑问时，可凭授权编号查阅同一边界产出的\n可定位诊断台账，诊断条目均带页码与来源定位。\n示例公共服务中心\n2026年12月2日\n第 2 页 / 共 2 页",
+      "annotations": [
+        {
+          "page_number": 2,
+          "annot_index": 0,
+          "object_type": "annot",
+          "subtype": "Text",
+          "title": "内审员-乙（占位作者乙）",
+          "contents": "私有注记B-第2页：复核结论 PRIVATE-NOTE-B-88；两种公开导出（CSV与JSON）必须保持一致且不含本注记。",
+          "uri": null,
+          "x0": 516,
+          "y0": 800,
+          "x1": 540,
+          "y1": 824,
+          "top": 18,
+          "bottom": 42,
+          "doctop": 860,
+          "width": 24,
+          "height": 24
+        }
+      ]
+    }
+  ],
+  "diagnostics": {
+    "contract": "pdfplumber.shared_export",
+    "contract_version": "1.0",
+    "tool": "pdfplumber",
+    "tool_version": "0.11.11",
+    "status": "completed",
+    "generated_at_utc": "2026-12-01T16:43:31Z",
+    "profile": "internal",
+    "format": "json",
+    "columns": [
+      "page_number",
+      "width",
+      "height",
+      "rotation",
+      "text",
+      "annotations"
+    ],
+    "authorization": {
+      "granted_profile": "internal",
+      "allowed_sources": [
+        "text",
+        "structure",
+        "metadata",
+        "annotations",
+        "diagnostics"
+      ],
+      "restricted_sources": []
+    },
+    "source_document": {
+      "name": "announcement-b.pdf",
+      "sha256": "22d00236d6d67e8a0b06bb1f5f1d4e7e7169014d95073ab5d539923eedbf653b",
+      "page_count": 2
+    },
+    "sources": {
+      "text": {
+        "decision": "included",
+        "pages": 2,
+        "char_count": 485
+      },
+      "structure": {
+        "decision": "included",
+        "fields": [
+          "page_number",
+          "width",
+          "height",
+          "rotation"
+        ]
+      },
+      "metadata": {
+        "scope": "document_global",
+        "decision": "included",
+        "field_count": 7,
+        "fields": [
+          {
+            "key": "Title",
+            "source": "metadata",
+            "decision": "included"
+          },
+          {
+            "key": "Author",
+            "source": "metadata",
+            "decision": "included"
+          },
+          {
+            "key": "Subject",
+            "source": "metadata",
+            "decision": "included"
+          },
+          {
+            "key": "Creator",
+            "source": "metadata",
+            "decision": "included"
+          },
+          {
+            "key": "Producer",
+            "source": "metadata",
+            "decision": "included"
+          },
+          {
+            "key": "CreationDate",
+            "source": "metadata",
+            "decision": "included"
+          },
+          {
+            "key": "ModDate",
+            "source": "metadata",
+            "decision": "included"
+          }
+        ]
+      },
+      "annotations": {
+        "scope": "page_level",
+        "decision": "included",
+        "present": true,
+        "count": 2,
+        "result": "present",
+        "pages": [
+          {
+            "page_number": 1,
+            "count": 1,
+            "items": [
+              {
+                "page_number": 1,
+                "annot_index": 0,
+                "subtype": "Text",
+                "has_title": true,
+                "has_contents": true,
+                "has_uri": false,
+                "decision": "included"
+              }
+            ]
+          },
+          {
+            "page_number": 2,
+            "count": 1,
+            "items": [
+              {
+                "page_number": 2,
+                "annot_index": 0,
+                "subtype": "Text",
+                "has_title": true,
+                "has_contents": true,
+                "has_uri": false,
+                "decision": "included"
+              }
+            ]
+          }
+        ]
+      },
+      "diagnostics": {
+        "decision": "included",
+        "detail": "full_ledger"
+      }
+    },
+    "withheld_fields": [],
+    "empty_sources": []
+  }
+}

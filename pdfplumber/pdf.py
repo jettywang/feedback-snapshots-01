@@ -3,7 +3,18 @@ import logging
 import pathlib
 from io import BufferedReader, BytesIO
 from types import TracebackType
-from typing import Any, Dict, Generator, List, Literal, Optional, Tuple, Type, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Generator,
+    List,
+    Literal,
+    Optional,
+    Tuple,
+    Type,
+    Union,
+)
 
 from pdfminer.layout import LAParams
 from pdfminer.pdfdocument import PDFDocument
@@ -18,6 +29,9 @@ from .repair import T_repair_setting, _repair
 from .structure import PDFStructTree, StructTreeMissing
 from .utils import resolve_and_decode
 from .utils.exceptions import PdfminerException
+
+if TYPE_CHECKING:
+    from .export import ContractExport
 
 logger = logging.getLogger(__name__)
 
@@ -203,3 +217,21 @@ class PDF(Container):
             "metadata": self.metadata,
             "pages": [page.to_dict(object_types) for page in self.pages],
         }
+
+    def shared_export(
+        self,
+        profile: str = "public",
+        fmt: str = "json",
+    ) -> "ContractExport":
+        """Build the source-scoped shared export contract.
+
+        The general extraction API (``metadata``, ``pages``, ``annots`` and
+        :meth:`to_csv`/:meth:`to_json`) remains complete; this method applies
+        the export boundary that restricts metadata and annotation fields by
+        source for a given authorization profile and output format.
+
+        See :mod:`pdfplumber.export` for the contract and report shape.
+        """
+        from .export import shared_export as _shared_export
+
+        return _shared_export(self, profile=profile, fmt=fmt)

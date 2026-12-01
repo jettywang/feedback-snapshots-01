@@ -1,0 +1,204 @@
+{
+  "contract": "pdfplumber.shared_export",
+  "contract_version": "1.0",
+  "tool": "pdfplumber",
+  "tool_version": "0.11.11",
+  "status": "completed",
+  "generated_at_utc": "2026-12-01T16:43:31Z",
+  "profile": "public",
+  "format": "json",
+  "columns": [
+    "page_number",
+    "width",
+    "height",
+    "rotation",
+    "text"
+  ],
+  "authorization": {
+    "granted_profile": "public",
+    "allowed_sources": [
+      "text",
+      "structure"
+    ],
+    "restricted_sources": [
+      "metadata",
+      "annotations"
+    ]
+  },
+  "source_document": {
+    "name": "announcement-b.pdf",
+    "sha256": "22d00236d6d67e8a0b06bb1f5f1d4e7e7169014d95073ab5d539923eedbf653b",
+    "page_count": 2
+  },
+  "sources": {
+    "text": {
+      "decision": "included",
+      "pages": 2,
+      "char_count": 485
+    },
+    "structure": {
+      "decision": "included",
+      "fields": [
+        "page_number",
+        "width",
+        "height",
+        "rotation"
+      ]
+    },
+    "metadata": {
+      "scope": "document_global",
+      "decision": "withheld",
+      "field_count": 7,
+      "fields": [
+        {
+          "key": "Title",
+          "source": "metadata",
+          "decision": "withheld"
+        },
+        {
+          "key": "Author",
+          "source": "metadata",
+          "decision": "withheld"
+        },
+        {
+          "key": "Subject",
+          "source": "metadata",
+          "decision": "withheld"
+        },
+        {
+          "key": "Creator",
+          "source": "metadata",
+          "decision": "withheld"
+        },
+        {
+          "key": "Producer",
+          "source": "metadata",
+          "decision": "withheld"
+        },
+        {
+          "key": "CreationDate",
+          "source": "metadata",
+          "decision": "withheld"
+        },
+        {
+          "key": "ModDate",
+          "source": "metadata",
+          "decision": "withheld"
+        }
+      ]
+    },
+    "annotations": {
+      "scope": "page_level",
+      "decision": "withheld",
+      "present": true,
+      "count": 2,
+      "result": "present",
+      "pages": [
+        {
+          "page_number": 1,
+          "count": 1,
+          "items": [
+            {
+              "page_number": 1,
+              "annot_index": 0,
+              "subtype": "Text",
+              "has_title": true,
+              "has_contents": true,
+              "has_uri": false,
+              "decision": "withheld"
+            }
+          ]
+        },
+        {
+          "page_number": 2,
+          "count": 1,
+          "items": [
+            {
+              "page_number": 2,
+              "annot_index": 0,
+              "subtype": "Text",
+              "has_title": true,
+              "has_contents": true,
+              "has_uri": false,
+              "decision": "withheld"
+            }
+          ]
+        }
+      ]
+    },
+    "diagnostics": {
+      "decision": "included",
+      "detail": "locator_summary"
+    }
+  },
+  "withheld_fields": [
+    {
+      "source": "annotations",
+      "field": "title",
+      "page_number": 1,
+      "annot_index": 0,
+      "subtype": "Text",
+      "reason": "profile=public excludes page-level annotation fields"
+    },
+    {
+      "source": "annotations",
+      "field": "contents",
+      "page_number": 1,
+      "annot_index": 0,
+      "subtype": "Text",
+      "reason": "profile=public excludes page-level annotation fields"
+    },
+    {
+      "source": "annotations",
+      "field": "title",
+      "page_number": 2,
+      "annot_index": 0,
+      "subtype": "Text",
+      "reason": "profile=public excludes page-level annotation fields"
+    },
+    {
+      "source": "annotations",
+      "field": "contents",
+      "page_number": 2,
+      "annot_index": 0,
+      "subtype": "Text",
+      "reason": "profile=public excludes page-level annotation fields"
+    },
+    {
+      "source": "metadata",
+      "field": "Title",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    },
+    {
+      "source": "metadata",
+      "field": "Author",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    },
+    {
+      "source": "metadata",
+      "field": "Subject",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    },
+    {
+      "source": "metadata",
+      "field": "Creator",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    },
+    {
+      "source": "metadata",
+      "field": "Producer",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    },
+    {
+      "source": "metadata",
+      "field": "CreationDate",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    },
+    {
+      "source": "metadata",
+      "field": "ModDate",
+      "reason": "profile=public excludes the document-global metadata dictionary"
+    }
+  ],
+  "empty_sources": []
+}

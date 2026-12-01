@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+- Add a source-scoped shared export contract (`pdfplumber.export`, `PDF.shared_export`, and the `pdfplumber --profile {public,internal}` CLI flags). The `public` profile emits only announcement text and page structure with format-specific column plans (`page_number` always retained), withholding document-global `metadata` and page-level annotations; the `internal` profile includes those sources plus a full processing ledger. Every run writes/returns a queryable processing report with per-source decisions and page-locatable annotation entries, including an explicit `no_annotation_material` result for PDFs without annotations. The legacy extraction and `to_csv`/`to_json` paths are unchanged. See `docs/export-contract.md` and `examples/export_contract/`.
+
 ## [0.11.11] — 2026-11-20
 
 ### Fixed

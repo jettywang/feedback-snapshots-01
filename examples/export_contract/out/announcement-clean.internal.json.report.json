@@ -1,0 +1,119 @@
+{
+  "contract": "pdfplumber.shared_export",
+  "contract_version": "1.0",
+  "tool": "pdfplumber",
+  "tool_version": "0.11.11",
+  "status": "completed",
+  "generated_at_utc": "2026-12-01T16:43:31Z",
+  "profile": "internal",
+  "format": "json",
+  "columns": [
+    "page_number",
+    "width",
+    "height",
+    "rotation",
+    "text",
+    "annotations"
+  ],
+  "authorization": {
+    "granted_profile": "internal",
+    "allowed_sources": [
+      "text",
+      "structure",
+      "metadata",
+      "annotations",
+      "diagnostics"
+    ],
+    "restricted_sources": []
+  },
+  "source_document": {
+    "name": "announcement-clean.pdf",
+    "sha256": "00b7ce5a9c1444d11078c2bb78cbb8ba593bbced3fda3f9c2e63e08ef32026f8",
+    "page_count": 2
+  },
+  "sources": {
+    "text": {
+      "decision": "included",
+      "pages": 2,
+      "char_count": 485
+    },
+    "structure": {
+      "decision": "included",
+      "fields": [
+        "page_number",
+        "width",
+        "height",
+        "rotation"
+      ]
+    },
+    "metadata": {
+      "scope": "document_global",
+      "decision": "included",
+      "field_count": 7,
+      "fields": [
+        {
+          "key": "Title",
+          "source": "metadata",
+          "decision": "included"
+        },
+        {
+          "key": "Author",
+          "source": "metadata",
+          "decision": "included"
+        },
+        {
+          "key": "Subject",
+          "source": "metadata",
+          "decision": "included"
+        },
+        {
+          "key": "Creator",
+          "source": "metadata",
+          "decision": "included"
+        },
+        {
+          "key": "Producer",
+          "source": "metadata",
+          "decision": "included"
+        },
+        {
+          "key": "CreationDate",
+          "source": "metadata",
+          "decision": "included"
+        },
+        {
+          "key": "ModDate",
+          "source": "metadata",
+          "decision": "included"
+        }
+      ]
+    },
+    "annotations": {
+      "scope": "page_level",
+      "decision": "included",
+      "present": false,
+      "count": 0,
+      "result": "no_annotation_material",
+      "pages": [
+        {
+          "page_number": 1,
+          "count": 0,
+          "items": []
+        },
+        {
+          "page_number": 2,
+          "count": 0,
+          "items": []
+        }
+      ]
+    },
+    "diagnostics": {
+      "decision": "included",
+      "detail": "full_ledger"
+    }
+  },
+  "withheld_fields": [],
+  "empty_sources": [
+    "annotations"
+  ]
+}

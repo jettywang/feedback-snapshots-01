@@ -53,6 +53,21 @@ The output will be a CSV containing info about every character, line, and rectan
 |`--laparams`| A JSON-formatted string (e.g., `'{"detect_vertical": true}'`) to pass to `pdfplumber.open(..., laparams=...)`.|
 |`--precision [integer]`| The number of decimal places to round floating-point numbers. Defaults to no rounding.|
 
+### Source-scoped shared export (`--profile`)
+
+For handing structured extraction to an external reviewer, the shared export
+contract restricts fields by provenance source while the general extraction
+API stays complete. `--profile public --format csv|json` emits only the
+announcement text and page structure (`page_number`, `width`, `height`,
+`rotation`, `text`), with format-specific columns and a safe diagnostics
+summary; `--profile internal` additionally emits document `metadata` and
+page-level `annotations` plus the full processing ledger. `--report PATH`
+writes the queryable processing report, which also records an explicit
+`no_annotation_material` result when a PDF has no annotations. See
+[`docs/export-contract.md`](docs/export-contract.md) for the contract and
+[`examples/export_contract/`](examples/export_contract/) for a runnable
+two-document comparison (two public exports vs. one internal export).
+
 ## Python library
 
 ### Basic example

@@ -1,0 +1,184 @@
+{
+  "scenario": "FB-20261202-WORK-58263",
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "public CSV A and B are byte-identical",
+      "ok": true,
+      "detail": "announcement-a.public.csv vs announcement-b.public.csv"
+    },
+    {
+      "name": "public CSV actual columns follow the format plan",
+      "ok": true,
+      "detail": "page_number,width,height,rotation,text"
+    },
+    {
+      "name": "public CSV retains page numbers for both pages",
+      "ok": true,
+      "detail": "['1', '2']"
+    },
+    {
+      "name": "public JSON A and B payloads are identical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "public JSON files are byte-identical (identity-free public envelope)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "public JSON exposes only text+structure sections",
+      "ok": true,
+      "detail": "top=['columns', 'contract', 'diagnostics', 'format', 'pages', 'profile']"
+    },
+    {
+      "name": "public JSON retains page numbers 1..2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "public CSV A contains no placeholder author or private note",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "public CSV B contains no placeholder author or private note",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "public JSON A contains no placeholder author or private note",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "public JSON B contains no placeholder author or private note",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "name": "public report A (JSON) ledger has locators but no secret values",
+      "ok": true,
+      "detail": "locator-only ledger"
+    },
+    {
+      "name": "public report B (CSV) ledger has locators but no secret values",
+      "ok": true,
+      "detail": "locator-only ledger"
+    },
+    {
+      "name": "internal JSON carries the global metadata Author per document",
+      "ok": true,
+      "detail": "A='占位作者·甲（Placeholder Author A）' B='占位作者·乙（Placeholder Author B）'"
+    },
+    {
+      "name": "internal JSON preserves the identical announcement text",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "internal A/B visible diff is exactly the planted selection",
+      "ok": true,
+      "detail": "diff=[\"metadata.Author\", \"pages[0].annotations[0].contents\", \"pages[0].annotations[0].title\", \"pages[1].annotations[0].contents\", \"pages[1].annotations[0].title\"]"
+    },
+    {
+      "name": "internal A contains its own private sources",
+      "ok": true,
+      "detail": "found=['占位作者·甲（Placeholder Author A）', '内审员-甲（占位作者甲）', '私有注记A-第1页：内部复核标记 PRIVATE-NOTE-A-77；该作者为占位作者·甲，备注仅供内部留查，禁止随公开导出外发。', '内审员-甲（占位作者甲）', '私有注记A-第2页：复核结论 PRIVATE-NOTE-A-88；页级注记与全局元数据须在同一导出边界内按来源遮蔽。']"
+    },
+    {
+      "name": "internal A does not contain the other document's secrets",
+      "ok": true,
+      "detail": "cross-leaks=[]"
+    },
+    {
+      "name": "internal B contains its own private sources",
+      "ok": true,
+      "detail": "found=['占位作者·乙（Placeholder Author B）', '内审员-乙（占位作者乙）', '私有注记B-第1页：内部复核标记 PRIVATE-NOTE-B-77；该作者为占位作者·乙，备注仅供内部留查，禁止随公开导出外发。', '内审员-乙（占位作者乙）', '私有注记B-第2页：复核结论 PRIVATE-NOTE-B-88；两种公开导出（CSV与JSON）必须保持一致且不含本注记。']"
+    },
+    {
+      "name": "internal B does not contain the other document's secrets",
+      "ok": true,
+      "detail": "cross-leaks=[]"
+    },
+    {
+      "name": "internal JSON embeds the full diagnostics ledger",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clean document report explicitly records absent annotations",
+      "ok": true,
+      "detail": "{\"present\": false, \"count\": 0, \"result\": \"no_annotation_material\"}"
+    },
+    {
+      "name": "clean document public surface equals A/B public pages",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clean document internal pages carry empty annotation lists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "processing result is queryable via load_processing_report",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cli: pdfplumber --profile public --format csv exits 0",
+      "ok": true,
+      "detail": "CLI contract route OK"
+    },
+    {
+      "name": "cli: public CSV header matches the format column plan",
+      "ok": true,
+      "detail": "page_number,width,height,rotation,text"
+    },
+    {
+      "name": "cli: public CSV has no planted secrets",
+      "ok": true,
+      "detail": "leaks=[]"
+    },
+    {
+      "name": "cli: report written and queryable",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "internal_diff_paths": [
+    "metadata.Author",
+    "pages[0].annotations[0].contents",
+    "pages[0].annotations[0].title",
+    "pages[1].annotations[0].contents",
+    "pages[1].annotations[0].title"
+  ],
+  "artifacts": {
+    "a": {
+      "public-csv": "examples/export_contract/out/announcement-a.public.csv",
+      "public-csv-report": "examples/export_contract/out/announcement-a.public.csv.report.json",
+      "public-json": "examples/export_contract/out/announcement-a.public.json",
+      "public-json-report": "examples/export_contract/out/announcement-a.public.json.report.json",
+      "internal-json": "examples/export_contract/out/announcement-a.internal.json",
+      "internal-json-report": "examples/export_contract/out/announcement-a.internal.json.report.json"
+    },
+    "b": {
+      "public-csv": "examples/export_contract/out/announcement-b.public.csv",
+      "public-csv-report": "examples/export_contract/out/announcement-b.public.csv.report.json",
+      "public-json": "examples/export_contract/out/announcement-b.public.json",
+      "public-json-report": "examples/export_contract/out/announcement-b.public.json.report.json",
+      "internal-json": "examples/export_contract/out/announcement-b.internal.json",
+      "internal-json-report": "examples/export_contract/out/announcement-b.internal.json.report.json"
+    },
+    "clean": {
+      "public-csv": "examples/export_contract/out/announcement-clean.public.csv",
+      "public-csv-report": "examples/export_contract/out/announcement-clean.public.csv.report.json",
+      "public-json": "examples/export_contract/out/announcement-clean.public.json",
+      "public-json-report": "examples/export_contract/out/announcement-clean.public.json.report.json",
+      "internal-json": "examples/export_contract/out/announcement-clean.internal.json",
+      "internal-json-report": "examples/export_contract/out/announcement-clean.internal.json.report.json"
+    }
+  }
+}

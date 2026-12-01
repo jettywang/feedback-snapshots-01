@@ -4,6 +4,7 @@ import json
 import sys
 from collections import defaultdict, deque
 from itertools import chain
+from pathlib import Path
 from typing import Any, DefaultDict, Dict, List
 
 from .pdf import PDF
@@ -64,9 +65,46 @@ def parse_args(args_raw: List[str]) -> argparse.Namespace:
         "--indent", type=int, help="Indent level for JSON pretty-printing."
     )
 
+    parser.add_argument(
+        "--profile",
+        choices=["public", "internal"],
+        default=None,
+        help=(
+            "Use the source-scoped shared export contract. 'public' emits "
+            "only announcement text and page structure using the exact column "
+            "plan of --format (csv or json); 'internal' additionally emits "
+            "document metadata and page-level annotations plus the full "
+            "processing diagnostics. Without --profile the legacy object "
+            "dump (to_csv/to_json) is used unchanged."
+        ),
+    )
+
+    parser.add_argument(
+        "--report",
+        type=str,
+        default=None,
+        help=(
+            "With --profile, write the processing report (source decisions "
+            "and page-locatable diagnostics) as JSON to this path."
+        ),
+    )
+
+    parser.add_argument(
+        "--out",
+        type=str,
+        default=None,
+        help="Write the export to this file instead of standard output.",
+    )
+
     args = parser.parse_args(args_raw)
     if args.pages is not None:
         args.pages = list(chain(*args.pages))
+    if args.profile is not None and (args.structure or args.structure_text):
+        parser.error("--profile cannot be combined with --structure/--structure-text")
+    if args.profile is not None and args.format == "text":
+        parser.error("--profile requires --format csv or --format json")
+    if args.report is not None and args.profile is None:
+        parser.error("--report requires --profile")
     return args
 
 
@@ -96,6 +134,31 @@ def main(args_raw: List[str] = sys.argv[1:]) -> None:
     args = parse_args(args_raw)
 
     with PDF.open(args.infile, pages=args.pages, laparams=args.laparams) as pdf:
+        if getattr(pdf, "path", None) is None:
+            infile_name = getattr(args.infile, "name", None)
+            if isinstance(infile_name, str) and infile_name != "<stdin>":
+                candidate = Path(infile_name)
+                if candidate.exists():
+                    pdf.path = candidate
+
+        if args.profile is not None:
+            from .export import shared_export
+
+            bundle = shared_export(pdf, profile=args.profile, fmt=args.format)
+            output = bundle.render()
+            if args.out:
+                Path(args.out).write_text(output, encoding="utf-8")
+            else:
+                sys.stdout.write(output)
+                if args.format == "json":
+                    sys.stdout.write("\n")
+            if args.report:
+                Path(args.report).write_text(
+                    json.dumps(bundle.report, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+            return
+
         if args.structure:
             print(json.dumps(pdf.structure_tree, indent=args.indent))
         elif args.structure_text:
