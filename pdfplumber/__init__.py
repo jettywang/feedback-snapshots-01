@@ -5,12 +5,13 @@ __all__ = [
     "open",
     "repair",
     "set_debug",
+    "classification",
 ]
 
 import pdfminer
 import pdfminer.pdftypes
 
-from . import utils
+from . import classification, utils
 from ._version import __version__
 from .pdf import PDF
 from .repair import repair

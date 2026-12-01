@@ -20,6 +20,7 @@ __To report a bug__ or request a feature, please [file an issue](https://github.
 - [Visual debugging](#visual-debugging)
 - [Extracting text](#extracting-text)
 - [Extracting tables](#extracting-tables)
+- [Field classification](#field-classification)
 - [Extracting form values](#extracting-form-values)
 - [Demonstrations](#demonstrations)
 - [Comparison to other libraries](#comparison-to-other-libraries)
@@ -448,6 +449,22 @@ Both `vertical_strategy` and `horizontal_strategy` accept the following options:
 
 - Table extraction for `pdfplumber` was radically redesigned for `v0.5.0`, and introduced breaking changes.
 
+
+## Field classification
+
+`pdfplumber.classification` emits a traceable field inventory for compliance
+review: tiers, bounding boxes, and the tag/table/typography/page evidence
+behind each decision. Fields without sufficient evidence are returned as
+pending rather than guessed. See [docs/classification.md](docs/classification.md)
+for the evidence model and the synthetic two-page report.
+
+```python
+from pdfplumber.classification import classify_pdf
+
+with pdfplumber.open("report.pdf") as pdf:
+    result = classify_pdf(pdf)
+print(result.to_json(indent=2))
+```
 
 ## Extracting form values
 

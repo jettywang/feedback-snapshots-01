@@ -37,6 +37,12 @@ def parse_args(args_raw: List[str]) -> argparse.Namespace:
         "All other arguments except --pages, --laparams, and --indent will be ignored",
         action="store_true",
     )
+    group.add_argument(
+        "--classify",
+        help="Write a traceable field classification report as JSON.  "
+        "All other arguments except --pages, --laparams, and --indent will be ignored",
+        action="store_true",
+    )
 
     parser.add_argument("--format", choices=["csv", "json", "text"], default="csv")
 
@@ -57,7 +63,6 @@ def parse_args(args_raw: List[str]) -> argparse.Namespace:
     parser.add_argument("--laparams", type=json.loads)
 
     parser.add_argument("--precision", type=int)
-
     parser.add_argument("--pages", nargs="+", type=parse_page_spec)
 
     parser.add_argument(
@@ -96,7 +101,15 @@ def main(args_raw: List[str] = sys.argv[1:]) -> None:
     args = parse_args(args_raw)
 
     with PDF.open(args.infile, pages=args.pages, laparams=args.laparams) as pdf:
-        if args.structure:
+        if args.classify:
+            from .classification import classify_pdf
+
+            print(
+                json.dumps(
+                    classify_pdf(pdf).to_dict(), indent=args.indent, ensure_ascii=False
+                )
+            )
+        elif args.structure:
             print(json.dumps(pdf.structure_tree, indent=args.indent))
         elif args.structure_text:
             tree = pdf.structure_tree
