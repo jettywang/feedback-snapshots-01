@@ -37,7 +37,7 @@ Command Line Options:
 | -------------- | ------------------------------------------------------- |
 | -i or --input  | Path to a browser profile, or a parent directory to search recursively for profiles |
 | -o or --output | Name of the output file (without extension) |
-| -f or --format | Output format (default is XLSX, other options are SQLite and JSONL) |
+| -f or --format | Output format (default is XLSX; other options are SQLite, JSONL and `correlation`) |
 | -c or --cache  | Path to the cache directory; only needed if the directory is outside the given "input" directory. Mac systems are setup this way by default. |
 | -b or --browser_type | Force one browser for every profile: Chrome, Edge, Brave, Vivaldi, Firefox or Tor (case-insensitive; Chromium is an alias for Chrome). Omit to auto-detect each profile. |
 | -l or --log	 | Location Hindsight should log to (will append if exists) |
@@ -83,6 +83,43 @@ quietly produce a report covering the wrong artifacts.
 
 Note that version detection still reads the profile's database schemas, so filtering does
 not change the detected browser version.
+
+## Download-chain Correlation Export
+
+The same download link can appear in several data sources (Chrome's History SQLite
+`downloads` table and the `shared_proto_db` DownloadMetadata LevelDB, for example), and
+the same URL can also be downloaded twice as two separate tasks. The correlation export
+answers "one download leaving multiple traces, or a second download?" without merging on
+URL alone:
+
+- traces are joined only on shared stable download identifiers (the browser GUID, within
+  the same profile);
+- every trace keeps its source's own fields and the raw timestamp integers with their
+  unit, epoch and precision;
+- each trace carries a locator back to the original record (`History` -> `downloads` row
+  id, or `shared_proto_db` -> LevelDB key `21_<guid>` and sequence);
+- a source that could not be read fully still contributes its recovered traces, and the
+  affected link groups and events are marked `pending_verification` with the exact
+  unparsed file and reason.
+
+Run the focused exporter (downloads-only parse, JSON + Markdown):
+
+```
+python -m pyhindsight.download_correlation -i <profile> -o investigation
+# writes investigation.correlation.json and investigation.correlation.md
+```
+
+Or produce the same report from the main CLI alongside the normal run:
+
+```
+hindsight.py -i <profile> -o case -f correlation
+# writes case.correlation.json and case.correlation.md
+```
+
+A small deterministic browser-profile stand-in that arranges the two-download scenario
+(one download spanning History and shared_proto_db, with a damaged proto log tail) lives
+in `tests/fixtures/chrome_download_correlation/`; its `make_fixture.py` regenerates the
+profile and `tests/test_download_correlation.py` verifies the evidence chain end to end.
 
 ## Default Profile Paths
 

@@ -73,6 +73,10 @@ class ParseResult(typing.NamedTuple):
     That asymmetry is why they are counted separately. A count with unparsed sources
     behind it cannot be used to say "the profile contained N of these", which is
     exactly the kind of claim a report should not make by accident.
+
+    The per-failure ``(name, reason)`` detail stays on the parser's ``ParseFailures``;
+    downstream exports that need the exact incomplete file re-probe the same source
+    through the shared helpers rather than changing this value's shape.
     """
 
     count: int
@@ -168,6 +172,11 @@ class ArtifactResult:
     # for why the two levels are counted separately.
     unparsed_sources: int = 0
     unparsed_records: int = 0
+    # Exact (name, reason) entries for losses recorded on the artifact record
+    # (e.g. a parser that raised after delivering records), so an export can
+    # point at the incomplete file instead of only a tally.
+    unparsed_source_details: list = dataclasses.field(default_factory=list)
+    unparsed_record_details: list = dataclasses.field(default_factory=list)
     # Why this artifact could not be read, when it couldn't -- kept on the record so a
     # summary can state the reason rather than pointing at another log line.
     detail: str = None
@@ -329,12 +338,14 @@ class ProcessingDisplay:
             log.warning(f' - Unparsed source in {count_key}: {parser_error}')
             result = self.browser.record_artifact(
                 count_key, label=display_label, count=delivered, unparsed_sources=1,
-                status=ARTIFACT_STATUS_PARTIAL, detail=parser_error)
+                status=ARTIFACT_STATUS_PARTIAL, detail=parser_error,
+                unparsed_source_details=[(count_key, parser_error)])
             cell = delivered
         elif parser_error:
             result = self.browser.record_artifact(
                 count_key, label=display_label, status=ARTIFACT_STATUS_FAILED,
-                detail=parser_error)
+                detail=parser_error,
+                unparsed_source_details=[(count_key, parser_error)])
             cell = 'Failed'
             log.warning(f' - {display_label}: could not be read; {parser_error}')
         elif returned is None:
@@ -755,7 +766,8 @@ class WebBrowser(object):
         return sizes
 
     def record_artifact(self, key, label=None, count=None, status=None,
-                        unparsed_sources=None, unparsed_records=None, detail=None):
+                        unparsed_sources=None, unparsed_records=None, detail=None,
+                        unparsed_source_details=None, unparsed_record_details=None):
         """Record what one artifact produced in this profile.
 
         Called by ``ProcessingDisplay.run()``, which is the only writer. Fields left
@@ -776,6 +788,10 @@ class WebBrowser(object):
             result.unparsed_records = unparsed_records
         if detail is not None:
             result.detail = detail
+        if unparsed_source_details is not None:
+            result.unparsed_source_details = [tuple(entry) for entry in unparsed_source_details]
+        if unparsed_record_details is not None:
+            result.unparsed_record_details = [tuple(entry) for entry in unparsed_record_details]
         return result
 
     # The three mappings below are derived from `artifact_results`, which is the single

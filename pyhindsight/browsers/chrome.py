@@ -20,6 +20,13 @@ from pyhindsight.lib.ccl_vendored import CCL_CHROMIUM_READER_COMMIT
 from pyhindsight.browsers import chromium_schema_versions
 from pyhindsight.browsers.webbrowser import (
     ParseFailures, WebBrowser, timeline_sort_key)
+from pyhindsight.download_correlation import (
+    SOURCE_CHROME_HISTORY,
+    SOURCE_CHROME_PROTO_DB,
+    UNIT_CHROME_PRTIME_US,
+    json_safe_value,
+    time_reading,
+)
 from pyhindsight import utils
 from pyhindsight import content_encoding as body_decoder
 
@@ -832,6 +839,32 @@ class Chrome(WebBrowser):
                 new_row.interpretation = self._download_interpretation(new_row)
                 new_row.row_type = row_type
                 new_row.source_item = source_item
+                # Preserve the original SQLite row, its raw timestamp integers and the
+                # exact locator so the cross-source correlation export can point at the
+                # original record without re-deriving or normalising away precision.
+                raw_timestamps = {}
+                for time_column in ('start_time', 'end_time', 'last_access_time'):
+                    reading = time_reading(row.get(time_column), unit=UNIT_CHROME_PRTIME_US)
+                    if reading is not None:
+                        raw_timestamps[time_column] = reading
+                new_row.download_provenance = {
+                    'source_id': SOURCE_CHROME_HISTORY,
+                    'artifact_path': source_item,
+                    'artifact_kind': 'sqlite',
+                    'locator': {
+                        'kind': 'sqlite_row',
+                        'database': database,
+                        'table': 'downloads',
+                        'row_id': download_id,
+                        'url_chain_table': 'downloads_url_chains',
+                    },
+                    'stable_ids': {
+                        'guid': row.get('guid'),
+                        'history_row_id': download_id,
+                    },
+                    'raw_fields': json_safe_value(dict(row)),
+                    'raw_timestamps': raw_timestamps,
+                }
                 results.append(new_row)
 
                 # Emit a second Timeline row for the last-access ("opened") event, dated at
@@ -907,12 +940,14 @@ class Chrome(WebBrowser):
                 continue
             guid = entry.download_info.guid
             if guid not in latest_by_guid or record.seq > latest_by_guid[guid][0]:
-                latest_by_guid[guid] = (record.seq, entry)
+                latest_by_guid[guid] = (record.seq, entry, record.user_key)
         ldb_records.close()
 
-        for guid, (seq, entry) in latest_by_guid.items():
+        for guid, (seq, entry, user_key) in latest_by_guid.items():
             di = entry.download_info
             ip = di.in_progress_info
+            leveldb_key = user_key.decode('utf-8', errors='replace') \
+                if isinstance(user_key, (bytes, bytearray)) else str(user_key)
             try:
                 # How the download was triggered (ukm_info.download_source); History has no
                 # equivalent column. Skip the UNKNOWN(0)/absent default.
@@ -974,6 +1009,61 @@ class Chrome(WebBrowser):
             new_row.interpretation = self._download_interpretation(new_row)
             new_row.row_type = 'download (shared_proto_db)'
             new_row.source_item = source_item
+            # Keep the proto source's own field names and raw integers (including the
+            # PRTime values and the serialized path/hash bytes) plus the LevelDB key
+            # and sequence, so the correlation export can join this trace to the exact
+            # original proto record and preserve this source's time precision.
+            proto_raw_fields = {
+                'download_info.guid': guid,
+                'download_info.id': di.id if di.HasField('id') else None,
+                'download_info.ukm_info.download_source':
+                    di.ukm_info.download_source if di.HasField('ukm_info') else None,
+                'in_progress_info.url_chain': list(ip.url_chain),
+                'in_progress_info.referrer_url': ip.referrer_url or None,
+                'in_progress_info.site_url': ip.site_url or None,
+                'in_progress_info.tab_url': ip.tab_url or None,
+                'in_progress_info.tab_referrer_url': ip.tab_referrer_url or None,
+                'in_progress_info.request_headers': {h.key: h.value for h in ip.request_headers},
+                'in_progress_info.etag': ip.etag or None,
+                'in_progress_info.last_modified': ip.last_modified or None,
+                'in_progress_info.total_bytes': ip.total_bytes,
+                'in_progress_info.received_bytes': ip.received_bytes,
+                'in_progress_info.mime_type': ip.mime_type or None,
+                'in_progress_info.original_mime_type': ip.original_mime_type or None,
+                'in_progress_info.current_path_pickle': ip.current_path or None,
+                'in_progress_info.target_path_pickle': ip.target_path or None,
+                'in_progress_info.hash_sha256': ip.hash or None,
+                'in_progress_info.start_time': ip.start_time,
+                'in_progress_info.end_time': ip.end_time,
+                'in_progress_info.state': ip.state,
+                'in_progress_info.danger_type': ip.danger_type,
+                'in_progress_info.interrupt_reason': ip.interrupt_reason,
+                'in_progress_info.transient': ip.transient or None,
+                'in_progress_info.fetched_via_service_worker':
+                    ip.fetched_via_service_worker or None,
+            }
+            new_row.download_provenance = {
+                'source_id': SOURCE_CHROME_PROTO_DB,
+                'artifact_path': source_item,
+                'artifact_kind': 'leveldb-protobuf',
+                'locator': {
+                    'kind': 'leveldb_record',
+                    'store': 'shared_proto_db',
+                    'leveldb_key': leveldb_key,
+                    'sequence': seq,
+                    'value_message': 'download_pb.DownloadDBEntry (download_info)',
+                },
+                'stable_ids': {
+                    'guid': guid,
+                    'leveldb_key': leveldb_key,
+                    'download_info_id': di.id if di.HasField('id') else None,
+                },
+                'raw_fields': json_safe_value(proto_raw_fields),
+                'raw_timestamps': {
+                    'start_time': time_reading(ip.start_time, unit=UNIT_CHROME_PRTIME_US),
+                    'end_time': time_reading(ip.end_time, unit=UNIT_CHROME_PRTIME_US),
+                },
+            }
             results.append(new_row)
 
         self.parsed_artifacts.extend(results)

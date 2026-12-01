@@ -87,8 +87,13 @@ The Chrome Profile folder default locations are:
                              '(case-insensitive: Chrome, Edge, Brave, Vivaldi, Firefox, Tor; '
                              'Chromium maps to Chrome). Omit to auto-detect each profile from its files.',
                         default=None)
-    parser.add_argument('-f', '--format', choices=analysis_session.available_output_formats,
-                        default=analysis_session.available_output_formats[-1], help='Output format')
+    format_choices = list(analysis_session.available_output_formats) + ['correlation']
+    parser.add_argument('-f', '--format', choices=format_choices,
+                        default=analysis_session.available_output_formats[-1],
+                        help='Output format. "correlation" writes the cross-source download '
+                             'evidence report as <output>.correlation.json and '
+                             '<output>.correlation.md (stable-identifier joins, per-source '
+                             'fields and time precision, pending-verification gaps).')
     parser.add_argument('-l', '--log', help='Location Hindsight should log to (will append if exists)',
                         default=os.path.join(default_work_dir(), 'hindsight.log'))
     parser.add_argument('--log-level', '--log_level', choices=list(LOG_LEVELS), default=DEFAULT_LOG_LEVEL,
@@ -425,6 +430,14 @@ def main():
     elif args.format == 'sqlite':
         log.info("Writing output; SQLite format selected")
         write_sqlite(analysis_session, console)
+
+    elif args.format == 'correlation':
+        log.info("Writing output; download correlation format selected")
+        correlation_json, correlation_md = analysis_session.generate_download_correlation(
+            analysis_session.output_name)
+        output_file = correlation_json
+        console.print(f"Download correlation report (JSON): {os.path.abspath(correlation_json)}")
+        console.print(f"Download correlation report (Markdown): {os.path.abspath(correlation_md)}")
 
     # Display finish info
     total_items = len(analysis_session.parsed_artifacts) + len(analysis_session.parsed_storage)

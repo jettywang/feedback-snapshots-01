@@ -3887,6 +3887,32 @@ class AnalysisSession(object):
                 for name, count in unparsed_types.most_common():
                     log.error(f'  - {count} x {name}')
 
+    def generate_download_correlation(self, output_basename):
+        """Write the cross-source download correlation investigation export.
+
+        Produces ``<basename>.correlation.json`` (the machine-readable evidence
+        report) and ``<basename>.correlation.md`` (the investigator-readable
+        walk-through).  See pyhindsight.download_correlation for the correlation
+        rules: stable identifiers join sources, URL alone never merges, and partial
+        sources stay pending verification.
+        """
+        from pyhindsight.download_correlation import (
+            report_from_session,
+            write_json_report,
+            write_markdown_report,
+        )
+
+        report = report_from_session(self)
+        json_path = output_basename + '.correlation.json'
+        markdown_path = output_basename + '.correlation.md'
+        json_path = write_json_report(report, json_path)
+        markdown_path = write_markdown_report(report, markdown_path)
+        log.info(
+            f'Download correlation export: {report["summary"]["distinct_download_events"]} '
+            f'event(s), {report["summary"]["evidence_traces"]} trace(s), '
+            f'{report["summary"]["pending_events"]} pending; wrote {json_path} and {markdown_path}')
+        return json_path, markdown_path
+
     def session_window_records(self):
         """One JSONL record per window in each profile's session structure.
 
