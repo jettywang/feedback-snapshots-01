@@ -1,0 +1,103 @@
+{
+  "review_id": "FR-20261202-01",
+  "title": "取证复核会示例清单（两份独立小档）",
+  "investigator": "调查员 周砚",
+  "submitted_at": "2026-12-02T09:00:00+08:00",
+  "docs_root": "docs",
+  "selections": [
+    {
+      "item_id": "SEL-001",
+      "source_id": "EVID-ALPHA",
+      "file": "evidence_alpha.pdf",
+      "page": 1,
+      "reason": "A-1 证人陈述首页，复核会开场核对",
+      "tags": [
+        "陈述",
+        "首页"
+      ]
+    },
+    {
+      "item_id": "SEL-002",
+      "source_id": "EVID-BETA",
+      "file": "evidence_beta.pdf",
+      "page": 1,
+      "reason": "B-1 服务器访问日志",
+      "tags": [
+        "日志"
+      ]
+    },
+    {
+      "item_id": "SEL-003",
+      "source_id": "EVID-ALPHA",
+      "file": "evidence_alpha.pdf",
+      "page": 2,
+      "reason": "A-2 监管链记录",
+      "tags": [
+        "监管链"
+      ]
+    },
+    {
+      "item_id": "SEL-004",
+      "source_id": "EVID-ALPHA",
+      "file": "evidence_alpha.pdf",
+      "page": 1,
+      "reason": "重复引用：讨论封装时再次指向 A-1 同一页",
+      "tags": [
+        "重复引用"
+      ],
+      "note": "与 SEL-001 指向同一物理页，调查单重复引用"
+    },
+    {
+      "item_id": "SEL-005",
+      "source_id": "EVID-BETA",
+      "file": "evidence_beta.pdf",
+      "page": 2,
+      "reason": "B-2 导出清单",
+      "tags": [
+        "清单"
+      ]
+    },
+    {
+      "item_id": "SEL-006",
+      "source_id": "EVID-BETA",
+      "file": "evidence_beta.pdf",
+      "page": 3,
+      "reason": "B-3 恢复页；初次核查时该页在档内不存在",
+      "tags": [
+        "缺页",
+        "待恢复"
+      ]
+    },
+    {
+      "item_id": "SEL-007",
+      "source_id": "EVID-ALPHA",
+      "file": "evidence_alpha.pdf",
+      "page": 3,
+      "reason": "A-3 照片日志",
+      "tags": [
+        "照片"
+      ]
+    },
+    {
+      "item_id": "SEL-008",
+      "source_id": "EVID-BETA",
+      "file": "evidence_beta.pdf",
+      "page": 1,
+      "reason": "重复引用：比对登录时间时第二次引用 B-1",
+      "tags": [
+        "重复引用"
+      ],
+      "note": "与 SEL-002 指向同一物理页"
+    },
+    {
+      "item_id": "SEL-009",
+      "source_id": "EVID-GAMMA",
+      "file": "evidence_gamma.pdf",
+      "page": 1,
+      "reason": "清单另列的第三份材料；本次未入库，用于演示源档缺失失败事项",
+      "tags": [
+        "源档缺失"
+      ]
+    }
+  ]
+}

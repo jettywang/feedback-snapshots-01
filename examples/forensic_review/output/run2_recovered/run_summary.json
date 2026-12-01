@@ -1,0 +1,92 @@
+{
+  "review_id": "FR-20261202-01",
+  "generated_at": "2026-12-02T11:50:00+08:00",
+  "checklist": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58260/workspace/examples/forensic_review/work/checklist.json",
+  "docs_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58260/workspace/examples/forensic_review/work/docs",
+  "selections_total": 9,
+  "pages_read_ok": 8,
+  "failures": 1,
+  "failure_codes": {
+    "SOURCE_FILE_NOT_FOUND": 1
+  },
+  "unique_physical_pages": 6,
+  "duplicate_citations": 2,
+  "confirmed": 4,
+  "confirmed_recheck_ok": 4,
+  "confirmed_source_hash_drift": 1,
+  "verification_all_ok": true,
+  "order_index": [
+    {
+      "seq": 1,
+      "item_id": "SEL-001",
+      "status": "ok",
+      "record_id": "rec_0eedf667c6c94ee7",
+      "page_uid": "pg_ae4e77b0b0936dfd",
+      "failure_code": null
+    },
+    {
+      "seq": 2,
+      "item_id": "SEL-002",
+      "status": "ok",
+      "record_id": "rec_423a204cf4278c16",
+      "page_uid": "pg_25639d95b1eaa2d8",
+      "failure_code": null
+    },
+    {
+      "seq": 3,
+      "item_id": "SEL-003",
+      "status": "ok",
+      "record_id": "rec_543817c646f574a0",
+      "page_uid": "pg_5ed133ff1160de62",
+      "failure_code": null
+    },
+    {
+      "seq": 4,
+      "item_id": "SEL-004",
+      "status": "ok",
+      "record_id": "rec_ebd669711ba5bebc",
+      "page_uid": "pg_ae4e77b0b0936dfd",
+      "failure_code": null
+    },
+    {
+      "seq": 5,
+      "item_id": "SEL-005",
+      "status": "ok",
+      "record_id": "rec_66dd3a7edc4f43d5",
+      "page_uid": "pg_41697719fe289cd9",
+      "failure_code": null
+    },
+    {
+      "seq": 6,
+      "item_id": "SEL-006",
+      "status": "ok",
+      "record_id": "rec_6f1acfeae7e9c926",
+      "page_uid": "pg_e08d14b44c902ed2",
+      "failure_code": null
+    },
+    {
+      "seq": 7,
+      "item_id": "SEL-007",
+      "status": "ok",
+      "record_id": "rec_ddc5377d09dce897",
+      "page_uid": "pg_cc68f1108d44292e",
+      "failure_code": null
+    },
+    {
+      "seq": 8,
+      "item_id": "SEL-008",
+      "status": "ok",
+      "record_id": "rec_ea218ead251270c1",
+      "page_uid": "pg_25639d95b1eaa2d8",
+      "failure_code": null
+    },
+    {
+      "seq": 9,
+      "item_id": "SEL-009",
+      "status": "failed",
+      "record_id": null,
+      "page_uid": null,
+      "failure_code": "SOURCE_FILE_NOT_FOUND"
+    }
+  ]
+}

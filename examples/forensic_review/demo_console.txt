@@ -1,0 +1,123 @@
+==============================================================================
+取证复核示例：两份独立小档 + 重复选择 + 缺页恢复与确认留存
+==============================================================================
+
+[stage0] 夹具与清单就绪：/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58260/workspace/examples/forensic_review/work/checklist.json
+         - evidence_alpha.pdf (2130 bytes)
+         - evidence_beta.pdf (1602 bytes)
+         - evidence_beta_v1_2pages.pdf (1602 bytes)
+         清单 9 条，review_id=FR-20261202-01
+
+[stage1] 初次按清单顺序读取（beta 仅 2 页，gamma 未入库）
+         统计: ok=7 failed=2 unique_pages=5 duplicates=2
+
+=== 预览 / 机器记录对照（按清单顺序） ===
+[ 1] SEL-001  | ✅ 已读取·未确认                    | rec_0eedf667c6c94ee7   pg_ae4e77b0b0936dfd    bad381a1785f | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 2] SEL-002  | ✅ 已读取·未确认                    | rec_423a204cf4278c16   pg_25639d95b1eaa2d8    dd82cf440b2d | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 3] SEL-003  | ✅ 已读取·未确认                    | rec_543817c646f574a0   pg_5ed133ff1160de62    92d7296adec6 | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 4] SEL-004  | ✅ 已读取·未确认                    | rec_ebd669711ba5bebc   pg_ae4e77b0b0936dfd    bad381a1785f | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 5] SEL-005  | ✅ 已读取·未确认                    | rec_66dd3a7edc4f43d5   pg_41697719fe289cd9    9b6d2bd77eae | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 6] SEL-006  | 失败 `PAGE_OUT_OF_RANGE`       | -                      -                      -            | 请求第 3 页，但原档《evidence_beta.pdf》实际只有 2 页
+[ 7] SEL-007  | ✅ 已读取·未确认                    | rec_ddc5377d09dce897   pg_cc68f1108d44292e    3f52e126facb | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 8] SEL-008  | ✅ 已读取·未确认                    | rec_ea218ead251270c1   pg_25639d95b1eaa2d8    dd82cf440b2d | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 9] SEL-009  | 失败 `SOURCE_FILE_NOT_FOUND`   | -                      -                      -            | 原档不存在: evidence_gamma.pdf (解析为 /Users/apple/Do
+  [PASS] run1 清单顺序完整保留
+  [PASS] run1 成功 7 条 / 失败 2 条 -- {'PAGE_OUT_OF_RANGE': 1, 'SOURCE_FILE_NOT_FOUND': 1}
+  [PASS] run1 去重物理页 5 个 / 重复引用 2 次
+  [PASS] SEL-006 失败代码与实际页数 -- 请求第 3 页，但原档《evidence_beta.pdf》实际只有 2 页
+  [PASS] SEL-009 记为 SOURCE_FILE_NOT_FOUND -- 原档不存在: evidence_gamma.pdf (解析为 /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58260/workspace/examples/forensic_review/work/docs/evidence_gamma.pdf)
+  [PASS] 重复引用 SEL-004 与 SEL-001 共享 page_uid 与正文指纹
+  [PASS] 重复条目拥有各自的 selection-scoped record_id
+  [PASS] 重复引用 SEL-008 与 SEL-002 同页同指纹
+  [PASS] 记录标注 duplicate_of 指回首次条目
+  [PASS] 普通正文提取兼容：record.text == pdfplumber 直接 extract_text() -- record chars=258, direct chars=258
+
+[stage2] 调查员确认已读取记录（seq 1/2/3/4，含重复引用 SEL-004）
+         确认 seq=1  rec_0eedf667c6c94ee7 @ 2026-12-02T10:05:00+08:00
+         确认 seq=2  rec_423a204cf4278c16 @ 2026-12-02T10:05:00+08:00
+         确认 seq=3  rec_543817c646f574a0 @ 2026-12-02T10:05:00+08:00
+         确认 seq=4  rec_ebd669711ba5bebc @ 2026-12-02T10:05:00+08:00
+  [PASS] 台账持久化 4 条确认且含固定时间戳
+
+[stage3] 恢复缺页：beta 档补入 B-3（2 页 -> 3 页），旧 2 页档留底
+         beta 整档 SHA-256  v1=c77dd1bad1c6fce8…  v2=83ab2d73a4f5990e…
+         旧档备份: evidence_beta_v1_2pages.pdf
+  [PASS] 重开台账后先前确认完整读回（恢复前已保存记录不丢失）
+
+[stage4] 同一 review_id、同一份清单重跑；台账自动挂载旧确认
+         统计: ok=8 failed=1 unique_pages=6 confirmed=4 page_stable=4 source_drift=1
+
+=== 预览 / 机器记录对照（按清单顺序） ===
+[ 1] SEL-001  | ✅ 已确认（复核员·周砚）                | rec_0eedf667c6c94ee7   pg_ae4e77b0b0936dfd    bad381a1785f | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 2] SEL-002  | ✅ 已确认（复核员·周砚）                | rec_423a204cf4278c16   pg_25639d95b1eaa2d8    dd82cf440b2d | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 3] SEL-003  | ✅ 已确认（复核员·周砚）                | rec_543817c646f574a0   pg_5ed133ff1160de62    92d7296adec6 | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 4] SEL-004  | ✅ 已确认（复核员·周砚）                | rec_ebd669711ba5bebc   pg_ae4e77b0b0936dfd    bad381a1785f | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 5] SEL-005  | ✅ 已读取·未确认                    | rec_66dd3a7edc4f43d5   pg_41697719fe289cd9    9b6d2bd77eae | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 6] SEL-006  | ✅ 已读取·未确认                    | rec_6f1acfeae7e9c926   pg_e08d14b44c902ed2    1ed920dd67e7 | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 7] SEL-007  | ✅ 已读取·未确认                    | rec_ddc5377d09dce897   pg_cc68f1108d44292e    3f52e126facb | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 8] SEL-008  | ✅ 已读取·未确认                    | rec_ea218ead251270c1   pg_25639d95b1eaa2d8    dd82cf440b2d | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 9] SEL-009  | 失败 `SOURCE_FILE_NOT_FOUND`   | -                      -                      -            | 原档不存在: evidence_gamma.pdf (解析为 /Users/apple/Do
+  [PASS] 恢复后仅 SEL-009 仍失败
+  [PASS] SEL-006 缺页恢复后成功读取且含恢复页令牌
+  [PASS] 未变化条目跨运行 record_id/page_uid/正文指纹稳定
+  [PASS] alpha 重建后字节一致（整档 SHA 不变）
+  [PASS] 先前 4 条确认原样保留并通过页级重验（时间戳/审核人/备注未被重跑覆盖） -- seq1:ok, seq2:ok, seq3:ok, seq4:ok
+  [PASS] beta 旧页整档指纹随补页变化但页对象仍稳定（预期版本信号）
+  [PASS] 挂载确认不修改台账快照
+
+[stage5] 对恢复后的 SEL-006 补认，然后生成终版预览与机器记录对照
+  [PASS] 补认 SEL-006 后台账增至 5 条且旧 4 条不变
+         终版统计: ok=8 failed=1 unique_pages=6 confirmed=5 page_stable=5 verification_all_ok=True
+
+=== 预览 / 机器记录对照（按清单顺序） ===
+[ 1] SEL-001  | ✅ 已确认（复核员·周砚）                | rec_0eedf667c6c94ee7   pg_ae4e77b0b0936dfd    bad381a1785f | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 2] SEL-002  | ✅ 已确认（复核员·周砚）                | rec_423a204cf4278c16   pg_25639d95b1eaa2d8    dd82cf440b2d | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 3] SEL-003  | ✅ 已确认（复核员·周砚）                | rec_543817c646f574a0   pg_5ed133ff1160de62    92d7296adec6 | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 4] SEL-004  | ✅ 已确认（复核员·周砚）                | rec_ebd669711ba5bebc   pg_ae4e77b0b0936dfd    bad381a1785f | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 5] SEL-005  | ✅ 已读取·未确认                    | rec_66dd3a7edc4f43d5   pg_41697719fe289cd9    9b6d2bd77eae | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 6] SEL-006  | ✅ 已确认（复核员·周砚）                | rec_6f1acfeae7e9c926   pg_e08d14b44c902ed2    1ed920dd67e7 | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 7] SEL-007  | ✅ 已读取·未确认                    | rec_ddc5377d09dce897   pg_cc68f1108d44292e    3f52e126facb | FORENSIC REVIEW DEMO - SOURCE EVIDENCE ALPHA
+[ 8] SEL-008  | ✅ 已读取·未确认                    | rec_ea218ead251270c1   pg_25639d95b1eaa2d8    dd82cf440b2d | FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA
+[ 9] SEL-009  | 失败 `SOURCE_FILE_NOT_FOUND`   | -                      -                      -            | 原档不存在: evidence_gamma.pdf (解析为 /Users/apple/Do
+  [PASS] 终版 8 成功 / 1 失败 / 6 物理页 / 5 确认全部页级一致
+  [PASS] 全部成功记录回原档重验通过
+  [PASS] 预览/机器记录/失败事项/台账/两阶段产物全部落盘 -- missing=[]
+
+[done] 产物目录结构：
+         output/comparison.md (2555 B)
+         output/confirmations.events.jsonl (2886 B)
+         output/confirmations.json (3521 B)
+         output/demo_checks.json (3246 B)
+         output/failures.jsonl (870 B)
+         output/page_objects.jsonl (6018 B)
+         output/preview.md (12697 B)
+         output/records.jsonl (16627 B)
+         output/run1_initial/comparison.md (2479 B)
+         output/run1_initial/confirmations.events.jsonl (2299 B)
+         output/run1_initial/confirmations.json (2835 B)
+         output/run1_initial/failures.jsonl (1576 B)
+         output/run1_initial/page_objects.jsonl (5019 B)
+         output/run1_initial/preview.md (11066 B)
+         output/run1_initial/records.jsonl (12287 B)
+         output/run1_initial/run_summary.json (2417 B)
+         output/run1_initial/verification_report.json (4140 B)
+         output/run2_recovered/comparison.md (2543 B)
+         output/run2_recovered/failures.jsonl (870 B)
+         output/run2_recovered/page_objects.jsonl (6018 B)
+         output/run2_recovered/preview.md (12528 B)
+         output/run2_recovered/records.jsonl (15919 B)
+         output/run2_recovered/run_summary.json (2405 B)
+         output/run2_recovered/verification_report.json (4731 B)
+         output/run_summary.json (2405 B)
+         output/verification_report.json (4731 B)
+
+关键对照：
+  预览        output/preview.md
+  对照表      output/comparison.md
+  机器记录    output/records.jsonl
+  失败事项    output/failures.jsonl
+  页对象 registry output/page_objects.jsonl
+  确认台账    output/confirmations.json (+ .events.jsonl)
+  自检结果    output/demo_checks.json
+
+demo finished: 23 self-checks passed

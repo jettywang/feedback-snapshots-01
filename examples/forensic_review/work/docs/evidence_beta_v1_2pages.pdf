@@ -1,0 +1,72 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [3 0 R 5 0 R] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 409 >>
+stream
+BT
+/F1 12 Tf
+1 0 0 1 72 742 Tm
+(FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA) Tj
+1 0 0 1 72 724 Tm
+(DOCUMENT ID: EVID-BETA \(independent document B\)) Tj
+1 0 0 1 72 706 Tm
+(EXHIBIT: B-1 SERVER ACCESS LOG) Tj
+1 0 0 1 72 688 Tm
+(TOKEN: BETA-P1-5H7N-2026) Tj
+1 0 0 1 72 670 Tm
+(Log line: audit-01 logged in from 10.20.0.14 at 08:47.) Tj
+1 0 0 1 72 652 Tm
+(Log line: export job FR-20261202 started at 08:49.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 391 >>
+stream
+BT
+/F1 12 Tf
+1 0 0 1 72 742 Tm
+(FORENSIC REVIEW DEMO - SOURCE EVIDENCE BETA) Tj
+1 0 0 1 72 724 Tm
+(DOCUMENT ID: EVID-BETA) Tj
+1 0 0 1 72 706 Tm
+(EXHIBIT: B-2 EXPORT MANIFEST) Tj
+1 0 0 1 72 688 Tm
+(TOKEN: BETA-P2-8R1W-2026) Tj
+1 0 0 1 72 670 Tm
+(Manifest: 3 artifacts exported to review workspace.) Tj
+1 0 0 1 72 652 Tm
+(Note: selection SEL-006 requests B-3, which is pending recovery.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000253 00000 n 
+0000000713 00000 n 
+0000000839 00000 n 
+0000001281 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1378
+%%EOF

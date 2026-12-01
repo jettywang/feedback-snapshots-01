@@ -1,0 +1,135 @@
+[
+  {
+    "record_id": "rec_0eedf667c6c94ee7",
+    "page_uid": "pg_ae4e77b0b0936dfd",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "8ac458c304cb7c55018d706f1a14f719e02028747ee9327572dec4cef18a7a34",
+      "content_sha256": "bad381a1785f93c8048d31fbd7a42ce9605e5a5a923009e2ed4a8810192547cd",
+      "total_pages": 3
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  },
+  {
+    "record_id": "rec_423a204cf4278c16",
+    "page_uid": "pg_25639d95b1eaa2d8",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "c77dd1bad1c6fce8c30caa856fd447fe44f77893e7f77d246e6bb36803660b8c",
+      "content_sha256": "dd82cf440b2df1b8d706728ae6b6023cb9a5a1d8992373b5d57d45097f0a05f3",
+      "total_pages": 2
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  },
+  {
+    "record_id": "rec_543817c646f574a0",
+    "page_uid": "pg_5ed133ff1160de62",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "8ac458c304cb7c55018d706f1a14f719e02028747ee9327572dec4cef18a7a34",
+      "content_sha256": "92d7296adec6e47123a29b6052ba9b0b96024b130563792b3a4475a23ebe7f1c",
+      "total_pages": 3
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  },
+  {
+    "record_id": "rec_ebd669711ba5bebc",
+    "page_uid": "pg_ae4e77b0b0936dfd",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "8ac458c304cb7c55018d706f1a14f719e02028747ee9327572dec4cef18a7a34",
+      "content_sha256": "bad381a1785f93c8048d31fbd7a42ce9605e5a5a923009e2ed4a8810192547cd",
+      "total_pages": 3
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  },
+  {
+    "record_id": "rec_66dd3a7edc4f43d5",
+    "page_uid": "pg_41697719fe289cd9",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "c77dd1bad1c6fce8c30caa856fd447fe44f77893e7f77d246e6bb36803660b8c",
+      "content_sha256": "9b6d2bd77eaec236bc97a76f58205c24b53b84999dfa2644f3761a3331487c57",
+      "total_pages": 2
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  },
+  {
+    "record_id": "rec_ddc5377d09dce897",
+    "page_uid": "pg_cc68f1108d44292e",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "8ac458c304cb7c55018d706f1a14f719e02028747ee9327572dec4cef18a7a34",
+      "content_sha256": "3f52e126facbc731a51eafe5fb3acd163c263c92f1d235d53a3211518fd2e7c0",
+      "total_pages": 3
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  },
+  {
+    "record_id": "rec_ea218ead251270c1",
+    "page_uid": "pg_25639d95b1eaa2d8",
+    "ok": true,
+    "checks": {
+      "source_exists": true,
+      "source_sha256_match": true,
+      "page_in_range": true,
+      "text_identical": true,
+      "content_sha256_match": true,
+      "pdf_readable": true
+    },
+    "details": {
+      "source_sha256": "c77dd1bad1c6fce8c30caa856fd447fe44f77893e7f77d246e6bb36803660b8c",
+      "content_sha256": "dd82cf440b2df1b8d706728ae6b6023cb9a5a1d8992373b5d57d45097f0a05f3",
+      "total_pages": 2
+    },
+    "verified_at": "2026-12-02T00:33:46+08:00"
+  }
+]

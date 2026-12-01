@@ -1,0 +1,120 @@
+{
+  "review_id": "FR-20261202-01",
+  "checks": [
+    {
+      "name": "run1 清单顺序完整保留",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "run1 成功 7 条 / 失败 2 条",
+      "ok": true,
+      "detail": "{'PAGE_OUT_OF_RANGE': 1, 'SOURCE_FILE_NOT_FOUND': 1}"
+    },
+    {
+      "name": "run1 去重物理页 5 个 / 重复引用 2 次",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "SEL-006 失败代码与实际页数",
+      "ok": true,
+      "detail": "请求第 3 页，但原档《evidence_beta.pdf》实际只有 2 页"
+    },
+    {
+      "name": "SEL-009 记为 SOURCE_FILE_NOT_FOUND",
+      "ok": true,
+      "detail": "原档不存在: evidence_gamma.pdf (解析为 /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58260/workspace/examples/forensic_review/work/docs/evidence_gamma.pdf)"
+    },
+    {
+      "name": "重复引用 SEL-004 与 SEL-001 共享 page_uid 与正文指纹",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重复条目拥有各自的 selection-scoped record_id",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重复引用 SEL-008 与 SEL-002 同页同指纹",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "记录标注 duplicate_of 指回首次条目",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "普通正文提取兼容：record.text == pdfplumber 直接 extract_text()",
+      "ok": true,
+      "detail": "record chars=258, direct chars=258"
+    },
+    {
+      "name": "台账持久化 4 条确认且含固定时间戳",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重开台账后先前确认完整读回（恢复前已保存记录不丢失）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复后仅 SEL-009 仍失败",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "SEL-006 缺页恢复后成功读取且含恢复页令牌",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未变化条目跨运行 record_id/page_uid/正文指纹稳定",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "alpha 重建后字节一致（整档 SHA 不变）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "先前 4 条确认原样保留并通过页级重验（时间戳/审核人/备注未被重跑覆盖）",
+      "ok": true,
+      "detail": "seq1:ok, seq2:ok, seq3:ok, seq4:ok"
+    },
+    {
+      "name": "beta 旧页整档指纹随补页变化但页对象仍稳定（预期版本信号）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "挂载确认不修改台账快照",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "补认 SEL-006 后台账增至 5 条且旧 4 条不变",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "终版 8 成功 / 1 失败 / 6 物理页 / 5 确认全部页级一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全部成功记录回原档重验通过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "预览/机器记录/失败事项/台账/两阶段产物全部落盘",
+      "ok": true,
+      "detail": "missing=[]"
+    }
+  ]
+}
