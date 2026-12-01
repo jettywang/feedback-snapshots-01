@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import itertools
 import os
 import shlex
@@ -26,9 +27,22 @@ from ..logging import log
 from ..repositories import LocalRequirementsRepository, PyPIRepository
 from ..repositories.base import BaseRepository
 from ..resolver import BacktrackingResolver, LegacyResolver
+from ..review import (
+    build_declarations,
+    build_existing_pin_declarations,
+    constraint_file_origin,
+    describe_parameter_source,
+    existing_lock_origin,
+    project_declaration_origin,
+    source_file_origin,
+    tag_requirement,
+    upgrade_option_origin,
+    write_trace_if_requested,
+)
 from ..utils import (
     dedup,
     drop_extras,
+    get_compile_command,
     is_pinned_requirement,
     key_from_ireq,
 )
@@ -143,6 +157,9 @@ Examples:
 @options.config
 @options.no_config
 @options.constraint
+@options.review_trace
+@options.review_application
+@options.review_output
 @options.build_deps_for
 @options.all_build_deps
 @options.only_build_deps
@@ -188,6 +205,9 @@ def cli(
     config: Path | None,
     no_config: bool,
     constraint: tuple[str, ...],
+    review_trace: str | None,
+    review_application: str | None,
+    review_output: str | None,
     build_deps_targets: tuple[BuildTargetT, ...],
     all_build_deps: bool,
     only_build_deps: bool,
@@ -316,7 +336,10 @@ def cli(
         _pip_api.create_install_requirement_from_line(pkg) for pkg in upgrade_packages
     )
     upgrade_install_reqs = {
-        key_from_ireq(install_req): install_req for install_req in upgrade_reqs_gen
+        key_from_ireq(install_req): tag_requirement(
+            install_req, upgrade_option_origin(pkg)
+        )
+        for pkg, install_req in zip(upgrade_packages, upgrade_reqs_gen)
     }
 
     # Exclude packages from --upgrade-package/-P from the existing constraints
@@ -349,7 +372,9 @@ def cli(
         for ireq in filter(is_pinned_requirement, ireqs):
             key = key_from_ireq(ireq)
             if key not in upgrade_install_reqs:
-                existing_pins[key] = ireq
+                existing_pins[key] = tag_requirement(
+                    ireq, existing_lock_origin(output_file.name, ireq)
+                )
         repository = LocalRequirementsRepository(
             existing_pins, repository, reuse_hashes=reuse_hashes
         )
@@ -359,6 +384,7 @@ def cli(
     ###
 
     constraints: list[InstallRequirement] = []
+    stdin_content: str | None = None
     setup_file_found = False
     for src_file in src_files:
         is_setup_file = os.path.basename(src_file) in METADATA_FILENAMES
@@ -373,8 +399,9 @@ def cli(
             # pip requires filenames and not files. Since we want to support
             # piping from stdin, we need to briefly save the input from stdin
             # to a temporary file and have pip read that.
+            stdin_content = sys.stdin.read()
             with tempfile_compat.named_temp_file() as tmpfile:
-                tmpfile.write(sys.stdin.read())
+                tmpfile.write(stdin_content)
                 tmpfile.flush()
                 reqs = list(
                     parse_requirements(
@@ -385,7 +412,24 @@ def cli(
                         comes_from_stdin=True,
                     )
                 )
-            constraints.extend(reqs)
+            constraints.extend(
+                tag_requirement(
+                    req,
+                    source_file_origin(
+                        req,
+                        src_file,
+                        "stdin",
+                        config.as_posix() if config else None,
+                        stdin=True,
+                        stdin_sha256=(
+                            hashlib.sha256(stdin_content.encode("utf-8")).hexdigest()
+                            if stdin_content is not None
+                            else None
+                        ),
+                    ),
+                )
+                for req in reqs
+            )
         elif is_setup_file:
             setup_file_found = True
             try:
@@ -403,14 +447,34 @@ def cli(
                 sys.exit(2)
 
             if not only_build_deps:
-                constraints.extend(metadata.requirements)
+                constraints.extend(
+                    tag_requirement(
+                        req,
+                        project_declaration_origin(
+                            src_file,
+                            is_build_requirement=False,
+                            config_file=config.as_posix() if config else None,
+                        ),
+                    )
+                    for req in metadata.requirements
+                )
                 if all_extras:
                     extras += metadata.extras
             if build_deps_targets:
                 assert isinstance(metadata, ProjectMetadata)
-                constraints.extend(metadata.build_requirements)
+                constraints.extend(
+                    tag_requirement(
+                        req,
+                        project_declaration_origin(
+                            src_file,
+                            is_build_requirement=True,
+                            config_file=config.as_posix() if config else None,
+                        ),
+                    )
+                    for req in metadata.build_requirements
+                )
         else:
-            constraints.extend(
+            reqs = list(
                 parse_requirements(
                     src_file,
                     finder=repository.finder,
@@ -418,10 +482,25 @@ def cli(
                     options=repository.options,
                 )
             )
+            constraints.extend(
+                tag_requirement(
+                    req,
+                    source_file_origin(
+                        req,
+                        src_file,
+                        "source file",
+                        config.as_posix() if config else None,
+                    ),
+                )
+                for req in reqs
+            )
 
     # Parse all constraints from `--constraint` files
+    constraint_source = describe_parameter_source(
+        ctx.get_parameter_source("constraint")
+    )
     for filename in constraint:
-        constraints.extend(
+        reqs = list(
             parse_requirements(
                 filename,
                 constraint=True,
@@ -429,6 +508,18 @@ def cli(
                 options=repository.options,
                 session=repository.session,
             )
+        )
+        constraints.extend(
+            tag_requirement(
+                req,
+                constraint_file_origin(
+                    filename,
+                    constraint_source,
+                    config.as_posix() if config else None,
+                    req,
+                ),
+            )
+            for req in reqs
         )
 
     if upgrade_packages:
@@ -446,7 +537,10 @@ def cli(
             )
             for req in reqs:
                 req.comes_from = None
-        constraints.extend(reqs)
+        constraints.extend(
+            tag_requirement(req, upgrade_option_origin(req.req.name))
+            for req in reqs
+        )
 
     extras = tuple(itertools.chain.from_iterable(ex.split(",") for ex in extras))
 
@@ -460,6 +554,11 @@ def cli(
 
     constraints.extend(
         ireq for key, ireq in upgrade_install_reqs.items() if key in primary_packages
+    )
+
+    declarations = build_declarations(constraints, extras)
+    existing_pin_declarations = build_existing_pin_declarations(
+        existing_pins, output_file.name
     )
 
     constraints = [req for req in constraints if req.match_markers(extras)]
@@ -560,6 +659,46 @@ def cli(
             key_from_ireq(ireq): ireq.markers for ireq in constraints if ireq.markers
         },
         hashes=hashes,
+    )
+
+    compile_metadata = {
+        "config_file": config.as_posix() if config else None,
+        "constraint_source": constraint_source,
+        "src_files_source": describe_parameter_source(
+            ctx.get_parameter_source("src_files")
+        ),
+        "output_file": output_file.name,
+        "resolver": resolver_name,
+        "strip_extras": strip_extras,
+        "annotate": annotate,
+        "emit_options": emit_options,
+        "emit_header": header,
+        "extras": list(extras),
+    }
+
+    lock_text = None
+    if not dry_run and output_file.name != "-":
+        try:
+            if getattr(output_file, "should_close", False):
+                output_file.close()
+            lock_text = Path(output_file.name).read_text(encoding="utf-8")
+        except OSError:
+            lock_text = None
+
+    write_trace_if_requested(
+        application_dir=os.getcwd(),
+        source_files=list(src_files),
+        output_file=output_file.name,
+        lock_text=lock_text,
+        results=results,
+        unsafe_requirements=resolver.unsafe_constraints,
+        declarations=declarations,
+        existing_pins=existing_pin_declarations,
+        command=get_compile_command(ctx),
+        compile_metadata=compile_metadata,
+        trace_path=review_trace,
+        application=review_application,
+        report_path=review_output,
     )
 
     if dry_run:

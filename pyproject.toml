@@ -75,6 +75,7 @@ coverage = ["covdefaults", "pytest-cov"]
 [project.scripts]
 pip-compile = "piptools.scripts.compile:cli"
 pip-sync = "piptools.scripts.sync:cli"
+pip-compile-review = "piptools.scripts.review:cli"
 
 [tool.isort]
 profile = "black"

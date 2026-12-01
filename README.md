@@ -307,6 +307,26 @@ Any valid `pip` flags or arguments may be passed on with `pip-compile`'s
 $ pip-compile requirements.in --pip-args "--retries 10 --timeout 30"
 ```
 
+### Reviewing shared-constraint changes
+
+Before rolling out a constraint that several applications share, you can
+record what each compile actually applied, not just what text it wrote:
+
+```console
+$ pip-compile --review-application app-a \
+    --review-trace app-a/trace.json \
+    --review-output app-a/review.txt \
+    requirements.in
+$ pip-compile-review --trace app-a/trace.json --trace app-b/trace.json
+```
+
+`pip-compile-review` reports lock text and effective scope separately. A
+constraint can be present in a shared file and still not cover an application
+because its package is not selected, its marker did not match, or the pin was
+already there for another reason. See the
+[release-review how-to](docs/how-to/review-release-scope.md) for the full
+workflow and the sample pair in `examples/release-review/`.
+
 ### Workflow for layered requirements
 
 If you have different environments that you need to install different but

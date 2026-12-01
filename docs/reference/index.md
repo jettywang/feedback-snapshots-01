@@ -7,6 +7,7 @@ Information about each command, configuration, environment variable, and so fort
 
 pip-compile
 pip-sync
+pip-compile-review
 configuration
 environment-variables
 ```

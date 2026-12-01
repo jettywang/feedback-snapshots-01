@@ -1,0 +1,2 @@
+# Applied for app-b: gates the transitive small-fake-a pin.
+small-fake-a<0.2

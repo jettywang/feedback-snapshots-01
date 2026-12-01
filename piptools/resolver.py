@@ -142,6 +142,18 @@ def combine_install_requirements(
     )
     combined_ireq._source_ireqs = source_ireqs
 
+    review_declarations = []
+    for source in source_ireqs:
+        review_declarations.extend(
+            getattr(source, "_piptools_review_declarations", [])
+            or (
+                [source._piptools_review_declaration]
+                if getattr(source, "_piptools_review_declaration", None)
+                else []
+            )
+        )
+    combined_ireq._piptools_review_declarations = review_declarations
+
     return combined_ireq
 
 
@@ -435,6 +447,13 @@ class LegacyResolver(BaseResolver):
         best_match.comes_from = ireq.comes_from
         if hasattr(ireq, "_source_ireqs"):
             best_match._source_ireqs = ireq._source_ireqs
+        review_declarations = getattr(ireq, "_piptools_review_declarations", None)
+        if review_declarations:
+            best_match._piptools_review_declarations = review_declarations
+        else:
+            declaration = getattr(ireq, "_piptools_review_declaration", None)
+            if declaration is not None:
+                best_match._piptools_review_declarations = [declaration]
         return best_match
 
     def _iter_dependencies(
@@ -814,5 +833,16 @@ class BacktrackingResolver(BaseResolver):
             else:
                 # Otherwise (the constraint is not combined) it is the source
                 pinned_ireq._source_ireqs = [constraint_ireq]
+
+            review_sources = []
+            for source in pinned_ireq._source_ireqs:
+                declarations = getattr(source, "_piptools_review_declarations", None)
+                if declarations:
+                    review_sources.extend(declarations)
+                else:
+                    declaration = getattr(source, "_piptools_review_declaration", None)
+                    if declaration:
+                        review_sources.append(declaration)
+            pinned_ireq._piptools_review_declarations = review_sources
 
         return pinned_ireq

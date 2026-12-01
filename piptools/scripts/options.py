@@ -405,6 +405,37 @@ constraint = click.option(
     help="Constrain versions using the given constraints file; may be used more than once.",
 )
 
+review_trace = click.option(
+    "--review-trace",
+    "review_trace",
+    type=click.Path(dir_okay=False, path_type=str),
+    default=None,
+    help=(
+        "Write a machine-readable release-review trace for this compilation. "
+        "The trace records lock text plus the entry point and effective status of "
+        "every declaration."
+    ),
+)
+
+review_application = click.option(
+    "--review-application",
+    "review_application",
+    default=None,
+    help="Application name to record in the release-review trace.",
+)
+
+review_output = click.option(
+    "--review-output",
+    "review_output",
+    type=click.Path(dir_okay=False, path_type=str),
+    default=None,
+    help=(
+        "Write a sidecar text release-review report next to the trace. "
+        "The report states lock text, effective scope, and how to check the "
+        "remaining applications."
+    ),
+)
+
 ask = click.option(
     "-a",
     "--ask",

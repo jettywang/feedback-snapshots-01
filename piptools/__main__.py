@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import click
 
-from piptools.scripts import compile, sync
+from piptools.scripts import compile, review, sync
 
 
 @click.group()
@@ -12,6 +12,7 @@ def cli() -> None:
 
 cli.add_command(compile.cli, "compile")
 cli.add_command(sync.cli, "sync")
+cli.add_command(review.cli, "review")
 
 
 # Enable ``python -m piptools ...``.
