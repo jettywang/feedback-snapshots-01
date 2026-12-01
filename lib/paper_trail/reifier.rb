@@ -51,17 +51,24 @@ module PaperTrail
       # table inheritance (STI) and the `item_type` will be the base class,
       # not the actual subclass. If `type` is present but empty, the class is
       # the base class.
+      #
+      # When the version's class declares a `historical_type_map`, the
+      # historical identity of the record is resolved through that map
+      # instead, and the current row is only used when it is consistent
+      # with the resolved historical identity.
       def init_model(attrs, options, version)
-        klass = version_reification_class(version, attrs)
-
-        # The `dup` option and destroyed version always returns a new object,
-        # otherwise we should attempt to load item or to look for the item
-        # outside of default scope(s).
-        model = if options[:dup] == true || version.event == "destroy"
-                  klass.new
-                else
-                  version.item || init_model_by_finding_item_id(klass, version) || klass.new
-                end
+        type_map = historical_type_map_for(version)
+        model =
+          if type_map
+            init_model_with_type_map(attrs, options, version, type_map)
+          else
+            klass = version_reification_class(version, attrs)
+            if options[:dup] == true || version.event == "destroy"
+              klass.new
+            else
+              version.item || init_model_by_finding_item_id(klass, version) || klass.new
+            end
+          end
 
         if options[:unversioned_attributes] == :nil && !model.new_record?
           init_unversioned_attrs(attrs, model)
@@ -134,13 +141,103 @@ module PaperTrail
         inher_col_value = attrs[inheritance_column_name]
         return clazz if inher_col_value.blank?
 
-        # Rails 6.1 adds a public method for clients to use to customize STI classes. If that
-        # method is not available, fall back to using the private one
+        sti_class_for(clazz, inher_col_value)
+      end
+
+      # Rails 6.1 adds a public method for clients to use to customize STI
+      # classes. If that method is not available, fall back to using the
+      # private one.
+      # @api private
+      def sti_class_for(clazz, inher_col_value)
         if clazz.public_methods.include?(:sti_class_for)
           return clazz.sti_class_for(inher_col_value)
         end
 
         clazz.send(:find_sti_class, inher_col_value)
+      end
+
+      # Return the historical type map declared on the version's class (see
+      # `VersionConcern#historical_type_map`), normalized to string keys, or
+      # nil when the application has not declared one. When nil, reification
+      # behaves exactly as it always has.
+      # @api private
+      def historical_type_map_for(version)
+        map = version.class.try(:historical_type_map)
+        return nil if map.blank?
+
+        map.each_with_object({}) { |(k, v), h| h[k.to_s] = v }
+      end
+
+      # Initialize a model using the application-declared historical type
+      # map. The historical identity is always resolved, even when a current
+      # row still exists.
+      #
+      # Three sources must tell the same story: the mapped base class (from
+      # `item_type`), the inheritance column value stored in the version,
+      # and the current row, if one still exists. When they conflict, or
+      # when consistency cannot be proven, a fresh historical instance is
+      # built from the version data and the current row is never used for
+      # assignment.
+      # @api private
+      def init_model_with_type_map(attrs, options, version, type_map)
+        base_class = mapped_constantize(version.item_type, type_map)
+        historical_class = historical_sti_class(base_class, attrs, type_map)
+        translate_inheritance_column(attrs, base_class, type_map)
+
+        if options[:dup] == true || version.event == "destroy"
+          return (historical_class || base_class).new
+        end
+
+        current = init_model_by_finding_item_id(base_class, version)
+        if current && historical_class && current.is_a?(historical_class)
+          current
+        else
+          (historical_class || base_class).new
+        end
+      end
+
+      # Resolve a historical type name through `type_map`. Names absent from
+      # the map are constantized as-is, preserving the legacy behavior for
+      # unmapped entries.
+      # @api private
+      def mapped_constantize(type_name, type_map)
+        mapped = type_map[type_name.to_s] || type_name
+        mapped.is_a?(Class) ? mapped : mapped.constantize
+      end
+
+      # Given the resolved `base_class`, return the historical STI class
+      # indicated by the inheritance column value stored in `attrs`, or
+      # `base_class` when no value was stored. Return nil when the indicated
+      # class cannot be explained as `base_class` or one of its descendants,
+      # ie. the version's historical identity cannot be proven.
+      # @api private
+      def historical_sti_class(base_class, attrs, type_map)
+        inher_col_value = attrs[base_class.inheritance_column]
+        return base_class if inher_col_value.blank?
+
+        historical =
+          if type_map.key?(inher_col_value.to_s)
+            mapped_constantize(inher_col_value, type_map)
+          else
+            sti_class_for(base_class, inher_col_value)
+          end
+        historical <= base_class ? historical : nil
+      end
+
+      # Rewrite the inheritance column value stored in `attrs` from its
+      # historical name to its current equivalent, so that the reified
+      # model carries a type name the current application understands.
+      # Values absent from the map are left untouched.
+      # @api private
+      def translate_inheritance_column(attrs, base_class, type_map)
+        inheritance_column = base_class.inheritance_column
+        inher_col_value = attrs[inheritance_column]
+        return if inher_col_value.blank?
+
+        mapped = type_map[inher_col_value.to_s]
+        return if mapped.nil?
+
+        attrs[inheritance_column] = mapped.is_a?(Class) ? mapped.sti_name : mapped.to_s
       end
     end
   end

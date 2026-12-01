@@ -249,6 +249,23 @@ class SetUpTestTables < ActiveRecord::Migration::Current
       t.string :species # single table inheritance column
     end
 
+    create_table :tickets, force: true do |t|
+      t.string :type # single table inheritance column
+      t.string :subject
+      t.text :properties # serialized column, see `Ticket`
+    end
+
+    create_table :ticket_versions, force: true do |t|
+      t.string   :item_type, null: false
+      t.integer  :item_id,   null: false
+      t.string   :event,     null: false
+      t.string   :whodunnit
+      t.text     :object, limit: TEXT_BYTES
+      t.text     :object_changes, limit: TEXT_BYTES
+      t.datetime :created_at, limit: 6
+    end
+    add_index :ticket_versions, %i[item_type item_id]
+
     create_table :pets, force: true do |t|
       t.integer :owner_id
       t.integer :animal_id

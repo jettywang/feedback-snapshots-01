@@ -25,6 +25,15 @@ module PaperTrail
       belongs_to :item, polymorphic: true, optional: true, inverse_of: false
       validates_presence_of :event
       after_create :enforce_version_limit!
+
+      # Applications that renamed STI classes (eg. when migrating an STI
+      # table) can declare a map from the historical type names found in
+      # `item_type` and in the inheritance column of stored `object`s to
+      # their current equivalents. Keys and values may be class names
+      # (strings) or classes. When nil (the default), reification behaves
+      # exactly as it always has. See `Reifier` for how the map is
+      # interpreted.
+      class_attribute :historical_type_map, instance_accessor: false
     end
 
     # :nodoc:

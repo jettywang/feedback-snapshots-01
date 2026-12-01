@@ -1080,6 +1080,35 @@ end
 However, there is a known issue when reifying [associations](#associations),
 see https://github.com/paper-trail-gem/paper_trail/issues/594
 
+#### Historical type mapping
+
+If you renamed STI classes (for example, when migrating an STI table to new
+class names), old versions still reference the historical names in `item_type`
+and in the inheritance column of their `object`. Reifying them with the
+default behavior would raise `NameError` or silently trust the current row's
+type. Your application can declare an explicit mapping on its version class:
+
+```ruby
+class TicketVersion < PaperTrail::Version
+  self.table_name = "ticket_versions"
+
+  self.historical_type_map = {
+    "LegacyTicket" => "Ticket",
+    "LegacyBillingTicket" => "BillingTicket"
+  }
+end
+```
+
+When a map is declared, reification always resolves the historical identity
+first, even if a current row still exists. The mapped base class (from
+`item_type`), the inheritance column value stored in the version, and the
+current row must tell the same story. If they conflict, or consistency cannot
+be proven, `reify` returns a fresh (new-record) instance built from the
+version data and never assigns onto the current row. Type-cast columns are
+still deserialized through the resolved model's normal attribute types, and
+the inheritance column in the reified record is translated to its current
+name. Version classes without a declared map are unaffected.
+
 ### 5.b. Configuring the `versions` Association
 
 #### 5.b.1. `versions` association

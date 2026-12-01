@@ -11,7 +11,13 @@ recommendations of [keepachangelog.com](http://keepachangelog.com/).
 
 ### Added
 
-- None
+- `historical_type_map` on version classes: applications that renamed STI
+  classes can declare a map from historical type names (found in `item_type`
+  and in the inheritance column of stored `object`s) to their current
+  equivalents. Reification then always resolves the historical identity,
+  verifies it against the mapped base class and the current row, and falls
+  back to a fresh historical instance (without assigning onto the current row)
+  when the sources conflict. Version classes without a map are unaffected.
 
 ### Fixed
 
