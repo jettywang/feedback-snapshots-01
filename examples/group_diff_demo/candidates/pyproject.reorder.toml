@@ -1,0 +1,20 @@
+# Candidate B: the release root swaps its two include paths. The build job is
+# untouched, so only the release sequence should change.
+[project]
+name = "group-diff-demo"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[dependency-groups]
+shared = [
+    "six; python_version < '3.12'",
+    "attrs>=23",
+]
+build = [
+    "wheel",
+    { include-group = "shared" },
+]
+release = [
+    { include-group = "build" },
+    { include-group = "shared" },
+]

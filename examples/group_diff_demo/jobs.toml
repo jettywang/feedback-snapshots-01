@@ -1,0 +1,11 @@
+# Pipeline jobs: root groups each job installs and the marker environment
+# each job evaluates requirements against.
+[jobs.build-py311]
+root-groups = ["build"]
+environment = { python_version = "3.11", python_full_version = "3.11.9" }
+
+[jobs.release-py313]
+# Normally rooted at "release"; run_demo.py narrows this to "shared" only for
+# the cycle candidate, whose "release" group traverses the cyclic branch.
+root-groups = ["release"]
+environment = { python_version = "3.13", python_full_version = "3.13.1" }

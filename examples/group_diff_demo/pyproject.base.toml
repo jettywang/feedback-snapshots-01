@@ -1,0 +1,23 @@
+# Baseline [dependency-groups] table shared by the Python 3.11 build job and
+# the Python 3.13 release job.
+[project]
+name = "group-diff-demo"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[dependency-groups]
+# "six" is a constraint that only old interpreters adopt.
+shared = [
+    "six; python_version < '3.12'",
+    "attrs>=23",
+]
+build = [
+    "wheel",
+    { include-group = "shared" },
+]
+# Both includes reach "shared"; the second path duplicates every shared
+# requirement in the release job's install sequence.
+release = [
+    { include-group = "shared" },
+    { include-group = "build" },
+]

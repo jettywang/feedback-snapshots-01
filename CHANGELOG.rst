@@ -4,6 +4,13 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
+Features:
+
+* Add a read-only :mod:`packaging.group_diff` module that compares two PEP 735
+  dependency group declarations per pipeline job, preserving requirement
+  order, duplicates and include-path provenance while distinguishing real
+  sequence changes from spelling-only rewrites and marker-skipped entries.
+
 Removals:
 
 * Drop support for EOL Python 3.9. (:pull:`1263`)

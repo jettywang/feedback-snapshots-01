@@ -34,6 +34,7 @@ The ``packaging`` library uses calendar-based versioning (``YY.N``).
     pylock
     direct_url
     dependency_groups
+    group_diff
     errors
     utils
 

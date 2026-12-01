@@ -1,0 +1,4 @@
+# Used only for the cycle candidate: keep the release job on a root set the
+# cyclic branch cannot reach, so its confirmable result is still reported.
+[root-overrides]
+release-py313 = ["shared"]
