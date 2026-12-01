@@ -1111,6 +1111,154 @@ def test_generate_hashes_with_existing_pins(runner, tmp_path_cwd):
         """)
 
 
+def _wheel_hash(path: pathlib.Path) -> str:
+    digest = hashlib.new(FAVORITE_HASH)
+    digest.update(path.read_bytes())
+    return f"{FAVORITE_HASH}:{digest.hexdigest()}"
+
+
+def test_verify_reused_hashes_rebuild_with_local_index(
+    runner, make_package, make_wheel, tmp_path_cwd
+):
+    """
+    A rebuilt distribution (new wheel build number, same project version) must
+    not keep its stale, pre-approval hash when --verify-reused-hashes is used.
+    The freshly fetched hash is recorded instead, while an unaffected pin keeps
+    inheriting its hash from the existing file. Everything runs offline against
+    two local --find-links "indexes".
+    """
+    index_build1 = tmp_path_cwd / "index-build1"
+    index_build2 = tmp_path_cwd / "index-build2"
+    index_build1.mkdir()
+    index_build2.mkdir()
+
+    patched = make_package(name="patched-pkg", version="1.0")
+    stable = make_package(name="stable-pkg", version="2.0")
+
+    # Two different builds of the same patched-pkg==1.0 release.
+    make_wheel(patched, index_build1, "--build-number", "1")
+    make_wheel(patched, index_build2, "--build-number", "2")
+    # The unaffected package is byte-identical in both indexes.
+    make_wheel(stable, index_build1)
+    shutil.copy(
+        index_build1 / "stable_pkg-2.0-py3-none-any.whl",
+        index_build2 / "stable_pkg-2.0-py3-none-any.whl",
+    )
+
+    build1_hash = _wheel_hash(index_build1 / "patched_pkg-1.0-1-py3-none-any.whl")
+    build2_hash = _wheel_hash(index_build2 / "patched_pkg-1.0-2-py3-none-any.whl")
+    stable_hash = _wheel_hash(
+        index_build1 / "stable_pkg-2.0-py3-none-any.whl"
+    )
+    assert build1_hash != build2_hash
+
+    (tmp_path_cwd / "requirements.in").write_text(
+        "patched-pkg==1.0\nstable-pkg==2.0\n"
+    )
+    common_args = [
+        "--no-index",
+        "--generate-hashes",
+        "--no-annotate",
+        "--no-header",
+        "--no-emit-options",
+        "--no-emit-index-url",
+        "--cache-dir",
+        str(tmp_path_cwd / "cache"),
+    ]
+
+    # First compile against build 1 produces the original approvals.
+    runner.pip_compile(
+        [*common_args, "--find-links", str(index_build1)],
+    )
+    initial = (tmp_path_cwd / "requirements.txt").read_text()
+    assert f"--hash={build1_hash}" in initial
+    assert f"--hash={stable_hash}" in initial
+
+    # Recompile against build 2 with verification. The stale patched hash is
+    # replaced by the current one; the stable hash is inherited unchanged.
+    result = runner.pip_compile(
+        [*common_args, "--find-links", str(index_build2), "--verify-reused-hashes"]
+    )
+    verified = (tmp_path_cwd / "requirements.txt").read_text()
+    assert f"--hash={build2_hash}" in verified
+    assert f"--hash={build1_hash}" not in verified
+    assert f"--hash={stable_hash}" in verified
+    assert "Discarding reused hash" in result.stderr
+
+    # Every retained hash must be confirmable against the current index, i.e.
+    # the new approval never spreads to an unverified file.
+    fresh = runner.pip_compile(
+        [
+            *common_args,
+            "--find-links",
+            str(index_build2),
+            "--no-reuse-hashes",
+            "--output-file",
+            "-",
+        ]
+    ).stdout
+    for line in verified.splitlines():
+        if line.strip().startswith("--hash="):
+            assert line.strip() in fresh
+
+
+def test_verify_reused_hashes_keeps_only_confirmed_files(
+    runner, make_package, make_wheel, make_sdist, tmp_path_cwd
+):
+    """
+    When one of several files for the same pin is rebuilt, verification keeps
+    only the hashes of files still offered by the current index. The rebuilt
+    wheel's old approval is dropped while the unchanged sdist hash survives.
+    """
+    index_build1 = tmp_path_cwd / "index-build1"
+    index_build2 = tmp_path_cwd / "index-build2"
+    index_build1.mkdir()
+    index_build2.mkdir()
+
+    package = make_package(name="multi-file-pkg", version="1.0")
+    make_wheel(package, index_build1)
+    make_sdist(package, index_build1)
+    # Rebuild only the wheel with a new build number; copy the sdist verbatim.
+    make_wheel(package, index_build2, "--build-number", "7")
+    shutil.copy(
+        index_build1 / "multi_file_pkg-1.0.tar.gz",
+        index_build2 / "multi_file_pkg-1.0.tar.gz",
+    )
+
+    old_wheel_hash = _wheel_hash(
+        index_build1 / "multi_file_pkg-1.0-py3-none-any.whl"
+    )
+    new_wheel_hash = _wheel_hash(
+        index_build2 / "multi_file_pkg-1.0-7-py3-none-any.whl"
+    )
+    sdist_hash = _wheel_hash(index_build1 / "multi_file_pkg-1.0.tar.gz")
+
+    (tmp_path_cwd / "requirements.in").write_text("multi-file-pkg==1.0\n")
+    common_args = [
+        "--no-index",
+        "--generate-hashes",
+        "--no-annotate",
+        "--no-header",
+        "--no-emit-options",
+        "--no-emit-index-url",
+        "--cache-dir",
+        str(tmp_path_cwd / "cache"),
+    ]
+
+    runner.pip_compile([*common_args, "--find-links", str(index_build1)])
+    result = runner.pip_compile(
+        [*common_args, "--find-links", str(index_build2), "--verify-reused-hashes"]
+    )
+    verified = (tmp_path_cwd / "requirements.txt").read_text()
+
+    # The unchanged sdist keeps its approval; both old and new wheel hashes are
+    # absent from the verified output (the new wheel was never pre-approved).
+    assert f"--hash={sdist_hash}" in verified
+    assert f"--hash={old_wheel_hash}" not in verified
+    assert f"--hash={new_wheel_hash}" not in verified
+    assert "Discarding reused hash" in result.stderr
+
+
 @pytest.mark.network
 @pytest.mark.parametrize("gen_hashes", (True, False))
 @pytest.mark.parametrize(

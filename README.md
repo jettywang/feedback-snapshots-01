@@ -276,6 +276,18 @@ sqlparse==0.4.3 \
     # via django
 ```
 
+To keep re-compilation fast, `--generate-hashes` reuses the hashes already
+present in the output file (`--reuse-hashes`, enabled by default). A reused
+hash is trusted as-is, even if the distribution behind an unchanged pin has
+since been rebuilt. If you want every reused hash to be checked against the
+currently available candidates before it is kept, pass
+`--verify-reused-hashes`. Hashes whose files are no longer offered by the
+configured index or `--find-links` source are then dropped instead of being
+carried forward, while hashes that still match are retained. Pins that are
+unaffected continue to inherit their hashes from the existing file. Use
+`--no-reuse-hashes` to ignore the existing hashes altogether and recompute all
+of them.
+
 ### Output File
 
 To output the pinned requirements in a filename other than

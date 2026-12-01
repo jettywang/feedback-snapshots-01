@@ -291,6 +291,19 @@ reuse_hashes = click.option(
     ),
 )
 
+verify_reused_hashes = click.option(
+    "--verify-reused-hashes/--no-verify-reused-hashes",
+    is_flag=True,
+    default=False,
+    help=(
+        "Before reusing a hash from the existing output file, re-fetch the "
+        "hashes of the currently available candidates and keep only hashes that "
+        "still match. Reused hashes whose files can no longer be verified are "
+        "dropped instead of being trusted blindly. Has no effect when "
+        "--no-reuse-hashes is used."
+    ),
+)
+
 max_rounds = click.option(
     "--max-rounds",
     default=10,

@@ -547,6 +547,14 @@ class BacktrackingResolver(BaseResolver):
             options.deprecated_features_enabled, "legacy-resolver"
         )
 
+    @property
+    def _reused_hashes_verified(self) -> bool:
+        """
+        Whether the repository re-checks reused hashes against the current
+        candidates instead of trusting the hashes from the existing output file.
+        """
+        return bool(getattr(self.repository, "verify_reused_hashes", False))
+
     def resolve(self, max_rounds: int = 10) -> set[InstallRequirement]:
         r"""
         Resolve given ireqs.
@@ -584,6 +592,14 @@ class BacktrackingResolver(BaseResolver):
                 ireq.extras = set()
                 ireq.constraint = True
                 ireq.user_supplied = False
+                if self._reused_hashes_verified:
+                    # Keep the original pin (with its recorded hashes) intact for
+                    # LocalRequirementsRepository.get_hashes(), and give pip a copy
+                    # without hash enforcement so it can prepare the currently
+                    # available candidates instead of rejecting a rebuilt file.
+                    constraint_ireq = copy.copy(ireq)
+                    constraint_ireq.hash_options = {}
+                    ireq = constraint_ireq
                 compatible_existing_constraints[key_from_ireq(ireq)] = ireq
 
             wheel_cache = create_wheel_cache(cache_dir=self.options.cache_dir)

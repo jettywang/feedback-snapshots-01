@@ -130,6 +130,7 @@ Examples:
 @options.strip_extras
 @options.generate_hashes
 @options.reuse_hashes
+@options.verify_reused_hashes
 @options.max_rounds
 @options.src_files
 @options.build_isolation
@@ -175,6 +176,7 @@ def cli(
     strip_extras: bool | None,
     generate_hashes: bool,
     reuse_hashes: bool,
+    verify_reused_hashes: bool,
     src_files: tuple[str, ...],
     max_rounds: int,
     build_isolation: bool,
@@ -351,7 +353,10 @@ def cli(
             if key not in upgrade_install_reqs:
                 existing_pins[key] = ireq
         repository = LocalRequirementsRepository(
-            existing_pins, repository, reuse_hashes=reuse_hashes
+            existing_pins,
+            repository,
+            reuse_hashes=reuse_hashes,
+            verify_reused_hashes=verify_reused_hashes,
         )
 
     ###

@@ -373,6 +373,9 @@ def test_is_url_requirement_filename(caplog, from_line, line):
         (["--upgrade-package", "django"], "pip-compile"),
         (["--reuse-hashes"], "pip-compile"),
         (["--no-reuse-hashes"], "pip-compile"),
+        # Verification is opt-in, so the default (off) is dropped from the header
+        (["--no-verify-reused-hashes"], "pip-compile"),
+        (["--verify-reused-hashes"], "pip-compile --verify-reused-hashes"),
         # Check options
         (["--max-rounds", "42"], "pip-compile --max-rounds=42"),
         (["--index-url", "https://foo"], "pip-compile --index-url=https://foo"),
@@ -685,6 +688,7 @@ def test_get_sys_path_for_python_executable():
         ("strip-extras", True),
         ("generate-hashes", True),
         ("reuse-hashes", False),
+        ("verify-reused-hashes", True),
         ("max-rounds", 100),
         ("build-isolation", False),
         ("emit-find-links", False),
