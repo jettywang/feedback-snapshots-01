@@ -1,0 +1,12 @@
+{
+  "run_utc": "2026-12-01T22:47:38Z",
+  "interpreter": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/.venv/bin/python",
+  "python_version": "Python 3.12.11",
+  "tmp_base": "/tmp/claude-501",
+  "demo_root": "/tmp/claude-501/wf-demo-K7sSJb",
+  "install_root": "/tmp/claude-501/wf-demo-K7sSJb/site",
+  "wheel_path": "/tmp/claude-501/wf-demo-K7sSJb/wheel/forensicdemo-1.0.0-py3-none-any.whl",
+  "wheel_sha256": "e9ff098941fb15402fef8cd961a5e5b39f272fb98fd9f740ab95627a4706837b",
+  "evidence_dir": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence",
+  "notes": "The live install tree is under TMPDIR and may be cleaned by the OS; all durable evidence (records, ledgers, manifests, bytecode copies, disassembly, reports) is copied under wheel-forensics/evidence/."
+}

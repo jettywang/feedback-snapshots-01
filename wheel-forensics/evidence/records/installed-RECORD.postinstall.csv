@@ -1,0 +1,8 @@
+fdpkg/__init__.py,sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4,385
+fdpkg/alpha.py,sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk,306
+fdpkg/beta.py,sha256=8PVPwHurDEW80zY_aSagyOrw_ezacvm_XT-dUkJtUh4,309
+fdpkg/broken.py,sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc,506
+fdpkg/data/seed.txt,sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8,188
+forensicdemo-1.0.0.dist-info/METADATA,sha256=TRfB2fFx2fBCbRM47e7GKHNJQthm6JhDU722w6j4wb0,436
+forensicdemo-1.0.0.dist-info/RECORD,,
+forensicdemo-1.0.0.dist-info/WHEEL,sha256=IcHZqRUK7tF8voZckIa5pdcDepdBp7TQy5QNKqRE5a4,129

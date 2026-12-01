@@ -1,0 +1,65 @@
+==== code object: <module> (name='<module>', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py') ====
+  0           0 RESUME                   0
+
+  1           2 LOAD_CONST               0 ('Alpha module: a wheel-original source object that is copied verbatim.')
+              4 STORE_NAME               0 (__doc__)
+
+  3           6 LOAD_CONST               1 (40)
+              8 STORE_NAME               1 (ADDEND)
+
+  6          10 LOAD_CONST               2 ('a')
+             12 LOAD_NAME                2 (int)
+             14 LOAD_CONST               3 ('b')
+             16 LOAD_NAME                2 (int)
+             18 LOAD_CONST               4 ('return')
+             20 LOAD_NAME                2 (int)
+             22 BUILD_TUPLE              6
+             24 LOAD_CONST               5 (<code object add at 0x105c84510, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py", line 6>)
+             26 MAKE_FUNCTION            4 (annotations)
+             28 STORE_NAME               3 (add)
+
+ 11          30 LOAD_CONST               4 ('return')
+             32 LOAD_NAME                4 (dict)
+             34 LOAD_NAME                5 (str)
+             36 LOAD_NAME                2 (int)
+             38 BUILD_TUPLE              2
+             40 BINARY_SUBSCR
+             44 BUILD_TUPLE              2
+             46 LOAD_CONST               6 (<code object constants at 0x105c6cf10, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py", line 11>)
+             48 MAKE_FUNCTION            4 (annotations)
+             50 STORE_NAME               6 (constants)
+             52 RETURN_CONST             7 (None)
+
+Disassembly of <code object add at 0x105c84510, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py", line 6>:
+  6           0 RESUME                   0
+
+  8           2 LOAD_FAST                0 (a)
+              4 LOAD_FAST                1 (b)
+              6 BINARY_OP                0 (+)
+             10 RETURN_VALUE
+
+Disassembly of <code object constants at 0x105c6cf10, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py", line 11>:
+ 11           0 RESUME                   0
+
+ 13           2 LOAD_CONST               1 ('answer')
+              4 LOAD_GLOBAL              0 (ADDEND)
+             14 LOAD_CONST               2 (2)
+             16 BINARY_OP                0 (+)
+             20 BUILD_MAP                1
+             22 RETURN_VALUE
+  ==== code object: <module>.<nested:add> (name='add', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py') ====
+  6           0 RESUME                   0
+
+  8           2 LOAD_FAST                0 (a)
+              4 LOAD_FAST                1 (b)
+              6 BINARY_OP                0 (+)
+             10 RETURN_VALUE
+  ==== code object: <module>.<nested:constants> (name='constants', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py') ====
+ 11           0 RESUME                   0
+
+ 13           2 LOAD_CONST               1 ('answer')
+              4 LOAD_GLOBAL              0 (ADDEND)
+             14 LOAD_CONST               2 (2)
+             16 BINARY_OP                0 (+)
+             20 BUILD_MAP                1
+             22 RETURN_VALUE

@@ -1,0 +1,556 @@
+{
+  "generated_utc": "2026-12-01T22:47:36.866929+00:00",
+  "auditor": {
+    "python": "3.12.11",
+    "executable": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/.venv/bin/python",
+    "magic_hex": "cb0d0d0a"
+  },
+  "wheel": {
+    "wheel_path": "/tmp/claude-501/wf-demo-K7sSJb/wheel/forensicdemo-1.0.0-py3-none-any.whl",
+    "wheel_sha256": "e9ff098941fb15402fef8cd961a5e5b39f272fb98fd9f740ab95627a4706837b",
+    "dist_info": "forensicdemo-1.0.0.dist-info",
+    "record_member": "forensicdemo-1.0.0.dist-info/RECORD",
+    "members": {
+      "fdpkg/__init__.py": {
+        "size": 385,
+        "sha256": "7f20f6aa8133442f099fed0f67f2ecffb023a6a7ecb92cd1bf950694f23f25de"
+      },
+      "fdpkg/alpha.py": {
+        "size": 306,
+        "sha256": "007c37f7d0344ebd00ee849a24b95c74050957abc7591a9ac2cda22faa05f499"
+      },
+      "fdpkg/beta.py": {
+        "size": 309,
+        "sha256": "f0f54fc07bab0c45bcd3363f6926a0c8eaf0fdecda72f9bf5d3f9d52426d521e"
+      },
+      "fdpkg/broken.py": {
+        "size": 506,
+        "sha256": "c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7"
+      },
+      "fdpkg/data/seed.txt": {
+        "size": 188,
+        "sha256": "d2096c4368aa01f2d26d1c586c7b3b3ab8976d3f893d06cb32d50aec2eeb329f"
+      },
+      "forensicdemo-1.0.0.dist-info/METADATA": {
+        "size": 436,
+        "sha256": "4d17c1d9f171d9f0426d1338edeec628734942d866e8984353bdb6c3a8f8c1bd"
+      },
+      "forensicdemo-1.0.0.dist-info/WHEEL": {
+        "size": 129,
+        "sha256": "21c1d9a9150aeed17cbe865c9086b9a5d7037a9741a7b4d0cb940d2aa444e5ae"
+      },
+      "forensicdemo-1.0.0.dist-info/RECORD": {
+        "size": 579,
+        "sha256": "bdd964a290a40fcb606aef6c4157b414706e4bbaf91ab72c3e3f9377da422cd6"
+      }
+    }
+  },
+  "install_root": "/private/tmp/claude-501/wf-demo-K7sSJb/site",
+  "installed_record": "/private/tmp/claude-501/wf-demo-K7sSJb/site/forensicdemo-1.0.0.dist-info/RECORD",
+  "record_separation": {
+    "original_record_evidence": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/records/wheel-RECORD.original.csv",
+    "postinstall_record_evidence": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/records/installed-RECORD.postinstall.csv",
+    "merged_record_written": false
+  },
+  "counts": {
+    "copied-from-wheel": 8,
+    "locally-generated-bytecode": 3,
+    "bytecode-not-generated": 1
+  },
+  "reconciliation": [
+    {
+      "path": "fdpkg/__init__.py",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4",
+      "installed_hash_field": "sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4",
+      "row_fields_identical": true
+    },
+    {
+      "path": "fdpkg/alpha.py",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk",
+      "installed_hash_field": "sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk",
+      "row_fields_identical": true
+    },
+    {
+      "path": "fdpkg/beta.py",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=8PVPwHurDEW80zY_aSagyOrw_ezacvm_XT-dUkJtUh4",
+      "installed_hash_field": "sha256=8PVPwHurDEW80zY_aSagyOrw_ezacvm_XT-dUkJtUh4",
+      "row_fields_identical": true
+    },
+    {
+      "path": "fdpkg/broken.py",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc",
+      "installed_hash_field": "sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc",
+      "row_fields_identical": true
+    },
+    {
+      "path": "fdpkg/data/seed.txt",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8",
+      "installed_hash_field": "sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8",
+      "row_fields_identical": true
+    },
+    {
+      "path": "forensicdemo-1.0.0.dist-info/METADATA",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=TRfB2fFx2fBCbRM47e7GKHNJQthm6JhDU722w6j4wb0",
+      "installed_hash_field": "sha256=TRfB2fFx2fBCbRM47e7GKHNJQthm6JhDU722w6j4wb0",
+      "row_fields_identical": true
+    },
+    {
+      "path": "forensicdemo-1.0.0.dist-info/RECORD",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "",
+      "installed_hash_field": "",
+      "row_fields_identical": true
+    },
+    {
+      "path": "forensicdemo-1.0.0.dist-info/WHEEL",
+      "in_original": true,
+      "in_installed": true,
+      "original_hash_field": "sha256=IcHZqRUK7tF8voZckIa5pdcDepdBp7TQy5QNKqRE5a4",
+      "installed_hash_field": "sha256=IcHZqRUK7tF8voZckIa5pdcDepdBp7TQy5QNKqRE5a4",
+      "row_fields_identical": true
+    }
+  ],
+  "objects": [
+    {
+      "relpath": "fdpkg/__init__.py",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 385,
+      "sha256": "7f20f6aa8133442f099fed0f67f2ecffb023a6a7ecb92cd1bf950694f23f25de",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "fdpkg/alpha.py",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 306,
+      "sha256": "007c37f7d0344ebd00ee849a24b95c74050957abc7591a9ac2cda22faa05f499",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "fdpkg/beta.py",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 309,
+      "sha256": "f0f54fc07bab0c45bcd3363f6926a0c8eaf0fdecda72f9bf5d3f9d52426d521e",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "fdpkg/broken.py",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 506,
+      "sha256": "c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "fdpkg/data/seed.txt",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 188,
+      "sha256": "d2096c4368aa01f2d26d1c586c7b3b3ab8976d3f893d06cb32d50aec2eeb329f",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "forensicdemo-1.0.0.dist-info/METADATA",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 436,
+      "sha256": "4d17c1d9f171d9f0426d1338edeec628734942d866e8984353bdb6c3a8f8c1bd",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "forensicdemo-1.0.0.dist-info/RECORD",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 579,
+      "sha256": "62158d00a8e11dbeaa7d1fd3c2702bad6595ca782c841cc42f1513cca2b5b913",
+      "verification": {
+        "installed_record_hash_ok": null,
+        "installed_record_size_ok": null,
+        "original_record_hash_ok": null,
+        "original_record_size_ok": null,
+        "wheel_member_byte_identical": false
+      }
+    },
+    {
+      "relpath": "forensicdemo-1.0.0.dist-info/WHEEL",
+      "classification": "copied-from-wheel",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": true,
+      "size": 129,
+      "sha256": "21c1d9a9150aeed17cbe865c9086b9a5d7037a9741a7b4d0cb940d2aa444e5ae",
+      "verification": {
+        "installed_record_hash_ok": true,
+        "installed_record_size_ok": true,
+        "original_record_hash_ok": true,
+        "original_record_size_ok": true,
+        "wheel_member_byte_identical": true
+      }
+    },
+    {
+      "relpath": "fdpkg/__pycache__/__init__.cpython-312.pyc",
+      "classification": "locally-generated-bytecode",
+      "in_original_record": false,
+      "in_installed_record": false,
+      "disk_present": true,
+      "size": 688,
+      "sha256": "3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27",
+      "derived_source_rel": "fdpkg/__init__.py",
+      "bytecode_verification": {
+        "pyc_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/__init__.cpython-312.pyc",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py",
+        "present": true,
+        "pyc_size": 688,
+        "pyc_sha256": "3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27",
+        "header": {
+          "magic_hex": "cb0d0d0a",
+          "flags": 0,
+          "hash_based": false,
+          "source_mtime_epoch_seconds": 1796165256,
+          "source_size": 385,
+          "validation_mode": "timestamp"
+        },
+        "magic_matches_auditor": true,
+        "timestamp_header_matches_source": true,
+        "marshal_load_ok": true,
+        "embedded_filename": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py",
+        "code_name": "<module>",
+        "marshalled_code_object_identical": true,
+        "recompile_full_pyc_byte_identical": true,
+        "recompile_payload_byte_identical": true,
+        "recompile_pyc_sha256": "3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27"
+      },
+      "stage_record": {
+        "status": "ok",
+        "stage": "bytecode_generate",
+        "evidence": "02_local_bytecode_generation"
+      }
+    },
+    {
+      "relpath": "fdpkg/__pycache__/alpha.cpython-312.pyc",
+      "classification": "locally-generated-bytecode",
+      "in_original_record": false,
+      "in_installed_record": false,
+      "disk_present": true,
+      "size": 704,
+      "sha256": "8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157",
+      "derived_source_rel": "fdpkg/alpha.py",
+      "bytecode_verification": {
+        "pyc_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/alpha.cpython-312.pyc",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py",
+        "present": true,
+        "pyc_size": 704,
+        "pyc_sha256": "8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157",
+        "header": {
+          "magic_hex": "cb0d0d0a",
+          "flags": 0,
+          "hash_based": false,
+          "source_mtime_epoch_seconds": 1796165256,
+          "source_size": 306,
+          "validation_mode": "timestamp"
+        },
+        "magic_matches_auditor": true,
+        "timestamp_header_matches_source": true,
+        "marshal_load_ok": true,
+        "embedded_filename": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py",
+        "code_name": "<module>",
+        "marshalled_code_object_identical": true,
+        "recompile_full_pyc_byte_identical": true,
+        "recompile_payload_byte_identical": true,
+        "recompile_pyc_sha256": "8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157"
+      },
+      "stage_record": {
+        "status": "ok",
+        "stage": "bytecode_generate",
+        "evidence": "02_local_bytecode_generation"
+      }
+    },
+    {
+      "relpath": "fdpkg/__pycache__/beta.cpython-312.pyc",
+      "classification": "locally-generated-bytecode",
+      "in_original_record": false,
+      "in_installed_record": false,
+      "disk_present": true,
+      "size": 620,
+      "sha256": "be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f",
+      "derived_source_rel": "fdpkg/beta.py",
+      "bytecode_verification": {
+        "pyc_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/beta.cpython-312.pyc",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py",
+        "present": true,
+        "pyc_size": 620,
+        "pyc_sha256": "be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f",
+        "header": {
+          "magic_hex": "cb0d0d0a",
+          "flags": 0,
+          "hash_based": false,
+          "source_mtime_epoch_seconds": 1796165256,
+          "source_size": 309,
+          "validation_mode": "timestamp"
+        },
+        "magic_matches_auditor": true,
+        "timestamp_header_matches_source": true,
+        "marshal_load_ok": true,
+        "embedded_filename": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py",
+        "code_name": "<module>",
+        "marshalled_code_object_identical": true,
+        "recompile_full_pyc_byte_identical": true,
+        "recompile_payload_byte_identical": true,
+        "recompile_pyc_sha256": "be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f"
+      },
+      "stage_record": {
+        "status": "ok",
+        "stage": "bytecode_generate",
+        "evidence": "02_local_bytecode_generation"
+      }
+    },
+    {
+      "relpath": "fdpkg/__pycache__/broken.cpython-312.pyc",
+      "expected_for_source_rel": "fdpkg/broken.py",
+      "classification": "bytecode-not-generated",
+      "in_original_record": true,
+      "in_installed_record": true,
+      "disk_present": false,
+      "failure_stage": {
+        "stage": "bytecode_generate",
+        "stage_detail": "py_compile.compile(doraise=True, optimize=0) for fdpkg/broken.py",
+        "error_wrapper": "PyCompileError",
+        "error_message": "  File \"/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py\", line 15\n    return first +\n                  ^\nSyntaxError: invalid syntax\n",
+        "syntax_error": {
+          "exception": "SyntaxError",
+          "msg": "invalid syntax",
+          "filename": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py",
+          "lineno": 15,
+          "offset": 19,
+          "end_lineno": 15,
+          "end_offset": 20,
+          "text": "    return first +\n"
+        },
+        "stage_ledger": "02_local_bytecode_generation"
+      }
+    }
+  ],
+  "stage_ledger": {
+    "stage_id": "02_local_bytecode_generation",
+    "started_utc": "2026-12-01T22:47:36.805141+00:00",
+    "stage_name": "bytecode_generate",
+    "interpreter": {
+      "python_version": "3.12.11",
+      "executable": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/.venv/bin/python",
+      "magic_hex": "cb0d0d0a",
+      "cache_tag": "cpython-312",
+      "optimize": 0,
+      "compiler": "py_compile.compile(doraise=True)"
+    },
+    "installed_record": "/private/tmp/claude-501/wf-demo-K7sSJb/site/forensicdemo-1.0.0.dist-info/RECORD",
+    "install_root": "/private/tmp/claude-501/wf-demo-K7sSJb/site",
+    "modules_total": 4,
+    "succeeded": 3,
+    "failed": 1,
+    "expected_single_failure": "fdpkg/broken.py",
+    "observed_failure_rels": [
+      "fdpkg/broken.py"
+    ],
+    "controlled_failure_as_planned": true,
+    "failure_stage_preserved": "Each failed module records stage=bytecode_generate with the exact PyCompileError/SyntaxError (type, message, file, line, offset, text).",
+    "modules": [
+      {
+        "status": "ok",
+        "stage": "bytecode_generate",
+        "pyc_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/__init__.cpython-312.pyc",
+        "pyc_rel": "site/fdpkg/__pycache__/__init__.cpython-312.pyc",
+        "pyc_size": 688,
+        "pyc_sha256": "3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27",
+        "pyc_header": {
+          "magic_hex": "cb0d0d0a",
+          "flags": 0,
+          "hash_based": false,
+          "source_mtime_epoch_seconds": 1796165256,
+          "source_size": 385,
+          "validation_mode": "timestamp"
+        },
+        "marshal_load_ok": true,
+        "marshal_error": null,
+        "code_qualname": "<module>",
+        "code_filename_embedded": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py",
+        "disassembly_chars": 2927,
+        "source_rel": "fdpkg/__init__.py",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py",
+        "source_sha256": "7f20f6aa8133442f099fed0f67f2ecffb023a6a7ecb92cd1bf950694f23f25de",
+        "source_size": 385,
+        "evidence_pyc_copy": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/fdpkg____init__.pyc",
+        "evidence_disassembly": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/dis/fdpkg____init__.dis.txt",
+        "offline_recompile_check": {
+          "recompile_ok": true,
+          "recheck_pyc": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/recheck/fdpkg____init__.recheck.cpython-312.pyc",
+          "full_pyc_byte_identical": true,
+          "marshal_payload_byte_identical": true,
+          "marshalled_code_object_identical": true,
+          "produced_pyc_sha256": "3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27",
+          "recompiled_pyc_sha256": "3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27"
+        }
+      },
+      {
+        "status": "ok",
+        "stage": "bytecode_generate",
+        "pyc_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/alpha.cpython-312.pyc",
+        "pyc_rel": "site/fdpkg/__pycache__/alpha.cpython-312.pyc",
+        "pyc_size": 704,
+        "pyc_sha256": "8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157",
+        "pyc_header": {
+          "magic_hex": "cb0d0d0a",
+          "flags": 0,
+          "hash_based": false,
+          "source_mtime_epoch_seconds": 1796165256,
+          "source_size": 306,
+          "validation_mode": "timestamp"
+        },
+        "marshal_load_ok": true,
+        "marshal_error": null,
+        "code_qualname": "<module>",
+        "code_filename_embedded": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py",
+        "disassembly_chars": 3270,
+        "source_rel": "fdpkg/alpha.py",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py",
+        "source_sha256": "007c37f7d0344ebd00ee849a24b95c74050957abc7591a9ac2cda22faa05f499",
+        "source_size": 306,
+        "evidence_pyc_copy": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/fdpkg__alpha.pyc",
+        "evidence_disassembly": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/dis/fdpkg__alpha.dis.txt",
+        "offline_recompile_check": {
+          "recompile_ok": true,
+          "recheck_pyc": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/recheck/fdpkg__alpha.recheck.cpython-312.pyc",
+          "full_pyc_byte_identical": true,
+          "marshal_payload_byte_identical": true,
+          "marshalled_code_object_identical": true,
+          "produced_pyc_sha256": "8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157",
+          "recompiled_pyc_sha256": "8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157"
+        }
+      },
+      {
+        "status": "ok",
+        "stage": "bytecode_generate",
+        "pyc_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/beta.cpython-312.pyc",
+        "pyc_rel": "site/fdpkg/__pycache__/beta.cpython-312.pyc",
+        "pyc_size": 620,
+        "pyc_sha256": "be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f",
+        "pyc_header": {
+          "magic_hex": "cb0d0d0a",
+          "flags": 0,
+          "hash_based": false,
+          "source_mtime_epoch_seconds": 1796165256,
+          "source_size": 309,
+          "validation_mode": "timestamp"
+        },
+        "marshal_load_ok": true,
+        "marshal_error": null,
+        "code_qualname": "<module>",
+        "code_filename_embedded": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py",
+        "disassembly_chars": 3260,
+        "source_rel": "fdpkg/beta.py",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py",
+        "source_sha256": "f0f54fc07bab0c45bcd3363f6926a0c8eaf0fdecda72f9bf5d3f9d52426d521e",
+        "source_size": 309,
+        "evidence_pyc_copy": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/fdpkg__beta.pyc",
+        "evidence_disassembly": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/dis/fdpkg__beta.dis.txt",
+        "offline_recompile_check": {
+          "recompile_ok": true,
+          "recheck_pyc": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/bytecode/recheck/fdpkg__beta.recheck.cpython-312.pyc",
+          "full_pyc_byte_identical": true,
+          "marshal_payload_byte_identical": true,
+          "marshalled_code_object_identical": true,
+          "produced_pyc_sha256": "be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f",
+          "recompiled_pyc_sha256": "be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f"
+        }
+      },
+      {
+        "status": "failed",
+        "stage": "bytecode_generate",
+        "stage_detail": "py_compile.compile(doraise=True, optimize=0) for fdpkg/broken.py",
+        "error_wrapper": "PyCompileError",
+        "error_message": "  File \"/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py\", line 15\n    return first +\n                  ^\nSyntaxError: invalid syntax\n",
+        "syntax_error": {
+          "exception": "SyntaxError",
+          "msg": "invalid syntax",
+          "filename": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py",
+          "lineno": 15,
+          "offset": 19,
+          "end_lineno": 15,
+          "end_offset": 20,
+          "text": "    return first +\n"
+        },
+        "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/py_compile.py\", line 144, in compile\n    code = loader.source_to_code(source_bytes, dfile or file,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap_external>\", line 1063, in source_to_code\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py\", line 15\n    return first +\n                  ^\nSyntaxError: invalid syntax\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/scripts/03_bytecode_stage.py\", line 80, in compile_one\n    py_compile.compile(\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/py_compile.py\", line 150, in compile\n    raise py_exc\npy_compile.PyCompileError:   File \"/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py\", line 15\n    return first +\n                  ^\nSyntaxError: invalid syntax\n\n",
+        "pyc_expected": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/broken.cpython-312.pyc",
+        "pyc_produced": false,
+        "source_rel": "fdpkg/broken.py",
+        "source_path": "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py",
+        "source_sha256": "c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7",
+        "source_size": 506
+      }
+    ]
+  }
+}

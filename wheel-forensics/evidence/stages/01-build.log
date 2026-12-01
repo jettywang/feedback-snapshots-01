@@ -1,0 +1,55 @@
+{
+  "wheel_path": "/tmp/claude-501/wf-demo-K7sSJb/wheel/forensicdemo-1.0.0-py3-none-any.whl",
+  "wheel_filename": "forensicdemo-1.0.0-py3-none-any.whl",
+  "wheel_sha256": "e9ff098941fb15402fef8cd961a5e5b39f272fb98fd9f740ab95627a4706837b",
+  "wheel_size": 2898,
+  "record_rel": "forensicdemo-1.0.0.dist-info/RECORD",
+  "record_sha256": "bdd964a290a40fcb606aef6c4157b414706e4bbaf91ab72c3e3f9377da422cd6",
+  "members": [
+    {
+      "path": "fdpkg/__init__.py",
+      "size": 385,
+      "sha256": "7f20f6aa8133442f099fed0f67f2ecffb023a6a7ecb92cd1bf950694f23f25de"
+    },
+    {
+      "path": "fdpkg/alpha.py",
+      "size": 306,
+      "sha256": "007c37f7d0344ebd00ee849a24b95c74050957abc7591a9ac2cda22faa05f499"
+    },
+    {
+      "path": "fdpkg/beta.py",
+      "size": 309,
+      "sha256": "f0f54fc07bab0c45bcd3363f6926a0c8eaf0fdecda72f9bf5d3f9d52426d521e"
+    },
+    {
+      "path": "fdpkg/broken.py",
+      "size": 506,
+      "sha256": "c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7"
+    },
+    {
+      "path": "fdpkg/data/seed.txt",
+      "size": 188,
+      "sha256": "d2096c4368aa01f2d26d1c586c7b3b3ab8976d3f893d06cb32d50aec2eeb329f"
+    },
+    {
+      "path": "forensicdemo-1.0.0.dist-info/METADATA",
+      "size": 436,
+      "sha256": "4d17c1d9f171d9f0426d1338edeec628734942d866e8984353bdb6c3a8f8c1bd"
+    },
+    {
+      "path": "forensicdemo-1.0.0.dist-info/WHEEL",
+      "size": 129,
+      "sha256": "21c1d9a9150aeed17cbe865c9086b9a5d7037a9741a7b4d0cb940d2aa444e5ae"
+    },
+    {
+      "path": "forensicdemo-1.0.0.dist-info/RECORD",
+      "size": 579,
+      "sha256": "bdd964a290a40fcb606aef6c4157b414706e4bbaf91ab72c3e3f9377da422cd6"
+    }
+  ],
+  "planted_failure": {
+    "source_rel": "fdpkg/broken.py",
+    "stage": "bytecode_generate",
+    "cause": "deliberate SyntaxError in fixture source"
+  }
+}

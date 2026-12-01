@@ -1,0 +1,11 @@
+[04] locate chain -> /Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/reverse-lookup/locate-init-pyc.txt
+反向定位（从安装目录指定文件出发）: /tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/__init__.cpython-312.pyc
+  安装根相对路径: fdpkg/__pycache__/__init__.cpython-312.pyc
+  [本地产生对象] 字节码 -> 派生源文件: fdpkg/__init__.py
+  [字节码阶段] status=ok; pyc sha256=3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27
+  [离线字节核对] 重编译整文件一致=True；代码对象一致=True
+  [安装后 RECORD] 行: fdpkg/__init__.py, hash=sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4, size=385
+    磁盘字节核对: 安装后RECORD hash=True / 原始RECORD hash=True / wheel成员字节一致=True
+  [原始 RECORD] 行: fdpkg/__init__.py, hash=sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4, size=385
+  [wheel 指定输入] 成员 `fdpkg/__init__.py`: size=385 sha256=7f20f6aa8133442f099fed0f67f2ecffb023a6a7ecb92cd1bf950694f23f25de -> 解压复制到安装根同相对路径
+  [本地字节码] 期望产物存在: fdpkg/__pycache__/__init__.cpython-312.pyc

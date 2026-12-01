@@ -1,0 +1,7 @@
+[03] bytecode stage: 3 ok, 1 failed
+  OK   fdpkg/__init__.py        -> __init__.cpython-312.pyc | full-pyc recompile identical=True
+  OK   fdpkg/alpha.py           -> alpha.cpython-312.pyc | full-pyc recompile identical=True
+  OK   fdpkg/beta.py            -> beta.cpython-312.pyc | full-pyc recompile identical=True
+  FAIL fdpkg/broken.py          @ stage=bytecode_generate SyntaxError: invalid syntax
+[03] stage ledger -> /Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/stages/stage-bytecode.json
+[03] controlled failure confirmed exactly at fdpkg/broken.py

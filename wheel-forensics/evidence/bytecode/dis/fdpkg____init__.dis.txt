@@ -1,0 +1,59 @@
+==== code object: <module> (name='<module>', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py') ====
+  0           0 RESUME                   0
+
+  1           2 LOAD_CONST               0 ('ForensicDemo: minimal package used by the wheel-install forensics demo.')
+              4 STORE_NAME               0 (__doc__)
+
+  3           6 LOAD_CONST               1 (1)
+              8 LOAD_CONST               2 (('ADDEND', 'add'))
+             10 IMPORT_NAME              1 (alpha)
+             12 IMPORT_FROM              2 (ADDEND)
+             14 STORE_NAME               2 (ADDEND)
+             16 IMPORT_FROM              3 (add)
+             18 STORE_NAME               3 (add)
+             20 POP_TOP
+
+  4          22 LOAD_CONST               1 (1)
+             24 LOAD_CONST               3 (('describe',))
+             26 IMPORT_NAME              4 (beta)
+             28 IMPORT_FROM              5 (describe)
+             30 STORE_NAME               5 (describe)
+             32 POP_TOP
+
+  6          34 LOAD_CONST               4 ('1.0.0')
+             36 STORE_NAME               6 (__version__)
+
+  8          38 BUILD_LIST               0
+             40 LOAD_CONST               5 (('ADDEND', 'add', 'describe', 'hello', '__version__'))
+             42 LIST_EXTEND              1
+             44 STORE_NAME               7 (__all__)
+
+ 11          46 LOAD_CONST              10 (('world',))
+             48 LOAD_CONST               6 ('name')
+             50 LOAD_NAME                8 (str)
+             52 LOAD_CONST               7 ('return')
+             54 LOAD_NAME                8 (str)
+             56 BUILD_TUPLE              4
+             58 LOAD_CONST               8 (<code object hello at 0x105c84510, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py", line 11>)
+             60 MAKE_FUNCTION            5 (defaults, annotations)
+             62 STORE_NAME               9 (hello)
+             64 RETURN_CONST             9 (None)
+
+Disassembly of <code object hello at 0x105c84510, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py", line 11>:
+ 11           0 RESUME                   0
+
+ 13           2 LOAD_CONST               1 ('hello, ')
+              4 LOAD_FAST                0 (name)
+              6 FORMAT_VALUE             0
+              8 LOAD_CONST               2 (' from ForensicDemo')
+             10 BUILD_STRING             3
+             12 RETURN_VALUE
+  ==== code object: <module>.<nested:hello> (name='hello', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py') ====
+ 11           0 RESUME                   0
+
+ 13           2 LOAD_CONST               1 ('hello, ')
+              4 LOAD_FAST                0 (name)
+              6 FORMAT_VALUE             0
+              8 LOAD_CONST               2 (' from ForensicDemo')
+             10 BUILD_STRING             3
+             12 RETURN_VALUE

@@ -1,0 +1,6 @@
+正向追踪（从 wheel 指定成员出发）: fdpkg/broken.py
+  [原始 RECORD] fdpkg/broken.py: hash=sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc, size=506
+  [wheel 字节] size=506 sha256=c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7
+  [安装后 RECORD] 已登记于 RECORD
+  [落盘对象] /private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py sha256=c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7 wheel字节一致=True 安装后hash核对=True
+  [本地产生] 字节码未生成: fdpkg/__pycache__/broken.cpython-312.pyc；阶段=bytecode_generate，PyCompileError: invalid syntax

@@ -1,0 +1,4 @@
+pyc_rel	source_rel	magic_ok	header_ok	marshal_ok	code_eq	recompile_full_eq	pyc_sha256
+fdpkg/__pycache__/__init__.cpython-312.pyc	fdpkg/__init__.py	True	True	True	True	True	3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27
+fdpkg/__pycache__/alpha.cpython-312.pyc	fdpkg/alpha.py	True	True	True	True	True	8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157
+fdpkg/__pycache__/beta.cpython-312.pyc	fdpkg/beta.py	True	True	True	True	True	be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f

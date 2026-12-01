@@ -1,0 +1,7 @@
+# pip 3.11 cross-check pycache listing
+/tmp/claude-501/wf-demo-K7sSJb/pip-site-py311/fdpkg/__pycache__/__init__.cpython-311.pyc
+/tmp/claude-501/wf-demo-K7sSJb/pip-site-py311/fdpkg/__pycache__/alpha.cpython-311.pyc
+/tmp/claude-501/wf-demo-K7sSJb/pip-site-py311/fdpkg/__pycache__/beta.cpython-311.pyc
+
+# broken module pyc present?
+NO broken*.pyc (controlled failure reproduced under pip)

@@ -1,0 +1,10 @@
+反向定位（从安装目录指定文件出发）: /tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__pycache__/alpha.cpython-312.pyc
+  安装根相对路径: fdpkg/__pycache__/alpha.cpython-312.pyc
+  [本地产生对象] 字节码 -> 派生源文件: fdpkg/alpha.py
+  [字节码阶段] status=ok; pyc sha256=8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157
+  [离线字节核对] 重编译整文件一致=True；代码对象一致=True
+  [安装后 RECORD] 行: fdpkg/alpha.py, hash=sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk, size=306
+    磁盘字节核对: 安装后RECORD hash=True / 原始RECORD hash=True / wheel成员字节一致=True
+  [原始 RECORD] 行: fdpkg/alpha.py, hash=sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk, size=306
+  [wheel 指定输入] 成员 `fdpkg/alpha.py`: size=306 sha256=007c37f7d0344ebd00ee849a24b95c74050957abc7591a9ac2cda22faa05f499 -> 解压复制到安装根同相对路径
+  [本地字节码] 期望产物存在: fdpkg/__pycache__/alpha.cpython-312.pyc

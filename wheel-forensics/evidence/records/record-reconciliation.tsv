@@ -1,0 +1,9 @@
+path	in_wheel_original_RECORD	in_installed_postinstall_RECORD	original_hash_field	installed_hash_field	row_fields_identical
+fdpkg/__init__.py	True	True	sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4	sha256=fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4	True
+fdpkg/alpha.py	True	True	sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk	sha256=AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk	True
+fdpkg/beta.py	True	True	sha256=8PVPwHurDEW80zY_aSagyOrw_ezacvm_XT-dUkJtUh4	sha256=8PVPwHurDEW80zY_aSagyOrw_ezacvm_XT-dUkJtUh4	True
+fdpkg/broken.py	True	True	sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc	sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc	True
+fdpkg/data/seed.txt	True	True	sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8	sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8	True
+forensicdemo-1.0.0.dist-info/METADATA	True	True	sha256=TRfB2fFx2fBCbRM47e7GKHNJQthm6JhDU722w6j4wb0	sha256=TRfB2fFx2fBCbRM47e7GKHNJQthm6JhDU722w6j4wb0	True
+forensicdemo-1.0.0.dist-info/RECORD	True	True			True
+forensicdemo-1.0.0.dist-info/WHEEL	True	True	sha256=IcHZqRUK7tF8voZckIa5pdcDepdBp7TQy5QNKqRE5a4	sha256=IcHZqRUK7tF8voZckIa5pdcDepdBp7TQy5QNKqRE5a4	True

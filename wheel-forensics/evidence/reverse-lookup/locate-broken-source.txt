@@ -1,0 +1,8 @@
+反向定位（从安装目录指定文件出发）: /tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py
+  安装根相对路径: fdpkg/broken.py
+  磁盘对象: size=506 sha256=c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7
+  [安装后 RECORD] 行: fdpkg/broken.py, hash=sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc, size=506
+    磁盘字节核对: 安装后RECORD hash=True / 原始RECORD hash=True / wheel成员字节一致=True
+  [原始 RECORD] 行: fdpkg/broken.py, hash=sha256=yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc, size=506
+  [wheel 指定输入] 成员 `fdpkg/broken.py`: size=506 sha256=c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7 -> 解压复制到安装根同相对路径
+  [本地字节码] 期望产物缺失: fdpkg/__pycache__/broken.cpython-312.pyc；失败阶段=bytecode_generate，PyCompileError: invalid syntax（line 15）

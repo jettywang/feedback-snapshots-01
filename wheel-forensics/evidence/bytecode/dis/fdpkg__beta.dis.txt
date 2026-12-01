@@ -1,0 +1,75 @@
+==== code object: <module> (name='<module>', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py') ====
+  0           0 RESUME                   0
+
+  1           2 LOAD_CONST               0 ('Beta module: a second healthy module with a loop and an import.')
+              4 STORE_NAME               0 (__doc__)
+
+  3           6 LOAD_CONST               1 (1)
+              8 LOAD_CONST               2 (('add',))
+             10 IMPORT_NAME              1 (alpha)
+             12 IMPORT_FROM              2 (add)
+             14 STORE_NAME               2 (add)
+             16 POP_TOP
+
+  6          18 LOAD_CONST               3 ('values')
+             20 LOAD_NAME                3 (list)
+             22 LOAD_NAME                4 (int)
+             24 BINARY_SUBSCR
+             28 LOAD_CONST               4 ('return')
+             30 LOAD_NAME                5 (str)
+             32 BUILD_TUPLE              4
+             34 LOAD_CONST               5 (<code object describe at 0x105c4b530, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py", line 6>)
+             36 MAKE_FUNCTION            4 (annotations)
+             38 STORE_NAME               6 (describe)
+             40 RETURN_CONST             6 (None)
+
+Disassembly of <code object describe at 0x105c4b530, file "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py", line 6>:
+  6           0 RESUME                   0
+
+  8           2 LOAD_CONST               1 (0)
+              4 STORE_FAST               1 (total)
+
+  9           6 LOAD_FAST                0 (values)
+              8 GET_ITER
+        >>   10 FOR_ITER                14 (to 42)
+             14 STORE_FAST               2 (value)
+
+ 10          16 LOAD_GLOBAL              1 (NULL + add)
+             26 LOAD_FAST                1 (total)
+             28 LOAD_FAST                2 (value)
+             30 CALL                     2
+             38 STORE_FAST               1 (total)
+             40 JUMP_BACKWARD           16 (to 10)
+
+  9     >>   42 END_FOR
+
+ 11          44 LOAD_CONST               2 ('sum=')
+             46 LOAD_FAST                1 (total)
+             48 FORMAT_VALUE             0
+             50 BUILD_STRING             2
+             52 RETURN_VALUE
+  ==== code object: <module>.<nested:describe> (name='describe', filename='/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py') ====
+  6           0 RESUME                   0
+
+  8           2 LOAD_CONST               1 (0)
+              4 STORE_FAST               1 (total)
+
+  9           6 LOAD_FAST                0 (values)
+              8 GET_ITER
+        >>   10 FOR_ITER                14 (to 42)
+             14 STORE_FAST               2 (value)
+
+ 10          16 LOAD_GLOBAL              1 (NULL + add)
+             26 LOAD_FAST                1 (total)
+             28 LOAD_FAST                2 (value)
+             30 CALL                     2
+             38 STORE_FAST               1 (total)
+             40 JUMP_BACKWARD           16 (to 10)
+
+  9     >>   42 END_FOR
+
+ 11          44 LOAD_CONST               2 ('sum=')
+             46 LOAD_FAST                1 (total)
+             48 FORMAT_VALUE             0
+             50 BUILD_STRING             2
+             52 RETURN_VALUE

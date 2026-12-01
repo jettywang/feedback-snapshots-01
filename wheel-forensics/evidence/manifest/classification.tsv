@@ -1,0 +1,13 @@
+relpath	classification	in_original_RECORD	in_installed_RECORD	disk_present	size	sha256	copied_verdict	bytecode_verdict	failure_stage
+fdpkg/__init__.py	copied-from-wheel	True	True	True	385	7f20f6aa8133442f099fed0f67f2ecffb023a6a7ecb92cd1bf950694f23f25de	inst_hash=True,orig_hash=True,wheel_bytes=True		
+fdpkg/alpha.py	copied-from-wheel	True	True	True	306	007c37f7d0344ebd00ee849a24b95c74050957abc7591a9ac2cda22faa05f499	inst_hash=True,orig_hash=True,wheel_bytes=True		
+fdpkg/beta.py	copied-from-wheel	True	True	True	309	f0f54fc07bab0c45bcd3363f6926a0c8eaf0fdecda72f9bf5d3f9d52426d521e	inst_hash=True,orig_hash=True,wheel_bytes=True		
+fdpkg/broken.py	copied-from-wheel	True	True	True	506	c8e673ce54536cae56421e810fe4ae39a078c170f911398c7dfbf79654b03ef7	inst_hash=True,orig_hash=True,wheel_bytes=True		
+fdpkg/data/seed.txt	copied-from-wheel	True	True	True	188	d2096c4368aa01f2d26d1c586c7b3b3ab8976d3f893d06cb32d50aec2eeb329f	inst_hash=True,orig_hash=True,wheel_bytes=True		
+forensicdemo-1.0.0.dist-info/METADATA	copied-from-wheel	True	True	True	436	4d17c1d9f171d9f0426d1338edeec628734942d866e8984353bdb6c3a8f8c1bd	inst_hash=True,orig_hash=True,wheel_bytes=True		
+forensicdemo-1.0.0.dist-info/RECORD	copied-from-wheel	True	True	True	579	62158d00a8e11dbeaa7d1fd3c2702bad6595ca782c841cc42f1513cca2b5b913	inst_hash=None,orig_hash=None,wheel_bytes=False		
+forensicdemo-1.0.0.dist-info/WHEEL	copied-from-wheel	True	True	True	129	21c1d9a9150aeed17cbe865c9086b9a5d7037a9741a7b4d0cb940d2aa444e5ae	inst_hash=True,orig_hash=True,wheel_bytes=True		
+fdpkg/__pycache__/__init__.cpython-312.pyc	locally-generated-bytecode	False	False	True	688	3b3ba093f304b09a9cb494122c0fe5eba9db0e5457e64f9e6edf42ecad0fbb27		magic=True,header=True,marshal=True,code_eq=True,recompile_full=True	
+fdpkg/__pycache__/alpha.cpython-312.pyc	locally-generated-bytecode	False	False	True	704	8a0b7410162c4e8719e47820c5cb5b75c0e1c2e700109f6b822d75d5946ab157		magic=True,header=True,marshal=True,code_eq=True,recompile_full=True	
+fdpkg/__pycache__/beta.cpython-312.pyc	locally-generated-bytecode	False	False	True	620	be0e57fb513e7f36bdd25633ddbc4230cf530959d749930f6b4a577d39191f9f		magic=True,header=True,marshal=True,code_eq=True,recompile_full=True	
+fdpkg/__pycache__/broken.cpython-312.pyc	bytecode-not-generated	True	True	False				MISSING; PyCompileError:   File "/private/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py", line 15     return first +                   ^ Syn	bytecode_generate:PyCompileError

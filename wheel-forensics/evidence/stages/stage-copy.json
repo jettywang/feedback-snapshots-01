@@ -1,0 +1,132 @@
+{
+  "stage_id": "01_copy_and_postinstall_record",
+  "started_utc": "2026-12-01T22:47:36.748083+00:00",
+  "duration_seconds": 0.0025,
+  "tool": {
+    "name": "installer",
+    "version": "1.1.0",
+    "module_file": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/src/installer/__init__.py",
+    "python_version": "3.12.11",
+    "python_executable": "/Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/.venv/bin/python",
+    "platform": "darwin"
+  },
+  "wheel": {
+    "path": "/tmp/claude-501/wf-demo-K7sSJb/wheel/forensicdemo-1.0.0-py3-none-any.whl",
+    "filename": "forensicdemo-1.0.0-py3-none-any.whl",
+    "sha256": "e9ff098941fb15402fef8cd961a5e5b39f272fb98fd9f740ab95627a4706837b",
+    "size": 2898
+  },
+  "install_root": "/tmp/claude-501/wf-demo-K7sSJb/site",
+  "scheme_mapping": {
+    "purelib": "/tmp/claude-501/wf-demo-K7sSJb/site"
+  },
+  "bytecode_stage": {
+    "executed_inside_installer": false,
+    "reason": "SchemeDictionaryDestination.bytecode_optimization_levels=[]; bytecode generation is recorded separately by 03_bytecode_stage.py"
+  },
+  "original_record_handling": "installer skips the wheel member named */RECORD and writes a fresh post-install RECORD at <root>/<dist-info>/RECORD",
+  "record_validation_against_original_record": {
+    "ran": true,
+    "ok": true,
+    "issues": []
+  },
+  "copied_objects": [
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "fdpkg/__init__.py",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/__init__.py",
+      "recorded_path": "fdpkg/__init__.py",
+      "hash_algorithm": "sha256",
+      "hash_value": "fyD2qoEzRC8Jn-0PZ_Ls_7AjpqfsuSzRv5UGlPI_Jd4",
+      "size": 385,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "fdpkg/alpha.py",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/alpha.py",
+      "recorded_path": "fdpkg/alpha.py",
+      "hash_algorithm": "sha256",
+      "hash_value": "AHw399A0Tr0A7oSaJLlcdAUJV6vHWRqaws2iL6oF9Jk",
+      "size": 306,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "fdpkg/beta.py",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/beta.py",
+      "recorded_path": "fdpkg/beta.py",
+      "hash_algorithm": "sha256",
+      "hash_value": "8PVPwHurDEW80zY_aSagyOrw_ezacvm_XT-dUkJtUh4",
+      "size": 309,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "fdpkg/broken.py",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/broken.py",
+      "recorded_path": "fdpkg/broken.py",
+      "hash_algorithm": "sha256",
+      "hash_value": "yOZzzlRTbK5WQh6BD-SuOaB4wXD5ETmMffv3llSwPvc",
+      "size": 506,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "fdpkg/data/seed.txt",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/data/seed.txt",
+      "recorded_path": "fdpkg/data/seed.txt",
+      "hash_algorithm": "sha256",
+      "hash_value": "0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8",
+      "size": 188,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "forensicdemo-1.0.0.dist-info/METADATA",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/forensicdemo-1.0.0.dist-info/METADATA",
+      "recorded_path": "forensicdemo-1.0.0.dist-info/METADATA",
+      "hash_algorithm": "sha256",
+      "hash_value": "TRfB2fFx2fBCbRM47e7GKHNJQthm6JhDU722w6j4wb0",
+      "size": 436,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "forensicdemo-1.0.0.dist-info/WHEEL",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/forensicdemo-1.0.0.dist-info/WHEEL",
+      "recorded_path": "forensicdemo-1.0.0.dist-info/WHEEL",
+      "hash_algorithm": "sha256",
+      "hash_value": "IcHZqRUK7tF8voZckIa5pdcDepdBp7TQy5QNKqRE5a4",
+      "size": 129,
+      "executable": false,
+      "role": "wheel_member_copy"
+    },
+    {
+      "stage": "copy_extract",
+      "scheme": "purelib",
+      "archive_member": "forensicdemo-1.0.0.dist-info/RECORD",
+      "installed_path": "/tmp/claude-501/wf-demo-K7sSJb/site/forensicdemo-1.0.0.dist-info/RECORD",
+      "recorded_path": "forensicdemo-1.0.0.dist-info/RECORD",
+      "hash_algorithm": "sha256",
+      "hash_value": "YhWNAKjhHb6qfR_TwnArrWWVyngshBzELxUTzKK1uRM",
+      "size": 579,
+      "executable": false,
+      "role": "postinstall_record_rewrite"
+    }
+  ],
+  "copied_count": 8
+}

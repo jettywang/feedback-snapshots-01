@@ -1,0 +1,8 @@
+[04] locate chain -> /Users/apple/Documents/用户反馈项目/run-control/follow-up-20261202-06/jobs/58297/workspace/wheel-forensics/evidence/reverse-lookup/locate-seed-data.txt
+反向定位（从安装目录指定文件出发）: /tmp/claude-501/wf-demo-K7sSJb/site/fdpkg/data/seed.txt
+  安装根相对路径: fdpkg/data/seed.txt
+  磁盘对象: size=188 sha256=d2096c4368aa01f2d26d1c586c7b3b3ab8976d3f893d06cb32d50aec2eeb329f
+  [安装后 RECORD] 行: fdpkg/data/seed.txt, hash=sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8, size=188
+    磁盘字节核对: 安装后RECORD hash=True / 原始RECORD hash=True / wheel成员字节一致=True
+  [原始 RECORD] 行: fdpkg/data/seed.txt, hash=sha256=0glsQ2iqAfLSbRxYbHs7OriXbT-JPQbLMtUK7C7rMp8, size=188
+  [wheel 指定输入] 成员 `fdpkg/data/seed.txt`: size=188 sha256=d2096c4368aa01f2d26d1c586c7b3b3ab8976d3f893d06cb32d50aec2eeb329f -> 解压复制到安装根同相对路径

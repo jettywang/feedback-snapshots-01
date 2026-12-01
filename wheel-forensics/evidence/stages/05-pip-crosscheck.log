@@ -1,0 +1,5 @@
+WARNING: Ignoring invalid distribution ~ransformers (/Users/apple/miniconda3/lib/python3.11/site-packages)
+Processing /tmp/claude-501/wf-demo-K7sSJb/wheel/forensicdemo-1.0.0-py3-none-any.whl
+WARNING: Ignoring invalid distribution ~ransformers (/Users/apple/miniconda3/lib/python3.11/site-packages)
+Installing collected packages: forensicdemo
+Successfully installed forensicdemo-1.0.0
