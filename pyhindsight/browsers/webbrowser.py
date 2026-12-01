@@ -1017,6 +1017,11 @@ class WebBrowser(object):
             self.key = key
             self.metadata = metadata
             self.data = data
+            # Size of the cached body in bytes, independent of whether the bytes
+            # themselves are kept. Firefox's cache2 never carries a body into the item,
+            # so data is None while the size is still a fact about the entry; the
+            # external disclosure representation reports size without the URL.
+            self.body_size = len(data) if data else None
             self.data_summary = None
             self.http_headers_str = None
             self.etag = None

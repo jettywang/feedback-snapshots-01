@@ -84,6 +84,30 @@ quietly produce a report covering the wrong artifacts.
 Note that version detection still reads the profile's database schemas, so filtering does
 not change the detected browser version.
 
+## External Cache Disclosure
+
+Some cooperating units are told only *whether* a cache entry exists, never which URL was
+fetched. `--external-disclosure` writes an additional JSONL report
+(`<output>.external.jsonl`) built for that boundary, while the full report is still
+produced for the local investigator:
+
+```sh
+hindsight.py -i <profile> -o case --external-disclosure
+```
+
+The external report withholds the URL, cache key, HTTP headers, ETag/Last-Modified,
+on-disk locations and profile paths. Each entry instead carries an opaque, salted
+`entry_id` plus the facts a recipient can verify: `body_size`, `content_type`, and
+`body_sha256` when Hindsight could establish one. A manifest record names the salt, the
+per-profile `read_state` (`complete`, `partial`, or `unreadable`) and the entry totals, so
+a cache that could not be fully read is never presented as complete.
+
+Entry ids are HMACs over a salt. Omit `--external-salt` to generate a random one
+(recorded in the manifest); pass `--external-salt <hex>` to reuse a salt so the same
+entry gets the same id across two disclosures. Chrome and Firefox use the same record
+shape, with the originating browser named on `record_source`; only cache rows are
+included, never history, cookies or logins.
+
 ## Default Profile Paths
 
 The Chrome default profile folder default locations are:

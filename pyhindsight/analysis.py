@@ -19,6 +19,7 @@ from pyhindsight.browsers.firefox import Firefox
 from pyhindsight.browsers.webbrowser import (
     ARTIFACT_STATUS_FAILED, ARTIFACT_STATUS_SKIPPED, WebBrowser, spinner_name,
     timeline_sort_key)
+from pyhindsight import external_disclosure
 from pyhindsight.lib import etag
 from pyhindsight.utils import friendly_date, parse_timezone
 import pyhindsight.plugins
@@ -887,6 +888,14 @@ class AnalysisSession(object):
         # Set output name to default if not set by user
         if self.output_name is None:
             self.output_name = f'Hindsight Report ({time.strftime("%Y-%m-%dT%H-%M-%S")})'
+
+        # When set, an additional JSONL report is written that discloses only whether
+        # cache entries exist: no URLs, keys, headers or on-disk locations. The full
+        # report is still produced for the local investigator. See
+        # pyhindsight/external_disclosure.py. The salt is optional -- a random one is
+        # generated and recorded in the report's manifest when none is supplied.
+        self.external_disclosure = False
+        self.external_salt = None
 
         # Try to import modules for cookie decryption on different OSes.
         # Windows
@@ -3805,6 +3814,17 @@ class AnalysisSession(object):
                          tab.get('url'), tab.get('title')))
 
         output_db.close()
+
+    def generate_external_disclosure(self, output_file):
+        """Write the partner-facing cache-existence report.
+
+        Distinct from every other output on purpose: it is the only representation
+        intended to leave the local investigation, so it is produced by a separate
+        transform rather than by filtering the full report after the fact. Returns the
+        path written so the CLI can name it in its summary.
+        """
+        return external_disclosure.write_disclosure_jsonl(
+            self, output_file, salt=self.external_salt)
 
     def generate_jsonl(self, output_file):
         with open(output_file, mode='w') as jsonl:

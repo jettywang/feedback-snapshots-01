@@ -121,6 +121,15 @@ The Chrome Profile folder default locations are:
                         help='Print the artifact names accepted by --only and --skip, then exit.')
     parser.add_argument('--nocopy', '--no_copy', help='Don\'t copy files before opening them; this might run faster, '
                                                       'but some locked files may be inaccessible', action='store_true')
+    parser.add_argument('--external-disclosure', action='store_true',
+                        help='Also write a partner-facing JSONL report that discloses only whether cache entries '
+                             'exist. URLs, cache keys, HTTP headers and on-disk locations are withheld; each entry '
+                             'keeps an opaque salted id plus its size, content type, body SHA-256 (when one could '
+                             'be established) and read state. The full report is still written for local review.')
+    parser.add_argument('--external-salt', default=None,
+                        help='Salt for the external disclosure entry ids, as hex. Omit to generate a random salt, '
+                             'which is recorded in that report\'s manifest. Reuse one salt only when two disclosures '
+                             'must describe the same entries with matching ids.')
     parser.add_argument('--temp_dir', default=os.path.join(default_work_dir(), 'hindsight-temp'),
                         help='If files are copied before being opened, use this directory as the copy destination')
 
@@ -139,6 +148,14 @@ The Chrome Profile folder default locations are:
         args.artifact_filter = ArtifactFilter.from_selectors(args.only, args.skip)
     except UnknownArtifactError as e:
         parser.error(str(e))
+
+    if args.external_salt is not None:
+        # Validate up front: a malformed salt would otherwise surface only after the
+        # whole profile had been parsed.
+        try:
+            bytes.fromhex(args.external_salt)
+        except ValueError:
+            parser.error('--external-salt must be hexadecimal, for example "9f2c..."')
 
     # main() searches the input for profiles before the run starts, to show the count,
     # and a path that is missing, is a file, or can't be read raised from os.listdir()
@@ -242,6 +259,8 @@ def main():
     analysis_session.no_copy = args.nocopy
     analysis_session.temp_dir = args.temp_dir
     analysis_session.log_path = args.log
+    analysis_session.external_disclosure = args.external_disclosure
+    analysis_session.external_salt = args.external_salt
 
     # Set up logging. See pyhindsight.logging_setup for why the root logger is left
     # at WARNING and only Hindsight's own loggers carry the requested level.
@@ -426,6 +445,12 @@ def main():
         log.info("Writing output; SQLite format selected")
         write_sqlite(analysis_session, console)
 
+    external_output_file = None
+    if analysis_session.external_disclosure:
+        log.info("Writing external cache disclosure; JSONL format, internal fields withheld")
+        external_output_file = os.path.abspath(f'{analysis_session.output_name}.external.jsonl')
+        analysis_session.generate_external_disclosure(external_output_file)
+
     # Display finish info
     total_items = len(analysis_session.parsed_artifacts) + len(analysis_session.parsed_storage)
     elapsed = datetime.datetime.now() - start_datetime
@@ -436,6 +461,8 @@ def main():
     output_table.add_column("Item", style="bold", justify="right", no_wrap=True)
     output_table.add_column("Value", overflow="fold")
     output_table.add_row("Output path", output_file)
+    if external_output_file:
+        output_table.add_row("External disclosure", external_output_file)
     output_table.add_row("Log path", os.path.abspath(analysis_session.log_path))
     output_table.add_row("Format", analysis_session.selected_output_format.upper())
     output_table.add_row("Total items", str(total_items))

@@ -2171,10 +2171,10 @@ class Firefox(WebBrowser):
                 metadata=None,
                 data=None,
             )
-            if recovery_state == 'live':
-                item.row_type = 'cache'
-            else:
+            item.row_type = 'cache'
+            if recovery_state != 'live':
                 item.row_type = f'cache ({recovery_state})'
+            item.body_size = data_size or None
             item.data_summary = data_summary
             item.http_headers_str = str(parsed['headers']) if parsed['headers'] else ''
             item.etag = parsed['headers'].get('etag', '') or ''
@@ -2946,6 +2946,7 @@ class Firefox(WebBrowser):
                         data=None,
                     )
                     item.row_type = 'cache (Cache API)'
+                    item.body_size = body_size or None
                     item.data_summary = data_summary
                     item.http_headers_str = str(headers) if headers else ''
                     item.etag = etag
