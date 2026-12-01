@@ -5270,12 +5270,14 @@ class Chrome(WebBrowser):
             network_path = os.path.join(self.profile_path, 'Network')
             network_listing = os.listdir(network_path)
             for input_file in network_listing:
-                if input_file in version_probe_databases:
+                if input_file in version_probe_databases and \
+                        self.artifact_filter.should_probe_database(input_file):
                     # Process structure from Chrome database files
                     self.build_structure(network_path, input_file)
 
         for input_file in input_listing:
-            if input_file in version_probe_databases:
+            if input_file in version_probe_databases and \
+                    self.artifact_filter.should_probe_database(input_file):
                 # Process structure from Chrome database files
                 self.build_structure(self.profile_path, input_file)
 

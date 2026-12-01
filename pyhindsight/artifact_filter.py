@@ -22,6 +22,7 @@ the AnalysisSession.
 import collections
 import difflib
 import logging
+import os
 import re
 
 log = logging.getLogger(__name__)
@@ -165,6 +166,32 @@ CATALOG = [
 ARTIFACT_NAMES = [spec.name for spec in CATALOG]
 _SPECS_BY_NAME = {spec.name: spec for spec in CATALOG}
 
+# Database file names that Chrome's parse_profile() opens only to read schema
+# / meta for version detection (build_structure). A store can back more than
+# one catalogued material type -- Chrome's History holds both URL/visit rows
+# (history) and downloads rows (downloads), and its schema probe is what lets
+# the downloads parser pick a compatible query -- so each file maps to the
+# tuple of artifacts whose parsers depend on that probe. A controlled-
+# collection scope can then decide whether the structural read is authorized.
+# Files absent from this map are version probes with no material catalog entry
+# and stay probe-able.
+PROBE_FILE_ARTIFACTS = {
+    'History': ('history', 'downloads'),
+    'Archived History': ('archived-history',),
+    'Media History': ('media-history',),
+    'Web Data': ('autofill',),
+    'Cookies': ('cookies',),
+    'Login Data': ('logins',),
+    'Login Data For Account': ('logins',),
+    'Extension Cookies': ('extension-cookies',),
+    'DIPS': ('dips',),
+}
+
+
+def probe_artifacts_for_file(filename):
+    """Catalog artifact names a version-probe database backs; () if unmapped."""
+    return PROBE_FILE_ARTIFACTS.get(os.path.basename(filename), ())
+
 # Extra groups that don't correspond to a display heading but that users reach for.
 # 'caches' exists because "skip the caches" is a single intent even though the caches
 # are separate artifacts; naming only 'cache' skips just the main HTTP cache.
@@ -304,6 +331,18 @@ class ArtifactFilter:
         """Record that `artifact` was present in the profile but excluded by this filter."""
         if artifact:
             self.skipped_artifacts.add(artifact)
+
+    def should_probe_database(self, filename):
+        """Whether a version-structure probe may open `filename`.
+
+        The plain selector filter keeps the historical behavior: ``build_structure``
+        probes present database schemas so detected browser/query versions stay
+        stable regardless of ``--only``/``--skip`` (see the README's artifact
+        selection note). The probe-to-material map
+        (:func:`probe_artifacts_for_file`) is consumed by the controlled-collection
+        ``ScopedArtifactFilter``, which applies the per-archive grant to probes.
+        """
+        return True
 
     def describe(self):
         """One-line summary of the active selection, for the log and the run banner."""

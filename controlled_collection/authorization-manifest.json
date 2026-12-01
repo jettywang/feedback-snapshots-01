@@ -1,0 +1,27 @@
+{
+  "convention": "hindsight-controlled-collection/v1",
+  "review_id": "PRIV-REVIEW-20261202-WORK-58290",
+  "reviewer": "隐私审查组（模拟审查方，本清单为演练授权）",
+  "issued_at": "2026-12-02T08:30:00+08:00",
+  "scope_statement": "本次隐私审查仅批准从两份无真实用户数据的样本案卷中采集 history（浏览 URL/访问记录）与 downloads（下载记录）两类浏览器资料。批准按案卷与资料类型分别授予；解释插件产生的新项按 kind 逐项授权，未获批准的插件新项不得进入可共享结果。Hindsight 原有 --only/--skip 选择器继续用于一般分析，本清单是其上的合规叠加层。",
+  "archives": [
+    {
+      "archive_id": "dossier-alpha",
+      "label": "样本案卷甲（合成）：两类资料 + 记录插件新项全部批准",
+      "profile": "dossiers/dossier-alpha/Profile",
+      "archive_marker": "dossier.json",
+      "approved_materials": ["history", "downloads"],
+      "approved_plugin_kinds": ["record_only.observation"],
+      "notes": "案卷甲的 History 含 6 条访问记录与 2 条下载记录；Cookies/Login Data/Preferences/Bookmarks 在场但不在本次两类资料范围内。记录插件 record_only_logger 声明的 record_only.observation 新项获准输出。"
+    },
+    {
+      "archive_id": "dossier-beta",
+      "label": "样本案卷乙（合成）：仅批准 history，插件新项未批准",
+      "profile": "dossiers/dossier-beta/Profile",
+      "archive_marker": "dossier.json",
+      "approved_materials": ["history"],
+      "approved_plugin_kinds": [],
+      "notes": "案卷乙的 History 同样含下载行（2 条），但 downloads 未获批准，下载解析器不得运行；记录插件仍会运行并产生 record_only.observation，但该 kind 未获批准，全部进入隔离台账，不进可共享结果。"
+    }
+  ]
+}

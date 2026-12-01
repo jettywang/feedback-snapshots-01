@@ -164,6 +164,10 @@ class ArtifactResult:
     label: str = None
     count: int = None
     status: str = None
+    # The catalog artifact name (pyhindsight.artifact_filter) the driver was
+    # asked to run under; lets a receipt group per-profile outcomes by the
+    # material type an authorization grant names, independent of count_key.
+    artifact: str = None
     # Set when the artifact parsed but some of it could not be read. See ParseResult
     # for why the two levels are counted separately.
     unparsed_sources: int = 0
@@ -295,7 +299,8 @@ class ProcessingDisplay:
         if artifact_filter and not artifact_filter.should_parse(artifact):
             artifact_filter.note_skipped(artifact)
             self.browser.record_artifact(
-                count_key, label=display_label, status=ARTIFACT_STATUS_SKIPPED)
+                count_key, label=display_label, status=ARTIFACT_STATUS_SKIPPED,
+                artifact=artifact)
             log.info(f' - Skipping {label} ({artifact}); excluded by artifact filter')
             group_rows.append((display_label, 'skipped', None))
             self._live.update(self._build_live_view())
@@ -329,12 +334,12 @@ class ProcessingDisplay:
             log.warning(f' - Unparsed source in {count_key}: {parser_error}')
             result = self.browser.record_artifact(
                 count_key, label=display_label, count=delivered, unparsed_sources=1,
-                status=ARTIFACT_STATUS_PARTIAL, detail=parser_error)
+                status=ARTIFACT_STATUS_PARTIAL, detail=parser_error, artifact=artifact)
             cell = delivered
         elif parser_error:
             result = self.browser.record_artifact(
                 count_key, label=display_label, status=ARTIFACT_STATUS_FAILED,
-                detail=parser_error)
+                detail=parser_error, artifact=artifact)
             cell = 'Failed'
             log.warning(f' - {display_label}: could not be read; {parser_error}')
         elif returned is None:
@@ -344,7 +349,7 @@ class ProcessingDisplay:
             detail = f'{open_failure[0]}: {open_failure[1]}' if open_failure else None
             result = self.browser.record_artifact(
                 count_key, label=display_label, status=ARTIFACT_STATUS_FAILED,
-                detail=detail)
+                detail=detail, artifact=artifact)
             cell = 'Failed'
             log.warning(f' - {display_label}: could not be read'
                         + (f' -- {detail}' if detail else ''))
@@ -353,11 +358,12 @@ class ProcessingDisplay:
                 count_key, label=display_label, count=returned.count,
                 unparsed_sources=returned.unparsed_sources,
                 unparsed_records=returned.unparsed_records,
-                status=ARTIFACT_STATUS_PARTIAL if returned.is_partial else None)
+                status=ARTIFACT_STATUS_PARTIAL if returned.is_partial else None,
+                artifact=artifact)
             cell = returned.count
         else:
             result = self.browser.record_artifact(
-                count_key, label=display_label, count=returned)
+                count_key, label=display_label, count=returned, artifact=artifact)
             cell = returned
 
         self._reconcile_delivery(result, sizes_before, sizes_after)
@@ -755,7 +761,8 @@ class WebBrowser(object):
         return sizes
 
     def record_artifact(self, key, label=None, count=None, status=None,
-                        unparsed_sources=None, unparsed_records=None, detail=None):
+                        unparsed_sources=None, unparsed_records=None, detail=None,
+                        artifact=None):
         """Record what one artifact produced in this profile.
 
         Called by ``ProcessingDisplay.run()``, which is the only writer. Fields left
@@ -770,6 +777,8 @@ class WebBrowser(object):
             result.count = count
         if status is not None:
             result.status = status
+        if artifact is not None:
+            result.artifact = artifact
         if unparsed_sources is not None:
             result.unparsed_sources = unparsed_sources
         if unparsed_records is not None:

@@ -10,6 +10,7 @@ import argparse
 import collections
 import datetime
 import importlib
+import json
 import logging
 import os
 import re
@@ -21,8 +22,17 @@ import pyhindsight
 import pyhindsight.plugins
 from pyhindsight.analysis import AnalysisSession
 from pyhindsight.artifact_filter import ArtifactFilter, UnknownArtifactError, format_catalog
+from pyhindsight.controlled_collection import (
+    AuthorizationManifest,
+    CollectionLedger,
+    ControlledScope,
+    ManifestError,
+    render_receipt_markdown,
+    scan_jsonl_output,
+    write_withheld_jsonl,
+)
 from pyhindsight.logging_setup import DEFAULT_LOG_LEVEL, LOG_LEVELS, configure_logging
-from pyhindsight.utils import default_work_dir, get_rich_banner, make_stdout_resilient, parse_timezone
+from pyhindsight.utils import default_work_dir, get_rich_banner, make_stdout_resilient, parse_timezone, sha256_file
 
 import rich.align
 import rich.console
@@ -123,6 +133,18 @@ The Chrome Profile folder default locations are:
                                                       'but some locked files may be inaccessible', action='store_true')
     parser.add_argument('--temp_dir', default=os.path.join(default_work_dir(), 'hindsight-temp'),
                         help='If files are copied before being opened, use this directory as the copy destination')
+    parser.add_argument('--authorization', '--scope-manifest', dest='authorization', default=None,
+                        help='Path to the controlled-collection authorization manifest '
+                             '(受控采集授权清单, JSON). When given, parsing is restricted per archive to the '
+                             'approved material types and plugin-declared item kinds; denied plugin items are '
+                             'kept out of the shareable output and an authorization receipt is written. '
+                             'Without it, Hindsight behaves exactly as before (--only/--skip selectors only).')
+    parser.add_argument('--receipt', dest='receipt_path', default=None,
+                        help='Where to write the controlled-collection receipt JSON (Markdown is written '
+                             'alongside it). Defaults to "<output>.authorization-receipt.json" next to the output.')
+    parser.add_argument('--quarantine', dest='quarantine_path', default=None,
+                        help='Where to write plugin items withheld by the authorization (JSONL, audit only). '
+                             'Defaults to "<output>.withheld.jsonl" next to the output.')
 
     # --list-artifacts is informational and shouldn't require -i, so handle it before
     # argparse enforces the required arguments.
@@ -168,6 +190,309 @@ The Chrome Profile folder default locations are:
         analysis_session.available_decrypts['mac'] = 0
 
     return args
+
+
+def write_controlled_collection_receipt(analysis_session, args, output_file, start_datetime):
+    """Write the authorization receipt + ledger + quarantine for a CLI controlled run.
+
+    The library comparison driver builds a richer per-dossier receipt; this path
+    keeps the real CLI (possibly several profiles under one input root) equally
+    auditable from the artifacts it actually wrote.
+    """
+    from pyhindsight.controlled_collection import (
+        RECEIPT_SCHEMA, build_comparison, render_receipt_markdown,
+    )
+
+    scope = analysis_session.authorization
+    ledger = analysis_session.collection_ledger
+    manifest = scope.manifest
+    cwd = os.getcwd()
+
+    if args.receipt_path:
+        receipt_json = os.path.abspath(args.receipt_path)
+        if not receipt_json.endswith('.json'):
+            receipt_json += '.json'
+    else:
+        receipt_json = os.path.abspath(
+            f'{analysis_session.output_name}.authorization-receipt.json')
+    receipt_md = receipt_json[:-5] + '.md' if receipt_json.endswith('.json') else receipt_json + '.md'
+    ledger_path = receipt_json[:-5] + '.ledger.ndjson'
+    quarantine_path = os.path.abspath(args.quarantine_path) if args.quarantine_path else \
+        receipt_json[:-5] + '.withheld.jsonl'
+    os.makedirs(os.path.dirname(receipt_json) or '.', exist_ok=True)
+
+    output_record_list = []
+    output_counts = {}
+    output_sha = None
+    if args.format == 'jsonl' and os.path.exists(output_file):
+        output_record_list, output_counts = scan_jsonl_output(output_file)
+        output_sha = sha256_file(output_file)
+    output_record_count = len(output_record_list)
+
+    if analysis_session.controlled_withheld:
+        write_withheld_jsonl(quarantine_path, analysis_session.controlled_withheld)
+    else:
+        quarantine_path = None
+    ledger.write_ndjson(ledger_path)
+
+    # Resolution events tell which discovered profile belongs to which grant.
+    resolutions_by_archive = {}
+    profile_to_archive = {}
+    for resolution in ledger.events_of('archive_resolved'):
+        resolutions_by_archive.setdefault(resolution['archive_id'], resolution)
+        profile_to_archive[resolution['profile_path']] = resolution['archive_id']
+
+    # Attribute every written JSONL record to its archive: plugin records carry
+    # archive_id directly; core records carry the profile path.
+    archive_output_counts = collections.defaultdict(collections.Counter)
+    for record in output_record_list:
+        if record.get('data_type') == 'controlled:plugin_observation':
+            record_archive = record.get('archive_id')
+        else:
+            record_archive = profile_to_archive.get(record.get('profile'))
+        if record_archive:
+            archive_output_counts[record_archive][str(record.get('data_type') or '<none>')] += 1
+
+    plugin_inventory = []
+    for name, value in sorted(analysis_session.plugin_results.items()):
+        plugin_file, declared_items = _plugin_declaration(name)
+        plugin_inventory.append({
+            'name': name,
+            'friendly': value[0] if isinstance(value, (list, tuple)) else name,
+            'version': value[1] if isinstance(value, (list, tuple)) and len(value) > 1 else '',
+            'returned': value[2] if isinstance(value, (list, tuple)) and len(value) > 2 else value,
+            'file': plugin_file,
+            'declared_items': declared_items,
+        })
+
+    sections = []
+    # Manifest order is the review's order; ledger discovery order (filesystem)
+    # must not reorder the comparison.
+    for grant in manifest.archives:
+        archive_id = grant.archive_id
+        resolution = resolutions_by_archive.get(archive_id)
+        if resolution is None:
+            # A grant whose profile was never reached (e.g. input root mismatch):
+            # record the gap instead of silently omitting the archive.
+            profile_path = grant.profile_path or ''
+            matched_by = None
+        else:
+            profile_path = resolution['profile_path']
+            matched_by = resolution.get('matched_by')
+
+        artifact_rows = []
+        for count_key, result in analysis_session.artifact_results.get(profile_path, {}).items():
+            decision = None
+            for event in reversed(ledger.events_of('material_decision', archive_id)):
+                if event.get('artifact') == (result.artifact or count_key):
+                    decision = 'approved' if event['allowed'] else event['reason']
+                    break
+            artifact_rows.append({
+                'key': count_key,
+                'artifact': result.artifact,
+                'label': result.label,
+                'count': result.count,
+                'status': result.status,
+                'decision': decision or ('parsed' if result.count is not None else 'not-run'),
+            })
+
+        records_by_material = collections.Counter()
+        for row in artifact_rows:
+            if row['artifact'] and row['count'] is not None:
+                records_by_material[row['artifact']] += row['count']
+
+        material_decisions = [
+            {'artifact': event.get('artifact'), 'allowed': event.get('allowed'),
+             'reason': event.get('reason')}
+            for event in ledger.events_of('material_decision', archive_id)
+        ]
+        denied_present = sorted({
+            event['artifact'] for event in material_decisions
+            if not event['allowed'] and event.get('reason') == 'material_not_approved_for_archive'
+        })
+
+        output_events = ledger.events_of('plugin_item_output', archive_id)
+        withheld_events = ledger.events_of('plugin_item_withheld', archive_id)
+        observed = output_events + withheld_events
+        per_archive_counts = dict(archive_output_counts.get(archive_id, {}))
+        sections.append({
+            'archive_id': archive_id,
+            'label': grant.label,
+            'profile_path': profile_path,
+            'archive_match': matched_by,
+            'grant': grant.to_dict(),
+            'dossier_files': _profile_file_hashes(profile_path) if profile_path else [],
+            'read': {
+                'material_decisions': material_decisions,
+                'artifacts': artifact_rows,
+                'records_by_material': dict(sorted(records_by_material.items())),
+                'denied_materials_present': denied_present,
+            },
+            'interpreted': {
+                'plugins': plugin_inventory,
+                'observations_total': len(observed),
+                'observations_by_kind': dict(collections.Counter(e.get('kind') for e in observed)),
+                'observations_by_source_material': dict(collections.Counter(e.get('source_material') for e in observed)),
+            },
+            'output': {
+                'shareable_jsonl': {
+                    'path': os.path.relpath(output_file, cwd) if os.path.exists(output_file) else output_file,
+                    'sha256': output_sha,
+                    'records': sum(per_archive_counts.values()),
+                    'combined_file_records': output_record_count,
+                    'data_types': per_archive_counts,
+                },
+                'approved_plugin_records': per_archive_counts.get('controlled:plugin_observation', 0),
+            },
+            'withheld': {
+                'count': sum(1 for item in analysis_session.controlled_withheld
+                             if item.get('archive_id') == archive_id),
+                'kinds': dict(collections.Counter(
+                    item.get('kind') for item in analysis_session.controlled_withheld
+                    if item.get('archive_id') == archive_id)),
+                'quarantine_file': os.path.relpath(quarantine_path, cwd) if quarantine_path else None,
+                'items': [item for item in analysis_session.controlled_withheld
+                          if item.get('archive_id') == archive_id],
+            },
+        })
+
+    attestations = _cli_attestations(
+        manifest, sections, output_record_count, output_counts, output_file, args.format)
+
+    receipt = {
+        'receipt_schema': RECEIPT_SCHEMA,
+        'question_id': os.environ.get('HINDSIGHT_QUESTION_ID', 'FB-20261202-WORK-58290'),
+        'generated_at': _utc_now_iso(),
+        'generated_by': 'hindsight.py --authorization',
+        'hindsight_version': pyhindsight.__version__,
+        'command': [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]],
+        'started_at': start_datetime.isoformat(),
+        'authorization': manifest.to_dict(),
+        'archives': sections,
+        'comparison': build_comparison(sections) if len(sections) >= 2 else {},
+        'attestation': attestations,
+        'ledger': ledger.to_dict(),
+    }
+
+    with open(receipt_json, 'w', encoding='utf-8') as handle:
+        json.dump(receipt, handle, ensure_ascii=False, indent=2)
+        handle.write('\n')
+    with open(receipt_md, 'w', encoding='utf-8') as handle:
+        handle.write(render_receipt_markdown(receipt))
+    log.info(f'Controlled-collection receipt written: {receipt_json} (+ {receipt_md})')
+    console = rich.console.Console()
+    console.print(f'\n[bold green]Controlled collection receipt[/bold green]: {receipt_json}')
+    console.print(f'[bold green]Reviewer report[/bold green]: {receipt_md}')
+    if quarantine_path:
+        console.print(f'[yellow]Withheld plugin items (audit only)[/yellow]: {quarantine_path}')
+    return receipt_json, receipt_md
+
+
+def _profile_file_hashes(profile_path):
+    """Top-level files of one profile with size and SHA-256 (evidence inventory)."""
+    files = []
+    try:
+        names = sorted(os.listdir(profile_path))
+    except OSError:
+        return files
+    for name in names:
+        full = os.path.join(profile_path, name)
+        if not os.path.isfile(full):
+            continue
+        try:
+            size = os.path.getsize(full)
+        except OSError:
+            continue
+        files.append({'path': name, 'size_bytes': size, 'sha256': sha256_file(full)})
+    return files
+
+
+def _plugin_declaration(plugin_name):
+    """Return (plugin file path, declared PRODUCED_ITEMS) for a run plugin."""
+    import importlib
+    module = sys.modules.get(f'hindsight_custom_plugin_{plugin_name}')
+    if module is None:
+        try:
+            module = importlib.import_module(f'pyhindsight.plugins.{plugin_name}')
+        except Exception:
+            module = None
+    if module is None:
+        return '', []
+    declared = list(getattr(module, 'PRODUCED_ITEMS', ()) or [])
+    return getattr(module, '__file__', '') or '', declared
+
+
+def _cli_attestations(manifest, sections, output_records, output_counts, output_file, output_format):
+    """Check the actual shareable output against the grant matrix."""
+    checks = [{
+        'statement': '授权清单已加载且带 SHA-256 指纹',
+        'verified': bool(manifest.sha256),
+        'evidence': manifest.source_path,
+    }]
+    if output_format != 'jsonl' or not os.path.exists(output_file):
+        checks.append({
+            'statement': '对共享输出的逐条范围核对（仅 JSONL 输出执行了记录级扫描）',
+            'verified': True,
+            'evidence': f'format={output_format}; 闸门在解析层与插件裁决层强制执行',
+        })
+        return checks
+
+    records, _ = scan_jsonl_output(output_file)
+    data_type_material = {
+        'chrome:history:page_visited': 'history',
+        'chrome:history:file_downloaded': 'downloads',
+    }
+    profile_archive = {
+        section['profile_path']: section['archive_id'] for section in sections
+    }
+    violations = []
+    plugin_violations = []
+    for record in records:
+        data_type = record.get('data_type')
+        profile = record.get('profile')
+        archive_id = profile_archive.get(profile)
+        if data_type in data_type_material:
+            material = data_type_material[data_type]
+            grant = manifest.archive(archive_id) if archive_id else None
+            if grant is None or material not in grant.approved_materials:
+                violations.append(f'{data_type} from profile {profile!r} (archive={archive_id})')
+        elif data_type == 'controlled:plugin_observation':
+            grant = manifest.archive(record.get('archive_id')) if record.get('archive_id') else None
+            kind = record.get('item_kind')
+            if grant is None or kind not in grant.approved_plugin_kinds:
+                plugin_violations.append(f'{kind} for archive {record.get("archive_id")}')
+
+    checks.append({
+        'statement': '共享 JSONL 中每条基础记录的资料类型都在其档案授权范围内',
+        'verified': not violations,
+        'evidence': '; '.join(violations[:10]) or f'{output_records} records scanned in {os.path.basename(output_file)}',
+    })
+    checks.append({
+        'statement': '共享 JSONL 中每条插件新项的 kind 都获得该档案批准',
+        'verified': not plugin_violations,
+        'evidence': '; '.join(plugin_violations[:10]) or
+                    f'{output_counts.get("controlled:plugin_observation", 0)} controlled plugin records scanned',
+    })
+    withheld_refs = {
+        (item.get('archive_id'), item.get('kind'), item.get('source_ref'))
+        for section in sections for item in section.get('withheld', {}).get('items', [])
+    }
+    leaked = [
+        f'{record.get("archive_id")}/{record.get("item_kind")}/{record.get("source_ref")}'
+        for record in records if record.get('data_type') == 'controlled:plugin_observation'
+        and (record.get('archive_id'), record.get('item_kind'), record.get('source_ref')) in withheld_refs
+    ]
+    checks.append({
+        'statement': '被截留的插件新项没有出现在共享结果中',
+        'verified': not leaked,
+        'evidence': '; '.join(leaked[:10]) or f'{len(withheld_refs)} withheld item(s) absent from output',
+    })
+    return checks
+
+
+def _utc_now_iso():
+    import datetime as _datetime
+    return _datetime.datetime.now(_datetime.timezone.utc).isoformat()
 
 
 def main():
@@ -242,6 +567,24 @@ def main():
     analysis_session.no_copy = args.nocopy
     analysis_session.temp_dir = args.temp_dir
     analysis_session.log_path = args.log
+
+    # Controlled-collection convention. Loading the manifest validates every
+    # grant up front (unknown material, duplicate archive, bad kind shape) and
+    # fails the run loudly rather than silently applying a partial scope.
+    authorization_manifest = None
+    collection_ledger = None
+    if args.authorization:
+        try:
+            authorization_manifest = AuthorizationManifest.load(args.authorization)
+        except ManifestError as e:
+            print(f'error: {e}', file=sys.stderr)
+            sys.exit(2)
+        collection_ledger = CollectionLedger()
+        analysis_session.authorization = ControlledScope(authorization_manifest, collection_ledger)
+        analysis_session.collection_ledger = collection_ledger
+        console.print(f"[green]Controlled collection[/green]: review {authorization_manifest.review_id} "
+                      f"with {len(authorization_manifest.archives)} archive grant(s) from "
+                      f"{os.path.abspath(args.authorization)}")
 
     # Set up logging. See pyhindsight.logging_setup for why the root logger is left
     # at WARNING and only Hindsight's own loggers carry the requested level.
@@ -356,9 +699,13 @@ def main():
                 plugin_rows.append((format_plugin_name(module.friendlyName, module.version), running_status()))
                 update_plugin_table(live)
                 parsed_items = module.plugin(analysis_session)
+                if analysis_session.authorization is not None:
+                    analysis_session.adjudicate_plugin_items(
+                        plugin, getattr(module, 'PRODUCED_ITEMS', ()))
                 plugin_rows[-1] = (format_plugin_name(module.friendlyName, module.version), format_plugin_result(parsed_items))
                 update_plugin_table(live)
                 log.info(f' - Completed; {parsed_items}')
+                analysis_session.plugin_results[plugin] = [module.friendlyName, module.version, parsed_items]
                 completed_plugins.append(plugin)
             except Exception as e:
                 plugin_rows[-1] = (format_plugin_name(module.friendlyName, module.version), rich.text.Text("- failed -", style="red"))
@@ -388,9 +735,13 @@ def main():
             plugin_rows.append((format_plugin_name(module.friendlyName, module.version), running_status()))
             update_plugin_table(None)
             parsed_items = module.plugin(analysis_session)
+            if analysis_session.authorization is not None:
+                analysis_session.adjudicate_plugin_items(
+                    plugin, getattr(module, 'PRODUCED_ITEMS', ()))
             plugin_rows[-1] = (format_plugin_name(module.friendlyName, module.version), format_plugin_result(parsed_items))
             update_plugin_table(None)
             log.info(f' - Completed; {parsed_items}')
+            analysis_session.plugin_results[plugin] = [module.friendlyName, module.version, parsed_items]
             completed_plugins.append(plugin)
         except Exception as e:
             plugin_rows[-1] = (format_plugin_name(module.friendlyName, module.version), rich.text.Text("- failed -", style="red"))
@@ -425,6 +776,18 @@ def main():
     elif args.format == 'sqlite':
         log.info("Writing output; SQLite format selected")
         write_sqlite(analysis_session, console)
+
+    # Under the controlled-collection convention, emit the reviewer receipt
+    # (JSON + Markdown), the raw ledger and the withheld-plugin quarantine.
+    if analysis_session.authorization is not None:
+        try:
+            write_controlled_collection_receipt(
+                analysis_session, args, output_file, start_datetime)
+        except Exception as e:
+            # The evidence output is already written; a receipt failure must be
+            # loud but must not pretend the run failed to parse.
+            log.exception(f'Controlled-collection receipt could not be written: {e}')
+            console.print(f"[bold red]Controlled-collection receipt failed: {e}[/bold red]")
 
     # Display finish info
     total_items = len(analysis_session.parsed_artifacts) + len(analysis_session.parsed_storage)

@@ -84,6 +84,32 @@ quietly produce a report covering the wrong artifacts.
 Note that version detection still reads the profile's database schemas, so filtering does
 not change the detected browser version.
 
+## Controlled Collection for Privacy Reviews
+
+For engagements where a privacy review has approved only specific browser material types
+from specific sample archives, Hindsight ships a controlled-collection convention on top of
+the `--only`/`--skip` selectors (which remain the general analysis mechanism). Pass an
+authorization manifest naming the review and, per archive, the approved artifact types and
+plugin-produced item kinds:
+
+```
+hindsight.py -i <case-root> -o report -f jsonl \
+  --authorization controlled_collection/authorization-manifest.json
+```
+
+Parsing and schema probes are gated per archive by the manifest; plugins declare the new
+item kinds they produce via `PRODUCED_ITEMS`, and items whose kind is not approved for that
+archive are withheld from the shareable output and recorded in an authorization receipt
+(JSON + Markdown) and a quarantine file. Without `--authorization`, Hindsight behaves exactly
+as before.
+
+The worked, privacy-safe demonstration ships in `controlled_collection/`: two synthetic
+dossiers with no real user data, a record-only local plugin, a comparison runner that
+measures what was read/interpreted/output, and the resulting receipt. See
+[`controlled_collection/README.md`](controlled_collection/README.md) for the manifest
+schema, the plugin contract, reproduction commands and the receipt review checklist; the
+behaviour is covered by `tests/test_controlled_collection.py`.
+
 ## Default Profile Paths
 
 The Chrome default profile folder default locations are:

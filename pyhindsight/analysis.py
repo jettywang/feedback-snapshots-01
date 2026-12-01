@@ -21,6 +21,7 @@ from pyhindsight.browsers.webbrowser import (
     timeline_sort_key)
 from pyhindsight.lib import etag
 from pyhindsight.utils import friendly_date, parse_timezone
+from pyhindsight.controlled_collection import ControlledPluginRecord
 import pyhindsight.plugins
 import rich.align
 import rich.console
@@ -303,6 +304,18 @@ class HindsightEncoder(json.JSONEncoder):
         # the entire file down with it. Sorted so two runs stay comparable.
         if isinstance(obj, (set, frozenset)):
             return sorted(obj, key=str)
+
+        if isinstance(obj, ControlledPluginRecord):
+            item = HindsightEncoder.base_encoder(obj)
+            item['source_long'] = 'Hindsight Controlled Collection Plugin'
+            item['data_type'] = 'controlled:plugin_observation'
+            item['timestamp_desc'] = 'Source Record Time' if obj.timestamp is not None else 'Not a time'
+            item['message'] = (
+                f"[{obj.plugin_name}] {obj.item_kind} for archive {obj.archive_id}: "
+                f"{obj.source_material}:{obj.source_ref}")
+            # Provenance fields stay; the generic row_type is an internal dispatch tag.
+            item.pop('row_type', None)
+            return item
 
         if isinstance(obj, WebBrowser.URLItem):
             item = HindsightEncoder.base_encoder(obj)
@@ -797,7 +810,8 @@ class AnalysisSession(object):
             timezone=None, available_output_formats=None, selected_output_format=None, available_decrypts=None,
             selected_decrypts=None, parsed_artifacts=None, artifacts_display=None, artifacts_counts=None,
             parsed_storage=None, parsed_sync_data=None, plugin_descriptions=None, selected_plugins=None, plugin_results=None,
-            hindsight_version=None, preferences=None, originator_guids=None, artifact_filter=None):
+            hindsight_version=None, preferences=None, originator_guids=None, artifact_filter=None,
+            authorization=None, collection_ledger=None, plugin_derived_items=None, controlled_withheld=None):
         self.input_path = input_path
         self.profile_paths = profile_paths
         self.cache_path = cache_path
@@ -825,6 +839,21 @@ class AnalysisSession(object):
         # by every profile's browser object, so its record of what was skipped covers
         # the whole run.
         self.artifact_filter = artifact_filter or ArtifactFilter()
+        # Optional controlled-collection convention (受控采集约定): an
+        # AuthorizationManifest-backed scope plus its CollectionLedger. When set,
+        # each profile gets a per-archive ScopedArtifactFilter and plugin-derived
+        # items are adjudicated before they reach shareable output. None (the
+        # default) keeps the historical, selector-only behavior.
+        self.authorization = authorization
+        self.collection_ledger = collection_ledger
+        # Plain observation dicts a convention-aware plugin hands to the session;
+        # adjudicate_plugin_items() routes approved ones into parsed_artifacts and
+        # keeps denied ones in controlled_withheld for the receipt/quarantine.
+        self.plugin_derived_items = plugin_derived_items if plugin_derived_items is not None else []
+        self.controlled_withheld = controlled_withheld if controlled_withheld is not None else []
+        # The archive id for a single-archive library run; the CLI/multi-profile
+        # path resolves each profile through the scope instead.
+        self.controlled_archive_id = None
         self.parsed_storage = parsed_storage
         self.parsed_extension_data = []
         self.parsed_sync_data = parsed_sync_data
@@ -1453,13 +1482,29 @@ class AnalysisSession(object):
             pipeline = self._resolve_pipeline(profile_browser_type)
             log.info(f' - Parsing profile {found_profile_path} as {profile_browser_type}')
 
+            # Controlled collection: compose the caller's --only/--skip selector
+            # filter with the per-archive manifest grant. An archive the manifest
+            # does not name is a fatal, fail-closed error rather than a parse of an
+            # unreviewed dossier.
+            profile_filter = self.artifact_filter
+            if self.authorization is not None:
+                try:
+                    profile_filter = self.authorization.scoped_filter_for(
+                        found_profile_path, self.artifact_filter)
+                except Exception as e:
+                    self.fatal_error = f'Controlled collection scope refused profile {found_profile_path}: {e}'
+                    log.error(self.fatal_error)
+                    return False
+                log.info(f' - Controlled collection grant for archive '
+                         f'{profile_filter.archive_id}: {profile_filter.describe()}')
+
             if pipeline == "chrome":
                 browser_analysis = Chrome(found_profile_path, browser_name=profile_browser_type,
                                           available_decrypts=self.available_decrypts,
                                           cache_path=self.cache_path, timezone=self.timezone,
                                           no_copy=self.no_copy, temp_dir=self.temp_dir,
                                           originator_guids=self.originator_guids,
-                                          artifact_filter=self.artifact_filter)
+                                          artifact_filter=profile_filter)
                 browser_analysis.process(api_keys=self.api_keys)
                 self.absorb_browser_analysis(found_profile_path, browser_analysis)
 
@@ -1468,7 +1513,7 @@ class AnalysisSession(object):
                                            cache_path=self.cache_path,
                                            timezone=self.timezone,
                                            no_copy=self.no_copy, temp_dir=self.temp_dir,
-                                           artifact_filter=self.artifact_filter)
+                                           artifact_filter=profile_filter)
                 browser_analysis.process()
                 self.absorb_browser_analysis(found_profile_path, browser_analysis)
 
@@ -1711,6 +1756,77 @@ class AnalysisSession(object):
                         update_plugin_table(live)
                         self.plugin_results[plugin] = [module.friendlyName, module.version, 'failed']
                         log.info(f" - Failed; {e}")
+
+    def adjudicate_plugin_items(self, plugin_name, produced_items=()):
+        """Gate the new items a plugin declares and produced.
+
+        Convention-aware plugins append plain observation dicts to
+        ``self.plugin_derived_items`` and describe their item kinds in a
+        module-level ``PRODUCED_ITEMS`` tuple. Each item is checked against the
+        per-archive manifest grant:
+
+        * approved (and the kind was declared) -> converted to a
+          :class:`~pyhindsight.controlled_collection.ControlledPluginRecord`
+          and appended to ``parsed_artifacts``, so JSONL/XLSX/SQLite outputs
+          carry it as an ordinary record;
+        * denied or undeclared -> kept in ``self.controlled_withheld`` and the
+          ledger, never appended to output collections. The caller writes the
+          quarantine file and the receipt accounts for the exclusion.
+
+        With no authorization manifest attached, the channel still works as a
+        plain plugin extension point: every item becomes a record. Returns
+        ``(approved_records, withheld_items)``.
+        """
+        declared_kinds = set()
+        for item in produced_items or ():
+            if isinstance(item, dict):
+                kind = item.get('kind')
+            else:
+                kind = getattr(item, 'kind', None)
+            if kind:
+                declared_kinds.add(kind)
+
+        approved_records = []
+        withheld = []
+        for observation in list(self.plugin_derived_items):
+            if not isinstance(observation, dict) or observation.get('_controlled_adjudicated'):
+                continue
+            kind = observation.get('kind')
+            archive_id = observation.get('archive_id') or self.controlled_archive_id
+
+            if self.authorization is None:
+                decision_allowed, reason = True, 'no_authorization_manifest'
+            else:
+                decision = self.authorization.plugin_item_decision(
+                    archive_id, plugin_name, kind,
+                    declared_kinds if declared_kinds else None)
+                decision_allowed, reason = decision.allowed, decision.reason
+
+            observation['_controlled_adjudicated'] = True
+            observation['_controlled_decision'] = reason
+
+            if decision_allowed:
+                record = ControlledPluginRecord(observation, plugin_name)
+                self.parsed_artifacts.append(record)
+                approved_records.append(record)
+                if self.collection_ledger is not None:
+                    self.collection_ledger.record(
+                        'plugin_item_output', archive_id=archive_id, plugin=plugin_name,
+                        kind=kind, source_material=observation.get('source_material'),
+                        source_ref=observation.get('source_ref'),
+                        record_type=type(record).__name__)
+            else:
+                self.controlled_withheld.append(observation)
+                withheld.append(observation)
+                if self.collection_ledger is not None:
+                    self.collection_ledger.record(
+                        'plugin_item_withheld', archive_id=archive_id, plugin=plugin_name,
+                        kind=kind, reason=reason,
+                        source_material=observation.get('source_material'),
+                        source_ref=observation.get('source_ref'))
+                log.info(f'Controlled collection: withholding plugin item {kind!r} '
+                         f'from {plugin_name} (archive={archive_id}, reason={reason})')
+        return approved_records, withheld
 
     def generate_excel(self, output_object):
         # strings_to_formulas is off because write() otherwise turns any string starting
@@ -2180,6 +2296,18 @@ class AnalysisSession(object):
                     w.write(row_number, 5, item.interpretation, blue_value_format)  # location + host scope
                     w.write(row_number, 6, item.profile, blue_value_format)  # Profile
                     w.write(row_number, 7, item.source_item or '', blue_value_format)  # Source Item
+
+                elif item.row_type.startswith("controlled plugin"):
+                    # Approved plugin-derived items under the controlled-collection
+                    # convention; provenance rides in the standard timeline columns.
+                    w.write_string(row_number, 0, item.row_type, black_type_format)
+                    w.write(row_number, 1, friendly_date(item.timestamp), black_date_format)
+                    w.write_string(row_number, 2, item.url, black_url_format)
+                    w.write_string(row_number, 3, item.name, black_field_format)
+                    w.write_string(row_number, 4, item.value, black_value_format)
+                    w.write(row_number, 5, item.interpretation, black_value_format)
+                    w.write_string(row_number, 6, item.profile, black_type_format)
+                    w.write_string(row_number, 7, item.source_item or '', black_type_format)
 
             except Exception as e:
                 log.error(f'Failed to write row to XLSX: {e}')
@@ -3629,6 +3757,15 @@ class AnalysisSession(object):
 
                 elif item.row_type.startswith(('preference', 'site setting', 'notification', 'session',
                                                'permission action', 'profile creation', 'extension')):
+                    c.execute(
+                        'INSERT INTO timeline (type, timestamp, url, title, value, interpretation, profile, source_item) '
+                        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                        (item.row_type, sql_date(friendly_date(item.timestamp)), item.url, item.name, item.value,
+                         item.interpretation, item.profile, item.source_item))
+
+                elif item.row_type.startswith('controlled plugin'):
+                    # Approved plugin-derived items under the controlled-collection
+                    # convention; stored in the timeline table like every other record.
                     c.execute(
                         'INSERT INTO timeline (type, timestamp, url, title, value, interpretation, profile, source_item) '
                         'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',

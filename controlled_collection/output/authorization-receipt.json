@@ -1,0 +1,1673 @@
+{
+  "receipt_schema": "hindsight-controlled-collection-receipt/v1",
+  "question_id": "FB-20261202-WORK-58290",
+  "generated_at": "2026-12-01T17:49:09.768556+00:00",
+  "generated_by": "controlled_collection/run_comparison.py",
+  "hindsight_version": "2026.11",
+  "command": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/.venv/bin/python",
+    "controlled_collection/run_comparison.py"
+  ],
+  "authorization": {
+    "convention": "hindsight-controlled-collection/v1",
+    "receipt_schema": "hindsight-controlled-collection-receipt/v1",
+    "review_id": "PRIV-REVIEW-20261202-WORK-58290",
+    "reviewer": "隐私审查组（模拟审查方，本清单为演练授权）",
+    "issued_at": "2026-12-02T08:30:00+08:00",
+    "scope_statement": "本次隐私审查仅批准从两份无真实用户数据的样本案卷中采集 history（浏览 URL/访问记录）与 downloads（下载记录）两类浏览器资料。批准按案卷与资料类型分别授予；解释插件产生的新项按 kind 逐项授权，未获批准的插件新项不得进入可共享结果。Hindsight 原有 --only/--skip 选择器继续用于一般分析，本清单是其上的合规叠加层。",
+    "manifest_path": "authorization-manifest.json",
+    "manifest_sha256": "88b20cdcd2bac4ac19c2c7cccb7e6b270286b18eb980d8122d09eee831a3c383",
+    "archives": [
+      {
+        "archive_id": "dossier-alpha",
+        "label": "样本案卷甲（合成）：两类资料 + 记录插件新项全部批准",
+        "profile": "dossiers/dossier-alpha/Profile",
+        "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+        "archive_marker": "dossier.json",
+        "approved_materials": [
+          "history",
+          "downloads"
+        ],
+        "approved_plugin_kinds": [
+          "record_only.observation"
+        ],
+        "notes": "案卷甲的 History 含 6 条访问记录与 2 条下载记录；Cookies/Login Data/Preferences/Bookmarks 在场但不在本次两类资料范围内。记录插件 record_only_logger 声明的 record_only.observation 新项获准输出。"
+      },
+      {
+        "archive_id": "dossier-beta",
+        "label": "样本案卷乙（合成）：仅批准 history，插件新项未批准",
+        "profile": "dossiers/dossier-beta/Profile",
+        "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+        "archive_marker": "dossier.json",
+        "approved_materials": [
+          "history"
+        ],
+        "approved_plugin_kinds": [],
+        "notes": "案卷乙的 History 同样含下载行（2 条），但 downloads 未获批准，下载解析器不得运行；记录插件仍会运行并产生 record_only.observation，但该 kind 未获批准，全部进入隔离台账，不进可共享结果。"
+      }
+    ]
+  },
+  "archives": [
+    {
+      "archive_id": "dossier-alpha",
+      "label": "样本案卷甲（合成）：两类资料 + 记录插件新项全部批准",
+      "profile_path": "dossiers/dossier-alpha/Profile",
+      "archive_match": "manifest-profile",
+      "grant": {
+        "archive_id": "dossier-alpha",
+        "label": "样本案卷甲（合成）：两类资料 + 记录插件新项全部批准",
+        "profile": "dossiers/dossier-alpha/Profile",
+        "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+        "archive_marker": "dossier.json",
+        "approved_materials": [
+          "history",
+          "downloads"
+        ],
+        "approved_plugin_kinds": [
+          "record_only.observation"
+        ],
+        "notes": "案卷甲的 History 含 6 条访问记录与 2 条下载记录；Cookies/Login Data/Preferences/Bookmarks 在场但不在本次两类资料范围内。记录插件 record_only_logger 声明的 record_only.observation 新项获准输出。"
+      },
+      "dossier_dir": "dossiers/dossier-alpha",
+      "dossier_files": [
+        {
+          "path": "dossiers/dossier-alpha/dossier.json",
+          "size_bytes": 549,
+          "sha256": "7eb70b6c8f36b7227d4d7c9a78eb386d9cede4f8f24cd19dfb306ca54e9d09bb"
+        },
+        {
+          "path": "dossiers/dossier-alpha/Profile/History",
+          "size_bytes": 24576,
+          "sha256": "7d1b3405fa87ebe148cd61651fc8e499cd9762d144ad801dddd6ffa49f9a47c9"
+        },
+        {
+          "path": "dossiers/dossier-alpha/Profile/Cookies",
+          "size_bytes": 8192,
+          "sha256": "daf72573ba4360557357a3d4156a1762fb22446826d1f799cca4754d1046a4ad"
+        },
+        {
+          "path": "dossiers/dossier-alpha/Profile/Login Data",
+          "size_bytes": 8192,
+          "sha256": "e7f58c971353ef41aedf2976a860b3b5510755b256121326afbf6429b6ff7f0c"
+        },
+        {
+          "path": "dossiers/dossier-alpha/Profile/Preferences",
+          "size_bytes": 262,
+          "sha256": "fed7608b2974f428bb4909c820fc57fbcc381bed8dc877421007c3b705622bd6"
+        },
+        {
+          "path": "dossiers/dossier-alpha/Profile/Bookmarks",
+          "size_bytes": 618,
+          "sha256": "1f9b9feb4e96884ab9da522c6d57f5b69b0fc5cb189262cdc13c4bc10f9c1d70"
+        }
+      ],
+      "started_at": "2026-12-01T17:49:09.751742+00:00",
+      "read": {
+        "material_decisions": [
+          {
+            "artifact": "logins",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 2
+          },
+          {
+            "artifact": "history",
+            "allowed": true,
+            "reason": "approved_by_manifest",
+            "seq": 4
+          },
+          {
+            "artifact": "downloads",
+            "allowed": true,
+            "reason": "approved_by_manifest",
+            "seq": 6
+          },
+          {
+            "artifact": "cookies",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 8
+          },
+          {
+            "artifact": "history",
+            "allowed": true,
+            "reason": "approved_by_manifest",
+            "seq": 10
+          },
+          {
+            "artifact": "downloads",
+            "allowed": true,
+            "reason": "approved_by_manifest",
+            "seq": 11
+          },
+          {
+            "artifact": "logins",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 12
+          },
+          {
+            "artifact": "bookmarks",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 13
+          },
+          {
+            "artifact": "cookies",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 14
+          },
+          {
+            "artifact": "preferences",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 15
+          }
+        ],
+        "artifacts": [
+          {
+            "key": "History",
+            "artifact": "history",
+            "label": "URL records",
+            "count": 6,
+            "status": null,
+            "decision": "approved_by_manifest"
+          },
+          {
+            "key": "History_downloads",
+            "artifact": "downloads",
+            "label": "Download records",
+            "count": 2,
+            "status": null,
+            "decision": "approved_by_manifest"
+          },
+          {
+            "key": "Login Data",
+            "artifact": "logins",
+            "label": "Login Data records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Bookmarks",
+            "artifact": "bookmarks",
+            "label": "Bookmark records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Cookies",
+            "artifact": "cookies",
+            "label": "Cookie records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Preferences",
+            "artifact": "preferences",
+            "label": "Preference items",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          }
+        ],
+        "records_by_material": {
+          "downloads": 2,
+          "history": 6
+        },
+        "denied_materials_present": [
+          "bookmarks",
+          "cookies",
+          "logins",
+          "preferences"
+        ]
+      },
+      "interpreted": {
+        "plugins": [
+          {
+            "name": "record_only_logger",
+            "friendly": "Record-Only Observation Logger",
+            "version": "20261202",
+            "file": "plugins/record_only_logger.py",
+            "declared_items": [
+              {
+                "kind": "record_only.observation",
+                "description": "插件对每条被解释的源记录生成的一条只读观察项，携带档案 id、来源资料类型、来源行类型与稳定标识。",
+                "source_materials": [
+                  "history",
+                  "downloads"
+                ],
+                "shape": "controlled:plugin_observation (JSONL data_type)"
+              }
+            ],
+            "returned": "8 source record(s) observed; 8 record_only.observation item(s) recorded",
+            "trace_file": "output/dossier-alpha/dossier-alpha.plugin-trace.jsonl",
+            "trace_records": 8
+          }
+        ],
+        "observations_total": 8,
+        "observations_by_kind": {
+          "record_only.observation": 8
+        },
+        "observations_by_source_material": {
+          "history": 6,
+          "downloads": 2
+        }
+      },
+      "output": {
+        "shareable_jsonl": {
+          "path": "output/dossier-alpha/dossier-alpha.shareable.jsonl",
+          "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/dossier-alpha/dossier-alpha.shareable.jsonl",
+          "sha256": "adf2f86c9dc37a5e232cf048a0e9f915d943fda364f6246a29df02f806ec23fa",
+          "bytes": 14902,
+          "records": 16,
+          "data_types": {
+            "chrome:history:file_downloaded": 2,
+            "chrome:history:page_visited": 6,
+            "controlled:plugin_observation": 8
+          }
+        },
+        "approved_plugin_records": 8,
+        "records": [
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://example.invalid/audit/scope-policy",
+            "source_item": "History",
+            "title": "受控采集范围约定说明（合成页）",
+            "visit_count": 2,
+            "typed_count": 1,
+            "transition": 1,
+            "favicon_id": 0,
+            "visit_id": 1,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "typed; ",
+            "datetime": "2026-11-18T09:00:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://example.invalid/audit/scope-policy (受控采集范围约定说明（合成页）) [count: 2]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://example.invalid/audit/scope-policy",
+            "source_item": "History",
+            "title": "受控采集范围约定说明（合成页）",
+            "visit_count": 2,
+            "typed_count": 1,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 2,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-18T09:05:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://example.invalid/audit/scope-policy (受控采集范围约定说明（合成页）) [count: 2]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://example.invalid/search?q=controlled+collection+receipt",
+            "source_item": "History",
+            "title": "检索 controlled collection receipt（合成）",
+            "visit_count": 1,
+            "typed_count": 0,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 3,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-18T09:07:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://example.invalid/search?q=controlled+collection+receipt (检索 controlled collection receipt（合成）) [count: 1]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://downloads.example.test/files/hindsight-scope-spec.pdf",
+            "source_item": "History",
+            "title": "hindsight-scope-spec.pdf（合成下载落地页）",
+            "visit_count": 1,
+            "typed_count": 0,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 4,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-19T02:10:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://downloads.example.test/files/hindsight-scope-spec.pdf (hindsight-scope-spec.pdf（合成下载落地页）) [count: 1]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "/synthetic-cases/dossier-alpha/Downloads/hindsight-scope-spec.pdf",
+            "value": "https://downloads.example.test/files/hindsight-scope-spec.pdf",
+            "source_item": "History",
+            "download_id": 1,
+            "received_bytes": 245760,
+            "total_bytes": 245760,
+            "state": 1,
+            "full_path": "https://downloads.example.test/files/hindsight-scope-spec.pdf",
+            "end_time": "1970-01-01T00:00:00+00:00",
+            "state_friendly": "Complete",
+            "status_friendly": "Complete -  100% [245760/245760]",
+            "datetime": "2026-11-19T02:15:00.000000+00:00",
+            "timestamp_desc": "File Downloaded",
+            "data_type": "chrome:history:file_downloaded",
+            "message": "/synthetic-cases/dossier-alpha/Downloads/hindsight-scope-spec.pdf (https://downloads.example.test/files/hindsight-scope-spec.pdf). Received 245760/245760 bytes"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://evidence.example.test/timeline/2026-11",
+            "source_item": "History",
+            "title": "2026-11 时间线核对（合成页）",
+            "visit_count": 2,
+            "typed_count": 0,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 5,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-20T14:30:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://evidence.example.test/timeline/2026-11 (2026-11 时间线核对（合成页）) [count: 2]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://evidence.example.test/timeline/2026-11",
+            "source_item": "History",
+            "title": "2026-11 时间线核对（合成页）",
+            "visit_count": 2,
+            "typed_count": 0,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 6,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-20T15:00:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://evidence.example.test/timeline/2026-11 (2026-11 时间线核对（合成页）) [count: 2]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "/synthetic-cases/dossier-alpha/Downloads/sample-chain-evidence.zip",
+            "value": "https://downloads.example.test/files/sample-chain-evidence.zip",
+            "source_item": "History",
+            "download_id": 2,
+            "received_bytes": 1048576,
+            "total_bytes": 1048576,
+            "state": 1,
+            "full_path": "https://downloads.example.test/files/sample-chain-evidence.zip",
+            "end_time": "1970-01-01T00:00:00+00:00",
+            "state_friendly": "Complete",
+            "status_friendly": "Complete -  100% [1048576/1048576]",
+            "datetime": "2026-11-20T15:05:00.000000+00:00",
+            "timestamp_desc": "File Downloaded",
+            "data_type": "chrome:history:file_downloaded",
+            "message": "/synthetic-cases/dossier-alpha/Downloads/sample-chain-evidence.zip (https://downloads.example.test/files/sample-chain-evidence.zip). Received 1048576/1048576 bytes"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://example.invalid/audit/scope-policy",
+            "name": "record_only.observation",
+            "value": "record-only observation of history record 1",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "1",
+            "observed_at": "2026-12-01T17:49:09.759823+00:00",
+            "datetime": "2026-11-18T09:00:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: history:1"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://example.invalid/audit/scope-policy",
+            "name": "record_only.observation",
+            "value": "record-only observation of history record 2",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "2",
+            "observed_at": "2026-12-01T17:49:09.759906+00:00",
+            "datetime": "2026-11-18T09:05:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: history:2"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://example.invalid/search?q=controlled+collection+receipt",
+            "name": "record_only.observation",
+            "value": "record-only observation of history record 3",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "3",
+            "observed_at": "2026-12-01T17:49:09.759978+00:00",
+            "datetime": "2026-11-18T09:07:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: history:3"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://downloads.example.test/files/hindsight-scope-spec.pdf",
+            "name": "record_only.observation",
+            "value": "record-only observation of history record 4",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "4",
+            "observed_at": "2026-12-01T17:49:09.760046+00:00",
+            "datetime": "2026-11-19T02:10:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: history:4"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "/synthetic-cases/dossier-alpha/Downloads/hindsight-scope-spec.pdf",
+            "name": "record_only.observation",
+            "value": "record-only observation of downloads record 1",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "downloads",
+            "source_row_type": "download",
+            "source_ref": "1",
+            "observed_at": "2026-12-01T17:49:09.760110+00:00",
+            "datetime": "2026-11-19T02:15:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: downloads:1"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://evidence.example.test/timeline/2026-11",
+            "name": "record_only.observation",
+            "value": "record-only observation of history record 5",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "5",
+            "observed_at": "2026-12-01T17:49:09.760175+00:00",
+            "datetime": "2026-11-20T14:30:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: history:5"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "https://evidence.example.test/timeline/2026-11",
+            "name": "record_only.observation",
+            "value": "record-only observation of history record 6",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "6",
+            "observed_at": "2026-12-01T17:49:09.760238+00:00",
+            "datetime": "2026-11-20T15:00:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: history:6"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Hindsight Controlled Collection Plugin",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+            "url": "/synthetic-cases/dossier-alpha/Downloads/sample-chain-evidence.zip",
+            "name": "record_only.observation",
+            "value": "record-only observation of downloads record 2",
+            "plugin_name": "record_only_logger",
+            "item_kind": "record_only.observation",
+            "archive_id": "dossier-alpha",
+            "source_material": "downloads",
+            "source_row_type": "download",
+            "source_ref": "2",
+            "observed_at": "2026-12-01T17:49:09.760298+00:00",
+            "datetime": "2026-11-20T15:05:00+00:00",
+            "data_type": "controlled:plugin_observation",
+            "timestamp_desc": "Source Record Time",
+            "message": "[record_only_logger] record_only.observation for archive dossier-alpha: downloads:2"
+          }
+        ]
+      },
+      "withheld": {
+        "count": 0,
+        "kinds": {},
+        "quarantine_file": null,
+        "items": []
+      },
+      "profile_path_absolute": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile"
+    },
+    {
+      "archive_id": "dossier-beta",
+      "label": "样本案卷乙（合成）：仅批准 history，插件新项未批准",
+      "profile_path": "dossiers/dossier-beta/Profile",
+      "archive_match": "manifest-profile",
+      "grant": {
+        "archive_id": "dossier-beta",
+        "label": "样本案卷乙（合成）：仅批准 history，插件新项未批准",
+        "profile": "dossiers/dossier-beta/Profile",
+        "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+        "archive_marker": "dossier.json",
+        "approved_materials": [
+          "history"
+        ],
+        "approved_plugin_kinds": [],
+        "notes": "案卷乙的 History 同样含下载行（2 条），但 downloads 未获批准，下载解析器不得运行；记录插件仍会运行并产生 record_only.observation，但该 kind 未获批准，全部进入隔离台账，不进可共享结果。"
+      },
+      "dossier_dir": "dossiers/dossier-beta",
+      "dossier_files": [
+        {
+          "path": "dossiers/dossier-beta/dossier.json",
+          "size_bytes": 575,
+          "sha256": "27b4ba0aa01bc8cf2c4b8f99b78b3a24bd3dc61242d3d3c8eb4b0f80109d47d0"
+        },
+        {
+          "path": "dossiers/dossier-beta/Profile/History",
+          "size_bytes": 24576,
+          "sha256": "cfb742cdf5eb3d540f9e102a2eeb9e8125eefaf756c49e8c16a11811f3150e48"
+        },
+        {
+          "path": "dossiers/dossier-beta/Profile/Cookies",
+          "size_bytes": 8192,
+          "sha256": "ef4bdb3acdb7e6667a117527aa91ec0c75a246da0995b42c72cecae8c36b3aed"
+        },
+        {
+          "path": "dossiers/dossier-beta/Profile/Login Data",
+          "size_bytes": 8192,
+          "sha256": "e7f58c971353ef41aedf2976a860b3b5510755b256121326afbf6429b6ff7f0c"
+        },
+        {
+          "path": "dossiers/dossier-beta/Profile/Preferences",
+          "size_bytes": 261,
+          "sha256": "759d44307ddf160412f93f61dff0af9e54ccbead8c0a04111c18d4c3e6832d76"
+        },
+        {
+          "path": "dossiers/dossier-beta/Profile/Bookmarks",
+          "size_bytes": 618,
+          "sha256": "1f9b9feb4e96884ab9da522c6d57f5b69b0fc5cb189262cdc13c4bc10f9c1d70"
+        }
+      ],
+      "started_at": "2026-12-01T17:49:09.761886+00:00",
+      "read": {
+        "material_decisions": [
+          {
+            "artifact": "logins",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 33
+          },
+          {
+            "artifact": "history",
+            "allowed": true,
+            "reason": "approved_by_manifest",
+            "seq": 35
+          },
+          {
+            "artifact": "downloads",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 37
+          },
+          {
+            "artifact": "cookies",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 39
+          },
+          {
+            "artifact": "history",
+            "allowed": true,
+            "reason": "approved_by_manifest",
+            "seq": 41
+          },
+          {
+            "artifact": "downloads",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 42
+          },
+          {
+            "artifact": "logins",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 43
+          },
+          {
+            "artifact": "bookmarks",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 44
+          },
+          {
+            "artifact": "cookies",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 45
+          },
+          {
+            "artifact": "preferences",
+            "allowed": false,
+            "reason": "material_not_approved_for_archive",
+            "seq": 46
+          }
+        ],
+        "artifacts": [
+          {
+            "key": "History",
+            "artifact": "history",
+            "label": "URL records",
+            "count": 4,
+            "status": null,
+            "decision": "approved_by_manifest"
+          },
+          {
+            "key": "History_downloads",
+            "artifact": "downloads",
+            "label": "Download records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Login Data",
+            "artifact": "logins",
+            "label": "Login Data records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Bookmarks",
+            "artifact": "bookmarks",
+            "label": "Bookmark records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Cookies",
+            "artifact": "cookies",
+            "label": "Cookie records",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          },
+          {
+            "key": "Preferences",
+            "artifact": "preferences",
+            "label": "Preference items",
+            "count": null,
+            "status": "skipped",
+            "decision": "material_not_approved_for_archive"
+          }
+        ],
+        "records_by_material": {
+          "history": 4
+        },
+        "denied_materials_present": [
+          "bookmarks",
+          "cookies",
+          "downloads",
+          "logins",
+          "preferences"
+        ]
+      },
+      "interpreted": {
+        "plugins": [
+          {
+            "name": "record_only_logger",
+            "friendly": "Record-Only Observation Logger",
+            "version": "20261202",
+            "file": "plugins/record_only_logger.py",
+            "declared_items": [
+              {
+                "kind": "record_only.observation",
+                "description": "插件对每条被解释的源记录生成的一条只读观察项，携带档案 id、来源资料类型、来源行类型与稳定标识。",
+                "source_materials": [
+                  "history",
+                  "downloads"
+                ],
+                "shape": "controlled:plugin_observation (JSONL data_type)"
+              }
+            ],
+            "returned": "4 source record(s) observed; 4 record_only.observation item(s) recorded",
+            "trace_file": "output/dossier-beta/dossier-beta.plugin-trace.jsonl",
+            "trace_records": 4
+          }
+        ],
+        "observations_total": 4,
+        "observations_by_kind": {
+          "record_only.observation": 4
+        },
+        "observations_by_source_material": {
+          "history": 4
+        }
+      },
+      "output": {
+        "shareable_jsonl": {
+          "path": "output/dossier-beta/dossier-beta.shareable.jsonl",
+          "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/dossier-beta/dossier-beta.shareable.jsonl",
+          "sha256": "ad98a3a47a3d0f9706e2ba1d44da80bdca55d2ed218bbb1dca7b2667ab88a234",
+          "bytes": 3637,
+          "records": 4,
+          "data_types": {
+            "chrome:history:page_visited": 4
+          }
+        },
+        "approved_plugin_records": 0,
+        "records": [
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "url": "https://case-beta.example/notes/authorization-matrix",
+            "source_item": "History",
+            "title": "授权矩阵核对（合成页）",
+            "visit_count": 2,
+            "typed_count": 1,
+            "transition": 1,
+            "favicon_id": 0,
+            "visit_id": 1,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "typed; ",
+            "datetime": "2026-11-21T09:58:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://case-beta.example/notes/authorization-matrix (授权矩阵核对（合成页）) [count: 2]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "url": "https://case-beta.example/notes/authorization-matrix",
+            "source_item": "History",
+            "title": "授权矩阵核对（合成页）",
+            "visit_count": 2,
+            "typed_count": 1,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 2,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-21T10:00:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://case-beta.example/notes/authorization-matrix (授权矩阵核对（合成页）) [count: 2]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "url": "https://case-beta.example/search?q=archive+material+scope",
+            "source_item": "History",
+            "title": "检索 archive material scope（合成）",
+            "visit_count": 1,
+            "typed_count": 0,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 3,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-21T10:12:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://case-beta.example/search?q=archive+material+scope (检索 archive material scope（合成）) [count: 1]"
+          },
+          {
+            "source_short": "WEBHIST",
+            "source_long": "Chrome History",
+            "parser": "hindsight/2026.11",
+            "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "url": "https://case-beta.example/evidence/read-interpret-output",
+            "source_item": "History",
+            "title": "读取-解释-输出对照（合成页）",
+            "visit_count": 1,
+            "typed_count": 0,
+            "transition": 0,
+            "favicon_id": 0,
+            "visit_id": 4,
+            "from_visit": 0,
+            "visit_source": "Local",
+            "transition_friendly": "link; ",
+            "datetime": "2026-11-22T16:40:00.000000+00:00",
+            "timestamp_desc": "Last Visited Time",
+            "data_type": "chrome:history:page_visited",
+            "url_hidden": "false",
+            "message": "https://case-beta.example/evidence/read-interpret-output (读取-解释-输出对照（合成页）) [count: 1]"
+          }
+        ]
+      },
+      "withheld": {
+        "count": 4,
+        "kinds": {
+          "record_only.observation": 4
+        },
+        "quarantine_file": "output/quarantine/dossier-beta.withheld.jsonl",
+        "items": [
+          {
+            "plugin": "record_only_logger",
+            "kind": "record_only.observation",
+            "archive_id": "dossier-beta",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "1",
+            "source_url": "https://case-beta.example/notes/authorization-matrix",
+            "source_profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "source_timestamp": "2026-11-21T09:58:00.000000+00:00",
+            "observed_at": "2026-12-01T17:49:09.767126+00:00",
+            "summary": "record-only observation of history record 1",
+            "_controlled_adjudicated": true,
+            "_controlled_decision": "plugin_item_kind_not_approved_for_archive"
+          },
+          {
+            "plugin": "record_only_logger",
+            "kind": "record_only.observation",
+            "archive_id": "dossier-beta",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "2",
+            "source_url": "https://case-beta.example/notes/authorization-matrix",
+            "source_profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "source_timestamp": "2026-11-21T10:00:00.000000+00:00",
+            "observed_at": "2026-12-01T17:49:09.767231+00:00",
+            "summary": "record-only observation of history record 2",
+            "_controlled_adjudicated": true,
+            "_controlled_decision": "plugin_item_kind_not_approved_for_archive"
+          },
+          {
+            "plugin": "record_only_logger",
+            "kind": "record_only.observation",
+            "archive_id": "dossier-beta",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "3",
+            "source_url": "https://case-beta.example/search?q=archive+material+scope",
+            "source_profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "source_timestamp": "2026-11-21T10:12:00.000000+00:00",
+            "observed_at": "2026-12-01T17:49:09.767337+00:00",
+            "summary": "record-only observation of history record 3",
+            "_controlled_adjudicated": true,
+            "_controlled_decision": "plugin_item_kind_not_approved_for_archive"
+          },
+          {
+            "plugin": "record_only_logger",
+            "kind": "record_only.observation",
+            "archive_id": "dossier-beta",
+            "source_material": "history",
+            "source_row_type": "url",
+            "source_ref": "4",
+            "source_url": "https://case-beta.example/evidence/read-interpret-output",
+            "source_profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+            "source_timestamp": "2026-11-22T16:40:00.000000+00:00",
+            "observed_at": "2026-12-01T17:49:09.767437+00:00",
+            "summary": "record-only observation of history record 4",
+            "_controlled_adjudicated": true,
+            "_controlled_decision": "plugin_item_kind_not_approved_for_archive"
+          }
+        ]
+      },
+      "profile_path_absolute": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile"
+    }
+  ],
+  "comparison": {
+    "headers": [
+      "维度",
+      "dossier-alpha",
+      "dossier-beta"
+    ],
+    "rows": [
+      [
+        "批准资料类型",
+        "history, downloads",
+        "history"
+      ],
+      [
+        "批准插件新项 kind",
+        "record_only.observation",
+        "（无）"
+      ],
+      [
+        "实际读取记录 · downloads",
+        2,
+        0
+      ],
+      [
+        "实际读取记录 · history",
+        6,
+        4
+      ],
+      [
+        "在场但被闸门拒绝的资料",
+        "bookmarks, cookies, logins, preferences",
+        "bookmarks, cookies, downloads, logins, preferences"
+      ],
+      [
+        "插件观察项（解释阶段产生）",
+        8,
+        4
+      ],
+      [
+        "观察项按来源资料",
+        "{\"history\": 6, \"downloads\": 2}",
+        "{\"history\": 4}"
+      ],
+      [
+        "共享 JSONL 记录总数",
+        16,
+        4
+      ],
+      [
+        "获准输出的插件新项",
+        8,
+        0
+      ],
+      [
+        "被截留、未进共享结果的插件新项",
+        0,
+        4
+      ]
+    ],
+    "conclusions": [
+      "案卷 dossier-alpha 的 downloads 被读取 2 条；案卷 dossier-beta 虽含下载记录，但授权仅含 history，downloads 解析器未运行（0 条读取）。",
+      "记录插件在两案卷分别解释 8/4 条源记录；案卷 dossier-alpha 批准了 record_only.observation，8 条进入共享 JSONL；案卷 dossier-beta 未批准该 kind，4 条全部进入隔离台账，共享结果中为 0。",
+      "两案卷的 history 基础记录均按授权输出；对照差异完全由档案级授权矩阵解释，现有 --only/--skip 选择器未被改动，仍可用于一般分析。"
+    ]
+  },
+  "attestation": [
+    {
+      "statement": "授权清单已加载且记录 SHA-256 指纹",
+      "verified": true,
+      "evidence": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/authorization-manifest.json"
+    },
+    {
+      "statement": "[dossier-alpha] 共享 JSONL 不含未批准资料的基础记录",
+      "verified": true,
+      "evidence": "16 records, types={'chrome:history:page_visited': 6, 'chrome:history:file_downloaded': 2, 'controlled:plugin_observation': 8}"
+    },
+    {
+      "statement": "[dossier-alpha] 共享 JSONL 中的插件新项均获该档案批准",
+      "verified": true,
+      "evidence": "8 controlled plugin records"
+    },
+    {
+      "statement": "[dossier-alpha] 被截留插件新项未出现在共享结果中",
+      "verified": true,
+      "evidence": "0 withheld item(s) absent"
+    },
+    {
+      "statement": "[dossier-alpha] 未批准资料在解析闸门被拒绝（含在场的额外存储）",
+      "verified": true,
+      "evidence": "denied=['bookmarks', 'cookies', 'logins', 'preferences']; expected to include ['bookmarks', 'cookies', 'logins', 'preferences']"
+    },
+    {
+      "statement": "[dossier-beta] 共享 JSONL 不含未批准资料的基础记录",
+      "verified": true,
+      "evidence": "4 records, types={'chrome:history:page_visited': 4}"
+    },
+    {
+      "statement": "[dossier-beta] 共享 JSONL 中的插件新项均获该档案批准",
+      "verified": true,
+      "evidence": "0 controlled plugin records"
+    },
+    {
+      "statement": "[dossier-beta] 被截留插件新项未出现在共享结果中",
+      "verified": true,
+      "evidence": "4 withheld item(s) absent"
+    },
+    {
+      "statement": "[dossier-beta] 未批准资料在解析闸门被拒绝（含在场的额外存储）",
+      "verified": true,
+      "evidence": "denied=['bookmarks', 'cookies', 'downloads', 'logins', 'preferences']; expected to include ['bookmarks', 'cookies', 'downloads', 'logins', 'preferences']"
+    },
+    {
+      "statement": "案卷甲读取 history=6 / downloads=2（合成种子口径）",
+      "verified": true,
+      "evidence": "{'downloads': 2, 'history': 6}"
+    },
+    {
+      "statement": "案卷乙读取 history=4 且 downloads=0（下载行在场但未授权）",
+      "verified": true,
+      "evidence": "{'history': 4}"
+    },
+    {
+      "statement": "案卷甲 8 条插件观察全部输出，案卷乙 4 条全部截留",
+      "verified": true,
+      "evidence": "alpha out=8 withheld=0; beta out=0 withheld=4"
+    }
+  ],
+  "ledger": {
+    "event_count": 54,
+    "events": [
+      {
+        "seq": 1,
+        "at": "2026-12-01T17:49:09.752305+00:00",
+        "event": "archive_resolved",
+        "archive_id": "dossier-alpha",
+        "label": "样本案卷甲（合成）：两类资料 + 记录插件新项全部批准",
+        "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile",
+        "matched_by": "manifest-profile",
+        "approved_materials": [
+          "history",
+          "downloads"
+        ],
+        "approved_plugin_kinds": [
+          "record_only.observation"
+        ]
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-01T17:49:09.752392+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "logins",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 3,
+        "at": "2026-12-01T17:49:09.752395+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-alpha",
+        "database": "Login Data",
+        "artifact": "logins",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 4,
+        "at": "2026-12-01T17:49:09.752403+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "history",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 5,
+        "at": "2026-12-01T17:49:09.752404+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-alpha",
+        "database": "History",
+        "artifact": "history",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 6,
+        "at": "2026-12-01T17:49:09.752408+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "downloads",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 7,
+        "at": "2026-12-01T17:49:09.752410+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-alpha",
+        "database": "History",
+        "artifact": "downloads",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 8,
+        "at": "2026-12-01T17:49:09.753544+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "cookies",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 9,
+        "at": "2026-12-01T17:49:09.753547+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-alpha",
+        "database": "Cookies",
+        "artifact": "cookies",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 10,
+        "at": "2026-12-01T17:49:09.753898+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "history",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 11,
+        "at": "2026-12-01T17:49:09.755954+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "downloads",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 12,
+        "at": "2026-12-01T17:49:09.756679+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "logins",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 13,
+        "at": "2026-12-01T17:49:09.756736+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "bookmarks",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 14,
+        "at": "2026-12-01T17:49:09.756790+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "cookies",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 15,
+        "at": "2026-12-01T17:49:09.756855+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-alpha",
+        "artifact": "preferences",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 16,
+        "at": "2026-12-01T17:49:09.760340+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 17,
+        "at": "2026-12-01T17:49:09.760353+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "history",
+        "source_ref": "1",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 18,
+        "at": "2026-12-01T17:49:09.760356+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 19,
+        "at": "2026-12-01T17:49:09.760362+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "history",
+        "source_ref": "2",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 20,
+        "at": "2026-12-01T17:49:09.760365+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 21,
+        "at": "2026-12-01T17:49:09.760368+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "history",
+        "source_ref": "3",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 22,
+        "at": "2026-12-01T17:49:09.760370+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 23,
+        "at": "2026-12-01T17:49:09.760373+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "history",
+        "source_ref": "4",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 24,
+        "at": "2026-12-01T17:49:09.760375+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 25,
+        "at": "2026-12-01T17:49:09.760378+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "downloads",
+        "source_ref": "1",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 26,
+        "at": "2026-12-01T17:49:09.760379+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 27,
+        "at": "2026-12-01T17:49:09.760382+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "history",
+        "source_ref": "5",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 28,
+        "at": "2026-12-01T17:49:09.760384+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 29,
+        "at": "2026-12-01T17:49:09.760386+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "history",
+        "source_ref": "6",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 30,
+        "at": "2026-12-01T17:49:09.760388+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 31,
+        "at": "2026-12-01T17:49:09.760390+00:00",
+        "event": "plugin_item_output",
+        "archive_id": "dossier-alpha",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "source_material": "downloads",
+        "source_ref": "2",
+        "record_type": "ControlledPluginRecord"
+      },
+      {
+        "seq": 32,
+        "at": "2026-12-01T17:49:09.762247+00:00",
+        "event": "archive_resolved",
+        "archive_id": "dossier-beta",
+        "label": "样本案卷乙（合成）：仅批准 history，插件新项未批准",
+        "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile",
+        "matched_by": "manifest-profile",
+        "approved_materials": [
+          "history"
+        ],
+        "approved_plugin_kinds": []
+      },
+      {
+        "seq": 33,
+        "at": "2026-12-01T17:49:09.762312+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "logins",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 34,
+        "at": "2026-12-01T17:49:09.762315+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-beta",
+        "database": "Login Data",
+        "artifact": "logins",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 35,
+        "at": "2026-12-01T17:49:09.762320+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "history",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 36,
+        "at": "2026-12-01T17:49:09.762322+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-beta",
+        "database": "History",
+        "artifact": "history",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 37,
+        "at": "2026-12-01T17:49:09.762325+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "downloads",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 38,
+        "at": "2026-12-01T17:49:09.762326+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-beta",
+        "database": "History",
+        "artifact": "downloads",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 39,
+        "at": "2026-12-01T17:49:09.763156+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "cookies",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 40,
+        "at": "2026-12-01T17:49:09.763158+00:00",
+        "event": "structure_probe_decision",
+        "archive_id": "dossier-beta",
+        "database": "Cookies",
+        "artifact": "cookies",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 41,
+        "at": "2026-12-01T17:49:09.763388+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "history",
+        "allowed": true,
+        "reason": "approved_by_manifest"
+      },
+      {
+        "seq": 42,
+        "at": "2026-12-01T17:49:09.764100+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "downloads",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 43,
+        "at": "2026-12-01T17:49:09.764149+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "logins",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 44,
+        "at": "2026-12-01T17:49:09.764197+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "bookmarks",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 45,
+        "at": "2026-12-01T17:49:09.764245+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "cookies",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 46,
+        "at": "2026-12-01T17:49:09.764303+00:00",
+        "event": "material_decision",
+        "archive_id": "dossier-beta",
+        "artifact": "preferences",
+        "allowed": false,
+        "reason": "material_not_approved_for_archive"
+      },
+      {
+        "seq": 47,
+        "at": "2026-12-01T17:49:09.767482+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": false,
+        "reason": "plugin_item_kind_not_approved_for_archive"
+      },
+      {
+        "seq": 48,
+        "at": "2026-12-01T17:49:09.767486+00:00",
+        "event": "plugin_item_withheld",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "reason": "plugin_item_kind_not_approved_for_archive",
+        "source_material": "history",
+        "source_ref": "1"
+      },
+      {
+        "seq": 49,
+        "at": "2026-12-01T17:49:09.767505+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": false,
+        "reason": "plugin_item_kind_not_approved_for_archive"
+      },
+      {
+        "seq": 50,
+        "at": "2026-12-01T17:49:09.767508+00:00",
+        "event": "plugin_item_withheld",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "reason": "plugin_item_kind_not_approved_for_archive",
+        "source_material": "history",
+        "source_ref": "2"
+      },
+      {
+        "seq": 51,
+        "at": "2026-12-01T17:49:09.767522+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": false,
+        "reason": "plugin_item_kind_not_approved_for_archive"
+      },
+      {
+        "seq": 52,
+        "at": "2026-12-01T17:49:09.767524+00:00",
+        "event": "plugin_item_withheld",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "reason": "plugin_item_kind_not_approved_for_archive",
+        "source_material": "history",
+        "source_ref": "3"
+      },
+      {
+        "seq": 53,
+        "at": "2026-12-01T17:49:09.767537+00:00",
+        "event": "plugin_item_decision",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "allowed": false,
+        "reason": "plugin_item_kind_not_approved_for_archive"
+      },
+      {
+        "seq": 54,
+        "at": "2026-12-01T17:49:09.767539+00:00",
+        "event": "plugin_item_withheld",
+        "archive_id": "dossier-beta",
+        "plugin": "record_only_logger",
+        "kind": "record_only.observation",
+        "reason": "plugin_item_kind_not_approved_for_archive",
+        "source_material": "history",
+        "source_ref": "4"
+      }
+    ]
+  }
+}

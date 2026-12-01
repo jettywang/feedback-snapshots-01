@@ -1,0 +1,10 @@
+{
+  "archive_id": "dossier-beta",
+  "case_ref": "FB-20261202-WORK-58290",
+  "title": "样本案卷乙 · 仅批准 history，插件新项未批准（合成）",
+  "data_notice": "全部域名、URL、路径、账号与时间均为虚构合成数据，不含任何真实用户资料。",
+  "profile_dir": "Profile",
+  "generated_by": "controlled_collection/build_dossiers.py",
+  "seeded_at": "2026-12-02T01:30:00+08:00",
+  "grant_notes": "授权清单中 dossier-beta 仅批准 history；History 内的下载行与 record_only.observation 新项均不进可共享结果。"
+}

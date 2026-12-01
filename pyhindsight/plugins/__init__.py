@@ -33,6 +33,19 @@ def custom_plugin_dirs():
         candidate = os.path.realpath(candidate)
         if os.path.isdir(candidate) and candidate not in dirs:
             dirs.append(candidate)
+
+    # An explicit, operator-declared plugin directory (path-separator separated)
+    # lets a case package ship its own record-only plugin without copying it into
+    # the Hindsight package. Directories are still only those named here; the old
+    # "search every sys.path/plugins" behaviour is not restored.
+    extra_dirs = os.environ.get('HINDSIGHT_CUSTOM_PLUGIN_DIRS', '')
+    for piece in extra_dirs.split(os.pathsep):
+        piece = piece.strip()
+        if not piece:
+            continue
+        candidate = os.path.realpath(piece)
+        if os.path.isdir(candidate) and candidate not in dirs:
+            dirs.append(candidate)
     return dirs
 
 

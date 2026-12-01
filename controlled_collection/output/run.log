@@ -1,0 +1,74 @@
+2026-12-02 01:49:09.751 | I | Options: {'input_path': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile', 'profile_paths': None, 'cache_path': None, 'browser_type': None, 'available_input_types': ['Chrome', 'Firefox'], 'version': [], 'display_version': None, 'output_name': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/dossier-alpha/dossier-alpha.shareable', 'log_path': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/run.log', 'no_copy': False, 'temp_dir': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/.work/dossier-alpha', 'timezone': zoneinfo.ZoneInfo(key='UTC'), 'available_output_formats': ['sqlite', 'jsonl', 'xlsx'], 'selected_output_format': 'jsonl', 'available_decrypts': {'windows': 0, 'mac': 1, 'linux': 1}, 'selected_decrypts': None, 'parsed_artifacts': [], 'artifact_results': {}, 'artifact_filter': <pyhindsight.artifact_filter.ArtifactFilter object at 0x10b9e0c20>, 'authorization': <pyhindsight.controlled_collection.ControlledScope object at 0x10b9e0da0>, 'collection_ledger': <pyhindsight.controlled_collection.CollectionLedger object at 0x10b654b00>, 'plugin_derived_items': [], 'controlled_withheld': [], 'controlled_archive_id': 'dossier-alpha', 'parsed_storage': [], 'parsed_extension_data': [], 'parsed_sync_data': [], 'originator_guids': {}, 'plugin_descriptions': None, 'selected_plugins': None, 'plugin_results': {}, 'hindsight_version': '2026.11', 'preferences': [], 'fatal_error': None, 'detected_profile_families': {}, 'used_input_path_as_profile': False, 'api_keys': {}, 'record_trace_path': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/dossier-alpha/dossier-alpha.plugin-trace.jsonl'}
+2026-12-02 01:49:09.751 | I | Starting analysis
+2026-12-02 01:49:09.752 | I | Chrome version data goes up to Chrome 160 (generated 2026-11-18); a profile from a newer Chrome is reported as 160 at most.
+2026-12-02 01:49:09.752 | I | Reading files from /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile
+2026-12-02 01:49:09.752 | I | Input directory contents: ['Preferences', 'Login Data', 'Bookmarks', 'History', 'Cookies']
+2026-12-02 01:49:09.752 | I |  - Found 1 browser profile(s): ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile']
+2026-12-02 01:49:09.752 | I |  - Parsing profile /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile as Chrome
+2026-12-02 01:49:09.752 | I |  - Controlled collection grant for archive dossier-alpha: all artifacts; authorization archive=dossier-alpha
+2026-12-02 01:49:09.752 | I |  - Reading from History in /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile
+2026-12-02 01:49:09.753 | I |  - History schema version 16: Chrome 1-3
+2026-12-02 01:49:09.753 | I | Detected Chrome version 1-3
+2026-12-02 01:49:09.753 | I | Found the following supported files or directories:
+2026-12-02 01:49:09.753 | I |  - Login Data
+2026-12-02 01:49:09.753 | I |  - Bookmarks
+2026-12-02 01:49:09.753 | I |  - History
+2026-12-02 01:49:09.753 | I |  - Cookies
+2026-12-02 01:49:09.755 | I | History items from History
+2026-12-02 01:49:09.755 | I |  - Using SQL query for History items for Chrome v1
+2026-12-02 01:49:09.755 | I |  - Reading from History in /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile
+2026-12-02 01:49:09.755 | I |  - URL records: parsed 6
+2026-12-02 01:49:09.756 | I | Download items from History:
+2026-12-02 01:49:09.756 | I |  - Using SQL query for Download items for Chrome v1
+2026-12-02 01:49:09.756 | I |  - Reading from History in /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile
+2026-12-02 01:49:09.756 | W | Exception parsing None to datetime: float() argument must be a string or a real number, not 'NoneType'
+2026-12-02 01:49:09.756 | W | Exception parsing None to datetime: float() argument must be a string or a real number, not 'NoneType'
+2026-12-02 01:49:09.756 | I |  - Download records: parsed 2
+2026-12-02 01:49:09.756 | I |  - Skipping Login Data (logins); excluded by artifact filter
+2026-12-02 01:49:09.756 | I |  - Skipping Bookmarks (bookmarks); excluded by artifact filter
+2026-12-02 01:49:09.756 | I |  - Skipping Cookies (cookies); excluded by artifact filter
+2026-12-02 01:49:09.756 | I |  - Skipping Preferences (preferences); excluded by artifact filter
+2026-12-02 01:49:09.759 | I | Deleting temporary directory /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/.work/dossier-alpha/profile-62541-psyfv0tb
+2026-12-02 01:49:09.759 | I | Not Parsed items (summary)
+2026-12-02 01:49:09.759 | I |  - Profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-alpha/Profile
+2026-12-02 01:49:09.759 | I |    - Bookmark records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.759 | I |    - Cookie records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.759 | I |    - Login Data records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.759 | I |    - Preference items: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.761 | I | Options: {'input_path': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile', 'profile_paths': None, 'cache_path': None, 'browser_type': None, 'available_input_types': ['Chrome', 'Firefox'], 'version': [], 'display_version': None, 'output_name': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/dossier-beta/dossier-beta.shareable', 'log_path': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/run.log', 'no_copy': False, 'temp_dir': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/.work/dossier-beta', 'timezone': zoneinfo.ZoneInfo(key='UTC'), 'available_output_formats': ['sqlite', 'jsonl', 'xlsx'], 'selected_output_format': 'jsonl', 'available_decrypts': {'windows': 0, 'mac': 1, 'linux': 1}, 'selected_decrypts': None, 'parsed_artifacts': [], 'artifact_results': {}, 'artifact_filter': <pyhindsight.artifact_filter.ArtifactFilter object at 0x10b7ea780>, 'authorization': <pyhindsight.controlled_collection.ControlledScope object at 0x10b90dfd0>, 'collection_ledger': <pyhindsight.controlled_collection.CollectionLedger object at 0x10b654b00>, 'plugin_derived_items': [], 'controlled_withheld': [], 'controlled_archive_id': 'dossier-beta', 'parsed_storage': [], 'parsed_extension_data': [], 'parsed_sync_data': [], 'originator_guids': {}, 'plugin_descriptions': None, 'selected_plugins': None, 'plugin_results': {}, 'hindsight_version': '2026.11', 'preferences': [], 'fatal_error': None, 'detected_profile_families': {}, 'used_input_path_as_profile': False, 'api_keys': {}, 'record_trace_path': '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/dossier-beta/dossier-beta.plugin-trace.jsonl'}
+2026-12-02 01:49:09.761 | I | Starting analysis
+2026-12-02 01:49:09.761 | I | Chrome version data goes up to Chrome 160 (generated 2026-11-18); a profile from a newer Chrome is reported as 160 at most.
+2026-12-02 01:49:09.761 | I | Reading files from /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile
+2026-12-02 01:49:09.762 | I | Input directory contents: ['Preferences', 'Login Data', 'Bookmarks', 'History', 'Cookies']
+2026-12-02 01:49:09.762 | I |  - Found 1 browser profile(s): ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile']
+2026-12-02 01:49:09.762 | I |  - Parsing profile /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile as Chrome
+2026-12-02 01:49:09.762 | I |  - Controlled collection grant for archive dossier-beta: all artifacts; authorization archive=dossier-beta
+2026-12-02 01:49:09.762 | I |  - Reading from History in /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile
+2026-12-02 01:49:09.763 | I |  - History schema version 16: Chrome 1-3
+2026-12-02 01:49:09.763 | I | Detected Chrome version 1-3
+2026-12-02 01:49:09.763 | I | Found the following supported files or directories:
+2026-12-02 01:49:09.763 | I |  - Login Data
+2026-12-02 01:49:09.763 | I |  - Bookmarks
+2026-12-02 01:49:09.763 | I |  - History
+2026-12-02 01:49:09.763 | I |  - Cookies
+2026-12-02 01:49:09.763 | I | History items from History
+2026-12-02 01:49:09.763 | I |  - Using SQL query for History items for Chrome v1
+2026-12-02 01:49:09.763 | I |  - Reading from History in /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile
+2026-12-02 01:49:09.764 | I |  - URL records: parsed 4
+2026-12-02 01:49:09.764 | I |  - Skipping Download (downloads); excluded by artifact filter
+2026-12-02 01:49:09.764 | I |  - Skipping Login Data (logins); excluded by artifact filter
+2026-12-02 01:49:09.764 | I |  - Skipping Bookmarks (bookmarks); excluded by artifact filter
+2026-12-02 01:49:09.764 | I |  - Skipping Cookies (cookies); excluded by artifact filter
+2026-12-02 01:49:09.764 | I |  - Skipping Preferences (preferences); excluded by artifact filter
+2026-12-02 01:49:09.766 | I | Deleting temporary directory /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/output/.work/dossier-beta/profile-62541-mvgagv8a
+2026-12-02 01:49:09.766 | I | Not Parsed items (summary)
+2026-12-02 01:49:09.766 | I |  - Profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58290/workspace/controlled_collection/dossiers/dossier-beta/Profile
+2026-12-02 01:49:09.766 | I |    - Bookmark records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.766 | I |    - Cookie records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.766 | I |    - Download records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.766 | I |    - Login Data records: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.766 | I |    - Preference items: not parsed; excluded by --only/--skip
+2026-12-02 01:49:09.767 | I | Controlled collection: withholding plugin item 'record_only.observation' from record_only_logger (archive=dossier-beta, reason=plugin_item_kind_not_approved_for_archive)
+2026-12-02 01:49:09.767 | I | Controlled collection: withholding plugin item 'record_only.observation' from record_only_logger (archive=dossier-beta, reason=plugin_item_kind_not_approved_for_archive)
+2026-12-02 01:49:09.767 | I | Controlled collection: withholding plugin item 'record_only.observation' from record_only_logger (archive=dossier-beta, reason=plugin_item_kind_not_approved_for_archive)
+2026-12-02 01:49:09.767 | I | Controlled collection: withholding plugin item 'record_only.observation' from record_only_logger (archive=dossier-beta, reason=plugin_item_kind_not_approved_for_archive)

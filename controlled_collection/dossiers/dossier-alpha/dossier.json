@@ -1,0 +1,10 @@
+{
+  "archive_id": "dossier-alpha",
+  "case_ref": "FB-20261202-WORK-58290",
+  "title": "样本案卷甲 · 两类资料与插件新项均获批准（合成）",
+  "data_notice": "全部域名、URL、路径、账号与时间均为虚构合成数据，不含任何真实用户资料。",
+  "profile_dir": "Profile",
+  "generated_by": "controlled_collection/build_dossiers.py",
+  "seeded_at": "2026-12-02T01:30:00+08:00",
+  "grant_notes": "授权清单中 dossier-alpha 批准 history + downloads，并批准 record_only.observation 插件新项。"
+}

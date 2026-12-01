@@ -1,0 +1,15 @@
+{
+  "profile": {
+    "name": "Synthetic dossier-alpha",
+    "managed_user_name": "synthetic"
+  },
+  "browser": {
+    "show_home_button": true
+  },
+  "extensions": {
+    "settings": {}
+  },
+  "privacy": {
+    "note": "synthetic dossier - no real user data"
+  }
+}
