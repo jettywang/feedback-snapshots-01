@@ -3172,6 +3172,17 @@ class AnalysisSession(object):
                 rec_center_format = workbook.add_format({'font_color': '#C00000', 'italic': True, 'align': 'center'})
                 host_format = workbook.add_format({'font_color': '#1F6FB2', 'align': 'left'})
                 none_format = workbook.add_format({'font_color': 'gray', 'italic': True})
+                # Multi-source version evidence: on-disk manifest rows in dark
+                # blue, the Secure Preferences cached declaration in teal, so
+                # the two source layers stay visually distinguishable.
+                version_disk_format = workbook.add_format({'font_color': '#1F4E79', 'align': 'left'})
+                version_prefs_format = workbook.add_format({'font_color': '#0F6B6B', 'align': 'left'})
+                verdict_enabled_format = workbook.add_format(
+                    {'font_color': '#1E7B34', 'bold': True, 'align': 'left'})
+                verdict_disabled_format = workbook.add_format(
+                    {'font_color': '#C00000', 'bold': True, 'align': 'left'})
+                evidence_detail_format = workbook.add_format(
+                    {'font_color': '#404040', 'align': 'left'})
 
                 def fmt_date(ts):
                     return friendly_date(ts) if ts else ''
@@ -3213,6 +3224,15 @@ class AnalysisSession(object):
                     ext_ws.write_string(row_number, 7, profile, fmt)
                     row_number += 1
 
+                def write_evidence_row(type_label, detail, row_format, profile_value):
+                    """Write one traceability row for a version declaration or verdict."""
+                    nonlocal row_number
+                    ext_ws.write(row_number, 0, '', row_format)
+                    ext_ws.write_string(row_number, 1, type_label, row_format)
+                    ext_ws.write_string(row_number, 2, detail or '', row_format)
+                    ext_ws.write_string(row_number, 7, profile_value or '', row_format)
+                    row_number += 1
+
                 for ext in installed_extensions['data']:
                     # Parent (extension) header row, full width
                     ext_id = getattr(ext, 'ext_id', '')
@@ -3226,8 +3246,16 @@ class AnalysisSession(object):
                     parts = [f'{name} ({ext_id})']
                     if getattr(ext, 'version', None):
                         parts.append(f'Version: {ext.version}')
-                    if getattr(ext, 'state', None):
+                    enablement_verdict = getattr(ext, 'enablement_verdict', None)
+                    # The Chrome config reconciliation replaces the raw legacy
+                    # State readout with a sourced Enablement verdict; Firefox's
+                    # extensions.json records carry their own state and no verdict.
+                    if getattr(ext, 'state', None) and not enablement_verdict:
                         parts.append(f'State: {ext.state}')
+                    if enablement_verdict:
+                        enablement_label = WebBrowser.BrowserExtension.ENABLEMENT_LABELS.get(
+                            enablement_verdict, str(enablement_verdict))
+                        parts.append(f'Enablement: {enablement_label}')
                     # 'source' = which artifacts the extension was found in (presence),
                     # distinct from 'location' = how/where Chrome installed it.
                     parts.append(f'Found in: {getattr(ext, "source", "Unknown")}')
@@ -3252,7 +3280,62 @@ class AnalysisSession(object):
                     profile = getattr(ext, 'profile', '') or ''
                     wrote_child = False
 
-                    # 0) Manifest-declared permissions (API + host patterns). Chrome stores
+                    # 0a) Every version declaration preserved for this id, each tied
+                    #     to its own source: on-disk version directories versus the
+                    #     manifest cached in Secure Preferences. Ordering is done by
+                    #     the parser; rendering follows that deterministic order.
+                    for evidence in (getattr(ext, 'version_evidence', None) or []):
+                        ev_kind = evidence.get('kind')
+                        ev_version = evidence.get('version') or 'unknown version'
+                        if ev_kind == 'prefs_manifest':
+                            ev_label = 'version declaration (Secure Preferences)'
+                            ev_format = version_prefs_format
+                            locator = evidence.get('json_path') or evidence.get('file') or ''
+                        else:
+                            ev_label = 'version manifest (Extensions directory)'
+                            ev_format = version_disk_format
+                            directory = evidence.get('version_directory')
+                            if directory:
+                                ev_version = f'{ev_version} (directory {directory})'
+                            locator = evidence.get('file') or ''
+                        detail = f'Version {ev_version}'
+                        if locator:
+                            detail += f'  |  {locator}'
+                        write_evidence_row(ev_label, detail, ev_format, profile)
+                        wrote_child = True
+
+                    # 0b) The enablement conclusion and the exact configuration
+                    #     signals / gaps behind it. A 'Not verifiable' verdict is
+                    #     rendered explicitly so a missing or unreadable config is
+                    #     never read as "enabled by default".
+                    enablement_verdict = getattr(ext, 'enablement_verdict', None)
+                    if enablement_verdict:
+                        verdict_label = WebBrowser.BrowserExtension.ENABLEMENT_LABELS.get(
+                            enablement_verdict, str(enablement_verdict))
+                        if enablement_verdict == 'enabled':
+                            verdict_format = verdict_enabled_format
+                        elif enablement_verdict == 'disabled':
+                            verdict_format = verdict_disabled_format
+                        else:
+                            verdict_format = none_format
+                        write_evidence_row(
+                            f'Enablement: {verdict_label}',
+                            getattr(ext, 'enablement_summary', '') or '',
+                            verdict_format, profile)
+                        wrote_child = True
+                        for signal in (getattr(ext, 'enablement_evidence', None) or []):
+                            detail = signal.get('interpretation') or ''
+                            locator = signal.get('json_path') or signal.get('file') or ''
+                            if locator and locator not in detail:
+                                detail = f'{detail}  [{locator}]'
+                            signal_format = (none_format
+                                             if enablement_verdict == 'unverifiable'
+                                             else evidence_detail_format)
+                            write_evidence_row('enablement evidence', detail,
+                                               signal_format, profile)
+                            wrote_child = True
+
+                    # 1) Manifest-declared permissions (API + host patterns). Chrome stores
                     #    the parsed manifest list; Firefox stores a JSON-string summary.
                     perms = getattr(ext, 'permissions', None)
                     if isinstance(perms, str):
@@ -3269,7 +3352,7 @@ class AnalysisSession(object):
                         row_number += 1
                         wrote_child = True
 
-                    # 1) Current capability: manifest content scripts, then live dynamically
+                    # 2) Current capability: manifest content scripts, then live dynamically
                     #    registered scripts (chrome.scripting / chrome.userScripts).
                     for cs in (getattr(ext, 'content_scripts', None) or []):
                         if isinstance(cs, dict):
@@ -3282,7 +3365,7 @@ class AnalysisSession(object):
                         write_script_row(label, cs, dyn_format, dyn_center_format)
                         wrote_child = True
 
-                    # 2) Current effective capability from Secure Preferences: API
+                    # 3) Current effective capability from Secure Preferences: API
                     #    permissions, scriptable hosts (content script injection), and
                     #    explicit hosts (cross-origin fetch/XHR access).
                     for label, values in (
@@ -3304,7 +3387,7 @@ class AnalysisSession(object):
                         row_number += 1
                         wrote_child = True
 
-                    # 3) Historical: dynamic scripts recovered from superseded / deleted
+                    # 4) Historical: dynamic scripts recovered from superseded / deleted
                     #    records, no longer live -- shown last so each block reads
                     #    "current, then historical".
                     for cs in (getattr(ext, 'historical_dynamic_scripts', None) or []):
@@ -3458,7 +3541,19 @@ class AnalysisSession(object):
 
             c.execute(
                 'CREATE TABLE installed_extensions(name TEXT, description TEXT, version TEXT, ext_id TEXT, '
-                'profile TEXT, permissions TEXT, manifest TEXT, not_parsed TEXT)')
+                'profile TEXT, permissions TEXT, manifest TEXT, not_parsed TEXT, '
+                'enablement_verdict TEXT, enablement_summary TEXT, config_status TEXT)')
+
+            # One row per traced extension evidence record: every version
+            # declaration (on-disk manifest or Secure Preferences cached
+            # manifest) and every enablement signal / config gap. evidence_type
+            # is 'version' or 'enablement'; raw_value is JSON-encoded so values
+            # such as state=1 survive with their type.
+            c.execute(
+                'CREATE TABLE extension_evidence(ext_id TEXT, profile TEXT, evidence_type TEXT, '
+                'kind TEXT, source_layer TEXT, version TEXT, version_directory TEXT, '
+                'source_file TEXT, json_path TEXT, raw_value TEXT, interpretation TEXT, '
+                'position INTEGER)')
 
             c.execute(
                 'CREATE TABLE extension_data(type TEXT, name TEXT, extension_id TEXT, key TEXT, value TEXT, '
@@ -3746,12 +3841,46 @@ class AnalysisSession(object):
                         permissions = json.dumps(permissions)
                     c.execute(
                         'INSERT INTO installed_extensions (name, description, version, ext_id, profile, '
-                        'permissions, manifest, not_parsed) '
-                        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                        'permissions, manifest, not_parsed, enablement_verdict, '
+                        'enablement_summary, config_status) '
+                        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                         (extension.name, extension.description, extension.version, extension.ext_id,
                          extension.profile, permissions, extension.manifest,
                          # What this browser's parser does not read; NULL for Chrome.
-                         ', '.join(extension.not_parsed) or None))
+                         ', '.join(extension.not_parsed) or None,
+                         getattr(extension, 'enablement_verdict', None),
+                         getattr(extension, 'enablement_summary', None),
+                         getattr(extension, 'config_status', None)))
+
+                    # Version declarations first (in the parser's deterministic
+                    # order), then the enablement signal/gap trace records.
+                    position = 0
+                    for evidence in getattr(extension, 'version_evidence', None) or []:
+                        c.execute(
+                            'INSERT INTO extension_evidence (ext_id, profile, evidence_type, kind, '
+                            'source_layer, version, version_directory, source_file, json_path, '
+                            'raw_value, interpretation, position) '
+                            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                            (extension.ext_id, extension.profile, 'version',
+                             evidence.get('kind'), evidence.get('source'),
+                             evidence.get('version'), evidence.get('version_directory'),
+                             evidence.get('file'), evidence.get('json_path'),
+                             None, evidence.get('detail'), position))
+                        position += 1
+                    for evidence in getattr(extension, 'enablement_evidence', None) or []:
+                        raw_value = evidence.get('raw_value')
+                        if raw_value is not None and not isinstance(raw_value, str):
+                            raw_value = json.dumps(raw_value, default=str)
+                        c.execute(
+                            'INSERT INTO extension_evidence (ext_id, profile, evidence_type, kind, '
+                            'source_layer, version, version_directory, source_file, json_path, '
+                            'raw_value, interpretation, position) '
+                            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                            (extension.ext_id, extension.profile, 'enablement',
+                             evidence.get('kind'), evidence.get('source'),
+                             None, None, evidence.get('file'), evidence.get('json_path'),
+                             raw_value, evidence.get('interpretation'), position))
+                        position += 1
 
             for preference_group in self.preferences:
                 title = preference_group.get('presentation', {}).get('title')

@@ -19,7 +19,7 @@ from pyhindsight.lib.ccl_vendored import CCL_CHROMIUM_READER_COMMIT
 
 from pyhindsight.browsers import chromium_schema_versions
 from pyhindsight.browsers.webbrowser import (
-    ParseFailures, WebBrowser, timeline_sort_key)
+    ParseFailures, WebBrowser, timeline_sort_key, extension_version_sort_key)
 from pyhindsight import utils
 from pyhindsight import content_encoding as body_decoder
 
@@ -69,6 +69,185 @@ SITE_CHARACTERISTICS_SCHEMA_VERSION = b'1'
 # per store, so it keeps any one store well clear of the sheet limit but does not bound
 # the sheet's total.
 INDEXEDDB_MAX_RECORDS_PER_STORE = 500_000
+
+# Legacy extensions.settings.<id>.state values (historical Extension::State).
+# This key is obsolete in current Chrome (disabled status moved to
+# disable_reasons) but older copied profiles still write it.
+# From https://source.chromium.org/chromium/chromium/src/+/main/extensions/browser/extension_prefs.cc
+EXTENSION_STATE_LABELS = {
+    0: 'Disabled',
+    1: 'Enabled',
+    2: 'External extension uninstalled',
+}
+
+# extensions.settings.<id>.disable_reasons is a bitmask of
+# extensions::disable_reason::Reason (extensions/browser/disable_reason.h).
+# The stable low bits are named; any unrecognized set bit is reported by its
+# bit number instead of being silently folded into a generic "disabled".
+EXTENSION_DISABLE_REASON_BITS = {
+    1 << 0: 'user action',
+    1 << 1: 'permissions increase',
+    1 << 2: 'reload',
+    1 << 3: 'unsupported requirement',
+    1 << 4: 'side-load wipeout',
+    1 << 5: 'unknown reason',
+    1 << 6: 'external extension',
+    1 << 7: 'policy',
+    1 << 8: 'corrupted',
+    1 << 9: 'remote install',
+}
+
+# Verdict vocabulary for the enablement evidence layer. Kept in sync with
+# WebBrowser.BrowserExtension.ENABLEMENT_LABELS.
+ENABLEMENT_VERDICT_ENABLED = 'enabled'
+ENABLEMENT_VERDICT_DISABLED = 'disabled'
+ENABLEMENT_VERDICT_UNVERIFIABLE = 'unverifiable'
+
+
+def decode_disable_reasons(raw):
+    """Decode a ``disable_reasons`` pref value.
+
+    Returns ``(labels, is_disabling)``. A non-integer value (a malformed or
+    differently-shaped pref) returns ``(None, False)`` so the caller reports
+    the raw value without inventing a verdict. ``0`` is DISABLE_NONE: an
+    explicit signal that nothing disabled the extension.
+    """
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        return None, False
+    if raw == 0:
+        return [], False
+    labels = []
+    remaining = raw
+    for bit, label in EXTENSION_DISABLE_REASON_BITS.items():
+        if raw & bit:
+            labels.append(label)
+            remaining &= ~bit
+    shift = 0
+    while remaining:
+        if remaining & 1:
+            labels.append(f'unknown bit {shift}')
+        remaining >>= 1
+        shift += 1
+    return labels, True
+
+
+def _enablement_record(kind, json_path, raw_value, interpretation):
+    return {
+        'kind': kind,
+        'source': 'Secure Preferences',
+        'file': 'Secure Preferences',
+        'json_path': json_path,
+        'raw_value': raw_value,
+        'interpretation': interpretation,
+    }
+
+
+def evaluate_extension_enablement(ext_id, settings_entry):
+    """Reconcile the enablement signals in one ``extensions.settings.<id>`` entry.
+
+    Returns ``(verdict, summary, evidence)`` where verdict is one of
+    ``enabled`` / ``disabled`` / ``unverifiable``. This is the forensic
+    integrity boundary for the enablement question: Hindsight only concludes
+    enabled/disabled from explicit configuration values (legacy ``state`` or
+    current ``disable_reasons``). A readable entry that carries neither usable
+    signal is ``unverifiable`` -- Chrome's internal "enabled by default" rule
+    is a runtime assumption, not evidence in the copied case file, and must
+    not fill the gap.
+    """
+    key_prefix = f'extensions.settings.{ext_id}'
+    evidence = []
+    votes = []
+
+    if 'state' in settings_entry and settings_entry.get('state') is not None:
+        raw_state = settings_entry.get('state')
+        state_verdict = None
+        if isinstance(raw_state, bool) or not isinstance(raw_state, int):
+            decoded = None
+            state_note = f'legacy "state" = {raw_state!r} (not an integer state code)'
+        else:
+            decoded = EXTENSION_STATE_LABELS.get(raw_state)
+            if raw_state == 1:
+                state_verdict = ENABLEMENT_VERDICT_ENABLED
+            elif raw_state in (0, 2):
+                # 2 = the external extension was uninstalled: not enabled.
+                state_verdict = ENABLEMENT_VERDICT_DISABLED
+            state_note = (f'legacy "state" = {raw_state}'
+                          + (f' ({decoded})' if decoded else ' (unrecognized state code)'))
+        evidence.append(_enablement_record(
+            'enablement_state', f'{key_prefix}.state', raw_state, state_note))
+        if state_verdict:
+            votes.append((state_verdict, state_note))
+
+    if 'disable_reasons' in settings_entry and settings_entry.get('disable_reasons') is not None:
+        raw_reasons = settings_entry.get('disable_reasons')
+        labels, is_disabling = decode_disable_reasons(raw_reasons)
+        if labels is None:
+            reason_note = f'"disable_reasons" = {raw_reasons!r} (not an integer bitmask)'
+            reason_verdict = None
+        elif is_disabling:
+            reason_verdict = ENABLEMENT_VERDICT_DISABLED
+            reason_note = (f'"disable_reasons" = {raw_reasons} '
+                           f'(disabled: {", ".join(labels)})')
+        else:
+            reason_verdict = ENABLEMENT_VERDICT_ENABLED
+            reason_note = ('"disable_reasons" = 0 (DISABLE_NONE, no disable reasons)')
+        evidence.append(_enablement_record(
+            'enablement_disable_reasons', f'{key_prefix}.disable_reasons',
+            raw_reasons, reason_note))
+        if reason_verdict:
+            votes.append((reason_verdict, reason_note))
+
+    if not votes:
+        summary = (f'Secure Preferences entry {key_prefix} was read but declares '
+                   f'neither a usable "state" nor "disable_reasons"; whether the '
+                   f'extension was enabled cannot be verified from the case file')
+        evidence.append(_enablement_record(
+            'enablement_missing_flag', key_prefix, None, summary))
+        return ENABLEMENT_VERDICT_UNVERIFIABLE, f'Not verifiable: {summary}', evidence
+
+    # An explicit current disable mask outweighs the legacy enabled state:
+    # when the signals disagree the extension is disabled and both records
+    # remain in the trace list.
+    if any(verdict == ENABLEMENT_VERDICT_DISABLED for verdict, _ in votes):
+        verdict = ENABLEMENT_VERDICT_DISABLED
+        label = WebBrowser.BrowserExtension.ENABLEMENT_LABELS[verdict]
+    else:
+        verdict = ENABLEMENT_VERDICT_ENABLED
+        label = WebBrowser.BrowserExtension.ENABLEMENT_LABELS[verdict]
+    basis = '; '.join(note for _, note in votes)
+    summary = f'{label} -- established by {basis} in Secure Preferences'
+    return verdict, summary, evidence
+
+
+def config_gap_enablement(ext_id, status, detail=None):
+    """Build the unverifiable verdict for a configuration layer that could not answer.
+
+    ``status`` is one of ``missing`` / ``unreadable`` / ``no_settings`` /
+    ``entry_absent`` / ``not_examined``. The returned evidence record names
+    exactly what was absent or unreadable, so the report states the gap
+    instead of silently defaulting to enabled.
+    """
+    if status == 'unreadable':
+        message = (f'Secure Preferences is present but could not be read '
+                   f'({detail or "decode error"}); enablement is not verifiable')
+        json_path = 'Secure Preferences'
+    elif status == 'missing' or status == 'not_examined':
+        message = ('Secure Preferences is not part of the copied profile '
+                   '(or was not examined); no configuration enablement setting '
+                   'is available in the case file')
+        json_path = None
+    elif status == 'no_settings':
+        message = ('Secure Preferences was read but contains no '
+                   'extensions.settings entries; no enablement declaration is available')
+        json_path = 'extensions.settings'
+    else:  # entry_absent
+        message = (f'Secure Preferences was read but has no '
+                   f'extensions.settings.{ext_id} entry; enablement is not '
+                   f'attested for this extension')
+        json_path = f'extensions.settings.{ext_id}'
+    evidence = [_enablement_record('config_gap', json_path, None, message)]
+    return (ENABLEMENT_VERDICT_UNVERIFIABLE,
+            f'Not verifiable: {message}', evidence)
 
 
 def chrome_versions_for_schema(database, schema_version, schema_versions=None):
@@ -165,6 +344,13 @@ class Chrome(WebBrowser):
         # directory (get_extensions) and Secure Preferences (get_extension_settings).
         # Merge is order-independent; installed_extensions['data'] is rebuilt from this.
         self._extensions_by_id = {}
+        # Outcome of the Secure Preferences configuration layer for this profile:
+        # None = the parser never ran (artifact absent from the copied listing);
+        # 'read' / 'no_settings' / 'missing' / 'unreadable' otherwise, with the
+        # human-readable detail in _extension_prefs_detail. Used to mark enablement
+        # as unverifiable instead of assuming Chrome's default.
+        self._extension_prefs_status = None
+        self._extension_prefs_detail = None
         self.cached_key = None
         self.available_decrypts = available_decrypts
         self.storage = storage
@@ -2354,52 +2540,60 @@ class Chrome(WebBrowser):
         return unparsed.result(len(results))
 
     @staticmethod
-    def load_extension_manifest(extension_path):
-        # Get listing of the contents of extension_id directory;
-        # this should contain subdirectories for each version of the extension.
-        # Version directories are named `<version>_<n>`, so the trailing `_<n>` is the real
-        # marker; matching on it (rather than on a dot) still filters out extraneous files
-        # like $I30 from FTK, while keeping single-component versions such as `7_0`, which
-        # were common in early Chrome and were previously never found at all.
+    def _extension_version_sort_key(version_dir):
+        """Sort key for a version directory (Path or name); reverse=True = newest first."""
+        name = version_dir.name if isinstance(version_dir, pathlib.Path) else str(version_dir)
+        return extension_version_sort_key(name)
+
+    @staticmethod
+    def collect_extension_manifests(extension_path):
+        """Read every readable version manifest under ``Extensions/<ext_id>/``.
+
+        Returns a list of ``(manifest_dict, version_dir_name, manifest_path)``
+        ordered newest version first, using the same numeric directory sort as
+        :meth:`load_extension_manifest`. Version directories are named
+        ``<version>_<n>``; matching on the trailing marker filters extraneous
+        files like $I30 from FTK while keeping single-component versions such
+        as ``7_0``. All version directories are opened, not just the newest:
+        an upgrade leaves the old version folder behind, and the case file must
+        show every version the id was installed as. Directories whose manifest
+        is missing or unreadable are skipped with the same error logging the
+        single-version loader did; if none can be read the caller records the
+        extension as unparsed.
+        """
         ext_version_listing = [
             entry for entry in pathlib.Path(extension_path).glob("*_*") if entry.is_dir()]
 
-        # Connect to manifest.json in the latest version directory
-        # The version could be missing leading zeros in the string, so this sort accounts
-        # for that. Non-numeric components sort last rather than raising: one oddly-named
-        # directory used to abort the whole Extensions parse.
-        def component_key(part):
-            # The sort is reverse=True (newest first), so a non-numeric component
-            # ranks *below* every numeric one to land last: a malformed directory
-            # should never be preferred over a real version, and must not crash the
-            # comparison the way int(part) did. isdigit() alone is not enough of a
-            # guard, since it is true for characters like the superscript '2' that
-            # int() then rejects.
-            numeric = part.isascii() and part.isdigit()
-            return (1, int(part), '') if numeric else (0, 0, part)
-
-        def version_sort_key(version_dir):
-            # Split the `_<n>` suffix off before splitting the version on '.'. Left
-            # attached it mis-orders the last component: '3_0' is not a digit string, so it
-            # compared as text and ranked 1.2.3_0 above 1.2.10_0, and int('3_0') is 30 to
-            # Python, since underscores are legal in integer literals.
-            version, separator, suffix = version_dir.name.rpartition('_')
-            if not separator:
-                version, suffix = version_dir.name, ''
-            return [component_key(part) for part in version.split('.')], component_key(suffix)
-
-        for version in sorted(ext_version_listing, reverse=True, key=version_sort_key):
+        collected = []
+        for version in sorted(ext_version_listing,
+                             reverse=True,
+                             key=Chrome._extension_version_sort_key):
             manifest_path = version / 'manifest.json'
             try:
                 with open(manifest_path, encoding='utf-8', errors='replace') as f:
-                    return json.loads(f.read()), version.name
-
+                    manifest = json.loads(f.read())
             except (IOError, json.JSONDecodeError) as e:
                 log.error(f' - Error opening {manifest_path} for extension {extension_path}; {e}')
                 continue
+            if not isinstance(manifest, dict):
+                log.error(f' - Manifest in {manifest_path} is not a JSON object; skipping')
+                continue
+            collected.append((manifest, version.name, manifest_path))
+        return collected
 
-        log.error(f' - Error opening manifest info for extension {extension_path}')
-        return None, None
+    @staticmethod
+    def load_extension_manifest(extension_path):
+        # Connect to manifest.json in the latest version directory. The
+        # numeric sort (shared with collect_extension_manifests) accounts for
+        # missing leading zeros and ranks malformed/non-numeric directory names
+        # last instead of raising; one oddly-named directory must not abort
+        # the whole Extensions parse.
+        collected = Chrome.collect_extension_manifests(extension_path)
+        if not collected:
+            log.error(f' - Error opening manifest info for extension {extension_path}')
+            return None, None
+        manifest, version_name, _manifest_path = collected[0]
+        return manifest, version_name
 
     @staticmethod
     def get_localized_messages(locale_messages, key):
@@ -2430,21 +2624,30 @@ class Chrome(WebBrowser):
         unparsed = ParseFailures('Extensions')
         log.debug(f' - {len(ext_listing)} files in Extensions directory: {str(ext_listing)}')
 
-        # Only process directories with the expected naming convention
+        # Only process directories with the expected naming convention. Sort
+        # the ids themselves: the per-id merge and the per-version sort are both
+        # order-independent, and this makes processing/log order stable too, so
+        # shuffling the directory enumeration cannot change the report.
         ext_id_re = re.compile(r'^([a-p]{32})$')
-        ext_listing = [str(x) for x in ext_listing if ext_id_re.match(x)]
+        ext_listing = sorted(str(x) for x in ext_listing if ext_id_re.match(x))
         log.debug(f' - {len(ext_listing)} files in Extensions directory will be processed: {str(ext_listing)}')
 
         disk_count = 0
         # Process each directory with an ext_id name
         for ext_id in ext_listing:
-            manifest, extension_version = self.load_extension_manifest(extension_directory_path / ext_id)
+            # Every readable version manifest under this id, newest first. The
+            # first is the headline/current version (the historical choice of
+            # load_extension_manifest); the rest are kept as version evidence.
+            manifests = self.collect_extension_manifests(extension_directory_path / ext_id)
 
-            if not manifest:
-                # load_extension_manifest() logs why; count it too, so the number of
-                # extensions reported is reconcilable with what is on disk.
+            if not manifests:
+                # collect_extension_manifests() logs why per directory; count it
+                # too, so the number of extensions reported is reconcilable with
+                # what is on disk.
                 unparsed.source(ext_id, 'manifest could not be read')
                 continue
+
+            manifest, extension_version, _newest_path = manifests[0]
 
             locale_messages = {}
             if manifest.get('default_locale'):
@@ -2482,9 +2685,36 @@ class Chrome(WebBrowser):
             ext.profile = profile
             if manifest.get('content_scripts'):
                 ext.content_scripts = manifest['content_scripts']
+
+            # Preserve each on-disk version as a separate traced evidence record
+            # with its profile-relative manifest path. record_version_evidence()
+            # de-duplicates by source slot and re-sorts deterministically.
+            for version_manifest, version_dir_name, version_manifest_path in manifests:
+                try:
+                    manifest_ref = utils.relpath(str(version_manifest_path), str(profile))
+                except Exception as e:  # pragma: no cover - relpath only fails on odd paths
+                    log.debug(f' - Could not make manifest path relative: {version_manifest_path} ({e})')
+                    manifest_ref = str(version_manifest_path)
+                ext.record_version_evidence({
+                    'source': 'Extensions directory',
+                    'kind': 'disk_manifest',
+                    'version': version_manifest.get('version'),
+                    'version_directory': version_dir_name,
+                    'file': manifest_ref,
+                    'json_path': None,
+                    'detail': None,
+                })
+
             disk_count += 1
 
         self._rebuild_installed_extensions()
+        # If the configuration parser has not run yet (a caller using
+        # get_extensions() directly, or a profile copy without Secure
+        # Preferences), every disk record still gets an explicit
+        # "not verifiable" conclusion rather than a blank enablement field.
+        # A later get_extension_settings() replaces these provisional gaps
+        # with the verdict backed by the actual settings entry.
+        self._finalize_extension_config_gaps()
         return unparsed.result(disk_count)
 
     def _rebuild_installed_extensions(self):
@@ -2538,17 +2768,55 @@ class Chrome(WebBrowser):
             log.info(f' - Reading from {pref_path}')
             with open(pref_path, encoding='utf-8', errors='replace') as f:
                 prefs = json.loads(f.read())
+        except FileNotFoundError as e:
+            # The copied case file may simply not include Secure Preferences.
+            # That is a missing evidence layer, not a parser failure: every
+            # extension record is left with an explicit unverifiable verdict
+            # rather than an assumed enabled state.
+            self._extension_prefs_status = 'missing'
+            self._extension_prefs_detail = str(e)
+            log.info(f' - {preferences_file} not present at {pref_path}')
+            for ext in self._extensions_by_id.values():
+                self._mark_extension_config_gap(ext, 'missing')
+            self._rebuild_installed_extensions()
+            return None
         except Exception as e:
+            self._extension_prefs_status = 'unreadable'
+            self._extension_prefs_detail = utils.describe_exception(e)
             log.exception(f' - Error decoding {preferences_file} file {pref_path}: {e}')
+            for ext in self._extensions_by_id.values():
+                self._mark_extension_config_gap(ext, 'unreadable',
+                                                detail=self._extension_prefs_detail)
+            self._rebuild_installed_extensions()
+            return None
+
+        if not isinstance(prefs, dict):
+            # A decodable JSON file whose root is a list/string is not a usable
+            # preferences document: treat it as an unreadable config layer and
+            # leave enablement unverifiable rather than raising into the driver.
+            self._extension_prefs_status = 'unreadable'
+            self._extension_prefs_detail = (
+                f'Secure Preferences root is {type(prefs).__name__}, not a JSON object')
+            log.error(f' - {preferences_file} at {pref_path} does not contain a JSON object')
+            for ext in self._extensions_by_id.values():
+                self._mark_extension_config_gap(ext, 'unreadable',
+                                                detail=self._extension_prefs_detail)
+            self._rebuild_installed_extensions()
             return None
 
         settings = prefs.get('extensions', {}).get('settings', {})
-        if not settings:
+        if not isinstance(settings, dict) or not settings:
+            self._extension_prefs_status = 'no_settings'
             log.info(' - No extensions.settings found')
+            for ext in self._extensions_by_id.values():
+                self._mark_extension_config_gap(ext, 'no_settings')
+            self._rebuild_installed_extensions()
             return 0
 
+        self._extension_prefs_status = 'read'
         timestamped_items = []
         count = 0
+        seen_ids = set()
 
         # Per-extension pref keys (manifest, granted_permissions, withholding_permissions,
         # runtime_granted_permissions, first_install_time, last_update_time, from_webstore,
@@ -2557,6 +2825,7 @@ class Chrome(WebBrowser):
         for ext_id, v in settings.items():
             if not isinstance(v, dict):
                 continue
+            seen_ids.add(ext_id)
 
             manifest = v.get('manifest') if isinstance(v.get('manifest'), dict) else {}
 
@@ -2632,6 +2901,29 @@ class Chrome(WebBrowser):
             if not ext.content_scripts and content_scripts:
                 ext.content_scripts = content_scripts
 
+            # The configuration's own version declaration: the manifest cached
+            # in extensions.settings.<id>.manifest. This is a separate source
+            # from the on-disk version directories even when its version matches
+            # one of them, so record it as its own traced evidence slot.
+            if manifest:
+                ext.record_version_evidence({
+                    'source': 'Secure Preferences',
+                    'kind': 'prefs_manifest',
+                    'version': manifest.get('version'),
+                    'version_directory': None,
+                    'file': preferences_file,
+                    'json_path': f'extensions.settings.{ext_id}.manifest',
+                    'detail': None,
+                })
+
+            # Enablement conclusion from the explicit state / disable_reasons
+            # signals, with the exact pref keys and raw values kept as trace
+            # evidence. Never defaults to enabled when the signals are absent.
+            verdict, summary, enablement_evidence = evaluate_extension_enablement(ext_id, v)
+            ext.set_enablement(
+                verdict, summary, enablement_evidence,
+                config_status='read')
+
             # Emit Timeline rows for install / update events. When the update time equals
             # the install time, emit only the install row.
             display_name = ext.name or ext_id
@@ -2654,11 +2946,48 @@ class Chrome(WebBrowser):
 
             count += 1
 
+        # Records that came from the on-disk Extensions directory (or an earlier
+        # parse) but have no extensions.settings entry of their own: the config
+        # layer was read, yet it does not attest this id's enablement. Replace
+        # any provisional gap from the disk-only finalize with this precise
+        # entry_absent conclusion instead of leaving the blanket "not examined"
+        # wording.
+        for ext_id, ext in self._extensions_by_id.items():
+            if ext_id not in seen_ids:
+                self._mark_extension_config_gap(ext, 'entry_absent')
+
         self.parsed_artifacts.extend(timestamped_items)
         self._rebuild_installed_extensions()
         log.info(f' - Parsed {count} extension settings entries '
                  f'({len(timestamped_items)} Timeline events)')
         return count
+
+    def _mark_extension_config_gap(self, ext, status, detail=None):
+        """Attach an explicit unverifiable enablement conclusion for a config gap.
+
+        Callers invoke this only for records that have no verdict backed by a
+        readable settings entry. ``set_enablement`` replaces any prior trace
+        list, so a repeated parse cannot stack gap records.
+        """
+        verdict, summary, evidence = config_gap_enablement(ext.ext_id, status, detail)
+        ext.set_enablement(verdict, summary, evidence,
+                            config_status=status, config_detail=detail)
+
+    def _finalize_extension_config_gaps(self):
+        """Give every extension record a sourced enablement conclusion.
+
+        Called after Chrome.process() has run all artifacts, so a profile copy
+        that never included Secure Preferences (the parser was gated out by the
+        file listing) still reports "not verifiable" with the missing layer
+        named. Records that already carry a verdict from
+        get_extension_settings() are left untouched.
+        """
+        status = self._extension_prefs_status or 'missing'
+        detail = self._extension_prefs_detail
+        for ext in self._extensions_by_id.values():
+            if ext.enablement_verdict is None:
+                self._mark_extension_config_gap(ext, status, detail)
+        self._rebuild_installed_extensions()
 
     def get_preferences(self, path, preferences_file):
         def check_and_append_pref(parent, pref, value=None, description=None):
@@ -5569,6 +5898,13 @@ class Chrome(WebBrowser):
                     self.profile_path, 'DIPS', self.version,
                     display_value='DIPS records',
                     artifact='dips')
+
+        # The extension parsers merge by id; once every artifact has run, make
+        # sure each extension record carries an enablement conclusion traced to
+        # a setting or to the specific missing/unreadable config layer. A
+        # profile copy without Secure Preferences never ran get_extension_settings
+        # (the listing gate above), so its records would otherwise stay silent.
+        self._finalize_extension_config_gaps()
 
         # Destroy the cached key so that JSON serialization doesn't
         # have a cardiac arrest on the non-unicode binary data.

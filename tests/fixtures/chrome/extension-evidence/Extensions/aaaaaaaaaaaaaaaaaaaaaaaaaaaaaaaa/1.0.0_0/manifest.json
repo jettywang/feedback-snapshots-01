@@ -1,0 +1,15 @@
+{
+  "name": "Fictional Evidence Helper",
+  "short_name": "EvidenceHelper",
+  "description": "Fictional archive fixture for Hindsight extension version evidence; old installed version.",
+  "version": "1.0.0",
+  "manifest_version": 3,
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://example.invalid/*"],
+      "js": ["content-old.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

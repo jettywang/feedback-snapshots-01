@@ -214,6 +214,34 @@ def timeline_sort_key(item):
     return False, timestamp
 
 
+def extension_version_component_key(part):
+    """Sort key for one dot-separated version component.
+
+    ASCII numeric components compare by integer value (so 1.2.10 outranks
+    1.2.3); non-numeric components rank below every numeric one regardless of
+    their text, so a beta/stray directory never outranks a real version and the
+    comparison never raises on characters ``int()`` rejects (a superscript
+    '2' passes ``isdigit()`` but not ``int()``).
+    """
+    numeric = str(part).isascii() and str(part).isdigit()
+    return (1, int(part), '') if numeric else (0, 0, str(part))
+
+
+def extension_version_sort_key(version_dir_name):
+    """Order an extension version directory name such as ``1.2.10_0``.
+
+    The trailing ``_<n>`` is Chrome's install marker rather than part of the
+    version: splitting it off before the dot split keeps ``3_0`` from being
+    read as the integer 30 and compares the marker on its own. Use with
+    ``reverse=True`` for newest-first ordering.
+    """
+    version, separator, suffix = str(version_dir_name).rpartition('_')
+    if not separator:
+        version, suffix = version_dir_name, ''
+    return [extension_version_component_key(part)
+            for part in str(version).split('.')] + [extension_version_component_key(suffix)]
+
+
 class ProcessingDisplay:
     """Live, grouped progress table shared across browsers.
 
@@ -1259,6 +1287,112 @@ class WebBrowser(object):
             # longer in the current live set (registered at some point, then removed). May
             # be partial if recovered from a truncated record.
             self.historical_dynamic_scripts = []
+            # Every version declaration the case file preserves for this extension id,
+            # one record per source layer. The on-disk
+            # Extensions/<id>/<version>_<n>/manifest.json files and the manifest cached
+            # inside Secure Preferences (extensions.settings.<id>.manifest) are kept as
+            # SEPARATE entries: a same-id directory may hold several version directories
+            # and the configuration may declare yet another version. Each entry is a
+            # plain dict (JSONL/SQLite friendly) with its own file / JSON location.
+            self.version_evidence = []
+            # Enablement verdict derived only from explicit configuration values
+            # (legacy 'state' and/or current 'disable_reasons'). None means this
+            # record never went through the Chrome config parser (a synthetic
+            # analysis or Firefox's extensions.json path, which carries its own
+            # state). 'unverifiable' means the copied case file lacks the evidence
+            # needed: Hindsight must not fill the gap with a "enabled by default"
+            # compliance assumption.
+            self.enablement_verdict = None
+            self.enablement_summary = None
+            # Trace records behind the verdict: the exact pref key path and raw
+            # value for each signal, plus a config-gap record when the
+            # configuration layer could not be read or did not declare state.
+            self.enablement_evidence = []
+            # How the Secure Preferences configuration layer fared:
+            # 'read' (settings entry processed), 'no_settings' (file read, no
+            # extensions.settings), 'missing' (file absent from the copy),
+            # 'unreadable' (present but could not be decoded), or None.
+            self.config_status = None
+            self.config_detail = None
+
+        # Verdict vocabulary shared by the Excel / JSONL / SQLite renderers.
+        ENABLEMENT_LABELS = {
+            'enabled': 'Enabled',
+            'disabled': 'Disabled',
+            'unverifiable': 'Not verifiable',
+        }
+
+        @staticmethod
+        def evidence_slot(entry):
+            """Identity slot of a version-declaration record, for idempotent merges."""
+            return (entry.get('kind'), entry.get('file'),
+                    entry.get('json_path') or entry.get('version_directory')
+                    or entry.get('version') or '')
+
+        def record_version_evidence(self, entry):
+            """Add one version declaration, replacing any prior record from the same slot.
+
+            The two extension parsers can run in either order (and a profile may
+            be parsed more than once in tests), so evidence is keyed by its
+            source location rather than appended blindly. The list is re-sorted
+            deterministically afterwards: the report must not depend on the
+            order in which the directory or JSON object was enumerated.
+            """
+            entry = dict(entry)
+            slot = self.evidence_slot(entry)
+            self.version_evidence = [
+                existing for existing in self.version_evidence
+                if self.evidence_slot(existing) != slot]
+            self.version_evidence.append(entry)
+            self.sort_version_evidence()
+
+        def sort_version_evidence(self):
+            """Total deterministic order: source layer, newest version, locator.
+
+            Three stable sorts applied from the lowest-priority key up, so the
+            final order is independent of insertion/enumeration order and equal
+            version ranks still tie-break by their source location.
+            """
+            def locator_key(entry):
+                return (str(entry.get('file') or ''),
+                        str(entry.get('json_path') or ''),
+                        str(entry.get('version_directory') or ''),
+                        str(entry.get('version') or ''))
+
+            def version_key(entry):
+                return extension_version_sort_key(
+                    entry.get('version_directory') or entry.get('version') or '')
+
+            source_order = {'disk_manifest': 0, 'prefs_manifest': 1}
+
+            self.version_evidence.sort(key=locator_key)
+            self.version_evidence.sort(key=version_key, reverse=True)
+            self.version_evidence.sort(
+                key=lambda entry: source_order.get(entry.get('kind'), 9))
+
+        def set_enablement(self, verdict, summary, evidence, config_status,
+                           config_detail=None):
+            """Record the reconciled enablement conclusion and its trace evidence."""
+            self.enablement_verdict = verdict
+            self.enablement_summary = summary
+            self.enablement_evidence = [dict(record) for record in evidence]
+            self.config_status = config_status
+            self.config_detail = config_detail
+
+        @property
+        def enabled(self):
+            """Explicit enablement boolean, or None when the case file does not prove it.
+
+            ``True`` only for an ``enabled`` verdict backed by a configuration
+            signal; ``False`` for an explicit disabled/uninstalled signal;
+            ``None`` for ``unverifiable`` / not evaluated. Callers must treat
+            ``None`` as "not established", never as enabled.
+            """
+            if self.enablement_verdict == 'enabled':
+                return True
+            if self.enablement_verdict == 'disabled':
+                return False
+            return None
 
         @property
         def source(self):

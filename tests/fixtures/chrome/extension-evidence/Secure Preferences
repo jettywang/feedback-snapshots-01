@@ -1,0 +1,28 @@
+{
+  "protection": {
+    "macs": {}
+  },
+  "extensions": {
+    "settings": {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+        "state": 1,
+        "location": 1,
+        "from_webstore": true,
+        "was_installed_by_default": false,
+        "first_install_time": "13349793600000000",
+        "last_update_time": "13350398400000000",
+        "manifest": {
+          "name": "Fictional Evidence Helper",
+          "version": "2.0.0",
+          "manifest_version": 3,
+          "permissions": ["storage", "tabs"]
+        },
+        "granted_permissions": {
+          "api": ["storage", "tabs"],
+          "explicit_host": ["https://example.invalid/*", "https://case.invalid/*"],
+          "scriptable_host": ["https://example.invalid/*", "https://case.invalid/*"]
+        }
+      }
+    }
+  }
+}
