@@ -33,10 +33,23 @@ def test_scan_preserves_stderr(
         "is_safety_installed": True,
         "project_python": "python",
         "build_safety_scan_options": ([], []),
-        "run_safety_scan": (output, error, returncode),
     }
     for name, result in replacements.items():
         monkeypatch.setattr(scan, name, mock.Mock(return_value=result))
+
+    monkeypatch.setattr(
+        scan,
+        "run_safety_process",
+        mock.Mock(
+            return_value=scan.SafetyScanResult(
+                command=["safety"],
+                launched=True,
+                returncode=returncode,
+                stdout=output,
+                stderr=error,
+            )
+        ),
+    )
 
     with pytest.raises(SystemExit) as exc:
         scan.do_scan(project, system=True, quiet=quiet)
