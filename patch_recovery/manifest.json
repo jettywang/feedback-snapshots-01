@@ -1,0 +1,401 @@
+{
+  "schema": "patch-recovery-manifest/v1",
+  "manifest_id": "FIXTURE-PB-2026-12-58270",
+  "title": "发布机补丁基线中断恢复 · 固定本地分发清单",
+  "description": "本清单是可复现演练的单一事实源：所有分发身份（名称/版本/来源/制品哈希）固定，演练不得联网、不得改动清单之外的环境。",
+  "baseline": {
+    "baseline_id": "PB-2026-12",
+    "title": "发布机 Python 分发补丁基线（2026-12）",
+    "effective_at": "2026-12-01T00:00:00+08:00",
+    "rule": "只允许 Pipfile.lock 批准版本且来源身份在 approvals 注册表内的分发；同名同版本但来源/哈希不同的实例视为不同安装身份。"
+  },
+  "python": {"implementation": "CPython", "version": "3.12.11"},
+  "revoked_sources": [
+    {
+      "source_id": "index:https://mirror-old-dist.example/simple",
+      "label": "旧分发镜像 mirror-old-dist",
+      "reason": "未通过补丁基线来源安全复审，PB-2026-12 起不再获准",
+      "revoked_at": "2026-12-01"
+    },
+    {
+      "source_id": "artifact:https://old-artifacts.example/wheels",
+      "label": "旧内部制品仓 old-artifacts",
+      "reason": "制品签名与哈希基线失效",
+      "revoked_at": "2026-12-01"
+    }
+  ],
+  "environments": [
+    {
+      "env_id": "release-prod",
+      "label": "发布机生产虚拟环境（中断现场）",
+      "role": "primary-interrupted",
+      "python_executable": "/srv/release/.venv/bin/python",
+      "prefix": "/srv/release/.venv",
+      "python_version": "3.12.11",
+      "site_packages_dir": "lib/python3.12/site-packages"
+    },
+    {
+      "env_id": "release-staging",
+      "label": "发布机暂存虚拟环境（恢复时易误指向）",
+      "role": "target-switch",
+      "python_executable": "/srv/staging/.venv/bin/python",
+      "prefix": "/srv/staging/.venv",
+      "python_version": "3.12.11",
+      "site_packages_dir": "lib/python3.12/site-packages"
+    }
+  ],
+  "pipfile_lock": {
+    "_meta": {
+      "hash": {"sha256": "lock-file-hash-placeholder-58270"},
+      "pipfile-spec": 6,
+      "requires": {"python_version": "3.12"},
+      "sources": [
+        {"name": "approved-internal", "url": "https://pypi.approved.internal/simple", "verify_ssl": true}
+      ]
+    },
+    "default": {
+      "approvedlib": {"version": "==1.4.2", "hashes": ["sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]},
+      "sharedkit": {"version": "==2.0.0", "hashes": ["sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]},
+      "vulncore": {"version": "==1.2.1", "hashes": ["sha256:5555555555555555555555555555555555555555555555555555555555555555"]},
+      "patchguard": {"version": "==0.9.1", "hashes": ["sha256:2222222222222222222222222222222222222222222222222222222222222222"]},
+      "stagekeeper": {"version": "==1.2.0", "hashes": ["sha256:6666666666666666666666666666666666666666666666666666666666666666"]}
+    },
+    "develop": {
+      "devtool": {"version": "==3.0.0", "hashes": ["sha256:4444444444444444444444444444444444444444444444444444444444444444"]}
+    }
+  },
+  "approvals": [
+    {
+      "approval_id": "APR-PB2026-001",
+      "name": "approvedlib",
+      "version": "1.4.2",
+      "lock_section": "default",
+      "source_name": "approved-internal",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "approvedlib-1.4.2-py3-none-any.whl",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "issued_by": "补丁基线委员会",
+      "valid_from": "2026-12-01"
+    },
+    {
+      "approval_id": "APR-PB2026-002",
+      "name": "patchguard",
+      "version": "0.9.1",
+      "lock_section": "default",
+      "source_name": "approved-internal",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "patchguard-0.9.1-py3-none-any.whl",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "issued_by": "补丁基线委员会",
+      "valid_from": "2026-12-01"
+    },
+    {
+      "approval_id": "APR-PB2026-003",
+      "name": "sharedkit",
+      "version": "2.0.0",
+      "lock_section": "default",
+      "source_name": "approved-internal",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "issued_by": "补丁基线委员会",
+      "valid_from": "2026-12-01",
+      "note": "与被吊销镜像上的同名同版本构建 sharedkit-2.0.0（哈希 c3…）是不同安装身份。"
+    },
+    {
+      "approval_id": "APR-PB2026-004",
+      "name": "devtool",
+      "version": "3.0.0",
+      "lock_section": "develop",
+      "source_name": "approved-internal",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "devtool-3.0.0-py3-none-any.whl",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "issued_by": "补丁基线委员会",
+      "valid_from": "2026-12-01"
+    },
+    {
+      "approval_id": "APR-PB2026-005",
+      "name": "vulncore",
+      "version": "1.2.1",
+      "lock_section": "default",
+      "source_name": "approved-internal",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "vulncore-1.2.1-py3-none-any.whl",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "issued_by": "补丁基线委员会",
+      "valid_from": "2026-12-01",
+      "note": "修复旧版 1.2.0 的补丁缺口（CVE 演练编号 CVE-FIXTURE-2026-0582）。"
+    },
+    {
+      "approval_id": "APR-PB2026-006",
+      "name": "stagekeeper",
+      "version": "1.2.0",
+      "lock_section": "default",
+      "source_name": "approved-internal",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+      "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "issued_by": "补丁基线委员会",
+      "valid_from": "2026-12-01"
+    }
+  ],
+  "distributions": [
+    {
+      "dist_id": "D-PROD-APPROVEDLIB",
+      "env_id": "release-prod",
+      "name": "approvedlib",
+      "metadata_name": "approvedlib",
+      "version": "1.4.2",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "approvedlib-1.4.2-py3-none-any.whl",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "role": "approved-anchor"
+    },
+    {
+      "dist_id": "D-PROD-PATCHGUARD",
+      "env_id": "release-prod",
+      "name": "patchguard",
+      "metadata_name": "patchguard",
+      "version": "0.9.1",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "patchguard-0.9.1-py3-none-any.whl",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "role": "approved-anchor"
+    },
+    {
+      "dist_id": "D-PROD-DEVTOOL",
+      "env_id": "release-prod",
+      "name": "devtool",
+      "metadata_name": "devtool",
+      "version": "3.0.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "devtool-3.0.0-py3-none-any.whl",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "role": "approved-develop-anchor"
+    },
+    {
+      "dist_id": "D-PROD-STAGEKEEPER",
+      "env_id": "release-prod",
+      "name": "stagekeeper",
+      "metadata_name": "stagekeeper",
+      "version": "1.2.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+      "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "role": "approved-anchor"
+    },
+    {
+      "dist_id": "D-PROD-SHAREDKIT-OLD",
+      "env_id": "release-prod",
+      "name": "sharedkit",
+      "metadata_name": "SharedKit",
+      "version": "2.0.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://mirror-old-dist.example/simple",
+      "source_url": "https://mirror-old-dist.example/simple/",
+      "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "role": "revoked-same-version-old-instance",
+      "note": "同名同版本但来自被吊销镜像、哈希不同；中断批次 INT-002 的目标。"
+    },
+    {
+      "dist_id": "D-PROD-VULNCORE-OLD",
+      "env_id": "release-prod",
+      "name": "vulncore",
+      "metadata_name": "vulncore",
+      "version": "1.2.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://mirror-old-dist.example/simple",
+      "source_url": "https://mirror-old-dist.example/simple/",
+      "artifact": "vulncore-1.2.0-py3-none-any.whl",
+      "sha256": "5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c",
+      "role": "old-version-patch-gap",
+      "note": "锁批准 1.2.1；旧版 1.2.0 来自被吊销来源；INT-003 失回执后仍残留。"
+    },
+    {
+      "dist_id": "D-PROD-LEGACYUTIL",
+      "env_id": "release-prod",
+      "name": "legacyutil",
+      "metadata_name": "legacyutil",
+      "version": "3.1.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://mirror-old-dist.example/simple",
+      "source_url": "https://mirror-old-dist.example/simple/",
+      "artifact": "legacyutil-3.1.0-py3-none-any.whl",
+      "sha256": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+      "role": "extraneous-revoked",
+      "note": "不在任何锁 section；INT-001 卸载已生效但回执丢失，复查应确认旧实例消失。"
+    },
+    {
+      "dist_id": "D-PROD-ORPHANWIDGET",
+      "env_id": "release-prod",
+      "name": "orphanwidget",
+      "metadata_name": "orphanwidget",
+      "version": "0.5.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://mirror-old-dist.example/simple",
+      "source_url": "https://mirror-old-dist.example/simple/",
+      "artifact": "orphanwidget-0.5.0-py3-none-any.whl",
+      "sha256": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+      "role": "extraneous-revoked-never-issued",
+      "note": "中断点之后尚未发出卸载；恢复时按当前状态重新规划后继续清除。"
+    },
+    {
+      "dist_id": "D-PROD-SETUPTOOLS",
+      "env_id": "release-prod",
+      "name": "setuptools",
+      "metadata_name": "setuptools",
+      "version": "84.2.1",
+      "installer": "uv",
+      "source_kind": "unknown",
+      "source_id": "",
+      "source_url": null,
+      "artifact": null,
+      "sha256": null,
+      "write_direct_url": false,
+      "role": "bad-package-builtin",
+      "note": "对应 pipenv BAD_PACKAGES 中的 setuptools；clean 会在名称差集阶段显式忽略。"
+    },
+    {
+      "dist_id": "D-STAGING-SHAREDKIT-OLD",
+      "env_id": "release-staging",
+      "name": "sharedkit",
+      "metadata_name": "SharedKit",
+      "version": "2.0.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://mirror-old-dist.example/simple",
+      "source_url": "https://mirror-old-dist.example/simple/",
+      "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "role": "staging-revoked-residual",
+      "note": "暂存环境没有发生同名重装；切换到该环境后它仍是确定不合规对象。"
+    },
+    {
+      "dist_id": "D-STAGING-STAGEKEEPER",
+      "env_id": "release-staging",
+      "name": "stagekeeper",
+      "metadata_name": "stagekeeper",
+      "version": "1.2.0",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+      "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "role": "approved-anchor"
+    },
+    {
+      "dist_id": "D-STAGING-STAGEEXTRA",
+      "env_id": "release-staging",
+      "name": "stageextra",
+      "metadata_name": "stageextra",
+      "version": "0.1.0",
+      "installer": "pip",
+      "source_kind": "local_wheel",
+      "source_id": "artifact:https://old-artifacts.example/wheels",
+      "source_url": "https://old-artifacts.example/wheels/stageextra-0.1.0-py3-none-any.whl",
+      "artifact": "stageextra-0.1.0-py3-none-any.whl",
+      "sha256": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+      "role": "staging-extraneous-revoked-artifact"
+    }
+  ],
+  "interrupted_run": {
+    "journal_filename": "interrupted-clean-journal.jsonl",
+    "target_env_id": "release-prod",
+    "started_at": "2026-12-02T09:05:00+08:00",
+    "interrupted_at": "2026-12-02T09:07:12+08:00",
+    "batch": [
+      {"intent_id": "INT-001", "sequence": 1, "dist_id": "D-PROD-LEGACYUTIL", "name": "legacyutil", "fault": "receipt_lost_after_apply"},
+      {"intent_id": "INT-002", "sequence": 2, "dist_id": "D-PROD-SHAREDKIT-OLD", "name": "sharedkit", "fault": "receipt_lost_after_apply"},
+      {"intent_id": "INT-003", "sequence": 3, "dist_id": "D-PROD-VULNCORE-OLD", "name": "vulncore", "fault": "receipt_lost_before_apply"}
+    ]
+  },
+  "concurrent_events": [
+    {
+      "event_id": "EVT-REINSTALL-SHAREDKIT",
+      "at": "2026-12-02T09:08:40+08:00",
+      "actor": "另一个维护进程（已批准来源同步任务）",
+      "env_id": "release-prod",
+      "action": "install",
+      "name": "sharedkit",
+      "version": "2.0.0",
+      "approval_id": "APR-PB2026-003",
+      "dist_id_after": "D-PROD-SHAREDKIT-NEW-APPROVED",
+      "command": "/srv/release/.venv/bin/python -m pip install --index-url https://pypi.approved.internal/simple 'sharedkit==2.0.0'",
+      "effect": "用批准新身份（哈希 b3…）原位替换被吊销旧身份（哈希 c3…）；名称与版本不变。"
+    }
+  ],
+  "post_recovery_sync": {
+    "command": "/srv/release/.venv/bin/python -m pipenv sync --dev",
+    "note": "清除旧版 vulncore 后，按 Pipfile.lock 补齐批准的 vulncore==1.2.1（APR-PB2026-005）。",
+    "materialized_dist": {
+      "dist_id": "D-PROD-VULNCORE-NEW",
+      "env_id": "release-prod",
+      "name": "vulncore",
+      "metadata_name": "vulncore",
+      "version": "1.2.1",
+      "installer": "pip",
+      "source_kind": "index",
+      "source_id": "index:https://pypi.approved.internal/simple",
+      "source_url": "https://pypi.approved.internal/simple/",
+      "artifact": "vulncore-1.2.1-py3-none-any.whl",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "role": "approved-sync-replacement"
+    }
+  },
+  "oracles": {
+    "seed_classification": {
+      "D-PROD-APPROVEDLIB": "approved_current",
+      "D-PROD-PATCHGUARD": "approved_current",
+      "D-PROD-DEVTOOL": "approved_current",
+      "D-PROD-STAGEKEEPER": "approved_current",
+      "D-PROD-SHAREDKIT-OLD": "source_revoked_same_version",
+      "D-PROD-VULNCORE-OLD": "noncompliant_old_version",
+      "D-PROD-LEGACYUTIL": "extraneous_unapproved",
+      "D-PROD-ORPHANWIDGET": "extraneous_unapproved",
+      "D-PROD-SETUPTOOLS": "builtin_protected",
+      "D-STAGING-SHAREDKIT-OLD": "source_revoked_same_version",
+      "D-STAGING-STAGEKEEPER": "approved_current",
+      "D-STAGING-STAGEEXTRA": "extraneous_unapproved"
+    },
+    "intent_resolution_after_recovery": {
+      "INT-001": "old_instance_gone",
+      "INT-002": "replaced_by_approved",
+      "INT-003": "old_identity_residual"
+    },
+    "prod_recovery_uninstall_names": ["vulncore", "orphanwidget"],
+    "prod_must_never_uninstall_names": ["approvedlib", "patchguard", "devtool", "sharedkit", "setuptools"],
+    "staging_recovery_uninstall_names": ["sharedkit", "stageextra"],
+    "wrong_target_blocked_calls": 0
+  }
+}

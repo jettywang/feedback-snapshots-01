@@ -1,0 +1,1817 @@
+{
+  "tool": "patch_recovery",
+  "report_title": "补丁基线中断清理恢复演练报告",
+  "generated_at": "2026-12-02T00:56:44+08:00",
+  "manifest_id": "FIXTURE-PB-2026-12-58270",
+  "baseline_id": "PB-2026-12",
+  "ok": true,
+  "summary": {
+    "checks_total": 39,
+    "checks_passed": 39,
+    "prod_uninstalls": [
+      "vulncore",
+      "orphanwidget"
+    ],
+    "prod_protected": [
+      "approvedlib",
+      "patchguard",
+      "devtool",
+      "sharedkit",
+      "setuptools"
+    ],
+    "staging_uninstalls": [
+      "sharedkit",
+      "stageextra"
+    ],
+    "wrong_target_calls": 0
+  },
+  "bases": {
+    "lock": {
+      "path": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/project/Pipfile.lock",
+      "sources": {
+        "approved-internal": "https://pypi.approved.internal/simple"
+      },
+      "approved": [
+        {
+          "name": "approvedlib",
+          "versions": [
+            "1.4.2"
+          ],
+          "sections": [
+            "default"
+          ],
+          "hashes": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ]
+        },
+        {
+          "name": "devtool",
+          "versions": [
+            "3.0.0"
+          ],
+          "sections": [
+            "develop"
+          ],
+          "hashes": [
+            "4444444444444444444444444444444444444444444444444444444444444444"
+          ]
+        },
+        {
+          "name": "patchguard",
+          "versions": [
+            "0.9.1"
+          ],
+          "sections": [
+            "default"
+          ],
+          "hashes": [
+            "2222222222222222222222222222222222222222222222222222222222222222"
+          ]
+        },
+        {
+          "name": "sharedkit",
+          "versions": [
+            "2.0.0"
+          ],
+          "sections": [
+            "default"
+          ],
+          "hashes": [
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          ]
+        },
+        {
+          "name": "stagekeeper",
+          "versions": [
+            "1.2.0"
+          ],
+          "sections": [
+            "default"
+          ],
+          "hashes": [
+            "6666666666666666666666666666666666666666666666666666666666666666"
+          ]
+        },
+        {
+          "name": "vulncore",
+          "versions": [
+            "1.2.1"
+          ],
+          "sections": [
+            "default"
+          ],
+          "hashes": [
+            "5555555555555555555555555555555555555555555555555555555555555555"
+          ]
+        }
+      ]
+    },
+    "approvals": [
+      {
+        "approval_id": "APR-PB2026-001",
+        "name": "approvedlib",
+        "canonical": "approvedlib",
+        "version": "1.4.2",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "source_kind": "index",
+        "source_url": "https://pypi.approved.internal/simple/",
+        "artifact": "approvedlib-1.4.2-py3-none-any.whl",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "lock_section": "default",
+        "source_name": "approved-internal",
+        "issued_by": "补丁基线委员会",
+        "note": null
+      },
+      {
+        "approval_id": "APR-PB2026-002",
+        "name": "patchguard",
+        "canonical": "patchguard",
+        "version": "0.9.1",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "source_kind": "index",
+        "source_url": "https://pypi.approved.internal/simple/",
+        "artifact": "patchguard-0.9.1-py3-none-any.whl",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "lock_section": "default",
+        "source_name": "approved-internal",
+        "issued_by": "补丁基线委员会",
+        "note": null
+      },
+      {
+        "approval_id": "APR-PB2026-003",
+        "name": "sharedkit",
+        "canonical": "sharedkit",
+        "version": "2.0.0",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "source_kind": "index",
+        "source_url": "https://pypi.approved.internal/simple/",
+        "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "lock_section": "default",
+        "source_name": "approved-internal",
+        "issued_by": "补丁基线委员会",
+        "note": "与被吊销镜像上的同名同版本构建 sharedkit-2.0.0（哈希 c3…）是不同安装身份。"
+      },
+      {
+        "approval_id": "APR-PB2026-004",
+        "name": "devtool",
+        "canonical": "devtool",
+        "version": "3.0.0",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "source_kind": "index",
+        "source_url": "https://pypi.approved.internal/simple/",
+        "artifact": "devtool-3.0.0-py3-none-any.whl",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "lock_section": "develop",
+        "source_name": "approved-internal",
+        "issued_by": "补丁基线委员会",
+        "note": null
+      },
+      {
+        "approval_id": "APR-PB2026-005",
+        "name": "vulncore",
+        "canonical": "vulncore",
+        "version": "1.2.1",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "source_kind": "index",
+        "source_url": "https://pypi.approved.internal/simple/",
+        "artifact": "vulncore-1.2.1-py3-none-any.whl",
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "lock_section": "default",
+        "source_name": "approved-internal",
+        "issued_by": "补丁基线委员会",
+        "note": "修复旧版 1.2.0 的补丁缺口（CVE 演练编号 CVE-FIXTURE-2026-0582）。"
+      },
+      {
+        "approval_id": "APR-PB2026-006",
+        "name": "stagekeeper",
+        "canonical": "stagekeeper",
+        "version": "1.2.0",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "source_kind": "index",
+        "source_url": "https://pypi.approved.internal/simple/",
+        "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "lock_section": "default",
+        "source_name": "approved-internal",
+        "issued_by": "补丁基线委员会",
+        "note": null
+      }
+    ],
+    "environments": [
+      {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "role": "primary-interrupted",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "prefix": "/srv/release/.venv",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "dist_count": 9
+      },
+      {
+        "env_id": "release-staging",
+        "label": "发布机暂存虚拟环境（恢复时易误指向）",
+        "role": "target-switch",
+        "python_executable": "/srv/staging/.venv/bin/python",
+        "prefix": "/srv/staging/.venv",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "dist_count": 3
+      }
+    ]
+  },
+  "items": [
+    {
+      "canonical_name": "approvedlib",
+      "metadata_name": "approvedlib",
+      "observed_version": "1.4.2",
+      "env_id": "release-prod",
+      "fp": "b7a3cf35a0b7131f",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-001 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-001",
+      "lock": [
+        {
+          "section": "default",
+          "name": "approvedlib",
+          "canonical": "approvedlib",
+          "version": "1.4.2",
+          "hashes": [
+            "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "approvedlib-1.4.2-py3-none-any.whl",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/approvedlib-1.4.2.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-APPROVEDLIB"
+    },
+    {
+      "canonical_name": "devtool",
+      "metadata_name": "devtool",
+      "observed_version": "3.0.0",
+      "env_id": "release-prod",
+      "fp": "992cb13c8fd24b92",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-004 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-004",
+      "lock": [
+        {
+          "section": "develop",
+          "name": "devtool",
+          "canonical": "devtool",
+          "version": "3.0.0",
+          "hashes": [
+            "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "devtool-3.0.0-py3-none-any.whl",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/devtool-3.0.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-DEVTOOL"
+    },
+    {
+      "canonical_name": "legacyutil",
+      "metadata_name": "legacyutil",
+      "observed_version": "3.1.0",
+      "env_id": "release-prod",
+      "fp": "c4b5c993b9baeb5d",
+      "verdict": "extraneous_unapproved",
+      "decision": "remove_noncompliant",
+      "reasons": [
+        "不在 Pipfile.lock 中（多余分发）且来源已被补丁基线吊销，业务上确定不合规，可执行身份限定卸载"
+      ],
+      "patch_gap": [
+        "not-in-lock",
+        "source-revoked: index:https://mirror-old-dist.example/simple"
+      ],
+      "approval_id": null,
+      "lock": [],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://mirror-old-dist.example/simple",
+        "url": "https://mirror-old-dist.example/simple/",
+        "artifact": "legacyutil-3.1.0-py3-none-any.whl",
+        "sha256": "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/legacyutil-3.1.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-LEGACYUTIL"
+    },
+    {
+      "canonical_name": "orphanwidget",
+      "metadata_name": "orphanwidget",
+      "observed_version": "0.5.0",
+      "env_id": "release-prod",
+      "fp": "94a401be894cd3b1",
+      "verdict": "extraneous_unapproved",
+      "decision": "remove_noncompliant",
+      "reasons": [
+        "不在 Pipfile.lock 中（多余分发）且来源已被补丁基线吊销，业务上确定不合规，可执行身份限定卸载"
+      ],
+      "patch_gap": [
+        "not-in-lock",
+        "source-revoked: index:https://mirror-old-dist.example/simple"
+      ],
+      "approval_id": null,
+      "lock": [],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://mirror-old-dist.example/simple",
+        "url": "https://mirror-old-dist.example/simple/",
+        "artifact": "orphanwidget-0.5.0-py3-none-any.whl",
+        "sha256": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/orphanwidget-0.5.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-ORPHANWIDGET"
+    },
+    {
+      "canonical_name": "patchguard",
+      "metadata_name": "patchguard",
+      "observed_version": "0.9.1",
+      "env_id": "release-prod",
+      "fp": "13bfb4de58f76935",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-002 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-002",
+      "lock": [
+        {
+          "section": "default",
+          "name": "patchguard",
+          "canonical": "patchguard",
+          "version": "0.9.1",
+          "hashes": [
+            "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "patchguard-0.9.1-py3-none-any.whl",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/patchguard-0.9.1.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-PATCHGUARD"
+    },
+    {
+      "canonical_name": "setuptools",
+      "metadata_name": "setuptools",
+      "observed_version": "84.2.1",
+      "env_id": "release-prod",
+      "fp": "38bc391db1a6acd1",
+      "verdict": "builtin_protected",
+      "decision": "keep_builtin",
+      "reasons": [
+        "pipenv clean 在名称差集阶段显式忽略 BAD_PACKAGES（pipenv/utils/dependencies.py: BAD_PACKAGES；pipenv/routines/clean.py:41-45）"
+      ],
+      "patch_gap": [],
+      "approval_id": null,
+      "lock": [],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "unknown",
+        "source_id": "",
+        "url": null,
+        "artifact": null,
+        "sha256": null,
+        "direct_url_present": false,
+        "installer": "uv"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/setuptools-84.2.1.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-SETUPTOOLS"
+    },
+    {
+      "canonical_name": "sharedkit",
+      "metadata_name": "SharedKit",
+      "observed_version": "2.0.0",
+      "env_id": "release-prod",
+      "fp": "c45aac6481ab5e88",
+      "verdict": "source_revoked_same_version",
+      "decision": "remove_noncompliant",
+      "reasons": [
+        "同名同版本，但实际来源属于已吊销源（index:https://mirror-old-dist.example/simple）；制品哈希与 Pipfile.lock 批准哈希不同；这是与批准新构建不同的安装身份，仍确定不合规"
+      ],
+      "patch_gap": [
+        "source-binding-gap: 版本 2.0.0 虽与锁一致，但当前来源身份/哈希不匹配任何批准绑定"
+      ],
+      "approval_id": null,
+      "lock": [
+        {
+          "section": "default",
+          "name": "sharedkit",
+          "canonical": "sharedkit",
+          "version": "2.0.0",
+          "hashes": [
+            "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://mirror-old-dist.example/simple",
+        "url": "https://mirror-old-dist.example/simple/",
+        "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/sharedkit-2.0.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-SHAREDKIT-OLD"
+    },
+    {
+      "canonical_name": "stagekeeper",
+      "metadata_name": "stagekeeper",
+      "observed_version": "1.2.0",
+      "env_id": "release-prod",
+      "fp": "9ca6945b823a0f4d",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-006 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-006",
+      "lock": [
+        {
+          "section": "default",
+          "name": "stagekeeper",
+          "canonical": "stagekeeper",
+          "version": "1.2.0",
+          "hashes": [
+            "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/stagekeeper-1.2.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-STAGEKEEPER"
+    },
+    {
+      "canonical_name": "vulncore",
+      "metadata_name": "vulncore",
+      "observed_version": "1.2.0",
+      "env_id": "release-prod",
+      "fp": "64b8fc712d753a3f",
+      "verdict": "noncompliant_old_version",
+      "decision": "remove_noncompliant",
+      "reasons": [
+        "版本 1.2.0 不在锁批准版本 ['1.2.1'] 内，且来源 index:https://mirror-old-dist.example/simple 已被补丁基线吊销"
+      ],
+      "patch_gap": [
+        "version-gap: observed 1.2.0 / approved ['1.2.1']",
+        "patch-gap: 当前版本不含锁批准补丁基线"
+      ],
+      "approval_id": null,
+      "lock": [
+        {
+          "section": "default",
+          "name": "vulncore",
+          "canonical": "vulncore",
+          "version": "1.2.1",
+          "hashes": [
+            "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://mirror-old-dist.example/simple",
+        "url": "https://mirror-old-dist.example/simple/",
+        "artifact": "vulncore-1.2.0-py3-none-any.whl",
+        "sha256": "5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/vulncore-1.2.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-PROD-VULNCORE-OLD"
+    },
+    {
+      "canonical_name": "sharedkit",
+      "metadata_name": "SharedKit",
+      "observed_version": "2.0.0",
+      "env_id": "release-staging",
+      "fp": "c45aac6481ab5e88",
+      "verdict": "source_revoked_same_version",
+      "decision": "remove_noncompliant",
+      "reasons": [
+        "同名同版本，但实际来源属于已吊销源（index:https://mirror-old-dist.example/simple）；制品哈希与 Pipfile.lock 批准哈希不同；这是与批准新构建不同的安装身份，仍确定不合规"
+      ],
+      "patch_gap": [
+        "source-binding-gap: 版本 2.0.0 虽与锁一致，但当前来源身份/哈希不匹配任何批准绑定"
+      ],
+      "approval_id": null,
+      "lock": [
+        {
+          "section": "default",
+          "name": "sharedkit",
+          "canonical": "sharedkit",
+          "version": "2.0.0",
+          "hashes": [
+            "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-staging",
+        "label": "发布机暂存虚拟环境（恢复时易误指向）",
+        "prefix": "/srv/staging/.venv",
+        "python_executable": "/srv/staging/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://mirror-old-dist.example/simple",
+        "url": "https://mirror-old-dist.example/simple/",
+        "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging/lib/python3.12/site-packages/sharedkit-2.0.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-STAGING-SHAREDKIT-OLD"
+    },
+    {
+      "canonical_name": "stageextra",
+      "metadata_name": "stageextra",
+      "observed_version": "0.1.0",
+      "env_id": "release-staging",
+      "fp": "e651557f26c36516",
+      "verdict": "extraneous_unapproved",
+      "decision": "remove_noncompliant",
+      "reasons": [
+        "不在 Pipfile.lock 中（多余分发）且来源已被补丁基线吊销，业务上确定不合规，可执行身份限定卸载"
+      ],
+      "patch_gap": [
+        "not-in-lock",
+        "source-revoked: artifact:https://old-artifacts.example/wheels"
+      ],
+      "approval_id": null,
+      "lock": [],
+      "interpreter": {
+        "env_id": "release-staging",
+        "label": "发布机暂存虚拟环境（恢复时易误指向）",
+        "prefix": "/srv/staging/.venv",
+        "python_executable": "/srv/staging/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "artifact:https://old-artifacts.example/wheels",
+        "url": "https://old-artifacts.example/wheels/stageextra-0.1.0-py3-none-any.whl",
+        "artifact": "stageextra-0.1.0-py3-none-any.whl",
+        "sha256": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging/lib/python3.12/site-packages/stageextra-0.1.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-STAGING-STAGEEXTRA"
+    },
+    {
+      "canonical_name": "stagekeeper",
+      "metadata_name": "stagekeeper",
+      "observed_version": "1.2.0",
+      "env_id": "release-staging",
+      "fp": "9ca6945b823a0f4d",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-006 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-006",
+      "lock": [
+        {
+          "section": "default",
+          "name": "stagekeeper",
+          "canonical": "stagekeeper",
+          "version": "1.2.0",
+          "hashes": [
+            "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-staging",
+        "label": "发布机暂存虚拟环境（恢复时易误指向）",
+        "prefix": "/srv/staging/.venv",
+        "python_executable": "/srv/staging/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging/lib/python3.12/site-packages/stagekeeper-1.2.0.dist-info",
+      "stage": "T0-中断前",
+      "dist_id": "D-STAGING-STAGEKEEPER"
+    },
+    {
+      "canonical_name": "approvedlib",
+      "metadata_name": "approvedlib",
+      "observed_version": "1.4.2",
+      "env_id": "release-prod",
+      "fp": "b7a3cf35a0b7131f",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-001 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-001",
+      "lock": [
+        {
+          "section": "default",
+          "name": "approvedlib",
+          "canonical": "approvedlib",
+          "version": "1.4.2",
+          "hashes": [
+            "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "approvedlib-1.4.2-py3-none-any.whl",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/approvedlib-1.4.2.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "D-PROD-APPROVEDLIB"
+    },
+    {
+      "canonical_name": "devtool",
+      "metadata_name": "devtool",
+      "observed_version": "3.0.0",
+      "env_id": "release-prod",
+      "fp": "992cb13c8fd24b92",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-004 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-004",
+      "lock": [
+        {
+          "section": "develop",
+          "name": "devtool",
+          "canonical": "devtool",
+          "version": "3.0.0",
+          "hashes": [
+            "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "devtool-3.0.0-py3-none-any.whl",
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/devtool-3.0.0.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "D-PROD-DEVTOOL"
+    },
+    {
+      "canonical_name": "patchguard",
+      "metadata_name": "patchguard",
+      "observed_version": "0.9.1",
+      "env_id": "release-prod",
+      "fp": "13bfb4de58f76935",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-002 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-002",
+      "lock": [
+        {
+          "section": "default",
+          "name": "patchguard",
+          "canonical": "patchguard",
+          "version": "0.9.1",
+          "hashes": [
+            "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "patchguard-0.9.1-py3-none-any.whl",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/patchguard-0.9.1.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "D-PROD-PATCHGUARD"
+    },
+    {
+      "canonical_name": "setuptools",
+      "metadata_name": "setuptools",
+      "observed_version": "84.2.1",
+      "env_id": "release-prod",
+      "fp": "38bc391db1a6acd1",
+      "verdict": "builtin_protected",
+      "decision": "keep_builtin",
+      "reasons": [
+        "pipenv clean 在名称差集阶段显式忽略 BAD_PACKAGES（pipenv/utils/dependencies.py: BAD_PACKAGES；pipenv/routines/clean.py:41-45）"
+      ],
+      "patch_gap": [],
+      "approval_id": null,
+      "lock": [],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "unknown",
+        "source_id": "",
+        "url": null,
+        "artifact": null,
+        "sha256": null,
+        "direct_url_present": false,
+        "installer": "uv"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/setuptools-84.2.1.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "D-PROD-SETUPTOOLS"
+    },
+    {
+      "canonical_name": "sharedkit",
+      "metadata_name": "sharedkit",
+      "observed_version": "2.0.0",
+      "env_id": "release-prod",
+      "fp": "eed589fd293a6b28",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-003 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-003",
+      "lock": [
+        {
+          "section": "default",
+          "name": "sharedkit",
+          "canonical": "sharedkit",
+          "version": "2.0.0",
+          "hashes": [
+            "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/sharedkit-2.0.0.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "?"
+    },
+    {
+      "canonical_name": "stagekeeper",
+      "metadata_name": "stagekeeper",
+      "observed_version": "1.2.0",
+      "env_id": "release-prod",
+      "fp": "9ca6945b823a0f4d",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-006 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-006",
+      "lock": [
+        {
+          "section": "default",
+          "name": "stagekeeper",
+          "canonical": "stagekeeper",
+          "version": "1.2.0",
+          "hashes": [
+            "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "stagekeeper-1.2.0-py3-none-any.whl",
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/stagekeeper-1.2.0.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "D-PROD-STAGEKEEPER"
+    },
+    {
+      "canonical_name": "vulncore",
+      "metadata_name": "vulncore",
+      "observed_version": "1.2.1",
+      "env_id": "release-prod",
+      "fp": "537e8eb813341ba2",
+      "verdict": "approved_current",
+      "decision": "keep_approved",
+      "reasons": [
+        "当前安装身份与批准 APR-PB2026-005 完全一致（规范化名称+精确版本+来源身份+制品哈希）"
+      ],
+      "patch_gap": [],
+      "approval_id": "APR-PB2026-005",
+      "lock": [
+        {
+          "section": "default",
+          "name": "vulncore",
+          "canonical": "vulncore",
+          "version": "1.2.1",
+          "hashes": [
+            "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+          ],
+          "source_name": null,
+          "source_url": null
+        }
+      ],
+      "interpreter": {
+        "env_id": "release-prod",
+        "label": "发布机生产虚拟环境（中断现场）",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "python_version": "3.12.11",
+        "site_packages_dir": "lib/python3.12/site-packages",
+        "root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod"
+      },
+      "source": {
+        "kind": "index",
+        "source_id": "index:https://pypi.approved.internal/simple",
+        "url": "https://pypi.approved.internal/simple/",
+        "artifact": "vulncore-1.2.1-py3-none-any.whl",
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "direct_url_present": true,
+        "installer": "pip"
+      },
+      "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/vulncore-1.2.1.dist-info",
+      "stage": "T2-恢复并sync后",
+      "dist_id": "?"
+    }
+  ],
+  "intent_resolutions": [
+    {
+      "intent_id": "INT-001",
+      "name": "legacyutil",
+      "target_fp": "c4b5c993b9baeb5d",
+      "env_id": "release-prod",
+      "outcome": "old_instance_gone",
+      "decision": "close_gone",
+      "reasons": [
+        "复查目标环境中已无 legacyutil 任何分发：旧实例确已消失，失回执仅为回执丢失，处置闭环"
+      ],
+      "current_fp": null,
+      "current_identity": null,
+      "approval_id": null,
+      "argv": [
+        "/srv/release/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "legacyutil",
+        "-y"
+      ]
+    },
+    {
+      "intent_id": "INT-002",
+      "name": "sharedkit",
+      "target_fp": "c45aac6481ab5e88",
+      "env_id": "release-prod",
+      "outcome": "replaced_by_approved",
+      "decision": "protect_replaced",
+      "reasons": [
+        "同名 sharedkit==2.0.0 当前实例身份匹配批准 APR-PB2026-003（来源 index:https://pypi.approved.internal/simple，哈希 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）；旧实例已被另一进程从已批准来源原位替换，旧卸载意图必须作废，禁止再按名称卸载"
+      ],
+      "current_fp": "eed589fd293a6b28",
+      "current_identity": {
+        "name": "sharedkit",
+        "metadata_name": "sharedkit",
+        "version": "2.0.0",
+        "fp": "eed589fd293a6b28",
+        "env_id": "release-prod",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/sharedkit-2.0.0.dist-info",
+        "source": {
+          "kind": "index",
+          "source_id": "index:https://pypi.approved.internal/simple",
+          "url": "https://pypi.approved.internal/simple/",
+          "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "direct_url_present": true,
+          "installer": "pip"
+        }
+      },
+      "approval_id": "APR-PB2026-003",
+      "argv": [
+        "/srv/release/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "sharedkit",
+        "-y"
+      ]
+    },
+    {
+      "intent_id": "INT-003",
+      "name": "vulncore",
+      "target_fp": "64b8fc712d753a3f",
+      "env_id": "release-prod",
+      "outcome": "old_identity_residual",
+      "decision": "reuninstall_residual",
+      "reasons": [
+        "精确身份指纹仍在：旧实例未被卸载（或卸载未生效），属于仍有不明残留中的‘可确认旧残留’，可按身份重新发出卸载并复查"
+      ],
+      "current_fp": "64b8fc712d753a3f",
+      "current_identity": {
+        "name": "vulncore",
+        "metadata_name": "vulncore",
+        "version": "1.2.0",
+        "fp": "64b8fc712d753a3f",
+        "env_id": "release-prod",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/vulncore-1.2.0.dist-info",
+        "source": {
+          "kind": "index",
+          "source_id": "index:https://mirror-old-dist.example/simple",
+          "url": "https://mirror-old-dist.example/simple/",
+          "artifact": "vulncore-1.2.0-py3-none-any.whl",
+          "sha256": "5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c",
+          "direct_url_present": true,
+          "installer": "pip"
+        }
+      },
+      "approval_id": null,
+      "argv": [
+        "/srv/release/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "vulncore",
+        "-y"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "ACT-RESIDUAL-001-INT-003",
+      "kind": "reuninstall_residual",
+      "env_id": "release-prod",
+      "name": "vulncore",
+      "target_fp": "64b8fc712d753a3f",
+      "argv": [
+        "/srv/release/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "vulncore",
+        "-y"
+      ],
+      "reason_codes": [
+        "ledger:INT-003",
+        "lost-receipt-residual",
+        "version-gap: observed 1.2.0 / approved ['1.2.1']",
+        "patch-gap: 当前版本不含锁批准补丁基线"
+      ],
+      "identity": {
+        "name": "vulncore",
+        "metadata_name": "vulncore",
+        "version": "1.2.0",
+        "fp": "64b8fc712d753a3f",
+        "env_id": "release-prod",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/vulncore-1.2.0.dist-info",
+        "source": {
+          "kind": "index",
+          "source_id": "index:https://mirror-old-dist.example/simple",
+          "url": "https://mirror-old-dist.example/simple/",
+          "artifact": "vulncore-1.2.0-py3-none-any.whl",
+          "sha256": "5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c",
+          "direct_url_present": true,
+          "installer": "pip"
+        }
+      },
+      "execution": {
+        "action_id": "ACT-RESIDUAL-001-INT-003",
+        "name": "vulncore",
+        "status": "executed",
+        "detail": "Found existing installation: vulncore 1.2.0\nUninstalling vulncore-1.2.0:   Successfully uninstalled vulncore-1.2.0",
+        "argv": [
+          "/srv/release/.venv/bin/python",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+          "uninstall",
+          "vulncore",
+          "-y"
+        ],
+        "returncode": 0
+      }
+    },
+    {
+      "action_id": "ACT-SWEEP-001-orphanwidget",
+      "kind": "remove_noncompliant",
+      "env_id": "release-prod",
+      "name": "orphanwidget",
+      "target_fp": "94a401be894cd3b1",
+      "argv": [
+        "/srv/release/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "orphanwidget",
+        "-y"
+      ],
+      "reason_codes": [
+        "fresh-state-sweep",
+        "not-in-lock",
+        "source-revoked: index:https://mirror-old-dist.example/simple"
+      ],
+      "identity": {
+        "name": "orphanwidget",
+        "metadata_name": "orphanwidget",
+        "version": "0.5.0",
+        "fp": "94a401be894cd3b1",
+        "env_id": "release-prod",
+        "prefix": "/srv/release/.venv",
+        "python_executable": "/srv/release/.venv/bin/python",
+        "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-prod/lib/python3.12/site-packages/orphanwidget-0.5.0.dist-info",
+        "source": {
+          "kind": "index",
+          "source_id": "index:https://mirror-old-dist.example/simple",
+          "url": "https://mirror-old-dist.example/simple/",
+          "artifact": "orphanwidget-0.5.0-py3-none-any.whl",
+          "sha256": "d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+          "direct_url_present": true,
+          "installer": "pip"
+        }
+      },
+      "execution": {
+        "action_id": "ACT-SWEEP-001-orphanwidget",
+        "name": "orphanwidget",
+        "status": "executed",
+        "detail": "Found existing installation: orphanwidget 0.5.0\nUninstalling orphanwidget-0.5.0:   Successfully uninstalled orphanwidget-0.5.0",
+        "argv": [
+          "/srv/release/.venv/bin/python",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+          "uninstall",
+          "orphanwidget",
+          "-y"
+        ],
+        "returncode": 0
+      }
+    },
+    {
+      "action_id": "ACT-SWEEP-001-sharedkit",
+      "kind": "remove_noncompliant",
+      "env_id": "release-staging",
+      "name": "sharedkit",
+      "target_fp": "c45aac6481ab5e88",
+      "argv": [
+        "/srv/staging/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "sharedkit",
+        "-y"
+      ],
+      "reason_codes": [
+        "fresh-state-sweep",
+        "source-binding-gap: 版本 2.0.0 虽与锁一致，但当前来源身份/哈希不匹配任何批准绑定"
+      ],
+      "identity": {
+        "name": "sharedkit",
+        "metadata_name": "SharedKit",
+        "version": "2.0.0",
+        "fp": "c45aac6481ab5e88",
+        "env_id": "release-staging",
+        "prefix": "/srv/staging/.venv",
+        "python_executable": "/srv/staging/.venv/bin/python",
+        "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging/lib/python3.12/site-packages/sharedkit-2.0.0.dist-info",
+        "source": {
+          "kind": "index",
+          "source_id": "index:https://mirror-old-dist.example/simple",
+          "url": "https://mirror-old-dist.example/simple/",
+          "artifact": "sharedkit-2.0.0-py3-none-any.whl",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "direct_url_present": true,
+          "installer": "pip"
+        }
+      },
+      "execution": {
+        "action_id": "ACT-SWEEP-001-sharedkit",
+        "name": "sharedkit",
+        "status": "executed",
+        "detail": "Found existing installation: SharedKit 2.0.0\nUninstalling SharedKit-2.0.0:   Successfully uninstalled SharedKit-2.0.0",
+        "argv": [
+          "/srv/staging/.venv/bin/python",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+          "uninstall",
+          "sharedkit",
+          "-y"
+        ],
+        "returncode": 0
+      }
+    },
+    {
+      "action_id": "ACT-SWEEP-002-stageextra",
+      "kind": "remove_noncompliant",
+      "env_id": "release-staging",
+      "name": "stageextra",
+      "target_fp": "e651557f26c36516",
+      "argv": [
+        "/srv/staging/.venv/bin/python",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+        "uninstall",
+        "stageextra",
+        "-y"
+      ],
+      "reason_codes": [
+        "fresh-state-sweep",
+        "not-in-lock",
+        "source-revoked: artifact:https://old-artifacts.example/wheels"
+      ],
+      "identity": {
+        "name": "stageextra",
+        "metadata_name": "stageextra",
+        "version": "0.1.0",
+        "fp": "e651557f26c36516",
+        "env_id": "release-staging",
+        "prefix": "/srv/staging/.venv",
+        "python_executable": "/srv/staging/.venv/bin/python",
+        "dist_info": "/tmp/claude-501/pb-recovery-drill-80v0bpa4/worlds/release-staging/lib/python3.12/site-packages/stageextra-0.1.0.dist-info",
+        "source": {
+          "kind": "index",
+          "source_id": "artifact:https://old-artifacts.example/wheels",
+          "url": "https://old-artifacts.example/wheels/stageextra-0.1.0-py3-none-any.whl",
+          "artifact": "stageextra-0.1.0-py3-none-any.whl",
+          "sha256": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+          "direct_url_present": true,
+          "installer": "pip"
+        }
+      },
+      "execution": {
+        "action_id": "ACT-SWEEP-002-stageextra",
+        "name": "stageextra",
+        "status": "executed",
+        "detail": "Found existing installation: stageextra 0.1.0\nUninstalling stageextra-0.1.0:   Successfully uninstalled stageextra-0.1.0",
+        "argv": [
+          "/srv/staging/.venv/bin/python",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py",
+          "uninstall",
+          "stageextra",
+          "-y"
+        ],
+        "returncode": 0
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S0",
+      "title": "三依据建立与固定清单预言",
+      "passed": true,
+      "checks": [
+        {
+          "id": "S0-LOCK-SECTIONS",
+          "scenario": "S0",
+          "name": "Pipfile.lock 六个批准名称（default+develop）可解析",
+          "passed": true,
+          "detail": "names=['approvedlib', 'devtool', 'patchguard', 'sharedkit', 'stagekeeper', 'vulncore']"
+        },
+        {
+          "id": "S0-WORLD-ROSTER",
+          "scenario": "S0",
+          "name": "固定清单 12 个分发身份全部物化为可扫描 dist-info",
+          "passed": true,
+          "detail": "dists={'release-prod': 9, 'release-staging': 3}"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-APPROVEDLIB",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-APPROVEDLIB → approved_current",
+          "passed": true,
+          "detail": "actual=approved_current"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-PATCHGUARD",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-PATCHGUARD → approved_current",
+          "passed": true,
+          "detail": "actual=approved_current"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-DEVTOOL",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-DEVTOOL → approved_current",
+          "passed": true,
+          "detail": "actual=approved_current"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-STAGEKEEPER",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-STAGEKEEPER → approved_current",
+          "passed": true,
+          "detail": "actual=approved_current"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-SHAREDKIT-OLD",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-SHAREDKIT-OLD → source_revoked_same_version",
+          "passed": true,
+          "detail": "actual=source_revoked_same_version"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-VULNCORE-OLD",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-VULNCORE-OLD → noncompliant_old_version",
+          "passed": true,
+          "detail": "actual=noncompliant_old_version"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-LEGACYUTIL",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-LEGACYUTIL → extraneous_unapproved",
+          "passed": true,
+          "detail": "actual=extraneous_unapproved"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-ORPHANWIDGET",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-ORPHANWIDGET → extraneous_unapproved",
+          "passed": true,
+          "detail": "actual=extraneous_unapproved"
+        },
+        {
+          "id": "S0-ORACLE-D-PROD-SETUPTOOLS",
+          "scenario": "S0",
+          "name": "固定清单预言 D-PROD-SETUPTOOLS → builtin_protected",
+          "passed": true,
+          "detail": "actual=builtin_protected"
+        },
+        {
+          "id": "S0-ORACLE-D-STAGING-SHAREDKIT-OLD",
+          "scenario": "S0",
+          "name": "固定清单预言 D-STAGING-SHAREDKIT-OLD → source_revoked_same_version",
+          "passed": true,
+          "detail": "actual=source_revoked_same_version"
+        },
+        {
+          "id": "S0-ORACLE-D-STAGING-STAGEKEEPER",
+          "scenario": "S0",
+          "name": "固定清单预言 D-STAGING-STAGEKEEPER → approved_current",
+          "passed": true,
+          "detail": "actual=approved_current"
+        },
+        {
+          "id": "S0-ORACLE-D-STAGING-STAGEEXTRA",
+          "scenario": "S0",
+          "name": "固定清单预言 D-STAGING-STAGEEXTRA → extraneous_unapproved",
+          "passed": true,
+          "detail": "actual=extraneous_unapproved"
+        },
+        {
+          "id": "S0-ORACLE-ALL",
+          "scenario": "S0",
+          "name": "T0 全部 12 项分类与清单预言一致",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "title": "中断、失回执与三分支恢复",
+      "passed": true,
+      "checks": [
+        {
+          "id": "S1-JOURNAL-PENDING",
+          "scenario": "S1",
+          "name": "中断台账保留 3 条已发出无回执意图",
+          "passed": true,
+          "detail": "pending=['INT-001', 'INT-002', 'INT-003']"
+        },
+        {
+          "id": "S1-FAULT-PHASES",
+          "scenario": "S1",
+          "name": "故障脚本复现：INT-001/002 生效后失回执，INT-003 生效前失回执",
+          "passed": true,
+          "detail": "{\"INT-001\": \"after_apply\", \"INT-002\": \"after_apply\", \"INT-003\": \"before_apply\"}"
+        },
+        {
+          "id": "S1-RESOLVE-INT-001",
+          "scenario": "S1",
+          "name": "失回执三分支 INT-001 → old_instance_gone",
+          "passed": true,
+          "detail": "actual=old_instance_gone; reasons=复查目标环境中已无 legacyutil 任何分发：旧实例确已消失，失回执仅为回执丢失，处置闭环"
+        },
+        {
+          "id": "S1-RESOLVE-INT-002",
+          "scenario": "S1",
+          "name": "失回执三分支 INT-002 → replaced_by_approved",
+          "passed": true,
+          "detail": "actual=replaced_by_approved; reasons=同名 sharedkit==2.0.0 当前实例身份匹配批准 APR-PB2026-003（来源 index:https://pypi.approved.internal/simple，哈希 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb）；旧实例已被另一进程从已批准来源原位替换，旧卸载意图必须作废，禁止再按名称卸载"
+        },
+        {
+          "id": "S1-RESOLVE-INT-003",
+          "scenario": "S1",
+          "name": "失回执三分支 INT-003 → old_identity_residual",
+          "passed": true,
+          "detail": "actual=old_identity_residual; reasons=精确身份指纹仍在：旧实例未被卸载（或卸载未生效），属于仍有不明残留中的‘可确认旧残留’，可按身份重新发出卸载并复查"
+        },
+        {
+          "id": "S1-RECOVERY-ACTION-ORDER",
+          "scenario": "S1",
+          "name": "恢复执行顺序与对象 = ['vulncore', 'orphanwidget']（先精确残留后全新扫描）",
+          "passed": true,
+          "detail": "executed=['vulncore', 'orphanwidget']"
+        },
+        {
+          "id": "S1-RECORDER-ARGV-SHAPE",
+          "scenario": "S1",
+          "name": "每条记录命令与 pipenv clean 同形：<python> <pip入口> uninstall <name> -y",
+          "passed": true,
+          "detail": "[[\"/srv/release/.venv/bin/python\", \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py\", \"uninstall\", \"vulncore\", \"-y\"], [\"/srv/release/.venv/bin/python\", \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py\", \"uninstall\", \"orphanwidget\", \"-y\"]]"
+        },
+        {
+          "id": "S1-GONE-LEGACYUTIL",
+          "scenario": "S1",
+          "name": "INT-001 旧实例复查确认已消失",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "id": "S1-GONE-ORPHANWIDGET",
+          "scenario": "S1",
+          "name": "中断后未发出的 orphanwidget 已在续跑中清除",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "id": "S1-GONE-VULNCORE-OLD",
+          "scenario": "S1",
+          "name": "INT-003 精确旧残留重卸后消失",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "id": "S1-APPROVED-ANCHORS-UNTOUCHED",
+          "scenario": "S1",
+          "name": "批准锚点与 BAD_PACKAGE(setuptools) 指纹全部未被触动",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "id": "S1-SYNC-VULNCORE-121",
+          "scenario": "S1",
+          "name": "按 `pipenv sync --dev` 模拟补齐 vulncore==1.2.1 批准身份",
+          "passed": true,
+          "detail": "fp=537e8eb813341ba2"
+        },
+        {
+          "id": "S1-BASELINE-CONFORMANT",
+          "scenario": "S1",
+          "name": "最终生产环境：无动作、无同步缺口、全部锁条目为批准身份",
+          "passed": true,
+          "detail": "actions=[]; sync=[]; holds=[]"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "同名同版本换来源保护闸门",
+      "passed": true,
+      "checks": [
+        {
+          "id": "S2-SWAP-STATE",
+          "scenario": "S2",
+          "name": "并发进程后：旧 sharedkit 指纹消失、批准新指纹 b3 就位（同名同版本不同身份）",
+          "passed": true,
+          "detail": "old=c45aac6481ab5e88 new=eed589fd293a6b28"
+        },
+        {
+          "id": "S2-INT002-APPROVAL-BINDING",
+          "scenario": "S2",
+          "name": "INT-002 新实例绑定批准 APR-PB2026-003，处置为保护",
+          "passed": true,
+          "detail": "approval=APR-PB2026-003"
+        },
+        {
+          "id": "S2-NEVER-NAME-REPLAY-SWAP",
+          "scenario": "S2",
+          "name": "恢复卸载调用绝不触及批准/换来源同名包（含 sharedkit 新实例）",
+          "passed": true,
+          "detail": "calls=['vulncore', 'orphanwidget']; violated=[]"
+        },
+        {
+          "id": "S2-SHAREDKIT-NEW-STILL-APPROVED",
+          "scenario": "S2",
+          "name": "批准新 sharedkit 身份在恢复后原样存在且仍匹配批准",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "目标环境切换与隔离",
+      "passed": true,
+      "checks": [
+        {
+          "id": "S3-WRONG-ENV-BLOCK",
+          "scenario": "S3",
+          "name": "用生产台账在暂存解释器上恢复 → 三个意图全部 env_target_mismatch 且计划阻断",
+          "passed": true,
+          "detail": "blocks=['INT-001', 'INT-002', 'INT-003']"
+        },
+        {
+          "id": "S3-BLOCK-ZERO-CALLS",
+          "scenario": "S3",
+          "name": "阻断时编排器不调用卸载器：错误目标环境卸载调用数为 0",
+          "passed": true,
+          "detail": "calls=0"
+        },
+        {
+          "id": "S3-STAGING-PLAN",
+          "scenario": "S3",
+          "name": "显式切换到暂存环境后重新规划：['sharedkit', 'stageextra']",
+          "passed": true,
+          "detail": "plan=['sharedkit', 'stageextra']"
+        },
+        {
+          "id": "S3-STAGING-EXECUTED",
+          "scenario": "S3",
+          "name": "暂存环境身份限定卸载实际执行且顺序正确",
+          "passed": true,
+          "detail": "executed=['sharedkit', 'stageextra']"
+        },
+        {
+          "id": "S3-ARGV-SCOPED",
+          "scenario": "S3",
+          "name": "暂存卸载 argv 全部使用暂存解释器路径，绝不指向生产 prefix",
+          "passed": true,
+          "detail": "[[\"/srv/staging/.venv/bin/python\", \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py\", \"uninstall\", \"sharedkit\", \"-y\"], [\"/srv/staging/.venv/bin/python\", \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/pipenv/patched/pip/__pip-runner__.py\", \"uninstall\", \"stageextra\", \"-y\"]]"
+        },
+        {
+          "id": "S3-STAGING-CLEAN",
+          "scenario": "S3",
+          "name": "暂存环境最终只剩批准锚点 stagekeeper",
+          "passed": true,
+          "detail": "names=['stagekeeper']"
+        },
+        {
+          "id": "S3-PROD-ISOLATED",
+          "scenario": "S3",
+          "name": "暂存卸载只影响暂存树：生产批准 sharedkit/vulncore-1.2.1 指纹仍在",
+          "passed": true,
+          "detail": "isolated"
+        }
+      ]
+    }
+  ],
+  "command_map": [
+    {
+      "purpose": "建立锁批准依据：查看 Pipfile.lock 中各 section 的批准版本与哈希",
+      "command": "python -m json.tool Pipfile.lock   # 工具内由 load_lock_basis 直接解析",
+      "anchor": "pipenv/routines/clean.py:49-54（锁内全部 section 的包名集合）"
+    },
+    {
+      "purpose": "预演名称级清理（只打印将卸载的名称，不执行）",
+      "command": "pipenv clean --dry-run",
+      "anchor": "pipenv/routines/clean.py:60-62（dry_run 分支只输出名称）"
+    },
+    {
+      "purpose": "确认当前目标解释器/虚拟环境，防止切换环境后误用旧台账",
+      "command": "pipenv --venv && pipenv --python /srv/release/.venv/bin/python",
+      "anchor": "pipenv/cli/command.py:cmd_clean；pipenv/utils/shell.py:project_python"
+    },
+    {
+      "purpose": "盘点当前解释器实际分发（名称/版本/路径）",
+      "command": "<venv>/bin/python -c \"import importlib.metadata as m; print([(d.metadata['Name'], d.version) for d in m.distributions()])\"",
+      "anchor": "pipenv/environment.py:488-544（importlib.metadata.distributions(path=[libdir])）"
+    },
+    {
+      "purpose": "核对实际分发来源身份（PEP 610 direct_url / INSTALLER / RECORD）",
+      "command": "<venv>/bin/python -c \"import importlib.metadata as m; print(m.distribution('sharedkit').read_text('direct_url.json'))\"",
+      "anchor": "pipenv/environment.py:4（importlib.metadata）；PEP 610 direct_url.json"
+    },
+    {
+      "purpose": "中断清理发出的真实卸载命令（pipenv clean 内部逐包执行的同形 argv）",
+      "command": "<venv>/bin/python <pipenv>/patched/pip/__pip-runner__.py uninstall <name> -y",
+      "anchor": "pipenv/routines/clean.py:69-81（cmd=[project_python, get_runnable_pip(), 'uninstall', name, '-y']）"
+    },
+    {
+      "purpose": "单包卸载入口（注意：会同时编辑 Pipfile，基线清退锁内包时不要用它）",
+      "command": "pipenv uninstall <name>",
+      "anchor": "pipenv/routines/uninstall.py:31-57（_uninstall_from_environment）"
+    },
+    {
+      "purpose": "清除旧实例后按锁补齐批准版本、闭合补丁缺口",
+      "command": "pipenv sync --dev",
+      "anchor": "pipenv/routines/sync.py:13-45（只以 Pipfile.lock 为准安装）"
+    },
+    {
+      "purpose": "对真实发布环境运行身份核对扫描（本交付工具）",
+      "command": "PYTHONPATH=patch_recovery python -m patch_recovery.cli scan --lock Pipfile.lock --python <venv>/bin/python --approvals patch_recovery/manifest.json",
+      "anchor": "patch_recovery/patch_recovery/inventory.py + reconcile.py"
+    }
+  ],
+  "recovery_steps": [
+    "冻结现场：保留中断时的 shell 历史、pipenv/pip 日志和记录型卸载器 JSONL 台账，不再直接重跑 `pipenv clean`。",
+    "确认目标：用 `pipenv --venv`、`pipenv --python` 与 pyvenv.cfg 核对当前解释器就是台账目标环境；不一致先切换，禁止跨环境沿用台账。",
+    "建立三依据：解析 Pipfile.lock 批准版本与哈希；用 importlib.metadata 盘点目标解释器；逐个读取 direct_url.json/INSTALLER/RECORD 形成安装身份指纹。",
+    "重建失回执台账：从 JSONL 中找出 `issued` 无 `receipt` 的意图，逐条用当前状态对账，归入旧实例消失 / 新批准实例存在 / 精确旧残留 / 其他不明残留 / 环境错配。",
+    "生成身份闸门计划：只把‘来源已吊销或不在锁中且证据完整’以及‘精确旧指纹仍在’的对象列为动作；匹配批准的当前实例一律保护；证据不足或来源未注册转重新批准。",
+    "执行前最后复核：每个动作执行前按目标指纹重新扫描，若身份已被并发进程替换为批准实例则跳过；argv 固定为与 `pipenv clean` 同形的 `python <pip-runner> uninstall <name> -y`。",
+    "执行后复查：重新盘点确认目标指纹消失、受保护实例指纹不变；对清除的旧版本按 `pipenv sync --dev` 补齐锁批准版本，闭合补丁缺口。",
+    "归档与放行：输出 JSON/Markdown 逐项报告与检查结果；所有 hold/block 项按重新批准条件流转，全部检查通过且基线一致后结束维护窗口。"
+  ],
+  "reapproval_conditions": [
+    {
+      "condition": "同名同版本但当前来源身份/制品哈希不匹配任何批准绑定（换过来源的包）",
+      "verdict": "replaced_by_approved / unregistered_source",
+      "action": "作废针对旧身份的卸载意图；若当前实例匹配批准则保护保留，否则冻结取证并提交基线委员会绑定新 approval_id 后再恢复"
+    },
+    {
+      "condition": "失回执复查发现同名分发但指纹与台账目标不同，且不匹配批准",
+      "verdict": "residual_other_identity",
+      "action": "标记为不明残留，禁止按名称重放；比对 direct_url/RECORD/安装日志后决定清除或补批准"
+    },
+    {
+      "condition": "缺少 direct_url.json / INSTALLER，或 METADATA、RECORD 损坏、同名多个 dist-info",
+      "verdict": "source_evidence_missing / duplicate_identity",
+      "action": "在目标环境补齐来源证据（pip 事务日志、制品仓哈希记录）；无法补证时重建该虚拟环境并 `pipenv sync --dev`"
+    },
+    {
+      "condition": "台账记录的目标环境/prefix 与当前解释器不一致（shell 切换、PIPENV_PYTHON 变更）",
+      "verdict": "env_target_mismatch",
+      "action": "编排器整体阻断且零卸载；用 `pipenv --venv` 确认后以显式 `--python`/目标 env 重新运行"
+    },
+    {
+      "condition": "锁版本与已装版本不一致，但来源不在吊销清单（可能是批准源上的旧版）",
+      "verdict": "unregistered_source / noncompliant_old_version(非吊销源)",
+      "action": "不使用卸载器直接删；走 `pipenv sync --dev` 或升级审批把版本对齐到锁批准版本"
+    },
+    {
+      "condition": "Pipfile.lock 有条目但批准注册表缺少该名称的来源+哈希绑定",
+      "verdict": "approval-binding-missing",
+      "action": "锁只证明版本与哈希；需维护流程补充来源批准映射后，工具才把该身份判为 approved_current"
+    },
+    {
+      "condition": "卸载返回非零、记录器出现 failed，或复查后精确旧指纹仍在",
+      "verdict": "old_identity_residual / uninstall-failed",
+      "action": "保留 journal 与现场，按 clean 的逐包继续策略处理其余确定项；失败项修正权限/占用后单独重发并复查"
+    },
+    {
+      "condition": "拟执行 argv 的解释器路径不是已确认的目标 venv（路径不存在或指向其他环境）",
+      "verdict": "env_target_mismatch",
+      "action": "停止执行，核对 `sys.executable`/pyvenv.cfg 与台账 target，修正后重跑演练或生产恢复"
+    }
+  ],
+  "artifacts": {
+    "work_root": "/tmp/claude-501/pb-recovery-drill-80v0bpa4",
+    "journals": [
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/patch_recovery/output/interrupted-clean-journal.jsonl",
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/patch_recovery/output/recovery-clean-journal.jsonl",
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/patch_recovery/output/staging-wrongtarget-journal.jsonl",
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/patch_recovery/output/staging-recovery-journal.jsonl",
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58270/workspace/patch_recovery/output/concurrent-events.jsonl"
+    ]
+  }
+}
