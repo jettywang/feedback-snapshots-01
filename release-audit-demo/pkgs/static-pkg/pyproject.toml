@@ -1,0 +1,10 @@
+[project]
+name = "staticpkg"
+version = "1.0.0"
+dependencies = ["click>=8"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = []

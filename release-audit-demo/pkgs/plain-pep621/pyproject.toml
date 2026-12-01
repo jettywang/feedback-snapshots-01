@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plainpep621"
+version = "9.9.9"
+dependencies = ["packaging"]
+
+[tool.setuptools]
+packages = []

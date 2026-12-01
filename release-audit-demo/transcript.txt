@@ -1,0 +1,142 @@
+############ E1 static (no backend) ############
+click==8.5.1
+    # via staticpkg (/tmp/claude-501/audit/pkgs/static-pkg/pyproject.toml)
+=== output s1.txt ===
+click==8.5.1
+    # via staticpkg (/tmp/claude-501/audit/pkgs/static-pkg/pyproject.toml)
+=== backend hook log ===
+NO BACKEND PROCESS SPAWNED (static parse only)
+
+############ E2 dynamic (backend required) ############
+### dynamicpkg: dependencies are dynamic -> static parse returns None
+packaging==26.3
+    # via dynamicpkg (/tmp/claude-501/audit/pkgs/dynamic-pkg/pyproject.toml)
+=== output d1.txt ===
+packaging==26.3
+    # via dynamicpkg (/tmp/claude-501/audit/pkgs/dynamic-pkg/pyproject.toml)
+
+############ E3 record backend A vs B ############
+########## RUN A: plain compile (runtime deps only) ##########
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+real	0m0.207s
+user	0m0.157s
+sys	0m0.046s
+--- rA.txt ---
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+--- hook log A ---
+cat: hook.log: No such file or directory
+
+########## RUN B: --build-deps-for wheel ##########
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+# The following packages are considered to be unsafe in a requirements file:
+# setuptools
+
+real	0m0.443s
+user	0m0.330s
+sys	0m0.107s
+--- rB.txt ---
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+# The following packages are considered to be unsafe in a requirements file:
+# setuptools
+--- hook log B ---
+01:17:20 pid=38111 hook=prepare_metadata_for_build_wheel
+01:17:20 pid=38112 hook=get_requires_for_build_wheel
+
+############ E4 all-build-deps / only-build-deps ############
+########## RUN C: --all-build-deps (sdist+wheel+editable) ##########
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+# The following packages are considered to be unsafe in a requirements file:
+setuptools==84.2.1
+    # via
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.backend::editable)
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.requires)
+
+real	0m0.641s
+user	0m0.479s
+sys	0m0.154s
+--- rC.txt ---
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+# The following packages are considered to be unsafe in a requirements file:
+setuptools==84.2.1
+    # via
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.backend::editable)
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.requires)
+--- hook log C (order matters) ---
+01:17:21 pid=38121 hook=prepare_metadata_for_build_wheel
+01:17:21 pid=38123 hook=get_requires_for_build_editable
+01:17:21 pid=38127 hook=get_requires_for_build_sdist
+01:17:21 pid=38128 hook=get_requires_for_build_wheel
+
+########## RUN D: --only-build-deps --all-build-deps (no runtime reqs) ##########
+
+# The following packages are considered to be unsafe in a requirements file:
+setuptools==84.2.1
+    # via
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.backend::editable)
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.requires)
+
+real	0m0.680s
+user	0m0.485s
+sys	0m0.153s
+--- rD.txt ---
+
+# The following packages are considered to be unsafe in a requirements file:
+setuptools==84.2.1
+    # via
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.backend::editable)
+    #   recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.requires)
+--- hook log D ---
+01:17:21 pid=38134 hook=prepare_metadata_for_build_wheel
+01:17:21 pid=38136 hook=get_requires_for_build_editable
+01:17:22 pid=38137 hook=get_requires_for_build_sdist
+01:17:22 pid=38138 hook=get_requires_for_build_wheel
+
+############ E5 identical output, different execution ############
+########## SAME PACKAGE (recordpkg), TWO RUNS, IDENTICAL OUTPUT EXPECTED ##########
+### RUN E: default (static parse path, --no-build-isolation) ###
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+real	0m0.221s
+user	0m0.160s
+sys	0m0.041s
+hook log E:
+  <no backend spawned>
+
+### RUN F: --build-deps-for wheel forces backend (still --no-build-isolation) ###
+click==8.5.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml)
+
+# The following packages are considered to be unsafe in a requirements file:
+setuptools==84.2.1
+    # via recordpkg (/tmp/claude-501/audit/pkgs/record-pkg/pyproject.toml::build-system.requires)
+
+real	0m0.469s
+user	0m0.336s
+sys	0m0.095s
+hook log F:
+01:17:22 pid=38153 hook=prepare_metadata_for_build_wheel
+01:17:22 pid=38156 hook=get_requires_for_build_wheel
+
+### Runtime pin lines identical? (compare click line only) ###
+IDENTICAL runtime output:
+click==8.5.1
+
+############ E8 cold vs warm repository class ############
+### COLD (no output file): expect no LocalRequirementsRepository ###
+[INSTRUMENT] instrumentation installed
+
+### WARM (output file exists): expect LocalRequirementsRepository ACTIVATED ###
+[INSTRUMENT] instrumentation installed
+[INSTRUMENT] LocalRequirementsRepository ACTIVATED with 1 existing pins

@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "buildreqpkg"
+version = "4.0.0"
+dependencies = ["packaging"]
+
+[tool.setuptools]
+packages = []

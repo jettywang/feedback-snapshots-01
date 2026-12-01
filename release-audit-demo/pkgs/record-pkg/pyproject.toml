@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "recordbackend"
+backend-path = ["backend"]
+
+[project]
+name = "recordpkg"
+version = "3.0.0"
+dependencies = ["click"]
+
+[tool.setuptools]
+packages = []
