@@ -19,7 +19,9 @@ from pyhindsight.lib.ccl_vendored import CCL_CHROMIUM_READER_COMMIT
 
 from pyhindsight.browsers import chromium_schema_versions
 from pyhindsight.browsers.webbrowser import (
-    ParseFailures, WebBrowser, timeline_sort_key)
+    ParseFailures, QueryEvidence, WebBrowser, timeline_sort_key,
+    QUERY_OUTCOME_OK, QUERY_OUTCOME_DATABASE_MISSING, QUERY_OUTCOME_READ_ERROR,
+    QUERY_OUTCOME_FIELDS_UNAVAILABLE)
 from pyhindsight import utils
 from pyhindsight import content_encoding as body_decoder
 
@@ -430,12 +432,25 @@ class Chrome(WebBrowser):
         self.version = possible_versions
 
     @contextmanager
-    def _execute_compatible_query(self, path, database, query, version, artifact_name):
+    def _execute_compatible_query(self, path, database, query, version, artifact_name, table=None):
         """Open *database*, find the highest compatible query version, execute it with schema fallback, yield cursor.
 
         Yields None (and logs) on any failure so callers can do ``if cursor is None: return``.
         The DB connection is always closed on exit.
+
+        Every attempt is also written to ``self.query_evidence`` as one :class:`QueryEvidence`
+        record: the columns the table actually has, each query version tried and why a failed
+        one failed, and the exact SQL finally adopted. The record is created and populated during
+        this single read -- the same cursor the parser turns into timeline rows -- so a report
+        describing the query is describing the query behind those rows, not a second probe.
+        Parsers call :meth:`record_query_outcome` after consuming the cursor to record the row
+        count and distinguish an empty table from a read that returned data.
         """
+
+        source_name = utils.relpath(os.path.join(path, database), self.profile_path)
+        evidence = QueryEvidence(
+            artifact_name=artifact_name, database=source_name, table=table)
+        self.query_evidence.append(evidence)
 
         compatible_version = version[0]
         while compatible_version not in query and compatible_version > 0:
@@ -443,30 +458,83 @@ class Chrome(WebBrowser):
 
         if compatible_version == 0:
             log.warning(f' - No compatible query version found for {artifact_name}')
+            evidence.outcome = QUERY_OUTCOME_READ_ERROR
+            evidence.reason = 'no compatible query version for detected Chrome version'
+            self._active_query_evidence = None
             yield None
             return
 
+        evidence.compatible_version = compatible_version
         log.info(f' - Using SQL query for {artifact_name} for Chrome v{compatible_version}')
 
+        # open_sqlite_db returns False when the file is absent (a missing database) and
+        # None when it exists but could not be opened (a read failure). Keeping those two
+        # apart is the whole point: absence is a finding about the profile, an open error
+        # is a finding about our ability to read it.
         conn = utils.open_sqlite_db(self, path, database)
-        if not conn:
+        if conn is False:
+            evidence.outcome = QUERY_OUTCOME_DATABASE_MISSING
+            evidence.reason = 'file does not exist'
+            self._active_query_evidence = None
+            yield None
+            return
+        if conn is None:
+            evidence.outcome = QUERY_OUTCOME_READ_ERROR
+            if self.last_open_failure:
+                evidence.reason = f'{self.last_open_failure[0]}: {self.last_open_failure[1]}'
+            else:
+                evidence.reason = 'database could not be opened'
+            self._active_query_evidence = None
             yield None
             return
 
         try:
             cursor = conn.cursor()
+
+            # Observe the table's actual columns from the evidence itself. This is the
+            # schema condition the fallback logic reacts to; recording it makes the chosen
+            # query explainable instead of merely asserted.
+            if table:
+                try:
+                    probe = conn.cursor()
+                    probe.execute(f'PRAGMA table_info({table})')
+                    evidence.observed_columns = [col['name'] for col in probe.fetchall()]
+                except sqlite3.Error as e:
+                    log.debug(f' - Could not read columns of {table}: {e}')
+
             # Try versions from highest compatible downward to handle schema gaps (e.g. missing columns in Guest Profiles)
             sorted_versions = sorted([v for v in query if v <= compatible_version], reverse=True)
             for attempt_version in sorted_versions:
                 try:
                     cursor.execute(query[attempt_version])
+                    evidence.adopted_version = attempt_version
+                    evidence.adopted_query = query[attempt_version]
                     if attempt_version != compatible_version:
                         log.info(f' - Fell back to SQL query for {artifact_name} for Chrome v{attempt_version}')
+                        # The preferred query named a column this table lacks. That is a
+                        # partial-fields condition, not a read failure: the lower query ran.
+                        evidence.outcome = QUERY_OUTCOME_FIELDS_UNAVAILABLE
+                        failed = evidence.attempts[-1][1] if evidence.attempts else 'a required column is absent'
+                        evidence.reason = (
+                            f'fell back from v{compatible_version} to v{attempt_version}; '
+                            f'{failed}')
+                    elif evidence.outcome is None:
+                        # The query ran at the preferred version. A parser that counts rows
+                        # may refine this to "empty"; leave a coherent default either way so
+                        # an artifact whose parser does not finalize evidence never reports
+                        # a blank outcome on the report.
+                        evidence.outcome = QUERY_OUTCOME_OK
+                    self._active_query_evidence = evidence
                     break
                 except sqlite3.OperationalError as e:
+                    evidence.attempts.append((attempt_version, str(e)))
                     log.warning(f' - Query for {artifact_name} v{attempt_version} failed ({e}); trying lower version')
             else:
                 log.error(f' - No compatible query found for {artifact_name}; skipping')
+                evidence.outcome = QUERY_OUTCOME_READ_ERROR
+                evidence.reason = (
+                    f'no query among versions {sorted_versions} matched the table schema')
+                self._active_query_evidence = None
                 yield None
                 return
             yield cursor
@@ -770,7 +838,7 @@ class Chrome(WebBrowser):
 
         source_item = utils.relpath(os.path.join(path, database), self.profile_path)
         with self._execute_compatible_query(
-                path, database, query, version, 'Download items') as cursor:
+                path, database, query, version, 'Download items', table='downloads') as cursor:
             if cursor is None:
                 return None
 
@@ -779,7 +847,9 @@ class Chrome(WebBrowser):
             # Like the shared_proto_db parser, the chain is surfaced in the Interpretation
             # (via url_chain) rather than as duplicate rows.
             downloads_by_id = {}  # id -> {'row': first row, 'chain': {chain_index: url}}
+            raw_row_count = 0
             for row in cursor:
+                raw_row_count += 1
                 acc = downloads_by_id.setdefault(row.get('id'), {'row': row, 'chain': {}})
                 if row.get('url'):
                     idx = row.get('chain_index')
@@ -842,6 +912,11 @@ class Chrome(WebBrowser):
                     opened_row.timestamp = new_row.last_access_time
                     opened_row.row_type = f'{row_type} (opened)'
                     results.append(opened_row)
+
+            # Finalize the evidence from this same cursor: raw join rows versus the distinct
+            # downloads kept, and -- when zero -- an explicitly empty table rather than a failure.
+            self.record_query_outcome(
+                row_count=raw_row_count, result_count=len(downloads_by_id))
 
         self.parsed_artifacts.extend(results)
         return unparsed.result(len(results))

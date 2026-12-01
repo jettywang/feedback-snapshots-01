@@ -145,6 +145,63 @@ class ParseFailures:
 
 
 
+# Outcomes of one attempt to read one table from one database. They are kept distinct
+# because "there was nothing there" and "we could not establish what was there" carry
+# opposite evidentiary weight and must never be reported as the same thing.
+QUERY_OUTCOME_OK = 'ok'                       # query ran; the table may still be empty
+QUERY_OUTCOME_EMPTY = 'empty'                # query ran; the table exists but has no rows
+QUERY_OUTCOME_FIELDS_UNAVAILABLE = 'fields_unavailable'  # fell back; a column the newest query names is absent
+QUERY_OUTCOME_DATABASE_MISSING = 'database_missing'      # the database file is not on disk
+QUERY_OUTCOME_READ_ERROR = 'read_error'      # the database/table could not be opened or queried
+
+
+@dataclasses.dataclass
+class QueryEvidence:
+    """The factual basis for one compatible-query attempt, recorded as it happens.
+
+    One record per (database, table) a parser actually tried to read. It captures both
+    the schema condition observed in the evidence (which columns the table has) and the
+    exact SQL semantics finally used, so a report can show *why* a query was chosen and
+    *what its result means* rather than only presenting the rows.
+
+    The record is written once, during the single query whose cursor feeds both the
+    timeline and the report. Nothing re-probes the database later, so the explanation on
+    the report is by construction the explanation behind the rows shown next to it.
+
+    `outcome` distinguishes the four ways an attempt ends:
+      * database missing -- the file is absent;
+      * read error -- the file exists but could not be opened or queried;
+      * fields unavailable -- the file and table are readable, but one or more columns
+        the version's preferred query names are missing, so a lower-version query ran;
+      * ok / empty -- a compatible query ran; empty means it returned zero rows, which
+        is evidence the table held nothing, not a failure to read it.
+    """
+
+    artifact_name: str
+    database: str
+    table: str = None
+    # The highest query version the detected Chrome version allows, before any fallback.
+    compatible_version: int = None
+    # The query version whose SQL actually ran (lower than compatible_version on fallback).
+    adopted_version: int = None
+    # The exact SQL string that was executed, or None when no query could run.
+    adopted_query: str = None
+    # Columns observed on the table via PRAGMA table_info, when the DB was readable.
+    observed_columns: list = dataclasses.field(default_factory=list)
+    # Query versions tried in order and, for each that failed, the database's reason.
+    attempts: list = dataclasses.field(default_factory=list)
+    # One of the QUERY_OUTCOME_* constants.
+    outcome: str = None
+    # Human-readable reason for a missing/error/fallback outcome.
+    reason: str = None
+    # Rows the adopted query returned (one per join row), and the artifacts kept from them.
+    row_count: int = None
+    result_count: int = None
+
+    def to_dict(self):
+        return dataclasses.asdict(self)
+
+
 @dataclasses.dataclass
 class ArtifactResult:
     """What one artifact produced within one profile.
@@ -582,6 +639,13 @@ class WebBrowser(object):
         # (path, reason) of the most recent database that could not be opened; the
         # driver consumes it so a failed artifact can name the file and the reason.
         self.last_open_failure = None
+        # One QueryEvidence per (database, table) actually queried. Filled in by
+        # _execute_compatible_query while the query that feeds the timeline runs, so the
+        # report's explanation and its rows come from the same read.
+        self.query_evidence = []
+        # The evidence record for the query currently inside its context manager, if any.
+        # Parsers finalize it (outcome/result counts) after consuming the cursor.
+        self._active_query_evidence = None
         self.preferences = []
         self.no_copy = no_copy
         self.temp_dir = temp_dir
@@ -883,6 +947,28 @@ class WebBrowser(object):
         for idx, col in enumerate(cursor.description):
             d[col[0]] = row[idx]
         return d
+
+    def record_query_outcome(self, row_count=None, result_count=None,
+                             empty_outcome=QUERY_OUTCOME_EMPTY):
+        """Finalize the evidence for the query whose cursor a parser just consumed.
+
+        Called once per `_execute_compatible_query` block. Only an attempt whose query
+        actually ran reaches here, so zero rows is the table being legitimately empty,
+        never a failure. A fallback (fields unavailable) is preserved even when the query
+        returned rows, since it records a schema condition independent of row count.
+        `row_count` is the raw number of rows the join returned; `result_count` the
+        artifacts kept after any collapsing (e.g. one download per redirect chain).
+        """
+        evidence = self._active_query_evidence
+        if evidence is None:
+            return
+        if not row_count:
+            evidence.outcome = empty_outcome
+        elif evidence.outcome is None:
+            evidence.outcome = QUERY_OUTCOME_OK
+        evidence.row_count = row_count
+        evidence.result_count = result_count
+        self._active_query_evidence = None
 
     def get_clean_hostnames(self):
         hostnames = set()

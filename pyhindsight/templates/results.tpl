@@ -29,6 +29,8 @@
                 <td class="results-td">
                     % include('templates/parsed_artifacts.tpl')
                     <br />
+                    % include('templates/query_evidence.tpl')
+                    <br />
                     <center>
 
                     <table width=100%>

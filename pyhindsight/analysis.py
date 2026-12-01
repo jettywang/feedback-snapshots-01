@@ -820,6 +820,11 @@ class AnalysisSession(object):
         # but an outcome ("the Cookies DB failed") is only meaningful attached to the
         # profile it happened in, so the per-profile shape is what gets stored.
         self.artifact_results = {}
+        # QueryEvidence records gathered from every profile's browser, each tagged with
+        # the profile it came from. They document the schema condition observed and the
+        # exact compatible query behind each timeline result, so a report can show why a
+        # query was chosen and what an empty result means.
+        self.query_evidence = []
         # Which artifacts this run is allowed to parse. A permissive filter by default,
         # so nothing changes for callers that don't set one. The same object is shared
         # by every profile's browser object, so its record of what was skipped covers
@@ -1345,6 +1350,13 @@ class AnalysisSession(object):
 
         self.record_profile_results(profile_path, browser_analysis)
         self.display_version = browser_analysis.display_version
+
+        # Fold the per-query evidence, tagging each record with its profile so the report
+        # can attribute a query decision (or an empty/error outcome) to the right database.
+        for evidence in getattr(browser_analysis, 'query_evidence', None) or []:
+            record = evidence.to_dict() if hasattr(evidence, 'to_dict') else dict(evidence)
+            record['profile'] = profile_path
+            self.query_evidence.append(record)
 
         # hasattr, not a truthiness test: an empty structure is still recorded for the
         # profile it belongs to.
@@ -3472,6 +3484,17 @@ class AnalysisSession(object):
             c.execute(
                 'CREATE TABLE preferences(group_name TEXT, name TEXT, value TEXT, description TEXT, title TEXT)')
 
+            # The factual basis for each compatible query. A row here corresponds to one
+            # (database, table) the tool actually tried to read: the columns it observed,
+            # the SQL it finally adopted, and an outcome that keeps "table empty",
+            # "database missing", "fields unavailable" and "read error" distinct. This is
+            # the same read that produced the timeline rows, never a re-probe.
+            c.execute(
+                'CREATE TABLE query_evidence(profile TEXT, artifact_name TEXT, database TEXT, '
+                'table_name TEXT, compatible_version INT, adopted_version INT, adopted_query TEXT, '
+                'observed_columns TEXT, query_attempts TEXT, outcome TEXT, reason TEXT, '
+                'row_count INT, result_count INT)')
+
             def state_to_int(state_value):
                 if state_value is None:
                     return None
@@ -3804,6 +3827,22 @@ class AnalysisSession(object):
                          tab.get('selected_nav_index'), tab.get('navigation_count'),
                          tab.get('url'), tab.get('title')))
 
+            # One row per attempted data source. Lists are JSON-encoded so the exact
+            # observed columns and per-version attempts survive into the report intact.
+            for evidence in getattr(self, 'query_evidence', None) or []:
+                c.execute(
+                    'INSERT INTO query_evidence (profile, artifact_name, database, table_name, '
+                    'compatible_version, adopted_version, adopted_query, observed_columns, '
+                    'query_attempts, outcome, reason, row_count, result_count) '
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    (evidence.get('profile'), evidence.get('artifact_name'), evidence.get('database'),
+                     evidence.get('table'), evidence.get('compatible_version'),
+                     evidence.get('adopted_version'), evidence.get('adopted_query'),
+                     json.dumps(evidence.get('observed_columns') or []),
+                     json.dumps(evidence.get('attempts') or []),
+                     evidence.get('outcome'), evidence.get('reason'),
+                     evidence.get('row_count'), evidence.get('result_count')))
+
         output_db.close()
 
     def generate_jsonl(self, output_file):
@@ -3879,6 +3918,11 @@ class AnalysisSession(object):
                     write_jsonl_record(extension)
             for window_record in self.session_window_records():
                 write_jsonl_record(window_record)
+            # Query evidence is intentionally not emitted as JSONL records: JSONL is the
+            # flattened timeline/storage stream, whose every record carries a datetime and
+            # a chrome:/firefox: data_type that --only/--skip filtering and downstream
+            # Plaso-style consumers rely on. The evidence belongs in the structured report
+            # instead, in the query_evidence SQLite table (and the web report section).
             if unparsed_count:
                 log.error(
                     f'{unparsed_count} record(s) could not be written to JSONL and are '
