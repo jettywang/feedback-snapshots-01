@@ -17,6 +17,13 @@ from urllib.parse import urljoin
 
 from pipenv.utils import err
 from pipenv.utils.locking import atomic_open_for_write
+from pipenv.utils.pylock_approvals import (
+    PENDING_APPROVAL_KEY,
+    ApprovalLedger,
+    ApprovalStatus,
+    build_ledger_from_lockfile,
+    reconcile_ledger,
+)
 from pipenv.vendor import tomlkit
 
 
@@ -55,6 +62,7 @@ class PylockFile:
 
     path: Path
     data: Dict[str, Any] = field(default_factory=dict)
+    _approval_ledger: Optional[ApprovalLedger] = None
 
     @classmethod
     def from_lockfile(
@@ -62,6 +70,7 @@ class PylockFile:
         lockfile_path: Union[str, Path],
         pylock_path: Optional[Union[str, Path]] = None,
         dev_groups: Optional[List[str]] = None,
+        approved_packages: Optional[List[str]] = None,
     ) -> "PylockFile":
         """Create a PylockFile from a Pipfile.lock file.
 
@@ -69,6 +78,8 @@ class PylockFile:
             lockfile_path: Path to the Pipfile.lock file
             pylock_path: Path to save the pylock.toml file, defaults to pylock.toml in the same directory
             dev_groups: List of dependency group names for develop packages (default: ['dev'])
+            approved_packages: Names of internally approved artifacts whose
+                index identity and hashes must be carried into the pylock file
 
         Returns:
             A PylockFile instance
@@ -245,23 +256,34 @@ class PylockFile:
 
                 pylock_data["packages"].append(package)
 
+        # Carry internal-artifact approvals. Each approval binds an index
+        # identity to artifact hashes; entries whose historical lock named no
+        # source keep their hashes but are flagged for confirmation on reload.
+        approval_ledger = build_ledger_from_lockfile(
+            lockfile_data, list(approved_packages or [])
+        )
+        reconcile_ledger(approval_ledger, pylock_data["packages"])
+        approvals_table = approval_ledger.to_tool_table()
+
         # Add tool.pipenv section with metadata
         # TODO(T_F.8): surface ``[tool.pipenv] resolver = "..."`` here
         # so a pylock.toml-only project can pin a non-default resolver
         # backend (sign-off 2026-05-12 answer 1).  T_F.5 lays the
         # framework; populating this field is deferred to the uv-backend
         # follow-up initiative.
-        pylock_data["tool"] = {
-            "pipenv": {
-                "generated_from": "Pipfile.lock",
-                "generation_date": datetime.datetime.now(
-                    datetime.timezone.utc
-                ).isoformat(),
-                "categories": group_categories,
-            }
+        tool_pipenv = {
+            "generated_from": "Pipfile.lock",
+            "generation_date": datetime.datetime.now(
+                datetime.timezone.utc
+            ).isoformat(),
+            "categories": group_categories,
         }
+        if approvals_table:
+            tool_pipenv["approvals"] = approvals_table
+        pylock_data["tool"] = {"pipenv": tool_pipenv}
 
         instance = cls(path=pylock_path, data=pylock_data)
+        instance._approval_ledger = approval_ledger
         return instance
 
     @classmethod
@@ -325,7 +347,35 @@ class PylockFile:
                 "ignored.[/bold yellow]"
             )
 
-        return cls(path=path, data=data_dict)
+        instance = cls(path=path, data=data_dict)
+        instance._load_approvals()
+        return instance
+
+    def _load_approvals(self) -> ApprovalLedger:
+        """Read and reconcile any approvals stored under tool.pipenv.approvals."""
+        stored = self.tool.get("pipenv", {}).get("approvals", [])
+        ledger = ApprovalLedger.from_tool_table(stored)
+        reconcile_ledger(ledger, self.packages)
+        self._approval_ledger = ledger
+        return ledger
+
+    @property
+    def approvals(self) -> ApprovalLedger:
+        """The reconciled approval ledger, loading it on first access."""
+        if self._approval_ledger is None:
+            self._load_approvals()
+        return self._approval_ledger
+
+    def approval_report(self) -> List[Dict[str, Any]]:
+        """Per-approval outcome (retained / pending / source-mismatch)."""
+        return [
+            resolution.to_dict()
+            for resolution in self.approvals.resolutions
+        ]
+
+    def blocked_approval_names(self) -> Set[str]:
+        """Approved package names that must not be selected until confirmed."""
+        return self.approvals.blocked_names
 
     @classmethod
     def from_pyproject(
@@ -924,6 +974,7 @@ class PylockFile:
     def convert_to_pipenv_lockfile(
         self, environment: Optional[Dict[str, str]] = None,
         categories: Optional[Iterable[str]] = None,
+        enforce_approvals: bool = True,
     ) -> Dict[str, Any]:
         """Convert the pylock.toml file to a Pipfile.lock format.
 
@@ -934,6 +985,9 @@ class PylockFile:
             categories: Optional install selection. Group expressions are
                 evaluated against precisely this combination of categories.
                 Otherwise each category is converted independently.
+            enforce_approvals: When True (the default), entries whose approval
+                is pending confirmation or whose source does not match are
+                marked so the sync entrypoint refuses to install them.
 
         Returns:
             A dictionary in Pipfile.lock format
@@ -991,11 +1045,33 @@ class PylockFile:
                 category: category_groups.get(category, set()) for category in categories
             }
 
+        from pipenv.patched.pip._vendor.packaging.utils import canonicalize_name
+
+        blocked = (
+            {canonicalize_name(name) for name in self.blocked_approval_names()}
+            if enforce_approvals
+            else set()
+        )
+        blocked_reasons = {
+            canonicalize_name(resolution.name): resolution.reason
+            for resolution in self.approvals.resolutions
+            if resolution.status in {
+                ApprovalStatus.PENDING,
+                ApprovalStatus.SOURCE_MISMATCH,
+            }
+        }
+
         for category, groups in category_groups.items():
             lockfile[category] = {}
             packages = self._packages_for_category(category, groups, selected_groups)
             for package in self._narrow_package_entries(environment, packages=packages):
-                lockfile[category][package["name"]] = _pipfile_package(package)
+                entry = _pipfile_package(package)
+                if canonicalize_name(package["name"]) in blocked:
+                    entry[PENDING_APPROVAL_KEY] = blocked_reasons.get(
+                        canonicalize_name(package["name"]),
+                        "approval needs manual confirmation",
+                    )
+                lockfile[category][package["name"]] = entry
 
         return lockfile
 

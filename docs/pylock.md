@@ -145,6 +145,43 @@ categories, or a category and one of the `--dev-groups`, normalize to the same
 group name.
 Shared dependencies retain each category's environment markers during conversion.
 
+### Preserving Internal-Artifact Approvals
+
+An internal artifact is *approved* for use only on a specific index and at a
+specific content hash. When you migrate a still-in-use `Pipfile.lock` to
+`pylock.toml`, name those packages with `--approve` (repeat the flag or pass a
+comma-separated list) so Pipenv carries the sign-off across the conversion:
+
+```bash
+pipenv pylock --generate --approve internal-lib --approve other-lib
+```
+
+Each approval is stored under `[[tool.pipenv.approvals]]` and binds together:
+
+- the index identity the artifact was approved on (`index-name` / `index-url`), and
+- the approved artifact hashes.
+
+On reload, Pipenv reconciles every approval against the actual `pylock.toml`
+entry and reports one of three outcomes:
+
+- **retained** — the entry has an explicit source and both the index identity
+  and all approved hashes match, so the original approval is honoured.
+- **pending** — the historical lock entry recorded only a version and hashes
+  with no explicit source, so the index identity cannot be restored. The entry
+  stays readable, but needs manual confirmation.
+- **source-mismatch** — the entry resolves to a different index and/or hashes
+  than the approval names. This is never silently accepted.
+
+The same name and version approved on two different indexes are tracked as two
+approvals, disambiguated by their index identity. `pipenv pylock --validate`
+prints the outcome for every approval.
+
+A `pending` or `source-mismatch` entry is marked when the lock is read back.
+The sync entrypoint refuses to install any such entry and lists the packages
+that need manual confirmation; only entries whose approval is retained are
+selected for installation.
+
+
 ## pyproject.toml Support
 
 Pipenv can read dependencies from `pyproject.toml` files following PEP 621 and PEP 735:

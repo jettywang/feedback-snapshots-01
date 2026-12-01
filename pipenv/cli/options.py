@@ -952,6 +952,17 @@ def build_parser():
     p.add_argument("--validate", action="store_true", default=False)
     p.add_argument("--output", "-o", dest="output", default=None)
     p.add_argument("--dev-groups", dest="dev_groups", default="dev")
+    p.add_argument(
+        "--approve",
+        dest="approve",
+        action="append",
+        default=[],
+        help=(
+            "Name of an internally approved artifact whose index identity and "
+            "hashes must be preserved during Pipfile.lock -> pylock.toml "
+            "conversion. Repeat for multiple packages."
+        ),
+    )
     _add_common_options(p)
 
     return parser

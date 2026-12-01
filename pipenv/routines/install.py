@@ -107,6 +107,53 @@ def _check_pylock_environment(project, categories, allow_global=False):
         )
 
 
+def _check_pylock_approvals(project, categories):
+    """Refuse to sync entries whose internal-artifact approval is not intact.
+
+    Approvals bind an index identity to artifact hashes. An entry whose
+    approval could not be restored (pending manual confirmation) or whose
+    source no longer matches is blocked here, before pip is invoked, rather
+    than being silently installed.
+    """
+    from pipenv.utils.pylock_approvals import PENDING_APPROVAL_KEY
+
+    pylock = PylockFile.from_path(project.lockfile.pylock_location)
+    selected_groups = pylock.groups_for_categories(categories)
+
+    def _in_selection(package):
+        from pipenv.utils.pylock import _marker_dependency_groups
+
+        groups = _marker_dependency_groups(package.get("marker"))
+        return not groups or bool(groups & selected_groups)
+
+    blocked = []
+    for resolution in pylock.approvals.resolutions:
+        if resolution.status.value == "retained":
+            continue
+        package = resolution.package
+        if package is not None and not _in_selection(package):
+            continue
+        blocked.append(f"{resolution.name} ({resolution.status.value}: {resolution.reason})")
+
+    # Belt-and-braces: catch the marker written onto the converted lock entry.
+    converted = pylock.convert_to_pipenv_lockfile(categories=categories)
+    for section_entries in converted.values():
+        if not isinstance(section_entries, dict):
+            continue
+        for name, entry in section_entries.items():
+            if isinstance(entry, dict) and entry.get(PENDING_APPROVAL_KEY):
+                blocked.append(
+                    f"{name} (blocked: {entry[PENDING_APPROVAL_KEY]})"
+                )
+
+    if blocked:
+        raise exceptions.PipenvException(
+            "Refusing to sync: the following approved artifacts need manual "
+            "confirmation before they can be installed:\n  - "
+            + "\n  - ".join(dict.fromkeys(blocked))
+        )
+
+
 def _should_use_no_binary(pkg_name, extra_pip_args):
     """Return True if --no-binary should be recorded in the Pipfile for pkg_name.
 
@@ -806,6 +853,7 @@ def do_install_dependencies(
         _check_pylock_environment(
             project, categories, allow_global=target.allow_global
         )
+        _check_pylock_approvals(project, categories)
 
     # ``skip_lock`` implicitly forces ``ignore_hashes`` ON (you cannot hash
     # packages you never resolved). Compute the effective flag locally so

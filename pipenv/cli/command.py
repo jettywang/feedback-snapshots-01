@@ -552,6 +552,12 @@ def cmd_pylock(args, state):
 
     project = state.project
     groups = [g.strip() for g in args.dev_groups.split(",") if g.strip()]
+    approved = [
+        name.strip()
+        for value in getattr(args, "approve", [])
+        for name in value.split(",")
+        if name.strip()
+    ]
 
     if args.generate:
         if not project.lockfile.exists:
@@ -563,11 +569,22 @@ def cmd_pylock(args, state):
                 lockfile_path=project.lockfile.location,
                 pylock_path=output_path,
                 dev_groups=groups,
+                approved_packages=approved,
             )
             pylock_file.write()
             console.print(
                 f"[bold green]Generated pylock.toml at {output_path}[/bold green]"
             )
+            for resolution in pylock_file.approvals.resolutions:
+                color = {
+                    "retained": "green",
+                    "pending": "yellow",
+                    "source-mismatch": "red",
+                }.get(resolution.status.value, "white")
+                console.print(
+                    f"  [{color}]approval {resolution.status.value}[/{color}] "
+                    f"{resolution.name}: {resolution.reason}"
+                )
         except Exception as e:
             err.print(f"[bold red]Error generating pylock.toml: {e}[/bold red]")
             sys.exit(1)
@@ -614,6 +631,16 @@ def cmd_pylock(args, state):
             if pylock_file.dependency_groups:
                 console.print(
                     f"  Dependency Groups: {', '.join(pylock_file.dependency_groups)}"
+                )
+            for resolution in pylock_file.approvals.resolutions:
+                color = {
+                    "retained": "green",
+                    "pending": "yellow",
+                    "source-mismatch": "red",
+                }.get(resolution.status.value, "white")
+                console.print(
+                    f"  Approval [{color}]{resolution.status.value}[/{color}] "
+                    f"{resolution.name}=={resolution.record.version}: {resolution.reason}"
                 )
         except PylockVersionError as e:
             err.print(f"[bold red]Version error: {e}[/bold red]")
