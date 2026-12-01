@@ -565,8 +565,13 @@ class Chrome(WebBrowser):
                     visit_id=row.get('visit_id'),
                     url=row.get('url'),
                     title=row.get('title'),
-                    visit_time=utils.to_datetime(row.get('visit_time'), self.timezone),
-                    last_visit_time=utils.to_datetime(row.get('last_visit_time'), self.timezone),
+                    # Chrome's time columns are NOT NULL, so an unset visit is stored as 0
+                    # (or the all-ones sentinel). none_if_unset keeps that as None -- "no
+                    # time could be read" -- instead of stamping a 1970 visit that never
+                    # happened; a genuine epoch value can't occur in WebKit microseconds.
+                    visit_time=utils.to_datetime(row.get('visit_time'), self.timezone, none_if_unset=True),
+                    last_visit_time=utils.to_datetime(
+                        row.get('last_visit_time'), self.timezone, none_if_unset=True),
                     visit_count=row.get('visit_count'),
                     typed_count=row.get('typed_count'),
                     from_visit=row.get('from_visit'),

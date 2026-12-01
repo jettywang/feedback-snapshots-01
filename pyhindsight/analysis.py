@@ -257,7 +257,11 @@ class HindsightEncoder(json.JSONEncoder):
             item['datetime'] = item['timestamp']
             del(item['timestamp'])
         else:
-            item['datetime'] = '1970-01-01T00:00:00.000000+00:00'
+            # No usable time was read. Emit no datetime field at all rather than the
+            # epoch string: a 1970 instant in the output reads as a real event and
+            # collides with any genuine epoch timestamp. timestamp_desc on the typed
+            # branches labels these 'Not a time'.
+            item.pop('timestamp', None)
 
         return item
 
@@ -307,7 +311,8 @@ class HindsightEncoder(json.JSONEncoder):
         if isinstance(obj, WebBrowser.URLItem):
             item = HindsightEncoder.base_encoder(obj)
 
-            item['timestamp_desc'] = 'Last Visited Time'
+            item['timestamp_desc'] = \
+                'Last Visited Time' if getattr(obj, 'timestamp', None) is not None else 'Not a time'
             item['data_type'] = 'chrome:history:page_visited'
             item['url_hidden'] = 'true' if item.get('hidden') else 'false'
             if item.get('visit_duration') == 'None':

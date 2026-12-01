@@ -290,8 +290,17 @@ class Firefox(WebBrowser):
 
             source_item = utils.relpath(os.path.join(path, database), self.profile_path)
             for row in cursor:
-                visit_time = utils.to_datetime(row.get('visit_date'), self.timezone)
-                last_visit_time = utils.to_datetime(row.get('last_visit_date'), self.timezone) \
+                # moz_historyvisits.visit_date / moz_places.last_visit_date are nullable,
+                # and an unset PRTime can also be stored as 0. none_if_unset maps NULL and
+                # 0 to None so the row stays evidence with no date, rather than receiving a
+                # fabricated 1970-01-01 visit; none_on_failure does the same for a value the
+                # database recovery left unparseable.
+                visit_time = utils.to_datetime(
+                    row.get('visit_date'), self.timezone,
+                    none_if_unset=True, none_on_failure=True)
+                last_visit_time = utils.to_datetime(
+                    row.get('last_visit_date'), self.timezone,
+                    none_if_unset=True, none_on_failure=True) \
                     if row.get('last_visit_date') else visit_time
 
                 new_row = Firefox.URLItem(
