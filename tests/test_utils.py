@@ -371,6 +371,12 @@ def test_is_url_requirement_filename(caplog, from_line, line):
         (["--upgrade"], "pip-compile"),
         (["-P", "django"], "pip-compile"),
         (["--upgrade-package", "django"], "pip-compile"),
+        (["--patch", "django>=4.2"], "pip-compile --patch='django>=4.2'"),
+        (
+            ["--patch-allow", "django"],
+            "pip-compile --patch-allow=django",
+        ),
+        (["--patch-report", "report.json"], "pip-compile"),
         (["--reuse-hashes"], "pip-compile"),
         (["--no-reuse-hashes"], "pip-compile"),
         # Check options
@@ -679,6 +685,9 @@ def test_get_sys_path_for_python_executable():
         ("annotation-style", "line"),
         ("upgrade", True),
         ("upgrade-package", ["changed"]),
+        ("patch", ["changed"]),
+        ("patch-allow", ["changed"]),
+        ("patch-report", "changed"),
         ("output-file", "changed"),
         ("newline", "native"),
         ("allow-unsafe", True),
@@ -713,6 +722,8 @@ def test_callback_config_file_defaults(pyproject_param, new_default, make_config
     (
         ("extra", "not-a-list"),
         ("upgrade_package", "not-a-list"),
+        ("patch", "not-a-list"),
+        ("patch_allow", "not-a-list"),
         ("unsafe_package", "not-a-list"),
         ("find_links", "not-a-list"),
         ("extra_index_url", "not-a-list"),

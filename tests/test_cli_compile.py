@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -4130,3 +4131,302 @@ def test_compile_with_generate_hashes_preserves_extra_index_url(
             --hash=sha256:33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed
             # via -r requirements.in
         """)
+
+
+def _make_patch_project(make_package, make_wheel, tmp_path, specs):
+    """Build wheels for ``{name: (version, deps)}`` and return a find-links dir."""
+    dists_dir = tmp_path / "patch-dists"
+    dists_dir.mkdir()
+    for name, (version, deps) in specs.items():
+        package_dir = make_package(name=name, version=version, install_requires=deps)
+        make_wheel(package_dir, dists_dir)
+    return dists_dir
+
+
+def _patch_args(dists_dir):
+    return [
+        "--find-links",
+        str(dists_dir),
+        "--no-index",
+        "--no-header",
+        "--no-annotate",
+        "--no-emit-options",
+    ]
+
+
+def test_patch_upgrades_only_an_indirect_dependency(
+    runner, tmp_path_cwd, make_package, make_wheel
+):
+    """
+    A patch constraint on an indirect dependency upgrades just that package
+    while every other existing pin stays untouched.
+    """
+    dists_dir = _make_patch_project(
+        make_package,
+        make_wheel,
+        tmp_path_cwd,
+        {
+            "patch-parent": ("0.1", ["patch-target>=0.1"]),
+            "patch-target": ("0.1", []),
+        },
+    )
+    # ``make_package`` only accepts one version per call; add the newer patch
+    # release as a second wheel in the same find-links directory.
+    newer_dir = make_package("patch-target", version="0.2")
+    make_wheel(newer_dir, dists_dir)
+
+    (tmp_path_cwd / "requirements.in").write_text("patch-parent\n")
+    (tmp_path_cwd / "requirements.txt").write_text(
+        "patch-parent==0.1\npatch-target==0.1\n"
+    )
+
+    out = runner.pip_compile(
+        [
+            "--patch",
+            "patch-target>=0.2",
+            "--patch-report",
+            "patch-report.json",
+            *_patch_args(dists_dir),
+        ]
+    )
+
+    assert (tmp_path_cwd / "requirements.txt").read_text().splitlines() == [
+        "patch-parent==0.1",
+        "patch-target==0.2",
+    ]
+    report = json.loads((tmp_path_cwd / "patch-report.json").read_text())
+    assert report["status"] == "complete"
+    assert report["existing_output_preserved"] is False
+    assert report["changed"] == [
+        {
+            "package": "patch-target",
+            "from": "0.1",
+            "to": "0.2",
+            "kind": "patch target",
+            "direct": False,
+        }
+    ]
+    assert report["unchanged"] == [
+        {"package": "patch-parent", "version": "0.1", "marker": None}
+    ]
+    assert "unchanged (1): patch-parent==0.1" in out.stderr
+
+
+def test_patch_requires_approval_to_move_upstream(
+    runner, tmp_path_cwd, make_package, make_wheel
+):
+    """
+    When the patch target can only be upgraded by moving a pinned direct
+    dependency, the change is blocked until it is approved with --patch-allow.
+    """
+    dists_dir = _make_patch_project(
+        make_package,
+        make_wheel,
+        tmp_path_cwd,
+        {"rigid-parent": ("0.1", ["rigid-target<0.2"])},
+    )
+    for name, version, deps in (
+        ("rigid-parent", "0.2", ["rigid-target>=0.2"]),
+        ("rigid-target", "0.1", []),
+        ("rigid-target", "0.2", []),
+    ):
+        make_wheel(
+            make_package(name=name, version=version, install_requires=deps),
+            dists_dir,
+        )
+
+    (tmp_path_cwd / "requirements.in").write_text("rigid-parent\n")
+    (tmp_path_cwd / "requirements.txt").write_text(
+        "rigid-parent==0.1\nrigid-target==0.1\n"
+    )
+
+    blocked = runner.pip_compile(
+        [
+            "--patch",
+            "rigid-target>=0.2",
+            "--patch-report",
+            "blocked.json",
+            *_patch_args(dists_dir),
+        ],
+        expect_exit_code=2,
+    )
+
+    # The existing lock is untouched when the plan cannot be completed.
+    assert (tmp_path_cwd / "requirements.txt").read_text().splitlines() == [
+        "rigid-parent==0.1",
+        "rigid-target==0.1",
+    ]
+    blocked_report = json.loads((tmp_path_cwd / "blocked.json").read_text())
+    assert blocked_report["status"] == "blocked"
+    assert blocked_report["existing_output_preserved"] is True
+    assert "rigid-parent==0.1 requires rigid-target<0.2" in blocked.stderr
+    assert "--patch-allow rigid-parent" in blocked.stderr
+
+    approved = runner.pip_compile(
+        [
+            "--patch",
+            "rigid-target>=0.2",
+            "--patch-allow",
+            "rigid-parent",
+            "--patch-report",
+            "approved.json",
+            *_patch_args(dists_dir),
+        ]
+    )
+
+    assert (tmp_path_cwd / "requirements.txt").read_text().splitlines() == [
+        "rigid-parent==0.2",
+        "rigid-target==0.2",
+    ]
+    approved_report = json.loads((tmp_path_cwd / "approved.json").read_text())
+    assert approved_report["status"] == "complete"
+    assert approved_report["changed"] == [
+        {
+            "package": "rigid-parent",
+            "from": "0.1",
+            "to": "0.2",
+            "kind": "approved",
+            "direct": True,
+        },
+        {
+            "package": "rigid-target",
+            "from": "0.1",
+            "to": "0.2",
+            "kind": "patch target",
+            "direct": False,
+        },
+    ]
+    # The approved upstream pin is relaxed only because the target version
+    # requires it.
+    discarded_packages = {
+        item["package"] for item in approved_report["discarded_constraints"]
+    }
+    assert "rigid-parent" in discarded_packages
+    assert "rigid-target" not in discarded_packages or len(discarded_packages) == 2
+    assert all(
+        item["reason"] == "changed to satisfy --patch"
+        for item in approved_report["discarded_constraints"]
+    )
+    assert "result: complete" in approved.stderr
+
+
+def test_patch_skips_requests_whose_marker_does_not_match(
+    runner, tmp_path_cwd, make_package, make_wheel
+):
+    """
+    Patch constraints keep respecting environment markers: a non-matching
+    marker leaves the pin untouched and is reported as skipped.
+    """
+    dists_dir = _make_patch_project(
+        make_package,
+        make_wheel,
+        tmp_path_cwd,
+        {
+            "marker-parent": ("0.1", ["marker-target>=0.1"]),
+            "marker-target": ("0.1", []),
+        },
+    )
+    make_wheel(make_package(name="marker-target", version="0.2"), dists_dir)
+
+    (tmp_path_cwd / "requirements.in").write_text("marker-parent\n")
+    (tmp_path_cwd / "requirements.txt").write_text(
+        "marker-parent==0.1\nmarker-target==0.1\n"
+    )
+
+    out = runner.pip_compile(
+        [
+            "--patch",
+            'marker-target>=0.2; python_version < "3"',
+            "--patch-report",
+            "marker.json",
+            *_patch_args(dists_dir),
+        ]
+    )
+
+    assert (tmp_path_cwd / "requirements.txt").read_text().splitlines() == [
+        "marker-parent==0.1",
+        "marker-target==0.1",
+    ]
+    report = json.loads((tmp_path_cwd / "marker.json").read_text())
+    assert report["status"] == "complete"
+    assert report["requested"] == []
+    assert report["skipped"] == [
+        {
+            "requirement": 'marker-target>=0.2; python_version < "3"',
+            "reason": 'environment marker python_version < "3" does not match',
+        }
+    ]
+    assert "skipped: marker-target>=0.2" in out.stderr
+
+    # A matching marker gates the run but is not copied onto output pins.
+    matching = runner.pip_compile(
+        [
+            "--patch",
+            'marker-target>=0.2; python_version >= "3"',
+            *_patch_args(dists_dir),
+        ]
+    )
+    assert (tmp_path_cwd / "requirements.txt").read_text().splitlines() == [
+        "marker-parent==0.1",
+        "marker-target==0.2",
+    ]
+    assert "requested: marker-target>=0.2" in matching.stderr
+
+
+def test_patch_rejects_upgrade_combination(runner, tmp_path_cwd):
+    """--patch cannot be combined with --upgrade; approvals are explicit."""
+    (tmp_path_cwd / "requirements.in").write_text("small-fake-a\n")
+
+    out = runner.pip_compile(
+        ["--patch", "small-fake-a>=0.2", "--upgrade"], expect_exit_code=2
+    )
+
+    assert "--upgrade cannot be used with --patch" in out.stderr
+
+
+@backtracking_resolver_only
+def test_patch_blocks_unapproved_resolved_pin_change(
+    runner, tmp_path_cwd, monkeypatch
+):
+    """
+    Even if the resolver succeeds, an unrelated pin change is treated as a
+    missing approval: the old lock is preserved and the change is reported.
+    """
+    from pip._internal.req.constructors import install_req_from_line
+
+    (tmp_path_cwd / "requirements.in").write_text("patch-target\n")
+    lock_path = tmp_path_cwd / "requirements.txt"
+    lock_path.write_text("patch-target==0.1\nunrelated==0.1\n")
+
+    cls = _mock_resolver_cls(monkeypatch)
+    cls.return_value.resolve.return_value = {
+        install_req_from_line("patch-target==0.2"),
+        install_req_from_line("unrelated==0.2"),
+    }
+
+    out = runner.pip_compile(
+        ["--patch", "patch-target>=0.2", "--patch-report", "report.json"],
+        expect_exit_code=2,
+    )
+
+    assert lock_path.read_text().splitlines() == [
+        "patch-target==0.1",
+        "unrelated==0.1",
+    ]
+    report = json.loads((tmp_path_cwd / "report.json").read_text())
+    assert report["status"] == "blocked"
+    assert report["existing_output_preserved"] is True
+    assert report["blockers"] == [
+        "unrelated: 0.1 -> 0.2 would change a locked package; "
+        "approve it with --patch-allow unrelated"
+    ]
+    assert "unrelated: 0.1 -> 0.2 would change a locked package" in out.stderr
+
+
+def test_patch_report_requires_patch(runner, tmp_path_cwd):
+    """--patch-report cannot be used without at least one --patch."""
+    (tmp_path_cwd / "requirements.in").write_text("small-fake-a\n")
+
+    out = runner.pip_compile(["--patch-report", "report.json"], expect_exit_code=2)
+
+    assert "--patch-report requires at least one --patch" in out.stderr

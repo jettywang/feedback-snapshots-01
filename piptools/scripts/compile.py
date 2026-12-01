@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 from build import BuildBackendException
+from pip._internal.exceptions import DistributionNotFound
 from pip._internal.req import InstallRequirement
 from pip._internal.utils.misc import redact_auth_from_url
 
@@ -25,6 +26,12 @@ from ..exceptions import NoCandidateFound, PipToolsError
 from ..logging import log
 from ..repositories import LocalRequirementsRepository, PyPIRepository
 from ..repositories.base import BaseRepository
+from ..patch import (
+    PatchReport,
+    PatchRequest,
+    build_patch_report,
+    write_patch_report,
+)
 from ..resolver import BacktrackingResolver, LegacyResolver
 from ..utils import (
     dedup,
@@ -46,6 +53,23 @@ DEFAULT_REQUIREMENTS_FILES = (
 DEFAULT_REQUIREMENTS_FILE = "requirements.in"
 DEFAULT_REQUIREMENTS_OUTPUT_FILE = "requirements.txt"
 METADATA_FILENAMES = frozenset({"setup.py", "setup.cfg", "pyproject.toml"})
+
+
+def _conflicts_from_no_candidate(
+    error: NoCandidateFound,
+) -> list[tuple[str, str | None]]:
+    """Turn the legacy resolver's no-candidate error into conflict pairs."""
+    conflicts: list[tuple[str, str | None]] = []
+    for source_ireq in getattr(error.ireq, "_source_ireqs", ()):
+        parent = source_ireq.comes_from
+        if isinstance(parent, InstallRequirement):
+            parent_text = f"{parent.name}=={next(iter(parent.specifier)).version}"
+        elif parent is None:
+            parent_text = None
+        else:
+            parent_text = str(parent)
+        conflicts.append((str(source_ireq.req), parent_text))
+    return conflicts
 
 
 def _determine_linesep(
@@ -124,6 +148,9 @@ Examples:
 @options.annotation_style
 @options.upgrade
 @options.upgrade_package
+@options.patch
+@options.patch_allow
+@options.patch_report
 @options.output_file
 @options.newline
 @options.allow_unsafe
@@ -169,6 +196,9 @@ def cli(
     annotation_style: str,
     upgrade: bool,
     upgrade_packages: tuple[str, ...],
+    patch_requirements: tuple[str, ...],
+    patch_allow_packages: tuple[str, ...],
+    patch_report: str | None,
     output_file: _t.BinaryIO | None,
     newline: str,
     allow_unsafe: bool,
@@ -279,6 +309,41 @@ def cli(
     # Setup
     ###
 
+    if patch_requirements and upgrade:
+        raise click.BadParameter(
+            "--upgrade cannot be used with --patch; use --patch-allow to approve "
+            "individual pin changes instead"
+        )
+    if patch_allow_packages and not patch_requirements:
+        raise click.BadParameter("--patch-allow requires at least one --patch")
+    if patch_report is not None and not patch_requirements:
+        raise click.BadParameter("--patch-report requires at least one --patch")
+
+    patch_requests: list[PatchRequest] = []
+    patch_keys: set[str] = set()
+    skipped_patches: list[tuple[str, str]] = []
+    for patch_spec in patch_requirements:
+        patch_ireq = _pip_api.create_install_requirement_from_line(patch_spec)
+        if patch_ireq.name is None or patch_ireq.editable or patch_ireq.link:
+            raise click.BadParameter(
+                f"--patch expects a named package requirement, got {patch_spec!r}"
+            )
+        if not patch_ireq.match_markers():
+            skipped_patches.append(
+                (
+                    patch_spec,
+                    f"environment marker {patch_ireq.markers} does not match",
+                )
+            )
+            continue
+        patch_requests.append(PatchRequest(raw=patch_spec, ireq=patch_ireq))
+        patch_keys.add(key_from_ireq(patch_ireq))
+
+    patch_allow_keys = {canonicalize_name(name) for name in patch_allow_packages}
+
+    discardable_existing_keys: set[str] = set()
+    excluded_from_existing_keys: set[str] = set()
+
     right_args = shlex.split(pip_args_str or "")
     pip_args = []
     for link in find_links:
@@ -319,8 +384,24 @@ def cli(
         key_from_ireq(install_req): install_req for install_req in upgrade_reqs_gen
     }
 
+    if patch_requests:
+        # These pins are allowed to move. On the backtracking resolver the old
+        # pin is still seeded first and only discarded when the graph demands
+        # it. The legacy resolver has no retry loop, so they must not be seeded
+        # there at all.
+        discardable_existing_keys = (
+            patch_keys | patch_allow_keys | set(upgrade_install_reqs)
+        )
+        if resolver_name == "legacy":
+            excluded_from_existing_keys = discardable_existing_keys
+        else:
+            excluded_from_existing_keys = set(upgrade_install_reqs)
+    else:
+        excluded_from_existing_keys = set(upgrade_install_reqs)
+
     # Exclude packages from --upgrade-package/-P from the existing constraints
     existing_pins = {}
+    original_pins: dict[str, InstallRequirement] = {}
 
     # Proxy with a LocalRequirementsRepository if --upgrade is not specified
     # (= default invocation)
@@ -348,10 +429,17 @@ def cli(
 
         for ireq in filter(is_pinned_requirement, ireqs):
             key = key_from_ireq(ireq)
-            if key not in upgrade_install_reqs:
+            original_pins[key] = ireq
+            if key not in excluded_from_existing_keys:
                 existing_pins[key] = ireq
         repository = LocalRequirementsRepository(
             existing_pins, repository, reuse_hashes=reuse_hashes
+        )
+    elif not upgrade and patch_requests:
+        log.warning(
+            f"WARNING: the output file {output_file.name} does not exist. "
+            "Patch planning cannot report changes against a previous lock; "
+            "the full dependency graph will be resolved."
         )
 
     ###
@@ -466,6 +554,29 @@ def cli(
     for req in constraints:
         drop_extras(req)
 
+    for patch_request in patch_requests:
+        if patch_request.name not in primary_packages:
+            log.debug(
+                f"Patch target {patch_request.raw} is not a direct requirement; "
+                "the constraint will apply only if it appears in the graph."
+            )
+
+    patch_constraints = [
+        _pip_api.copy_install_requirement(request.ireq, constraint=True)
+        for request in patch_requests
+    ]
+    for patch_constraint in patch_constraints:
+        patch_constraint.comes_from = None
+        # The marker was already evaluated as a gate in this environment. Do not
+        # copy it onto unrelated output pins in the compiled lock file.
+        patch_constraint.markers = None
+        if patch_constraint.req is not None:
+            patch_constraint.req.marker = None
+    constraints.extend(patch_constraints)
+
+    patch_mode = bool(patch_requests)
+    discardable_keys = discardable_existing_keys if patch_mode else None
+
     if repository.finder.index_urls:
         log.debug("Using indexes:")
         with log.indentation():
@@ -484,6 +595,10 @@ def cli(
     unsafe_package = tuple(canonicalize_name(pkg_name) for pkg_name in unsafe_package)
 
     resolver_cls = LegacyResolver if resolver_name == "legacy" else BacktrackingResolver
+    discarded_constraints: list[tuple[InstallRequirement, str]] = []
+    resolution_error: str | None = None
+    resolution_conflicts: list[tuple[str, str | None]] = []
+    report: PatchReport | None = None
     try:
         resolver = resolver_cls(
             constraints=constraints,
@@ -496,9 +611,13 @@ def cli(
             clear_caches=rebuild,
             allow_unsafe=allow_unsafe,
             unsafe_packages=set(unsafe_package),
+            discardable_keys=discardable_keys,
         )
         results = resolver.resolve(max_rounds=max_rounds)
         hashes = resolver.resolve_hashes(results) if generate_hashes else None
+        discarded_constraints = list(
+            getattr(resolver, "discarded_existing_constraints", ())
+        )
     except NoCandidateFound as e:
         if resolver_cls == LegacyResolver:  # pragma: no branch
             log.error(
@@ -507,17 +626,64 @@ def cli(
                 "`--resolver=backtracking`."
             )
 
-        log.error(str(e))
-        sys.exit(2)
+        if not patch_mode:
+            log.error(str(e))
+            sys.exit(2)
+        resolution_error = str(e)
+        resolution_conflicts = _conflicts_from_no_candidate(e)
+        results = None
+        hashes = None
     except PipToolsError as e:
-        log.error(str(e))
-        sys.exit(2)
+        if not patch_mode:
+            log.error(str(e))
+            sys.exit(2)
+        resolution_error = str(e)
+        resolution_conflicts = list(getattr(resolver, "resolution_conflicts", ()))
+        results = None
+        hashes = None
+    except DistributionNotFound as e:
+        if not patch_mode:
+            raise
+        resolution_error = str(e)
+        resolution_conflicts = list(getattr(resolver, "resolution_conflicts", ()))
+        results = None
+        hashes = None
+
+    if patch_requests or patch_report is not None:
+        report = build_patch_report(
+            requested=patch_requests,
+            skipped=skipped_patches,
+            original_pins=original_pins,
+            results=results,
+            direct_keys=primary_packages,
+            patch_keys=patch_keys,
+            approved_keys=patch_allow_keys,
+            upgrade_keys=upgrade_install_reqs.keys(),
+            discarded=discarded_constraints,
+            resolution_error=resolution_error,
+            conflicts=resolution_conflicts,
+        )
+
+    if patch_report is not None:
+        assert report is not None
+        preserved = not report.complete or dry_run
+        write_patch_report(
+            Path(patch_report),
+            report,
+            output_file=output_file.name,
+            preserved=preserved,
+        )
+
+    if report is not None and (report.requested or report.skipped):
+        log.info(report.format_human(output_file.name, preserved=not report.complete))
+        if not report.complete:
+            log.error(
+                "Patch plan could not be applied; the existing output file was "
+                f"left unchanged: {output_file.name}"
+            )
+            sys.exit(2)
 
     log.debug("")
-
-    linesep = _determine_linesep(
-        strategy=newline, filenames=(output_file.name, *src_files)
-    )
 
     if strip_extras is None:
         strip_extras = False
@@ -527,6 +693,10 @@ def cli(
             "either use --strip-extras to opt into the new default "
             "or use --no-strip-extras to retain the existing behavior."
         )
+
+    linesep = _determine_linesep(
+        strategy=newline, filenames=(output_file.name, *src_files)
+    )
 
     ##
     # Output

@@ -40,6 +40,7 @@ COMPILE_EXCLUDE_OPTIONS = {
     "--rebuild",
     "--upgrade",
     "--upgrade-package",
+    "--patch-report",
     "--verbose",
     "--cache-dir",
     "--no-reuse-hashes",

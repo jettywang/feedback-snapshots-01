@@ -28,7 +28,7 @@ from piptools.repositories.base import BaseRepository
 
 from ._compat import canonicalize_name, create_wheel_cache
 from ._internal import _pip_api
-from .exceptions import PipToolsError
+from .exceptions import PipToolsError, UnapprovedPinChange
 from .logging import log
 from .utils import (
     UNSAFE_PACKAGES,
@@ -197,6 +197,7 @@ class LegacyResolver(BaseResolver):
         clear_caches: bool = False,
         allow_unsafe: bool = False,
         unsafe_packages: set[str] | None = None,
+        discardable_keys: set[str] | None = None,
     ) -> None:
         """Initialize LegacyResolver.
 
@@ -215,6 +216,9 @@ class LegacyResolver(BaseResolver):
         :param unsafe_packages: packages to be considered as unsafe
             (default is :py:data:`None`)
         :type unsafe_packages: set[str]
+        :param discardable_keys: packages whose previous pins may be discarded to
+            satisfy the current constraints (default is :py:data:`None`).
+            When :py:data:`None`, all previous pins may be discarded.
         :raises: ``PipToolsError`` if the legacy resolver is not enabled
         """
         self.our_constraints = set(constraints)
@@ -226,6 +230,8 @@ class LegacyResolver(BaseResolver):
         self.allow_unsafe = allow_unsafe
         self.unsafe_constraints: set[InstallRequirement] = set()
         self.unsafe_packages = unsafe_packages or UNSAFE_PACKAGES
+        self.discardable_keys = discardable_keys
+        self.discarded_existing_constraints: list[tuple[InstallRequirement, str]] = []
 
         options = self.repository.options
         if "legacy-resolver" not in options.deprecated_features_enabled:
@@ -515,12 +521,16 @@ class BacktrackingResolver(BaseResolver):
         repository: BaseRepository,
         allow_unsafe: bool = False,
         unsafe_packages: set[str] | None = None,
+        discardable_keys: set[str] | None = None,
         **kwargs: _t.Any,
     ) -> None:
         self.constraints = list(constraints)
         self.repository = repository
         self.allow_unsafe = allow_unsafe
         self.unsafe_packages = unsafe_packages or UNSAFE_PACKAGES
+        self.discardable_keys = discardable_keys
+        self.discarded_existing_constraints: list[tuple[InstallRequirement, str]] = []
+        self.resolution_conflicts: list[tuple[str, str | None]] = []
 
         options = self.options = self.repository.options
         self.session = self.repository.session
@@ -572,9 +582,23 @@ class BacktrackingResolver(BaseResolver):
             # as constraints to resolver
             compatible_existing_constraints: dict[str, InstallRequirement] = {}
             for ireq in self.existing_constraints.values():
+                ireq_key = key_from_ireq(ireq)
+
+                # A patch target or an explicitly approved package was removed
+                # from the local repository, so its previous pin must not be fed
+                # back into the resolver.
+                if (
+                    self.discardable_keys is not None
+                    and ireq_key in self.discardable_keys
+                ):
+                    self.discarded_existing_constraints.append(
+                        (ireq, "changed to satisfy --patch")
+                    )
+                    continue
+
                 # Skip if the compiled install requirement conflicts with
                 # the primary install requirement.
-                primary_ireq = self._constraints_map.get(key_from_ireq(ireq))
+                primary_ireq = self._constraints_map.get(ireq_key)
                 if primary_ireq is not None:
                     _, version, _ = as_tuple(ireq)
                     prereleases = ireq.specifier.prereleases
@@ -584,7 +608,7 @@ class BacktrackingResolver(BaseResolver):
                 ireq.extras = set()
                 ireq.constraint = True
                 ireq.user_supplied = False
-                compatible_existing_constraints[key_from_ireq(ireq)] = ireq
+                compatible_existing_constraints[ireq_key] = ireq
 
             wheel_cache = create_wheel_cache(cache_dir=self.options.cache_dir)
 
@@ -683,22 +707,60 @@ class BacktrackingResolver(BaseResolver):
                 strip_extras(key_from_req(cause.requirement))
                 for cause in cause_exc.causes
             }
+            log.debug(
+                "Resolution conflict causes: "
+                + "; ".join(
+                    f"{cause.requirement} (parent: {cause.parent})"
+                    for cause in cause_exc.causes
+                )
+            )
+            self.resolution_conflicts = [
+                (
+                    cause.requirement.format_for_error(),
+                    None
+                    if cause.parent is None
+                    else f"{cause.parent.name}=={cause.parent.version}",
+                )
+                for cause in cause_exc.causes
+            ]
 
-            # Looks like resolution is impossible, try to fix
-            for cause_ireq_name in cause_ireq_names:
-                # Find the cause requirement in existing requirements,
-                # otherwise raise error
+            # A conflict can be caused by the pinned version of the package
+            # named in the requirement, or by a parent candidate whose pinned
+            # version forces an incompatible requirement. In patch mode the
+            # latter is the usual case for an approved upstream move.
+            candidate_names = set(cause_ireq_names)
+            for cause in cause_exc.causes:
+                if cause.parent is not None:
+                    candidate_names.add(
+                        strip_extras(canonicalize_name(cause.parent.name))
+                    )
+
+            discarded_any = False
+            for candidate_name in candidate_names:
                 cause_existing_ireq = compatible_existing_constraints.get(
-                    cause_ireq_name
+                    candidate_name
                 )
                 if cause_existing_ireq is None:
-                    raise
+                    continue
+
+                if (
+                    self.discardable_keys is not None
+                    and candidate_name not in self.discardable_keys
+                ):
+                    raise UnapprovedPinChange(cause_existing_ireq)
 
                 # Remove existing incompatible constraint that causes error
                 log.warning(
                     f"Discarding {cause_existing_ireq} to proceed the resolution"
                 )
-                del compatible_existing_constraints[cause_ireq_name]
+                self.discarded_existing_constraints.append(
+                    (cause_existing_ireq, "discarded to satisfy --patch")
+                )
+                del compatible_existing_constraints[candidate_name]
+                discarded_any = True
+
+            if not discarded_any:
+                raise
 
             return False
 

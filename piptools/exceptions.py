@@ -81,3 +81,17 @@ class IncompatibleRequirements(PipToolsError):
     def __str__(self) -> str:
         message = "Incompatible requirements found: {} and {}"
         return message.format(self.ireq_a, self.ireq_b)
+
+
+class UnapprovedPinChange(PipToolsError):
+    """Raised when a patch run would change a pin that was not approved."""
+
+    def __init__(self, ireq: InstallRequirement) -> None:
+        self.ireq = ireq
+
+    def __str__(self) -> str:
+        return (
+            f"{self.ireq} would be changed to satisfy --patch, but it was not "
+            "approved; pass --patch-allow "
+            f"{self.ireq.name} to permit this change"
+        )

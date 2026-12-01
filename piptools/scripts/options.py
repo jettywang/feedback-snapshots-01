@@ -234,6 +234,41 @@ upgrade_package = click.option(
     ),
 )
 
+patch = click.option(
+    "--patch",
+    "patch_requirements",
+    multiple=True,
+    metavar="PKGSPEC",
+    help=(
+        "Require a package (including indirect dependencies) to satisfy the "
+        "given version specifier, e.g. 'urllib3>=2.2.2'. May be used more than "
+        "once. Only the named package is re-resolved unless relaxing another "
+        "pin is explicitly approved with --patch-allow."
+    ),
+)
+
+patch_allow = click.option(
+    "--patch-allow",
+    "patch_allow_packages",
+    multiple=True,
+    metavar="PACKAGE",
+    help=(
+        "Permit the pinned version of PACKAGE to change while satisfying "
+        "--patch requirements. May be used more than once, typically for a "
+        "direct dependency which must move to allow the patch target to update."
+    ),
+)
+
+patch_report = click.option(
+    "--patch-report",
+    type=click.Path(file_okay=True, dir_okay=False, writable=True),
+    default=None,
+    help=(
+        "Write a JSON report describing changed, unchanged, added and removed "
+        "pins for the --patch run."
+    ),
+)
+
 output_file = click.option(
     "-o",
     "--output-file",

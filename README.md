@@ -231,6 +231,44 @@ packages whilst constraining requests to the latest version less than 3.0:
 $ pip-compile --upgrade --upgrade-package 'requests<3.0'
 ```
 
+### Applying security patch constraints
+
+Sometimes a security team requires a transitive dependency to move to a
+patched release without re-resolving the whole lock file. Use `--patch` to
+name the package and the version floor it must satisfy:
+
+<!-- pyml disable-num-lines 2 commands-show-output -->
+```console
+$ pip-compile --patch 'urllib3>=2.2.2'
+```
+
+`--patch` accepts any PEP 508 version specifier and evaluates environment
+markers in the current environment. Pins which are already on disk keep
+constraining the result, so normally only the named package moves.
+
+If the patched version is only reachable by moving another locked package,
+`pip-compile` refuses to change it. Approve that specific change explicitly:
+
+<!-- pyml disable-num-lines 2 commands-show-output -->
+```console
+$ pip-compile --patch 'urllib3>=2.2.2' --patch-allow requests
+```
+
+Add `--patch-report path/to/report.json` to write the impact of the run as
+JSON, including changed, unchanged, added, and removed pins. A summary is also
+printed to stderr. Combine with `--dry-run` to review the plan without
+rewriting the lock.
+
+Approval is one-way: `--patch-allow` does not force a package to move, it only
+permits the resolver to move it when the patch target cannot otherwise be
+satisfied. Unrelated pins which neither moved nor disappeared are listed under
+the unchanged entries.
+
+When no permitted solution exists, `pip-compile` exits non-zero and leaves the
+existing output file untouched. The summary names the conflicting locked
+constraint and, where possible, the `--patch-allow` which would unblock it, so
+the failure is traceable without publishing an unverified lock.
+
 ### Understanding output file behavior
 
 When you run `pip-compile`, it reads any existing output file (e.g.,
