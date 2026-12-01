@@ -100,6 +100,49 @@ Firefox keeps each profile in its own folder, named with a random prefix (for ex
 * Linux:   \[userdir\]/.mozilla/firefox/\<profile\>
 * macOS:   \[userdir\]/Library/Application Support/Firefox/Profiles/\<profile\>
 
+## Firefox Cache-Source Route
+
+When a Firefox profile is collected from a moved machine, its cache may have
+been stored elsewhere: the OS split (`Roaming` profile vs `Local` cache on
+Windows, `Application Support` vs `Caches` on macOS), or an explicit
+`browser.cache.disk.parent_directory` preference in `prefs.js`/`user.js`.
+Every CLI run writes a `<output>.cache-sources.json` manifest beside the report
+that keeps the full attempted route per Firefox profile:
+
+- `redirects` -- the redirect records as evidence: preference records (with
+  the preference name, source file/line and the original value), OS-layout
+  rewrite rules, and symlinks; kept separate from the directories found.
+- `attempts` -- every cache source tried in resolution order, each with the
+  path as spelled in the evidence (`requested_path`), a root-relative
+  `logical_path`, the absolute path checked (`path`), and one status:
+  - `found` -- the entries directory existed and produced records (with
+    `record_count` and sample `record_refs`);
+  - `no_records` -- the directory was present and readable but held no cache
+    records (empty `cache2/entries`, or only unparseable files);
+  - `missing` -- the candidate (including a redirect target with no subtree in
+    the collected root) was absent;
+  - `omitted` -- the cache artifact was excluded by `--only`/`--skip`;
+  - `unreadable` -- the directory could not be listed/parsed.
+
+Reads stay inside the `-i/--input` collection root: a redirect that names an
+absolute path from the original workstation is recorded verbatim, but the
+path probed is the root-relative remapping (longest matching suffix), and a
+target outside the root is reported `missing` rather than read from the
+analyst's machine. Because the route stores root-relative logical paths, the
+same manifest can be re-checked after the collection tree is mounted at a new
+root:
+
+```
+python -m pyhindsight.cache_sources recheck <output>.cache-sources.json --root /new/collection/root
+python -m pyhindsight.cache_sources resolve -i <profile> --root <collection-root> [--skip-cache]
+```
+
+The three required arrangements -- a preference redirect to a cache preserved
+elsewhere under the root, an empty `cache2/entries`, and an explicit
+`--skip cache` exclusion -- are built as small fixtures and checked end to
+end by `tools/verify_cache_source_cases.py` (writes
+`verification/cache-sources/route-report.md` and `route-results.json`).
+
 ## Feature Requests
 
 Please [file an issue](https://github.com/RyanDFIR/hindsight/issues/new/choose) if you have an idea for a new feature (or spotted something broken).

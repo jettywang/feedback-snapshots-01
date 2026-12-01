@@ -1,0 +1,332 @@
+{
+  "cases": {
+    "redirect": {
+      "run": {
+        "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default",
+        "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root",
+        "excluded": false,
+        "exclusion_reason": null,
+        "artifact_status": null,
+        "redirects": [
+          {
+            "id": "pref-1",
+            "kind": "preference",
+            "source": "prefs.js",
+            "pref": "browser.cache.disk.parent_directory",
+            "rule": null,
+            "raw_value": "C:\\OldWorkstation\\Users\\analyst\\firefox-cache\\redir01.default",
+            "to_path": null,
+            "detail": "prefs.js:3"
+          }
+        ],
+        "attempts": [
+          {
+            "order": 1,
+            "role": "profile_local",
+            "status": "missing",
+            "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries",
+            "logical_path": "profiles/redir01.default/cache2/entries",
+            "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries",
+            "confinement": "inside_root",
+            "entry_file_count": null,
+            "record_count": null,
+            "reason": "candidate path is absent or is not a directory",
+            "redirect_id": null
+          },
+          {
+            "order": 2,
+            "role": "pref_redirect",
+            "status": "found",
+            "requested_path": "C:\\OldWorkstation\\Users\\analyst\\firefox-cache\\redir01.default/cache2/entries",
+            "logical_path": "firefox-cache/redir01.default/cache2/entries",
+            "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries",
+            "confinement": "remapped",
+            "entry_file_count": 1,
+            "record_count": 1,
+            "reason": null,
+            "redirect_id": "pref-1"
+          }
+        ],
+        "selected_attempt_id": "attempt-2",
+        "record_refs": [
+          {
+            "entry": "entry: CACHEENTRY-REDIRECT-000000000000000000000001",
+            "url": "https://cache.example.test/redirected-report",
+            "row_type": "cache"
+          }
+        ],
+        "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root\n  redirect records:\n    - [preference] browser.cache.disk.parent_directory in prefs.js (prefs.js:3): 'C:\\\\OldWorkstation\\\\Users\\\\analyst\\\\firefox-cache\\\\redir01.default'\n  attempted sources:\n     1. profile_local    missing      /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries (root-relative: profiles/redir01.default/cache2/entries)\n         reason: candidate path is absent or is not a directory\n     2. pref_redirect    found        /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries (root-relative: firefox-cache/redir01.default/cache2/entries) [1 entry file(s), 1 record(s)]\n  selected: attempt-2 (pref_redirect) -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries"
+      }
+    },
+    "empty": {
+      "run": {
+        "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default",
+        "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root",
+        "excluded": false,
+        "exclusion_reason": null,
+        "artifact_status": null,
+        "redirects": [],
+        "attempts": [
+          {
+            "order": 1,
+            "role": "profile_local",
+            "status": "no_records",
+            "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries",
+            "logical_path": "profiles/empty02.default/cache2/entries",
+            "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries",
+            "confinement": "inside_root",
+            "entry_file_count": 0,
+            "record_count": 0,
+            "reason": "cache2/entries directory is empty",
+            "redirect_id": null
+          }
+        ],
+        "selected_attempt_id": "attempt-1",
+        "record_refs": [],
+        "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root\n  attempted sources:\n     1. profile_local    no_records   /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries (root-relative: profiles/empty02.default/cache2/entries) [0 entry file(s), 0 record(s)]\n         reason: cache2/entries directory is empty\n  selected: attempt-1 (profile_local) -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries"
+      }
+    },
+    "excluded": {
+      "omitted_run": {
+        "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default",
+        "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+        "excluded": true,
+        "exclusion_reason": "artifact 'cache' excluded by --skip/--exclude",
+        "artifact_status": null,
+        "redirects": [],
+        "attempts": [
+          {
+            "order": 1,
+            "role": "profile_local",
+            "status": "omitted",
+            "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+            "logical_path": "profiles/excl03.default/cache2/entries",
+            "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+            "confinement": "inside_root",
+            "entry_file_count": null,
+            "record_count": null,
+            "reason": "artifact 'cache' excluded by --skip/--exclude",
+            "redirect_id": null
+          }
+        ],
+        "selected_attempt_id": null,
+        "record_refs": [],
+        "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root\n  cache artifact OMITTED by request: artifact 'cache' excluded by --skip/--exclude\n  attempted sources:\n     1. profile_local    omitted      /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries (root-relative: profiles/excl03.default/cache2/entries)\n         reason: artifact 'cache' excluded by --skip/--exclude\n  selected: none"
+      },
+      "normal_run": {
+        "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default",
+        "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+        "excluded": false,
+        "exclusion_reason": null,
+        "artifact_status": null,
+        "redirects": [],
+        "attempts": [
+          {
+            "order": 1,
+            "role": "profile_local",
+            "status": "found",
+            "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+            "logical_path": "profiles/excl03.default/cache2/entries",
+            "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+            "confinement": "inside_root",
+            "entry_file_count": 1,
+            "record_count": 1,
+            "reason": null,
+            "redirect_id": null
+          }
+        ],
+        "selected_attempt_id": "attempt-1",
+        "record_refs": [
+          {
+            "entry": "entry: CACHEENTRY-EXCLUDED-000000000000000000000001",
+            "url": "https://cache.example.test/excluded-report",
+            "row_type": "cache"
+          }
+        ],
+        "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root\n  attempted sources:\n     1. profile_local    found        /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries (root-relative: profiles/excl03.default/cache2/entries) [1 entry file(s), 1 record(s)]\n  selected: attempt-1 (profile_local) -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries"
+      }
+    }
+  },
+  "reroot": {
+    "old_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root",
+    "new_root": "/tmp/claude-501/hindsight-reroot-cb00pcwf/redirect-root",
+    "statuses_before": [
+      [
+        "profile_local",
+        "profiles/redir01.default/cache2/entries",
+        "missing"
+      ],
+      [
+        "pref_redirect",
+        "firefox-cache/redir01.default/cache2/entries",
+        "found"
+      ]
+    ],
+    "statuses_after": [
+      [
+        "profile_local",
+        "profiles/redir01.default/cache2/entries",
+        "missing"
+      ],
+      [
+        "pref_redirect",
+        "firefox-cache/redir01.default/cache2/entries",
+        "found"
+      ]
+    ],
+    "rebased_record_urls": [
+      "https://cache.example.test/redirected-report"
+    ],
+    "cli_recheck": {
+      "returncode": 0,
+      "pref_status": "found",
+      "pref_path": "/tmp/claude-501/hindsight-reroot-cb00pcwf/redirect-root/firefox-cache/redir01.default/cache2/entries"
+    }
+  },
+  "cli": {
+    "redirect": {
+      "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root",
+      "excluded": false,
+      "exclusion_reason": null,
+      "artifact_status": null,
+      "redirects": [
+        {
+          "id": "pref-1",
+          "kind": "preference",
+          "source": "prefs.js",
+          "pref": "browser.cache.disk.parent_directory",
+          "rule": null,
+          "raw_value": "C:\\OldWorkstation\\Users\\analyst\\firefox-cache\\redir01.default",
+          "to_path": null,
+          "detail": "prefs.js:3"
+        }
+      ],
+      "attempts": [
+        {
+          "order": 1,
+          "role": "profile_local",
+          "status": "missing",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries",
+          "logical_path": "profiles/redir01.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries",
+          "confinement": "inside_root",
+          "entry_file_count": null,
+          "record_count": null,
+          "reason": "candidate path is absent or is not a directory",
+          "redirect_id": null
+        },
+        {
+          "order": 2,
+          "role": "pref_redirect",
+          "status": "found",
+          "requested_path": "C:\\OldWorkstation\\Users\\analyst\\firefox-cache\\redir01.default/cache2/entries",
+          "logical_path": "firefox-cache/redir01.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries",
+          "confinement": "remapped",
+          "entry_file_count": 1,
+          "record_count": 1,
+          "reason": null,
+          "redirect_id": "pref-1"
+        }
+      ],
+      "selected_attempt_id": "attempt-2",
+      "record_refs": [
+        {
+          "entry": "CACHEENTRY-REDIRECT-000000000000000000000001",
+          "url": "https://cache.example.test/redirected-report",
+          "row_type": "cache"
+        }
+      ],
+      "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root\n  redirect records:\n    - [preference] browser.cache.disk.parent_directory in prefs.js (prefs.js:3): 'C:\\\\OldWorkstation\\\\Users\\\\analyst\\\\firefox-cache\\\\redir01.default'\n  attempted sources:\n     1. profile_local    missing      /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries (root-relative: profiles/redir01.default/cache2/entries)\n         reason: candidate path is absent or is not a directory\n     2. pref_redirect    found        /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries (root-relative: firefox-cache/redir01.default/cache2/entries) [1 entry file(s), 1 record(s)]\n  selected: attempt-2 (pref_redirect) -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries"
+    },
+    "empty": {
+      "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root",
+      "excluded": false,
+      "exclusion_reason": null,
+      "artifact_status": null,
+      "redirects": [],
+      "attempts": [
+        {
+          "order": 1,
+          "role": "profile_local",
+          "status": "no_records",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries",
+          "logical_path": "profiles/empty02.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries",
+          "confinement": "inside_root",
+          "entry_file_count": 0,
+          "record_count": 0,
+          "reason": "cache2/entries directory is empty",
+          "redirect_id": null
+        }
+      ],
+      "selected_attempt_id": "attempt-1",
+      "record_refs": [],
+      "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root\n  attempted sources:\n     1. profile_local    no_records   /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries (root-relative: profiles/empty02.default/cache2/entries) [0 entry file(s), 0 record(s)]\n         reason: cache2/entries directory is empty\n  selected: attempt-1 (profile_local) -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries"
+    },
+    "excluded-skip": {
+      "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+      "excluded": true,
+      "exclusion_reason": "artifact 'cache' excluded by --skip/--exclude",
+      "artifact_status": "skipped",
+      "redirects": [],
+      "attempts": [
+        {
+          "order": 1,
+          "role": "profile_local",
+          "status": "omitted",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "logical_path": "profiles/excl03.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "confinement": "inside_root",
+          "entry_file_count": null,
+          "record_count": null,
+          "reason": "artifact 'cache' excluded by --skip/--exclude",
+          "redirect_id": null
+        }
+      ],
+      "selected_attempt_id": null,
+      "record_refs": [],
+      "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root\n  cache artifact OMITTED by request: artifact 'cache' excluded by --skip/--exclude\n  attempted sources:\n     1. profile_local    omitted      /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries (root-relative: profiles/excl03.default/cache2/entries)\n         reason: artifact 'cache' excluded by --skip/--exclude\n  selected: none"
+    },
+    "excluded-normal": {
+      "profile": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+      "excluded": false,
+      "exclusion_reason": null,
+      "artifact_status": null,
+      "redirects": [],
+      "attempts": [
+        {
+          "order": 1,
+          "role": "profile_local",
+          "status": "found",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "logical_path": "profiles/excl03.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "confinement": "inside_root",
+          "entry_file_count": 1,
+          "record_count": 1,
+          "reason": null,
+          "redirect_id": null
+        }
+      ],
+      "selected_attempt_id": "attempt-1",
+      "record_refs": [
+        {
+          "entry": "CACHEENTRY-EXCLUDED-000000000000000000000001",
+          "url": "https://cache.example.test/excluded-report",
+          "row_type": "cache"
+        }
+      ],
+      "text": "Cache source route for profile: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default\n  collection root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root\n  attempted sources:\n     1. profile_local    found        /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries (root-relative: profiles/excl03.default/cache2/entries) [1 entry file(s), 1 record(s)]\n  selected: attempt-1 (profile_local) -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries"
+    }
+  },
+  "checks": {
+    "total": 44,
+    "failures": []
+  }
+}

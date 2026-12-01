@@ -9,7 +9,23 @@ import sqlite3
 import struct
 import urllib.parse
 
-from pyhindsight import utils
+from pyhindsight import utils, __version__ as HINDSIGHT_VERSION
+from pyhindsight.cache_sources import (
+    ROLE_LAYOUT_REDIRECT,
+    ROLE_PREF_REDIRECT,
+    ROLE_SYMLINK,
+    SOURCE_FOUND,
+    SOURCE_NO_RECORDS,
+    SOURCE_OMITTED,
+    SOURCE_MISSING,
+    SOURCE_UNREADABLE,
+    CacheSourceTrail,
+    CacheSourceAttempt,
+    CacheRedirect,
+    build_cache_source_trail,
+    read_preference_redirects,
+    redirected_cache_paths,
+)
 from pyhindsight.browsers.webbrowser import (
     ParseFailures, WebBrowser, timeline_sort_key)
 
@@ -128,43 +144,17 @@ INTERESTING_PREFS = [
     ]),
 ]
 
-# Where Firefox keeps a cache that lives outside the profile directory, as
-# (profile fragment, cache fragment) written with forward slashes.
+# The cross-OS cache relocation rules and their pure path rewrite live in
+# pyhindsight.cache_sources together with the cache-source route trail; the
+# name is re-exported here because callers and tests import it from this module.
+# Where Firefox keeps a cache outside the profile:
 #   Windows: %APPDATA%\Mozilla\Firefox -> %LOCALAPPDATA%\Mozilla\Firefox
 #   macOS:   ~/Library/Application Support/Firefox -> ~/Library/Caches/Firefox
-_CACHE_REDIRECTS = (
-    ('/roaming/mozilla/firefox/', '/Local/Mozilla/Firefox/'),
-    ('/library/application support/firefox/', '/Library/Caches/Firefox/'),
-)
-
-
-def redirected_cache_paths(profile_path):
-    """Yield the out-of-profile cache locations implied by `profile_path`.
-
-    Pure string work: it says where to look, not whether anything is there. These
-    describe where the *evidence* keeps its cache, so they must not depend on the OS
-    Hindsight is running on. Windows profiles get parsed on Linux and the reverse.
-
-    Searched in a forward-slashed copy because one path can mix separators (the input
-    is however the user typed it, everything discovered below it is joined with
-    os.sep). Replacing backslashes is one character for one, so offsets map straight
-    back onto the original, and the separator already at the match keeps the rebuilt
-    path in the style the rest of it uses.
-    """
-    probe = profile_path.replace('\\', '/').lower()
-    for needle, replacement in _CACHE_REDIRECTS:
-        start = probe.find(needle)
-        if start < 0:
-            continue
-        separator = profile_path[start]
-        yield (profile_path[:start]
-               + replacement.replace('/', separator)
-               + profile_path[start + len(needle):])
 
 
 class Firefox(WebBrowser):
     def __init__(self, profile_path, browser_name=None, cache_path=None, version=None, timezone=None,
-                 no_copy=None, temp_dir=None, artifact_filter=None):
+                 no_copy=None, temp_dir=None, artifact_filter=None, evidence_root=None):
         WebBrowser.__init__(
             self, profile_path, browser_name=browser_name, cache_path=cache_path, version=version,
             timezone=timezone, no_copy=no_copy, temp_dir=temp_dir, artifact_filter=artifact_filter)
@@ -174,6 +164,16 @@ class Firefox(WebBrowser):
         self.timezone = timezone
         self.no_copy = no_copy
         self.temp_dir = temp_dir
+        # The collected local directory the cache-source route is confined to
+        # (the run's -i/--input root). None keeps the historical unbounded
+        # resolution for direct library callers and the path-only unit tests.
+        self.evidence_root = evidence_root
+        # CacheSourceTrail for this profile, built by resolve_cache_sources()
+        # and finalized after the Cache parser runs; absorbed by AnalysisSession
+        # into the <output>.cache-sources.json report manifest.
+        self.cache_source_trail = None
+        # Per-directory parse accounting from the most recent get_cache().
+        self.cache_parse_stats = {}
 
         if self.version is None:
             self.version = []
@@ -2069,42 +2069,48 @@ class Firefox(WebBrowser):
             'timing': timing,
         }
 
+    def resolve_cache_sources(self):
+        """Build and store the annotated cache-source route for this profile.
+
+        The trail evaluates the whole candidate route -- explicit ``--cache``,
+        profile-local ``cache2/entries``, OS-layout redirects and preference
+        redirect records -- and gives every source its own status (found,
+        no_records, missing or omitted). It is the report's record of what was
+        attempted and why a source yielded nothing.
+        """
+        trail = build_cache_source_trail(
+            self.profile_path,
+            root=self.evidence_root,
+            cache_path=self.cache_path,
+            artifact_filter=self.artifact_filter,
+            hindsight_version=HINDSIGHT_VERSION,
+        )
+        self.cache_source_trail = trail
+        return trail
+
     def _resolve_cache_dir(self):
-        # Resolution order: user-supplied --cache, profile-adjacent cache2/entries,
-        # then OS-specific fallbacks since Firefox splits cache out of the profile
-        # on Windows (%LOCALAPPDATA%) and macOS (~/Library/Caches).
-        def _entries_under(p):
-            if not p or not os.path.isdir(p):
-                return None
-            # Strip either separator, not just this machine's: a path carrying the
-            # target system's separator has to be read the same way here.
-            base = os.path.basename(p.rstrip('\\/')).lower()
-            if base == 'entries':
-                return p
-            if base == 'cache2':
-                cand = os.path.join(p, 'entries')
-                return cand if os.path.isdir(cand) else None
-            cand = os.path.join(p, 'cache2', 'entries')
-            return cand if os.path.isdir(cand) else None
-
-        cand = _entries_under(self.cache_path)
-        if cand:
-            return cand
-
-        cand = _entries_under(self.profile_path)
-        if cand:
-            return cand
-
-        for redirected in redirected_cache_paths(self.profile_path):
-            cand = _entries_under(redirected)
-            if cand:
-                # Outside both the profile and --cache, so the report needs telling
-                # how to name it (see WebBrowser.restore_display_paths).
-                self.display_path_aliases.append((cand, utils.short_path(cand)))
-                log.info(f' - Auto-detected Firefox cache at {cand}')
-                return cand
-
-        return None
+        # Resolution order is implemented in cache_sources.build_cache_source_trail
+        # and matches the historical order: user-supplied --cache, profile-adjacent
+        # cache2/entries, then OS-specific fallbacks (Firefox splits cache out of
+        # the profile on Windows %LOCALAPPDATA% and macOS ~/Library/Caches), with
+        # preference-recorded relocations added as evidence-backed candidates.
+        # Every candidate stays on the trail; this compatibility accessor hands
+        # the parser the first entries directory that exists.
+        trail = self.resolve_cache_sources()
+        selected = trail.selected_attempt()
+        if selected is None:
+            return None
+        cand = selected.path
+        if (selected.role in (ROLE_LAYOUT_REDIRECT, ROLE_PREF_REDIRECT,
+                             ROLE_SYMLINK)
+                and cand and not cand.startswith(self.profile_path)):
+            # Outside both the profile and --cache, so the report needs telling
+            # how to name it (see WebBrowser.restore_display_paths).
+            alias = (cand, utils.short_path(cand))
+            if alias not in self.display_path_aliases:
+                self.display_path_aliases.append(alias)
+            log.info(f' - Auto-detected Firefox cache at {cand}')
+        return cand
 
     def get_cache(self, cache_entries_dir):
         results = []
@@ -2212,6 +2218,20 @@ class Firefox(WebBrowser):
                 log.info(f'   - Recovery breakdown: {breakdown}')
 
         self.parsed_artifacts.extend(results)
+        # Accounting for the cache-source trail: the directory may hold files
+        # that none of the entry parsers could decode, which is distinct from
+        # an empty directory and from a missing source.
+        try:
+            file_count = sum(
+                1 for name in names
+                if os.path.isfile(os.path.join(cache_entries_dir, name)))
+        except OSError:
+            file_count = len(names)
+        self.cache_parse_stats = {
+            'entry_files': file_count,
+            'unparseable': skipped,
+            'records': len(results),
+        }
         return len(results)
 
     @staticmethod
@@ -3069,14 +3089,42 @@ class Firefox(WebBrowser):
                     artifact='cache-api')
 
             cache_dir = self._resolve_cache_dir()
-            if cache_dir:
+            cache_excluded = (
+                self.artifact_filter is not None
+                and not self.artifact_filter.should_parse('cache'))
+            if cache_dir or cache_excluded:
+                # Snapshot the result collection so the trail can carry the
+                # actual record list (entry name + URL) produced from the
+                # selected source, for status-vs-records cross-checking.
+                artifacts_before = len(self.parsed_artifacts)
                 driver.run(
                     'Cache records', 'Cache', self.get_cache,
                     cache_dir,
                     display_value='Cache records',
                     artifact='cache')
+                cache_result = self.artifact_results.get('Cache')
+                record_refs = []
+                for item in self.parsed_artifacts[artifacts_before:]:
+                    location = getattr(item, 'locations', None) or ''
+                    entry_name = (location[len('entry: '):]
+                                  if location.startswith('entry: ') else location)
+                    record_refs.append({
+                        'entry': entry_name,
+                        'url': getattr(item, 'url', None),
+                        'row_type': getattr(item, 'row_type', None),
+                    })
+                if self.cache_source_trail is not None:
+                    stats = self.cache_parse_stats or {}
+                    self.cache_source_trail.finalize_cache_parse(
+                        cache_result,
+                        skipped=stats.get('unparseable', 0),
+                        file_count=stats.get('entry_files'),
+                        refs=record_refs)
+                    log.info('\n' + self.cache_source_trail.render_text())
             else:
                 log.info('No Firefox cache2 directory found; skipping cache parse.')
+                if self.cache_source_trail is not None:
+                    log.info('\n' + self.cache_source_trail.render_text())
 
             # Browser Extensions
             driver.group("Browser Extensions")

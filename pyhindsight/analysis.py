@@ -820,6 +820,12 @@ class AnalysisSession(object):
         # but an outcome ("the Cookies DB failed") is only meaningful attached to the
         # profile it happened in, so the per-profile shape is what gets stored.
         self.artifact_results = {}
+        # {profile_path: CacheSourceTrail.to_dict()} -- the annotated route each
+        # Firefox profile took to its cache sources (attempted candidates,
+        # redirect records, per-source missing/omitted/no_records status).
+        # Written to <output>.cache-sources.json so the route survives a root
+        # change and can be re-checked against a remounted collection.
+        self.cache_source_trails = {}
         # Which artifacts this run is allowed to parse. A permissive filter by default,
         # so nothing changes for callers that don't set one. The same object is shared
         # by every profile's browser object, so its record of what was skipped covers
@@ -1344,6 +1350,9 @@ class AnalysisSession(object):
                 getattr(self, name).extend(values)
 
         self.record_profile_results(profile_path, browser_analysis)
+        trail = getattr(browser_analysis, 'cache_source_trail', None)
+        if trail is not None:
+            self.cache_source_trails[profile_path] = trail.to_dict()
         self.display_version = browser_analysis.display_version
 
         # hasattr, not a truthiness test: an empty structure is still recorded for the
@@ -1468,7 +1477,8 @@ class AnalysisSession(object):
                                            cache_path=self.cache_path,
                                            timezone=self.timezone,
                                            no_copy=self.no_copy, temp_dir=self.temp_dir,
-                                           artifact_filter=self.artifact_filter)
+                                           artifact_filter=self.artifact_filter,
+                                           evidence_root=self.input_path)
                 browser_analysis.process()
                 self.absorb_browser_analysis(found_profile_path, browser_analysis)
 

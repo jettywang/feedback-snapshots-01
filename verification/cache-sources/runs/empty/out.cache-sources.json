@@ -1,0 +1,47 @@
+{
+  "schema": "hindsight.cache-sources/v1",
+  "generated_at": "2026-12-01T17:46:22Z",
+  "hindsight_version": "2026.11",
+  "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root",
+  "profile_count": 1,
+  "trails": [
+    {
+      "schema": "hindsight.cache-sources/v1",
+      "generated_at": "2026-12-01T17:46:22Z",
+      "hindsight_version": "2026.11",
+      "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root",
+      "cache_path": null,
+      "excluded": false,
+      "exclusion_reason": null,
+      "artifact_status": null,
+      "artifact_detail": null,
+      "rebased_from": null,
+      "rechecked_at": null,
+      "redirects": [],
+      "attempts": [
+        {
+          "id": "attempt-1",
+          "order": 1,
+          "role": "profile_local",
+          "label": "Cache inside the profile (cache2/entries)",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries",
+          "logical_path": "profiles/empty02.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/empty/root/profiles/empty02.default/cache2/entries",
+          "status": "no_records",
+          "redirect_id": null,
+          "exists": true,
+          "entry_file_count": 0,
+          "record_count": 0,
+          "parse_skipped": 0,
+          "confinement": "inside_root",
+          "reason": "cache2/entries directory is empty",
+          "symlink_target": null,
+          "record_refs": [],
+          "record_refs_truncated": false
+        }
+      ],
+      "selected_attempt_id": "attempt-1"
+    }
+  ]
+}

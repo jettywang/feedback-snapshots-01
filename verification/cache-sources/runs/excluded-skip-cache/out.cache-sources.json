@@ -1,0 +1,47 @@
+{
+  "schema": "hindsight.cache-sources/v1",
+  "generated_at": "2026-12-01T17:46:22Z",
+  "hindsight_version": "2026.11",
+  "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+  "profile_count": 1,
+  "trails": [
+    {
+      "schema": "hindsight.cache-sources/v1",
+      "generated_at": "2026-12-01T17:46:22Z",
+      "hindsight_version": "2026.11",
+      "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+      "cache_path": null,
+      "excluded": true,
+      "exclusion_reason": "artifact 'cache' excluded by --skip/--exclude",
+      "artifact_status": "skipped",
+      "artifact_detail": null,
+      "rebased_from": null,
+      "rechecked_at": null,
+      "redirects": [],
+      "attempts": [
+        {
+          "id": "attempt-1",
+          "order": 1,
+          "role": "profile_local",
+          "label": "Cache inside the profile (cache2/entries)",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "logical_path": "profiles/excl03.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "status": "omitted",
+          "redirect_id": null,
+          "exists": null,
+          "entry_file_count": null,
+          "record_count": null,
+          "parse_skipped": null,
+          "confinement": "inside_root",
+          "reason": "artifact 'cache' excluded by --skip/--exclude",
+          "symlink_target": null,
+          "record_refs": [],
+          "record_refs_truncated": false
+        }
+      ],
+      "selected_attempt_id": null
+    }
+  ]
+}

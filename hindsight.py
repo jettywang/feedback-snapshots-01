@@ -21,6 +21,7 @@ import pyhindsight
 import pyhindsight.plugins
 from pyhindsight.analysis import AnalysisSession
 from pyhindsight.artifact_filter import ArtifactFilter, UnknownArtifactError, format_catalog
+from pyhindsight.cache_sources import CacheSourceTrail, write_manifest
 from pyhindsight.logging_setup import DEFAULT_LOG_LEVEL, LOG_LEVELS, configure_logging
 from pyhindsight.utils import default_work_dir, get_rich_banner, make_stdout_resilient, parse_timezone
 
@@ -219,6 +220,32 @@ def main():
         output_file = analysis_session.output_name + '.jsonl'
         analysis_session.generate_jsonl(output_file)
 
+    def write_cache_source_manifest(analysis_session):
+        """Write the attempted cache-source routes next to the report.
+
+        The manifest is the forensic record of every cache source Hindsight
+        tried for each Firefox profile, the redirect records that named
+        off-profile caches, and the per-source status (found / no_records /
+        missing / omitted). Its paths are root-relative logical routes, so the
+        same manifest can be re-checked against a moved collection root with
+        ``python -m pyhindsight.cache_sources recheck``.
+        """
+        trail_data = getattr(analysis_session, 'cache_source_trails', {})
+        if not trail_data:
+            return None
+        trail_objects = [CacheSourceTrail.from_dict(data)
+                         for data in trail_data.values()]
+        manifest_path = write_manifest(
+            f'{analysis_session.output_name}.cache-sources.json',
+            trail_objects,
+            root=analysis_session.input_path,
+            hindsight_version=pyhindsight.__version__)
+        route_log = logging.getLogger(__name__)
+        for trail in trail_objects:
+            route_log.info('\n' + trail.render_text())
+        route_log.info(f'Cache-source route manifest written: {manifest_path}')
+        return manifest_path
+
     console = rich.console.Console()
     rich_banner = get_rich_banner()
     console.print(rich.align.Align.center(rich_banner))
@@ -294,6 +321,10 @@ def main():
         if analysis_session.fatal_error:
             console.print(f"\n Fatal Error '{analysis_session.fatal_error}'", style="bold red")
         sys.exit(1)
+
+    # The cache-source route is part of the forensic report: write it before
+    # plugins/output so a later format failure cannot lose the attempt trail.
+    cache_manifest_path = write_cache_source_manifest(analysis_session)
 
     console.rule("Running Plugins", style="green")
     console.print()
@@ -437,6 +468,8 @@ def main():
     output_table.add_column("Value", overflow="fold")
     output_table.add_row("Output path", output_file)
     output_table.add_row("Log path", os.path.abspath(analysis_session.log_path))
+    if cache_manifest_path:
+        output_table.add_row("Cache source route", cache_manifest_path)
     output_table.add_row("Format", analysis_session.selected_output_format.upper())
     output_table.add_row("Total items", str(total_items))
     unparsed_summary = analysis_session.describe_unparsed_totals()

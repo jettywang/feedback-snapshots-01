@@ -1,0 +1,84 @@
+{
+  "schema": "hindsight.cache-sources/v1",
+  "generated_at": "2026-12-01T17:46:22Z",
+  "hindsight_version": "2026.11",
+  "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root",
+  "profile_count": 1,
+  "trails": [
+    {
+      "schema": "hindsight.cache-sources/v1",
+      "generated_at": "2026-12-01T17:46:22Z",
+      "hindsight_version": "2026.11",
+      "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root",
+      "cache_path": null,
+      "excluded": false,
+      "exclusion_reason": null,
+      "artifact_status": null,
+      "artifact_detail": null,
+      "rebased_from": null,
+      "rechecked_at": null,
+      "redirects": [
+        {
+          "id": "pref-1",
+          "kind": "preference",
+          "source": "prefs.js",
+          "pref": "browser.cache.disk.parent_directory",
+          "rule": null,
+          "raw_value": "C:\\OldWorkstation\\Users\\analyst\\firefox-cache\\redir01.default",
+          "to_path": null,
+          "detail": "prefs.js:3"
+        }
+      ],
+      "attempts": [
+        {
+          "id": "attempt-1",
+          "order": 1,
+          "role": "profile_local",
+          "label": "Cache inside the profile (cache2/entries)",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries",
+          "logical_path": "profiles/redir01.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/profiles/redir01.default/cache2/entries",
+          "status": "missing",
+          "redirect_id": null,
+          "exists": false,
+          "entry_file_count": null,
+          "record_count": null,
+          "parse_skipped": null,
+          "confinement": "inside_root",
+          "reason": "candidate path is absent or is not a directory",
+          "symlink_target": null,
+          "record_refs": [],
+          "record_refs_truncated": false
+        },
+        {
+          "id": "attempt-2",
+          "order": 2,
+          "role": "pref_redirect",
+          "label": "Configured cache parent (browser.cache.disk.parent_directory in prefs.js)",
+          "requested_path": "C:\\OldWorkstation\\Users\\analyst\\firefox-cache\\redir01.default/cache2/entries",
+          "logical_path": "firefox-cache/redir01.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/redirect/root/firefox-cache/redir01.default/cache2/entries",
+          "status": "found",
+          "redirect_id": "pref-1",
+          "exists": true,
+          "entry_file_count": 1,
+          "record_count": 1,
+          "parse_skipped": 0,
+          "confinement": "remapped",
+          "reason": null,
+          "symlink_target": null,
+          "record_refs": [
+            {
+              "entry": "CACHEENTRY-REDIRECT-000000000000000000000001",
+              "url": "https://cache.example.test/redirected-report",
+              "row_type": "cache"
+            }
+          ],
+          "record_refs_truncated": false
+        }
+      ],
+      "selected_attempt_id": "attempt-2"
+    }
+  ]
+}

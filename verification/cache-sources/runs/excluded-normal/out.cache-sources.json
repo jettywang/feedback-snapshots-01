@@ -1,0 +1,53 @@
+{
+  "schema": "hindsight.cache-sources/v1",
+  "generated_at": "2026-12-01T17:46:23Z",
+  "hindsight_version": "2026.11",
+  "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+  "profile_count": 1,
+  "trails": [
+    {
+      "schema": "hindsight.cache-sources/v1",
+      "generated_at": "2026-12-01T17:46:23Z",
+      "hindsight_version": "2026.11",
+      "profile_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default",
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root",
+      "cache_path": null,
+      "excluded": false,
+      "exclusion_reason": null,
+      "artifact_status": null,
+      "artifact_detail": null,
+      "rebased_from": null,
+      "rechecked_at": null,
+      "redirects": [],
+      "attempts": [
+        {
+          "id": "attempt-1",
+          "order": 1,
+          "role": "profile_local",
+          "label": "Cache inside the profile (cache2/entries)",
+          "requested_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "logical_path": "profiles/excl03.default/cache2/entries",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58292/workspace/tests/fixtures/firefox_cache_sources/cases/excluded/root/profiles/excl03.default/cache2/entries",
+          "status": "found",
+          "redirect_id": null,
+          "exists": true,
+          "entry_file_count": 1,
+          "record_count": 1,
+          "parse_skipped": 0,
+          "confinement": "inside_root",
+          "reason": null,
+          "symlink_target": null,
+          "record_refs": [
+            {
+              "entry": "CACHEENTRY-EXCLUDED-000000000000000000000001",
+              "url": "https://cache.example.test/excluded-report",
+              "row_type": "cache"
+            }
+          ],
+          "record_refs_truncated": false
+        }
+      ],
+      "selected_attempt_id": "attempt-1"
+    }
+  ]
+}
