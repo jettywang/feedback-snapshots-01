@@ -4,6 +4,19 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
+Features:
+
+* Add :func:`~packaging.pylock.resolve_local_sources` and
+  :func:`~packaging.pylock.iter_local_sources`, with the
+  :class:`~packaging.pylock.LocalSourceResolution` and
+  :class:`~packaging.pylock.LocalSourceStatus` types, for controlled
+  resolution of a lock file's local ``path`` sources. Relative references are
+  anchored to an explicitly provided project root and an allowlist of
+  registered paths, so moving a lock file cannot widen the readable scope;
+  unregistered, out-of-root, and absolute references are reported as pending
+  without being read, and ordinary URL sources are preserved without being
+  fetched.
+
 Removals:
 
 * Drop support for EOL Python 3.9. (:pull:`1263`)

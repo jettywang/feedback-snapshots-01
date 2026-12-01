@@ -18,11 +18,13 @@ __lazy_modules__ = {
 }
 
 import dataclasses
+import enum
 import logging
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import PurePath, PurePosixPath
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -52,7 +54,7 @@ from .utils import (
 from .version import Version
 
 if TYPE_CHECKING:  # pragma: no cover
-    from collections.abc import Collection, Iterator
+    from collections.abc import Collection
     from collections.abc import Set as AbstractSet
     from pathlib import Path
 
@@ -63,6 +65,8 @@ if TYPE_CHECKING:  # pragma: no cover
 _logger = logging.getLogger(__name__)
 
 __all__ = [
+    "LocalSourceResolution",
+    "LocalSourceStatus",
     "Package",
     "PackageArchive",
     "PackageDirectory",
@@ -74,6 +78,8 @@ __all__ = [
     "PylockUnsupportedVersionError",
     "PylockValidationError",
     "is_valid_pylock_path",
+    "iter_local_sources",
+    "resolve_local_sources",
 ]
 
 
@@ -875,3 +881,218 @@ class Pylock:
             else:
                 # Covered by lock.validate() which is a precondition for this method.
                 raise NotImplementedError  # pragma: no cover
+
+
+# ---------------------------------------------------------------------------
+# Controlled local-source resolution
+#
+# A pylock file may be handed to a separate, separately approved workspace.
+# Resolving its ``path`` fields must not let a moved lock file enlarge the
+# set of objects that workspace may read. The helpers below therefore never
+# read an artifact themselves and never touch the network. They only compute
+# where a relative source would land and classify it against an explicit,
+# caller-supplied allowlist rooted at the project the caller names.
+# ---------------------------------------------------------------------------
+
+
+class LocalSourceStatus(enum.Enum):
+    """Outcome of resolving a single local source reference.
+
+    Only :attr:`ALLOWED` entries carry a path that the caller is permitted to
+    read. Every other status keeps ``path`` as ``None`` so the object is never
+    handed to code that might open it.
+
+    .. versionadded:: 26.5
+    """
+
+    #: The relative reference resolves inside the project root and the
+    #: resulting path was registered in the allowlist. It may be read.
+    ALLOWED = "allowed"
+    #: The caller did not provide a project root, so no reference can be
+    #: resolved or checked. Nothing is read.
+    ROOT_REQUIRED = "root-required"
+    #: A project root was given, but this path was not registered, or it
+    #: resolves outside the root. The object is left unread pending review.
+    UNREGISTERED = "unregistered"
+    #: The reference is an absolute local path rather than a relative one.
+    #: Absolute paths are not anchored to the project root and are never
+    #: implicitly approved, so the object is left unread pending review.
+    ABSOLUTE = "absolute"
+    #: The source uses an ordinary URL rather than a local path. The
+    #: reference is preserved verbatim; nothing is fetched.
+    URL = "url"
+
+
+@dict_state_pickle_compat
+@dataclass(frozen=True, kw_only=True, slots=True)
+class LocalSourceResolution:
+    """The controlled resolution of one local source reference.
+
+    ``raw_path`` holds the value stored in the lock file (always relative or
+    absolute local text, never a URL). ``path`` is populated only when
+    ``status`` is :attr:`LocalSourceStatus.ALLOWED`; it is the sole path the
+    caller may open. ``readable`` is a convenience flag matching that
+    condition.
+
+    .. versionadded:: 26.5
+    """
+
+    package: NormalizedName
+    field: str
+    index: int | None
+    status: LocalSourceStatus
+    raw_path: str
+    url: str | None = None
+    path: Path | None = None
+
+    @property
+    def readable(self) -> bool:
+        """Whether :attr:`path` is within the approved scope and may be read."""
+        return self.status is LocalSourceStatus.ALLOWED
+
+
+def _relative_to_root(candidate: Path, project_root: Path) -> bool:
+    """Return whether *candidate* is the project root or contained within it."""
+    try:
+        candidate.relative_to(project_root)
+    except ValueError:
+        return False
+    return True
+
+
+def _resolve_relative_path(
+    package_name: NormalizedName,
+    field: str,
+    index: int | None,
+    raw_path: str,
+    project_root: Path | None,
+    registered: frozenset[Path],
+) -> LocalSourceResolution:
+    """Classify one relative/absolute local ``path`` value without reading it."""
+    if project_root is None:
+        return LocalSourceResolution(
+            package=package_name,
+            field=field,
+            index=index,
+            status=LocalSourceStatus.ROOT_REQUIRED,
+            raw_path=raw_path,
+        )
+
+    # PEP 751 relative paths are POSIX text; parse them as such before joining
+    # so the result is independent of the host's separator conventions.
+    posix_path = PurePosixPath(raw_path)
+    if posix_path.is_absolute():
+        status = LocalSourceStatus.ABSOLUTE
+        resolved: Path | None = None
+    else:
+        candidate = (project_root / PurePath(*posix_path.parts)).resolve()
+        outside_root = not _relative_to_root(candidate, project_root)
+        if outside_root or candidate not in registered:
+            status = LocalSourceStatus.UNREGISTERED
+            resolved = None
+        else:
+            status = LocalSourceStatus.ALLOWED
+            resolved = candidate
+
+    return LocalSourceResolution(
+        package=package_name,
+        field=field,
+        index=index,
+        status=status,
+        raw_path=raw_path,
+        path=resolved,
+    )
+
+
+def iter_local_sources(
+    pylock: Pylock,
+) -> Iterator[tuple[NormalizedName, str, int | None, str | None, str | None]]:
+    """Yield the local references of every package as descriptive tuples.
+
+    Each tuple is ``(name, field, index, path, url)``. ``index`` is the wheel
+    position for ``wheels`` and ``None`` for the single-value fields. Exactly
+    one of ``path``/``url`` is set, mirroring the lock file. This performs no
+    resolution and reads nothing; it only enumerates the references.
+
+    .. versionadded:: 26.5
+    """
+    for package in pylock.packages:
+        if package.vcs is not None:
+            yield package.name, "vcs", None, package.vcs.path, package.vcs.url
+        if package.directory is not None:
+            yield (
+                package.name,
+                "directory",
+                None,
+                package.directory.path,
+                None,
+            )
+        if package.archive is not None:
+            yield (
+                package.name,
+                "archive",
+                None,
+                package.archive.path,
+                package.archive.url,
+            )
+        if package.sdist is not None:
+            yield (
+                package.name,
+                "sdist",
+                None,
+                package.sdist.path,
+                package.sdist.url,
+            )
+        for wheel_index, wheel in enumerate(package.wheels or ()):
+            yield package.name, "wheels", wheel_index, wheel.path, wheel.url
+
+
+def resolve_local_sources(
+    pylock: Pylock,
+    *,
+    project_root: Path | None = None,
+    registered_paths: Collection[Path] | None = None,
+) -> list[LocalSourceResolution]:
+    """Resolve the lock file's local sources against an approved scope.
+
+    *project_root* is the root of the project the caller has explicitly
+    approved for this lock file. It must be supplied (and is resolved to an
+    absolute path) before any relative reference can be checked; with
+    ``project_root=None`` every local reference is returned as
+    :attr:`~LocalSourceStatus.ROOT_REQUIRED` and nothing is read.
+
+    *registered_paths* is the explicit allowlist of objects the approving
+    workspace has registered as readable. Only relative references that
+    resolve to a path inside *project_root* **and** present in this set are
+    classified :attr:`~LocalSourceStatus.ALLOWED`; unregistered paths, paths
+    that resolve outside the root (including ``..`` escapes), and absolute
+    paths are reported as :attr:`~LocalSourceStatus.UNREGISTERED` or
+    :attr:`~LocalSourceStatus.ABSOLUTE` and left unread.
+
+    Ordinary URL sources are preserved as :attr:`~LocalSourceStatus.URL` and
+    never fetched. The function performs no network or artifact reads; it only
+    computes paths and compares them against the allowlist.
+
+    .. versionadded:: 26.5
+    """
+    root = project_root.resolve() if project_root is not None else None
+    registered = frozenset(path.resolve() for path in registered_paths or ())
+
+    resolutions: list[LocalSourceResolution] = []
+    for name, field, index, raw_path, url in iter_local_sources(pylock):
+        if raw_path is None:
+            resolutions.append(
+                LocalSourceResolution(
+                    package=name,
+                    field=field,
+                    index=index,
+                    status=LocalSourceStatus.URL,
+                    raw_path="",
+                    url=url,
+                )
+            )
+            continue
+        resolutions.append(
+            _resolve_relative_path(name, field, index, raw_path, root, registered)
+        )
+    return resolutions
