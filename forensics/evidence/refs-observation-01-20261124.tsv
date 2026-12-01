@@ -1,0 +1,7 @@
+row_id	observation_id	collected_at	host	repository	ref_name	ref_kind	object_sha	object_type	evidence_note
+R-GH-MAIN-O1	OBS-1	2026-11-24T10:15:07+08:00	github.com	forge-relay/relay-service	refs/heads/main	branch	0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58	commit	主干基线，两次观察间未移动
+R-GH-BR-REL-O1	OBS-1	2026-11-24T10:15:07+08:00	github.com	forge-relay/relay-service	refs/heads/release	branch	7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01	commit	首次采集时同名分支 release 的 tip；与同名标签指向不同对象
+R-GH-TAG-REL-O1	OBS-1	2026-11-24T10:15:07+08:00	github.com	forge-relay/relay-service	refs/tags/release	tag	9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa	commit	轻量标签 release 直接指向发布提交；即链接 L4 的固定提交
+R-GL-MAIN-O1	OBS-1	2026-11-24T10:16:02+08:00	gitlab.com	forge-relay/relay-service	refs/heads/main	branch	0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58	commit	GitLab 镜像 main 与 GitHub 一致
+R-GL-BR-REL-O1	OBS-1	2026-11-24T10:16:02+08:00	gitlab.com	forge-relay/relay-service	refs/heads/release	branch	7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01	commit	首次采集时 GitLab 镜像 release 与 GitHub 分支 tip 一致
+R-GL-TAG-REL-O1	OBS-1	2026-11-24T10:16:02+08:00	gitlab.com	forge-relay/relay-service	refs/tags/release	tag	9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa	commit	GitLab 镜像同名标签指向同一固定提交

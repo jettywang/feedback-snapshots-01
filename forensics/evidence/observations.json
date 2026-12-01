@@ -1,0 +1,36 @@
+{
+  "case_id": "FB-20261202-WORK-58252",
+  "observations": [
+    {
+      "observation_id": "OBS-1",
+      "sequence": 1,
+      "label": "第一次采集（事故响应初期）",
+      "table_file": "refs-observation-01-20261124.tsv",
+      "collected_at_start": "2026-11-24T10:15:07+08:00",
+      "collected_at_end": "2026-11-24T10:16:02+08:00",
+      "timezone": "Asia/Shanghai (UTC+8)",
+      "collection_method": "本地离线保存的 ref→提交映射：对 GitHub 与 GitLab 两个远端分别执行 git ls-remote --heads --tags <remote-url>，将输出按 row_id 结构化落表；表内每行保留原始 ref 全名与对象 SHA。",
+      "remotes": [
+        {"host": "github.com", "repository": "forge-relay/relay-service", "remote_url": "https://github.com/forge-relay/relay-service.git"},
+        {"host": "gitlab.com", "repository": "forge-relay/relay-service", "remote_url": "https://gitlab.com/forge-relay/relay-service.git"}
+      ],
+      "row_count": 6
+    },
+    {
+      "observation_id": "OBS-2",
+      "sequence": 2,
+      "label": "第二次采集（复盘前复核）",
+      "table_file": "refs-observation-02-20261201.tsv",
+      "collected_at_start": "2026-12-01T22:40:31+08:00",
+      "collected_at_end": "2026-12-01T22:41:05+08:00",
+      "timezone": "Asia/Shanghai (UTC+8)",
+      "collection_method": "与 OBS-1 相同的本地采集流程，使用同一套行 schema 与 row_id 命名规则，便于逐行比对 ref 是否移动。",
+      "remotes": [
+        {"host": "github.com", "repository": "forge-relay/relay-service", "remote_url": "https://github.com/forge-relay/relay-service.git"},
+        {"host": "gitlab.com", "repository": "forge-relay/relay-service", "remote_url": "https://gitlab.com/forge-relay/relay-service.git"}
+      ],
+      "row_count": 6
+    }
+  ],
+  "ordering_note": "两份表按 collected_at 升序：OBS-1 (2026-11-24) 早于 OBS-2 (2026-12-01)；跨表比对以 row_id 中的 O1/O2 后缀和 observation_id 字段为准。"
+}

@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-12-02T00:24:43+08:00",
+  "python_version": "3.12.11",
+  "packageurl_module": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58252/workspace/src/packageurl/__init__.py",
+  "packageurl_version_setup_cfg": "0.17.6",
+  "workspace_git_head": "748251c6bc189332d7cbe8a7f0d7f9d5a09104ac",
+  "offline": true,
+  "network_calls": 0,
+  "evidence_file_sha256": {
+    "links.json": "cb2b3d6f17131ae934c8f89d2ebac643d8b87d2208f3f5483c780a6f63c87061",
+    "observations.json": "2d38f6ea0776163d0d088129b1fbc58812af0be1ae0a024ef704f18f088cfbb1",
+    "refs-observation-01-20261124.tsv": "5c1d22a22108c4fae89012dcc8d4e9afa7dcae92c5df2ad2403286c2626abb21",
+    "refs-observation-02-20261201.tsv": "37ef746407afeaf6cf4c457ca1f9c44d69a1175065d6bfb0557d074f5d0839e0"
+  }
+}

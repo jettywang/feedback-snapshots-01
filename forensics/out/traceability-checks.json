@@ -1,0 +1,220 @@
+[
+  {
+    "check_id": "CHK-01",
+    "title": "核心四条链接全部可由 url2purl 确定性转换",
+    "passed": true,
+    "detail": "L1-L4 均返回非空 PackageURL；结果见 conversion-results.json。",
+    "evidence": [
+      {
+        "kind": "conversion",
+        "link_ids": [
+          "L1",
+          "L2",
+          "L3",
+          "L4"
+        ],
+        "artifact": "out/conversion-results.json"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-02",
+    "title": "L1(标签归档) 与 L2(分支归档) 显示为逐字相同的 PURL",
+    "passed": true,
+    "detail": "L1 -> pkg:github/forge-relay/relay-service@release；L2 -> pkg:github/forge-relay/relay-service@release。转换规则丢弃 /archive/refs/tags 与 /archive/refs/heads 的 ref 类别限定。",
+    "evidence": [
+      {
+        "kind": "conversion",
+        "link_id": "L1",
+        "purl": "pkg:github/forge-relay/relay-service@release",
+        "rule": "url2purl.build_github_purl archive_tags_pattern (src/packageurl/contrib/url2purl.py:505-509)"
+      },
+      {
+        "kind": "conversion",
+        "link_id": "L2",
+        "purl": "pkg:github/forge-relay/relay-service@release",
+        "rule": "url2purl.build_github_purl archive_pattern (src/packageurl/contrib/url2purl.py:512-517)"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-03",
+    "title": "同一观察 OBS-2 下，同名 release 的标签对象与分支对象是不同提交",
+    "passed": true,
+    "detail": "OBS-2 GitHub refs/tags/release -> 9f3c1a7b…（行 R-GH-TAG-REL-O2）；OBS-2 GitHub refs/heads/release -> d4e7b2a9…（行 R-GH-BR-REL-O2）。两条相同 PURL 在同一时刻指向不同仓库对象。",
+    "evidence": [
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      },
+      {
+        "kind": "conclusion",
+        "maps_to": [
+          "C2"
+        ]
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-04",
+    "title": "GitHub 分支 release 在两次采集之间已移动，而 PURL 坐标不变",
+    "passed": true,
+    "detail": "R-GH-BR-REL-O1: 7a1c9e2f…（2026-11-24T10:15:07+08:00）→ R-GH-BR-REL-O2: d4e7b2a9…（2026-12-01T22:40:31+08:00）；L2 的 PURL 始终是 pkg:github/forge-relay/relay-service@release。",
+    "evidence": [
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-BR-REL-O1",
+        "observation_id": "OBS-1",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      },
+      {
+        "kind": "conclusion",
+        "maps_to": [
+          "C3",
+          "C9"
+        ]
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-05",
+    "title": "标签 release 两次观察稳定，且其对象就是 L4 直接引用的固定提交",
+    "passed": true,
+    "detail": "L4 PURL version = 9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa；GitHub/GitLab 两份表的 refs/tags/release 行均为 9f3c1a7b…。固定提交记录无需 ref 表即可单独解释，ref 表提供名称↔对象旁证。",
+    "evidence": [
+      {
+        "kind": "conversion",
+        "link_id": "L4",
+        "purl": "pkg:github/forge-relay/relay-service@9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa",
+        "rule": "commit_pattern (src/packageurl/contrib/url2purl.py:547-550)"
+      },
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-TAG-REL-O1",
+        "observation_id": "OBS-1",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-06",
+    "title": "L3(GitLab) 与 L6(GitHub) 保留相同源码目录 relay-core，但坐标类型/来源定位各自独立",
+    "passed": true,
+    "detail": "L3 -> pkg:gitlab/forge-relay/relay-service@release#relay-core；L6 -> pkg:github/forge-relay/relay-service@release#relay-core。目录串相同且都进入 PURL subpath，但 type 与 namespace 定位不同托管站。",
+    "evidence": [
+      {
+        "kind": "conversion",
+        "link_id": "L3",
+        "purl": "pkg:gitlab/forge-relay/relay-service@release#relay-core",
+        "rule": "build_gitlab_purl tree/subpath (src/packageurl/contrib/url2purl.py:714-716)"
+      },
+      {
+        "kind": "conversion",
+        "link_id": "L6",
+        "purl": "pkg:github/forge-relay/relay-service@release#relay-core",
+        "rule": "build_github_purl tree/subpath (src/packageurl/contrib/url2purl.py:588-590)"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-07",
+    "title": "OBS-2 跨站同名 release 分支指向不同提交（GitLab 镜像未跟随 GitHub 移动）",
+    "passed": true,
+    "detail": "OBS-2 GitLab refs/heads/release -> 7a1c9e2f…（行 R-GL-BR-REL-O2，与 OBS-1 相同）；OBS-2 GitHub refs/heads/release -> d4e7b2a9…（行 R-GH-BR-REL-O2）。",
+    "evidence": [
+      {
+        "kind": "ref_row",
+        "row_id": "R-GL-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "kind": "ref_row",
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-08",
+    "title": "PURL→purl2url→url2purl 往返不能恢复源码目录（subpath 在反向规则中被丢弃）",
+    "passed": true,
+    "detail": "L3 pkg:gitlab/forge-relay/relay-service@release#relay-core 的 repo 回推为 https://gitlab.com/forge-relay/relay-service，再转换得 pkg:gitlab/forge-relay/relay-service（version 与目录均丢失）；L6 pkg:github/forge-relay/relay-service@release#relay-core 的 repo 回推为 https://github.com/forge-relay/relay-service/tree/release，再转换得 pkg:github/forge-relay/relay-service@release（目录丢失，ref 保留）。",
+    "evidence": [
+      {
+        "kind": "roundtrip",
+        "link_id": "L3",
+        "record": "out/conversion-results.json#/conversions/L3/roundtrip"
+      },
+      {
+        "kind": "roundtrip",
+        "link_id": "L6",
+        "record": "out/conversion-results.json#/conversions/L6/roundtrip"
+      },
+      {
+        "kind": "rule",
+        "reference": "src/packageurl/contrib/purl2url.py:137-158 (github repo url 不使用 subpath) 与 :161-172 (gitlab repo url 不使用 version/subpath)"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-09",
+    "title": "GitLab 归档 PURL 的 download 推断 URL 可原样往返",
+    "passed": true,
+    "detail": "L5 -> pkg:gitlab/forge-relay/relay-service@release；get_download_url -> https://gitlab.com/forge-relay/relay-service/-/archive/release/relay-service-release.tar.gz；再 url2purl -> pkg:gitlab/forge-relay/relay-service@release。",
+    "evidence": [
+      {
+        "kind": "conversion",
+        "link_id": "L5",
+        "purl": "pkg:gitlab/forge-relay/relay-service@release",
+        "rule": "gitlab_archive_pattern (src/packageurl/contrib/url2purl.py:728-735); purl2url download mapping (src/packageurl/contrib/purl2url.py:44-49)"
+      }
+    ]
+  },
+  {
+    "check_id": "CHK-10",
+    "title": "L4 固定提交 PURL 的 repo 回推使用 /tree/<sha> 而非原始 /commit/<sha> 形态",
+    "passed": true,
+    "detail": "repo_url=https://github.com/forge-relay/relay-service/tree/9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa；download_url=https://github.com/forge-relay/relay-service/archive/9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa.tar.gz。推断 URL 可辅助复查，但对象身份仍由 PURL 中的 SHA 本身确定。",
+    "evidence": [
+      {
+        "kind": "roundtrip",
+        "link_id": "L4",
+        "record": "out/conversion-results.json#/conversions/L4"
+      },
+      {
+        "kind": "rule",
+        "reference": "src/packageurl/contrib/purl2url.py:154-158, 44-49"
+      }
+    ]
+  }
+]

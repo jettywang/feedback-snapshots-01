@@ -1,0 +1,7 @@
+row_id	observation_id	collected_at	host	repository	ref_name	ref_kind	object_sha	object_type	evidence_note
+R-GH-MAIN-O2	OBS-2	2026-12-01T22:40:31+08:00	github.com	forge-relay/relay-service	refs/heads/main	branch	0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58	commit	主干基线仍未移动
+R-GH-BR-REL-O2	OBS-2	2026-12-01T22:40:31+08:00	github.com	forge-relay/relay-service	refs/heads/release	branch	d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173	commit	分支已移动：release tip 由 OBS-1 的 7a1c9e2f 变为 d4e7b2a9（事故后修复提交）
+R-GH-TAG-REL-O2	OBS-2	2026-12-01T22:40:31+08:00	github.com	forge-relay/relay-service	refs/tags/release	tag	9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa	commit	标签 release 未重指，仍为 L4 固定提交 9f3c1a7b
+R-GL-MAIN-O2	OBS-2	2026-12-01T22:41:05+08:00	gitlab.com	forge-relay/relay-service	refs/heads/main	branch	0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58	commit	GitLab 镜像 main 与 GitHub 一致
+R-GL-BR-REL-O2	OBS-2	2026-12-01T22:41:05+08:00	gitlab.com	forge-relay/relay-service	refs/heads/release	branch	7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01	commit	GitLab 镜像 release 未跟随 GitHub 移动，仍停在 OBS-1 的 7a1c9e2f
+R-GL-TAG-REL-O2	OBS-2	2026-12-01T22:41:05+08:00	gitlab.com	forge-relay/relay-service	refs/tags/release	tag	9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa	commit	GitLab 镜像同名标签仍指向同一固定提交

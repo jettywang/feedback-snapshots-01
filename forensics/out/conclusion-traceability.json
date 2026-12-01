@@ -1,0 +1,480 @@
+[
+  {
+    "conclusion_id": "C1",
+    "statement": "核心四条链接 L1-L4 均被工作区 packageurl-python 的 url2purl 确定性转换为有效 PURL。",
+    "conversion_links": [
+      "L1",
+      "L2",
+      "L3",
+      "L4"
+    ],
+    "ref_rows": [],
+    "observations": [],
+    "checks": [
+      "CHK-01"
+    ],
+    "rule_references": [
+      "src/packageurl/contrib/route.py:197-208"
+    ]
+  },
+  {
+    "conclusion_id": "C2",
+    "statement": "PURL 保留托管站类型、仓库 namespace/name、ref 名字符串或 SHA、源码目录 subpath。",
+    "conversion_links": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L6"
+    ],
+    "ref_rows": [],
+    "observations": [],
+    "checks": [
+      "CHK-01",
+      "CHK-05",
+      "CHK-06"
+    ],
+    "rule_references": [
+      "spec/purl-specification.md:43",
+      "spec/types/github-definition.json (version: commit or tag)",
+      "src/packageurl/contrib/url2purl.py:588-590",
+      "src/packageurl/contrib/url2purl.py:714-716"
+    ]
+  },
+  {
+    "conclusion_id": "C3",
+    "statement": "转换丢弃 refs/heads 与 refs/tags 类别限定、观察时间与名字背后的对象 SHA，归档形态被压平为同名 version。",
+    "conversion_links": [
+      "L1",
+      "L2",
+      "L7"
+    ],
+    "ref_rows": [],
+    "observations": [],
+    "checks": [
+      "CHK-02"
+    ],
+    "rule_references": [
+      "src/packageurl/contrib/url2purl.py:505-509",
+      "src/packageurl/contrib/url2purl.py:512-517"
+    ]
+  },
+  {
+    "conclusion_id": "C4",
+    "statement": "L1 与 L2 得到逐字相同的 PURL pkg:github/forge-relay/relay-service@release；OBS-2 下标签行与分支行指向不同提交，故相同显示坐标对应不同仓库对象。",
+    "conversion_links": [
+      "L1",
+      "L2"
+    ],
+    "ref_rows": [
+      {
+        "row_id": "R-GH-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      }
+    ],
+    "observations": [
+      "OBS-2"
+    ],
+    "checks": [
+      "CHK-02",
+      "CHK-03"
+    ],
+    "rule_references": [
+      "src/packageurl/contrib/url2purl.py:505-517",
+      "forensics/evidence/refs-observation-02-20261201.tsv"
+    ]
+  },
+  {
+    "conclusion_id": "C5",
+    "statement": "GitHub refs/heads/release 在 OBS-1 与 OBS-2 之间移动（7a1c9e2f... -> d4e7b2a9...），L2 的 PURL 不变而对象变化；无工件时间戳时归因保留两个候选行。",
+    "conversion_links": [
+      "L2",
+      "L7"
+    ],
+    "ref_rows": [
+      {
+        "row_id": "R-GH-BR-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:15:07+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      }
+    ],
+    "observations": [
+      "OBS-1",
+      "OBS-2"
+    ],
+    "checks": [
+      "CHK-04"
+    ],
+    "rule_references": [
+      "forensics/evidence/refs-observation-01-20261124.tsv",
+      "forensics/evidence/refs-observation-02-20261201.tsv"
+    ]
+  },
+  {
+    "conclusion_id": "C6",
+    "statement": "L4 的 PURL 以完整 40 位 SHA 为 version，固定对象记录可单独解释；两张表的标签行证明 release 标签窗口内稳定指向同一 SHA，将 L1 旁证锚定到 L4。",
+    "conversion_links": [
+      "L4",
+      "L1"
+    ],
+    "ref_rows": [
+      {
+        "row_id": "R-GH-TAG-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:15:07+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "github.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GH-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GL-TAG-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:16:02+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GL-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:41:05+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      }
+    ],
+    "observations": [
+      "OBS-1",
+      "OBS-2"
+    ],
+    "checks": [
+      "CHK-05",
+      "CHK-10"
+    ],
+    "rule_references": [
+      "src/packageurl/contrib/url2purl.py:547-550",
+      "src/packageurl/contrib/purl2url.py:154-158"
+    ]
+  },
+  {
+    "conclusion_id": "C7",
+    "statement": "相同目录 relay-core 在 L3(GitLab) 与 L6(GitHub) 各有独立来源定位；OBS-2 两站 release 分支对象不同，同名同目录坐标不得合并。",
+    "conversion_links": [
+      "L3",
+      "L6"
+    ],
+    "ref_rows": [
+      {
+        "row_id": "R-GL-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:41:05+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      }
+    ],
+    "observations": [
+      "OBS-2"
+    ],
+    "checks": [
+      "CHK-06",
+      "CHK-07"
+    ],
+    "rule_references": [
+      "src/packageurl/contrib/url2purl.py:714-716",
+      "src/packageurl/contrib/url2purl.py:588-590"
+    ]
+  },
+  {
+    "conclusion_id": "C8",
+    "statement": "PURL->purl2url->url2purl 往返不能恢复 subpath；GitLab repo 反推连 version 都丢失；推断 URL 仅可辅助复查。",
+    "conversion_links": [
+      "L3",
+      "L6",
+      "L5",
+      "L4"
+    ],
+    "ref_rows": [],
+    "observations": [],
+    "checks": [
+      "CHK-08",
+      "CHK-09",
+      "CHK-10"
+    ],
+    "rule_references": [
+      "src/packageurl/contrib/purl2url.py:137-158",
+      "src/packageurl/contrib/purl2url.py:161-172",
+      "src/packageurl/contrib/purl2url.py:44-49"
+    ]
+  },
+  {
+    "conclusion_id": "C9",
+    "statement": "证据充分性分级：仅 L4 的 SHA 坐标自足；L1 可由稳定标签行窗口内锚定；L2/L3/L5/L6/L7 的名字/目录坐标必须附观察行与采集时间补证。",
+    "conversion_links": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7"
+    ],
+    "ref_rows": [
+      {
+        "row_id": "R-GH-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:15:07+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "row_id": "R-GL-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:41:05+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      }
+    ],
+    "observations": [
+      "OBS-1",
+      "OBS-2"
+    ],
+    "checks": [
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+      "CHK-07"
+    ],
+    "rule_references": [
+      "forensics/AUDIT-REPORT.md#6-证据充分性分级哪些-purl-足以定位调查时源码版本c9"
+    ]
+  },
+  {
+    "conclusion_id": "C10",
+    "statement": "坐标登记应双轨保存原始 URL/link_id/引擎版本/observation_id/row_id/采集时间/证据哈希；同名 ref 与同目录逐次留痕。",
+    "conversion_links": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7"
+    ],
+    "ref_rows": [
+      {
+        "row_id": "R-GH-MAIN-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:15:07+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/main",
+        "ref_kind": "branch",
+        "commit_sha": "0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:15:07+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "row_id": "R-GH-TAG-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:15:07+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "github.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GL-MAIN-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:16:02+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/heads/main",
+        "ref_kind": "branch",
+        "commit_sha": "0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58"
+      },
+      {
+        "row_id": "R-GL-BR-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:16:02+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "row_id": "R-GL-TAG-REL-O1",
+        "observation_id": "OBS-1",
+        "collected_at": "2026-11-24T10:16:02+08:00",
+        "table_file": "refs-observation-01-20261124.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GH-MAIN-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/main",
+        "ref_kind": "branch",
+        "commit_sha": "0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58"
+      },
+      {
+        "row_id": "R-GH-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "d4e7b2a91c3f5e8d6042b7a19c3e5f80246bd173"
+      },
+      {
+        "row_id": "R-GH-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:40:31+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "github.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      },
+      {
+        "row_id": "R-GL-MAIN-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:41:05+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/heads/main",
+        "ref_kind": "branch",
+        "commit_sha": "0e5c2f9a8b1d4763a2f9c0e5d8b7a136f4029c58"
+      },
+      {
+        "row_id": "R-GL-BR-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:41:05+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/heads/release",
+        "ref_kind": "branch",
+        "commit_sha": "7a1c9e2f4b6d8035a1c7e9f2468b0d13579ace01"
+      },
+      {
+        "row_id": "R-GL-TAG-REL-O2",
+        "observation_id": "OBS-2",
+        "collected_at": "2026-12-01T22:41:05+08:00",
+        "table_file": "refs-observation-02-20261201.tsv",
+        "host": "gitlab.com",
+        "ref_name": "refs/tags/release",
+        "ref_kind": "tag",
+        "commit_sha": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa"
+      }
+    ],
+    "observations": [
+      "OBS-1",
+      "OBS-2"
+    ],
+    "checks": [],
+    "rule_references": [
+      "forensics/out/run-meta.json#evidence_file_sha256"
+    ]
+  }
+]

@@ -1,0 +1,90 @@
+{
+  "case_id": "FB-20261202-WORK-58252",
+  "title": "发布事故离线 PURL 核对：GitHub/GitLab 归档链接与两次 ref 采集",
+  "conversion_engine": "packageurl-python 0.17.6 (workspace src; workspace commit 748251c6bc189332d7cbe8a7f0d7f9d5a09104ac; upstream baseline c7c7b46346eebcd86ec61d4ee7c6a84c3fe5fcc4)",
+  "offline_only": true,
+  "notes": [
+    "links 为事故归档包中保留的普通 URL，全部交给本机 packageurl.contrib.url2purl 实际转换，PURL 由脚本生成，不手工填写。",
+    "core_four=true 的 L1-L4 即题设要求的四条可重复转换普通链接；L5-L7 是同一归档包内的补充链接，由同一脚本一并转换留证。",
+    "证据对象仓库为 forge-relay/relay-service；SHAs 为与两份 ref 表内部自洽的固定映射值，转换过程不访问网络。"
+  ],
+  "links": [
+    {
+      "link_id": "L1",
+      "core_four": true,
+      "host": "github.com",
+      "url_shape": "github-archive-refs-tags",
+      "url": "https://github.com/forge-relay/relay-service/archive/refs/tags/release.tar.gz",
+      "archived_name": "release",
+      "url_encoded_ref_kind": "refs/tags",
+      "carries_source_dir": null,
+      "incident_role": "GitHub 标签归档链接：名字 release 在仓库中既是同名分支又是标签；URL 路径显式限定 refs/tags。"
+    },
+    {
+      "link_id": "L2",
+      "core_four": true,
+      "host": "github.com",
+      "url_shape": "github-archive-refs-heads",
+      "url": "https://github.com/forge-relay/relay-service/archive/refs/heads/release.tar.gz",
+      "archived_name": "release",
+      "url_encoded_ref_kind": "refs/heads",
+      "carries_source_dir": null,
+      "incident_role": "GitHub 分支归档链接：同一名字 release 的 refs/heads 侧归档；与 L1 经转换得到逐字相同的 PURL。"
+    },
+    {
+      "link_id": "L3",
+      "core_four": true,
+      "host": "gitlab.com",
+      "url_shape": "gitlab-tree-ref-dir",
+      "url": "https://gitlab.com/forge-relay/relay-service/-/tree/release/relay-core",
+      "archived_name": "release",
+      "url_encoded_ref_kind": null,
+      "carries_source_dir": "relay-core",
+      "incident_role": "GitLab 链接：ref 名 release 附带源码目录 relay-core；与 L6 跨站同名同目录，各自保留来源定位。"
+    },
+    {
+      "link_id": "L4",
+      "core_four": true,
+      "host": "github.com",
+      "url_shape": "github-commit-sha",
+      "url": "https://github.com/forge-relay/relay-service/commit/9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa",
+      "archived_name": "9f3c1a7b2e4d4f6a8b0c1d2e3f405162738495aa",
+      "url_encoded_ref_kind": "commit",
+      "carries_source_dir": null,
+      "incident_role": "CI 构建记录中的 GitHub 固定提交链接：version 为完整 40 位提交 SHA，对象自足。"
+    },
+    {
+      "link_id": "L5",
+      "core_four": false,
+      "host": "gitlab.com",
+      "url_shape": "gitlab-archive",
+      "url": "https://gitlab.com/forge-relay/relay-service/-/archive/release/relay-service-release.tar.gz",
+      "archived_name": "release",
+      "url_encoded_ref_kind": null,
+      "carries_source_dir": null,
+      "incident_role": "补充：GitLab 归档下载链接（/-/archive/<ref>/<name>-<ref>.tar.gz 形态），与 GitHub 归档对照。"
+    },
+    {
+      "link_id": "L6",
+      "core_four": false,
+      "host": "github.com",
+      "url_shape": "github-tree-ref-dir",
+      "url": "https://github.com/forge-relay/relay-service/tree/release/relay-core",
+      "archived_name": "release",
+      "url_encoded_ref_kind": null,
+      "carries_source_dir": "relay-core",
+      "incident_role": "补充：GitHub 侧 tree+源码目录链接，与 L3 构成相同 ref 名、相同目录的跨站一对。"
+    },
+    {
+      "link_id": "L7",
+      "core_four": false,
+      "host": "github.com",
+      "url_shape": "github-tree-ref-name-only",
+      "url": "https://github.com/forge-relay/relay-service/tree/release",
+      "archived_name": "release",
+      "url_encoded_ref_kind": null,
+      "carries_source_dir": null,
+      "incident_role": "补充：GitHub 普通 tree 名链接（不带目录、不声明 ref 类别）；也是 purl2url 对 pkg:github/...@release 的回推形态。"
+    }
+  ]
+}
