@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: auditdemo
+Version: 1.0.0
+Summary: Audit demonstration package
+Keywords: audit, demo
+Author: Internal Release Engineering
+Author-Email: release@example.invalid
+License-Expression: MIT
+Classifier: Development Status :: 4 - Beta
+Classifier: Programming Language :: Python :: 3
+Requires-Python: >=3.10
+Requires-Dist: click>=8.0
+Requires-Dist: tomli>=2.0; python_version < "3.11"
+Project-URL: Repository, https://example.invalid/auditdemo
+
+This is the reviewed baseline release used for offline release checks.

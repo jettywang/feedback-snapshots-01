@@ -1,0 +1,35 @@
+lock-version = "1.0"
+environments = ['sys_platform == "linux"', 'sys_platform == "win32"']
+requires-python = ">=3.10"
+created-by = "internal-offline-review"
+
+[[packages]]
+name = "auditdemo"
+version = "1.0.0"
+marker = 'sys_platform == "linux"'
+requires-python = ">=3.10"
+dependencies = [{ name = "click", specifier = ">=8.0" }]
+
+    [[packages.wheels]]
+    path = "wheels/auditdemo-1.0.0-py3-none-any.whl"
+    hashes = {sha256 = "1111111111111111111111111111111111111111111111111111111111111111"}
+
+[[packages]]
+name = "auditdemo"
+version = "1.0.0"
+marker = 'sys_platform == "win32"'
+requires-python = ">=3.10"
+dependencies = [{ name = "click", specifier = ">=8.0" }]
+
+    [[packages.wheels]]
+    path = "wheels/auditdemo-1.0.0-py3-none-any.whl"
+    hashes = {sha256 = "1111111111111111111111111111111111111111111111111111111111111111"}
+
+[[packages]]
+name = "click"
+version = "8.1.7"
+requires-python = ">=3.8"
+
+    [[packages.wheels]]
+    path = "wheels/click-8.1.7-py3-none-any.whl"
+    hashes = {sha256 = "2222222222222222222222222222222222222222222222222222222222222222"}

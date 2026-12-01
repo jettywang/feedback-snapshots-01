@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: auditdemo
+Version: 1.1.0
+Summary: Audit demonstration package (revised wording)
+Keywords: audit, demo, internal
+Author: Internal Release Engineering
+Author-Email: release@example.invalid
+License-Expression: MIT
+Classifier: Development Status :: 4 - Beta
+Classifier: Programming Language :: Python :: 3
+Requires-Python: >=3.10
+Requires-Dist: click>=8.0
+Requires-Dist: tomli>=2.0; python_version < "3.11"
+Project-URL: Repository, https://example.invalid/auditdemo
+
+This release only refreshes the descriptive text; compatibility is unchanged.

@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: auditdemo
+Version: 2.0.1
+Summary: Audit demonstration package with an unparseable condition
+Keywords: audit, demo
+License-Expression: MIT
+Requires-Python: >=3.12
+Requires-Dist: click !! 
+Project-URL: Repository, https://example.invalid/auditdemo
+
+A candidate whose release-condition field cannot be interpreted.

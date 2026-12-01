@@ -4,6 +4,15 @@ Changelog
 *unreleased*
 ~~~~~~~~~~~~
 
+Features:
+
+* Add :mod:`packaging.releasecheck`, an offline helper that compares an
+  already-reviewed distribution's core metadata and PEP 751 pylock file with a
+  candidate release.  It reports only changed fields, flags effective
+  release-condition changes for re-review, maps them to the affected lock
+  targets, and assigns a trace status to missing or unparseable data while
+  preserving the prior approval.
+
 Removals:
 
 * Drop support for EOL Python 3.9. (:pull:`1263`)
