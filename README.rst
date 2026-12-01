@@ -92,6 +92,46 @@ PURL to URL
     >>> purl2url.get_inferred_urls("pkg:gem/bundler@2.3.23")
     ["https://rubygems.org/gems/bundler/versions/2.3.23", "https://rubygems.org/downloads/bundler-2.3.23.gem"]
 
+Source records and offline provenance
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+`packageurl.contrib.source_records` associates the Package URL inferred by
+`url2purl` with the original observations of a preservation manifest:
+download requests with the files kept on hand and their accompanying digests,
+and staff-recorded package description pages or navigation entries. It runs
+fully offline, reuses the existing converter unchanged and keeps every original
+observation (URL, kind, recorded digest and raw record) alongside the inferred
+coordinate.
+
+A download record supports artifact identification only when its accompanying
+digest matches the file referenced by that record. Description pages,
+missing-file downloads and digest conflicts are retained as observations with
+explicit evidence states (``attested``, ``digest_conflict``,
+``missing_artifact``, ``digest_missing`` or ``page_observation``).
+
+::
+
+    >>> from packageurl.contrib.source_records import SourceRecordRegistry
+    >>> registry = SourceRecordRegistry.from_manifest(
+    ...     "tests/data/provenance/manifest.json"
+    ... )
+    >>> report = registry.organize()
+    >>> coordinate = report.coordinate("pkg:pypi/mirror-demo@1.2.3")
+    >>> sorted(coordinate.record_ids)
+    ['dl-conflict-005', 'dl-missing-004', 'dl-sdist-001', 'dl-wheel-002', 'page-pypi-003']
+    >>> [(e.record_id, e.status.value) for e in coordinate.evidence]
+    [('dl-sdist-001', 'attested'), ('dl-wheel-002', 'attested'),
+     ('page-pypi-003', 'page_observation'), ('dl-missing-004', 'missing_artifact'),
+     ('dl-conflict-005', 'digest_conflict')]
+
+Input order does not affect the grouped view, and re-running ``organize()``
+after withdrawing or changing an artifact refreshes only the evidence paired
+with that artifact and digest. The ready-made scenario lives in
+``tests/data/provenance/`` (regenerate with
+``etc/scripts/prepare_provenance_fixtures.py``), is exercised by
+``tests/contrib/test_source_records.py`` and can be walked through with
+``etc/scripts/provenance_demo.py``.
+
 Run tests
 =========
 

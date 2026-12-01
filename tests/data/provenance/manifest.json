@@ -1,0 +1,93 @@
+{
+  "manifest_id": "internal-mirror-preservation-58244",
+  "title": "内网镜像保全清单：来源记录接口验收样例",
+  "description": "两条同版本本地制品（sdist 与 wheel）的正常下载记录、一条值班补录说明页、一条缺件下载记录和一条摘要冲突下载记录；所有 URL 经现有 url2purl 转换后指向同一坐标 pkg:pypi/mirror-demo@1.2.3。",
+  "expected_coordinate": "pkg:pypi/mirror-demo@1.2.3",
+  "records": [
+    {
+      "record_id": "dl-sdist-001",
+      "kind": "download",
+      "url": "https://files.pythonhosted.org/packages/84/d8/451842a5496844bb5c7634b231a2e4caf0d867d2e25f09b840d3b07f3d4b/mirror_demo-1.2.3.tar.gz",
+      "source": "internal-mirror/requests",
+      "observed_at": "2026-11-30T10:15:00+08:00",
+      "request": {
+        "method": "GET",
+        "status": 200,
+        "content_length": 347,
+        "mirror_host": "pypi-mirror.internal.example"
+      },
+      "digest": {
+        "algorithm": "sha256",
+        "value": "775b5b0c3c6d8bbc68dd06782a312de702471474bbb583c1e29e2ddcfead3885"
+      },
+      "artifact_path": "artifacts/mirror-demo-1.2.3.tar.gz",
+      "note": "正常下载（sdist）：随附摘要与手上制品一致，可支持制品认定。"
+    },
+    {
+      "record_id": "dl-wheel-002",
+      "kind": "download",
+      "url": "https://files.pythonhosted.org/packages/11/22/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/mirror_demo-1.2.3-py3-none-any.whl",
+      "source": "internal-mirror/requests",
+      "observed_at": "2026-11-30T10:16:00+08:00",
+      "request": {
+        "method": "GET",
+        "status": 200,
+        "content_length": 800,
+        "mirror_host": "pypi-mirror.internal.example"
+      },
+      "digest": {
+        "algorithm": "sha256",
+        "value": "5fa7bf6d43b7844b3fa9775078aea99c5a6f8fb0d52f3db6ee0f927cf8ddd70b"
+      },
+      "artifact_path": "artifacts/mirror_demo-1.2.3-py3-none-any.whl",
+      "note": "同版本第二个本地制品（wheel）：摘要一致，可支持制品认定。"
+    },
+    {
+      "record_id": "page-pypi-003",
+      "kind": "description_page",
+      "url": "https://pypi.org/project/mirror-demo/1.2.3/",
+      "source": "duty-officer-notes",
+      "observed_at": "2026-11-30T11:02:00+08:00",
+      "title": "mirror-demo 1.2.3 · PyPI",
+      "note": "值班人员补录的包说明页（导航入口）；只有页面观察，没有本地制品。"
+    },
+    {
+      "record_id": "dl-missing-004",
+      "kind": "download",
+      "url": "https://files.pythonhosted.org/packages/33/44/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/mirror_demo-1.2.3.tar.gz",
+      "source": "internal-mirror/requests",
+      "observed_at": "2026-11-30T12:05:00+08:00",
+      "request": {
+        "method": "GET",
+        "status": 200,
+        "content_length": null,
+        "mirror_host": "pypi-mirror.internal.example"
+      },
+      "digest": {
+        "algorithm": "sha256",
+        "value": "2ef3f9fb5849cf4e870363fd0884df430ebcdd9b274bd5874970d24cbf7e7959"
+      },
+      "artifact_path": "artifacts/mirror-demo-1.2.3-missing.tar.gz",
+      "note": "清单含下载请求与随附摘要，但保全目录中缺少对应制品（缺件下载）。"
+    },
+    {
+      "record_id": "dl-conflict-005",
+      "kind": "download",
+      "url": "https://files.pythonhosted.org/packages/99/88/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/mirror_demo-1.2.3.tar.gz",
+      "source": "internal-mirror/requests",
+      "observed_at": "2026-11-30T12:20:00+08:00",
+      "request": {
+        "method": "GET",
+        "status": 200,
+        "content_length": 463,
+        "mirror_host": "pypi-mirror.internal.example"
+      },
+      "digest": {
+        "algorithm": "sha256",
+        "value": "775b5b0c3c6d8bbc68dd06782a312de702471474bbb583c1e29e2ddcfead3885"
+      },
+      "artifact_path": "artifacts/mirror-demo-1.2.3-conflict.tar.gz",
+      "note": "另一条下载记录：随附摘要与实际文件摘要不同（摘要冲突），来源仍保留。"
+    }
+  ]
+}
