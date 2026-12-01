@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+- Explicit, recorded repair admission for forensic workflows: `pdfplumber.open(..., repairer=..., approve_repair=...)` reads readable PDFs directly (no external repair call), and only submits a visible `RepairRequest` — with the original document's SHA-256 digest — when direct parsing fails. `RecordingRepairer` logs each application and its `RepairOutcome` (`approved`, `denied`, or `failed`, including what information remains available on failure). `PDF.source_kind`, `PDF.source_digest_value`, `PDF.repair_records`, and `PDF.source_summary()` identify which copy was read; denied repairs raise `RepairDenied` and failed repairs raise `RepairError`.
+
 ## [0.11.11] — 2026-11-20
 
 ### Fixed
