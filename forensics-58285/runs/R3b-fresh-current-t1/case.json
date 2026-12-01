@@ -1,0 +1,28 @@
+{
+  "id": "R3b-fresh-current-t1",
+  "title_zh": "当前编译结果 · T1 干净升级编译（重跑才出现的事实）",
+  "kind": "current-fresh",
+  "index": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index",
+  "index_rel": "materials/local-now-2026-12-02/index",
+  "cache_seed_rel": null,
+  "feedback_lock": false,
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/bin/pip-compile",
+    "--no-index",
+    "-f",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index",
+    "--resolver",
+    "backtracking",
+    "--generate-hashes",
+    "--upgrade",
+    "--cache-dir",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/cache",
+    "--output-file",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/out/requirements.lock",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/input/requirements.in"
+  ],
+  "exit_code": 0,
+  "output_lock_present": true,
+  "output_lock": "runs/R3b-fresh-current-t1/out/requirements.lock",
+  "old_lock_preserved": null
+}

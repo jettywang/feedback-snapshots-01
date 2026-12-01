@@ -1,0 +1,27 @@
+{
+  "id": "R1b-replay-t0-full",
+  "title_zh": "历史重放 · 完整 T0 候选 + 保存缓存副本（方法校验，应整锁复现）",
+  "kind": "replay-full",
+  "index": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index",
+  "index_rel": "build/t0-full-index",
+  "cache_seed_rel": "materials/local-then-2026-11-23/depcache/depcache-cp3.12.json",
+  "feedback_lock": false,
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/bin/pip-compile",
+    "--no-index",
+    "-f",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index",
+    "--resolver",
+    "legacy",
+    "--generate-hashes",
+    "--cache-dir",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/cache",
+    "--output-file",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/out/requirements.lock",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/input/requirements.in"
+  ],
+  "exit_code": 0,
+  "output_lock_present": true,
+  "output_lock": "runs/R1b-replay-t0-full/out/requirements.lock",
+  "old_lock_preserved": null
+}

@@ -1,0 +1,55 @@
+WARNING: the legacy dependency resolver is deprecated and will be removed in future versions of pip-tools.
+  ERROR: Could not find a version that satisfies the requirement small-fake-a==0.2 (from small-fake-with-unpinned-deps==0.1->-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R2-lockfeedback-t0/input/requirements.in (line 1)) (from versions: 0.1)
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/bin/pip-compile", line 10, in <module>
+    sys.exit(cli())
+             ^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/click/core.py", line 1653, in __call__
+    return self.main(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/click/core.py", line 1560, in main
+    rv = self.invoke(ctx)
+         ^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/click/core.py", line 1414, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/click/core.py", line 911, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/click/decorators.py", line 34, in new_func
+    return f(get_current_context(), *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/scripts/compile.py", line 500, in cli
+    results = resolver.resolve(max_rounds=max_rounds)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/resolver.py", line 274, in resolve
+    has_changed, best_matches = self._resolve_one_round()
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/resolver.py", line 367, in _resolve_one_round
+    their_constraints.extend(self._iter_dependencies(best_match))
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/resolver.py", line 483, in _iter_dependencies
+    dependencies = self.repository.get_dependencies(ireq)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/repositories/local.py", line 86, in get_dependencies
+    return self.repository.get_dependencies(ireq)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/repositories/pypi.py", line 251, in get_dependencies
+    self._dependencies_cache[ireq] = self.resolve_reqs(
+                                     ^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/piptools/repositories/pypi.py", line 211, in resolve_reqs
+    results = resolver._resolve_one(reqset, ireq)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py", line 508, in _resolve_one
+    dist = self._get_dist_for(req_to_install)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py", line 460, in _get_dist_for
+    self._populate_link(req)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py", line 417, in _populate_link
+    req.link = self._find_requirement_link(req)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py", line 383, in _find_requirement_link
+    best_candidate = self.finder.find_requirement(req, upgrade)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/index/package_finder.py", line 1057, in find_requirement
+    raise DistributionNotFound(f"No matching distribution found for {req_disp}")
+pip._internal.exceptions.DistributionNotFound: No matching distribution found for small-fake-a==0.2 (from small-fake-with-unpinned-deps==0.1->-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R2-lockfeedback-t0/input/requirements.in (line 1))

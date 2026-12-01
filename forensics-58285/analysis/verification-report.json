@@ -1,0 +1,952 @@
+{
+  "checks": {
+    "evidence_integrity": {
+      "files": 17,
+      "all_ok": true,
+      "mismatches": []
+    },
+    "material_manifests": {
+      "all_ok": true,
+      "items": [
+        {
+          "material": "local-then-2026-11-23",
+          "file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "manifest_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "actual_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "ok": true
+        },
+        {
+          "material": "local-then-2026-11-23",
+          "file": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "manifest_sha256": "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330",
+          "actual_sha256": "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330",
+          "ok": true
+        },
+        {
+          "material": "local-then-2026-11-23",
+          "file": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "manifest_sha256": "acdba8f8b8a816213c30d5310c3fe296c0107b16ed452062f7f994a5672e3b3f",
+          "actual_sha256": "acdba8f8b8a816213c30d5310c3fe296c0107b16ed452062f7f994a5672e3b3f",
+          "ok": true
+        },
+        {
+          "material": "local-then-2026-11-23",
+          "file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "manifest_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "actual_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "ok": true
+        },
+        {
+          "material": "local-now-2026-12-02",
+          "file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "manifest_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "actual_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "ok": true
+        },
+        {
+          "material": "local-now-2026-12-02",
+          "file": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "manifest_sha256": "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330",
+          "actual_sha256": "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330",
+          "ok": true
+        },
+        {
+          "material": "local-now-2026-12-02",
+          "file": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "manifest_sha256": "acdba8f8b8a816213c30d5310c3fe296c0107b16ed452062f7f994a5672e3b3f",
+          "actual_sha256": "acdba8f8b8a816213c30d5310c3fe296c0107b16ed452062f7f994a5672e3b3f",
+          "ok": true
+        },
+        {
+          "material": "local-now-2026-12-02",
+          "file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "manifest_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "actual_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "ok": true
+        },
+        {
+          "material": "local-now-2026-12-02",
+          "file": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "manifest_sha256": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+          "actual_sha256": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+          "ok": true
+        },
+        {
+          "material": "local-now-2026-12-02",
+          "file": "small_fake_b-0.3-py2.py3-none-any.whl",
+          "manifest_sha256": "04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf",
+          "actual_sha256": "04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "runs": {
+    "R1-replay-t0-saved": {
+      "title_zh": "历史重放 · 仅用找回的 T0 候选与保存缓存（可复核主路径）",
+      "kind": "replay-verified",
+      "exit_code": 0,
+      "index_rel": "materials/local-then-2026-11-23/index",
+      "lock_entries": [
+        {
+          "name": "small-fake-a",
+          "version": "0.1",
+          "hashes": [
+            "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-b",
+          "version": "0.2",
+          "hashes": [
+            "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "hashes": [
+            "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28"
+          ],
+          "via": [
+            "-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/input/requirements.in"
+          ]
+        }
+      ],
+      "lock_findlinks_active": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index"
+      ],
+      "hash_checks": [
+        {
+          "run": "R1-replay-t0-saved",
+          "lock": "runs/R1-replay-t0-saved/out/requirements.lock",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "lock_hash": "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330",
+          "wheel_file": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R1-replay-t0-saved",
+          "lock": "runs/R1-replay-t0-saved/out/requirements.lock",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "lock_hash": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "wheel_file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R1-replay-t0-saved",
+          "lock": "runs/R1-replay-t0-saved/out/requirements.lock",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "lock_hash": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "wheel_file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "match": true,
+          "status": "MATCH"
+        }
+      ],
+      "cache_checks": [
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache-cp3.12.json",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "wheel": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.1",
+          "wheel": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache-cp3.12.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache.after.json",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "wheel": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.1",
+          "wheel": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1-replay-t0-saved/cache/depcache.after.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        }
+      ],
+      "stderr_tail": "oved in future versions of pip-tools.\nWARNING: --strip-extras is becoming the default in version 8.0.0. To silence this warning, either use --strip-extras to opt into the new default or use --no-strip-extras to retain the existing behavior.\n#\n# This file is autogenerated by pip-compile with Python 3.12\n# by the following command:\n#\n#    pip-compile --find-links='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index' --generate-hashes --no-index --output-file='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/out/requirements.lock' --resolver=legacy '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/input/requirements.in'\n#\n--find-links /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index\n\nsmall-fake-a==0.1 \\\n    --hash=sha256:5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330\n    # via small-fake-with-unpinned-deps\nsmall-fake-b==0.2 \\\n    --hash=sha256:dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c\n    # via small-fake-with-unpinned-deps\nsmall-fake-with-unpinned-deps==0.1 \\\n    --hash=sha256:c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28\n    # via -r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/input/requirements.in\n"
+    },
+    "R1b-replay-t0-full": {
+      "title_zh": "历史重放 · 完整 T0 候选 + 保存缓存副本（方法校验，应整锁复现）",
+      "kind": "replay-full",
+      "exit_code": 0,
+      "index_rel": "build/t0-full-index",
+      "lock_entries": [
+        {
+          "name": "small-fake-a",
+          "version": "0.2",
+          "hashes": [
+            "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-b",
+          "version": "0.2",
+          "hashes": [
+            "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "hashes": [
+            "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28"
+          ],
+          "via": [
+            "-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/input/requirements.in"
+          ]
+        }
+      ],
+      "lock_findlinks_active": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index"
+      ],
+      "hash_checks": [
+        {
+          "run": "R1b-replay-t0-full",
+          "lock": "runs/R1b-replay-t0-full/out/requirements.lock",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "lock_hash": "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed",
+          "wheel_file": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R1b-replay-t0-full",
+          "lock": "runs/R1b-replay-t0-full/out/requirements.lock",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "lock_hash": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "wheel_file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R1b-replay-t0-full",
+          "lock": "runs/R1b-replay-t0-full/out/requirements.lock",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "lock_hash": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "wheel_file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "match": true,
+          "status": "MATCH"
+        }
+      ],
+      "cache_checks": [
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache-cp3.12.json",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "wheel": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache-cp3.12.json",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "wheel": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.1",
+          "wheel": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache-cp3.12.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache.after.json",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "wheel": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache.after.json",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "wheel": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.1",
+          "wheel": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R1b-replay-t0-full/cache/depcache.after.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        }
+      ],
+      "stderr_tail": "solver is deprecated and will be removed in future versions of pip-tools.\nWARNING: --strip-extras is becoming the default in version 8.0.0. To silence this warning, either use --strip-extras to opt into the new default or use --no-strip-extras to retain the existing behavior.\n#\n# This file is autogenerated by pip-compile with Python 3.12\n# by the following command:\n#\n#    pip-compile --find-links='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index' --generate-hashes --no-index --output-file='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/out/requirements.lock' --resolver=legacy '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/input/requirements.in'\n#\n--find-links /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index\n\nsmall-fake-a==0.2 \\\n    --hash=sha256:33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed\n    # via small-fake-with-unpinned-deps\nsmall-fake-b==0.2 \\\n    --hash=sha256:dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c\n    # via small-fake-with-unpinned-deps\nsmall-fake-with-unpinned-deps==0.1 \\\n    --hash=sha256:c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28\n    # via -r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1b-replay-t0-full/input/requirements.in\n"
+    },
+    "R2-lockfeedback-t0": {
+      "title_zh": "无法确认路径 · 旧锁作为现有输出反馈到残缺 T0 证据（预期失败）",
+      "kind": "unconfirmable",
+      "exit_code": 1,
+      "index_rel": "materials/local-then-2026-11-23/index",
+      "lock_entries": [
+        {
+          "name": "small-fake-a",
+          "version": "0.2",
+          "hashes": [
+            "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-b",
+          "version": "0.2",
+          "hashes": [
+            "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "hashes": [
+            "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28"
+          ],
+          "via": [
+            "-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/case/requirements.in"
+          ]
+        }
+      ],
+      "lock_findlinks_active": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index"
+      ],
+      "hash_checks": [
+        {
+          "run": "R2-lockfeedback-t0",
+          "lock": "runs/R2-lockfeedback-t0/out/requirements.lock",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "lock_hash": "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed",
+          "wheel_file": null,
+          "wheel_sha256": null,
+          "match": false,
+          "status": "NO-CANDIDATE-IN-INDEX"
+        },
+        {
+          "run": "R2-lockfeedback-t0",
+          "lock": "runs/R2-lockfeedback-t0/out/requirements.lock",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "lock_hash": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "wheel_file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R2-lockfeedback-t0",
+          "lock": "runs/R2-lockfeedback-t0/out/requirements.lock",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "lock_hash": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "wheel_file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "match": true,
+          "status": "MATCH"
+        }
+      ],
+      "cache_checks": [
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache-cp3.12.json",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "wheel": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.1",
+          "wheel": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache-cp3.12.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache.after.json",
+          "package": "small-fake-a",
+          "version": "0.1",
+          "wheel": "small_fake_a-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.1",
+          "wheel": "small_fake_b-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R2-lockfeedback-t0/cache/depcache.after.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        }
+      ],
+      "stderr_tail": "gacy/resolver.py\", line 508, in _resolve_one\n    dist = self._get_dist_for(req_to_install)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py\", line 460, in _get_dist_for\n    self._populate_link(req)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py\", line 417, in _populate_link\n    req.link = self._find_requirement_link(req)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/resolution/legacy/resolver.py\", line 383, in _find_requirement_link\n    best_candidate = self.finder.find_requirement(req, upgrade)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/index/package_finder.py\", line 1057, in find_requirement\n    raise DistributionNotFound(f\"No matching distribution found for {req_disp}\")\npip._internal.exceptions.DistributionNotFound: No matching distribution found for small-fake-a==0.2 (from small-fake-with-unpinned-deps==0.1->-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R2-lockfeedback-t0/input/requirements.in (line 1))\n"
+    },
+    "R3a-naive-bt-t1": {
+      "title_zh": "直接重跑 · 旧锁在场 + 漂移 T1 + 默认 backtracking（预期哈希拦截）",
+      "kind": "current-naive-backtracking",
+      "exit_code": 1,
+      "index_rel": "materials/local-now-2026-12-02/index",
+      "lock_entries": [
+        {
+          "name": "small-fake-a",
+          "version": "0.2",
+          "hashes": [
+            "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-b",
+          "version": "0.2",
+          "hashes": [
+            "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "hashes": [
+            "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28"
+          ],
+          "via": [
+            "-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/case/requirements.in"
+          ]
+        }
+      ],
+      "lock_findlinks_active": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/build/t0-full-index"
+      ],
+      "hash_checks": [
+        {
+          "run": "R3a-naive-bt-t1",
+          "lock": "runs/R3a-naive-bt-t1/out/requirements.lock",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "lock_hash": "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed",
+          "wheel_file": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+          "match": false,
+          "status": "HASH-MISMATCH"
+        },
+        {
+          "run": "R3a-naive-bt-t1",
+          "lock": "runs/R3a-naive-bt-t1/out/requirements.lock",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "lock_hash": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "wheel_file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R3a-naive-bt-t1",
+          "lock": "runs/R3a-naive-bt-t1/out/requirements.lock",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "lock_hash": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "wheel_file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "match": true,
+          "status": "MATCH"
+        }
+      ],
+      "cache_checks": [],
+      "stderr_tail": "02-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/utils/hashes.py\", line 101, in check_against_file\n    return self.check_against_chunks(read_chunks(file))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/utils/hashes.py\", line 90, in check_against_chunks\n    self._raise(gots)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/lib/python3.12/site-packages/pip/_internal/utils/hashes.py\", line 93, in _raise\n    raise HashMismatch(self._allowed, gots)\npip._internal.exceptions.hashes.HashMismatch: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE. If you have updated the package versions, please update the hashes. Otherwise, examine the package contents carefully; someone may have tampered with them.\n    small-fake-a==0.2 from file:///Users/apple/Documents/%E7%94%A8%E6%88%B7%E5%8F%8D%E9%A6%88%E9%A1%B9%E7%9B%AE/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index/small_fake_a-0.2-py2.py3-none-any.whl (from small-fake-with-unpinned-deps==0.1->-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3a-naive-bt-t1/input/requirements.in (line 1)):\n        Expected sha256 33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed\n             Got        0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b\n\n"
+    },
+    "R3a-naive-lg-t1": {
+      "title_zh": "直接重跑 · 旧锁在场 + 漂移 T1 + legacy/DependencyCache（哈希复用对照）",
+      "kind": "current-naive-legacy",
+      "exit_code": 0,
+      "index_rel": "materials/local-now-2026-12-02/index",
+      "lock_entries": [
+        {
+          "name": "small-fake-a",
+          "version": "0.2",
+          "hashes": [
+            "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-b",
+          "version": "0.2",
+          "hashes": [
+            "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "hashes": [
+            "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28"
+          ],
+          "via": [
+            "-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3a-naive-lg-t1/input/requirements.in"
+          ]
+        }
+      ],
+      "lock_findlinks_active": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index"
+      ],
+      "hash_checks": [
+        {
+          "run": "R3a-naive-lg-t1",
+          "lock": "runs/R3a-naive-lg-t1/out/requirements.lock",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "lock_hash": "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed",
+          "wheel_file": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+          "match": false,
+          "status": "HASH-MISMATCH"
+        },
+        {
+          "run": "R3a-naive-lg-t1",
+          "lock": "runs/R3a-naive-lg-t1/out/requirements.lock",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "lock_hash": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "wheel_file": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R3a-naive-lg-t1",
+          "lock": "runs/R3a-naive-lg-t1/out/requirements.lock",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "lock_hash": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "wheel_file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "match": true,
+          "status": "MATCH"
+        }
+      ],
+      "cache_checks": [
+        {
+          "cache_file": "runs/R3a-naive-lg-t1/cache/depcache-cp3.12.json",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "wheel": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R3a-naive-lg-t1/cache/depcache-cp3.12.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R3a-naive-lg-t1/cache/depcache-cp3.12.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R3a-naive-lg-t1/cache/depcache.after.json",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "wheel": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R3a-naive-lg-t1/cache/depcache.after.json",
+          "package": "small-fake-b",
+          "version": "0.2",
+          "wheel": "small_fake_b-0.2-py2.py3-none-any.whl",
+          "cached_dep_names": [],
+          "metadata_dep_names": [],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        },
+        {
+          "cache_file": "runs/R3a-naive-lg-t1/cache/depcache.after.json",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "wheel": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "cached_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "metadata_dep_names": [
+            "small-fake-a",
+            "small-fake-b"
+          ],
+          "edge_match": true,
+          "status": "EDGE-MATCH"
+        }
+      ],
+      "stderr_tail": "will be removed in future versions of pip-tools.\nWARNING: --strip-extras is becoming the default in version 8.0.0. To silence this warning, either use --strip-extras to opt into the new default or use --no-strip-extras to retain the existing behavior.\n#\n# This file is autogenerated by pip-compile with Python 3.12\n# by the following command:\n#\n#    pip-compile --find-links='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index' --generate-hashes --no-index --output-file='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3a-naive-lg-t1/out/requirements.lock' --resolver=legacy '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3a-naive-lg-t1/input/requirements.in'\n#\n--find-links /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index\n\nsmall-fake-a==0.2 \\\n    --hash=sha256:33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed\n    # via small-fake-with-unpinned-deps\nsmall-fake-b==0.2 \\\n    --hash=sha256:dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c\n    # via small-fake-with-unpinned-deps\nsmall-fake-with-unpinned-deps==0.1 \\\n    --hash=sha256:c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28\n    # via -r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3a-naive-lg-t1/input/requirements.in\n"
+    },
+    "R3b-fresh-current-t1": {
+      "title_zh": "当前编译结果 · T1 干净升级编译（重跑才出现的事实）",
+      "kind": "current-fresh",
+      "exit_code": 0,
+      "index_rel": "materials/local-now-2026-12-02/index",
+      "lock_entries": [
+        {
+          "name": "small-fake-a",
+          "version": "0.2",
+          "hashes": [
+            "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-b",
+          "version": "0.3",
+          "hashes": [
+            "04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf"
+          ],
+          "via": [
+            "small-fake-with-unpinned-deps"
+          ]
+        },
+        {
+          "name": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "hashes": [
+            "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28"
+          ],
+          "via": [
+            "-r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/input/requirements.in"
+          ]
+        }
+      ],
+      "lock_findlinks_active": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index"
+      ],
+      "hash_checks": [
+        {
+          "run": "R3b-fresh-current-t1",
+          "lock": "runs/R3b-fresh-current-t1/out/requirements.lock",
+          "package": "small-fake-a",
+          "version": "0.2",
+          "lock_hash": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+          "wheel_file": "small_fake_a-0.2-py2.py3-none-any.whl",
+          "wheel_sha256": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R3b-fresh-current-t1",
+          "lock": "runs/R3b-fresh-current-t1/out/requirements.lock",
+          "package": "small-fake-b",
+          "version": "0.3",
+          "lock_hash": "04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf",
+          "wheel_file": "small_fake_b-0.3-py2.py3-none-any.whl",
+          "wheel_sha256": "04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf",
+          "match": true,
+          "status": "MATCH"
+        },
+        {
+          "run": "R3b-fresh-current-t1",
+          "lock": "runs/R3b-fresh-current-t1/out/requirements.lock",
+          "package": "small-fake-with-unpinned-deps",
+          "version": "0.1",
+          "lock_hash": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "wheel_file": "small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl",
+          "wheel_sha256": "c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28",
+          "match": true,
+          "status": "MATCH"
+        }
+      ],
+      "cache_checks": [],
+      "stderr_tail": "WARNING: --strip-extras is becoming the default in version 8.0.0. To silence this warning, either use --strip-extras to opt into the new default or use --no-strip-extras to retain the existing behavior.\n#\n# This file is autogenerated by pip-compile with Python 3.12\n# by the following command:\n#\n#    pip-compile --find-links='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index' --generate-hashes --no-index --output-file='/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/out/requirements.lock' '/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/input/requirements.in'\n#\n--find-links /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index\n\nsmall-fake-a==0.2 \\\n    --hash=sha256:0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b\n    # via small-fake-with-unpinned-deps\nsmall-fake-b==0.3 \\\n    --hash=sha256:04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf\n    # via small-fake-with-unpinned-deps\nsmall-fake-with-unpinned-deps==0.1 \\\n    --hash=sha256:c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28\n    # via -r /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R3b-fresh-current-t1/input/requirements.in\n"
+    }
+  },
+  "ghost_path": {
+    "old_lock_entry": {
+      "name": "small-fake-a",
+      "version": "0.2",
+      "hashes": [
+        "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed"
+      ],
+      "via": [
+        "small-fake-with-unpinned-deps"
+      ]
+    },
+    "old_lock_sha256": "ef7ae0aa804a4d5bec038f73848d1b9aaf1da0185f24d4a6c1d06ce08dcaf7bb",
+    "seed_fixture_a02": {
+      "path": "tests/test_data/minimal_wheels/small_fake_a-0.2-py2.py3-none-any.whl",
+      "sha256": "33e1acdca3b9162e002cedb0e58b350d731d1ed3f53a6b22e0a628bca7c7c6ed"
+    },
+    "t0_saved_index_has_a02": false,
+    "t1_index_a02": {
+      "file": "small_fake_a-0.2-py2.py3-none-any.whl",
+      "sha256": "0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-now-2026-12-02/index/small_fake_a-0.2-py2.py3-none-any.whl"
+    },
+    "saved_depcache_has_a02_branch": false,
+    "lock_hash_equals_seed_fixture": true,
+    "lock_hash_equals_t1_rebuilt": false
+  }
+}

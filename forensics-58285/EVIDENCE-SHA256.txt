@@ -1,0 +1,17 @@
+ce27b3c626e11183b23b66ad1bc8d8d79d1373c7833be4e1ebec44b2609a6a3a  case/requirements.in
+ef7ae0aa804a4d5bec038f73848d1b9aaf1da0185f24d4a6c1d06ce08dcaf7bb  case/requirements.old.lock
+72d45826bcb1cc07654b48d66d4b498981fa123ba46a5dd3b8c7a60240df66a3  materials/local-now-2026-12-02/MANIFEST.json
+217ca349cf0759f5a14903da7b834f992bb7a2188ff405fb18ad762c3da5a320  materials/local-now-2026-12-02/PROVENANCE.md
+5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330  materials/local-now-2026-12-02/index/small_fake_a-0.1-py2.py3-none-any.whl
+0be14b770130a0cdbb745ad7462652691ed1d192c02377a027c8ecd8429e817b  materials/local-now-2026-12-02/index/small_fake_a-0.2-py2.py3-none-any.whl
+acdba8f8b8a816213c30d5310c3fe296c0107b16ed452062f7f994a5672e3b3f  materials/local-now-2026-12-02/index/small_fake_b-0.1-py2.py3-none-any.whl
+dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c  materials/local-now-2026-12-02/index/small_fake_b-0.2-py2.py3-none-any.whl
+04f6f0564a327045d697f8796fb75df16ee6499460599760faf027954eb4bbdf  materials/local-now-2026-12-02/index/small_fake_b-0.3-py2.py3-none-any.whl
+c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28  materials/local-now-2026-12-02/index/small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl
+4339f8e5d87dcad9daf9dfd4471f5a2de307680f696fa6c6540f0e0c411f5682  materials/local-then-2026-11-23/MANIFEST.json
+a0c9c49d5de894f329fb6c888ee54c5e050d4462ab618b3f5fddd8578211b5a3  materials/local-then-2026-11-23/PROVENANCE.md
+cca62402a6650c983d90e870727dfc3c6191daf5bd78ef8eba36b524ae7d6ccb  materials/local-then-2026-11-23/depcache/depcache-cp3.12.json
+5e6071ee6e4c59e0d0408d366fe9b66781d2cf01be9a6e19a2433bb3c5336330  materials/local-then-2026-11-23/index/small_fake_a-0.1-py2.py3-none-any.whl
+acdba8f8b8a816213c30d5310c3fe296c0107b16ed452062f7f994a5672e3b3f  materials/local-then-2026-11-23/index/small_fake_b-0.1-py2.py3-none-any.whl
+dc59b72902c44bf4d1b5679310edfe4a7a4db03e3c7b2cd120a82953419ebd3c  materials/local-then-2026-11-23/index/small_fake_b-0.2-py2.py3-none-any.whl
+c5e79b7d1d7c9c942948c0bdc618d2caf25c6f7621c20698381d1838a1ee6e28  materials/local-then-2026-11-23/index/small_fake_with_unpinned_deps-0.1-py2.py3-none-any.whl

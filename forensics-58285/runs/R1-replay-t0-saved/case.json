@@ -1,0 +1,27 @@
+{
+  "id": "R1-replay-t0-saved",
+  "title_zh": "历史重放 · 仅用找回的 T0 候选与保存缓存（可复核主路径）",
+  "kind": "replay-verified",
+  "index": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index",
+  "index_rel": "materials/local-then-2026-11-23/index",
+  "cache_seed_rel": "materials/local-then-2026-11-23/depcache/depcache-cp3.12.json",
+  "feedback_lock": false,
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/bin/pip-compile",
+    "--no-index",
+    "-f",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index",
+    "--resolver",
+    "legacy",
+    "--generate-hashes",
+    "--cache-dir",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/cache",
+    "--output-file",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/out/requirements.lock",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R1-replay-t0-saved/input/requirements.in"
+  ],
+  "exit_code": 0,
+  "output_lock_present": true,
+  "output_lock": "runs/R1-replay-t0-saved/out/requirements.lock",
+  "old_lock_preserved": null
+}

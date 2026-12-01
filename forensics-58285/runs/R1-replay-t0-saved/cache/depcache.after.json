@@ -1,0 +1,1 @@
+{"__format__": 1, "dependencies": {"small-fake-a": {"0.1": []}, "small-fake-b": {"0.1": [], "0.2": []}, "small-fake-with-unpinned-deps": {"0.1": ["small-fake-a", "small-fake-b"]}}}

@@ -1,0 +1,27 @@
+{
+  "id": "R2-lockfeedback-t0",
+  "title_zh": "无法确认路径 · 旧锁作为现有输出反馈到残缺 T0 证据（预期失败）",
+  "kind": "unconfirmable",
+  "index": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index",
+  "index_rel": "materials/local-then-2026-11-23/index",
+  "cache_seed_rel": "materials/local-then-2026-11-23/depcache/depcache-cp3.12.json",
+  "feedback_lock": true,
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/.venv/bin/pip-compile",
+    "--no-index",
+    "-f",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/materials/local-then-2026-11-23/index",
+    "--resolver",
+    "legacy",
+    "--generate-hashes",
+    "--cache-dir",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R2-lockfeedback-t0/cache",
+    "--output-file",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R2-lockfeedback-t0/out/requirements.lock",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58285/workspace-002/forensics-58285/runs/R2-lockfeedback-t0/input/requirements.in"
+  ],
+  "exit_code": 1,
+  "output_lock_present": true,
+  "output_lock": "runs/R2-lockfeedback-t0/out/requirements.lock",
+  "old_lock_preserved": "runs/R2-lockfeedback-t0/input/requirements.old-lock"
+}
