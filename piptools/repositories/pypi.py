@@ -42,6 +42,11 @@ from ..utils import (
     lookup_table,
 )
 from .base import BaseRepository
+from .source_policy import (
+    STAGE_EVIDENCE,
+    STAGE_HASH,
+    SourcePolicy,
+)
 
 FILE_CHUNK_SIZE = 4096
 
@@ -61,7 +66,12 @@ class PyPIRepository(BaseRepository):
     changed/configured on the Finder.
     """
 
-    def __init__(self, pip_args: list[str], cache_dir: str):
+    def __init__(
+        self,
+        pip_args: list[str],
+        cache_dir: str,
+        source_policy: SourcePolicy | None = None,
+    ):
         # Use pip's parser for pip.conf management and defaults.
         # General options (find_links, index_url, extra_index_url, trusted_host,
         # and pre) are deferred to pip.
@@ -80,6 +90,8 @@ class PyPIRepository(BaseRepository):
         self._finder = self.command._build_package_finder(
             options=options, session=self.session
         )
+        self._source_policy = source_policy or SourcePolicy()
+        self._source_policy.install_on_finder(self._finder)
 
         # Caches
         # stores project_name => InstallationCandidate mappings for all
@@ -117,6 +129,10 @@ class PyPIRepository(BaseRepository):
     @property
     def finder(self) -> PackageFinder:
         return self._finder
+
+    @property
+    def source_policy(self) -> SourcePolicy:
+        return self._source_policy
 
     def _clear_finder_cache(self) -> None:
         """Clear the cache of installation candidates."""
@@ -341,6 +357,8 @@ class PyPIRepository(BaseRepository):
                     cached_link = Link(path_to_url(cached_path))
                 else:
                     cached_link = link
+                if self._source_policy.enabled:
+                    self._source_policy.check_link(cached_link, STAGE_EVIDENCE)
                 return {self._get_file_hash(cached_link)}
 
         if not is_pinned_requirement(ireq):
@@ -363,10 +381,18 @@ class PyPIRepository(BaseRepository):
             for candidate in matching_candidates
             if candidate.link.url in pypi_hashes_by_link
         }
-        local_hashes = {
-            self._get_file_hash(candidate.link)
+        local_candidates = [
+            candidate
             for candidate in matching_candidates
             if candidate.link.url not in pypi_hashes_by_link
+        ]
+        if self._source_policy.enabled:
+            for candidate in local_candidates:
+                # Record the hash-stage verdict before any evidence is read.
+                self._source_policy.check_link(candidate.link, STAGE_HASH)
+                self._source_policy.check_link(candidate.link, STAGE_EVIDENCE)
+        local_hashes = {
+            self._get_file_hash(candidate.link) for candidate in local_candidates
         }
         return pypi_hashes | local_hashes
 
@@ -407,7 +433,8 @@ class PyPIRepository(BaseRepository):
         """
         # We need to get all of the candidates that match our current version
         # pin, these will represent all of the files that could possibly
-        # satisfy this constraint.
+        # satisfy this constraint. The finder already filters candidates
+        # against the source policy at the resolution stage.
         all_candidates = self.find_all_candidates(ireq.name)
         candidates_by_version = lookup_table(all_candidates, key=candidate_version)
         matching_versions = list(

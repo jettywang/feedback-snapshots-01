@@ -14,6 +14,7 @@ from pip._internal.utils.hashes import FAVORITE_HASH
 from .._internal import _pip_api
 from ..utils import as_tuple, key_from_ireq
 from .base import BaseRepository
+from .source_policy import SourcePolicy
 
 
 def ireq_satisfied_by_existing_pin(
@@ -58,6 +59,10 @@ class LocalRequirementsRepository(BaseRepository):
     @property
     def finder(self) -> PackageFinder:
         return self.repository.finder
+
+    @property
+    def source_policy(self) -> SourcePolicy:
+        return self.repository.source_policy
 
     @property
     def session(self) -> PipSession:

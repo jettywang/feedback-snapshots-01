@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pathlib
 import typing as _t
 
 import click
@@ -148,6 +149,29 @@ no_index = click.option(
     "--no-index",
     is_flag=True,
     help="Ignore package index (only looking at --find-links URLs instead).",
+)
+
+allowed_source = click.option(
+    "--allowed-source",
+    multiple=True,
+    type=click.Path(file_okay=False, dir_okay=True, path_type=pathlib.Path),
+    help=(
+        "Allow resolving, hashing and reading artifacts only from this local "
+        "wheelhouse directory; may be used more than once. Candidates from any "
+        "other source are excluded and the stage at which they were rejected is "
+        "recorded in the source audit. Without this option every source is allowed."
+    ),
+)
+
+source_audit = click.option(
+    "--source-audit",
+    type=click.Path(dir_okay=False, path_type=pathlib.Path),
+    default=None,
+    help=(
+        "Write a CSV audit table of every candidate, its origin, the stage "
+        "(resolution, hash or evidence) and whether it was used, summarized or "
+        "excluded."
+    ),
 )
 
 extra_index_url = click.option(

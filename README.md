@@ -276,6 +276,33 @@ sqlparse==0.4.3 \
     # via django
 ```
 
+### Restricting candidates to approved offline sources
+
+For an offline release wheelhouse you may want only a few directories to
+participate in resolution. `--allowed-source` names a local directory whose
+artifacts are approved; the option may be repeated to approve several
+directories. When at least one allowed source is configured, a candidate that
+does not live inside an approved directory (including any remote artifact) is
+excluded instead of being selected or read.
+
+Without `--allowed-source`, pip-tools keeps its default behavior and considers
+every reachable source, so ordinary local installs are unaffected.
+
+```console
+$ pip-compile \
+    --no-index \
+    --find-links wheelhouse-core --find-links wheelhouse-extra \
+    --allowed-source wheelhouse-core \
+    requirements.in
+```
+
+To trace what happened to every candidate, pass `--source-audit audit.csv`.
+The audit table records, per artifact and stage (`resolution`, `hash` and
+`evidence`), whether the candidate was `used`, `summarized` (read to produce a
+digest) or `excluded`, together with its origin directory and the reason a
+source could not be confirmed. The audit file is written even when resolution
+fails, so an excluded-only result remains explainable.
+
 ### Output File
 
 To output the pinned requirements in a filename other than

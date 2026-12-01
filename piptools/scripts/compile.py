@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 from build import BuildBackendException
+from pip._internal.exceptions import DistributionNotFound
 from pip._internal.req import InstallRequirement
 from pip._internal.utils.misc import redact_auth_from_url
 
@@ -21,10 +22,11 @@ from .._compat import (
 from .._internal import _pip_api
 from ..build import ProjectMetadata, build_project_metadata
 from ..cache import DependencyCache
-from ..exceptions import NoCandidateFound, PipToolsError
+from ..exceptions import NoCandidateFound, PipToolsError, UnapprovedSourceError
 from ..logging import log
 from ..repositories import LocalRequirementsRepository, PyPIRepository
 from ..repositories.base import BaseRepository
+from ..repositories.source_policy import SourcePolicy
 from ..resolver import BacktrackingResolver, LegacyResolver
 from ..utils import (
     dedup,
@@ -98,6 +100,16 @@ Examples:
 """
 
 
+def _write_source_audit(
+    source_audit: Path | None, source_policy: SourcePolicy
+) -> None:
+    """Persist the candidate source audit table when requested."""
+    if source_audit is None:
+        return
+    with source_audit.open("w", newline="", encoding="utf-8") as audit_file:
+        source_policy.write_audit_csv(audit_file)
+
+
 @click.command(name="pip-compile")
 @click.pass_context
 @options.help_option(epilog=COMPILE_EPILOG)
@@ -113,6 +125,8 @@ Examples:
 @options.find_links
 @options.index_url
 @options.no_index
+@options.allowed_source
+@options.source_audit
 @options.extra_index_url
 @options.cert
 @options.client_cert
@@ -158,6 +172,8 @@ def cli(
     find_links: tuple[str, ...],
     index_url: str,
     no_index: bool,
+    allowed_source: tuple[Path, ...],
+    source_audit: Path | None,
     extra_index_url: tuple[str, ...],
     cert: str | None,
     client_cert: str | None,
@@ -308,8 +324,17 @@ def cli(
     pip_args.extend(right_args)
     pip_args = filter_deprecated_pip_args(pip_args)
 
+    source_policy = SourcePolicy(allowed_source)
+    if source_policy.enabled:
+        log.debug("Allowed artifact sources:")
+        with log.indentation():
+            for allowed_path in source_policy.allowed_paths:
+                log.debug(str(allowed_path))
+
     repository: BaseRepository
-    repository = PyPIRepository(pip_args, cache_dir=cache_dir)
+    repository = PyPIRepository(
+        pip_args, cache_dir=cache_dir, source_policy=source_policy
+    )
 
     # Parse all constraints coming from --upgrade-package/-P
     upgrade_reqs_gen = (
@@ -338,7 +363,9 @@ def cli(
 
         # Use a temporary repository to ensure outdated(removed) options from
         # existing requirements.txt wouldn't get into the current repository.
-        tmp_repository = PyPIRepository(pip_args, cache_dir=cache_dir)
+        tmp_repository = PyPIRepository(
+            pip_args, cache_dir=cache_dir, source_policy=source_policy
+        )
         ireqs = parse_requirements(
             output_file.name,
             finder=tmp_repository.finder,
@@ -508,10 +535,22 @@ def cli(
             )
 
         log.error(str(e))
+        _write_source_audit(source_audit, source_policy)
+        sys.exit(2)
+    except UnapprovedSourceError as e:
+        log.error(str(e))
+        _write_source_audit(source_audit, source_policy)
+        sys.exit(2)
+    except DistributionNotFound as e:
+        log.error(str(e))
+        _write_source_audit(source_audit, source_policy)
         sys.exit(2)
     except PipToolsError as e:
         log.error(str(e))
+        _write_source_audit(source_audit, source_policy)
         sys.exit(2)
+
+    _write_source_audit(source_audit, source_policy)
 
     log.debug("")
 

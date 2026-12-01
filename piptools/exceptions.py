@@ -81,3 +81,10 @@ class IncompatibleRequirements(PipToolsError):
     def __str__(self) -> str:
         message = "Incompatible requirements found: {} and {}"
         return message.format(self.ireq_a, self.ireq_b)
+
+
+class UnapprovedSourceError(PipToolsError):
+    """
+    Raised when an artifact is needed for resolution, hashing or evidence
+    collection but its origin cannot be confirmed against an allowed source.
+    """
