@@ -1,0 +1,13 @@
+Checking PEP 508 requirements...
+Passed!
+Scanning Pipfile.lock packages for vulnerabilities...
+Created temporary requirements file: /tmp/claude-501/pipenv_safety_rhs3_loq.txt
+{
+  "report_meta": {
+    "safety_version": "2.4.0-process-double",
+    "api_key": false,
+    "vulnerabilities_found": 0,
+    "timestamp": "2026-12-01T17:00:20.940428+00:00"
+  },
+  "vulnerabilities": []
+}

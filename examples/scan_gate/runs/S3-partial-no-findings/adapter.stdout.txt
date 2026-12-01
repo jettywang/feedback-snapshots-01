@@ -1,0 +1,4 @@
+[scan-gate] decision=BLOCK findings=absent coverage=partial entry_rc=0
+[scan-gate] reason_codes=COVERAGE_PARTIAL
+[scan-gate] missing from scanned inventory: certifi, django, urllib3
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S3-partial-no-findings/verdict.json

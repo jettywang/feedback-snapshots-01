@@ -1,0 +1,66 @@
+{
+  "schema": "pipenv-scan-gate/1",
+  "generated_at": "2026-12-01T17:00:23.655188+00:00",
+  "entry": {
+    "argv": [
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+      "-m",
+      "pipenv",
+      "check",
+      "--system",
+      "--scan",
+      "--output",
+      "json"
+    ],
+    "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S11-missing-pipfile/project",
+    "pipenv_entry": "pipenv check --scan --system --output json"
+  },
+  "scope": {
+    "status": "missing_pipfile",
+    "source": "Pipfile.lock",
+    "packages": []
+  },
+  "tool": {
+    "entry_exit_code": 1,
+    "exit_code_source": "pipenv-entry",
+    "tool_exit_code": null,
+    "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+    "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/__main__.py\", line 4, in <module>\n    cli()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/cli/command.py\", line 855, in cli\n    handler(args, state)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/cli/command.py\", line 324, in cmd_check\n    do_check(\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/check.py\", line 290, in do_check\n    do_scan(\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/scan.py\", line 382, in do_scan\n    check_pep508_requirements(project, results, quiet)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/scan.py\", line 163, in check_pep508_requirements\n    with open(project.pipfile.location, encoding=\"utf-8-sig\") as pipfile:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/claude-501/pipenv-scan-gate-demo/S11-missing-pipfile/project/Pipfile'\n",
+    "report_meta": null,
+    "report_parse_ok": false,
+    "report_parse_error": "no complete JSON object spanning to end of stdout"
+  },
+  "findings": {
+    "status": "unknown",
+    "has_findings": false,
+    "record_count": 0,
+    "meta_vulnerabilities_found": null,
+    "counts_consistent": true,
+    "records": []
+  },
+  "coverage": {
+    "status": "not_run",
+    "basis": "none",
+    "scanned_names": [],
+    "missing_names": [],
+    "extra_names": [],
+    "reasons": [
+      "Pipfile absent; the entry fails before scanning"
+    ]
+  },
+  "gate": {
+    "decision": "block",
+    "reason_codes": [
+      "MANIFEST_PIPFILE_MISSING",
+      "SCAN_NOT_INVOKED",
+      "ENTRY_CRASHED",
+      "REPORT_MISSING"
+    ],
+    "axes": {
+      "findings": "unknown",
+      "coverage": "not_run",
+      "tool_exit": 1,
+      "scope": "missing_pipfile"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+[scan-gate] decision=PASS findings=absent coverage=complete entry_rc=0
+[scan-gate] reason_codes=SCOPE_COMPLETE_CLEAN
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S1-complete-clean/verdict.json

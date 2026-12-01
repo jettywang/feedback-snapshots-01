@@ -1,0 +1,174 @@
+{
+  "schema": "pipenv-scan-gate-decision-table/1",
+  "description": "Decision table for the CI upper layer wrapping `pipenv check --scan --system --output json`. The Pipenv entry only propagates the Safety exit code today; scan_gate.py adds the scope-reconciled findings and coverage axes. Rows are evaluated top-to-bottom; reason_codes are stable machine tokens.",
+  "axes": {
+    "findings": ["present", "absent", "unknown"],
+    "coverage": ["complete", "partial", "unprovable", "not_run"],
+    "scope": ["known", "missing_lockfile", "missing_pipfile", "unreadable"],
+    "tool_exit": "integer, preserved from the pipenv entry (= Safety rc when a report exists)"
+  },
+  "policy_strict": {
+    "pass_when": {
+      "scope": "known",
+      "tool_report_parse_ok": true,
+      "tool_exit": 0,
+      "findings": "absent",
+      "coverage": "complete"
+    },
+    "exit_code": 0,
+    "otherwise": "block with non-zero adapter exit and the union of reason_codes"
+  },
+  "rows": [
+    {
+      "id": "T1",
+      "scene": "lockfile complete; tool rc=0; report inventory equals known scope; no findings",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": 0, "report_meta": "ok"},
+      "scope_check": "reported inventory == Pipfile.lock K",
+      "findings": "absent",
+      "coverage": "complete",
+      "reason_codes": ["SCOPE_COMPLETE_CLEAN"],
+      "gate": "pass",
+      "ci_action": "release allowed",
+      "coverage_provable": true
+    },
+    {
+      "id": "T2",
+      "scene": "Pipfile present but Pipfile.lock missing; do_scan bare return before scan",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": null, "note": "safety never launched"},
+      "scope_check": "K cannot be built",
+      "findings": "unknown",
+      "coverage": "not_run",
+      "reason_codes": ["MANIFEST_LOCKFILE_MISSING", "SCAN_NOT_INVOKED", "REPORT_MISSING"],
+      "gate": "block",
+      "ci_action": "fail closed; require Pipfile.lock (run pipenv lock / --deploy verify)",
+      "coverage_provable": false
+    },
+    {
+      "id": "T3",
+      "scene": "Pipfile missing; check_pep508_requirements open() raises FileNotFoundError",
+      "entry_exit_code_current": 1,
+      "tool_status_preserved": {"exit_code": null, "stderr": "traceback preserved"},
+      "scope_check": "K cannot be built",
+      "findings": "unknown",
+      "coverage": "not_run",
+      "reason_codes": ["MANIFEST_PIPFILE_MISSING", "SCAN_NOT_INVOKED", "ENTRY_CRASHED", "REPORT_MISSING"],
+      "gate": "block",
+      "ci_action": "fail closed; fix checkout/manifest; do not read rc=1 as 'vulnerabilities'",
+      "coverage_provable": false
+    },
+    {
+      "id": "T4",
+      "scene": "tool rc=0 returns partial records: affected entry exists and scanned inventory omits locked packages",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": 0, "report_meta": "preserved"},
+      "scope_check": "finding packages in K; scanned set S subset of K",
+      "findings": "present",
+      "coverage": "partial",
+      "reason_codes": ["FINDINGS_PRESENT", "COVERAGE_PARTIAL"],
+      "gate": "block",
+      "ci_action": "block; emit both facts simultaneously; list missing packages; rerun/repair scanner coverage",
+      "coverage_provable": "partial: missing packages are named; unscanned remainder unknown"
+    },
+    {
+      "id": "T5",
+      "scene": "tool rc=0; partial inventory; zero findings",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": 0},
+      "scope_check": "S subset of K",
+      "findings": "absent",
+      "coverage": "partial",
+      "reason_codes": ["COVERAGE_PARTIAL"],
+      "gate": "block",
+      "ci_action": "strict gate blocks on coverage gap; rerun with full target/scope",
+      "coverage_provable": "partial"
+    },
+    {
+      "id": "T6",
+      "scene": "tool rc=0; legacy safety check JSON lists only vulnerable records, no scanned inventory",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": 0, "report_meta.vulnerabilities_found": "preserved"},
+      "scope_check": "each finding reconciled to K; scanned set unknown",
+      "findings": "present or absent",
+      "coverage": "unprovable",
+      "reason_codes": ["COVERAGE_UNPROVABLE", "FINDINGS_PRESENT"],
+      "gate": "block",
+      "ci_action": "strict blocks even when zero findings; or route to manual review with coverage-unproven signal",
+      "coverage_provable": false,
+      "note": "the bare entry exit 0 cannot distinguish this from T1"
+    },
+    {
+      "id": "T7",
+      "scene": "report_meta count exceeds returned records (record-level truncation)",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": 0, "meta_count": "preserved"},
+      "scope_check": "inventory may match K",
+      "findings": "present",
+      "coverage": "complete",
+      "reason_codes": ["FINDINGS_PRESENT", "REPORT_RECORDS_PARTIAL"],
+      "gate": "block",
+      "ci_action": "block and force a clean rescan; do not trust the record list as exhaustive",
+      "coverage_provable": "inventory coverage provable; record completeness not"
+    },
+    {
+      "id": "T8",
+      "scene": "tool exits non-zero with a report (e.g. Safety finding exit 64/1)",
+      "entry_exit_code_current": "propagated tool code",
+      "tool_status_preserved": {"exit_code": "same code", "stderr": "forwarded in non-quiet mode"},
+      "scope_check": "records reconciled when schema known",
+      "findings": "present",
+      "coverage": "complete/partial/unprovable per inventory",
+      "reason_codes": ["TOOL_NONZERO_EXIT", "FINDINGS_PRESENT", "COVERAGE_PARTIAL or COVERAGE_UNPROVABLE"],
+      "gate": "block",
+      "ci_action": "block; preserve tool code and stderr in the gate report",
+      "coverage_provable": "depends on report schema"
+    },
+    {
+      "id": "T9",
+      "scene": "tool exits non-zero with no report (auth/network/database failure)",
+      "entry_exit_code_current": "propagated tool code or wrapper 1",
+      "tool_status_preserved": {"exit_code": "preserved", "stderr": "preserved"},
+      "scope_check": "impossible",
+      "findings": "unknown",
+      "coverage": "unprovable",
+      "reason_codes": ["TOOL_NONZERO_EXIT", "REPORT_MISSING"],
+      "gate": "block",
+      "ci_action": "block on tooling failure; upload logs; never treat as clean",
+      "coverage_provable": false
+    },
+    {
+      "id": "T10",
+      "scene": "tool rc=0 but stdout is truncated/invalid JSON",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": 0, "raw stdout evidence": "saved by adapter --raw-dir"},
+      "scope_check": "impossible",
+      "findings": "unknown",
+      "coverage": "unprovable",
+      "reason_codes": ["REPORT_UNPARSEABLE"],
+      "gate": "block",
+      "ci_action": "block; rescan; keep raw stream for diagnosis",
+      "coverage_provable": false
+    },
+    {
+      "id": "T11",
+      "scene": "safety not installed and interactive install declined (or auto-install off in non-TTY default path)",
+      "entry_exit_code_current": 0,
+      "tool_status_preserved": {"exit_code": null, "marker text": "Vulnerability scanning skipped/aborted"},
+      "scope_check": "K known from lock but no scan",
+      "findings": "unknown",
+      "coverage": "not_run",
+      "reason_codes": ["SAFETY_INSTALL_DECLINED", "SCAN_NOT_INVOKED", "REPORT_MISSING"],
+      "gate": "block",
+      "ci_action": "preinstall safety in the CI image or pass --auto-install; adapter fails closed",
+      "coverage_provable": false
+    }
+  ],
+  "still_unprovable_after_adapter": [
+    "Real Safety `scan --output json` inventory key names are version-dependent; scan_gate maps candidate keys and must be re-checked against the pinned Safety version with a captured real report.",
+    "The Pipenv scan wiring builds the lock-derived requirements temp file but never passes it to `safety scan` (build_safety_scan_options ignores temp_requirements_path; the argv uses --target=.); reconciliation proves report-inventory == Pipfile.lock K, not that Safety parsed every manifest/directory under the target.",
+    "A scanner report that enumerates an inventory can still omit or misparse discovered files without a per-item error; set equality is the strongest available evidence but not a tool-side coverage receipt.",
+    "Free database / dummy-key (--key=dummy-key for --stage=cicd) and network truncation may produce partial tool responses whose partiality signals are not standardized across Safety versions.",
+    "The adapter is an upper-layer wrapper: bare `pipenv check --scan` still exposes only the propagated exit bit; two-fact recognition requires the adapter (or a future structured gate mode in pipenv core)."
+  ]
+}

@@ -1,0 +1,3 @@
+[scan-gate] decision=BLOCK findings=unknown coverage=unprovable entry_rc=0
+[scan-gate] reason_codes=REPORT_UNPARSEABLE
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S7-truncated-json-rc0/verdict.json

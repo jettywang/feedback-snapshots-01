@@ -1,0 +1,8 @@
+Checking PEP 508 requirements...
+Passed!
+Scanning Pipfile.lock packages for vulnerabilities...
+Created temporary requirements file: /tmp/claude-501/pipenv_safety_pau9pb37.txt
+Safety package is required for vulnerability scanning but not installed.
+Would you like to install safety? This will not modify your Pipfile/lockfile. 
+[y/n] (y): Vulnerability scanning skipped. Install safety with 'pip install pipenv'
+Vulnerability scanning aborted.

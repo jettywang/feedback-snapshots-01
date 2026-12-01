@@ -1,0 +1,3 @@
+[scan-gate] decision=BLOCK findings=unknown coverage=not_run entry_rc=1
+[scan-gate] reason_codes=MANIFEST_PIPFILE_MISSING, SCAN_NOT_INVOKED, ENTRY_CRASHED, REPORT_MISSING
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S11-missing-pipfile/verdict.json

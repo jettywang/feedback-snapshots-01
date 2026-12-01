@@ -1,0 +1,24 @@
+Courtesy Notice:
+Pipenv found itself running within a virtual environment,  so it will 
+automatically use that environment, instead of  creating its own for any 
+project. You can set
+PIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and 
+create  its own instead.
+You can set PIPENV_VERBOSITY=-1 to suppress this warning.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/__main__.py", line 4, in <module>
+    cli()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/cli/command.py", line 855, in cli
+    handler(args, state)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/cli/command.py", line 324, in cmd_check
+    do_check(
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/check.py", line 290, in do_check
+    do_scan(
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/scan.py", line 382, in do_scan
+    check_pep508_requirements(project, results, quiet)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/scan.py", line 163, in check_pep508_requirements
+    with open(project.pipfile.location, encoding="utf-8-sig") as pipfile:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/claude-501/pipenv-scan-gate-demo/S11-missing-pipfile/project/Pipfile'

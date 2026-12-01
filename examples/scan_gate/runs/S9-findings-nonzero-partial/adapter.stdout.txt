@@ -1,0 +1,5 @@
+[scan-gate] decision=BLOCK findings=present coverage=partial entry_rc=64
+[scan-gate] reason_codes=TOOL_NONZERO_EXIT, FINDINGS_PRESENT, COVERAGE_PARTIAL
+[scan-gate] missing from scanned inventory: certifi, django, urllib3
+[scan-gate] finding PYSEC-2024-DOUBLE-02 django 4.2.16 spec=>=4.2,<4.2.17
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S9-findings-nonzero-partial/verdict.json

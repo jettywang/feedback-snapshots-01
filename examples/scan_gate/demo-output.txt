@@ -1,0 +1,106 @@
+========================================================================================================
+Pipenv scan gate — minimal process-double demonstration
+python (adapter/entry): /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python
+fixture work root:     /tmp/claude-501/pipenv-scan-gate-demo
+record artifacts:      /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs
+========================================================================================================
+
+▶ S1-complete-clean  清单齐全 + 工具 rc0 + 全量清单 + 无漏洞
+S1-complete-clean                entry_rc=0    findings=absent   coverage=complete   gate=pass  codes=-
+    | [scan-gate] decision=PASS findings=absent coverage=complete entry_rc=0
+    | [scan-gate] reason_codes=SCOPE_COMPLETE_CLEAN
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S1-complete-clean/verdict.json
+
+▶ S2-partial-with-findings  工具 rc0 但只回部分记录：有受影响条目且覆盖不全（双事实）
+S2-partial-with-findings         entry_rc=0    findings=present  coverage=partial    gate=block codes=FINDINGS_PRESENT,COVERAGE_PARTIAL
+    | [scan-gate] decision=BLOCK findings=present coverage=partial entry_rc=0
+    | [scan-gate] reason_codes=FINDINGS_PRESENT, COVERAGE_PARTIAL
+    | [scan-gate] missing from scanned inventory: certifi, django, urllib3
+    | [scan-gate] finding PYSEC-2024-DOUBLE-01 django 4.2.16 spec=>=4.2,<4.2.17
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S2-partial-with-findings/verdict.json
+
+▶ S3-partial-no-findings  工具 rc0 + 部分清单 + 零漏洞（覆盖缺口本身即拦截）
+S3-partial-no-findings           entry_rc=0    findings=absent   coverage=partial    gate=block codes=COVERAGE_PARTIAL
+    | [scan-gate] decision=BLOCK findings=absent coverage=partial entry_rc=0
+    | [scan-gate] reason_codes=COVERAGE_PARTIAL
+    | [scan-gate] missing from scanned inventory: certifi, django, urllib3
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S3-partial-no-findings/verdict.json
+
+▶ S4-legacy-findings-no-inventory  rc0 旧 check 形态：只回漏洞记录，无已扫清单（覆盖不可证）
+S4-legacy-findings-no-inventory  entry_rc=0    findings=present  coverage=unprovable gate=block codes=FINDINGS_PRESENT,COVERAGE_UNPROVABLE
+    | [scan-gate] decision=BLOCK findings=present coverage=unprovable entry_rc=0
+    | [scan-gate] reason_codes=FINDINGS_PRESENT, COVERAGE_UNPROVABLE
+    | [scan-gate] finding 38449 requests 2.31.0 spec=<2.32.0
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S4-legacy-findings-no-inventory/verdict.json
+
+▶ S5-legacy-clean-no-inventory  rc0 旧形态零漏洞但无清单（裸退出码会放行，判定表标不可证）
+S5-legacy-clean-no-inventory     entry_rc=0    findings=absent   coverage=unprovable gate=block codes=COVERAGE_UNPROVABLE
+    | [scan-gate] decision=BLOCK findings=absent coverage=unprovable entry_rc=0
+    | [scan-gate] reason_codes=COVERAGE_UNPROVABLE
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S5-legacy-clean-no-inventory/verdict.json
+
+▶ S6-meta-count-gap  rc0 元数据称 3 条但载荷只有 1 条（记录级截断）
+S6-meta-count-gap                entry_rc=0    findings=present  coverage=complete   gate=block codes=FINDINGS_PRESENT,REPORT_RECORDS_PARTIAL
+    | [scan-gate] decision=BLOCK findings=present coverage=complete entry_rc=0
+    | [scan-gate] reason_codes=FINDINGS_PRESENT, REPORT_RECORDS_PARTIAL
+    | [scan-gate] finding PYSEC-2024-DOUBLE-GAP requests 2.31.0 spec=<999
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S6-meta-count-gap/verdict.json
+
+▶ S7-truncated-json-rc0  工具 rc0 但 stdout 是截断 JSON
+S7-truncated-json-rc0            entry_rc=0    findings=unknown  coverage=unprovable gate=block codes=REPORT_UNPARSEABLE
+    | [scan-gate] decision=BLOCK findings=unknown coverage=unprovable entry_rc=0
+    | [scan-gate] reason_codes=REPORT_UNPARSEABLE
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S7-truncated-json-rc0/verdict.json
+
+▶ S8-tool-error-rc1  工具自身失败 rc=1、无报告（工具状态保留）
+S8-tool-error-rc1                entry_rc=1    findings=unknown  coverage=unprovable gate=block codes=REPORT_MISSING,TOOL_NONZERO_EXIT
+    | [scan-gate] decision=BLOCK findings=unknown coverage=unprovable entry_rc=1
+    | [scan-gate] reason_codes=REPORT_MISSING, TOOL_NONZERO_EXIT
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S8-tool-error-rc1/verdict.json
+
+▶ S9-findings-nonzero-partial  工具 rc=64 + 漏洞 + 部分清单（非零状态与双事实同时保留）
+S9-findings-nonzero-partial      entry_rc=64   findings=present  coverage=partial    gate=block codes=TOOL_NONZERO_EXIT,FINDINGS_PRESENT,COVERAGE_PARTIAL
+    | [scan-gate] decision=BLOCK findings=present coverage=partial entry_rc=64
+    | [scan-gate] reason_codes=TOOL_NONZERO_EXIT, FINDINGS_PRESENT, COVERAGE_PARTIAL
+    | [scan-gate] missing from scanned inventory: certifi, django, urllib3
+    | [scan-gate] finding PYSEC-2024-DOUBLE-02 django 4.2.16 spec=>=4.2,<4.2.17
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S9-findings-nonzero-partial/verdict.json
+
+▶ S10-missing-lockfile  有 Pipfile 无 Pipfile.lock：当前入口裸 return 0，扫描未启动
+S10-missing-lockfile             entry_rc=0    findings=unknown  coverage=not_run    gate=block codes=MANIFEST_LOCKFILE_MISSING,SCAN_NOT_INVOKED,REPORT_MISSING
+    | [scan-gate] decision=BLOCK findings=unknown coverage=not_run entry_rc=0
+    | [scan-gate] reason_codes=MANIFEST_LOCKFILE_MISSING, SCAN_NOT_INVOKED, REPORT_MISSING
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S10-missing-lockfile/verdict.json
+
+▶ S11-missing-pipfile  Pipfile/Pipfile.lock 均缺失：入口在 PEP508 阶段 open() 崩溃 rc=1
+S11-missing-pipfile              entry_rc=1    findings=unknown  coverage=not_run    gate=block codes=MANIFEST_PIPFILE_MISSING,SCAN_NOT_INVOKED,ENTRY_CRASHED,REPORT_MISSING
+    | [scan-gate] decision=BLOCK findings=unknown coverage=not_run entry_rc=1
+    | [scan-gate] reason_codes=MANIFEST_PIPFILE_MISSING, SCAN_NOT_INVOKED, ENTRY_CRASHED, REPORT_MISSING
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S11-missing-pipfile/verdict.json
+
+▶ S12-decline-safety-install  safety 未安装且交互回答 n：当前入口打印 aborted 后 return 0
+S12-decline-safety-install       entry_rc=0    findings=unknown  coverage=not_run    gate=block codes=SAFETY_INSTALL_DECLINED,SCAN_NOT_INVOKED,REPORT_MISSING
+    | [scan-gate] decision=BLOCK findings=unknown coverage=not_run entry_rc=0
+    | [scan-gate] reason_codes=SAFETY_INSTALL_DECLINED, SCAN_NOT_INVOKED, REPORT_MISSING
+    | [scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S12-decline-safety-install/verdict.json
+
+========================================================================================================
+Decision table adopted by examples/scan_gate/scan_gate.py (strict policy)
+========================================================================================================
+| 场景 | 当前入口退出码 | 工具自身状态 | 与确知范围 K 核对 | findings 轴 | coverage 轴 | 上层判定 (strict) | CI 动作 | 覆盖能否证明 |
+|---|---|---|---|---|---|---|---|---|
+| T1 全量干净 | 0（透传） | rc=0 + meta 完整 | 报告清单 == K | absent | complete | PASS `SCOPE_COMPLETE_CLEAN` | 放行 | 能（依赖报告枚举全量） |
+| T2 缺 Pipfile.lock | **0（scan.py:384 裸 return）** | 工具未被调用 | K 无法建立 | unknown | not_run | BLOCK `MANIFEST_LOCKFILE_MISSING`+`SCAN_NOT_INVOKED` | 拦截 | 否：未扫描 |
+| T3 缺 Pipfile | 1（FileNotFoundError traceback） | 工具未被调用 | K 无法建立 | unknown | not_run | BLOCK `MANIFEST_PIPFILE_MISSING`+`ENTRY_CRASHED` | 拦截 | 否 |
+| T4 rc0 部分记录+有漏洞 | 0（纯透传） | rc=0 + report_meta | 漏洞在 K 内；S⊊K | **present** | **partial** | BLOCK `FINDINGS_PRESENT`+`COVERAGE_PARTIAL` | 拦截，双码同报 | 部分：缺包已点名，其余未知 |
+| T5 rc0 部分清单零漏洞 | 0 | rc=0 | S⊊K | absent | partial | BLOCK `COVERAGE_PARTIAL` | 拦截（strict） | 部分 |
+| T6 rc0 仅漏洞列表 | 0 | rc=0 + meta.count | 漏洞包可核对∈K | present/absent | unprovable | BLOCK `FINDINGS_PRESENT`(若有)+`COVERAGE_UNPROVABLE` | 拦截/人工复核 | **否：报告无全量清单** |
+| T7 记录数与 meta 不符 | 0 | rc=0 + meta 计数 | 清单可能完整 | present | complete 但记录截断 | BLOCK `FINDINGS_PRESENT`+`REPORT_RECORDS_PARTIAL` | 拦截并要求重扫 | 记录完整性不可证 |
+| T8 工具非零+报告 | 非0（透传） | rc/stderr 原样保留 | 按 schema 核对 | present 多 | 视清单 | BLOCK `TOOL_NONZERO_EXIT`+`FINDINGS_PRESENT`(+coverage) | 拦截 | 视报告 schema |
+| T9 工具非零无报告 | 非0 | rc+stderr 保留 | 无法核对 | unknown | unprovable | BLOCK `TOOL_NONZERO_EXIT`+`REPORT_MISSING` | 拦截，保留日志 | 否 |
+| T10 rc0 截断/非法 JSON | 0 | rc=0 | 无法核对 | unknown | unprovable | BLOCK `REPORT_UNPARSEABLE` | 拦截 | 否 |
+| T11 safety 缺失且拒绝安装 | **0（scan.py:416 return）** | 工具未运行 | K 已知但无报告 | unknown | not_run | BLOCK `SAFETY_INSTALL_DECLINED`+`SCAN_NOT_INVOKED` | 拦截 | 否 |
+
+========================================================================================================
+ALL 12 SCENARIOS PASSED — dual-axis verdict verified.
+Artifacts per scenario: /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/<scenario>/verdict.json

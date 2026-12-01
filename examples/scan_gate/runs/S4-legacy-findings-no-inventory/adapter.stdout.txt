@@ -1,0 +1,4 @@
+[scan-gate] decision=BLOCK findings=present coverage=unprovable entry_rc=0
+[scan-gate] reason_codes=FINDINGS_PRESENT, COVERAGE_UNPROVABLE
+[scan-gate] finding 38449 requests 2.31.0 spec=<2.32.0
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S4-legacy-findings-no-inventory/verdict.json

@@ -1,0 +1,4 @@
+[scan-gate] decision=BLOCK findings=present coverage=complete entry_rc=0
+[scan-gate] reason_codes=FINDINGS_PRESENT, REPORT_RECORDS_PARTIAL
+[scan-gate] finding PYSEC-2024-DOUBLE-GAP requests 2.31.0 spec=<999
+[scan-gate] verdict written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/examples/scan_gate/runs/S6-meta-count-gap/verdict.json

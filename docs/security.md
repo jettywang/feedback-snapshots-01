@@ -253,6 +253,18 @@ jobs:
         run: pipenv check --scan
 ```
 
+### Scope-aware CI release gate
+
+The bare `pipenv check --scan` step propagates the Safety process exit code
+(`pipenv/routines/scan.py` ends with `sys.exit(exit_code)`). That single bit
+cannot by itself express a missing `Pipfile.lock` (the scan routine returns
+early with status 0 at `pipenv/routines/scan.py`) or a scanner exit 0 that
+returned only partial records. For a release gate that must simultaneously
+recognise *affected entries* and *incomplete coverage* against the known
+`Pipfile.lock` scope, use the scope-aware adapter, decision table, and
+offline process-double demo in [`docs/scan-gate-integration.md`](scan-gate-integration.md)
+and [`examples/scan_gate/`](../examples/scan_gate/).
+
 ### Preventing Lock File Tampering
 
 To prevent tampering with your lock file:

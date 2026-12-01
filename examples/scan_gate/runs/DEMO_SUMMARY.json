@@ -1,0 +1,1524 @@
+{
+  "schema": "pipenv-scan-gate-demo/1",
+  "python": "3.12.11",
+  "entry_python": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+  "work_root": "/tmp/claude-501/pipenv-scan-gate-demo",
+  "scenarios": [
+    {
+      "id": "S1-complete-clean",
+      "title": "清单齐全 + 工具 rc0 + 全量清单 + 无漏洞",
+      "adapter_rc": 0,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:18.832085+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S1-complete-clean/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S1-complete-clean/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S1-complete-clean/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 0,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": {
+            "safety_version": "3.9.0-process-double",
+            "stage": "cicd",
+            "scan_target": ".",
+            "timestamp": "2026-12-01T17:00:18.804734+00:00",
+            "api_key": false,
+            "vulnerabilities_found": 0,
+            "scan_status": "complete",
+            "scanned_packages": 5,
+            "expected_packages": 5
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "absent",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": 0,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "complete",
+          "basis": "scan_results.dependencies",
+          "scanned_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "reported inventory (5) matches known scope (5) by canonical name"
+          ]
+        },
+        "gate": {
+          "decision": "pass",
+          "reason_codes": [
+            "SCOPE_COMPLETE_CLEAN"
+          ],
+          "axes": {
+            "findings": "absent",
+            "coverage": "complete",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:18.779399+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S1-complete-clean/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:18.804424+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S1-complete-clean/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2-partial-with-findings",
+      "title": "工具 rc0 但只回部分记录：有受影响条目且覆盖不全（双事实）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:19.385634+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S2-partial-with-findings/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S2-partial-with-findings/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S2-partial-with-findings/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 0,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": {
+            "safety_version": "3.9.0-process-double",
+            "stage": "cicd",
+            "scan_target": ".",
+            "timestamp": "2026-12-01T17:00:19.351845+00:00",
+            "api_key": false,
+            "vulnerabilities_found": 1,
+            "scan_status": "partial",
+            "scanned_packages": 2,
+            "expected_packages": 5,
+            "partial_reason": "process-double: only the first inventory batch was returned (simulated truncation)",
+            "omitted_packages": [
+              "django",
+              "urllib3",
+              "certifi"
+            ]
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "present",
+          "has_findings": true,
+          "record_count": 1,
+          "meta_vulnerabilities_found": 1,
+          "counts_consistent": true,
+          "records": [
+            {
+              "id": "PYSEC-2024-DOUBLE-01",
+              "cve": "CVE-2026-DOUBLE-0001",
+              "package": "django",
+              "package_canonical": "django",
+              "version": "4.2.16",
+              "spec": ">=4.2,<4.2.17",
+              "url": "https://example.invalid/advisory/PYSEC-2024-DOUBLE-01",
+              "advisory": "[process-double] Simulated advisory: django 4.2.16 matches >=4.2,<4.2.17. This record is generated by the demo double, not a real Safety database lookup.",
+              "in_known_scope": true
+            }
+          ]
+        },
+        "coverage": {
+          "status": "partial",
+          "basis": "scan_results.dependencies",
+          "scanned_names": [
+            "flask",
+            "requests"
+          ],
+          "missing_names": [
+            "certifi",
+            "django",
+            "urllib3"
+          ],
+          "extra_names": [],
+          "reasons": [
+            "3 known package(s) absent from scanned inventory: certifi, django, urllib3",
+            "tool report self-declares partial/incomplete coverage (report_meta/errors)"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "FINDINGS_PRESENT",
+            "COVERAGE_PARTIAL"
+          ],
+          "axes": {
+            "findings": "present",
+            "coverage": "partial",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:19.325699+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S2-partial-with-findings/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:19.351516+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S2-partial-with-findings/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S3-partial-no-findings",
+      "title": "工具 rc0 + 部分清单 + 零漏洞（覆盖缺口本身即拦截）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:19.916738+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S3-partial-no-findings/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S3-partial-no-findings/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S3-partial-no-findings/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 0,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": {
+            "safety_version": "3.9.0-process-double",
+            "stage": "cicd",
+            "scan_target": ".",
+            "timestamp": "2026-12-01T17:00:19.890430+00:00",
+            "api_key": false,
+            "vulnerabilities_found": 0,
+            "scan_status": "partial",
+            "scanned_packages": 2,
+            "expected_packages": 5,
+            "partial_reason": "process-double: inventory truncated",
+            "omitted_packages": [
+              "django",
+              "urllib3",
+              "certifi"
+            ]
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "absent",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": 0,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "partial",
+          "basis": "scan_results.dependencies",
+          "scanned_names": [
+            "flask",
+            "requests"
+          ],
+          "missing_names": [
+            "certifi",
+            "django",
+            "urllib3"
+          ],
+          "extra_names": [],
+          "reasons": [
+            "3 known package(s) absent from scanned inventory: certifi, django, urllib3",
+            "tool report self-declares partial/incomplete coverage (report_meta/errors)"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "COVERAGE_PARTIAL"
+          ],
+          "axes": {
+            "findings": "absent",
+            "coverage": "partial",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:19.864695+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S3-partial-no-findings/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:19.890169+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S3-partial-no-findings/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S4-legacy-findings-no-inventory",
+      "title": "rc0 旧 check 形态：只回漏洞记录，无已扫清单（覆盖不可证）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:20.454211+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S4-legacy-findings-no-inventory/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S4-legacy-findings-no-inventory/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S4-legacy-findings-no-inventory/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 0,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": {
+            "safety_version": "2.4.0-process-double",
+            "api_key": false,
+            "vulnerabilities_found": 1,
+            "timestamp": "2026-12-01T17:00:20.427022+00:00"
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "present",
+          "has_findings": true,
+          "record_count": 1,
+          "meta_vulnerabilities_found": 1,
+          "counts_consistent": true,
+          "records": [
+            {
+              "id": "38449",
+              "cve": "CVE-2024-DOUBLE-0002",
+              "package": "requests",
+              "package_canonical": "requests",
+              "version": "2.31.0",
+              "spec": "<2.32.0",
+              "url": "https://example.invalid/advisory/38449",
+              "advisory": "[process-double] Simulated advisory: requests 2.31.0 matches <2.32.0. This record is generated by the demo double, not a real Safety database lookup.",
+              "in_known_scope": true
+            }
+          ]
+        },
+        "coverage": {
+          "status": "unprovable",
+          "basis": "report does not enumerate scanned dependencies",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "report shape lists no scanned-dependency inventory (legacy check JSON only contains vulnerable records)"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "FINDINGS_PRESENT",
+            "COVERAGE_UNPROVABLE"
+          ],
+          "axes": {
+            "findings": "present",
+            "coverage": "unprovable",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:20.400979+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S4-legacy-findings-no-inventory/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:20.426756+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S4-legacy-findings-no-inventory/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S5-legacy-clean-no-inventory",
+      "title": "rc0 旧形态零漏洞但无清单（裸退出码会放行，判定表标不可证）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:20.967351+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S5-legacy-clean-no-inventory/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S5-legacy-clean-no-inventory/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S5-legacy-clean-no-inventory/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 0,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": {
+            "safety_version": "2.4.0-process-double",
+            "api_key": false,
+            "vulnerabilities_found": 0,
+            "timestamp": "2026-12-01T17:00:20.940428+00:00"
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "absent",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": 0,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "unprovable",
+          "basis": "report does not enumerate scanned dependencies",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "report shape lists no scanned-dependency inventory (legacy check JSON only contains vulnerable records)"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "COVERAGE_UNPROVABLE"
+          ],
+          "axes": {
+            "findings": "absent",
+            "coverage": "unprovable",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:20.915938+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S5-legacy-clean-no-inventory/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:20.940159+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S5-legacy-clean-no-inventory/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S6-meta-count-gap",
+      "title": "rc0 元数据称 3 条但载荷只有 1 条（记录级截断）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:21.482932+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S6-meta-count-gap/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S6-meta-count-gap/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S6-meta-count-gap/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 0,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": {
+            "safety_version": "3.9.0-process-double",
+            "stage": "cicd",
+            "scan_target": ".",
+            "timestamp": "2026-12-01T17:00:21.457338+00:00",
+            "api_key": false,
+            "vulnerabilities_found": 3,
+            "scan_status": "complete",
+            "scanned_packages": 5,
+            "expected_packages": 5,
+            "note": "meta counts 3 findings but the payload only carries 1 record"
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "present",
+          "has_findings": true,
+          "record_count": 1,
+          "meta_vulnerabilities_found": 3,
+          "counts_consistent": false,
+          "records": [
+            {
+              "id": "PYSEC-2024-DOUBLE-GAP",
+              "cve": "CVE-2026-DOUBLE-GAP",
+              "package": "requests",
+              "package_canonical": "requests",
+              "version": "2.31.0",
+              "spec": "<999",
+              "url": "https://example.invalid/advisory/PYSEC-2024-DOUBLE-GAP",
+              "advisory": "[process-double] Simulated advisory: requests 2.31.0 matches <999. This record is generated by the demo double, not a real Safety database lookup.",
+              "in_known_scope": true
+            }
+          ]
+        },
+        "coverage": {
+          "status": "complete",
+          "basis": "scan_results.dependencies",
+          "scanned_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "reported inventory (5) matches known scope (5) by canonical name"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "FINDINGS_PRESENT",
+            "REPORT_RECORDS_PARTIAL"
+          ],
+          "axes": {
+            "findings": "present",
+            "coverage": "complete",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:21.431073+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S6-meta-count-gap/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:21.457066+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S6-meta-count-gap/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S7-truncated-json-rc0",
+      "title": "工具 rc0 但 stdout 是截断 JSON",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:21.983135+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S7-truncated-json-rc0/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S7-truncated-json-rc0/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S7-truncated-json-rc0/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": null,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": null,
+          "report_parse_ok": false,
+          "report_parse_error": "no complete JSON object spanning to end of stdout"
+        },
+        "findings": {
+          "status": "unknown",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": null,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "unprovable",
+          "basis": "no-report",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": []
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "REPORT_UNPARSEABLE"
+          ],
+          "axes": {
+            "findings": "unknown",
+            "coverage": "unprovable",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:21.929280+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S7-truncated-json-rc0/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:21.953684+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S7-truncated-json-rc0/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S8-tool-error-rc1",
+      "title": "工具自身失败 rc=1、无报告（工具状态保留）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:22.501070+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S8-tool-error-rc1/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S8-tool-error-rc1/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S8-tool-error-rc1/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 1,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": null,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\nSafety (process-double): error while querying vulnerability database: simulated network failure\n",
+          "report_meta": null,
+          "report_parse_ok": false,
+          "report_parse_error": "no complete JSON object spanning to end of stdout"
+        },
+        "findings": {
+          "status": "unknown",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": null,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "unprovable",
+          "basis": "no-report",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": []
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "REPORT_MISSING",
+            "TOOL_NONZERO_EXIT"
+          ],
+          "axes": {
+            "findings": "unknown",
+            "coverage": "unprovable",
+            "tool_exit": 1,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:22.449788+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S8-tool-error-rc1/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:22.475051+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S8-tool-error-rc1/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S9-findings-nonzero-partial",
+      "title": "工具 rc=64 + 漏洞 + 部分清单（非零状态与双事实同时保留）",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:23.001671+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S9-findings-nonzero-partial/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S9-findings-nonzero-partial/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S9-findings-nonzero-partial/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 64,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": 64,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\nSafety (process-double): 1 vulnerability found; exit 64\n",
+          "report_meta": {
+            "safety_version": "3.9.0-process-double",
+            "stage": "cicd",
+            "scan_target": ".",
+            "timestamp": "2026-12-01T17:00:22.974272+00:00",
+            "api_key": false,
+            "vulnerabilities_found": 1,
+            "scan_status": "partial",
+            "scanned_packages": 2,
+            "expected_packages": 5
+          },
+          "report_parse_ok": true,
+          "report_parse_error": null
+        },
+        "findings": {
+          "status": "present",
+          "has_findings": true,
+          "record_count": 1,
+          "meta_vulnerabilities_found": 1,
+          "counts_consistent": true,
+          "records": [
+            {
+              "id": "PYSEC-2024-DOUBLE-02",
+              "cve": "CVE-2026-DOUBLE-0003",
+              "package": "django",
+              "package_canonical": "django",
+              "version": "4.2.16",
+              "spec": ">=4.2,<4.2.17",
+              "url": "https://example.invalid/advisory/PYSEC-2024-DOUBLE-02",
+              "advisory": "[process-double] Simulated advisory: django 4.2.16 matches >=4.2,<4.2.17. This record is generated by the demo double, not a real Safety database lookup.",
+              "in_known_scope": true
+            }
+          ]
+        },
+        "coverage": {
+          "status": "partial",
+          "basis": "scan_results.dependencies",
+          "scanned_names": [
+            "flask",
+            "requests"
+          ],
+          "missing_names": [
+            "certifi",
+            "django",
+            "urllib3"
+          ],
+          "extra_names": [],
+          "reasons": [
+            "3 known package(s) absent from scanned inventory: certifi, django, urllib3",
+            "tool report self-declares partial/incomplete coverage (report_meta/errors)"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "TOOL_NONZERO_EXIT",
+            "FINDINGS_PRESENT",
+            "COVERAGE_PARTIAL"
+          ],
+          "axes": {
+            "findings": "present",
+            "coverage": "partial",
+            "tool_exit": 64,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": [
+        {
+          "ts": "2026-12-01T17:00:22.946793+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S9-findings-nonzero-partial/project",
+          "argv": [
+            "--help"
+          ]
+        },
+        {
+          "ts": "2026-12-01T17:00:22.973935+00:00",
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S9-findings-nonzero-partial/project",
+          "argv": [
+            "--stage=cicd",
+            "--key=dummy-key",
+            "scan",
+            "--output=json",
+            "--target=."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S10-missing-lockfile",
+      "title": "有 Pipfile 无 Pipfile.lock：当前入口裸 return 0，扫描未启动",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:23.264314+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S10-missing-lockfile/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "missing_lockfile",
+          "source": "Pipfile.lock",
+          "packages": []
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": null,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": null,
+          "report_parse_ok": false,
+          "report_parse_error": "no complete JSON object spanning to end of stdout"
+        },
+        "findings": {
+          "status": "unknown",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": null,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "not_run",
+          "basis": "none",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "Pipfile.lock absent; do_scan returns at scan.py lockfile guard"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "MANIFEST_LOCKFILE_MISSING",
+            "SCAN_NOT_INVOKED",
+            "REPORT_MISSING"
+          ],
+          "axes": {
+            "findings": "unknown",
+            "coverage": "not_run",
+            "tool_exit": 0,
+            "scope": "missing_lockfile"
+          }
+        }
+      },
+      "double_invocations": []
+    },
+    {
+      "id": "S11-missing-pipfile",
+      "title": "Pipfile/Pipfile.lock 均缺失：入口在 PEP508 阶段 open() 崩溃 rc=1",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:23.655188+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S11-missing-pipfile/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "missing_pipfile",
+          "source": "Pipfile.lock",
+          "packages": []
+        },
+        "tool": {
+          "entry_exit_code": 1,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": null,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\nTraceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/__main__.py\", line 4, in <module>\n    cli()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/cli/command.py\", line 855, in cli\n    handler(args, state)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/cli/command.py\", line 324, in cmd_check\n    do_check(\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/check.py\", line 290, in do_check\n    do_scan(\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/scan.py\", line 382, in do_scan\n    check_pep508_requirements(project, results, quiet)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/pipenv/routines/scan.py\", line 163, in check_pep508_requirements\n    with open(project.pipfile.location, encoding=\"utf-8-sig\") as pipfile:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/claude-501/pipenv-scan-gate-demo/S11-missing-pipfile/project/Pipfile'\n",
+          "report_meta": null,
+          "report_parse_ok": false,
+          "report_parse_error": "no complete JSON object spanning to end of stdout"
+        },
+        "findings": {
+          "status": "unknown",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": null,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "not_run",
+          "basis": "none",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "Pipfile absent; the entry fails before scanning"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "MANIFEST_PIPFILE_MISSING",
+            "SCAN_NOT_INVOKED",
+            "ENTRY_CRASHED",
+            "REPORT_MISSING"
+          ],
+          "axes": {
+            "findings": "unknown",
+            "coverage": "not_run",
+            "tool_exit": 1,
+            "scope": "missing_pipfile"
+          }
+        }
+      },
+      "double_invocations": []
+    },
+    {
+      "id": "S12-decline-safety-install",
+      "title": "safety 未安装且交互回答 n：当前入口打印 aborted 后 return 0",
+      "adapter_rc": 1,
+      "verdict": {
+        "schema": "pipenv-scan-gate/1",
+        "generated_at": "2026-12-01T17:00:24.151418+00:00",
+        "entry": {
+          "argv": [
+            "/Users/apple/Documents/用户反馈项目/run-control/launch-20261202-0000/jobs/58275/workspace/.venv/bin/python",
+            "-m",
+            "pipenv",
+            "check",
+            "--system",
+            "--scan",
+            "--output",
+            "json"
+          ],
+          "cwd": "/private/tmp/claude-501/pipenv-scan-gate-demo/S12-decline-safety-install/project",
+          "pipenv_entry": "pipenv check --scan --system --output json"
+        },
+        "scope": {
+          "status": "known",
+          "source": "Pipfile.lock",
+          "lockfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S12-decline-safety-install/project/Pipfile.lock",
+          "pipfile": "/private/tmp/claude-501/pipenv-scan-gate-demo/S12-decline-safety-install/project/Pipfile",
+          "packages": [
+            {
+              "name": "certifi",
+              "canonical": "certifi",
+              "version": "2024.7.4"
+            },
+            {
+              "name": "django",
+              "canonical": "django",
+              "version": "4.2.16"
+            },
+            {
+              "name": "flask",
+              "canonical": "flask",
+              "version": "3.0.3"
+            },
+            {
+              "name": "requests",
+              "canonical": "requests",
+              "version": "2.31.0"
+            },
+            {
+              "name": "urllib3",
+              "canonical": "urllib3",
+              "version": "2.2.2"
+            }
+          ],
+          "known_names": [
+            "certifi",
+            "django",
+            "flask",
+            "requests",
+            "urllib3"
+          ]
+        },
+        "tool": {
+          "entry_exit_code": 0,
+          "exit_code_source": "pipenv-entry",
+          "tool_exit_code": null,
+          "note": "When a JSON report is present the scan ran and scan.py propagated Safety's return code with sys.exit(exit_code). With no report the entry may have short-circuited or crashed; tool_exit_code is unknown.",
+          "stderr_tail": "Courtesy Notice:\nPipenv found itself running within a virtual environment,  so it will \nautomatically use that environment, instead of  creating its own for any \nproject. You can set\nPIPENV_IGNORE_VIRTUALENVS=1 to force pipenv to ignore that environment and \ncreate  its own instead.\nYou can set PIPENV_VERBOSITY=-1 to suppress this warning.\n",
+          "report_meta": null,
+          "report_parse_ok": false,
+          "report_parse_error": "no complete JSON object spanning to end of stdout"
+        },
+        "findings": {
+          "status": "unknown",
+          "has_findings": false,
+          "record_count": 0,
+          "meta_vulnerabilities_found": null,
+          "counts_consistent": true,
+          "records": []
+        },
+        "coverage": {
+          "status": "not_run",
+          "basis": "entry-short-circuit",
+          "scanned_names": [],
+          "missing_names": [],
+          "extra_names": [],
+          "reasons": [
+            "the Pipenv entry returned before launching the scanner (safety missing / install declined / aborted)"
+          ]
+        },
+        "gate": {
+          "decision": "block",
+          "reason_codes": [
+            "SAFETY_INSTALL_DECLINED",
+            "SCAN_NOT_INVOKED",
+            "REPORT_MISSING"
+          ],
+          "axes": {
+            "findings": "unknown",
+            "coverage": "not_run",
+            "tool_exit": 0,
+            "scope": "known"
+          }
+        }
+      },
+      "double_invocations": []
+    }
+  ],
+  "failures": []
+}
