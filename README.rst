@@ -92,6 +92,28 @@ PURL to URL
     >>> purl2url.get_inferred_urls("pkg:gem/bundler@2.3.23")
     ["https://rubygems.org/gems/bundler/versions/2.3.23", "https://rubygems.org/downloads/bundler-2.3.23.gem"]
 
+Patch comparison
+^^^^^^^^^^^^^^^^
+
+`packageurl.contrib.patch_compare.compare_purl(advisory, inventory)` compares two
+Package URLs offline to decide whether an advisory coordinate and an inventory
+coordinate identify the same release. It keeps the release origin and version
+meaningful for the ecosystem (the ``repository_url`` and ``distro`` qualifiers),
+never backfills an omitted field with the default public repository, and returns
+a separate ``match``, ``inconclusive`` (insufficient evidence) or ``mismatch``
+status with per-field evidence.
+
+::
+
+    >>> from packageurl import PackageURL
+    >>> from packageurl.contrib.patch_compare import compare_purl
+
+    >>> advisory = PackageURL.from_string("pkg:maven/com.example/lib@1.0?repository_url=https://repo.example.com")
+    >>> inventory = PackageURL.from_string("pkg:maven/com.example/lib@1.0")
+    >>> result = compare_purl(advisory, inventory)
+    >>> result.status.value
+    'inconclusive'
+
 Run tests
 =========
 

@@ -4,6 +4,12 @@ Changelog
 0.18.0 (unlreleased)
 --------------------
 
+- Add offline patch matching in ``packageurl.contrib.patch_compare`` to compare
+  an advisory purl with an inventory purl, preserving ecosystem-meaningful
+  release origin (``repository_url``, ``distro``) and version without
+  backfilling omitted fields with default repositories, returning distinct
+  match, inconclusive and mismatch results with per-field evidence.
+
 - Add support for Python 3.14
 
 - Drop support for Python 3.8
