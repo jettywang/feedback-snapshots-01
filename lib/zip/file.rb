@@ -78,7 +78,8 @@ module Zip
                    restore_permissions: DEFAULT_RESTORE_OPTIONS[:restore_permissions],
                    restore_times: DEFAULT_RESTORE_OPTIONS[:restore_times],
                    compression_level: ::Zip.default_compression,
-                   suppress_extra_fields: false)
+                   suppress_extra_fields: false,
+                   change_log: nil, record_changes: false)
       super()
 
       @name    = path_or_io.respond_to?(:path) ? path_or_io.path : path_or_io
@@ -91,7 +92,13 @@ module Zip
       @restore_times         = restore_times
       @compression_level     = compression_level
       @suppress_extra_fields = suppress_extra_fields
+      @change_log = validate_change_log(change_log) ||
+                    (record_changes ? ::Zip::ChangeLog.new : nil)
     end
+
+    # The optional change log this archive records commits to, if any. See
+    # ChangeLog for what is recorded.
+    attr_reader :change_log
 
     class << self
       # Similar to ::new. If a block is passed the Zip::File object is passed
@@ -102,13 +109,16 @@ module Zip
                restore_permissions: DEFAULT_RESTORE_OPTIONS[:restore_permissions],
                restore_times: DEFAULT_RESTORE_OPTIONS[:restore_times],
                compression_level: ::Zip.default_compression,
-               suppress_extra_fields: false)
+               suppress_extra_fields: false,
+               change_log: nil, record_changes: false)
         zf = ::Zip::File.new(file_name, create:                create,
                                         restore_ownership:     restore_ownership,
                                         restore_permissions:   restore_permissions,
                                         restore_times:         restore_times,
                                         compression_level:     compression_level,
-                                        suppress_extra_fields: suppress_extra_fields)
+                                        suppress_extra_fields: suppress_extra_fields,
+                                        change_log:            change_log,
+                                        record_changes:        record_changes)
 
         return zf unless block_given?
 
@@ -128,7 +138,8 @@ module Zip
                       restore_permissions: DEFAULT_RESTORE_OPTIONS[:restore_permissions],
                       restore_times: DEFAULT_RESTORE_OPTIONS[:restore_times],
                       compression_level: ::Zip.default_compression,
-                      suppress_extra_fields: false)
+                      suppress_extra_fields: false,
+                      change_log: nil, record_changes: false)
         unless IO_METHODS.map { |method| io.respond_to?(method) }.all? || io.kind_of?(String)
           raise 'Zip::File.open_buffer expects a String or IO-like argument' \
                 "(responds to #{IO_METHODS.join(', ')}). Found: #{io.class}"
@@ -141,7 +152,9 @@ module Zip
                                  restore_permissions:   restore_permissions,
                                  restore_times:         restore_times,
                                  compression_level:     compression_level,
-                                 suppress_extra_fields: suppress_extra_fields)
+                                 suppress_extra_fields: suppress_extra_fields,
+                                 change_log:            change_log,
+                                 record_changes:        record_changes)
 
         return zf unless block_given?
 
@@ -395,11 +408,20 @@ module Zip
 
     # Commits changes that has been made since the previous commit to
     # the zip archive.
+    #
+    # If this archive was opened with `change_log:`, the entries written by
+    # this commit are appended to the log. Entries whose compressed data was
+    # copied verbatim from the archive as it existed before this commit are
+    # recorded as `:reused`; entries that were compressed while writing are
+    # recorded as `:reencoded`. Call `change_log.clear` before committing
+    # to record only this commit's writes.
     def commit
       return if name.kind_of?(StringIO) || !commit_required?
 
       on_success_replace do |tmp_file|
-        ::Zip::OutputStream.open(tmp_file, suppress_extra_fields: @suppress_extra_fields) do |zos|
+        ::Zip::OutputStream.open(tmp_file, suppress_extra_fields: @suppress_extra_fields,
+                                           change_log: @change_log,
+                                           destination_archive: name) do |zos|
           @cdir.each do |e|
             e.write_to_zip_output_stream(zos)
             e.clean_up
@@ -415,7 +437,9 @@ module Zip
     def write_buffer(io = ::StringIO.new)
       return io unless commit_required?
 
-      ::Zip::OutputStream.write_buffer(io, suppress_extra_fields: @suppress_extra_fields) do |zos|
+      ::Zip::OutputStream.write_buffer(io, suppress_extra_fields: @suppress_extra_fields,
+                                           change_log: @change_log,
+                                           destination_archive: name) do |zos|
         @cdir.each { |e| e.write_to_zip_output_stream(zos) }
         zos.comment = comment
       end
@@ -474,6 +498,13 @@ module Zip
     end
 
     private
+
+    def validate_change_log(change_log)
+      return nil if change_log.nil?
+      return change_log if change_log.kind_of?(::Zip::ChangeLog)
+
+      raise ArgumentError, 'change_log must be a Zip::ChangeLog'
+    end
 
     def apply_restore_options(entry)
       entry.restore_ownership   = @restore_ownership

@@ -807,6 +807,134 @@ class ZipFileTest < Minitest::Test
     test_double_commit('test/data/generated/double_commit_test64.zip')
   end
 
+  def test_change_log_for_comment_only_commit
+    zip_file = 'test/data/generated/change_log_comment.zip'
+    original = 'test/data/generated/change_log_comment_original.zip'
+    FileUtils.cp(TEST_ZIP.zip_name, zip_file)
+    FileUtils.cp(zip_file, original)
+
+    log = ::Zip::ChangeLog.new
+    ::Zip::File.open(zip_file, change_log: log) do |zf|
+      zf.comment = 'a comment-only update'
+    end
+
+    refute_empty(log)
+    assert_equal(zf_entry_names(original), log.map(&:name))
+    assert_equal([], log.reencoded)
+    assert_equal(log.size, log.reused.size)
+    log.each do |change|
+      assert(change.reused?)
+      assert_equal(zip_file, change.source_archive)
+      assert_equal(zip_file, change.source.archive)
+      assert_equal(zip_file, change.destination_archive)
+      assert_equal(change.source_offset, change.source_range.begin)
+      assert_equal(change.destination_offset, change.destination_range.begin)
+      assert_equal(File.binread(original)[change.source_range],
+                   File.binread(zip_file)[change.destination_range])
+    end
+
+    assert_archive_contents_unchanged(original, zip_file)
+    assert_equal('a comment-only update', ::Zip::File.open(zip_file, &:comment))
+  end
+
+  def test_change_log_for_reencoded_entry
+    zip_file = 'test/data/generated/change_log_reencoded.zip'
+    original = 'test/data/generated/change_log_reencoded_original.zip'
+    FileUtils.cp(TEST_ZIP.zip_name, zip_file)
+    FileUtils.cp(zip_file, original)
+
+    log = ::Zip::ChangeLog.new
+    ::Zip::File.open(zip_file, change_log: log) do |zf|
+      zf.get_output_stream('replaced.txt') { |os| os.write('brand new content' * 100) }
+      zf.comment = 'updated'
+    end
+
+    change = log.by_name('replaced.txt').first
+    assert(change.reencoded?)
+    refute(change.reused?)
+    assert_nil(change.source_archive)
+    assert_nil(change.source_range)
+    assert_nil(change.source)
+    assert_equal(change.destination_offset...change.destination_offset +
+                 change.compressed_size, change.destination_range)
+
+    adjacent = File.binread(zip_file)[change.destination_range]
+    assert_equal(change.destination_length, adjacent.bytesize)
+    assert_equal(change.compressed_size, adjacent.bytesize)
+
+    reused_names = log.reused.map(&:name)
+    refute_includes(reused_names, 'replaced.txt')
+    assert(log.reused.all? { |c| c.destination_range.begin >= 0 })
+
+    assert_equal('brand new content' * 100,
+                 inflate_range(File.binread(zip_file), change.destination_range,
+                               change.compression_method))
+    assert_equal(::Zlib.crc32('brand new content' * 100), change.crc)
+
+    Zip::File.open(zip_file) do |zf|
+      assert_equal('brand new content' * 100, zf.read('replaced.txt'))
+    end
+    assert_archive_contents_unchanged(original, zip_file)
+  end
+
+  def test_change_log_reuses_source_ranges_verify_independently
+    zip_file = 'test/data/generated/change_log_independent.zip'
+    original = 'test/data/generated/change_log_independent_original.zip'
+    FileUtils.cp(TEST_ZIP.zip_name, zip_file)
+    FileUtils.cp(zip_file, original)
+
+    log = ::Zip::ChangeLog.new
+    ::Zip::File.open(zip_file, change_log: log) do |zf|
+      zf.comment = 'comment update for independent check'
+    end
+
+    before = File.binread(original)
+    after = File.binread(zip_file)
+    before_cdir = before.rindex("PK\x05\x06".b)
+    after_cdir = after.rindex("PK\x05\x06".b)
+    assert_equal(before_cdir, after_cdir)
+    assert_equal(before[0, before_cdir], after[0, after_cdir],
+                 'local data and entry headers should be byte-identical')
+    refute_equal(before, after, 'the archive comment should have changed')
+
+    ::Zip::File.open(original) do |zf|
+      zf.entries.each do |entry|
+        next if entry.directory?
+
+        change = log.by_name(entry.name).first
+        assert(change, "expected a change for #{entry.name}")
+        assert_equal(zf.read(entry.name),
+                     inflate_range(after, change.destination_range,
+                                   change.compression_method),
+                     "readable contents for #{entry.name}")
+      end
+    end
+
+    log.reused.each do |change|
+      assert(change.source_range.begin >= 0)
+      assert_equal(change.source_range.end, change.source_range.begin + change.compressed_size)
+      assert_equal(before[change.source_range], after[change.destination_range])
+      assert_equal(change.crc, ::Zlib.crc32(inflate_range(before, change.destination_range,
+                                                          change.compression_method)))
+    end
+  end
+
+  def test_change_log_can_record_output_stream_writes
+    zip_file = 'test/data/generated/change_log_output_stream.zip'
+    log = ::Zip::ChangeLog.new
+    ::Zip::OutputStream.open(zip_file, change_log: log) do |zos|
+      zos.put_next_entry('first.txt')
+      zos << 'first'
+      zos.put_next_entry('second.txt')
+      zos << 'second'
+    end
+
+    assert_equal(%w[first.txt second.txt], log.map(&:name))
+    assert_equal([], log.reused)
+    assert_equal(log.size, log.reencoded.size)
+    assert_equal(zip_file, log.first.destination_archive)
+  end
+
   def test_write_buffer
     new_name = 'renamedFirst'
     zf = ::Zip::File.new(TEST_ZIP.zip_name)
@@ -1121,4 +1249,28 @@ class ZipFileTest < Minitest::Test
       "entry #{entry_name} in #{zip_file.entries.join(', ')} in zip file #{zip_file}"
     )
   end
+
+  def zf_entry_names(path)
+    ::Zip::File.open(path, &:entries).map(&:name)
+  end
+
+  def inflate_range(data, range, compression_method)
+    return data[range] if compression_method == ::Zip::Entry::STORED
+
+    ::Zlib::Inflate.new(-::Zlib::MAX_WBITS).inflate(data[range])
+  end
+
+  def assert_archive_contents_unchanged(before_path, after_path)
+    ::Zip::File.open(before_path) do |before|
+      ::Zip::File.open(after_path) do |after|
+        before.entries.each do |entry|
+          next if entry.directory?
+
+          assert_equal(before.read(entry.name), after.read(entry.name), entry.name)
+        end
+      end
+    end
+  end
+
+
 end

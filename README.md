@@ -116,6 +116,31 @@ Zip::OutputStream.open('archive.zip', suppress_extra_fields: [:ntfs, :zip64])
 
 Note that there are some extra fields that cannot be suppressed at all (e.g. `:aes`), and some which will only be suppressed if it is safe to do so (e.g. `:zip64`).
 
+### Recording archive changes
+
+Writing an archive rewrites its container even when only metadata (such as the archive comment) changes, and entries may be either copied using their existing compressed bytes or recompressed. To find out which happened for each entry, pass a `Zip::ChangeLog` (or `record_changes: true` to have one created for you):
+
+```ruby
+log = Zip::ChangeLog.new
+Zip::File.open('archive.zip', change_log: log) do |zip|
+  zip.comment = 'Updated comment'
+end
+
+log.reused.each do |change|
+  puts "#{change.name} reused bytes from " \
+       "#{change.source_archive} (#{change.source_range}) " \
+       "at #{change.destination_range}"
+end
+
+log.reencoded.each do |change|
+  puts "#{change.name} was written at #{change.destination_range}"
+end
+```
+
+A change exposes its `name`, `action` (`:reused` or `:reencoded`), CRC, compressed and uncompressed sizes, and compression method. Reused entries also have a `source_archive`, `source_offset`, `source_length` and `source_range`; all entries have `destination_archive`, `destination_offset`, `destination_length` and `destination_range`. A re-encoded change records only the bytes actually written to the destination (which may include an encryption header), not any source bytes.
+
+The log is populated as the archive is committed or its buffer written; `Zip::OutputStream.open(..., change_log: log)` records writes directly. Logging is off by default and does not affect how archives are read.
+
 ### Zipping a directory recursively
 
 `Zip::File#add_recursive` adds the contents of a directory (not the directory itself) to an archive, recursing into subdirectories:

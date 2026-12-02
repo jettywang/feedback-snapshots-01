@@ -27,11 +27,18 @@ module Zip
 
     def_delegators :@cdir, :comment, :comment=
 
+    # The optional change log this stream records entries to, if any.
+    attr_reader :change_log
+
     # Opens the indicated zip file. If a file with that name already
     # exists it will be overwritten.
-    def initialize(file_name, stream: false, encrypter: nil, suppress_extra_fields: false, **opts)
+    def initialize(file_name, stream: false, encrypter: nil, suppress_extra_fields: false,
+                   change_log: nil, record_changes: false, destination_archive: nil, **opts)
       super(**opts)
       @file_name = file_name
+      @change_log = validate_change_log(change_log) ||
+                    (record_changes ? ::Zip::ChangeLog.new : nil)
+      @destination_archive = destination_archive || change_log_destination(file_name)
       @output_stream = if stream
                          iostream = Zip::RUNNING_ON_WINDOWS ? @file_name : @file_name.dup
                          iostream.reopen(@file_name)
@@ -129,9 +136,10 @@ module Zip
     end
 
     def copy_raw_entry(entry) # :nodoc:
-      entry = entry.dup
       raise Error, 'zip stream is closed' if @closed
       raise Error, 'entry is not a ZipEntry' unless entry.kind_of?(Entry)
+
+      entry = entry.dup
 
       finalize_current_entry
       check_duplicate_name(entry, 'copy_raw_entry')
@@ -139,13 +147,27 @@ module Zip
       src_pos = entry.local_header_offset
       entry.write_local_entry(@output_stream)
       @compressor = NullCompressor.instance
+      @current_entry = nil
+
+      source_archive = nil
+      source_offset  = nil
+      destination_offset = @output_stream.tell
       entry.get_raw_input_stream do |is|
+        source_archive = is.respond_to?(:path) ? is.path : is
         is.seek(src_pos, IO::SEEK_SET)
-        ::Zip::Entry.read_local_entry(is)
+        source_offset = source_data_offset(is)
         IOExtras.copy_stream_n(@output_stream, is, entry.compressed_size)
       end
-      @compressor = NullCompressor.instance
-      @current_entry = nil
+      destination_length = @output_stream.tell - destination_offset
+
+      record_change(
+        entry, :reused,
+        source_archive:     source_archive,
+        source_offset:      source_offset,
+        source_length:      destination_length,
+        destination_offset: destination_offset,
+        destination_length: destination_length
+      )
     end
 
     private
@@ -155,7 +177,8 @@ module Zip
 
       finish
       @output_stream << @encrypter.trailer unless @current_entry.directory?
-      @current_entry.compressed_size = @output_stream.tell -
+      data_end = @output_stream.tell
+      @current_entry.compressed_size = data_end -
                                        @current_entry.local_header_offset -
                                        @current_entry.calculate_local_header_size
       @current_entry.size = @compressor.size
@@ -166,8 +189,16 @@ module Zip
         @current_entry.size
       )
       @current_entry.gp_flags |= @encrypter.gp_flags unless @current_entry.directory?
+      unless @current_entry.directory?
+        record_change(
+          @current_entry, :reencoded,
+          destination_offset: @current_entry_data_offset,
+          destination_length: data_end - @current_entry_data_offset
+        )
+      end
       @current_entry = nil
       @compressor = ::Zip::NullCompressor.instance
+      @current_entry_data_offset = nil
     end
 
     def init_next_entry(entry)
@@ -177,6 +208,7 @@ module Zip
       @cdir << entry
       entry.write_local_entry(@output_stream, suppress_extra_fields: @suppress_extra_fields)
       @encrypter.reset!
+      @current_entry_data_offset = @output_stream.tell
       @output_stream << @encrypter.header(entry.mtime) unless entry.directory?
       @compressor = get_compressor(entry)
     end
@@ -186,6 +218,45 @@ module Zip
       return unless @cdir.include?(entry.name)
 
       raise EntryExistsError.new(proc_name, entry.name)
+    end
+
+    def source_data_offset(io)
+      local_entry = ::Zip::Entry.read_local_entry(io)
+      return nil unless local_entry
+
+      local_entry.local_entry_offset
+    rescue ::Zip::Error
+      nil
+    end
+
+    def validate_change_log(change_log)
+      return nil if change_log.nil?
+      return change_log if change_log.kind_of?(::Zip::ChangeLog)
+
+      raise ArgumentError, 'change_log must be a Zip::ChangeLog'
+    end
+
+    def change_log_destination(file_name)
+      return file_name.path if file_name.respond_to?(:path)
+
+      file_name
+    end
+
+    def record_change(entry, action, **ranges)
+      return unless @change_log
+
+      @change_log.add(
+        ChangeLog::Change.new(
+          name:                entry.name,
+          action:              action,
+          crc:                 entry.crc,
+          size:                entry.size,
+          compressed_size:     entry.compressed_size,
+          compression_method:  entry.compression_method,
+          destination_archive: @destination_archive,
+          **ranges
+        )
+      )
     end
 
     def get_compressor(entry)
