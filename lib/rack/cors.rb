@@ -203,10 +203,11 @@ module Rack
 
     def match_resource(path, env)
       origin = env[HTTP_ORIGIN]
+      request_method = Resources.request_method(env)
 
       origin_matched = false
       all_resources.each do |r|
-        next unless r.allow_origin?(origin, env)
+        next unless r.allow_origin?(origin, env, request_method)
 
         origin_matched = true
         found = r.match_resource(path, env)

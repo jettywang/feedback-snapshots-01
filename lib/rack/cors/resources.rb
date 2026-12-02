@@ -36,12 +36,25 @@ module Rack
         @public_resources
       end
 
-      def allow_origin?(source, env = {})
+      def self.request_method(env)
+        method = if env[Rack::Cors::REQUEST_METHOD] == Rack::Cors::OPTIONS &&
+                    env[Rack::Cors::HTTP_ACCESS_CONTROL_REQUEST_METHOD]
+                   env[Rack::Cors::HTTP_ACCESS_CONTROL_REQUEST_METHOD]
+                 else
+                   env[Rack::Cors::REQUEST_METHOD]
+                 end
+
+        method&.to_s&.upcase
+      end
+
+      def allow_origin?(source, env = {}, request_method = nil)
         return true if public_resources?
+
+        request_method ||= self.class.request_method(env)
 
         !!@origins.detect do |origin|
           if origin.is_a?(Proc)
-            origin.call(source, env)
+            invoke_origin(origin, source, env, request_method)
           elsif origin.is_a?(Regexp)
             source =~ origin
           else
@@ -56,6 +69,17 @@ module Rack
 
       def resource_for_path(path)
         @resources.detect { |r| r.matches_path?(path) }
+      end
+
+      private
+
+      def invoke_origin(origin, source, env, request_method)
+        case origin.arity
+        when 0 then origin.call
+        when 1 then origin.call(source)
+        when 2 then origin.call(source, env)
+        else origin.call(source, env, request_method)
+        end
       end
     end
   end

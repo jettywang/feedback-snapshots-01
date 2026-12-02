@@ -40,6 +40,7 @@ class CaptureResult
   def call(env)
     response = @app.call(env)
     @result_holder.cors_result = env[Rack::Cors::RACK_CORS]
+    @result_holder.transport_method = env['REQUEST_METHOD'] if @result_holder.respond_to?(:transport_method=)
     response
   end
 end
@@ -63,6 +64,8 @@ describe Rack::Cors do
   include Rack::Test::Methods
 
   attr_accessor :cors_result
+
+  attr_accessor :transport_method
 
   def load_app(name, options = {})
     test = self
@@ -518,6 +521,159 @@ describe Rack::Cors do
       _(last_response).must_render_cors_success
       preflight_request('http://localhost:3000', '/', headers: 'Content-Language')
       _(last_response).must_render_cors_success
+    end
+  end
+
+  describe 'dynamic origins evaluated with the request method' do
+    attr_accessor :seen_env, :origin_calls
+
+    let(:app) do
+      test = self
+      self.origin_calls = []
+      Rack::Builder.new do
+        use CaptureResult, holder: test
+        use Rack::Cors, debug: true, logger: Logger.new(StringIO.new) do
+          allow do
+            origins do |source, _env, request_method|
+              test.origin_calls << [source, request_method]
+              (source == 'http://reader.example' && request_method == 'GET') ||
+                source == 'http://writer.example'
+            end
+            resource '/method-policy', methods: %i[get post]
+          end
+        end
+        map('/') do
+          run(lambda do |env|
+            test.seen_env = env
+            [200, { 'content-type' => 'text/html' }, [env['REQUEST_METHOD']]]
+          end)
+        end
+      end
+    end
+
+    def recorded_method
+      seen_env&.fetch('REQUEST_METHOD', nil)
+    end
+
+    def plain_options(path)
+      header 'Access-Control-Request-Method', nil
+      header 'Access-Control-Request-Headers', nil
+      options path
+    end
+
+    it 'allows the read-only origin to perform a GET' do
+      header 'Origin', 'http://reader.example'
+      get '/method-policy'
+
+      _(last_response).must_render_cors_success
+      _(last_response.headers['Access-Control-Allow-Origin']).must_equal 'http://reader.example'
+      _(last_response.headers['Access-Control-Allow-Methods']).must_equal 'GET, POST'
+      _(transport_method).must_equal 'GET'
+      _(recorded_method).must_equal 'GET'
+      _(origin_calls.last).must_equal ['http://reader.example', 'GET']
+      _(cors_result).must_be :hit
+    end
+
+    it 'denies the read-only origin an actual POST' do
+      header 'Origin', 'http://reader.example'
+      post '/method-policy'
+
+      _(last_response).wont_render_cors_success
+      _(transport_method).must_equal 'POST'
+      _(recorded_method).must_equal 'POST'
+      _(origin_calls.last).must_equal ['http://reader.example', 'POST']
+      _(cors_result).wont_be :hit
+    end
+
+    it 'denies a preflight declaring POST for the read-only origin' do
+      preflight_request('http://reader.example', '/method-policy', method: :post)
+
+      _(last_response).wont_render_cors_success
+      _(transport_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://reader.example', 'POST']
+      _(cors_result).wont_be :hit
+      _(cors_result).must_be :preflight
+    end
+
+    it 'allows a preflight declaring GET for the read-only origin' do
+      preflight_request('http://reader.example', '/method-policy', method: :get)
+
+      _(last_response).must_render_cors_success
+      _(last_response.headers['Access-Control-Allow-Origin']).must_equal 'http://reader.example'
+      _(transport_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://reader.example', 'GET']
+      _(cors_result).must_be :hit
+      _(cors_result).must_be :preflight
+      _(seen_env).must_be_nil
+    end
+
+    it 'allows the read-write origin to perform both requests' do
+      header 'Origin', 'http://writer.example'
+      get '/method-policy'
+      _(last_response).must_render_cors_success
+      _(transport_method).must_equal 'GET'
+      _(recorded_method).must_equal 'GET'
+      _(origin_calls.last).must_equal ['http://writer.example', 'GET']
+
+      header 'Origin', 'http://writer.example'
+      post '/method-policy'
+      _(last_response).must_render_cors_success
+      _(transport_method).must_equal 'POST'
+      _(recorded_method).must_equal 'POST'
+      _(origin_calls.last).must_equal ['http://writer.example', 'POST']
+    end
+
+    it 'allows a preflight declaring POST for the read-write origin' do
+      preflight_request('http://writer.example', '/method-policy', method: :post)
+
+      _(last_response).must_render_cors_success
+      _(transport_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://writer.example', 'POST']
+      _(cors_result).must_be :hit
+      _(cors_result).must_be :preflight
+    end
+
+    it 'leaves a plain OPTIONS request untouched and evaluates it as OPTIONS' do
+      header 'Origin', 'http://reader.example'
+      plain_options '/method-policy'
+
+      _(last_response).wont_render_cors_success
+      _(transport_method).must_equal 'OPTIONS'
+      _(recorded_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://reader.example', 'OPTIONS']
+      _(cors_result).wont_be :hit
+    end
+
+    it 'keeps the incoming request method when preflights are interleaved' do
+      preflight_request('http://reader.example', '/method-policy', method: :get)
+      _(last_response).must_render_cors_success
+      _(transport_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://reader.example', 'GET']
+
+      header 'Origin', 'http://reader.example'
+      plain_options '/method-policy'
+      _(transport_method).must_equal 'OPTIONS'
+      _(recorded_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://reader.example', 'OPTIONS']
+
+      header 'Origin', 'http://reader.example'
+      get '/method-policy'
+      _(transport_method).must_equal 'GET'
+      _(recorded_method).must_equal 'GET'
+      _(last_response).must_render_cors_success
+
+      preflight_request('http://reader.example', '/method-policy', method: :post)
+      _(transport_method).must_equal 'OPTIONS'
+      _(origin_calls.last).must_equal ['http://reader.example', 'POST']
+      _(last_response).wont_render_cors_success
+
+      header 'Origin', 'http://writer.example'
+      post '/method-policy'
+      _(transport_method).must_equal 'POST'
+      _(recorded_method).must_equal 'POST'
+      _(origin_calls.last).must_equal ['http://writer.example', 'POST']
+      _(last_response).must_render_cors_success
+      _(last_response.headers['Access-Control-Allow-Origin']).must_equal 'http://writer.example'
     end
   end
 

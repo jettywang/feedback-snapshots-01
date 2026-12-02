@@ -92,6 +92,16 @@ Additionally, origins can be specified dynamically via a block of the following 
   origins { |source, env| true || false }
 ```
 
+For policy decisions that depend on which method the browser is about to perform, a block may accept an optional third argument. It receives the business method, uppercased (for example, `'GET'` or `'POST'`): the declared `Access-Control-Request-Method` for a real CORS preflight, otherwise the request's own method. This lets a preflight and the actual request be evaluated against the same method without rewriting the request environment.
+
+```ruby
+  origins do |source, env, request_method|
+    source == 'https://reader.example' && request_method == 'GET'
+  end
+```
+
+Plain `OPTIONS` requests without `Access-Control-Request-Method` are evaluated as `OPTIONS`, and the method passed to the application is never modified.
+
 A Resource path can be specified as exact string match (`/path/to/file.txt`) or with a '\*' wildcard (`/all/files/in/*`).  A resource can take the following options:
 
 * **methods** (string or array or `:any`): The HTTP methods allowed for the resource.

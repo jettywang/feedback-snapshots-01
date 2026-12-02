@@ -67,4 +67,91 @@ describe Rack::Cors, 'DSL' do
     resources = cors.send :all_resources
     _(resources.first.resources.first.credentials).must_equal false
   end
+
+  it 'should pass the business method as an optional third origin argument' do
+    seen = []
+    cors = Rack::Cors.new(proc {}) do
+      allow do
+        origins do |source, env, request_method|
+          seen << [source, env, request_method]
+          source == 'http://example.test' && request_method == 'POST'
+        end
+        resource '/', methods: :post
+      end
+    end
+    resources = cors.send :all_resources
+
+    _(resources.first.allow_origin?('http://example.test', { 'REQUEST_METHOD' => 'POST' })).must_equal true
+    _(seen.last[2]).must_equal 'POST'
+  end
+
+  it 'should use the declared preflight method while leaving the env method intact' do
+    seen = []
+    env = {
+      'REQUEST_METHOD' => 'OPTIONS',
+      'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST'
+    }
+    cors = Rack::Cors.new(proc {}) do
+      allow do
+        origins do |source, _env, request_method|
+          seen << request_method
+          source == 'http://example.test'
+        end
+        resource '/', methods: :post
+      end
+    end
+    resources = cors.send :all_resources
+
+    _(resources.first.allow_origin?('http://example.test', env)).must_equal true
+    _(seen.last).must_equal 'POST'
+    _(env['REQUEST_METHOD']).must_equal 'OPTIONS'
+  end
+
+  it 'should keep evaluating a plain OPTIONS request as OPTIONS' do
+    seen = []
+    cors = Rack::Cors.new(proc {}) do
+      allow do
+        origins do |source, _env, request_method|
+          seen << request_method
+          source == 'http://example.test'
+        end
+        resource '/', methods: :options
+      end
+    end
+    resources = cors.send :all_resources
+
+    _(resources.first.allow_origin?('http://example.test', { 'REQUEST_METHOD' => 'OPTIONS' })).must_equal true
+    _(seen.last).must_equal 'OPTIONS'
+  end
+
+  it 'should keep supporting origin blocks that only take the source' do
+    seen = []
+    cors = Rack::Cors.new(proc {}) do
+      allow do
+        origins { |source| seen << source; source == 'http://example.test' }
+        resource '/'
+      end
+    end
+    resources = cors.send :all_resources
+
+    _(resources.first.allow_origin?('http://example.test', { 'REQUEST_METHOD' => 'GET' })).must_equal true
+    _(seen.last).must_equal 'http://example.test'
+  end
+
+  it 'should accept an explicit request method override' do
+    seen = []
+    cors = Rack::Cors.new(proc {}) do
+      allow do
+        origins do |source, _env, request_method|
+          seen << request_method
+          source == 'http://example.test'
+        end
+        resource '/'
+      end
+    end
+    resources = cors.send :all_resources
+
+    _(resources.first.allow_origin?('http://example.test', {}, 'GET')).must_equal true
+    _(seen.last).must_equal 'GET'
+  end
 end

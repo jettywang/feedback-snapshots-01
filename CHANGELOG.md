@@ -1,6 +1,12 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+### Added
+- Dynamic `origins` callbacks can accept an optional request-method argument so
+  policy decisions use the same business method for a preflight and the actual
+  request, without modifying the request environment
+
 ## 3.0.0 - 2025-05-16
 ### Changed
 - Update Rack dependency to >= 3.0.14
