@@ -239,6 +239,79 @@ class QueueProcessorTest < Minitest::Test
   # A non-StandardError exception, used to exercise the fatal (non-retryable) path in #process.
   class FatalError < Exception; end # rubocop:disable Lint/InheritException
 
+  # Stands in for a destination that confirms each write, but cannot confirm a write of an entry
+  # whose message includes "unconfirmed" the first `failures` times it is written, alone or in a
+  # batch. It says that such a write stored none of the entries, so the worker holds them to write
+  # again. It keeps an ordered, thread-safe `journal` of every entry taken off the queue
+  # (:dequeue), every write to the destination, as a batch with whether it was confirmed, every
+  # flush, and every close, and snapshots the entries it had confirmed when each flush ran, so a
+  # test can tell which entries a flush covered apart from entries enqueued while it waited and a
+  # write still to be confirmed. It finishes a flush without making an unconfirmed write confirmed.
+  class JournalingAppender < BatchAppender
+    attr_reader :journal, :dequeued, :confirmed_at_flush
+
+    def initialize(failures: 1, **)
+      super(**)
+      @failures = failures
+      @journal  = []
+      @mutex    = Mutex.new
+      @confirmed = []
+      @dequeued = Queue.new
+    end
+
+    def log(log)
+      record_dequeue(log)
+      deliver([log])
+    end
+
+    def batch(logs)
+      logs.each { |log| record_dequeue(log) }
+      deliver(logs)
+    end
+
+    def flush
+      @mutex.synchronize do
+        @journal << [:flush]
+        @confirmed_at_flush = @confirmed.dup
+      end
+    end
+
+    def close
+      @mutex.synchronize { @journal << [:close] }
+      super
+    end
+
+    def wrote_nothing?(exception)
+      exception.is_a?(IOError)
+    end
+
+    # The entries the destination confirmed, in the order they were written.
+    def confirmed
+      @mutex.synchronize { @confirmed.dup }
+    end
+
+    private
+
+    def record_dequeue(log)
+      @mutex.synchronize { @journal << [:dequeue, log.message] }
+      @dequeued << log.message
+    end
+
+    def deliver(logs)
+      names = logs.map(&:message)
+      if @failures.positive? && names.any? { |name| name.include?("unconfirmed") }
+        @failures -= 1
+        @mutex.synchronize { @journal << [:batch, names, :failed] }
+        raise IOError, "destination unavailable"
+      end
+
+      @mutex.synchronize do
+        @journal << [:batch, names, :confirmed]
+        @confirmed.concat(names)
+      end
+    end
+  end
+
   describe SemanticLogger::QueueProcessor do
     let(:internal_logger) { SemanticLogger::Test::CaptureLogEvents.new }
 
@@ -1451,6 +1524,155 @@ class QueueProcessorTest < Minitest::Test
         assert processor.flush
         assert_equal 3, appender.events.size
         assert_equal 0, processor.failed_count
+      end
+    end
+
+    # A caller relies on the return of one flush to know which entries already handed to the queue
+    # have reached the destination, while producers may keep writing while it waits. These tests drive
+    # only the real asynchronous entry points (#log, #flush, #close) and order the threads with Queue
+    # rendezvous, never wall-clock sleeps: three entries are scheduled, the second cannot be confirmed
+    # on its first write, and the third is enqueued while the flush waits, behind its request. The
+    # journaling double records each entry taken off the queue and each batch the destination receives,
+    # and finishes a flush without making an unconfirmed write confirmed.
+    describe "what one flush confirms while producers keep writing" do
+      let(:appender) do
+        a        = JournalingAppender.new(failures: write_failures)
+        a.logger = internal_logger
+        a
+      end
+
+      let(:write_failures) { 1 }
+
+      # Starts a processor on the journaling double, in streaming or batching mode, and registers it
+      # so the worker thread is stopped after the test.
+      def start_journal(batch: false)
+        args = batch ? { batch: true, batch_size: 100, batch_seconds: 60 } : {}
+        SemanticLogger::QueueProcessor.start(appender: appender, **args).tap { |processor| started << processor }
+      end
+
+      # Drives the worker through the three-entry scenario and returns the flush and close threads.
+      # The back-off after the second entry's first, unconfirmed write is parked on a Queue
+      # rendezvous, so the test, rather than a sleep, releases the explicit retry of the held write.
+      def drive(processor)
+        backoff = processor.instance_variable_get(:@backoff)
+        backing = Queue.new
+        resume  = Queue.new
+        flusher = nil
+        closer  = nil
+        stub_back_off(processor, ->(_seconds) { backing << true; resume.pop }) do
+          processor.log(new_log(message: "e1-first"))
+          processor.log(new_log(message: "e2-unconfirmed"))
+          processor.signal&.set
+          assert backing.pop(timeout: 5), "the worker should back off after the unconfirmed write"
+
+          flusher = Thread.new { processor.flush }
+          deadline = Time.now + 5
+          Thread.pass until (processor.queue.size == 1 && backoff.request_waiting?) || Time.now > deadline
+          assert_equal 1, processor.queue.size, "the flush request should be on the queue before more entries"
+          assert backoff.request_waiting?, "the flush should be waiting"
+
+          # The third entry enters the queue while the flush waits, behind its request.
+          processor.log(new_log(message: "e3-later"))
+
+          resume << true # explicit retry of the entry the destination could not confirm
+          assert flusher.join(5), "the flush should return"
+
+          closer = Thread.new { processor.close }
+          assert closer.join(5), "the close should return"
+        end
+        [flusher, closer]
+      end
+
+      def dequeued = appender.journal.select { |entry| entry.first == :dequeue }.map(&:last)
+
+      def writes_of(message)
+        appender.journal.select { |entry| entry.first == :batch && entry[1].include?(message) }.map(&:last)
+      end
+
+      # The entry names in each batch the destination did not confirm.
+      def failed_batches
+        appender.journal.select { |entry| entry.first == :batch && entry.last == :failed }.map { |entry| entry[1] }
+      end
+
+      describe "streaming" do
+        it "covers only the confirmed queue prefix and names the entry still unconfirmed when flush returns" do
+          appender.instance_variable_set(:@failures, 1_000)
+          processor = start_journal
+          flusher, closer = drive(processor)
+
+          assert flusher.value, "flush reports the prefix it confirmed"
+          assert closer.value, "the close keeps its own send result"
+          assert_predicate appender, :closed
+
+          # Every entry taken off the queue through the real worker is recorded, the second one twice.
+          assert_equal %w[e1-first e2-unconfirmed e2-unconfirmed e3-later], dequeued
+
+          # Only the first entry was confirmed before the flush ran: the second write was still
+          # outstanding, and the third was enqueued while the flush waited.
+          assert_equal %w[e1-first], appender.confirmed_at_flush
+          refute_includes appender.confirmed, "e2-unconfirmed"
+          refute_includes appender.confirmed_at_flush, "e3-later"
+          assert_includes appender.confirmed, "e3-later"
+
+          # The double finishes the flush while the second entry is unconfirmed: both its writes failed,
+          # it is the one still to be written, counted once rather than sent again and again.
+          assert_equal %i[failed failed], writes_of("e2-unconfirmed")
+          assert_equal 1, processor.failed_count
+          assert_equal 2, processor.processed_count
+          assert_equal 0, processor.retry_count, "a failure while the flush waits counts no retry"
+        end
+
+        it "does not report an entry again as a failure once its explicit retry confirmed it" do
+          processor = start_journal
+          flusher, closer = drive(processor)
+
+          assert flusher.value
+          assert closer.value
+          assert_equal 0, processor.failed_count
+
+          # The second entry failed once, then its explicit retry confirmed it: a single confirmed
+          # entry that is never counted as a failure, and the flush covers it ahead of the third.
+          assert_equal %i[failed confirmed], writes_of("e2-unconfirmed")
+          assert_includes appender.confirmed_at_flush, "e2-unconfirmed"
+          refute_includes appender.confirmed_at_flush, "e3-later"
+          assert_equal %w[e1-first e2-unconfirmed e3-later], appender.confirmed
+        end
+      end
+
+      describe "batching" do
+        it "discards the batch still unconfirmed when flush returns, and writes the entry enqueued meanwhile" do
+          appender.instance_variable_set(:@failures, 1_000)
+          processor = start_journal(batch: true)
+          flusher, closer = drive(processor)
+
+          assert flusher.value
+          assert closer.value
+          assert_predicate appender, :closed
+
+          # The batch of the first two entries could not be confirmed twice and is discarded, so when
+          # the flush runs only the third entry, enqueued while it waited, has been confirmed.
+          assert_equal %w[e3-later], appender.confirmed_at_flush
+          refute_includes appender.confirmed, "e2-unconfirmed"
+          assert_equal [%w[e1-first e2-unconfirmed], %w[e1-first e2-unconfirmed]], failed_batches
+          assert_equal 2, processor.failed_count
+          assert_equal 1, processor.processed_count
+          assert_equal 0, processor.retry_count
+        end
+
+        it "confirms the retried batch and never counts its entries as failures" do
+          processor = start_journal(batch: true)
+          flusher, closer = drive(processor)
+
+          assert flusher.value
+          assert closer.value
+          assert_equal 0, processor.failed_count
+          assert_equal 3, processor.processed_count
+
+          # The batch failed once, then its explicit retry confirmed every entry, including the second.
+          assert_equal %i[failed confirmed], writes_of("e2-unconfirmed")
+          assert_includes appender.confirmed, "e2-unconfirmed"
+          assert_equal %w[e1-first e2-unconfirmed e3-later], appender.confirmed
+        end
       end
     end
 
