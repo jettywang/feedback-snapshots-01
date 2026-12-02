@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Add an optional reproducible bytecode mode to `SchemeDictionaryDestination`
+  (`reproducible_bytecode=True`) and the `--reproducible-bytecode` CLI flag.
+  Compiled `.pyc` files then use content-hash invalidation, so identical
+  source contents at the same optimization level produce byte-identical
+  artifacts regardless of the staging `destdir` or source mtimes, while the
+  filenames embedded in code objects still point at the deployment scheme
+  locations. The default timestamp-based compilation and the RECORD contract
+  are unchanged.
+
 ## v1.1.0 (Oct 12, 2026)
 - Add early return when there are no optimization levels to compile bytecode for (#341)
 - Avoid building a `pathlib.Path` object for each record entry (#342)

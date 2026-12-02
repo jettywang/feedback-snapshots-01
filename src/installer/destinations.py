@@ -135,6 +135,29 @@ class SchemeDictionaryDestination(WheelDestination):
     overwrite_existing: bool = False
     """Silently overwrite existing files."""
 
+    reproducible_bytecode: bool = False
+    """
+    Generate reproducible bytecode for the files selected by
+    ``bytecode_optimization_levels``.
+
+    When enabled, the ``.pyc`` files use hash-based invalidation
+    (``py_compile.PycInvalidationMode.CHECKED_HASH``): their header records a
+    hash of the source contents instead of the source mtime and size. The
+    generated artifact is therefore determined by the actual source bytes and
+    the optimization level (and the Python version producing it), not by the
+    staging directory or the source file timestamps. Installing the same
+    wheel on different release machines into different ``destdir`` roots thus
+    yields byte-identical bytecode for matching modules and levels.
+
+    The filename embedded in the compiled code objects is still derived from
+    ``scheme_dict`` (the deployment locations), not from the staged
+    ``destdir`` paths, so moving the staging tree into its final location does
+    not leak staging paths into tracebacks or bytecode.
+
+    When disabled (the default), compilation keeps the interpreter's usual
+    timestamp-based invalidation and the historical behaviour is unchanged.
+    """
+
     def _path_with_destdir(self, scheme: Scheme, path: str) -> Path:
         # See https://docs.python.org/3/library/zipfile.html#zipfile.Path:
         #  When handling untrusted archives,
@@ -254,7 +277,15 @@ class SchemeDictionaryDestination(WheelDestination):
             return entry
 
     def _compile_bytecode(self, scheme: Scheme, record: RecordEntry) -> None:
-        """Compile bytecode for a single .py file."""
+        """Compile bytecode for a single .py file.
+
+        The source and the resulting ``.pyc`` live under the real filesystem
+        path (inside ``destdir`` while staging), while the filename embedded in
+        the code object is the deployment location from ``scheme_dict``. The
+        invalidation mode is chosen independently of the optimization levels:
+        reproducible installs use checked, content-hash based ``.pyc`` files so
+        that timestamps and staging roots do not affect the artifact.
+        """
         if not self.bytecode_optimization_levels or scheme not in (
             "purelib",
             "platlib",
@@ -262,13 +293,22 @@ class SchemeDictionaryDestination(WheelDestination):
             return
 
         import compileall
+        from py_compile import PycInvalidationMode
 
         target_path = self._path_with_destdir(scheme, record.path)
         dir_path_to_embed = (Path(self.scheme_dict[scheme]) / record.path).parent
 
+        invalidation_mode = (
+            PycInvalidationMode.CHECKED_HASH if self.reproducible_bytecode else None
+        )
+
         for level in self.bytecode_optimization_levels:
             compileall.compile_file(
-                target_path, optimize=level, quiet=1, ddir=dir_path_to_embed
+                target_path,
+                optimize=level,
+                quiet=1,
+                ddir=dir_path_to_embed,
+                invalidation_mode=invalidation_mode,
             )
 
     def finalize_installation(

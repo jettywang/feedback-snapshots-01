@@ -44,6 +44,15 @@ def _get_main_parser() -> argparse.ArgumentParser:
         help="don't generate bytecode for installed modules",
     )
     parser.add_argument(
+        "--reproducible-bytecode",
+        action="store_true",
+        help=(
+            "write content-addressed (hash-based) bytecode whose bytes depend "
+            "only on the source contents and optimization level, with embedded "
+            "paths pointing at the deployment scheme locations"
+        ),
+    )
+    parser.add_argument(
         "--validate-record",
         metavar="part",
         default="none",
@@ -107,6 +116,7 @@ def _main(cli_args: Sequence[str], program: str | None = None) -> None:
                 bytecode_optimization_levels=bytecode_levels,
                 destdir=args.destdir,
                 overwrite_existing=args.overwrite_existing,
+                reproducible_bytecode=args.reproducible_bytecode,
             )
             installer.install(source, destination, {})
 

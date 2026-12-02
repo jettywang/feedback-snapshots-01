@@ -1,0 +1,347 @@
+{
+  "verdict": "PASS",
+  "generated_at": "2026-12-03T02:17:06+0800",
+  "python": "3.12.11",
+  "executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58298/workspace-002/.venv/bin/python",
+  "repo_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58298/workspace-002",
+  "workdir": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8",
+  "levels": [
+    0,
+    1
+  ],
+  "total_checks": 66,
+  "passed_checks": 66,
+  "failed_checks": 0,
+  "checks": [
+    {
+      "name": "pyc exists purelib/repdemo/__init__.py level=0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/__init__.cpython-312.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "name": "identical digest __init__.py L0",
+      "passed": true,
+      "detail": "726600821fce0f51 vs 726600821fce0f51"
+    },
+    {
+      "name": "hash invalidation flags __init__.py L0",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path __init__.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__init__.py"
+    },
+    {
+      "name": "no staging path leak __init__.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__init__.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__init__.py"
+    },
+    {
+      "name": "pyc exists purelib/repdemo/__init__.py level=1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/__init__.cpython-312.opt-1.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/__init__.cpython-312.opt-1.pyc"
+    },
+    {
+      "name": "identical digest __init__.py L1",
+      "passed": true,
+      "detail": "726600821fce0f51 vs 726600821fce0f51"
+    },
+    {
+      "name": "hash invalidation flags __init__.py L1",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path __init__.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__init__.py"
+    },
+    {
+      "name": "no staging path leak __init__.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__init__.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__init__.py"
+    },
+    {
+      "name": "pyc exists purelib/repdemo/puremod.py level=0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/puremod.cpython-312.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/puremod.cpython-312.pyc"
+    },
+    {
+      "name": "identical digest puremod.py L0",
+      "passed": true,
+      "detail": "f723b39a96f802f9 vs f723b39a96f802f9"
+    },
+    {
+      "name": "hash invalidation flags puremod.py L0",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path puremod.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py"
+    },
+    {
+      "name": "no staging path leak puremod.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py"
+    },
+    {
+      "name": "pyc exists purelib/repdemo/puremod.py level=1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/puremod.cpython-312.opt-1.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/__pycache__/puremod.cpython-312.opt-1.pyc"
+    },
+    {
+      "name": "identical digest puremod.py L1",
+      "passed": true,
+      "detail": "e994c6a671ee02db vs e994c6a671ee02db"
+    },
+    {
+      "name": "hash invalidation flags puremod.py L1",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path puremod.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py"
+    },
+    {
+      "name": "no staging path leak puremod.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py"
+    },
+    {
+      "name": "pyc exists platlib/platpkg/__init__.py level=0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/__init__.cpython-312.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/__init__.cpython-312.pyc"
+    },
+    {
+      "name": "identical digest __init__.py L0",
+      "passed": true,
+      "detail": "2feb1e2dc12133fe vs 2feb1e2dc12133fe"
+    },
+    {
+      "name": "hash invalidation flags __init__.py L0",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path __init__.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__init__.py"
+    },
+    {
+      "name": "no staging path leak __init__.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__init__.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__init__.py"
+    },
+    {
+      "name": "pyc exists platlib/platpkg/__init__.py level=1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/__init__.cpython-312.opt-1.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/__init__.cpython-312.opt-1.pyc"
+    },
+    {
+      "name": "identical digest __init__.py L1",
+      "passed": true,
+      "detail": "2feb1e2dc12133fe vs 2feb1e2dc12133fe"
+    },
+    {
+      "name": "hash invalidation flags __init__.py L1",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path __init__.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__init__.py"
+    },
+    {
+      "name": "no staging path leak __init__.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__init__.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__init__.py"
+    },
+    {
+      "name": "pyc exists platlib/platpkg/platmod.py level=0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/platmod.cpython-312.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/platmod.cpython-312.pyc"
+    },
+    {
+      "name": "identical digest platmod.py L0",
+      "passed": true,
+      "detail": "01496c654e3e9bea vs 01496c654e3e9bea"
+    },
+    {
+      "name": "hash invalidation flags platmod.py L0",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path platmod.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py"
+    },
+    {
+      "name": "no staging path leak platmod.py L0",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py"
+    },
+    {
+      "name": "pyc exists platlib/platpkg/platmod.py level=1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/platmod.cpython-312.opt-1.pyc / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/__pycache__/platmod.cpython-312.opt-1.pyc"
+    },
+    {
+      "name": "identical digest platmod.py L1",
+      "passed": true,
+      "detail": "01496c654e3e9bea vs 01496c654e3e9bea"
+    },
+    {
+      "name": "hash invalidation flags platmod.py L1",
+      "passed": true,
+      "detail": "flags A=3 B=3"
+    },
+    {
+      "name": "embedded formal path platmod.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py"
+    },
+    {
+      "name": "no staging path leak platmod.py L1",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py / /tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py"
+    },
+    {
+      "name": "optimization level changes artifact (assert module)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "import root A pure value",
+      "passed": true,
+      "detail": "('pure-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py')"
+    },
+    {
+      "name": "import root A plat value",
+      "passed": true,
+      "detail": "('plat-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py')"
+    },
+    {
+      "name": "import root B pure value",
+      "passed": true,
+      "detail": "('pure-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py')"
+    },
+    {
+      "name": "import root B plat value",
+      "passed": true,
+      "detail": "('plat-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-b/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py')"
+    },
+    {
+      "name": "import A loads from staged root",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py"
+    },
+    {
+      "name": "mutation keeps __init__.py L0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation keeps __init__.py L1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation changes puremod.py L0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation changes puremod.py L1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation keeps __init__.py L0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation keeps __init__.py L1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation keeps platmod.py L0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mutation keeps platmod.py L1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "v2 import pure changed",
+      "passed": true,
+      "detail": "('pure-v2-changed', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-c-changed/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py')"
+    },
+    {
+      "name": "v2 import plat unchanged",
+      "passed": true,
+      "detail": "('plat-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-c-changed/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/plat-packages/platpkg/platmod.py')"
+    },
+    {
+      "name": "checked-hash pyc invalidated by source content change",
+      "passed": true,
+      "detail": "('pure-v2-changed', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/stage-a/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/formal-deploy/lib/python3.12/site-packages/repdemo/puremod.py')"
+    },
+    {
+      "name": "default mode emits timestamp pyc headers",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "RECORD written exactly once",
+      "passed": true,
+      "detail": "1 RECORDs"
+    },
+    {
+      "name": "RECORD has no bytecode rows",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "RECORD lists pure module",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "RECORD lists plat module",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "plain install writes source and pyc",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "plain pyc embeds real scheme path",
+      "passed": true,
+      "detail": "/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/plain-install/site-packages/repdemo/puremod.py"
+    },
+    {
+      "name": "plain install imports",
+      "passed": true,
+      "detail": "{'repdemo.puremod': ('pure-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/plain-install/site-packages/repdemo/puremod.py'), 'platpkg.platmod': ('plat-v1', '/tmp/claude-501/repro-bytecode-lab-z2kbaxm8/plain-install/plat-packages/platpkg/platmod.py')}"
+    },
+    {
+      "name": "CLI --reproducible-bytecode succeeds with hash pycs",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}
