@@ -1,0 +1,62 @@
+[demo] python=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/.venv/bin/python
+[demo] independent tree: /tmp/claude-501/grader-style-tree
+[demo] retention root : /tmp/claude-501/grader-style-tree/retention-root
+[demo] seeded 6 old finished history sessions (cap=4)
+[demo] active third-party holder pid=59770 session=20261202T162441594899-59770-869af7
+[demo] two pytest collection processes started (owner-A + peer-B)
+[demo] owner-A rc=1, peer-B rc=0
+
+========================================================================
+pytest 证据保留演示 · 核对结果
+独立临时树: /tmp/claude-501/grader-style-tree
+------------------------------------------------------------------------
+[PASS] owner-A pytest exits with failure code 1 (injected failures)
+[PASS] peer-B pytest exits with code 0 (all its tests pass)
+[PASS] sync artifact present: b.active marker signal
+[PASS] sync artifact present: b.survived checkpoint
+[PASS] sync artifact present: a.observed peer inspection
+[PASS] sync artifact present: a.prune-done finish signal
+[PASS] A prune saw seed history + A + B + active holder sessions
+[PASS] A prune honored the history cap
+[PASS] cap evicted the oldest eligible history directories first
+[PASS] remaining session directory count is within the cap
+[PASS] evicted history directory absent: hist-000-seed
+[PASS] evicted history directory absent: hist-001-seed
+[PASS] evicted history directory absent: hist-002-seed
+[PASS] evicted history directory absent: hist-003-seed
+[PASS] evicted history directory absent: hist-004-seed
+[PASS] newest eligible history directory retained: hist-005-seed
+[PASS] owner-A session directory retained
+[PASS] owner-A manifest written
+[PASS] teardown-failure: case recorded as keep/failure_in_teardown
+[PASS] teardown-failure: directory and evidence survive
+[PASS] teardown-failure: decision.json attributes evidence to current job holder
+[PASS] teardown-failure: KEEP.txt hand-off note names the job holder
+[PASS] setup-failure: case recorded as keep/failure_in_setup
+[PASS] setup-failure: directory and evidence survive
+[PASS] setup-failure: decision.json attributes evidence to current job holder
+[PASS] setup-failure: KEEP.txt hand-off note names the job holder
+[PASS] call-failure: case recorded as keep/failure_in_call
+[PASS] call-failure: directory and evidence survive
+[PASS] call-failure: decision.json attributes evidence to current job holder
+[PASS] call-failure: KEEP.txt hand-off note names the job holder
+[PASS] normal-passing case recorded as removed
+[PASS] normal-completed case directory no longer exists
+[PASS] A prune report lists peer-B session as protected
+[PASS] peer-B protection reason is active_lock
+[PASS] peer-B sentinel checksum unchanged across A's prune
+[PASS] peer-B self-reported its session protected by A
+[PASS] peer-B clean session self-reclaimed after successful run
+[PASS] A observed B's live sentinel with matching checksum
+[PASS] other active-process session directory exists at verification
+[PASS] other active-process sentinel intact (checksum matches creation)
+[PASS] classifier marks other directory active via held flock
+[PASS] A prune report lists the third-party active holder as protected
+[PASS] prune audit log records removals
+[PASS] owner pytest log shows retention summary (3 kept, 2 removed cases)
+[PASS] peer pytest log shows retention summary (0 kept, 1 removed case)
+------------------------------------------------------------------------
+合计 45 项，通过 45，失败 0
+演示结论: 全部核对通过 ✅
+========================================================================
+[demo] artifacts copied to /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/retention_demo/artifacts

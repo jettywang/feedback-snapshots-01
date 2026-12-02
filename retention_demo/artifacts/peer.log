@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.11, pytest-0.1.dev17930+g93f25e489, pluggy-1.7.0 -- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/.venv/bin/python
+rootdir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/retention_demo/demo_project
+configfile: pytest.ini
+collecting ... collected 1 item
+
+test_job_peer.py::test_hold_peer_active_directory PASSED                 [100%]
+[retention] session=20261202T162441745532-59772-479d2e policy=failed exit=0 cases kept=0 removed=1; history cap=4 pruned=0 protected=1; root=/tmp/claude-501/grader-style-tree/retention-root
+
+============================== 1 passed in 0.53s ===============================

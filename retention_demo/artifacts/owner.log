@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.11, pytest-0.1.dev17930+g93f25e489, pluggy-1.7.0 -- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/.venv/bin/python
+rootdir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/retention_demo/demo_project
+configfile: pytest.ini
+collecting ... collected 5 items
+
+test_job_owner.py::test_setup_phase_failure_is_retained ERROR            [ 20%]
+test_job_owner.py::test_call_phase_failure_is_retained FAILED            [ 40%]
+test_job_owner.py::test_teardown_phase_failure_is_retained PASSED        [ 60%]
+test_job_owner.py::test_teardown_phase_failure_is_retained ERROR         [ 60%]
+test_job_owner.py::test_normal_completed_dir_is_reclaimed PASSED         [ 80%]
+test_job_owner.py::test_sync_observe_peer_active PASSED                  [100%]
+[retention] session=20261202T162442217045-59784-1c31cc policy=failed exit=1 cases kept=3 removed=2; history cap=4 pruned=5 protected=3; root=/tmp/claude-501/grader-style-tree/retention-root
+
+==================================== ERRORS ====================================
+____________ ERROR at setup of test_setup_phase_failure_is_retained ____________
+test_job_owner.py:34: in setup_phase_boom
+    raise RuntimeError("injected setup-phase failure for retention demo")
+E   RuntimeError: injected setup-phase failure for retention demo
+_________ ERROR at teardown of test_teardown_phase_failure_is_retained _________
+test_job_owner.py:61: in teardown_phase_boom
+    raise RuntimeError("injected teardown-phase failure for retention demo")
+E   RuntimeError: injected teardown-phase failure for retention demo
+=================================== FAILURES ===================================
+_____________________ test_call_phase_failure_is_retained ______________________
+test_job_owner.py:47: in test_call_phase_failure_is_retained
+    raise AssertionError("injected call-phase failure for retention demo")
+E   AssertionError: injected call-phase failure for retention demo
+=========================== short test summary info ============================
+FAILED test_job_owner.py::test_call_phase_failure_is_retained - AssertionErro...
+ERROR test_job_owner.py::test_setup_phase_failure_is_retained - RuntimeError:...
+ERROR test_job_owner.py::test_teardown_phase_failure_is_retained - RuntimeErr...
+==================== 1 failed, 3 passed, 2 errors in 0.04s =====================

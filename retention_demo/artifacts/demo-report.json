@@ -1,0 +1,245 @@
+{
+  "demo": "pytest-evidence-retention",
+  "at": "2026-12-02T16:24:42.305080Z",
+  "tree": "/tmp/claude-501/grader-style-tree",
+  "summary": {
+    "total": 45,
+    "passed": 45,
+    "failed": 0,
+    "success": true
+  },
+  "checks": [
+    {
+      "check": "owner-A pytest exits with failure code 1 (injected failures)",
+      "ok": true,
+      "detail": "owner rc=1 (log: /tmp/claude-501/grader-style-tree/logs/owner.log)"
+    },
+    {
+      "check": "peer-B pytest exits with code 0 (all its tests pass)",
+      "ok": true,
+      "detail": "peer rc=0 (log: /tmp/claude-501/grader-style-tree/logs/peer.log)"
+    },
+    {
+      "check": "sync artifact present: b.active marker signal",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/sync/b.active.json"
+    },
+    {
+      "check": "sync artifact present: b.survived checkpoint",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/sync/b.survived.json"
+    },
+    {
+      "check": "sync artifact present: a.observed peer inspection",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/sync/a.observed.json"
+    },
+    {
+      "check": "sync artifact present: a.prune-done finish signal",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/sync/a.prune-done.json"
+    },
+    {
+      "check": "A prune saw seed history + A + B + active holder sessions",
+      "ok": true,
+      "detail": "total_before=9 expected=9"
+    },
+    {
+      "check": "A prune honored the history cap",
+      "ok": true,
+      "detail": "cap=4 cap_reachable=True"
+    },
+    {
+      "check": "cap evicted the oldest eligible history directories first",
+      "ok": true,
+      "detail": "removed=['hist-000-seed', 'hist-001-seed', 'hist-002-seed', 'hist-003-seed', 'hist-004-seed'] expected=['hist-000-seed', 'hist-001-seed', 'hist-002-seed', 'hist-003-seed', 'hist-004-seed']"
+    },
+    {
+      "check": "remaining session directory count is within the cap",
+      "ok": true,
+      "detail": "remaining=['20261202T162441594899-59770-869af7', '20261202T162442217045-59784-1c31cc', 'hist-005-seed'] (cap=4)"
+    },
+    {
+      "check": "evicted history directory absent: hist-000-seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "evicted history directory absent: hist-001-seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "evicted history directory absent: hist-002-seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "evicted history directory absent: hist-003-seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "evicted history directory absent: hist-004-seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "newest eligible history directory retained: hist-005-seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "owner-A session directory retained",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc"
+    },
+    {
+      "check": "owner-A manifest written",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/manifest.json"
+    },
+    {
+      "check": "teardown-failure: case recorded as keep/failure_in_teardown",
+      "ok": true,
+      "detail": "{\"nodeid\": \"test_job_owner.py::test_teardown_phase_failure_is_retained\", \"case_dir\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_teardown_phase_failure_is_retained\", \"decision\": \"keep\", \"reason\": \"failure_in_teardown\", \"failed_phases\": [\"teardown\"], \"phase_outcomes\": {\"setup\": \"passed\", \"call\": \"passed\", \"teardown\": \"failed\"}, \"removed\": false, \"removal_error\": null}"
+    },
+    {
+      "check": "teardown-failure: directory and evidence survive",
+      "ok": true,
+      "detail": "case_dir=/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_teardown_phase_failure_is_retained"
+    },
+    {
+      "check": "teardown-failure: decision.json attributes evidence to current job holder",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_teardown_phase_failure_is_retained/decision.json"
+    },
+    {
+      "check": "teardown-failure: KEEP.txt hand-off note names the job holder",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_teardown_phase_failure_is_retained/KEEP.txt"
+    },
+    {
+      "check": "setup-failure: case recorded as keep/failure_in_setup",
+      "ok": true,
+      "detail": "{\"nodeid\": \"test_job_owner.py::test_setup_phase_failure_is_retained\", \"case_dir\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_setup_phase_failure_is_retained\", \"decision\": \"keep\", \"reason\": \"failure_in_setup\", \"failed_phases\": [\"setup\"], \"phase_outcomes\": {\"setup\": \"failed\", \"teardown\": \"passed\"}, \"removed\": false, \"removal_error\": null}"
+    },
+    {
+      "check": "setup-failure: directory and evidence survive",
+      "ok": true,
+      "detail": "case_dir=/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_setup_phase_failure_is_retained"
+    },
+    {
+      "check": "setup-failure: decision.json attributes evidence to current job holder",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_setup_phase_failure_is_retained/decision.json"
+    },
+    {
+      "check": "setup-failure: KEEP.txt hand-off note names the job holder",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_setup_phase_failure_is_retained/KEEP.txt"
+    },
+    {
+      "check": "call-failure: case recorded as keep/failure_in_call",
+      "ok": true,
+      "detail": "{\"nodeid\": \"test_job_owner.py::test_call_phase_failure_is_retained\", \"case_dir\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_call_phase_failure_is_retained\", \"decision\": \"keep\", \"reason\": \"failure_in_call\", \"failed_phases\": [\"call\"], \"phase_outcomes\": {\"setup\": \"passed\", \"call\": \"failed\", \"teardown\": \"passed\"}, \"removed\": false, \"removal_error\": null}"
+    },
+    {
+      "check": "call-failure: directory and evidence survive",
+      "ok": true,
+      "detail": "case_dir=/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_call_phase_failure_is_retained"
+    },
+    {
+      "check": "call-failure: decision.json attributes evidence to current job holder",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_call_phase_failure_is_retained/decision.json"
+    },
+    {
+      "check": "call-failure: KEEP.txt hand-off note names the job holder",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_call_phase_failure_is_retained/KEEP.txt"
+    },
+    {
+      "check": "normal-passing case recorded as removed",
+      "ok": true,
+      "detail": "{\"nodeid\": \"test_job_owner.py::test_normal_completed_dir_is_reclaimed\", \"case_dir\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_normal_completed_dir_is_reclaimed\", \"decision\": \"remove\", \"reason\": null, \"failed_phases\": [], \"phase_outcomes\": {\"setup\": \"passed\", \"call\": \"passed\", \"teardown\": \"passed\"}, \"removed\": true, \"removal_error\": null}"
+    },
+    {
+      "check": "normal-completed case directory no longer exists",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_normal_completed_dir_is_reclaimed"
+    },
+    {
+      "check": "A prune report lists peer-B session as protected",
+      "ok": true,
+      "detail": "peer=20261202T162441745532-59772-479d2e protected=['20261202T162441594899-59770-869af7', '20261202T162441745532-59772-479d2e', '20261202T162442217045-59784-1c31cc']"
+    },
+    {
+      "check": "peer-B protection reason is active_lock",
+      "ok": true,
+      "detail": "{\"session_id\": \"20261202T162441745532-59772-479d2e\", \"path\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162441745532-59772-479d2e\", \"reasons\": [\"active_lock\"], \"active\": true, \"owned_by_current_user\": true}"
+    },
+    {
+      "check": "peer-B sentinel checksum unchanged across A's prune",
+      "ok": true,
+      "detail": "active=ca1a44c69ccefcda34b6dd79bfd80601939ced1d5b7bd19d72a80bd63690fb09 survived=None"
+    },
+    {
+      "check": "peer-B self-reported its session protected by A",
+      "ok": true,
+      "detail": "{\"name\": \"b.survived\", \"at_epoch\": 1796228682.281226, \"at\": \"2026-12-03T00:24:42\", \"pid\": 59772, \"role\": \"peer-B\", \"session_id\": \"20261202T162441745532-59772-479d2e\", \"session_dir\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162441745532-59772-479d2e\", \"sentinel_sha256_before\": \"ca1a44c69ccefcda34b6dd79bfd80601939ced1d5b7bd19d72a80bd63690fb09\", \"sentinel_sha256_after\": \"ca"
+    },
+    {
+      "check": "peer-B clean session self-reclaimed after successful run",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162441745532-59772-479d2e"
+    },
+    {
+      "check": "A observed B's live sentinel with matching checksum",
+      "ok": true,
+      "detail": "{\"name\": \"a.observed\", \"at_epoch\": 1796228682.253644, \"at\": \"2026-12-03T00:24:42\", \"pid\": 59784, \"role\": \"owner-A\", \"our_sync_case_dir\": \"/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162442217045-59784-1c31cc/cases/test_job_owner.py__test_sync_observe_peer_active\", \"peer_sessio"
+    },
+    {
+      "check": "other active-process session directory exists at verification",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162441594899-59770-869af7"
+    },
+    {
+      "check": "other active-process sentinel intact (checksum matches creation)",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/sessions/20261202T162441594899-59770-869af7/cases/other-active-evidence/other-active-evidence.txt"
+    },
+    {
+      "check": "classifier marks other directory active via held flock",
+      "ok": true,
+      "detail": "{\"active\": true, \"lock_held\": true, \"protected\": true, \"protect_reasons\": [\"active_lock\"], \"owned_by_current_user\": true}"
+    },
+    {
+      "check": "A prune report lists the third-party active holder as protected",
+      "ok": true,
+      "detail": "other=20261202T162441594899-59770-869af7 protected=['20261202T162441594899-59770-869af7', '20261202T162441745532-59772-479d2e', '20261202T162442217045-59784-1c31cc']"
+    },
+    {
+      "check": "prune audit log records removals",
+      "ok": true,
+      "detail": "/tmp/claude-501/grader-style-tree/retention-root/prune-log.jsonl"
+    },
+    {
+      "check": "owner pytest log shows retention summary (3 kept, 2 removed cases)",
+      "ok": true,
+      "detail": "see owner.log"
+    },
+    {
+      "check": "peer pytest log shows retention summary (0 kept, 1 removed case)",
+      "ok": true,
+      "detail": "see peer.log"
+    }
+  ],
+  "owner_job_id": "owner-regression-job-20261203T002441-59752",
+  "peer_job_id": "peer-collection-job-20261203T002441-59752",
+  "other_job_id": "other-active-job-20261203T002441-59752",
+  "python": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58307/workspace/.venv/bin/python",
+  "owner_rc": 1,
+  "peer_rc": 0,
+  "other_holder_pid": 59770
+}
