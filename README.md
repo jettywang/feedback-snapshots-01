@@ -136,6 +136,22 @@ You can also set a higher minimum version:
 spec.add_dependency 'request_store', '~> 1.1'
 ```
 
+## Deployment diagnostics for Rails middleware ordering
+
+A rerunnable, offline diagnostic lives in [`diagnostic/`](diagnostic/README.md).
+It boots a real Rails 8.1 stack with this gem's Railtie and exercises three
+startup schemes — default Railtie auto-registration, explicit host registration
+(coexisting with the Railtie), and duplicate registration after a reload — each
+with one normal request and one failure handled by a host error page. It
+attributes every same-class `RequestStore::Middleware` call to its registration
+stage and stack position, and records what the host error page and a custom
+middleware can read from `RequestStore`.
+
+```sh
+./diagnostic/run.sh
+# → diagnostic/reports/DIAGNOSTIC_REPORT.md
+```
+
 ## Contributing
 
 1. Fork it

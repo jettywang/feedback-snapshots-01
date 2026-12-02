@@ -1,0 +1,680 @@
+{
+  "schema": "request-store-deployment-diagnostic/v1",
+  "scenario_id": "auto",
+  "scenario_title": "方案一 · 默认自动登记（Railtie 唯一登记）",
+  "scenario_startup": "宿主不登记 RequestStore；RequestStore::Railtie 的 initializer `request_store.insert_middleware` 按插入条件自动插入。",
+  "generated_at": "2026-12-02T17:42:42Z",
+  "rerun_command": "diagnostic/run.sh auto",
+  "environment": {
+    "ruby": "4.0.7",
+    "ruby_platform": "arm64-darwin25",
+    "rails": "8.1.4.1",
+    "rack": "3.2.9",
+    "request_store": "1.7.0",
+    "request_store_loaded_from": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store.rb",
+    "rails_loaded_from": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/diagnostic/vendor/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/engine/railties.rb",
+    "app_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/diagnostic",
+    "rails_env": "production"
+  },
+  "railtie_insertion": {
+    "gem_version": "1.7.0",
+    "gem_lib_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib",
+    "railtie_class": "RequestStore::Railtie",
+    "railtie_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+    "initializer_name": "request_store.insert_middleware",
+    "initializer_source_location": [
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+      3
+    ],
+    "condition_request_id_defined": true,
+    "condition_branch_taken": "insert_after ActionDispatch::RequestId",
+    "railie_registered": true,
+    "reloader_complete_hook": true
+  },
+  "registration_ledger": [
+    {
+      "reg_id": "REG-001",
+      "seq": 1,
+      "method": "insert_before",
+      "target": "ActionDispatch::ShowExceptions",
+      "klass": "Host::RequestStateReader",
+      "args": [
+        "ActionDispatch::ShowExceptions",
+        "Host::RequestStateReader"
+      ],
+      "source": "host",
+      "stage": "host_boot",
+      "generation": 1,
+      "caller": {
+        "source": "host",
+        "stage": "host_config",
+        "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/diagnostic/lib/diag/register.rb",
+        "line": 24,
+        "label": "block in Diag::Register.insert_before"
+      },
+      "recorded_at": "2026-12-02T17:42:41Z",
+      "registered_klass": "Host::RequestStateReader"
+    },
+    {
+      "reg_id": "REG-002",
+      "seq": 2,
+      "method": "insert_after",
+      "target": "ActionDispatch::RequestId",
+      "klass": "RequestStore::Middleware",
+      "args": [
+        "ActionDispatch::RequestId",
+        "RequestStore::Middleware"
+      ],
+      "source": "railtie",
+      "stage": "railtie_initializer",
+      "generation": null,
+      "caller": {
+        "source": "railtie",
+        "stage": "railtie_initializer",
+        "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+        "line": 5,
+        "label": "block in <class:Railtie>"
+      },
+      "recorded_at": "2026-12-02T17:42:41Z",
+      "registered_klass": "RequestStore::Middleware"
+    }
+  ],
+  "final_stack": [
+    {
+      "position": 1,
+      "entry_object_id": 2184,
+      "entry_id": "ENTRY-001",
+      "created_seq": 1,
+      "name": "Rack::Sendfile",
+      "args": [
+        ""
+      ],
+      "block": false
+    },
+    {
+      "position": 2,
+      "entry_object_id": 2192,
+      "entry_id": "ENTRY-002",
+      "created_seq": 2,
+      "name": "ActionDispatch::Executor",
+      "args": [
+        "#<Class:0x00000001237b99d0>"
+      ],
+      "block": false
+    },
+    {
+      "position": 3,
+      "entry_object_id": 2200,
+      "entry_id": "ENTRY-003",
+      "created_seq": 3,
+      "name": "Rack::Runtime",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 4,
+      "entry_object_id": 2208,
+      "entry_id": "ENTRY-004",
+      "created_seq": 4,
+      "name": "Rack::MethodOverride",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 5,
+      "entry_object_id": 2216,
+      "entry_id": "ENTRY-005",
+      "created_seq": 5,
+      "name": "ActionDispatch::RequestId",
+      "args": [
+        "{header: \"x-request-id\"}"
+      ],
+      "block": false
+    },
+    {
+      "position": 6,
+      "entry_object_id": 2336,
+      "entry_id": "ENTRY-020",
+      "created_seq": 20,
+      "name": "RequestStore::Middleware",
+      "args": [],
+      "block": false,
+      "source": {
+        "reg_id": "REG-002",
+        "source": "railtie",
+        "stage": "railtie_initializer",
+        "generation": null,
+        "method": "insert_after",
+        "target": "ActionDispatch::RequestId",
+        "caller_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+        "caller_line": 5,
+        "caller_label": "block in <class:Railtie>"
+      },
+      "registration": {
+        "reg_id": "REG-002",
+        "seq": 2,
+        "method": "insert_after",
+        "target": "ActionDispatch::RequestId",
+        "klass": "RequestStore::Middleware",
+        "args": [
+          "ActionDispatch::RequestId",
+          "RequestStore::Middleware"
+        ],
+        "source": "railtie",
+        "stage": "railtie_initializer",
+        "generation": null,
+        "caller": {
+          "source": "railtie",
+          "stage": "railtie_initializer",
+          "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+          "line": 5,
+          "label": "block in <class:Railtie>"
+        },
+        "recorded_at": "2026-12-02T17:42:41Z",
+        "registered_klass": "RequestStore::Middleware"
+      }
+    },
+    {
+      "position": 7,
+      "entry_object_id": 2224,
+      "entry_id": "ENTRY-006",
+      "created_seq": 6,
+      "name": "ActionDispatch::RemoteIp",
+      "args": [
+        "true",
+        ""
+      ],
+      "block": false
+    },
+    {
+      "position": 8,
+      "entry_object_id": 2232,
+      "entry_id": "ENTRY-007",
+      "created_seq": 7,
+      "name": "Rails::Rack::Logger",
+      "args": [
+        ""
+      ],
+      "block": false
+    },
+    {
+      "position": 9,
+      "entry_object_id": 2328,
+      "entry_id": "ENTRY-019",
+      "created_seq": 19,
+      "name": "Host::RequestStateReader",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 10,
+      "entry_object_id": 2240,
+      "entry_id": "ENTRY-008",
+      "created_seq": 8,
+      "name": "ActionDispatch::ShowExceptions",
+      "args": [
+        "#<ActionDispatch::Routing::RouteSet:0x0000000123857950>"
+      ],
+      "block": false
+    },
+    {
+      "position": 11,
+      "entry_object_id": 2248,
+      "entry_id": "ENTRY-009",
+      "created_seq": 9,
+      "name": "ActionDispatch::DebugExceptions",
+      "args": [
+        "#<Host::DiagnosticApp:0x000000012300b918>",
+        "default"
+      ],
+      "block": false
+    },
+    {
+      "position": 12,
+      "entry_object_id": 2256,
+      "entry_id": "ENTRY-010",
+      "created_seq": 10,
+      "name": "ActionDispatch::Callbacks",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 13,
+      "entry_object_id": 2264,
+      "entry_id": "ENTRY-011",
+      "created_seq": 11,
+      "name": "ActionDispatch::Cookies",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 14,
+      "entry_object_id": 2272,
+      "entry_id": "ENTRY-012",
+      "created_seq": 12,
+      "name": "ActionDispatch::Session::CookieStore",
+      "args": [
+        "{key: \"_host_diagnostic_app_session\", cookie_only: true}"
+      ],
+      "block": false
+    },
+    {
+      "position": 15,
+      "entry_object_id": 2280,
+      "entry_id": "ENTRY-013",
+      "created_seq": 13,
+      "name": "ActionDispatch::Flash",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 16,
+      "entry_object_id": 2288,
+      "entry_id": "ENTRY-014",
+      "created_seq": 14,
+      "name": "ActionDispatch::ContentSecurityPolicy::Middleware",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 17,
+      "entry_object_id": 2296,
+      "entry_id": "ENTRY-015",
+      "created_seq": 15,
+      "name": "Rack::Head",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 18,
+      "entry_object_id": 2304,
+      "entry_id": "ENTRY-016",
+      "created_seq": 16,
+      "name": "Rack::ConditionalGet",
+      "args": [],
+      "block": false
+    },
+    {
+      "position": 19,
+      "entry_object_id": 2312,
+      "entry_id": "ENTRY-017",
+      "created_seq": 17,
+      "name": "Rack::ETag",
+      "args": [
+        "no-cache"
+      ],
+      "block": false
+    },
+    {
+      "position": 20,
+      "entry_object_id": 2320,
+      "entry_id": "ENTRY-018",
+      "created_seq": 18,
+      "name": "Rack::TempfileReaper",
+      "args": [],
+      "block": false
+    }
+  ],
+  "requests": [
+    {
+      "label": "normal",
+      "path": "/diag/ok",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "response_body": "DIAG normal request handled by Host::DiagController#ok\nmarker=normal-b26b81\nrequest_store_active=true\nstore_keys=[:diag_kind, :diag_marker]",
+      "duration_ms": 656.26,
+      "events": [
+        {
+          "seq": 1,
+          "request": "normal",
+          "layer": "host.custom_request_state_reader",
+          "point": "enter",
+          "at": "2026-12-02T17:42:42.053Z",
+          "path": "/diag/ok",
+          "rs_active": true,
+          "marker": null
+        },
+        {
+          "seq": 2,
+          "request": "normal",
+          "layer": "host.diag_controller",
+          "point": "write_marker",
+          "at": "2026-12-02T17:42:42.698Z",
+          "action": "ok",
+          "marker": "normal-b26b81",
+          "rs_active": true
+        },
+        {
+          "seq": 3,
+          "request": "normal",
+          "layer": "host.custom_request_state_reader",
+          "point": "exit",
+          "at": "2026-12-02T17:42:42.707Z",
+          "path": "/diag/ok",
+          "status": 200,
+          "rs_active": true,
+          "marker": "normal-b26b81"
+        }
+      ],
+      "rs_calls": [
+        {
+          "call_seq": 1,
+          "request": "normal",
+          "rs_order_within_request": 1,
+          "instance_id": 2448,
+          "path": "/diag/ok",
+          "method": "GET",
+          "entered_at": "2026-12-02T17:42:42.053Z",
+          "enter_active": false,
+          "enter_marker": null,
+          "outcome": "returned",
+          "status": 200,
+          "exit_active_before_body_close": true,
+          "exit_marker_before_body_close": "normal-b26b81",
+          "exited_at": "2026-12-02T17:42:42.707Z",
+          "entry_id": "ENTRY-020",
+          "position": 6,
+          "source": {
+            "reg_id": "REG-002",
+            "source": "railtie",
+            "stage": "railtie_initializer",
+            "generation": null,
+            "method": "insert_after",
+            "target": "ActionDispatch::RequestId",
+            "caller_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+            "caller_line": 5,
+            "caller_label": "block in <class:Railtie>"
+          }
+        }
+      ],
+      "lifecycle": [
+        {
+          "seq": 1,
+          "request": "normal",
+          "event": "RequestStore.begin!",
+          "at": "2026-12-02T17:42:42.053Z",
+          "thread": 2504,
+          "marker_after": null
+        },
+        {
+          "seq": 2,
+          "request": "normal",
+          "event": "RequestStore.end!",
+          "at": "2026-12-02T17:42:42.707Z",
+          "thread": 2504,
+          "marker_after": "normal-b26b81"
+        },
+        {
+          "seq": 3,
+          "request": "normal",
+          "event": "RequestStore.clear!",
+          "at": "2026-12-02T17:42:42.707Z",
+          "thread": 2504,
+          "marker_after": "normal-b26b81"
+        }
+      ]
+    },
+    {
+      "label": "failure",
+      "path": "/diag/fail",
+      "status": 500,
+      "content_type": "text/plain; charset=utf-8",
+      "response_body": "HOST ERROR PAGE handled by Host::ErrorsController#internal_error\nstatus=500\nexception=Host::DeliberateFailure: diagnostic deliberate failure from DiagController#fail (marker=failure-dcf1f8)\noriginal_path=/diag/fail\nrequest_store_active=true\nrequest_store[:diag_marker]=\"failure-dcf1f8\"\nrequest_store_source=1.7.0",
+      "duration_ms": 0.97,
+      "events": [
+        {
+          "seq": 4,
+          "request": "failure",
+          "layer": "host.custom_request_state_reader",
+          "point": "enter",
+          "at": "2026-12-02T17:42:42.708Z",
+          "path": "/diag/fail",
+          "rs_active": true,
+          "marker": null
+        },
+        {
+          "seq": 5,
+          "request": "failure",
+          "layer": "host.diag_controller",
+          "point": "write_marker",
+          "at": "2026-12-02T17:42:42.709Z",
+          "action": "fail",
+          "marker": "failure-dcf1f8",
+          "rs_active": true
+        },
+        {
+          "seq": 6,
+          "request": "failure",
+          "layer": "host.errors_controller",
+          "point": "error_page_read",
+          "at": "2026-12-02T17:42:42.709Z",
+          "marker": "failure-dcf1f8",
+          "active": true,
+          "exception_class": "Host::DeliberateFailure",
+          "exception_message": "diagnostic deliberate failure from DiagController#fail (marker=failure-dcf1f8)",
+          "original_path": "/diag/fail"
+        },
+        {
+          "seq": 7,
+          "request": "failure",
+          "layer": "host.custom_request_state_reader",
+          "point": "exit",
+          "at": "2026-12-02T17:42:42.709Z",
+          "path": "/diag/fail",
+          "status": 500,
+          "rs_active": true,
+          "marker": "failure-dcf1f8"
+        }
+      ],
+      "rs_calls": [
+        {
+          "call_seq": 2,
+          "request": "failure",
+          "rs_order_within_request": 1,
+          "instance_id": 2448,
+          "path": "/diag/fail",
+          "method": "GET",
+          "entered_at": "2026-12-02T17:42:42.708Z",
+          "enter_active": false,
+          "enter_marker": null,
+          "outcome": "returned",
+          "status": 500,
+          "exit_active_before_body_close": true,
+          "exit_marker_before_body_close": "failure-dcf1f8",
+          "exited_at": "2026-12-02T17:42:42.709Z",
+          "entry_id": "ENTRY-020",
+          "position": 6,
+          "source": {
+            "reg_id": "REG-002",
+            "source": "railtie",
+            "stage": "railtie_initializer",
+            "generation": null,
+            "method": "insert_after",
+            "target": "ActionDispatch::RequestId",
+            "caller_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+            "caller_line": 5,
+            "caller_label": "block in <class:Railtie>"
+          }
+        }
+      ],
+      "lifecycle": [
+        {
+          "seq": 4,
+          "request": "failure",
+          "event": "RequestStore.begin!",
+          "at": "2026-12-02T17:42:42.708Z",
+          "thread": 2504,
+          "marker_after": null
+        },
+        {
+          "seq": 5,
+          "request": "failure",
+          "event": "RequestStore.end!",
+          "at": "2026-12-02T17:42:42.709Z",
+          "thread": 2504,
+          "marker_after": "failure-dcf1f8"
+        },
+        {
+          "seq": 6,
+          "request": "failure",
+          "event": "RequestStore.clear!",
+          "at": "2026-12-02T17:42:42.709Z",
+          "thread": 2504,
+          "marker_after": "failure-dcf1f8"
+        }
+      ]
+    }
+  ],
+  "lifecycle": [
+    {
+      "seq": 1,
+      "request": "normal",
+      "event": "RequestStore.begin!",
+      "at": "2026-12-02T17:42:42.053Z",
+      "thread": 2504,
+      "marker_after": null
+    },
+    {
+      "seq": 2,
+      "request": "normal",
+      "event": "RequestStore.end!",
+      "at": "2026-12-02T17:42:42.707Z",
+      "thread": 2504,
+      "marker_after": "normal-b26b81"
+    },
+    {
+      "seq": 3,
+      "request": "normal",
+      "event": "RequestStore.clear!",
+      "at": "2026-12-02T17:42:42.707Z",
+      "thread": 2504,
+      "marker_after": "normal-b26b81"
+    },
+    {
+      "seq": 4,
+      "request": "failure",
+      "event": "RequestStore.begin!",
+      "at": "2026-12-02T17:42:42.708Z",
+      "thread": 2504,
+      "marker_after": null
+    },
+    {
+      "seq": 5,
+      "request": "failure",
+      "event": "RequestStore.end!",
+      "at": "2026-12-02T17:42:42.709Z",
+      "thread": 2504,
+      "marker_after": "failure-dcf1f8"
+    },
+    {
+      "seq": 6,
+      "request": "failure",
+      "event": "RequestStore.clear!",
+      "at": "2026-12-02T17:42:42.709Z",
+      "thread": 2504,
+      "marker_after": "failure-dcf1f8"
+    }
+  ],
+  "reload": {
+    "performed": false
+  },
+  "checks": {
+    "all_passed": true,
+    "items": [
+      {
+        "id": "railtie_insertion_condition_matches",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "id": "railtie_entry_present_once",
+        "passed": true,
+        "detail": "railtie RS entries=1"
+      },
+      {
+        "id": "rs_entry_count_matches_scenario",
+        "passed": true,
+        "detail": "entries=1 expected=1"
+      },
+      {
+        "id": "host_registration_count_matches",
+        "passed": true,
+        "detail": "host RS entries=0 expected=0"
+      },
+      {
+        "id": "every_rs_call_maps_to_source",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "id": "runtime_entry_order_follows_stack_positions",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "id": "observation_probes_not_in_stack",
+        "passed": true,
+        "detail": "diag-named stack members=[]; host reader count=1"
+      },
+      {
+        "id": "normal_request_served_200",
+        "passed": true,
+        "detail": "status=200"
+      },
+      {
+        "id": "failure_request_served_by_host_error_page_500",
+        "passed": true,
+        "detail": "status=500 error_page=true"
+      },
+      {
+        "id": "error_page_read_matches_scenario_expectation",
+        "passed": true,
+        "detail": "marker=\"failure-dcf1f8\" active=true"
+      }
+    ],
+    "runtime_rs_order": [
+      {
+        "request": "normal",
+        "positions": [
+          6
+        ],
+        "strictly_outer_to_inner": true
+      },
+      {
+        "request": "failure",
+        "positions": [
+          6
+        ],
+        "strictly_outer_to_inner": true
+      }
+    ],
+    "error_page_read": {
+      "seq": 6,
+      "request": "failure",
+      "layer": "host.errors_controller",
+      "point": "error_page_read",
+      "at": "2026-12-02T17:42:42.709Z",
+      "marker": "failure-dcf1f8",
+      "active": true,
+      "exception_class": "Host::DeliberateFailure",
+      "exception_message": "diagnostic deliberate failure from DiagController#fail (marker=failure-dcf1f8)",
+      "original_path": "/diag/fail"
+    },
+    "rs_entry_sources": [
+      {
+        "position": 6,
+        "source": {
+          "reg_id": "REG-002",
+          "source": "railtie",
+          "stage": "railtie_initializer",
+          "generation": null,
+          "method": "insert_after",
+          "target": "ActionDispatch::RequestId",
+          "caller_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58330/workspace/lib/request_store/railtie.rb",
+          "caller_line": 5,
+          "caller_label": "block in <class:Railtie>"
+        }
+      }
+    ]
+  }
+}

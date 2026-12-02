@@ -1,0 +1,15 @@
+#!/bin/sh
+# Offline, self-contained Bundler environment for the RequestStore deployment
+# diagnostic. Gems are served from ./vendor/cache (copied from the local
+# gem cache), so no network access is required to rerun the diagnosis.
+# HOME is redirected into the workspace so RubyGems/Bundler never probe the
+# sandbox-restricted harness home directory.
+DIAG_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+mkdir -p "$DIAG_ROOT/tmp/home"
+export HOME="$DIAG_ROOT/tmp/home"
+export BUNDLE_GEMFILE="$DIAG_ROOT/Gemfile"
+export BUNDLE_PATH="$DIAG_ROOT/vendor/bundle"
+export BUNDLE_DISABLE_SHARED_GEMS=true
+export BUNDLE_FROZEN=false
+export CI=1
+exec bundle "$@"

@@ -1,0 +1,10 @@
+source "https://rubygems.org"
+
+# Rails stack audited by the diagnostic. The RequestStore gem under diagnosis
+# is loaded directly from the repository's ./lib via $LOAD_PATH in the runner
+# (same convention as the gem's own .feedback baseline: ruby -Ilib).
+gem "railties", "8.1.4.1"
+gem "actionpack", "8.1.4.1"
+gem "rack", "3.2.9"
+gem "rack-test", "2.3.0"
+gem "minitest", "~> 5.0"
