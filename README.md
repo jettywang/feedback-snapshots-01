@@ -131,6 +131,40 @@ class AlbumRepresenter < Representable::Decorator
 end
 ```
 
+## Provenance Dossier (opt-in)
+
+Responses sometimes contain the same key for very different reasons: a default, a
+nested object, a filter, or the object's real getter. Pass a dossier to record the
+rules and field states the render pipeline actually used:
+
+```ruby
+dossier = Representable::Provenance.dossier
+json    = SongRepresenter.new(song).to_json(provenance: dossier)
+
+dossier.document        # the same response the caller received
+dossier.entries         # one record per property that was rendered
+dossier["title"].source # :getter, :default, :nested, :transform, :writer, :collection, :skipped
+```
+
+Each entry keeps the pipeline steps and their real input/output values, the
+declaration site (`file`, `line`, `owner`), the effective getter (method or proc),
+the raw value, the written value and flags such as `defaulted`/`transformed`. The
+dossier is built while the normal pipeline runs - no getter, reader or filter is
+invoked a second time. Requests without a dossier render exactly as before.
+
+Two responses can be compared even when their documents are identical:
+
+```ruby
+comparison = dossier_a.compare(dossier_b)
+comparison.documents_equal?   # true
+comparison.differing_fields   # [["title"], ["label"]]
+```
+
+If several declarations write the same output key and only one value remains,
+the dossier cannot tell which declaration produced it. Those entries are marked
+`attribution: :ambiguous` and counted by `dossier.undetermined_count`; the tool
+reports the count instead of guessing.
+
 ## More
 
 Representable has many more features and can literally parse and render any kind of document to an arbitrary Ruby object graph.

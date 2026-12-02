@@ -55,11 +55,19 @@ module Representable
       options[:doc] = Nokogiri::XML::Document.new # DISCUSS: why do we need a fresh Document here?
       root_tag = options[:wrap] || representation_wrap(options)
 
-      create_representation_with(Node(options[:doc], root_tag.to_s), options, Binding)
+      finish_provenance(create_representation_with(Node(options[:doc], root_tag.to_s), options, Binding), options, wrap: root_tag)
     end
 
     def to_xml(*args)
-      to_node(*args).to_s
+      document = to_node(*args)
+      options = args.first.is_a?(::Hash) ? args.first : {}
+      if (dossier = Provenance.dossier_from(options))
+        xml = document.to_s
+        dossier.refresh_document(xml)
+        return xml
+      end
+
+      document.to_s
     end
 
     alias_method :render, :to_xml

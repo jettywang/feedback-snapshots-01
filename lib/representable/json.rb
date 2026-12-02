@@ -51,7 +51,17 @@ module Representable
 
     # Returns a JSON string representing this object.
     def to_json(*args)
-      MultiJSON.generate to_hash(*args)
+      document = to_hash(*args)
+
+      options = args.first.is_a? ::Hash ? args.first : {}
+      if (dossier = Provenance.dossier_from(options))
+        json = MultiJSON.generate(document)
+        dossier.finish!(json) unless dossier.finished?
+        dossier.refresh_document(json)
+        return json
+      end
+
+      MultiJSON.generate document
     end
 
     alias_method :render, :to_json

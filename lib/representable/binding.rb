@@ -47,7 +47,12 @@ module Representable
     module Deprecatable
       # Retrieve value and write fragment to the doc.
       def compile_fragment(options)
-        render_pipeline(nil, options).call(nil, options)
+        pipeline = render_pipeline(nil, options)
+        dossier = Provenance.dossier_from(options)
+
+        return pipeline.call(nil, options) unless dossier
+
+        Pipeline::Provenance.(self, pipeline, options, dossier)
       end
 
       # Parse value from doc and update the model property.

@@ -27,8 +27,14 @@ module Representable::Hash
 
       bin   = representable_bindings_for(format, options).first
 
-      Collect[*bin.default_render_fragment_functions].
-        (represented, {doc: doc, fragment: represented, options: options, binding: bin, represented: represented})
+      pipeline = Collect[*bin.default_render_fragment_functions]
+      runtime = {doc: doc, fragment: represented, options: options, binding: bin, represented: represented}
+
+      if (dossier = Provenance.dossier_from(options))
+        return Pipeline::Provenance.call_collect(bin, pipeline, runtime, dossier, represented)
+      end
+
+      pipeline.(represented, runtime)
     end
 
     def update_properties_from(doc, options, format)

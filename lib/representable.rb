@@ -13,6 +13,7 @@ require "representable/pipeline"
 require "representable/insert" # Pipeline::Insert
 require "representable/cached"
 require "representable/for_collection"
+require "representable/provenance"
 require "representable/represent"
 
 module Representable
@@ -52,9 +53,19 @@ private
   # Compiles the document going through all properties.
   def create_representation_with(doc, options, format)
     propagated_options = normalize_options(**options)
-
     representable_map!(doc, propagated_options, format, :compile_fragment)
     doc
+  end
+
+  # Completes the opt-in dossier once the outer format has produced its real
+  # response document. Nested representers share the dossier but never finish it.
+  def finish_provenance(document, options, wrap: nil)
+    dossier = Provenance.dossier_from(options)
+    return document unless dossier
+    return document if options[:provenance_root] == false
+
+    dossier.finish!(document, wrap: wrap)
+    document
   end
 
 
@@ -73,7 +84,13 @@ private
   end
 
   def normalize_options(user_options: {}, **options)
-    { user_options: user_options }.merge(options)
+    options = { user_options: user_options }.merge(options)
+
+    if options.key?(:provenance) && options[:provenance]
+      options[:provenance_path] ||= []
+    end
+
+    options
   end
 
   # Prepares options for a particular nested representer.
@@ -86,6 +103,15 @@ private
 
     # nested params:
     child_options.merge!(options[binding.name.to_sym]) if options[binding.name.to_sym]
+
+    # A nested dossier is the same object, but its field paths are relative to
+    # the document, not to the Ruby object graph.
+    if (dossier = options[:provenance])
+      child_options[:provenance] = dossier
+      child_options[:provenance_path] = options[:provenance_path]
+      child_options[:provenance_root] = false
+    end
+
     child_options
   end
 

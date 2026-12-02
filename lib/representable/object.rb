@@ -23,7 +23,7 @@ module Representable
     end
 
     def to_object(options={}, binding_builder=Binding)
-      create_representation_with(nil, options, binding_builder)
+      finish_provenance(create_representation_with(nil, options, binding_builder), options)
     end
   end
 end

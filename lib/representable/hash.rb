@@ -36,10 +36,10 @@ module Representable
     def to_hash(options={}, binding_builder=Binding)
       hash = create_representation_with({}, options, binding_builder)
 
-      return hash if options[:wrap] == false
-      return hash unless (wrap = options[:wrap] || representation_wrap(options))
+      return finish_provenance(hash, options) if options[:wrap] == false
+      return finish_provenance(hash, options) unless (wrap = options[:wrap] || representation_wrap(options))
 
-      {wrap => hash}
+      finish_provenance({wrap => hash}, options, wrap: wrap)
     end
 
     alias_method :render, :to_hash

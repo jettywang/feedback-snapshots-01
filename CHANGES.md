@@ -1,3 +1,7 @@
+# Unreleased
+
+* Add the opt-in `Representable::Provenance` dossier for rendered responses. It records the actual pipeline steps, declaration site, real getter and field state without invoking getters again.
+
 # 3.3.1
 
 * Remove MultiJson deprecation.

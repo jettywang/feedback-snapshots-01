@@ -27,9 +27,13 @@ module Representable
 
     # Returns a Nokogiri::XML object representing this object.
     def to_ast(options={})
-      Psych::Nodes::Mapping.new.tap do |map|
-        create_representation_with(map, options, Binding)
-      end
+      finish_provenance(
+        Psych::Nodes::Mapping.new.tap do |map|
+          create_representation_with(map, options, Binding)
+        end,
+        options,
+        wrap: options[:wrap] || representation_wrap(options)
+      )
     end
 
     def to_yaml(*args)
@@ -37,7 +41,11 @@ module Representable
       stream.children << doc = Psych::Nodes::Document.new
 
       doc.children << to_ast(*args)
-      stream.to_yaml
+      yaml = stream.to_yaml
+
+      options = args.first.is_a?(::Hash) ? args.first : {}
+      Provenance.dossier_from(options)&.refresh_document(yaml)
+      yaml
     end
 
     alias_method :render, :to_yaml

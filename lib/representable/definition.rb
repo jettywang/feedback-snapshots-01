@@ -7,9 +7,18 @@ module Representable
 
   # Created at class compile time. Keeps configuration options for one property.
   class Definition < ::Declarative::Definitions::Definition
+    PROVENANCE_OPTION_KEYS = [
+      :as, :getter, :setter, :reader, :writer, :default, :render_filter, :parse_filter,
+      :render_nil, :collection, :hash, :extend, :class, :instance, :exec_context,
+      :serialize, :deserialize, :if, :skip_render, :skip_parse, :readable, :writeable,
+      :representable, :prepare, :wrap
+    ].freeze
+
+    attr_accessor :provenance_declaration
 
     def initialize(sym, options={}, &block)
       options[:extend] = options[:nested] if options[:nested]
+      @provenance_declaration = options.delete(:_provenance_declaration)
 
       super
 
@@ -28,11 +37,22 @@ module Representable
     def merge!(options, &block)
       options = options.clone
 
+      if (declaration = options.delete(:_provenance_declaration))
+        @provenance_declaration = declaration
+      end
+
       options[:parse_filter]  = @options[:parse_filter].push(*options[:parse_filter])
       options[:render_filter] = @options[:render_filter].push(*options[:render_filter])
 
       setup!(options, &block) # FIXME: this doesn't yield :as etc.
       self
+    end
+
+    # Declarative uses #merge to replay an inherited property. Keep the
+    # original declaration site with it.
+    def merge(hash)
+      hash = hash.merge(_provenance_declaration: @provenance_declaration) if @provenance_declaration
+      super(hash)
     end
 
     def delete!(name)
@@ -81,8 +101,16 @@ module Representable
       self[:binding].call(self, *args)
     end
 
+    # Snapshot of the options that influenced this declaration. It is read by
+    # the opt-in provenance dossier and never re-evaluated.
+    def provenance_options
+      PROVENANCE_OPTION_KEYS.each_with_object({}) do |key, options|
+        options[key] = @options[key] if @options.has_key?(key)
+      end
+    end
+
     def inspect
-      state = (instance_variables-[:@runtime_options, :@name]).collect { |ivar| "#{ivar}=#{instance_variable_get(ivar)}" }
+      state = (instance_variables-[:@runtime_options, :@name, :@provenance_declaration]).collect { |ivar| "#{ivar}=#{instance_variable_get(ivar)}" }
       "#<Representable::Definition ==>#{name} #{state.join(" ")}>"
     end
 

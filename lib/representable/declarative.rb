@@ -44,6 +44,17 @@ module Representable
     include ::Declarative::Schema::Feature
     include ::Declarative::Heritage::DSL
 
+    # Capture the user's declaration site for the opt-in provenance dossier.
+    # This runs once at class-compile time; rendering pays nothing for it unless
+    # a dossier is requested. Storing it in the options lets heritage replay
+    # keep the original site when a representer is inherited.
+    def property(name, options={}, &block)
+      options = options.dup
+      options[:_provenance_declaration] ||= Representable::Provenance.declaration_for(caller_locations(1, 40), self, name)
+
+      super(name, options, &block)
+    end
+
     def default_nested_class
       Module.new # FIXME: make that unnecessary in Declarative
     end

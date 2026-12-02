@@ -4,7 +4,14 @@ module Representable
       hash  = filter_keys_for!(represented, options) # FIXME: this modifies options and replicates logic from Representable.
       bin   = representable_map(options, format).first
 
-      Collect::Hash[*bin.default_render_fragment_functions].(hash, {doc: doc, options: options, binding: bin, represented: represented, decorator: self})
+      pipeline = Collect::Hash[*bin.default_render_fragment_functions]
+      runtime = {doc: doc, options: options, binding: bin, represented: represented, decorator: self}
+
+      if (dossier = Provenance.dossier_from(options))
+        return Pipeline::Provenance.call_collect(bin, pipeline, runtime, dossier, hash)
+      end
+
+      pipeline.(hash, runtime)
     end
 
     def update_properties_from(doc, options, format)
