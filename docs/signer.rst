@@ -129,6 +129,32 @@ API documentation
 .. autoclass:: securesystemslib.signer.Key
 .. autoclass:: securesystemslib.signer.Signature
 
+Verification observation
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+In addition to the throwing :meth:`Key.verify_signature`, an optional,
+non-throwing interface records what an actual verification call established.
+This is useful for auditing archived signatures: the actual public key scheme,
+the identity claimed by the signature and its original encoding are each
+preserved, and an archive that lacks the key material to verify against is
+reported with an explicit ``UNKNOWN`` status instead of a failure.
+
+.. code-block:: python
+
+    # A real verification call: status traces back to verify_signature()
+    result = key.observe_verify_signature(signature, data)
+    if result.verified:
+        ...
+
+    # An archived signature without key material: explicit UNKNOWN,
+    # but its claimed identity and encoding are still recorded
+    result = signature.observe_verification(data)
+
+.. autoclass:: securesystemslib.signer.VerificationResult
+   :members:
+.. autoclass:: securesystemslib.signer.VerificationStatus
+   :members:
+
 Key type constants
 ~~~~~~~~~~~~~~~~~~
 

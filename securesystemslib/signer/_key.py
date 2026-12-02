@@ -40,6 +40,10 @@ from securesystemslib.signer._constants import (
 )
 from securesystemslib.signer._signature import Signature
 from securesystemslib.signer._utils import compute_default_keyid, get_mldsa_payload
+from securesystemslib.signer._verification import (
+    VerificationResult,
+    VerificationStatus,
+)
 
 CRYPTO_IMPORT_ERROR = None
 MLDSA_IMPORT_ERROR = None
@@ -249,6 +253,67 @@ class Key(metaclass=ABCMeta):
                 UnverifiedSignatureError: it contains VerificationError as well
         """
         raise NotImplementedError
+
+    def observe_verify_signature(
+        self, signature: Signature, data: bytes
+    ) -> VerificationResult:
+        """Verify and return an observation record instead of raising.
+
+        This optional interface is intended for auditing archived signatures:
+        it calls :meth:`verify_signature` once and captures the outcome in a
+        :class:`VerificationResult`. The actual public key scheme
+        (``keytype``/``scheme``), the identity the signature claims
+        (``signature.keyid``) and its original HEX encoding are each recorded
+        separately, so verified facts stay comparable when a historical object
+        is missing some information.
+
+        Unlike :meth:`verify_signature` this method never raises:
+
+        * a successful call yields
+          :data:`~securesystemslib.signer.VerificationStatus.VERIFIED`,
+        * an :class:`UnverifiedSignatureError` yields
+          :data:`~securesystemslib.signer.VerificationStatus.INVALID`
+          (a :class:`VerificationError` is a subclass and reported as
+          :data:`~securesystemslib.signer.VerificationStatus.ERROR`),
+        * any other processing error yields
+          :data:`~securesystemslib.signer.VerificationStatus.ERROR` with the
+          error message preserved.
+
+        The default implementation works for every ``Key`` implementation
+        because it wraps :meth:`verify_signature`.
+
+        Args:
+            signature: Signature object.
+            data: Payload bytes.
+
+        Returns:
+            A :class:`VerificationResult` whose status traces back to the
+            single verification call made here.
+        """
+        result = VerificationResult(
+            keytype=self.keytype,
+            scheme=self.scheme,
+            verifier_keyid=self.keyid,
+            signature_keyid=signature.keyid,
+            signature_hex=signature.signature,
+        )
+        try:
+            self.verify_signature(signature, data)
+            result.status = VerificationStatus.VERIFIED
+        except VerificationError as e:
+            # VerificationError is a process error and subclass of
+            # UnverifiedSignatureError: distinguish it from a plain mismatch.
+            result.status = VerificationStatus.ERROR
+            result.error = str(e)
+        except UnverifiedSignatureError as e:
+            result.status = VerificationStatus.INVALID
+            result.error = str(e)
+        except Exception as e:
+            logger.info("Key %s failed to verify sig: %s", self.keyid, e)
+            result.status = VerificationStatus.ERROR
+            result.error = str(e)
+
+        return result
 
 
 class SSlibKey(Key):

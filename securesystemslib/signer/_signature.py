@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from securesystemslib._internal.utils import make_hashable
+
+if TYPE_CHECKING:
+    from securesystemslib.signer._key import Key
+    from securesystemslib.signer._verification import VerificationResult
 
 logger = logging.getLogger(__name__)
 
@@ -100,3 +104,42 @@ class Signature:
             "sig": self.signature,
             **self.unrecognized_fields,
         }
+
+    def observe_verification(
+        self, data: bytes, key: Key | None = None
+    ) -> VerificationResult:
+        """Return an observation record for this signature's verification.
+
+        This is an optional auditing interface on the signature record:
+
+        * If ``key`` is provided, a real verification call is made through
+          :meth:`Key.observe_verify_signature` and the returned record's status
+          traces back to that call. The actual public key scheme, the identity
+          claimed by this signature (``keyid``) and the original HEX encoding
+          (``sig``) are each preserved on the record.
+        * If ``key`` is ``None`` -- as is common for historical archives whose
+          key material is not available -- no verification is attempted. The
+          returned record has the explicit status
+          :data:`~securesystemslib.signer.VerificationStatus.UNKNOWN` and still
+          carries the signature's claimed identity and original encoding, so the
+          facts the archive does provide remain comparable with records that
+          were verified.
+
+        This method never raises.
+
+        Args:
+            data: Payload bytes the signature is expected to cover.
+            key: Public key to verify with, or ``None`` for an unverified
+                observation of an archived signature.
+
+        Returns:
+            A :class:`~securesystemslib.signer.VerificationResult` describing
+            the verified or explicitly unknown facts about this signature.
+        """
+        # Local import avoids a circular import between _signature and _key.
+        from securesystemslib.signer._verification import VerificationResult
+
+        if key is None:
+            return VerificationResult.unknown(signature=self)
+
+        return key.observe_verify_signature(self, data)

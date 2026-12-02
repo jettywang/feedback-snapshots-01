@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+* Optional, non-throwing verification observation interface for auditing:
+  `Key.observe_verify_signature()` and `Signature.observe_verification()`
+  return a `VerificationResult` (with `VerificationStatus`) that records the
+  actual public key scheme, the identity claimed by the signature and its
+  original HEX encoding. Archives that lack key material get an explicit
+  `UNKNOWN` status while preserving the facts they do contain.
+
 ## 1.6.0
 
 ### Changed

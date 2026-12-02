@@ -35,6 +35,8 @@ from securesystemslib.signer import (
     Signature,
     Signer,
     SSlibKey,
+    VerificationResult,
+    VerificationStatus,
 )
 from securesystemslib.signer._key import MLDSA_IMPORT_ERROR
 from securesystemslib.signer._utils import compute_default_keyid
@@ -886,6 +888,189 @@ class TestCryptoSigner(unittest.TestCase):
         with self.assertRaises(VerificationError) as ctx:
             key.verify_signature(sig, b"data")
         self.assertIsInstance(ctx.exception.__cause__, UnsupportedLibraryError)
+
+
+class TestVerificationObservation(unittest.TestCase):
+    """Optional, non-throwing verification observation interface."""
+
+    @classmethod
+    def setUpClass(cls):
+        # Two local signing practices with different public key schemes.
+        cls.data = b"archived payload"
+        cls.practices = [
+            CryptoSigner.generate_ed25519(),
+            CryptoSigner.generate_ecdsa(),
+        ]
+
+    def _verified_practice(self, signer):
+        key = signer.public_key
+        sig = signer.sign(self.data)
+        return key, sig
+
+    def test_result_preserves_three_separate_facts(self):
+        """Public key scheme, claimed identity and raw encoding are kept."""
+        for signer in self.practices:
+            key, sig = self._verified_practice(signer)
+            result = key.observe_verify_signature(sig, self.data)
+
+            # actual public key scheme, as claimed by the key itself
+            self.assertEqual(result.keytype, key.keytype)
+            self.assertEqual(result.scheme, key.scheme)
+            # identity claimed by the signature object
+            self.assertEqual(result.signature_keyid, sig.keyid)
+            # original HEX encoding, unchanged
+            self.assertEqual(result.signature_hex, sig.signature)
+            # identity claimed by the verifying key
+            self.assertEqual(result.verifier_keyid, key.keyid)
+
+    def test_observed_success_traces_to_real_verification(self):
+        """A VERIFIED status only comes from a successful verify call."""
+        for signer in self.practices:
+            key, sig = self._verified_practice(signer)
+            result = key.observe_verify_signature(sig, self.data)
+
+            self.assertIs(result.status, VerificationStatus.VERIFIED)
+            self.assertTrue(result.verified)
+            self.assertIsNone(result.error)
+            self.assertTrue(result.keyid_match)
+            # The throwing interface agrees with the observed fact.
+            self.assertIsNone(key.verify_signature(sig, self.data))
+
+    def test_observed_invalid_signature_does_not_raise(self):
+        """A mismatched signature is reported as INVALID, not raised."""
+        for signer in self.practices:
+            key, sig = self._verified_practice(signer)
+            result = key.observe_verify_signature(sig, b"tampered payload")
+
+            self.assertIs(result.status, VerificationStatus.INVALID)
+            self.assertFalse(result.verified)
+            self.assertIsNotNone(result.error)
+            # The same call still raises on the throwing interface.
+            with self.assertRaises(UnverifiedSignatureError):
+                key.verify_signature(sig, b"tampered payload")
+
+    def test_observed_process_error_is_distinct_from_invalid(self):
+        """VerificationError (process failure) maps to ERROR, not INVALID."""
+        # Malformed hex signature makes the verification process fail.
+        key = SSlibKey(
+            "aa", "ed25519", "ed25519",
+            {"public": "00" * 32},
+        )
+        sig = Signature("aa", "not-hex")
+        result = key.observe_verify_signature(sig, self.data)
+
+        self.assertIs(result.status, VerificationStatus.ERROR)
+        self.assertIsNotNone(result.error)
+        # Observed evidence is still recorded for the failed call.
+        self.assertEqual(result.signature_hex, "not-hex")
+        self.assertEqual(result.scheme, "ed25519")
+
+    def test_keyid_mismatch_is_a_recorded_fact(self):
+        """A wrong claimed keyid is observable without hiding crypto facts."""
+        signer = self.practices[0]
+        key, sig = self._verified_practice(signer)
+        forged_identity = Signature("00" * 32, sig.signature)
+
+        result = key.observe_verify_signature(forged_identity, self.data)
+        self.assertFalse(result.keyid_match)
+        self.assertEqual(result.signature_keyid, "00" * 32)
+        self.assertEqual(result.verifier_keyid, key.keyid)
+        # verify_signature treats keyid mismatch as a process error
+        self.assertIs(result.status, VerificationStatus.ERROR)
+
+    def test_signature_observation_with_key_matches_key_observation(self):
+        """Signature.observe_verification delegates to the real key call."""
+        for signer in self.practices:
+            key, sig = self._verified_practice(signer)
+            self.assertEqual(
+                sig.observe_verification(self.data, key),
+                key.observe_verify_signature(sig, self.data),
+            )
+
+    def test_signature_observation_without_key_is_explicit_unknown(self):
+        """Historical objects without key material get UNKNOWN, not failure."""
+        signer = self.practices[0]
+        _, sig = self._verified_practice(signer)
+
+        result = sig.observe_verification(self.data)
+
+        self.assertIs(result.status, VerificationStatus.UNKNOWN)
+        self.assertFalse(result.verified)
+        # Unknown is explicit and distinguishable from a failed verification.
+        self.assertIsNone(result.error)
+        self.assertIsNone(result.keytype)
+        self.assertIsNone(result.scheme)
+        self.assertIsNone(result.verifier_keyid)
+        self.assertIsNone(result.keyid_match)
+        # The facts the archive does provide are still preserved.
+        self.assertEqual(result.signature_keyid, sig.keyid)
+        self.assertEqual(result.signature_hex, sig.signature)
+
+    def test_unknown_factory_preserves_available_evidence(self):
+        """Partial archives keep whatever key evidence they have."""
+        signer = self.practices[0]
+        key, sig = self._verified_practice(signer)
+
+        result = VerificationResult.unknown(
+            keytype=key.keytype,
+            scheme=key.scheme,
+            verifier_keyid=key.keyid,
+            signature=sig,
+        )
+        self.assertIs(result.status, VerificationStatus.UNKNOWN)
+        self.assertEqual(result.keytype, key.keytype)
+        self.assertEqual(result.scheme, key.scheme)
+        self.assertTrue(result.keyid_match)
+        self.assertEqual(result.signature_hex, sig.signature)
+
+    def test_reloaded_objects_reproduce_observed_results(self):
+        """Original and reloaded objects yield identical observation records."""
+        for signer in self.practices:
+            key, sig = self._verified_practice(signer)
+
+            original_verified = sig.observe_verification(self.data, key)
+            original_unknown = sig.observe_verification(self.data)
+
+            # Round-trip both objects through their serialized representations.
+            reloaded_sig = Signature.from_dict(copy.deepcopy(sig.to_dict()))
+            reloaded_key = Key.from_dict(key.keyid, copy.deepcopy(key.to_dict()))
+
+            reloaded_verified = reloaded_sig.observe_verification(
+                self.data, reloaded_key
+            )
+            reloaded_unknown = reloaded_sig.observe_verification(self.data)
+
+            self.assertEqual(reloaded_verified, original_verified)
+            self.assertEqual(reloaded_unknown, original_unknown)
+            # Verified facts survive the reload; unknown stays unknown.
+            self.assertIs(reloaded_verified.status, VerificationStatus.VERIFIED)
+            self.assertIs(reloaded_unknown.status, VerificationStatus.UNKNOWN)
+
+    def test_records_are_comparable_and_hashable(self):
+        """Equal verified facts compare equal and collapse in a set."""
+        signer = self.practices[0]
+        key, sig = self._verified_practice(signer)
+
+        first = key.observe_verify_signature(sig, self.data)
+        second = Signature.from_dict(copy.deepcopy(sig.to_dict())).observe_verification(
+            self.data,
+            Key.from_dict(key.keyid, copy.deepcopy(key.to_dict())),
+        )
+        self.assertEqual(first, second)
+        self.assertEqual(hash(first), hash(second))
+        self.assertEqual(len({first, second}), 1)
+
+    def test_result_to_dict_is_json_serializable(self):
+        """Observation records can themselves be written to audit logs."""
+        signer = self.practices[0]
+        key, sig = self._verified_practice(signer)
+        result = key.observe_verify_signature(sig, self.data)
+
+        encoded = json.dumps(result.to_dict())
+        self.assertEqual(json.loads(encoded)["status"], "verified")
+        self.assertEqual(
+            json.loads(encoded)["signature_hex"], sig.signature
+        )
 
 
 # Run the unit tests.
