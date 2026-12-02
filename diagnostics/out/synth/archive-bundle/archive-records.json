@@ -1,0 +1,34 @@
+[
+  {
+    "record_id": "ARCH-SYN-001",
+    "produced_by": "synthetic archive tool",
+    "kind": "macho.fileset_entry",
+    "container": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/diagnostics/out/synth/synth-fileset.bin",
+      "frame": "outer-fileset-container-absolute-file-offset"
+    },
+    "entry_id": "com.example.SynthEntry",
+    "coordinates": {
+      "vmaddr": 4294967296,
+      "fileoff": 4096
+    },
+    "note": "Self-contained synthetic MH_FILESET; its entry embeds repo test/bin/x86_64/hello.bin."
+  },
+  {
+    "record_id": "ARCH-SYN-002",
+    "produced_by": "synthetic archive tool record over a real external container entry",
+    "kind": "macho.fileset_entry",
+    "container": {
+      "path": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+      "frame": "outer-fileset-container-absolute-file-offset",
+      "external": true
+    },
+    "entry_id": "com.apple.nke.applicationfirewall",
+    "coordinates": {
+      "vmaddr": 18446743523975118848,
+      "fileoff": 20332544
+    },
+    "extracted_blob": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/diagnostics/out/synth/archive-bundle/entries/com.apple.nke.applicationfirewall.macho",
+    "note": "The archive bundle keeps only the record and a stand-in extracted slice; entry.fileoff must be re-checked against the external KC container."
+  }
+]

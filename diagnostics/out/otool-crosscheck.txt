@@ -1,0 +1,662 @@
+===== otool -l /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/x86_64/hello.bin =====
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/x86_64/hello.bin:
+Load command 0
+      cmd LC_SEGMENT_64
+  cmdsize 72
+  segname __PAGEZERO
+   vmaddr 0x0000000000000000
+   vmsize 0x0000000100000000
+  fileoff 0
+ filesize 0
+  maxprot 0x00000000
+ initprot 0x00000000
+   nsects 0
+    flags 0x0
+Load command 1
+      cmd LC_SEGMENT_64
+  cmdsize 552
+  segname __TEXT
+   vmaddr 0x0000000100000000
+   vmsize 0x0000000000001000
+  fileoff 0
+ filesize 4096
+  maxprot 0x00000007
+ initprot 0x00000005
+   nsects 6
+    flags 0x0
+Section
+  sectname __text
+   segname __TEXT
+      addr 0x0000000100000f40
+      size 0x000000000000002d
+    offset 3904
+     align 2^4 (16)
+    reloff 0
+    nreloc 0
+     flags 0x80000400
+ reserved1 0
+ reserved2 0
+Section
+  sectname __stubs
+   segname __TEXT
+      addr 0x0000000100000f6e
+      size 0x0000000000000006
+    offset 3950
+     align 2^1 (2)
+    reloff 0
+    nreloc 0
+     flags 0x80000408
+ reserved1 0 (index into indirect symbol table)
+ reserved2 6 (size of stubs)
+Section
+  sectname __stub_helper
+   segname __TEXT
+      addr 0x0000000100000f74
+      size 0x000000000000001a
+    offset 3956
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x80000400
+ reserved1 0
+ reserved2 0
+Section
+  sectname __cstring
+   segname __TEXT
+      addr 0x0000000100000f8e
+      size 0x000000000000000f
+    offset 3982
+     align 2^0 (1)
+    reloff 0
+    nreloc 0
+     flags 0x00000002
+ reserved1 0
+ reserved2 0
+Section
+  sectname __unwind_info
+   segname __TEXT
+      addr 0x0000000100000fa0
+      size 0x0000000000000048
+    offset 4000
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
+  sectname __eh_frame
+   segname __TEXT
+      addr 0x0000000100000fe8
+      size 0x0000000000000018
+    offset 4072
+     align 2^3 (8)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Load command 2
+      cmd LC_SEGMENT_64
+  cmdsize 232
+  segname __DATA
+   vmaddr 0x0000000100001000
+   vmsize 0x0000000000001000
+  fileoff 4096
+ filesize 4096
+  maxprot 0x00000007
+ initprot 0x00000003
+   nsects 2
+    flags 0x0
+Section
+  sectname __nl_symbol_ptr
+   segname __DATA
+      addr 0x0000000100001000
+      size 0x0000000000000010
+    offset 4096
+     align 2^3 (8)
+    reloff 0
+    nreloc 0
+     flags 0x00000006
+ reserved1 1 (index into indirect symbol table)
+ reserved2 0
+Section
+  sectname __la_symbol_ptr
+   segname __DATA
+      addr 0x0000000100001010
+      size 0x0000000000000008
+    offset 4112
+     align 2^3 (8)
+    reloff 0
+    nreloc 0
+     flags 0x00000007
+ reserved1 3 (index into indirect symbol table)
+ reserved2 0
+Load command 3
+      cmd LC_SEGMENT_64
+  cmdsize 72
+  segname __LINKEDIT
+   vmaddr 0x0000000100002000
+   vmsize 0x0000000000001000
+  fileoff 8192
+ filesize 240
+  maxprot 0x00000007
+ initprot 0x00000001
+   nsects 0
+    flags 0x0
+Load command 4
+            cmd LC_DYLD_INFO_ONLY
+        cmdsize 48
+     rebase_off 8192
+    rebase_size 8
+       bind_off 8200
+      bind_size 24
+  weak_bind_off 0
+ weak_bind_size 0
+  lazy_bind_off 8224
+ lazy_bind_size 16
+     export_off 8240
+    export_size 48
+Load command 5
+     cmd LC_SYMTAB
+ cmdsize 24
+  symoff 8296
+   nsyms 4
+  stroff 8376
+ strsize 56
+Load command 6
+            cmd LC_DYSYMTAB
+        cmdsize 80
+      ilocalsym 0
+      nlocalsym 0
+     iextdefsym 0
+     nextdefsym 2
+      iundefsym 2
+      nundefsym 2
+         tocoff 0
+           ntoc 0
+      modtaboff 0
+        nmodtab 0
+   extrefsymoff 0
+    nextrefsyms 0
+ indirectsymoff 8360
+  nindirectsyms 4
+      extreloff 0
+        nextrel 0
+      locreloff 0
+        nlocrel 0
+Load command 7
+          cmd LC_LOAD_DYLINKER
+      cmdsize 32
+         name /usr/lib/dyld (offset 12)
+Load command 8
+     cmd LC_UUID
+ cmdsize 24
+    uuid 9B4DFB92-2B51-3BA1-9531-727192EF360B
+Load command 9
+      cmd LC_VERSION_MIN_MACOSX
+  cmdsize 16
+  version 10.11
+      sdk 10.11
+Load command 10
+      cmd LC_SOURCE_VERSION
+  cmdsize 16
+  version 0.0
+Load command 11
+       cmd LC_MAIN
+   cmdsize 24
+  entryoff 3904
+ stacksize 0
+Load command 12
+          cmd LC_LOAD_DYLIB
+      cmdsize 56
+         name /usr/lib/libSystem.B.dylib (offset 24)
+   time stamp 2 Thu Jan  1 08:00:02 1970
+      current version 1225.1.1
+compatibility version 1.0.0
+Load command 13
+          cmd LC_RPATH
+      cmdsize 32
+         path made_up_path (offset 12)
+Load command 14
+      cmd LC_FUNCTION_STARTS
+  cmdsize 16
+  dataoff 8288
+ datasize 8
+Load command 15
+      cmd LC_DATA_IN_CODE
+  cmdsize 16
+  dataoff 8296
+ datasize 0
+
+===== lipo -detailed_info /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/libhello.dylib =====
+Fat header in: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/libhello.dylib
+fat_magic 0xcafebabe
+nfat_arch 2
+architecture i386
+    cputype CPU_TYPE_I386
+    cpusubtype CPU_SUBTYPE_I386_ALL
+    capabilities 0x0
+    offset 4096
+    size 8356
+    align 2^12 (4096)
+architecture x86_64
+    cputype CPU_TYPE_X86_64
+    cpusubtype CPU_SUBTYPE_X86_64_ALL
+    capabilities 0x0
+    offset 16384
+    size 8368
+    align 2^12 (4096)
+
+===== otool -l /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/libhello.dylib =====
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/libhello.dylib (architecture i386):
+Load command 0
+      cmd LC_SEGMENT
+  cmdsize 396
+  segname __TEXT
+   vmaddr 0x00000000
+   vmsize 0x00001000
+  fileoff 0
+ filesize 4096
+  maxprot 0x00000007
+ initprot 0x00000005
+   nsects 5
+    flags 0x0
+Section
+  sectname __text
+   segname __TEXT
+      addr 0x00000f60
+      size 0x00000022
+    offset 3936
+     align 2^4 (16)
+    reloff 0
+    nreloc 0
+     flags 0x80000400
+ reserved1 0
+ reserved2 0
+Section
+  sectname __symbol_stub
+   segname __TEXT
+      addr 0x00000f82
+      size 0x00000006
+    offset 3970
+     align 2^1 (2)
+    reloff 0
+    nreloc 0
+     flags 0x80000508
+ reserved1 0 (index into indirect symbol table)
+ reserved2 6 (size of stubs)
+Section
+  sectname __stub_helper
+   segname __TEXT
+      addr 0x00000f88
+      size 0x00000016
+    offset 3976
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x80000500
+ reserved1 0
+ reserved2 0
+Section
+  sectname __cstring
+   segname __TEXT
+      addr 0x00000f9e
+      size 0x0000000f
+    offset 3998
+     align 2^0 (1)
+    reloff 0
+    nreloc 0
+     flags 0x00000002
+ reserved1 0
+ reserved2 0
+Section
+  sectname __unwind_info
+   segname __TEXT
+      addr 0x00000fb0
+      size 0x00000048
+    offset 4016
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Load command 1
+      cmd LC_SEGMENT
+  cmdsize 192
+  segname __DATA
+   vmaddr 0x00001000
+   vmsize 0x00001000
+  fileoff 4096
+ filesize 4096
+  maxprot 0x00000007
+ initprot 0x00000003
+   nsects 2
+    flags 0x0
+Section
+  sectname __nl_symbol_ptr
+   segname __DATA
+      addr 0x00001000
+      size 0x00000008
+    offset 4096
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000006
+ reserved1 1 (index into indirect symbol table)
+ reserved2 0
+Section
+  sectname __la_symbol_ptr
+   segname __DATA
+      addr 0x00001008
+      size 0x00000004
+    offset 4104
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000007
+ reserved1 3 (index into indirect symbol table)
+ reserved2 0
+Load command 2
+      cmd LC_SEGMENT
+  cmdsize 56
+  segname __LINKEDIT
+   vmaddr 0x00002000
+   vmsize 0x00001000
+  fileoff 8192
+ filesize 164
+  maxprot 0x00000007
+ initprot 0x00000001
+   nsects 0
+    flags 0x0
+Load command 3
+          cmd LC_ID_DYLIB
+      cmdsize 44
+         name libfathello.dylib (offset 24)
+   time stamp 1 Thu Jan  1 08:00:01 1970
+      current version 0.0.0
+compatibility version 0.0.0
+Load command 4
+            cmd LC_DYLD_INFO_ONLY
+        cmdsize 48
+     rebase_off 8192
+    rebase_size 16
+       bind_off 8208
+      bind_size 24
+  weak_bind_off 0
+ weak_bind_size 0
+  lazy_bind_off 8232
+ lazy_bind_size 16
+     export_off 8248
+    export_size 16
+Load command 5
+     cmd LC_SYMTAB
+ cmdsize 24
+  symoff 8268
+   nsyms 3
+  stroff 8320
+ strsize 36
+Load command 6
+            cmd LC_DYSYMTAB
+        cmdsize 80
+      ilocalsym 0
+      nlocalsym 0
+     iextdefsym 0
+     nextdefsym 1
+      iundefsym 1
+      nundefsym 2
+         tocoff 0
+           ntoc 0
+      modtaboff 0
+        nmodtab 0
+   extrefsymoff 0
+    nextrefsyms 0
+ indirectsymoff 8304
+  nindirectsyms 4
+      extreloff 0
+        nextrel 0
+      locreloff 0
+        nlocrel 0
+Load command 7
+     cmd LC_UUID
+ cmdsize 24
+    uuid F0B6E64D-D0D3-3E44-9A53-E71D33C455F5
+Load command 8
+      cmd LC_VERSION_MIN_MACOSX
+  cmdsize 16
+  version 10.10
+      sdk 10.11
+Load command 9
+      cmd LC_SOURCE_VERSION
+  cmdsize 16
+  version 0.0
+Load command 10
+          cmd LC_LOAD_DYLIB
+      cmdsize 52
+         name /usr/lib/libSystem.B.dylib (offset 24)
+   time stamp 2 Thu Jan  1 08:00:02 1970
+      current version 1225.1.1
+compatibility version 1.0.0
+Load command 11
+      cmd LC_FUNCTION_STARTS
+  cmdsize 16
+  dataoff 8264
+ datasize 4
+Load command 12
+      cmd LC_DATA_IN_CODE
+  cmdsize 16
+  dataoff 8268
+ datasize 0
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/libhello.dylib (architecture x86_64):
+Load command 0
+      cmd LC_SEGMENT_64
+  cmdsize 552
+  segname __TEXT
+   vmaddr 0x0000000000000000
+   vmsize 0x0000000000001000
+  fileoff 0
+ filesize 4096
+  maxprot 0x00000007
+ initprot 0x00000005
+   nsects 6
+    flags 0x0
+Section
+  sectname __text
+   segname __TEXT
+      addr 0x0000000000000f40
+      size 0x000000000000001f
+    offset 3904
+     align 2^4 (16)
+    reloff 0
+    nreloc 0
+     flags 0x80000400
+ reserved1 0
+ reserved2 0
+Section
+  sectname __stubs
+   segname __TEXT
+      addr 0x0000000000000f60
+      size 0x0000000000000006
+    offset 3936
+     align 2^1 (2)
+    reloff 0
+    nreloc 0
+     flags 0x80000408
+ reserved1 0 (index into indirect symbol table)
+ reserved2 6 (size of stubs)
+Section
+  sectname __stub_helper
+   segname __TEXT
+      addr 0x0000000000000f68
+      size 0x000000000000001a
+    offset 3944
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x80000400
+ reserved1 0
+ reserved2 0
+Section
+  sectname __cstring
+   segname __TEXT
+      addr 0x0000000000000f82
+      size 0x000000000000000f
+    offset 3970
+     align 2^0 (1)
+    reloff 0
+    nreloc 0
+     flags 0x00000002
+ reserved1 0
+ reserved2 0
+Section
+  sectname __unwind_info
+   segname __TEXT
+      addr 0x0000000000000f94
+      size 0x0000000000000048
+    offset 3988
+     align 2^2 (4)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Section
+  sectname __eh_frame
+   segname __TEXT
+      addr 0x0000000000000fe0
+      size 0x0000000000000018
+    offset 4064
+     align 2^3 (8)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+ reserved2 0
+Load command 1
+      cmd LC_SEGMENT_64
+  cmdsize 232
+  segname __DATA
+   vmaddr 0x0000000000001000
+   vmsize 0x0000000000001000
+  fileoff 4096
+ filesize 4096
+  maxprot 0x00000007
+ initprot 0x00000003
+   nsects 2
+    flags 0x0
+Section
+  sectname __nl_symbol_ptr
+   segname __DATA
+      addr 0x0000000000001000
+      size 0x0000000000000010
+    offset 4096
+     align 2^3 (8)
+    reloff 0
+    nreloc 0
+     flags 0x00000006
+ reserved1 1 (index into indirect symbol table)
+ reserved2 0
+Section
+  sectname __la_symbol_ptr
+   segname __DATA
+      addr 0x0000000000001010
+      size 0x0000000000000008
+    offset 4112
+     align 2^3 (8)
+    reloff 0
+    nreloc 0
+     flags 0x00000007
+ reserved1 3 (index into indirect symbol table)
+ reserved2 0
+Load command 2
+      cmd LC_SEGMENT_64
+  cmdsize 72
+  segname __LINKEDIT
+   vmaddr 0x0000000000002000
+   vmsize 0x0000000000001000
+  fileoff 8192
+ filesize 176
+  maxprot 0x00000007
+ initprot 0x00000001
+   nsects 0
+    flags 0x0
+Load command 3
+          cmd LC_ID_DYLIB
+      cmdsize 48
+         name libfathello.dylib (offset 24)
+   time stamp 1 Thu Jan  1 08:00:01 1970
+      current version 0.0.0
+compatibility version 0.0.0
+Load command 4
+            cmd LC_DYLD_INFO_ONLY
+        cmdsize 48
+     rebase_off 8192
+    rebase_size 8
+       bind_off 8200
+      bind_size 24
+  weak_bind_off 0
+ weak_bind_size 0
+  lazy_bind_off 8224
+ lazy_bind_size 16
+     export_off 8240
+    export_size 16
+Load command 5
+     cmd LC_SYMTAB
+ cmdsize 24
+  symoff 8264
+   nsyms 3
+  stroff 8328
+ strsize 40
+Load command 6
+            cmd LC_DYSYMTAB
+        cmdsize 80
+      ilocalsym 0
+      nlocalsym 0
+     iextdefsym 0
+     nextdefsym 1
+      iundefsym 1
+      nundefsym 2
+         tocoff 0
+           ntoc 0
+      modtaboff 0
+        nmodtab 0
+   extrefsymoff 0
+    nextrefsyms 0
+ indirectsymoff 8312
+  nindirectsyms 4
+      extreloff 0
+        nextrel 0
+      locreloff 0
+        nlocrel 0
+Load command 7
+     cmd LC_UUID
+ cmdsize 24
+    uuid 6489CC30-20EB-3366-89E4-CFFC0C0EC56A
+Load command 8
+      cmd LC_VERSION_MIN_MACOSX
+  cmdsize 16
+  version 10.10
+      sdk 10.11
+Load command 9
+      cmd LC_SOURCE_VERSION
+  cmdsize 16
+  version 0.0
+Load command 10
+          cmd LC_LOAD_DYLIB
+      cmdsize 56
+         name /usr/lib/libSystem.B.dylib (offset 24)
+   time stamp 2 Thu Jan  1 08:00:02 1970
+      current version 1225.1.1
+compatibility version 1.0.0
+Load command 11
+      cmd LC_FUNCTION_STARTS
+  cmdsize 16
+  dataoff 8256
+ datasize 8
+Load command 12
+      cmd LC_DATA_IN_CODE
+  cmdsize 16
+  dataoff 8264
+ datasize 0
+

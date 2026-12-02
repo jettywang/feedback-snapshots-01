@@ -1,0 +1,753 @@
+{
+  "generated_at": "2026-12-02T16:56:15Z",
+  "ruby": "4.0.7",
+  "ruby_macho_version": "7.0.0",
+  "ruby_macho_source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/lib/macho",
+  "repo_head": "a6cbe5d4ca981502adedc2a371afa5440a970c53",
+  "input_files": [
+    {
+      "role": "repo fat/universal dylib (exhibit A + collision)",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/libhello.dylib",
+      "repo_relative": "test/bin/fat-i386-x86_64/libhello.dylib",
+      "exists": true,
+      "size": 24752,
+      "sha256": "793b86b000719a51071aa15531312847cf617bfe71b3ac9bcaab3af078acb689"
+    },
+    {
+      "role": "repo fat/universal executable",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/fat-i386-x86_64/hello.bin",
+      "repo_relative": "test/bin/fat-i386-x86_64/hello.bin",
+      "exists": true,
+      "size": 24816,
+      "sha256": "f0fb05cdbb5bbce28c207d1d2bc96a6f574a80c4b9c9fdca3342532f40ee5461"
+    },
+    {
+      "role": "repo thin x86_64 executable (exhibit B)",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/x86_64/hello.bin",
+      "repo_relative": "test/bin/x86_64/hello.bin",
+      "exists": true,
+      "size": 8432,
+      "sha256": "b8ce97f316a614ebc244099d51212929ccd15a88d7d7658a24e0fc743a9fb11e"
+    },
+    {
+      "role": "repo thin x86_64 dylib",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/test/bin/x86_64/libhello.dylib",
+      "repo_relative": "test/bin/x86_64/libhello.dylib",
+      "exists": true,
+      "size": 8368,
+      "sha256": "ab4e3702ba087f6c20e0292f3e1c1da8a1d79ae281b2b206c0f5ef1e357d115b"
+    },
+    {
+      "role": "real system MH_FILESET kernel collection (external container)",
+      "path": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+      "repo_relative": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+      "exists": true,
+      "size": 67551232,
+      "sha256": "8e5c90c342b9bfb29f179a53af2967ff875963c6d4854b08fedde9b6c852eba8"
+    },
+    {
+      "role": "synthetic MH_FILESET built by this audit",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/diagnostics/out/synth/synth-fileset.bin",
+      "repo_relative": "diagnostics/out/synth/synth-fileset.bin",
+      "exists": true,
+      "size": 12528,
+      "sha256": "3ba6075a63f38e5b5950d4e46dc3d6049351a4f5fa129c6831649bef6486624f"
+    },
+    {
+      "role": "synthetic archive records JSON",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/diagnostics/out/synth/archive-bundle/archive-records.json",
+      "repo_relative": "diagnostics/out/synth/archive-bundle/archive-records.json",
+      "exists": true,
+      "size": 1444,
+      "sha256": "12cfafc6a67519d0eb5591050d8f1d6c089f688b8fd547c9d33a36939f3ec6d5"
+    },
+    {
+      "role": "stand-in extracted entry blob (copy of repo hello.bin)",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/diagnostics/out/synth/archive-bundle/entries/com.apple.nke.applicationfirewall.macho",
+      "repo_relative": "diagnostics/out/synth/archive-bundle/entries/com.apple.nke.applicationfirewall.macho",
+      "exists": true,
+      "size": 8432,
+      "sha256": "b8ce97f316a614ebc244099d51212929ccd15a88d7d7658a24e0fc743a9fb11e"
+    }
+  ],
+  "records": [
+    {
+      "record_id": "EXH-A-fat-slice-0",
+      "purpose": "nonzero_slice_base",
+      "coordinate_frame": "container_absolute_file_offset (fat_arch.offset)",
+      "source": "test/bin/fat-i386-x86_64/libhello.dylib",
+      "ruby_macho": {
+        "klass": "MachO::FatFile",
+        "magic": "0xcafebabe",
+        "nfat_arch": 2,
+        "fat_arch": {
+          "cputype": 7,
+          "cpusubtype": 3,
+          "offset": 4096,
+          "offset_hex": "0x1000",
+          "size": 8356,
+          "size_hex": "0x20a4",
+          "align": 12
+        }
+      },
+      "interval_check": {
+        "verdict": "in_range",
+        "range_label": "i386 slice",
+        "base": 4096,
+        "size": 8356,
+        "range_end": 12452
+      },
+      "raw_byte_verification": {
+        "offset": 4096,
+        "hex": "cefaedfe",
+        "le_u32": 4277009102,
+        "magic": "MH_MAGIC (Mach-O 32-bit)"
+      },
+      "header_words_after_magic": {
+        "cputype_le": 7,
+        "cpusubtype_le": 3,
+        "filetype_le": 6
+      },
+      "writable_byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x1000",
+      "verdict": "file_backed"
+    },
+    {
+      "record_id": "EXH-A-fat-slice-1",
+      "purpose": "nonzero_slice_base",
+      "coordinate_frame": "container_absolute_file_offset (fat_arch.offset)",
+      "source": "test/bin/fat-i386-x86_64/libhello.dylib",
+      "ruby_macho": {
+        "klass": "MachO::FatFile",
+        "magic": "0xcafebabe",
+        "nfat_arch": 2,
+        "fat_arch": {
+          "cputype": 16777223,
+          "cpusubtype": 3,
+          "offset": 16384,
+          "offset_hex": "0x4000",
+          "size": 8368,
+          "size_hex": "0x20b0",
+          "align": 12
+        }
+      },
+      "interval_check": {
+        "verdict": "in_range",
+        "range_label": "x86_64 slice",
+        "base": 16384,
+        "size": 8368,
+        "range_end": 24752
+      },
+      "raw_byte_verification": {
+        "offset": 16384,
+        "hex": "cffaedfe",
+        "le_u32": 4277009103,
+        "magic": "MH_MAGIC_64 (Mach-O 64-bit)"
+      },
+      "header_words_after_magic": {
+        "cputype_le": 16777223,
+        "cpusubtype_le": 3,
+        "filetype_le": 6
+      },
+      "writable_byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x4000",
+      "verdict": "file_backed"
+    },
+    {
+      "record_id": "EXH-A-fat-hello-slice-identity",
+      "purpose": "slice_base_maps_to_standalone_fixture",
+      "coordinate_frame": "container_absolute_file_offset + slice bytes",
+      "source": "test/bin/fat-i386-x86_64/hello.bin",
+      "ruby_macho": {
+        "x86_64_offset": 16384,
+        "x86_64_size": 8432
+      },
+      "independent_check": "byte-compare container[offset,size] with test/bin/x86_64/hello.bin",
+      "byte_identical_to_thin_fixture": true,
+      "writable_byte_position": "test/bin/fat-i386-x86_64/hello.bin:0x4000",
+      "verdict": "file_backed_identity_confirmed"
+    },
+    {
+      "record_id": "EXH-B-va-probe-0x100002000",
+      "purpose": "file_interval_shorter_than_virtual_interval",
+      "label": "LINKEDIT base VA",
+      "coordinate_frame": "virtual_address (seg.vmaddr + delta)",
+      "source": "test/bin/x86_64/hello.bin",
+      "va": 4294975488,
+      "va_hex": "0x100002000",
+      "segment": "__LINKEDIT",
+      "segment_fields": {
+        "vmaddr": 4294975488,
+        "vmsize": 4096,
+        "fileoff": 8192,
+        "filesize": 240,
+        "vm_interval_len": 4096,
+        "file_interval_len": 240,
+        "missing_file_bytes": 3856
+      },
+      "independent_recompute": {
+        "verdict": "file_backed",
+        "segment": "__LINKEDIT",
+        "delta_in_segment": 0,
+        "slice_file_offset": 8192,
+        "vm_interval": [
+          4294975488,
+          4294979584
+        ],
+        "file_interval": [
+          8192,
+          8432
+        ]
+      },
+      "raw_byte_verification": {
+        "offset": 8192,
+        "hex16": "1122105100000000114064796c645f73"
+      },
+      "writable_byte_position": "test/bin/x86_64/hello.bin:0x2000",
+      "verdict": "file_backed"
+    },
+    {
+      "record_id": "EXH-B-va-probe-0x1000020ef",
+      "purpose": "file_interval_shorter_than_virtual_interval",
+      "label": "last file-backed VA",
+      "coordinate_frame": "virtual_address (seg.vmaddr + delta)",
+      "source": "test/bin/x86_64/hello.bin",
+      "va": 4294975727,
+      "va_hex": "0x1000020ef",
+      "segment": "__LINKEDIT",
+      "segment_fields": {
+        "vmaddr": 4294975488,
+        "vmsize": 4096,
+        "fileoff": 8192,
+        "filesize": 240,
+        "vm_interval_len": 4096,
+        "file_interval_len": 240,
+        "missing_file_bytes": 3856
+      },
+      "independent_recompute": {
+        "verdict": "file_backed",
+        "segment": "__LINKEDIT",
+        "delta_in_segment": 239,
+        "slice_file_offset": 8431,
+        "vm_interval": [
+          4294975488,
+          4294979584
+        ],
+        "file_interval": [
+          8192,
+          8432
+        ]
+      },
+      "raw_byte_verification": {
+        "offset": 8431,
+        "hex16": "00"
+      },
+      "writable_byte_position": "test/bin/x86_64/hello.bin:0x20ef",
+      "verdict": "file_backed"
+    },
+    {
+      "record_id": "EXH-B-va-probe-0x1000020f0",
+      "purpose": "file_interval_shorter_than_virtual_interval",
+      "label": "first zero-fill VA (vmaddr+filesize)",
+      "coordinate_frame": "virtual_address (seg.vmaddr + delta)",
+      "source": "test/bin/x86_64/hello.bin",
+      "va": 4294975728,
+      "va_hex": "0x1000020f0",
+      "segment": "__LINKEDIT",
+      "segment_fields": {
+        "vmaddr": 4294975488,
+        "vmsize": 4096,
+        "fileoff": 8192,
+        "filesize": 240,
+        "vm_interval_len": 4096,
+        "file_interval_len": 240,
+        "missing_file_bytes": 3856
+      },
+      "independent_recompute": {
+        "verdict": "zero_fill_only",
+        "segment": "__LINKEDIT",
+        "delta_in_segment": 240,
+        "file_backed_tail_bytes": 240,
+        "zero_fill_bytes": 3856,
+        "vm_interval": [
+          4294975488,
+          4294979584
+        ],
+        "file_interval": [
+          8192,
+          8432
+        ],
+        "note": "VA lies in [vmaddr+filesize, vmaddr+vmsize): loader zero-fills; no file bytes"
+      },
+      "raw_byte_verification": null,
+      "writable_byte_position": null,
+      "verdict": "zero_fill_only"
+    },
+    {
+      "record_id": "EXH-B-va-probe-0x100002fff",
+      "purpose": "file_interval_shorter_than_virtual_interval",
+      "label": "last VM byte of LINKEDIT",
+      "coordinate_frame": "virtual_address (seg.vmaddr + delta)",
+      "source": "test/bin/x86_64/hello.bin",
+      "va": 4294979583,
+      "va_hex": "0x100002fff",
+      "segment": "__LINKEDIT",
+      "segment_fields": {
+        "vmaddr": 4294975488,
+        "vmsize": 4096,
+        "fileoff": 8192,
+        "filesize": 240,
+        "vm_interval_len": 4096,
+        "file_interval_len": 240,
+        "missing_file_bytes": 3856
+      },
+      "independent_recompute": {
+        "verdict": "zero_fill_only",
+        "segment": "__LINKEDIT",
+        "delta_in_segment": 4095,
+        "file_backed_tail_bytes": 240,
+        "zero_fill_bytes": 3856,
+        "vm_interval": [
+          4294975488,
+          4294979584
+        ],
+        "file_interval": [
+          8192,
+          8432
+        ],
+        "note": "VA lies in [vmaddr+filesize, vmaddr+vmsize): loader zero-fills; no file bytes"
+      },
+      "raw_byte_verification": null,
+      "writable_byte_position": null,
+      "verdict": "zero_fill_only"
+    },
+    {
+      "record_id": "EXH-B-va-probe-0x1000",
+      "purpose": "file_interval_shorter_than_virtual_interval",
+      "label": "scalar 0x1000 as VA (hits __PAGEZERO)",
+      "coordinate_frame": "virtual_address (seg.vmaddr + delta)",
+      "source": "test/bin/x86_64/hello.bin",
+      "va": 4096,
+      "va_hex": "0x1000",
+      "segment": "__LINKEDIT",
+      "segment_fields": {
+        "vmaddr": 4294975488,
+        "vmsize": 4096,
+        "fileoff": 8192,
+        "filesize": 240,
+        "vm_interval_len": 4096,
+        "file_interval_len": 240,
+        "missing_file_bytes": 3856
+      },
+      "independent_recompute": {
+        "verdict": "zero_fill_only",
+        "segment": "__PAGEZERO",
+        "delta_in_segment": 4096,
+        "file_backed_tail_bytes": 0,
+        "zero_fill_bytes": 4294967296,
+        "vm_interval": [
+          0,
+          4294967296
+        ],
+        "file_interval": [
+          0,
+          0
+        ],
+        "note": "VA lies in [vmaddr+filesize, vmaddr+vmsize): loader zero-fills; no file bytes"
+      },
+      "raw_byte_verification": null,
+      "writable_byte_position": null,
+      "verdict": "zero_fill_only"
+    },
+    {
+      "record_id": "EXH-B-eof-boundary",
+      "purpose": "file interval ends exactly at segment file end / file EOF",
+      "coordinate_frame": "slice_file_offset",
+      "source": "test/bin/x86_64/hello.bin",
+      "file_size": 8432,
+      "linkedit_file_end": 8432,
+      "last_file_byte_offset": 8431,
+      "last_file_byte_hex": "00",
+      "eof_match": true,
+      "writable_byte_position": "test/bin/x86_64/hello.bin:0x20ef",
+      "verdict": "file_backed"
+    },
+    {
+      "record_id": "EXH-C-collision-0x1000",
+      "purpose": "same_numeric_value_different_positions",
+      "full_detail": {
+        "scalar": 4096,
+        "scalar_hex": "0x1000",
+        "container_file": "test/bin/fat-i386-x86_64/libhello.dylib",
+        "frame_X_container_offset": {
+          "coordinate": "fat_arch.offset / container-absolute file offset",
+          "resolved": {
+            "verdict": "in_range",
+            "range_label": "i386 slice",
+            "base": 4096,
+            "size": 8356,
+            "range_end": 12452
+          },
+          "byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x1000",
+          "magic": {
+            "offset": 4096,
+            "hex": "cefaedfe",
+            "le_u32": 4277009102,
+            "magic": "MH_MAGIC (Mach-O 32-bit)"
+          },
+          "hex32": "cefaedfe0700000003000000060000000d000000d40300008500100001000000"
+        },
+        "frame_Y_va_in_x86_64_slice": {
+          "coordinate": "VA inside x86_64 slice (fat base 0x4000)",
+          "mapper": {
+            "verdict": "file_backed",
+            "segment": "__DATA",
+            "delta_in_segment": 0,
+            "slice_file_offset": 4096,
+            "vm_interval": [
+              4096,
+              8192
+            ],
+            "file_interval": [
+              4096,
+              8192
+            ]
+          },
+          "container_offset": 20480,
+          "byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x5000",
+          "hex32": "00000000000000000000000000000000780f0000000000000000000000000000"
+        },
+        "frame_Z_va_in_i386_slice": {
+          "coordinate": "VA inside i386 slice (fat base 0x1000)",
+          "mapper": {
+            "verdict": "file_backed",
+            "segment": "__DATA",
+            "delta_in_segment": 0,
+            "slice_file_offset": 4096,
+            "vm_interval": [
+              4096,
+              8192
+            ],
+            "file_interval": [
+              4096,
+              8192
+            ]
+          },
+          "container_offset": 8192,
+          "byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x2000",
+          "hex32": "0000000000000000940f00000000000000000000000000000000000000000000"
+        },
+        "bytes_differ_X_vs_Y": true
+      },
+      "writable_byte_position": [
+        "test/bin/fat-i386-x86_64/libhello.dylib:0x1000",
+        "test/bin/fat-i386-x86_64/libhello.dylib:0x5000"
+      ],
+      "verdict": "two_coordinates_two_distinct_byte_locations"
+    },
+    {
+      "record_id": "EXH-C-string-anchor",
+      "purpose": "positive VA/SFO->container mapping with recognizable bytes",
+      "coordinate_frame": "slice section offset (== __TEXT vmaddr 0 + addr)",
+      "thin_reference": "test/bin/x86_64/libhello.dylib:0xf82",
+      "thin_bytes": "48656c6c6f2c20576f726c64210a00",
+      "fat_container_position": 20354,
+      "fat_position_hex": "0x4f82",
+      "fat_bytes_ascii": "Hello, World!\n\u0000",
+      "fat_bytes_hex": "48656c6c6f2c20576f726c64210a00",
+      "writable_byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x4f82",
+      "verdict": "file_backed_anchor_confirmed"
+    },
+    {
+      "record_id": "EXH-D-synth-fileset",
+      "purpose": "synthetic_fileset_read_by_ruby_macho_and_dual_coordinates",
+      "source": "diagnostics/out/synth/synth-fileset.bin",
+      "built_from": "test/bin/x86_64/hello.bin",
+      "container_size": 12528,
+      "ruby_macho": {
+        "klass": "MachO::MachOFile",
+        "magic": "0xfeedfacf",
+        "filetype": "fileset",
+        "ncmds": 1,
+        "fileset_entry_count": 1,
+        "entry_id": "com.example.SynthEntry",
+        "entry_vmaddr": 4294967296,
+        "entry_fileoff": 4096
+      },
+      "cfo_resolve": {
+        "verdict": "in_range",
+        "range_label": "synthetic entry image",
+        "base": 4096,
+        "size": 8432,
+        "range_end": 12528
+      },
+      "raw_byte_verification": {
+        "offset": 4096,
+        "hex": "cffaedfe",
+        "le_u32": 4277009103,
+        "magic": "MH_MAGIC_64 (Mach-O 64-bit)"
+      },
+      "embedded_slice_byte_identical_to_repo_fixture": true,
+      "legitimate_vmaddr_map": {
+        "verdict": "file_backed",
+        "segment": "__TEXT",
+        "delta_in_segment": 0,
+        "slice_file_offset": 0,
+        "vm_interval": [
+          4294967296,
+          4294971392
+        ],
+        "file_interval": [
+          0,
+          4096
+        ],
+        "container_position": 4096,
+        "container_byte_position": "diagnostics/out/synth/synth-fileset.bin:0x1000"
+      },
+      "misuse_fileoff_as_va": {
+        "verdict": "zero_fill_only",
+        "segment": "__PAGEZERO",
+        "delta_in_segment": 4096,
+        "file_backed_tail_bytes": 0,
+        "zero_fill_bytes": 4294967296,
+        "vm_interval": [
+          0,
+          4294967296
+        ],
+        "file_interval": [
+          0,
+          0
+        ],
+        "note": "VA lies in [vmaddr+filesize, vmaddr+vmsize): loader zero-fills; no file bytes"
+      },
+      "writable_byte_position": "diagnostics/out/synth/synth-fileset.bin:0x1000",
+      "verdict": "file_backed"
+    },
+    {
+      "record_id": "ARCH-SYN-002-bundle-only",
+      "purpose": "fileset_entry_needs_external_container_recheck",
+      "archive_record": {
+        "record_id": "ARCH-SYN-002",
+        "produced_by": "synthetic archive tool record over a real external container entry",
+        "kind": "macho.fileset_entry",
+        "container": {
+          "path": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+          "frame": "outer-fileset-container-absolute-file-offset",
+          "external": true
+        },
+        "entry_id": "com.apple.nke.applicationfirewall",
+        "coordinates": {
+          "vmaddr": 18446743523975118848,
+          "fileoff": 20332544
+        },
+        "extracted_blob": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58336/workspace/diagnostics/out/synth/archive-bundle/entries/com.apple.nke.applicationfirewall.macho",
+        "note": "The archive bundle keeps only the record and a stand-in extracted slice; entry.fileoff must be re-checked against the external KC container."
+      },
+      "current_bundle_files": [
+        "diagnostics/out/synth/archive-bundle/archive-records.json",
+        "diagnostics/out/synth/archive-bundle/entries/com.apple.nke.applicationfirewall.macho"
+      ],
+      "extracted_blob_size": 8432,
+      "resolve_fileoff_against_extracted_blob": {
+        "verdict": "out_of_range",
+        "file_size": 8432,
+        "offset": 20332544
+      },
+      "writable_byte_position": null,
+      "verdict": "needs_external_container"
+    },
+    {
+      "record_id": "ARCH-SYN-002-external-recheck",
+      "purpose": "re_verify_fileset_entry_against_external_container",
+      "external_container": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+      "kc_stats": {
+        "path": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+        "size": 67551232,
+        "size_hex": "0x406c000",
+        "ruby_macho_filetype": "fileset",
+        "ncmds": 831,
+        "fileset_entry_count": 204,
+        "outer_segment_count": 621,
+        "entries_fileoff_within_size": 204,
+        "entries_fileoff_matches_outer_segment_fileoff": 204,
+        "entries_magic_mach_o64": 204
+      },
+      "ruby_macho_entry": {
+        "entry_id": "com.apple.nke.applicationfirewall",
+        "vmaddr": 18446743523975118848,
+        "vmaddr_hex": "0xffffff8001464000",
+        "fileoff": 20332544,
+        "fileoff_hex": "0x1364000",
+        "cmdsize": 72
+      },
+      "record_matches_ruby_macho_re_read": true,
+      "raw_byte_verification": {
+        "offset": 20332544,
+        "hex": "cffaedfe",
+        "le_u32": 4277009103,
+        "magic": "MH_MAGIC_64 (Mach-O 64-bit)"
+      },
+      "sample16_hex": "cffaedfe07000001030000000b000000",
+      "header_words_after_magic": {
+        "cputype_le": 16777223,
+        "cpusubtype_le": 3,
+        "filetype_le": 11
+      },
+      "legitimate_vmaddr_via_outer_segments": {
+        "verdict": "file_backed",
+        "segment": "__REGION0",
+        "delta_in_segment": 0,
+        "slice_file_offset": 20332544,
+        "vm_interval": [
+          18446743523975118848,
+          18446743523975151616
+        ],
+        "file_interval": [
+          20332544,
+          20365312
+        ]
+      },
+      "misuse_fileoff_as_va_outer": {
+        "verdict": "unmapped",
+        "va": 20332544,
+        "note": "not inside any segment VM interval"
+      },
+      "inner_entry_image": {
+        "magic": "0xfeedfacf",
+        "cputype": "x86_64",
+        "filetype": "kext_bundle",
+        "ncmds": 7
+      },
+      "misuse_fileoff_as_va_inner": {
+        "verdict": "unmapped",
+        "va": 20332544,
+        "note": "not inside any segment VM interval"
+      },
+      "writable_byte_position": "/System/Library/KernelCollections/BootKernelExtensions.kc:0x1364000",
+      "verdict": "external_container_verified_file_backed"
+    },
+    {
+      "record_id": "EXH-E-kc-kernel-entry",
+      "purpose": "real_fileset_dual_coordinates",
+      "entry_id": "com.apple.kernel",
+      "ruby_macho_entry": {
+        "vmaddr": 18446743523956785152,
+        "fileoff": 950272
+      },
+      "raw_byte_verification": {
+        "offset": 950272,
+        "hex": "cffaedfe",
+        "le_u32": 4277009103,
+        "magic": "MH_MAGIC_64 (Mach-O 64-bit)"
+      },
+      "vmaddr_maps_via_outer_segment": {
+        "verdict": "file_backed",
+        "segment": "__TEXT_EXEC",
+        "delta_in_segment": 0,
+        "slice_file_offset": 950272,
+        "vm_interval": [
+          18446743523956785152,
+          18446743523967320064
+        ],
+        "file_interval": [
+          950272,
+          11485184
+        ]
+      },
+      "fileoff_scalar_as_va": {
+        "verdict": "unmapped",
+        "va": 950272,
+        "note": "not inside any segment VM interval"
+      },
+      "writable_byte_position": "/System/Library/KernelCollections/BootKernelExtensions.kc:0xe8000",
+      "verdict": "file_backed"
+    }
+  ],
+  "collision_pairs": [
+    {
+      "scalar": 4096,
+      "scalar_hex": "0x1000",
+      "container_file": "test/bin/fat-i386-x86_64/libhello.dylib",
+      "frame_X_container_offset": {
+        "coordinate": "fat_arch.offset / container-absolute file offset",
+        "resolved": {
+          "verdict": "in_range",
+          "range_label": "i386 slice",
+          "base": 4096,
+          "size": 8356,
+          "range_end": 12452
+        },
+        "byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x1000",
+        "magic": {
+          "offset": 4096,
+          "hex": "cefaedfe",
+          "le_u32": 4277009102,
+          "magic": "MH_MAGIC (Mach-O 32-bit)"
+        },
+        "hex32": "cefaedfe0700000003000000060000000d000000d40300008500100001000000"
+      },
+      "frame_Y_va_in_x86_64_slice": {
+        "coordinate": "VA inside x86_64 slice (fat base 0x4000)",
+        "mapper": {
+          "verdict": "file_backed",
+          "segment": "__DATA",
+          "delta_in_segment": 0,
+          "slice_file_offset": 4096,
+          "vm_interval": [
+            4096,
+            8192
+          ],
+          "file_interval": [
+            4096,
+            8192
+          ]
+        },
+        "container_offset": 20480,
+        "byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x5000",
+        "hex32": "00000000000000000000000000000000780f0000000000000000000000000000"
+      },
+      "frame_Z_va_in_i386_slice": {
+        "coordinate": "VA inside i386 slice (fat base 0x1000)",
+        "mapper": {
+          "verdict": "file_backed",
+          "segment": "__DATA",
+          "delta_in_segment": 0,
+          "slice_file_offset": 4096,
+          "vm_interval": [
+            4096,
+            8192
+          ],
+          "file_interval": [
+            4096,
+            8192
+          ]
+        },
+        "container_offset": 8192,
+        "byte_position": "test/bin/fat-i386-x86_64/libhello.dylib:0x2000",
+        "hex32": "0000000000000000940f00000000000000000000000000000000000000000000"
+      },
+      "bytes_differ_X_vs_Y": true
+    }
+  ],
+  "cross_checks": [
+    {
+      "check": "otool reports x86_64 hello __LINKEDIT fileoff 8192 / filesize 240",
+      "match": true,
+      "detail": "otool -l thin x86_64/hello.bin"
+    },
+    {
+      "check": "otool reports x86_64 hello __LINKEDIT vmaddr 0x100002000",
+      "match": true,
+      "detail": "otool -l thin x86_64/hello.bin"
+    },
+    {
+      "check": "lipo reports fat libhello i386 offset 4096 size 8356",
+      "match": true,
+      "detail": "lipo -detailed_info fat-i386-x86_64/libhello.dylib"
+    },
+    {
+      "check": "lipo reports fat libhello x86_64 offset 16384 size 8368",
+      "match": true,
+      "detail": "lipo -detailed_info fat-i386-x86_64/libhello.dylib"
+    }
+  ],
+  "write_policy": "Only records that resolve through interval arithmetic to an offset inside a file currently readable by this audit receive a writable_byte_position. VA-only / zero-fill / out-of-range / missing-external-container records get null and a verdict."
+}
