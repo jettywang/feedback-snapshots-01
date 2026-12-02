@@ -1,0 +1,81 @@
+离线恢复权限决定演示（rubyzip Zip::PermissionRestore）
+========================================================================================================
+  运行根目录: /tmp/claude-501/rubyzip-permission-restore-demo
+
+【1】归档（rubyzip 读取 ZIP 中央目录中的权限位）
+--------------------------------------------------------------------------------------------------------
+  entry                  type   archive_mode size      
+  bin/                   directory 0755     0         
+  bin/tool.sh            file   0755     28        
+  bin/hook.sh            file   0755     28        
+  conf/                  directory 0750     0         
+  conf/app.conf          file   0640     42        
+  conf/notes.txt         file   0640     41        
+  data/ledger.db         file   0600     13        
+  secrets/key.pem        file   0600     63        
+
+【2】写入 + 权限恢复决定（每个条目写入完成后才征询决定）
+--------------------------------------------------------------------------------------------------------
+  decide bin/                 archive=0755 written=0755 -> restore     命中运维批准路径清单
+  decide conf/                archive=0750 written=0755 -> keep        不在运维批准的路径范围内
+  decide bin/tool.sh          archive=0755 written=0644 -> restore     命中运维批准路径清单
+  decide bin/hook.sh          archive=0755 written=0644 -> restore     命中运维批准路径清单
+  decide conf/app.conf        archive=0640 written=0644 -> restore     命中运维批准路径清单
+  decide conf/notes.txt       archive=0640 written=0644 -> keep        不在运维批准的路径范围内
+  decide data/ledger.db       archive=0600 written=0644 -> keep        不在运维批准的路径范围内
+  decide secrets/key.pem      archive=0600 written=0644 -> unconfirmed secrets 路径缺少运维批准工单，决定来源未确认
+
+【3】实际文件树（stat 实测权限，含未作为归档条目显式登记的父目录）
+--------------------------------------------------------------------------------------------------------
+  d 0755  (restore root)
+  d 0755  bin
+  - 0644  bin/hook.sh
+  - 0755  bin/tool.sh
+  d 0755  conf
+  - 0640  conf/app.conf
+  - 0644  conf/notes.txt
+  d 0755  data
+  - 0644  data/ledger.db
+  d 0755  secrets
+  - 0644  secrets/key.pem
+
+【4】逐项核对：归档权限 × 决定台账 × 实际文件
+--------------------------------------------------------------------------------------------------------
+  entry                type  archive decision    record       before actual content  check
+--------------------------------------------------------------------------------------------------------
+  bin/                 directory 0755    restore     restored     0755   0755   ok       OK
+  bin/tool.sh          file  0755    restore     restored     0644   0755   ok       OK
+  bin/hook.sh          file  0755    restore     failed       0644   0644   ok       OK
+  conf/                directory 0750    keep        kept         0755   0755   ok       OK
+  conf/app.conf        file  0640    restore     restored     0644   0640   ok       OK
+  conf/notes.txt       file  0640    keep        kept         0644   0644   ok       OK
+  data/ledger.db       file  0600    keep        kept         0644   0644   ok       OK
+  secrets/key.pem      file  0600    unconfirmed unconfirmed  0644   0644   ok       OK
+
+【5】一次失败的观察（故障注入：已批准条目 chmod 返回 EPERM）
+--------------------------------------------------------------------------------------------------------
+  条目            : bin/hook.sh
+  归档权限        : 0755
+  决定            : restore（命中运维批准路径清单）
+  请求应用模式    : 0755
+  写入后模式      : 0644
+  失败原因        : Errno::EPERM: Operation not permitted - fault-injected chmod failure on /tmp/claude-501/rubyzip-permission-restore-demo/restore/bin/hook.sh
+  台账状态        : failed（verified=false）
+  实际文件权限    : 0644（写入内容仍完整）
+  结论            : 写入已完成，但权限变化未通过读回验证，因此未登记为可验证变更；文件保留写入后的原权限。
+
+【6】核对汇总
+--------------------------------------------------------------------------------------------------------
+  临时 ZIP        : /tmp/claude-501/rubyzip-permission-restore-demo/backup-20261203.zip
+  临时路径 1 (stage)  : /tmp/claude-501/rubyzip-permission-restore-demo/stage
+  临时路径 2 (restore) : /tmp/claude-501/rubyzip-permission-restore-demo/restore
+  Ruby             : 4.0.7 (arm64-darwin25)；进程 umask=0022
+  台账记录总数    : 8
+  已验证权限恢复  : bin/, bin/tool.sh, conf/app.conf
+  显式保留原权限  : conf/, conf/notes.txt, data/ledger.db
+  未确认而保留    : secrets/key.pem
+  失败记录        : bin/hook.sh
+  逐项核对通过    : 8/8
+
+  最终结论: 全部决定均与归档权限和实际文件一致；失败项按预期保留原权限且未登记验证变更。
+========================================================================================================

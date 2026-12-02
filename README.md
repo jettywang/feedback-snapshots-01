@@ -249,6 +249,33 @@ end
 
 As with `extract`, existing files at the destination will raise `Zip::DestinationExistsError` unless a block is passed to resolve the conflict (see [Existing Files](#existing-files) below). Symlink entries are always skipped (ignored, with a warning), rather than extracted.
 
+### Approving archive permissions per path
+
+By default extraction restores the archive's Unix permission bits (`restore_permissions: true`; pass `restore_permissions: false` to keep the mode a file is written with). For offline restores where operations approves archive modes for only some paths, pass a `Zip::PermissionRestore` as the `permission_restore:` keyword to `Zip::File#extract` or `Zip::File#extract_all` (a plain callable decider is wrapped automatically). It can also be given to `Zip::File.open` / `Zip::File.new` as a default for every extraction.
+
+The decider is called for each file and directory after its contents have been written to disk, and receives a `Zip::PermissionRestore::Context` with `name`, `path`, `ftype`, `archive_mode` and `current_mode`. Return `Zip::PermissionRestore::Decision.restore` (or `:restore` / `true`) to apply the archive mode, `Decision.keep` (or `:keep` / `false`) to leave the written mode unchanged, or `Decision.unconfirmed` / `nil` / any unrecognised result to preserve the written mode as the safe default. An approved mode is applied with `File.chmod` and then read back via `File.stat`; a `Record` is appended to the coordinator's `records` ledger only when the observed mode matches the requested one. Decider errors, chmod failures and verification mismatches are recorded as `:failed` (the batch continues unless `raise_on_error: true`), so each decision can be reconciled against the archive metadata and the real files.
+
+```ruby
+restore = Zip::PermissionRestore.new do |ctx|
+  if ctx.name.start_with?('bin/') || ctx.name == 'conf/app.conf'
+    Zip::PermissionRestore::Decision.restore('operations approved this path')
+  else
+    Zip::PermissionRestore::Decision.keep('not on the approved permission list')
+  end
+end
+
+Zip::File.open('backup.zip') do |zip_file|
+  zip_file.extract_all('/srv/restore', permission_restore: restore)
+end
+
+restore.records.each do |record|
+  puts [record.name, record.decision, record.status,
+        format('%04o', record.actual_mode || 0)].join(' ')
+end
+```
+
+`Zip::PermissionRestore.approval_decider(approved_paths: [...], approved_prefixes: [...])` builds the common allow-list policy; prefixes are matched on path boundaries so `bin/` approves `bin/` and `bin/tool.sh` but not `bin-evil/tool.sh`. See [`samples/permission_restore_demo.rb`](samples/permission_restore_demo.rb) for an end-to-end example that builds a small ZIP, uses two temporary paths, and prints a per-entry reconciliation including an injected chmod failure; a captured run is saved at [`samples/permission_restore_demo.output.txt`](samples/permission_restore_demo.output.txt).
+
 ### Reading a Zip file with `Zip::InputStream`
 
 `Zip::InputStream` can be used for faster reading of zip file content because it does not read the Central directory up front.

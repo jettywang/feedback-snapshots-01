@@ -26,7 +26,7 @@ module Zip
 
     attr_accessor :comment, :compressed_size, :follow_symlinks, :name,
                   :restore_ownership, :restore_permissions, :restore_times,
-                  :unix_gid, :unix_perms, :unix_uid
+                  :unix_gid, :unix_perms, :unix_uid, :permission_restore
 
     attr_accessor :crc, :external_file_attributes, :fstype, :gp_flags,
                   :internal_file_attributes, :local_header_offset # :nodoc:
@@ -571,16 +571,22 @@ module Zip
 
     # rubocop:disable Style/GuardClause
     def set_unix_attributes_on_path(dest_path) # :nodoc:
-      # Ignore setuid/setgid bits by default. Honour if @restore_ownership.
-      unix_perms_mask = (@restore_ownership ? 0o7777 : 0o1777)
-      if @restore_permissions && @unix_perms
-        ::FileUtils.chmod(@unix_perms & unix_perms_mask, dest_path)
+      if @permission_restore
+        @permission_restore.handle(self, dest_path)
+      elsif @restore_permissions && @unix_perms
+        ::FileUtils.chmod(@unix_perms & unix_permissions_mask, dest_path)
       end
       if @restore_ownership && @unix_uid && @unix_gid && ::Process.egid == 0
         ::FileUtils.chown(@unix_uid, @unix_gid, dest_path)
       end
     end
     # rubocop:enable Style/GuardClause
+
+    # Mask applied to archive permission bits. setuid/setgid bits are ignored
+    # unless ownership restoration was explicitly enabled.
+    def unix_permissions_mask # :nodoc:
+      @restore_ownership ? 0o7777 : 0o1777
+    end
 
     def set_extra_attributes_on_path(dest_path) # :nodoc:
       return unless file? || directory?

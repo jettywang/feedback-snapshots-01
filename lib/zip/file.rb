@@ -69,6 +69,12 @@ module Zip
     # default -> true.
     attr_accessor :restore_times
 
+    # Optional Zip::PermissionRestore (or callable decider) consulted for
+    # every extracted entry to decide whether the archive permission bits may
+    # be applied. default -> nil, which keeps the historical behaviour of
+    # applying `restore_permissions` unconditionally.
+    attr_accessor :permission_restore
+
     def_delegators :@cdir, :comment, :comment=, :each, :entries, :glob, :size
 
     # Opens a zip archive. Pass create: true to create
@@ -77,6 +83,7 @@ module Zip
                    restore_ownership: DEFAULT_RESTORE_OPTIONS[:restore_ownership],
                    restore_permissions: DEFAULT_RESTORE_OPTIONS[:restore_permissions],
                    restore_times: DEFAULT_RESTORE_OPTIONS[:restore_times],
+                   permission_restore: nil,
                    compression_level: ::Zip.default_compression,
                    suppress_extra_fields: false)
       super()
@@ -89,6 +96,7 @@ module Zip
       @restore_ownership     = restore_ownership
       @restore_permissions   = restore_permissions
       @restore_times         = restore_times
+      @permission_restore    = coerce_permission_restore(permission_restore)
       @compression_level     = compression_level
       @suppress_extra_fields = suppress_extra_fields
     end
@@ -101,12 +109,14 @@ module Zip
                restore_ownership: DEFAULT_RESTORE_OPTIONS[:restore_ownership],
                restore_permissions: DEFAULT_RESTORE_OPTIONS[:restore_permissions],
                restore_times: DEFAULT_RESTORE_OPTIONS[:restore_times],
+               permission_restore: nil,
                compression_level: ::Zip.default_compression,
                suppress_extra_fields: false)
         zf = ::Zip::File.new(file_name, create:                create,
                                         restore_ownership:     restore_ownership,
                                         restore_permissions:   restore_permissions,
                                         restore_times:         restore_times,
+                                        permission_restore:    permission_restore,
                                         compression_level:     compression_level,
                                         suppress_extra_fields: suppress_extra_fields)
 
@@ -356,11 +366,19 @@ module Zip
     # that name, the first matching entry is used (a filesystem destination
     # can't represent more than one entry's content). Pass the specific
     # Zip::Entry to target a particular duplicate.
-    def extract(entry, entry_path = nil, destination_directory: '.', &block)
+    #
+    # `permission_restore` optionally takes a {Zip::PermissionRestore} (or a
+    # callable decider) that decides per entry whether the archive mode is
+    # applied after the write. When omitted, the File-level
+    # `permission_restore` option (if any) is used; otherwise the legacy
+    # `restore_permissions` behaviour applies.
+    def extract(entry, entry_path = nil, destination_directory: '.',
+               permission_restore: nil, &block)
       block ||= proc { Zip.on_exists_proc }
       found_entry = entry.kind_of?(Entry) ? entry : get_entry(entry)
       found_entry = found_entry.first if found_entry.kind_of?(Array)
       apply_restore_options(found_entry)
+      found_entry.permission_restore = resolve_permission_restore(permission_restore)
       entry_path ||= found_entry.name
       found_entry.extract(entry_path, destination_directory: destination_directory, &block)
     end
@@ -374,10 +392,16 @@ module Zip
     #
     # NB: The caller is responsible for making sure `destination_directory` is
     # safe, if it is passed.
-    def extract_all(destination_directory = '.', &block)
+    #
+    # `permission_restore` optionally takes a {Zip::PermissionRestore} (or a
+    # callable decider) that decides per entry whether the archive mode is
+    # applied after the write; its `records` ledger can be reconciled against
+    # the archive and the extracted files afterwards.
+    def extract_all(destination_directory = '.', permission_restore: nil, &block)
       # Partition the entries into directories and non-directories, so that
       # directories are created first.
       dirs, others = entries.partition(&:directory?)
+      restore = resolve_permission_restore(permission_restore)
 
       (dirs + others).each do |entry|
         if entry.symlink?
@@ -386,6 +410,7 @@ module Zip
         end
 
         apply_restore_options(entry)
+        entry.permission_restore = restore
         entry.extract(entry.name, destination_directory:     destination_directory,
                                   create_parent_directories: true, &block)
       end
@@ -479,6 +504,26 @@ module Zip
       entry.restore_ownership   = @restore_ownership
       entry.restore_permissions = @restore_permissions
       entry.restore_times       = @restore_times
+      entry.permission_restore  = @permission_restore
+    end
+
+    # A per-call `permission_restore:` wins over the File-level default; a
+    # bare callable is wrapped in a PermissionRestore so its records ledger
+    # is available alongside the decision.
+    def resolve_permission_restore(value)
+      coerce_permission_restore(value) || @permission_restore
+    end
+
+    def coerce_permission_restore(value)
+      return nil if value.nil?
+      return value if value.kind_of?(::Zip::PermissionRestore)
+
+      if value.respond_to?(:call)
+        ::Zip::PermissionRestore.new(decider: value)
+      else
+        raise ArgumentError,
+              'permission_restore must be a Zip::PermissionRestore or a callable decision'
+      end
     end
 
     # Resolves +entry+ to an Array of the Zip::Entry objects it refers to:
