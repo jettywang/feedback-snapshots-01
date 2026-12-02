@@ -1,3 +1,7 @@
+# Unreleased
+
+* Add `Representable::Guard`, a request-scoped write authorizer for parsing. Pass it via `user_options: {write_guard: ...}` to approve each property before it is deserialized or assigned. Every decision is recorded for review; denied writes are skipped in partial mode (`allow_partial: true`) or raise `Representable::Guard::Denied` in strict mode (the default).
+
 # 3.3.1
 
 * Remove MultiJson deprecation.

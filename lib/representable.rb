@@ -11,6 +11,7 @@ require "representable/serializer"
 require "representable/binding"
 require "representable/pipeline"
 require "representable/insert" # Pipeline::Insert
+require "representable/guard"
 require "representable/cached"
 require "representable/for_collection"
 require "representable/represent"

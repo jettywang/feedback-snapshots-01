@@ -90,6 +90,27 @@ module Representable
   Setter   = ->(input, options) { options[:binding].evaluate_option(:setter, input, options) }
   SetValue = ->(input, options) { options[:binding].send(:exec_context, options).send(options[:binding].setter, input) }
 
+  # Runs the request-scoped {Representable::Guard} for a typed property, right after the target
+  # instance (existing or freshly built) has been resolved but before it is deserialized.
+  AuthorizeObjectWrite = ->(input, options) do
+    guard = options[:options] && options[:options][:user_options] && options[:options][:user_options][:write_guard]
+    return input unless guard
+
+    attempt = guard.review(options.merge(target: input))
+    attempt.allowed? ? input : Pipeline::Stop
+  end
+
+  # Runs the request-scoped {Representable::Guard} for a plain (scalar) property immediately
+  # before its setter is invoked. The instance being written to is the binding's exec context.
+  AuthorizeValueWrite = ->(input, options) do
+    guard = options[:options] && options[:options][:user_options] && options[:options][:user_options][:write_guard]
+    return input unless guard
+
+    target = options[:binding].send(:exec_context, options)
+    attempt = guard.review(options.merge(target: target))
+    attempt.allowed? ? input : Pipeline::Stop
+  end
+
 
   Stop = ->(*) { Pipeline::Stop }
 

@@ -78,6 +78,9 @@ module Representable
           functions << (self[:class] ? CreateObject::Class : CreateObject::Instance)
         end
 
+        # Authorize before the instance gets deserialized, while the resolved target is in hand.
+        functions << AuthorizeObjectWrite
+
         functions << Prepare     if self[:prepare]
         functions << Decorate    if self[:extend]
         if representable?
@@ -91,6 +94,13 @@ module Representable
     def default_post_functions
       funcs = []
       funcs << ParseFilter if self[:parse_filter].any?
+
+      # Plain (non-typed) properties never pass through AuthorizeObjectWrite; gate them here,
+      # immediately before the setter writes the value to the represented instance.
+      unless self[:class] or self[:extend] or self[:instance] or self[:populator]
+        funcs << AuthorizeValueWrite
+      end
+
       funcs << (self[:setter] ? Setter : SetValue)
     end
   end
