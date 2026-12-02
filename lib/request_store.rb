@@ -1,4 +1,5 @@
 require "request_store/version"
+require "request_store/streaming"
 require "request_store/middleware"
 require "request_store/railtie" if defined?(Rails::Railtie)
 

@@ -107,6 +107,28 @@ def app
 end
 ```
 
+## Streaming responses
+
+When an app returns a lazily enumerated (streaming) body, the store must stay
+around until the body is fully rendered — and two responses interleaved on the
+same worker thread must each see their own state. `RequestStore::Middleware`
+handles this by running every request under a `RequestStore::Lease`, a
+reusable lifecycle contract you can also use directly:
+
+```ruby
+lease = RequestStore::Lease.begin!       # fresh store, marked active
+status, headers, body = app.call(env)    # app registers its state
+response = [status, headers, lease.wrap(body)]
+# ... later, once the body is fully rendered:
+response.last.close                      # finishes the lease
+```
+
+Each enumerated segment of the wrapped body runs with the lease's own store
+and hands the caller's state back afterwards, even if the segment fails.
+Closing the body finishes the lease: iterators kept around afterwards can no
+longer read the registered values, and another in-progress response is left
+untouched.
+
 ## Using with Sidekiq
 
 This gem uses a Rack middleware to clear the store object after every request,

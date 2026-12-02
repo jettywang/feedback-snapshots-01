@@ -1,11 +1,12 @@
-require 'rack/body_proxy'
+require 'request_store/streaming'
 
 # A middleware that ensures the RequestStore stays around until
 # the last part of the body is rendered. This is useful when
 # using streaming.
 #
-# Uses Rack::BodyProxy, adapted from Rack::Lock's usage of the
-# same pattern.
+# Each request runs under its own RequestStore::Lease, so streaming
+# bodies interleaved on the same worker thread keep seeing the state
+# registered for their own response.
 
 module RequestStore
   class Middleware
@@ -14,23 +15,17 @@ module RequestStore
     end
 
     def call(env)
-      RequestStore.begin!
+      lease = RequestStore::Lease.begin!
 
       status, headers, body = @app.call(env)
 
-      body = Rack::BodyProxy.new(body) do
-        RequestStore.end!
-        RequestStore.clear!
-      end
-      
+      response = [status, headers, lease.wrap(body)]
+
       returned = true
 
-      [status, headers, body]
+      response
     ensure
-      unless returned
-        RequestStore.end!
-        RequestStore.clear!
-      end
+      lease.finish! if lease && !returned
     end
   end
 end
