@@ -1,6 +1,12 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+### Added
+- Shared path selection convention (`Rack::Cors::PathSelection`, `env['rack.cors.path_selection']`)
+  and an optional `path_selector` middleware option so request guards can confirm they selected
+  the same actual resource as Rack::Cors for preflights and ordinary requests
+
 ## 3.0.0 - 2025-05-16
 ### Changed
 - Update Rack dependency to >= 3.0.14

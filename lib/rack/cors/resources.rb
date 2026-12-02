@@ -54,6 +54,10 @@ module Rack
         @resources.detect { |r| r.match?(path, env) }
       end
 
+      def match_selection(selection, env)
+        @resources.detect { |r| r.match_selection?(selection, env) }
+      end
+
       def resource_for_path(path)
         @resources.detect { |r| r.matches_path?(path) }
       end

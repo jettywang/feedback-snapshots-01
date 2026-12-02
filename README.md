@@ -102,6 +102,31 @@ A Resource path can be specified as exact string match (`/path/to/file.txt`) or 
 * **if** (Proc): If the result of the proc is true, will process the request as a valid CORS request.
 * **vary** (string or array): A list of HTTP headers to add to the 'Vary' header.
 
+#### Shared path selection
+
+When a request guard (for example a WAF or an authentication layer) needs to agree with `Rack::Cors` about *which actual resource* a request addresses, use the path-selection convention instead of re-deriving the path independently:
+
+```ruby
+Rack::Cors::PathSelection.for(env)              # => Rack::Cors::PathSelection
+Rack::Cors::PathSelection.for(env) do |selection|
+  lookup_my_resource(selection.match_path)      # or selection.path
+end
+```
+
+`Rack::Cors` publishes the selection it used for the request under `env['rack.cors.path_selection']` (and `env['rack.cors'].path_selection`), so a guard mounted after it can confirm it is looking at the same resource:
+
+* `selection.path` — the actual, mount-qualified path (`SCRIPT_NAME` + cleaned `PATH_INFO`). This is what two middleware layers compare with `selection.same_actual_resource?(other)`. The same relative path under different mounts (for example `/items` under `/a` and `/b`) yields different actual paths.
+* `selection.match_path` — the mount-relative path existing `resource` declarations are matched against, so rules under a mount and ordinary undeclared routes keep working unchanged.
+* `selection.resource` — the resource `Rack::Cors` selected, or `nil` when no rule matched.
+
+You can also supply your own selector with the `path_selector` middleware option. It receives the Rack env and must return a `Rack::Cors::PathSelection`, allowing the application to decide how the actual resource is resolved:
+
+```ruby
+use Rack::Cors, path_selector: ->(env) { MyRouter.selection_for(env) } do
+  # ...
+end
+```
+
 
 ## Common Gotchas
 

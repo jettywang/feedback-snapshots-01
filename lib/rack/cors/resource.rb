@@ -40,8 +40,21 @@ module Rack
         pattern =~ path
       end
 
+      # Existing resource declarations are matched against the mount-relative
+      # path (selection.match_path), so rules declared under a mount keep
+      # working and ordinary undeclared routes keep their historical behaviour.
+      # The mount-qualified selection.path is used separately to confirm two
+      # middleware layers are talking about the same actual resource.
+      def matches_selection_path?(selection)
+        matches_path?(selection.match_path)
+      end
+
       def match?(path, env)
         matches_path?(path) && (if_proc.nil? || if_proc.call(env))
+      end
+
+      def match_selection?(selection, env)
+        matches_selection_path?(selection) && (if_proc.nil? || if_proc.call(env))
       end
 
       def process_preflight(env, result)

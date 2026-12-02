@@ -44,6 +44,110 @@ class CaptureResult
   end
 end
 
+# A recording guard callback. Rack::Cors calls it for both preflights and
+# ordinary requests, so it sees the exact path selection CORS is about to use.
+# The middleware below then honours the callbacks approval only when CORS and
+# the guard agree on the actual resource.
+class RecordingPathGuard
+  LogEntry = Struct.new(:manager, :operation, :selection, :approved, :backend_called, :reason)
+
+  def initialize(app, options = {})
+    @app = app
+    @log = options[:log]
+    @approvals = options[:approvals] || {}
+  end
+
+  # The path selector handed to Rack::Cors.
+  def as_selector
+    proc { |env| select(env) }
+  end
+
+  def select(env)
+    selection = Rack::Cors::PathSelection.for(env)
+    env['guard.path'] = selection.path
+    entry = LogEntry.new(env['HTTP_X_MANAGER'], operation(env), selection, approved?(env), false)
+    env['guard.entry'] = entry
+    @log << entry
+    selection
+  end
+
+  def call(env)
+    entry = env['guard.entry']
+    selection = entry.selection
+    cors_selection = env[Rack::Cors::RACK_CORS]&.path_selection
+
+    return deny(entry, 'missing-selection') unless selection.valid?
+
+    unless cors_selection && selection.same_actual_resource?(cors_selection)
+      return deny(entry, 'path-mismatch')
+    end
+
+    result = env[Rack::Cors::RACK_CORS]
+    declared_for_path = Rack::Cors::PathSelection.for(env) do |candidate|
+      guard_rule_for(candidate.match_path)
+    end
+
+    # An ordinary route with no declared CORS resource keeps flowing to the
+    # backend for its own application-level handling. A route that is declared
+    # but whose origin or operation was rejected must not.
+    unless declared_for_path.matched?
+      entry.backend_called = true
+      return @app.call(env)
+    end
+
+    return deny(entry, 'origin-rejected') unless result.hit?
+    return deny(entry, 'operation-not-approved') unless entry.approved
+
+    entry.backend_called = true
+    @app.call(env)
+  end
+
+  # Rack middleware adapter around a prepared guard instance.
+  class Middleware
+    def initialize(app, options = {})
+      @guard = options[:guard]
+      @guard.app = app
+    end
+
+    def call(env)
+      @guard.call(env)
+    end
+  end
+
+  attr_writer :app
+
+  private
+
+  def deny(entry, reason)
+    entry.reason = reason
+    [403, { 'x-guard' => reason }, []]
+  end
+
+  DECLARED_PATHS = ['/read/items', '/write/items'].freeze
+
+  def guard_rule_for(match_path)
+    return match_path if DECLARED_PATHS.include?(match_path)
+
+    nil
+  end
+
+  def approved?(env)
+    entry = @approvals[env['HTTP_X_MANAGER']]
+    return false unless entry
+
+    entry[:operation] == operation(env) && entry[:paths].include?(env['guard.path'])
+  end
+
+  def operation(env)
+    method = if env['REQUEST_METHOD'] == 'OPTIONS' && env['HTTP_ACCESS_CONTROL_REQUEST_METHOD']
+               env['HTTP_ACCESS_CONTROL_REQUEST_METHOD']
+             else
+               env['REQUEST_METHOD']
+             end
+    method.to_s.upcase
+  end
+end
+
 class FakeProxy
   def initialize(app, _options = {})
     @app = app
@@ -518,6 +622,207 @@ describe Rack::Cors do
       _(last_response).must_render_cors_success
       preflight_request('http://localhost:3000', '/', headers: 'Content-Language')
       _(last_response).must_render_cors_success
+    end
+  end
+
+  describe 'shared path selection with a recording request guard' do
+    attr_accessor :guard_log, :backend_log
+
+    # Each manager is approved for exactly one mounted operation; the same
+    # resources declarations serve both mounts.
+    let(:grants) do
+      {
+        'read' => { paths: ['/read/items'], operation: 'GET' },
+        'write' => { paths: ['/write/items'], operation: 'GET' }
+      }
+    end
+
+    let(:app) do
+      test = self
+      self.guard_log = []
+      self.backend_log = []
+      approvals = grants
+      guard = RecordingPathGuard.new(nil, log: self.guard_log, approvals: approvals)
+
+      Rack::Builder.new do
+        # CaptureResult is outermost so the env key survives even when the
+        # guard rejects the request before reaching the backend.
+        use CaptureResult, holder: test
+
+        use Rack::Cors, path_selector: guard.as_selector do
+          allow do
+            origins 'https://allowed.example'
+            resource '/read/items', methods: %i[get options]
+            resource '/write/items', methods: %i[get post options]
+          end
+
+          allow do
+            origins '*'
+            resource '/public/items', methods: :get
+          end
+        end
+
+        # The guard middleware runs after Rack::Cors and only forwards the
+        # request when its own decision agrees with the selection CORS used.
+        use RecordingPathGuard::Middleware, guard: guard
+
+        map '/read' do
+          run(lambda do |env|
+            test.backend_log << [env['SCRIPT_NAME'], env['PATH_INFO'], env['REQUEST_METHOD']]
+            [200, { 'content-type' => 'text/html', 'x-backend' => 'read' }, ['read']]
+          end)
+        end
+
+        map '/write' do
+          run(lambda do |env|
+            test.backend_log << [env['SCRIPT_NAME'], env['PATH_INFO'], env['REQUEST_METHOD']]
+            [200, { 'content-type' => 'text/html', 'x-backend' => 'write' }, ['write']]
+          end)
+        end
+
+        map '/public' do
+          run(lambda do |env|
+            test.backend_log << [env['SCRIPT_NAME'], env['PATH_INFO'], env['REQUEST_METHOD']]
+            [200, { 'content-type' => 'text/html', 'x-backend' => 'public' }, ['public']]
+          end)
+        end
+      end
+    end
+
+    def current_approval
+      guard_log.last
+    end
+
+    def selected_resource
+      guard_log.last.selection.resource_path
+    end
+
+    def actual_path
+      guard_log.last.selection.path
+    end
+
+    it 'selects each mount as its own actual resource for a legitimate preflight' do
+      header 'X-Manager', 'read'
+      preflight_request('https://allowed.example', '/read/items', method: :get)
+
+      _(last_response).must_render_cors_success
+      _(last_response.headers['Access-Control-Allow-Origin']).must_equal 'https://allowed.example'
+      _(actual_path).must_equal '/read/items'
+      _(selected_resource).must_equal '/read/items'
+      _(current_approval.backend_called).must_equal false, 'a preflight must not enter the backend'
+
+      header 'X-Manager', 'write'
+      preflight_request('https://allowed.example', '/write/items', method: :post)
+      _(last_response).must_render_cors_success
+      _(actual_path).must_equal '/write/items'
+      _(selected_resource).must_equal '/write/items'
+      _(current_approval.backend_called).must_equal false
+      _(backend_log).must_be_empty
+    end
+
+    it 'lets the approved manager reach only its own mount' do
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/read/items'
+
+      _(last_response).must_render_cors_success
+      _(actual_path).must_equal '/read/items'
+      _(selected_resource).must_equal '/read/items'
+      _(current_approval.backend_called).must_equal true
+      _(backend_log.last).must_equal ['/read', '/items', 'GET']
+      _(last_response.headers['X-Backend']).must_equal 'read'
+
+      header 'X-Manager', 'write'
+      header 'Origin', 'https://allowed.example'
+      get '/write/items'
+      _(last_response).must_render_cors_success
+      _(actual_path).must_equal '/write/items'
+      _(selected_resource).must_equal '/write/items'
+      _(current_approval.backend_called).must_equal true
+      _(backend_log.last).must_equal ['/write', '/items', 'GET']
+      _(last_response.headers['X-Backend']).must_equal 'write'
+    end
+
+    it 'does not let the read manager reach the write mount even with a matching relative path' do
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/write/items'
+
+      _(selected_resource).must_equal '/write/items'
+      _(current_approval.approved).must_equal false
+      _(current_approval.backend_called).must_equal false
+      _(last_response.status).must_equal 403
+      _(last_response.headers['X-Guard']).must_equal 'operation-not-approved'
+      _(backend_log).must_be_empty
+    end
+
+    it 'keeps an undeclared ordinary route working without CORS headers' do
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/read/other'
+
+      _(last_response).wont_render_cors_success
+      _(actual_path).must_equal '/read/other'
+      _(selected_resource).must_be_nil
+      _(current_approval.approved).must_equal false
+      _(current_approval.backend_called).must_equal true
+      _(backend_log.last).must_equal ['/read', '/other', 'GET']
+    end
+
+    it 'does not let an unregistered origin through the guard' do
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://stranger.example'
+      get '/read/items'
+
+      _(last_response).wont_render_cors_success
+      _(actual_path).must_equal '/read/items'
+      _(current_approval.backend_called).must_equal false
+      _(last_response.status).must_equal 403
+    end
+
+    it 'selects an unmounted route by its plain path' do
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/items'
+
+      _(actual_path).must_equal '/items'
+      _(selected_resource).must_be_nil
+      _(current_approval.backend_called).must_equal true
+      _(backend_log).must_be_empty
+    end
+
+    it 'publishes the same actual path Rack::Cors used for the resource decision' do
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/read/items'
+
+      cors_selection = cors_result.path_selection
+      _(cors_selection).wont_be_nil
+      _(cors_selection.path).must_equal '/read/items'
+      _(current_approval.selection.same_actual_resource?(cors_selection)).must_equal true
+      _(cors_selection.resource.path).must_equal '/read/items'
+    end
+
+    it 'logs which resource was selected and whether the backend ran for each request' do
+      header 'X-Manager', 'read'
+      preflight_request('https://allowed.example', '/read/items', method: :get)
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/read/items'
+      header 'X-Manager', 'read'
+      header 'Origin', 'https://allowed.example'
+      get '/read/other'
+
+      summary = guard_log.map do |approval|
+        [approval.manager, approval.operation, approval.selection.path, approval.selection.resource_path, approval.backend_called]
+      end
+
+      _(summary).must_equal [
+        ['read', 'GET', '/read/items', '/read/items', false],
+        ['read', 'GET', '/read/items', '/read/items', true],
+        ['read', 'GET', '/read/other', nil, true]
+      ]
+      _(backend_log.length).must_equal 2
     end
   end
 

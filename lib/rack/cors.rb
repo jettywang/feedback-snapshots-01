@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'logger'
+require_relative 'cors/path_selection'
 require_relative 'cors/resources'
 require_relative 'cors/resource'
 require_relative 'cors/result'
@@ -15,12 +16,18 @@ module Rack
     HTTP_ACCESS_CONTROL_REQUEST_HEADERS = 'HTTP_ACCESS_CONTROL_REQUEST_HEADERS'
 
     PATH_INFO      = 'PATH_INFO'
+    SCRIPT_NAME    = 'SCRIPT_NAME'
     REQUEST_METHOD = 'REQUEST_METHOD'
 
     RACK_LOGGER = 'rack.logger'
     RACK_CORS   =
       # retaining the old key for backwards compatibility
       ENV_KEY = 'rack.cors'
+
+    # Key under which the request's shared path selection is exposed to other
+    # middleware (for example a request guard) so that both agree on which
+    # resource was actually selected.
+    PATH_SELECTION_KEY = 'rack.cors.path_selection'
 
     OPTIONS     = 'OPTIONS'
 
@@ -39,6 +46,8 @@ module Rack
           @logger = logger
         end
       end
+
+      @path_selector = build_path_selector(opts[:path_selector])
 
       return unless block_given?
 
@@ -66,7 +75,9 @@ module Rack
     def call(env)
       env[HTTP_ORIGIN] ||= env[HTTP_X_ORIGIN] if env[HTTP_X_ORIGIN]
 
-      path = evaluate_path(env)
+      selection = select_path(env)
+      env[PATH_SELECTION_KEY] = selection if selection.valid?
+      path = selection.valid? ? selection.match_path : evaluate_path(env)
 
       add_headers = nil
       if env[HTTP_ORIGIN]
@@ -74,6 +85,7 @@ module Rack
           ['Incoming Headers:',
            "  Origin: #{env[HTTP_ORIGIN]}",
            "  Path-Info: #{path}",
+           "  Path-Selection: #{selection.description}",
            "  Access-Control-Request-Method: #{env[HTTP_ACCESS_CONTROL_REQUEST_METHOD]}",
            "  Access-Control-Request-Headers: #{env[HTTP_ACCESS_CONTROL_REQUEST_HEADERS]}"].join("\n")
         end
@@ -81,23 +93,24 @@ module Rack
         if env[REQUEST_METHOD] == OPTIONS && env[HTTP_ACCESS_CONTROL_REQUEST_METHOD]
           return [400, {}, []] unless Rack::Utils.valid_path?(path)
 
-          headers = process_preflight(env, path)
+          headers = process_preflight(env, selection)
           debug(env) do
             "Preflight Headers:\n" +
               headers.collect { |kv| "  #{kv.join(': ')}" }.join("\n")
           end
           return [200, headers, []]
         else
-          add_headers = process_cors(env, path)
+          add_headers = process_cors(env, selection)
         end
       else
         Result.miss(env, Result::MISS_NO_ORIGIN)
+        selection.resource = resource_for_path(path) if selection.valid?
       end
 
       # This call must be done BEFORE calling the app because for some reason
       # env[PATH_INFO] gets changed after that and it won't match. (At least
       # in rails 4.1.6)
-      vary_resource = resource_for_path(path)
+      vary_resource = selection.valid? ? selection.resource : resource_for_path(path)
 
       status, headers, body = @app.call env
 
@@ -127,6 +140,14 @@ module Rack
       result.append_header(headers) if debug? && result
 
       [status, headers, body]
+    end
+
+    # The shared path selection for a request. A request guard or other
+    # middleware reads this (or the same key from the environment) to confirm it
+    # is looking at the resource Rack::Cors selected. When Rack::Cors has not
+    # run yet, the configured selector is consulted.
+    def path_selection(env)
+      env[PATH_SELECTION_KEY] || select_path(env)
     end
 
     protected
@@ -164,31 +185,64 @@ module Rack
       path
     end
 
+    def build_path_selector(selector)
+      case selector
+      when nil, false
+        PathSelector.new { |selection| resource_for_path(selection.match_path) }
+      when PathSelector
+        selector
+      when Method, Proc
+        selector
+      else
+        raise ArgumentError, "path_selector must respond to #call or #select, got #{selector.inspect}"
+      end
+    end
+
+    def select_path(env)
+      selection = if @path_selector.respond_to?(:select)
+                    @path_selector.select(env)
+                  else
+                    @path_selector.call(env)
+                  end
+
+      unless selection.is_a?(PathSelection)
+        raise TypeError, "path_selector must return a Rack::Cors::PathSelection, got #{selection.inspect}"
+      end
+
+      selection
+    end
+
     def all_resources
       @all_resources ||= []
     end
 
-    def process_preflight(env, path)
+    def process_preflight(env, selection)
       result = Result.preflight(env)
+      result.path_selection = selection
 
-      resource, error = match_resource(path, env)
+      resource, error = match_selection(selection, env)
       unless resource
         result.miss(error)
         return {}
       end
 
+      selection.resource = resource
+      result.resource = resource
       resource.process_preflight(env, result)
     end
 
-    def process_cors(env, path)
-      resource, error = match_resource(path, env)
+    def process_cors(env, selection)
+      resource, error = match_selection(selection, env)
       if resource
-        Result.hit(env)
-        cors = resource.to_headers(env)
-        cors
+        result = Result.hit(env)
+        selection.resource = resource
+        result.resource = resource
+        result.path_selection = selection
+        resource.to_headers(env)
 
       else
-        Result.miss(env, error)
+        result = Result.miss(env, error)
+        result.path_selection = selection
         nil
       end
     end
@@ -201,7 +255,7 @@ module Rack
       nil
     end
 
-    def match_resource(path, env)
+    def match_selection(selection, env)
       origin = env[HTTP_ORIGIN]
 
       origin_matched = false
@@ -209,7 +263,7 @@ module Rack
         next unless r.allow_origin?(origin, env)
 
         origin_matched = true
-        found = r.match_resource(path, env)
+        found = r.match_selection(selection, env)
         return [found, nil] if found
       end
 
