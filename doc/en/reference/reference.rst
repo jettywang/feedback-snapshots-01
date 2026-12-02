@@ -835,6 +835,11 @@ Central hook for reporting about test execution:
 .. hook:: pytest_runtest_logreport
 .. autofunction:: pytest_runtest_logreport
 
+JUnit XML export authorization:
+
+.. hook:: pytest_junit_export_authorize
+.. autofunction:: pytest_junit_export_authorize
+
 Assertion related hooks:
 
 .. hook:: pytest_assertrepr_compare

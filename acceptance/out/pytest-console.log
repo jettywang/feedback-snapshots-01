@@ -1,0 +1,251 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.11, pytest-0.1.dev17930+g93f25e489, pluggy-1.7.0
+rootdir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58306/workspace/acceptance
+configfile: pytest.ini
+collected 3 items
+
+acceptance/suite/test_dlp_chain.py FEFEFE.                               [100%]
+
+==================================== ERRORS ====================================
+_______________ ERROR at teardown of test_supplier_order[alpha] ________________
+
+request = <SubRequest 'supplier_vault' for <Function test_supplier_order[alpha]>>
+
+    @pytest.fixture
+    def supplier_vault(request: pytest.FixtureRequest):
+        case = request.node.callspec.params["case"]  # type: ignore[attr-defined]
+        tag = str(case).upper()
+    
+        # Setup phase: approved public trace (stdout + log capture).
+        print(f"[setup] supplier bootstrap public trace={SETUP_PUBLIC_TOKEN} case={tag}")
+        logger.warning(
+            "setup capture public token=%s case=%s", SETUP_PUBLIC_TOKEN, tag
+        )
+    
+        vault = {
+            "case": tag,
+            "call_secret": CALL_SECRETS[tag],
+            "teardown_secret": TEARDOWN_SECRETS[tag],
+        }
+        yield vault
+    
+        # Teardown phase: restricted cleanup diagnostic + stacked cleanup failure.
+        print(
+            f"[teardown] release supplier vault case={tag} "
+            f"key={vault['teardown_secret']}"
+        )
+        logger.warning(
+            "teardown capture case=%s key=%s", tag, vault["teardown_secret"]
+        )
+>       raise RuntimeError(
+            f"supplier cleanup failed for case={tag}: vault release error "
+            f"(teardown key {vault['teardown_secret']})"
+        )
+E       RuntimeError: supplier cleanup failed for case=ALPHA: vault release error (teardown key TEARDOWN-SECRET-ALPHA-8M2P)
+
+acceptance/suite/test_dlp_chain.py:74: RuntimeError
+---------------------------- Captured stdout setup -----------------------------
+[setup] supplier bootstrap public trace=PUBLIC-SETUP-TRACE-7H2K9 case=ALPHA
+------------------------------ Captured log setup ------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:55 setup capture public token=PUBLIC-SETUP-TRACE-7H2K9 case=ALPHA
+----------------------------- Captured stdout call -----------------------------
+[call] business order check case=ALPHA token=CALL-SECRET-ALPHA-9Q3X
+------------------------------ Captured log call -------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:87 call capture case=ALPHA token=CALL-SECRET-ALPHA-9Q3X
+--------------------------- Captured stdout teardown ---------------------------
+[teardown] release supplier vault case=ALPHA key=TEARDOWN-SECRET-ALPHA-8M2P
+---------------------------- Captured log teardown -----------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:71 teardown capture case=ALPHA key=TEARDOWN-SECRET-ALPHA-8M2P
+________________ ERROR at teardown of test_supplier_order[beta] ________________
+
+request = <SubRequest 'supplier_vault' for <Function test_supplier_order[beta]>>
+
+    @pytest.fixture
+    def supplier_vault(request: pytest.FixtureRequest):
+        case = request.node.callspec.params["case"]  # type: ignore[attr-defined]
+        tag = str(case).upper()
+    
+        # Setup phase: approved public trace (stdout + log capture).
+        print(f"[setup] supplier bootstrap public trace={SETUP_PUBLIC_TOKEN} case={tag}")
+        logger.warning(
+            "setup capture public token=%s case=%s", SETUP_PUBLIC_TOKEN, tag
+        )
+    
+        vault = {
+            "case": tag,
+            "call_secret": CALL_SECRETS[tag],
+            "teardown_secret": TEARDOWN_SECRETS[tag],
+        }
+        yield vault
+    
+        # Teardown phase: restricted cleanup diagnostic + stacked cleanup failure.
+        print(
+            f"[teardown] release supplier vault case={tag} "
+            f"key={vault['teardown_secret']}"
+        )
+        logger.warning(
+            "teardown capture case=%s key=%s", tag, vault["teardown_secret"]
+        )
+>       raise RuntimeError(
+            f"supplier cleanup failed for case={tag}: vault release error "
+            f"(teardown key {vault['teardown_secret']})"
+        )
+E       RuntimeError: supplier cleanup failed for case=BETA: vault release error (teardown key TEARDOWN-SECRET-BETA-3Z7R)
+
+acceptance/suite/test_dlp_chain.py:74: RuntimeError
+---------------------------- Captured stdout setup -----------------------------
+[setup] supplier bootstrap public trace=PUBLIC-SETUP-TRACE-7H2K9 case=BETA
+------------------------------ Captured log setup ------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:55 setup capture public token=PUBLIC-SETUP-TRACE-7H2K9 case=BETA
+----------------------------- Captured stdout call -----------------------------
+[call] business order check case=BETA token=CALL-SECRET-BETA-4W8T
+------------------------------ Captured log call -------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:87 call capture case=BETA token=CALL-SECRET-BETA-4W8T
+--------------------------- Captured stdout teardown ---------------------------
+[teardown] release supplier vault case=BETA key=TEARDOWN-SECRET-BETA-3Z7R
+---------------------------- Captured log teardown -----------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:71 teardown capture case=BETA key=TEARDOWN-SECRET-BETA-3Z7R
+__________________ ERROR at teardown of test_retry_same_name ___________________
+
+request = <SubRequest 'retry_cleanup' for <Function test_retry_same_name>>
+
+    @pytest.fixture
+    def retry_cleanup(request: pytest.FixtureRequest):
+        attempt = int(getattr(request.node, "_dlp_attempt", 1))
+        yield
+        teardown_secret = RETRY_TEARDOWN_SECRETS[attempt]
+        print(
+            f"[teardown] retry cleanup attempt={attempt} key={teardown_secret}"
+        )
+        logger.warning(
+            "retry teardown capture attempt=%s key=%s", attempt, teardown_secret
+        )
+        if attempt == 1:
+            # Stacked cleanup failure on the first (failed) attempt only.
+>           raise RuntimeError(
+                f"retry cleanup failure on attempt 1 "
+                f"(teardown key {teardown_secret})"
+            )
+E           RuntimeError: retry cleanup failure on attempt 1 (teardown key TEARDOWN-SECRET-RETRY-R1-5C)
+
+acceptance/suite/test_dlp_chain.py:109: RuntimeError
+----------------------------- Captured stdout call -----------------------------
+[call] retry same-name node attempt=1 token=CALL-SECRET-RETRY-R1-1A
+------------------------------ Captured log call -------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:124 retry call capture attempt=1 token=CALL-SECRET-RETRY-R1-1A
+--------------------------- Captured stdout teardown ---------------------------
+[teardown] retry cleanup attempt=1 key=TEARDOWN-SECRET-RETRY-R1-5C
+---------------------------- Captured log teardown -----------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:104 retry teardown capture attempt=1 key=TEARDOWN-SECRET-RETRY-R1-5C
+=================================== FAILURES ===================================
+__________________________ test_supplier_order[alpha] __________________________
+
+case = 'alpha'
+supplier_vault = {'case': 'ALPHA', 'call_secret': 'CALL-SECRET-ALPHA-9Q3X', 'teardown_secret': 'TEARDOWN-SECRET-ALPHA-8M2P'}
+
+    @pytest.mark.parametrize("case", ["alpha", "beta"])
+    def test_supplier_order(case: str, supplier_vault: dict) -> None:
+        """Two parameter instances share this display name but are distinct runs."""
+        tag = case.upper()
+        call_secret = CALL_SECRETS[tag]
+    
+        print(f"[call] business order check case={tag} token={call_secret}")
+        logger.warning("call capture case=%s token=%s", tag, call_secret)
+    
+        # Business assertion failure whose reason embeds the restricted call token.
+>       assert False, (
+            f"business assertion failed for case={tag}: order check rejected "
+            f"(call token {call_secret})"
+        )
+E       AssertionError: business assertion failed for case=ALPHA: order check rejected (call token CALL-SECRET-ALPHA-9Q3X)
+E       assert False
+
+acceptance/suite/test_dlp_chain.py:90: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+[setup] supplier bootstrap public trace=PUBLIC-SETUP-TRACE-7H2K9 case=ALPHA
+------------------------------ Captured log setup ------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:55 setup capture public token=PUBLIC-SETUP-TRACE-7H2K9 case=ALPHA
+----------------------------- Captured stdout call -----------------------------
+[call] business order check case=ALPHA token=CALL-SECRET-ALPHA-9Q3X
+------------------------------ Captured log call -------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:87 call capture case=ALPHA token=CALL-SECRET-ALPHA-9Q3X
+__________________________ test_supplier_order[beta] ___________________________
+
+case = 'beta'
+supplier_vault = {'case': 'BETA', 'call_secret': 'CALL-SECRET-BETA-4W8T', 'teardown_secret': 'TEARDOWN-SECRET-BETA-3Z7R'}
+
+    @pytest.mark.parametrize("case", ["alpha", "beta"])
+    def test_supplier_order(case: str, supplier_vault: dict) -> None:
+        """Two parameter instances share this display name but are distinct runs."""
+        tag = case.upper()
+        call_secret = CALL_SECRETS[tag]
+    
+        print(f"[call] business order check case={tag} token={call_secret}")
+        logger.warning("call capture case=%s token=%s", tag, call_secret)
+    
+        # Business assertion failure whose reason embeds the restricted call token.
+>       assert False, (
+            f"business assertion failed for case={tag}: order check rejected "
+            f"(call token {call_secret})"
+        )
+E       AssertionError: business assertion failed for case=BETA: order check rejected (call token CALL-SECRET-BETA-4W8T)
+E       assert False
+
+acceptance/suite/test_dlp_chain.py:90: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+[setup] supplier bootstrap public trace=PUBLIC-SETUP-TRACE-7H2K9 case=BETA
+------------------------------ Captured log setup ------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:55 setup capture public token=PUBLIC-SETUP-TRACE-7H2K9 case=BETA
+----------------------------- Captured stdout call -----------------------------
+[call] business order check case=BETA token=CALL-SECRET-BETA-4W8T
+------------------------------ Captured log call -------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:87 call capture case=BETA token=CALL-SECRET-BETA-4W8T
+_____________________________ test_retry_same_name _____________________________
+
+request = <FixtureRequest for <Function test_retry_same_name>>
+retry_cleanup = None
+
+    @pytest.mark.retry_once
+    def test_retry_same_name(
+        request: pytest.FixtureRequest, retry_cleanup: None
+    ) -> None:
+        """Same nodeid is executed twice; each attempt is a new report instance."""
+        attempt = int(getattr(request.node, "_dlp_attempt", 1))
+        call_secret = RETRY_CALL_SECRETS[attempt]
+    
+        print(f"[call] retry same-name node attempt={attempt} token={call_secret}")
+        logger.warning(
+            "retry call capture attempt=%s token=%s", attempt, call_secret
+        )
+    
+        if attempt == 1:
+            # Business assertion failure on attempt 1, stacked with the fixture
+            # teardown failure from retry_cleanup.
+>           raise AssertionError(
+                f"retry same-name case business failure on attempt 1 "
+                f"(call token {call_secret})"
+            )
+E           AssertionError: retry same-name case business failure on attempt 1 (call token CALL-SECRET-RETRY-R1-1A)
+
+acceptance/suite/test_dlp_chain.py:131: AssertionError
+----------------------------- Captured stdout call -----------------------------
+[call] retry same-name node attempt=1 token=CALL-SECRET-RETRY-R1-1A
+------------------------------ Captured log call -------------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:124 retry call capture attempt=1 token=CALL-SECRET-RETRY-R1-1A
+--------------------------- Captured stdout teardown ---------------------------
+[teardown] retry cleanup attempt=1 key=TEARDOWN-SECRET-RETRY-R1-5C
+---------------------------- Captured log teardown -----------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:104 retry teardown capture attempt=1 key=TEARDOWN-SECRET-RETRY-R1-5C
+--------------------------- Captured stdout teardown ---------------------------
+[teardown] retry cleanup attempt=2 key=TEARDOWN-SECRET-RETRY-R2-6D
+---------------------------- Captured log teardown -----------------------------
+WARNING  dlp_supplier:test_dlp_chain.py:104 retry teardown capture attempt=2 key=TEARDOWN-SECRET-RETRY-R2-6D
+- generated xml file: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58306/workspace/acceptance/out/public-supplier.xml -
+=========================== short test summary info ============================
+FAILED acceptance/suite/test_dlp_chain.py::test_supplier_order[alpha] - Asser...
+FAILED acceptance/suite/test_dlp_chain.py::test_supplier_order[beta] - Assert...
+FAILED acceptance/suite/test_dlp_chain.py::test_retry_same_name - AssertionEr...
+ERROR acceptance/suite/test_dlp_chain.py::test_supplier_order[alpha] - Runtim...
+ERROR acceptance/suite/test_dlp_chain.py::test_supplier_order[beta] - Runtime...
+ERROR acceptance/suite/test_dlp_chain.py::test_retry_same_name - RuntimeError...
+==================== 3 failed, 1 passed, 3 errors in 0.07s =====================

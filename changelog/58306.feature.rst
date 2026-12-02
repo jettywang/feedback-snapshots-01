@@ -1,0 +1,7 @@
+Added the ``pytest_junit_export_authorize`` hook and the
+:mod:`_pytest.junit_redaction` boundary, allowing JUnit XML exports to apply
+per-report-instance, per-phase redaction to failure text and captured
+``system-out``/``system-err``/log nodes.  Redaction is applied to serialized
+strings only, so plugins sharing the original ``TestReport`` objects (such as
+internal audit plugins) still read the complete captures.  Without a plugin
+implementing the hook, JUnit XML output is unchanged.

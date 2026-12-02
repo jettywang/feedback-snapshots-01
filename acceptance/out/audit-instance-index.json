@@ -1,0 +1,100 @@
+{
+  "plugin": "dlp-internal-audit",
+  "report_instance_count": 12,
+  "before_material": "audit-before.jsonl",
+  "after_material": "audit-after.jsonl",
+  "raw_junit_material": "internal-audit.xml",
+  "public_junit_material": "public-supplier.xml",
+  "public_xml_after_write": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58306/workspace/acceptance/out/public-supplier.xml",
+    "exists": true,
+    "size": 11876,
+    "sha256": "37a0e5cdcbde0d39a597854e3ff8383f2cfd105b08e0b75c4d28e7a74ada0065"
+  },
+  "records": [
+    {
+      "python_id": 4445992240,
+      "nodeid": "suite/test_dlp_chain.py::test_supplier_order[alpha]",
+      "when": "setup",
+      "outcome": "passed",
+      "sha256": "ea9c4805c8f87bd2cd5641a628350025a4687dc87f7d0cfbef864b36c14ceec4"
+    },
+    {
+      "python_id": 4350136960,
+      "nodeid": "suite/test_dlp_chain.py::test_supplier_order[alpha]",
+      "when": "call",
+      "outcome": "failed",
+      "sha256": "433a09adfc4addac4c32ba45e75b385f02042fb1b0c838ce0c558a3c2d3c7816"
+    },
+    {
+      "python_id": 4446162240,
+      "nodeid": "suite/test_dlp_chain.py::test_supplier_order[alpha]",
+      "when": "teardown",
+      "outcome": "failed",
+      "sha256": "946e731d845dc7993440629893d4b3140f92f5404ee17c3009b0951b90f5ff08"
+    },
+    {
+      "python_id": 4446164256,
+      "nodeid": "suite/test_dlp_chain.py::test_supplier_order[beta]",
+      "when": "setup",
+      "outcome": "passed",
+      "sha256": "08bf58b4141817241ea866930178f1d0c62f96191d0a629c5fc257e3f6b61dbb"
+    },
+    {
+      "python_id": 4446164448,
+      "nodeid": "suite/test_dlp_chain.py::test_supplier_order[beta]",
+      "when": "call",
+      "outcome": "failed",
+      "sha256": "a60694c6f2e5438c99665df5b5d119a51045718744add3783b7e1cccd23a189c"
+    },
+    {
+      "python_id": 4446166320,
+      "nodeid": "suite/test_dlp_chain.py::test_supplier_order[beta]",
+      "when": "teardown",
+      "outcome": "failed",
+      "sha256": "2783376817b549bf8762023303ca2a09ada0cf41d69ce9bb38a534fa73ba64de"
+    },
+    {
+      "python_id": 4446171744,
+      "nodeid": "suite/test_dlp_chain.py::test_retry_same_name",
+      "when": "setup",
+      "outcome": "passed",
+      "sha256": "539efc77a9f3e94492c67f0f1be7ab671576e14c37caaec64d407027ef9afbcd"
+    },
+    {
+      "python_id": 4446168672,
+      "nodeid": "suite/test_dlp_chain.py::test_retry_same_name",
+      "when": "call",
+      "outcome": "failed",
+      "sha256": "c64cc5bcdcb2e8278a39121feb8449b29a7c89ec45ca8643552494af3a473fc5"
+    },
+    {
+      "python_id": 4446171936,
+      "nodeid": "suite/test_dlp_chain.py::test_retry_same_name",
+      "when": "teardown",
+      "outcome": "failed",
+      "sha256": "eda1d737c972fb39a9eaca2af88f0c6745b4200c09961c05eb3070803f2bbc55"
+    },
+    {
+      "python_id": 4446174768,
+      "nodeid": "suite/test_dlp_chain.py::test_retry_same_name",
+      "when": "setup",
+      "outcome": "passed",
+      "sha256": "230d40d4d78dda9a5cd82603c102d4fb8618c2c0c4d6fd65c1366c66d7849b50"
+    },
+    {
+      "python_id": 4446174720,
+      "nodeid": "suite/test_dlp_chain.py::test_retry_same_name",
+      "when": "call",
+      "outcome": "passed",
+      "sha256": "ad26bfd31ea7b277827d6c4c079b306b2a0660c52aa7e369b4d1c734454ea85d"
+    },
+    {
+      "python_id": 4446171552,
+      "nodeid": "suite/test_dlp_chain.py::test_retry_same_name",
+      "when": "teardown",
+      "outcome": "passed",
+      "sha256": "eac4eacbfe82b42dd507ba289d6f0e1fd8fd495e03434e42a7e96ba7575ce892"
+    }
+  ]
+}

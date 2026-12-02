@@ -27,6 +27,7 @@ from _pytest.config import Config
 from _pytest.config import filename_arg
 from _pytest.config.argparsing import Parser
 from _pytest.fixtures import FixtureRequest
+from _pytest.junit_redaction import RedactionBoundary
 from _pytest.nodeid import coerce_node_id
 from _pytest.nodeid import NodeId
 from _pytest.reports import BaseReport
@@ -205,11 +206,19 @@ class _NodeReporter:
         if not self.xml.log_passing_tests and report.passed:
             return
 
-        content_out = report.capstdout
-        content_log = report.caplog
-        content_err = report.capstderr
         if self.xml.logging == "no":
             return
+        if self.xml.redaction is not None:
+            # Phase/instance-aware path: each captured section is redacted with
+            # the authorization of the exact report occurrence that emitted it.
+            channels = self.xml.redaction.capture_channels(report)
+            content_log = channels.log
+            content_out = channels.stdout
+            content_err = channels.stderr
+        else:
+            content_out = report.capstdout
+            content_log = report.caplog
+            content_err = report.capstderr
         content_all = ""
         if self.xml.logging in ["log", "all"]:
             content_all = self._prepare_content(content_log, " Captured Log ")
@@ -248,8 +257,13 @@ class _NodeReporter:
                 message = reprcrash.message
             else:
                 message = str(report.longrepr)
+            message = self.xml.redact_report_text(report, message)
             message = bin_xml_escape(shorten_message(message))
-            self._add_simple("failure", message, str(report.longrepr))
+            self._add_simple(
+                "failure",
+                message,
+                self.xml.redact_report_text(report, str(report.longrepr)),
+            )
 
     def append_collect_error(self, report: CollectReport) -> None:
         # msg = str(report.longrepr.reprtraceback.extraline)
@@ -271,8 +285,11 @@ class _NodeReporter:
             msg = f'failed on teardown with "{reason}"'
         else:
             msg = f'failed on setup with "{reason}"'
+        msg = self.xml.redact_report_text(report, msg)
         self._add_simple(
-            "error", bin_xml_escape(shorten_message(msg)), str(report.longrepr)
+            "error",
+            bin_xml_escape(shorten_message(msg)),
+            self.xml.redact_report_text(report, str(report.longrepr)),
         )
 
     def append_skipped(self, report: TestReport) -> None:
@@ -479,6 +496,7 @@ def pytest_configure(config: Config) -> None:
             config.getini("junit_duration_report"),
             config.getini("junit_family"),
             config.getini("junit_log_passing_tests"),
+            config=config,
         )
         config.pluginmanager.register(config.stash[xml_key])
 
@@ -513,6 +531,7 @@ class LogXML:
         report_duration: _JunitDurationReport = "total",
         family: _JunitFamily = "xunit1",
         log_passing_tests: bool = True,
+        config: Config | None = None,
     ) -> None:
         logfile = os.path.expanduser(os.path.expandvars(logfile))
         self.logfile = os.path.normpath(os.path.abspath(logfile))
@@ -522,6 +541,10 @@ class LogXML:
         self.log_passing_tests = log_passing_tests
         self.report_duration = report_duration
         self.family = family
+        self.config = config
+        #: Per-instance/per-phase export redaction boundary.  ``None`` keeps the
+        #: historical byte-for-byte output when no authorization hook is active.
+        self.redaction: RedactionBoundary | None = None
         self.stats: dict[str, int] = dict.fromkeys(
             ["error", "passed", "failure", "skipped"], 0
         )
@@ -536,6 +559,27 @@ class LogXML:
         # Replaces convenience family with real family.
         if self.family == "legacy":
             self.family = "xunit1"
+
+    def _ensure_redaction(self, report: TestReport) -> None:
+        """Activate the redaction boundary once an authorization hook exists.
+
+        The hook is resolved lazily (on the first consumed report) so plugins
+        registered while ``pytest_configure`` is still running are seen.
+        """
+        if self.redaction is None and self.config is not None:
+            authorize_hook = self.config.hook.pytest_junit_export_authorize
+            if authorize_hook.get_hookimpls():
+                self.redaction = RedactionBoundary(
+                    lambda current: authorize_hook(report=current)
+                )
+        if self.redaction is not None:
+            self.redaction.observe(report)
+
+    def redact_report_text(self, report: TestReport, text: str) -> str:
+        """Apply this report instance's export authorization to ``text``."""
+        if self.redaction is None:
+            return text
+        return self.redaction.redact_text(report, text)
 
     def finalize(self, report: TestReport) -> None:
         node_id = report.id
@@ -607,6 +651,7 @@ class LogXML:
             -> teardown node2
             -> teardown node1
         """
+        self._ensure_redaction(report)
         close_report = None
         if report.passed:
             if report.when == "call":  # ignore setup/teardown

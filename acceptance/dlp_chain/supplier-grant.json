@@ -1,0 +1,75 @@
+{
+  "grant_id": "supplier-junit-export-FB-58306",
+  "issued_for": "external-supplier-junit",
+  "description": "Per-node, per-phase export authorization for the supplier-facing JUnit XML. setup captures are approved public; call and teardown captures carry node-specific redaction. Decisions are evaluated per real TestReport execution instance, never reused by display name, nodeid or section name.",
+  "default_phase": {
+    "visibility": "public",
+    "rules": []
+  },
+  "nodes": {
+    "test_dlp_chain.py::test_supplier_order": {
+      "node_display": "test_supplier_order (parameterized alpha/beta, shared display name)",
+      "phases": {
+        "setup": {
+          "visibility": "public",
+          "reason": "setup bootstrap traces are approved for the supplier export",
+          "rules": []
+        },
+        "call": {
+          "visibility": "redact",
+          "reason": "business call payloads carry node-scoped supplier secrets",
+          "rules": [
+            {
+              "name": "call-secret",
+              "pattern": "CALL-SECRET-[A-Z0-9-]+",
+              "placeholder": "[REDACTED_CALL]"
+            }
+          ]
+        },
+        "teardown": {
+          "visibility": "redact",
+          "reason": "cleanup diagnostics carry node-scoped vault secrets",
+          "rules": [
+            {
+              "name": "teardown-secret",
+              "pattern": "TEARDOWN-SECRET-[A-Z0-9-]+",
+              "placeholder": "[REDACTED_TEARDOWN]"
+            }
+          ]
+        }
+      }
+    },
+    "test_dlp_chain.py::test_retry_same_name": {
+      "node_display": "test_retry_same_name (same nodeid retried once, new report instances)",
+      "phases": {
+        "setup": {
+          "visibility": "public",
+          "reason": "setup bootstrap traces are approved for the supplier export",
+          "rules": []
+        },
+        "call": {
+          "visibility": "redact",
+          "reason": "each rerun attempt is a new execution instance with its own call secret",
+          "rules": [
+            {
+              "name": "call-secret",
+              "pattern": "CALL-SECRET-[A-Z0-9-]+",
+              "placeholder": "[REDACTED_CALL]"
+            }
+          ]
+        },
+        "teardown": {
+          "visibility": "redact",
+          "reason": "cleanup failure of attempt 1 is stacked with the call failure; attempt 2 teardown also carries a secret",
+          "rules": [
+            {
+              "name": "teardown-secret",
+              "pattern": "TEARDOWN-SECRET-[A-Z0-9-]+",
+              "placeholder": "[REDACTED_TEARDOWN]"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

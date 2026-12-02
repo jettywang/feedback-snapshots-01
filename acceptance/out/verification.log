@@ -1,0 +1,25 @@
+
+================ DLP acceptance verification ================
+public stats  : {'tests': '7', 'failures': '3', 'errors': '3', 'skipped': '0'}
+internal stats: {'tests': '7', 'failures': '3', 'errors': '3', 'skipped': '0'}
+[PASS] materials-exist: both XML materials and JSONL audit/decision materials are generated
+[PASS] instance-count: audit captured 12 concrete report instances
+[PASS] instance-identity: before/after/decision logs share the same distinct report object ids
+[PASS] originals-unchanged: audit snapshots before and after the public write have identical hashes
+[PASS] stats-contract: public suite stats match the stacked scenario contract
+[PASS] stats-materials-agree: public and internal XML report identical failure/error/pass statistics
+[PASS] stats-from-instances: XML failure/error counts equal the audit per-phase outcome tally
+[PASS] xml-instance-sequence: public and internal XML contain the same ordered testcase instances
+[PASS] identity-collisions-handled: same-nodeid rerun yields 3 testcases; parametrized display family yields 4
+[PASS] per-instance-decisions: every report instance got its own phase decision with object identity
+[PASS] public-no-restricted-secret: no restricted call/teardown secret appears anywhere in public XML
+[PASS] setup-logs-public: approved setup trace markers remain visible in the public XML
+[PASS] placeholders-present: restricted spans are replaced by stable phase placeholders
+[PASS] status-and-cause-locatable: failure/cleanup status and non-secret cause text remain locatable
+[PASS] message-attributes-redacted: every <failure>/<error> message attribute is redacted per phase
+[PASS] audit-raw-complete: internal XML and before/after JSONL retain every original secret capture
+[PASS] public-write-observed: audit after-read recorded the written public XML artifact
+-----------------------------------------------------------
+VERDICT: PASS (17/17 checks)
+===========================================================
+

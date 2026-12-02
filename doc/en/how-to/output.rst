@@ -708,6 +708,70 @@ Will result in:
     This might be a problem when used with some CI servers.
 
 
+Redacting sensitive content in JUnit XML exports
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When the JUnit XML file is shared externally (for example with a supplier),
+some captured output or failure text may contain secrets that must not leave
+the organization.  The JUnit reporter supports a per-report authorization
+hook, ``pytest_junit_export_authorize``, which is called once for every
+concrete :class:`~_pytest.reports.TestReport` instance the reporter consumes --
+that is, once per ``setup``/``call``/``teardown`` phase of every real test
+execution, including each rerun attempt that produces a new report for the
+same nodeid.
+
+The hook returns a
+:class:`~_pytest.junit_redaction.ReportExportDecision` carrying
+:class:`~_pytest.junit_redaction.RedactionRule` patterns and placeholders; the
+reporter applies them to the failure/error message and element text and to the
+captured ``system-out``/``system-err``/log nodes while serializing the XML.
+Redaction is applied to serialized strings only: the original
+``TestReport`` objects are never modified, so internal audit plugins observing
+``pytest_runtest_logreport`` still read the complete original captures.
+
+Decisions must be derived from the concrete report instance and its ``when``
+phase.  They must not be cached or reused by display name, nodeid or capture
+section heading: parameterized cases share a display name and reruns share a
+nodeid, but each report object is a distinct execution instance.  Captured
+sections are attributed to the phase occurrence that produced them, so
+``setup`` logs can stay public while ``call``/``teardown`` captures are
+redacted, even when a same-nodeid rerun accumulates earlier attempts' sections.
+
+.. code-block:: python
+
+    # content of conftest.py
+    import re
+
+    from _pytest.junit_redaction import ReportExportDecision
+    from _pytest.junit_redaction import RedactionRule
+
+
+    def pytest_junit_export_authorize(report):
+        # Setup traces are approved for the external export.
+        if report.when == "setup":
+            return ReportExportDecision(nodeid=report.nodeid, when=report.when)
+
+        secret_rule = RedactionRule.create(
+            "supplier-secret",
+            r"SUPPLIER-SECRET-[A-Z0-9-]+",
+            "[REDACTED_SUPPLIER_SECRET]",
+        )
+        return ReportExportDecision(
+            nodeid=report.nodeid,
+            when=report.when,
+            rules=(secret_rule,),
+            visibility="redact",
+        )
+
+When no plugin implements the hook, JUnit XML output is unchanged from the
+default behavior.
+
+A complete end-to-end example with a grant manifest, an internal audit plugin
+that snapshots reports before and after the public write, a one-shot same-name
+retry and an automated comparison of the two generated materials lives in
+``acceptance/`` (run ``python acceptance/run_acceptance.py``).
+
+
 record_xml_attribute
 ~~~~~~~~~~~~~~~~~~~~~~~
 

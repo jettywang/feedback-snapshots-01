@@ -1,0 +1,220 @@
+{
+  "verdict": "PASS",
+  "materials": {
+    "public_xml": "acceptance/out/public-supplier.xml",
+    "internal_xml": "acceptance/out/internal-audit.xml",
+    "audit_before": "acceptance/out/audit-before.jsonl",
+    "audit_after": "acceptance/out/audit-after.jsonl",
+    "authorization_decisions": "acceptance/out/authorization-decisions.jsonl",
+    "instance_index": "acceptance/out/audit-instance-index.json"
+  },
+  "checks": [
+    {
+      "id": "materials-exist",
+      "description": "both XML materials and JSONL audit/decision materials are generated",
+      "ok": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "id": "instance-count",
+      "description": "audit captured 12 concrete report instances",
+      "ok": true,
+      "detail": {
+        "before": 12,
+        "after": 12,
+        "index": 12
+      }
+    },
+    {
+      "id": "instance-identity",
+      "description": "before/after/decision logs share the same distinct report object ids",
+      "ok": true,
+      "detail": {
+        "distinct_ids": 12,
+        "decisions": 12
+      }
+    },
+    {
+      "id": "originals-unchanged",
+      "description": "audit snapshots before and after the public write have identical hashes",
+      "ok": true,
+      "detail": {
+        "mismatched_report_ids": []
+      }
+    },
+    {
+      "id": "stats-contract",
+      "description": "public suite stats match the stacked scenario contract",
+      "ok": true,
+      "detail": {
+        "public": {
+          "tests": "7",
+          "failures": "3",
+          "errors": "3",
+          "skipped": "0"
+        },
+        "expected": {
+          "tests": "7",
+          "failures": "3",
+          "errors": "3",
+          "skipped": "0"
+        }
+      }
+    },
+    {
+      "id": "stats-materials-agree",
+      "description": "public and internal XML report identical failure/error/pass statistics",
+      "ok": true,
+      "detail": {
+        "public": {
+          "tests": "7",
+          "failures": "3",
+          "errors": "3",
+          "skipped": "0"
+        },
+        "internal": {
+          "tests": "7",
+          "failures": "3",
+          "errors": "3",
+          "skipped": "0"
+        }
+      }
+    },
+    {
+      "id": "stats-from-instances",
+      "description": "XML failure/error counts equal the audit per-phase outcome tally",
+      "ok": true,
+      "detail": {
+        "call_failed": 3,
+        "teardown_failed": 3,
+        "call_passed": 1
+      }
+    },
+    {
+      "id": "xml-instance-sequence",
+      "description": "public and internal XML contain the same ordered testcase instances",
+      "ok": true,
+      "detail": {
+        "public_testcases": 7,
+        "internal_testcases": 7,
+        "names": [
+          "test_supplier_order[alpha]",
+          "test_supplier_order[alpha]",
+          "test_supplier_order[beta]",
+          "test_supplier_order[beta]",
+          "test_retry_same_name",
+          "test_retry_same_name",
+          "test_retry_same_name"
+        ]
+      }
+    },
+    {
+      "id": "identity-collisions-handled",
+      "description": "same-nodeid rerun yields 3 testcases; parametrized display family yields 4",
+      "ok": true,
+      "detail": {
+        "retry_testcases": 3,
+        "param_testcases": [
+          "test_supplier_order[alpha]",
+          "test_supplier_order[alpha]",
+          "test_supplier_order[beta]",
+          "test_supplier_order[beta]"
+        ]
+      }
+    },
+    {
+      "id": "per-instance-decisions",
+      "description": "every report instance got its own phase decision with object identity",
+      "ok": true,
+      "detail": {
+        "setup": 4,
+        "call": 4,
+        "teardown": 4,
+        "retry_call_distinct_instances": [
+          4446168672,
+          4446174720
+        ]
+      }
+    },
+    {
+      "id": "public-no-restricted-secret",
+      "description": "no restricted call/teardown secret appears anywhere in public XML",
+      "ok": true,
+      "detail": {
+        "leaked_in_raw": [],
+        "leaked_in_fields": []
+      }
+    },
+    {
+      "id": "setup-logs-public",
+      "description": "approved setup trace markers remain visible in the public XML",
+      "ok": true,
+      "detail": {
+        "present": [
+          "PUBLIC-SETUP-TRACE-7H2K9"
+        ]
+      }
+    },
+    {
+      "id": "placeholders-present",
+      "description": "restricted spans are replaced by stable phase placeholders",
+      "ok": true,
+      "detail": {
+        "[REDACTED_CALL]": 18,
+        "[REDACTED_TEARDOWN]": 18
+      }
+    },
+    {
+      "id": "status-and-cause-locatable",
+      "description": "failure/cleanup status and non-secret cause text remain locatable",
+      "ok": true,
+      "detail": {
+        "missing_locators": [],
+        "failure_nodes": 3,
+        "error_nodes": 3
+      }
+    },
+    {
+      "id": "message-attributes-redacted",
+      "description": "every <failure>/<error> message attribute is redacted per phase",
+      "ok": true,
+      "detail": {
+        "failure_messages": [
+          "AssertionError: business assertion failed for case=ALPHA: order check rejected (call token [REDACTED_CALL])\nassert False",
+          "AssertionError: business assertion failed for case=BETA: order check rejected (call token [REDACTED_CALL])\nassert False",
+          "AssertionError: retry same-name case business failure on attempt 1 (call token [REDACTED_CALL])"
+        ],
+        "error_messages": [
+          "failed on teardown with \"RuntimeError: supplier cleanup failed for case=ALPHA: vault release error (teardown key [REDACTED_TEARDOWN])\"",
+          "failed on teardown with \"RuntimeError: supplier cleanup failed for case=BETA: vault release error (teardown key [REDACTED_TEARDOWN])\"",
+          "failed on teardown with \"RuntimeError: retry cleanup failure on attempt 1 (teardown key [REDACTED_TEARDOWN])\""
+        ]
+      }
+    },
+    {
+      "id": "audit-raw-complete",
+      "description": "internal XML and before/after JSONL retain every original secret capture",
+      "ok": true,
+      "detail": {
+        "missing_in_internal_xml": [],
+        "missing_in_before_jsonl": [],
+        "missing_in_after_jsonl": []
+      }
+    },
+    {
+      "id": "public-write-observed",
+      "description": "audit after-read recorded the written public XML artifact",
+      "ok": true,
+      "detail": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58306/workspace/acceptance/out/public-supplier.xml",
+        "exists": true,
+        "size": 11876,
+        "sha256": "37a0e5cdcbde0d39a597854e3ff8383f2cfd105b08e0b75c4d28e7a74ada0065"
+      }
+    }
+  ],
+  "passed": 17,
+  "total": 17
+}

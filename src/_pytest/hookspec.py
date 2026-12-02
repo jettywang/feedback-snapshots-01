@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from _pytest.config.argparsing import Parser
     from _pytest.fixtures import FixtureDef
     from _pytest.fixtures import SubRequest
+    from _pytest.junit_redaction import ReportExportDecision
     from _pytest.main import Session
     from _pytest.nodes import Collector
     from _pytest.nodes import Item
@@ -779,6 +780,46 @@ def pytest_runtest_logreport(report: TestReport) -> None:
     of the setup, call and teardown runtest phases of an item.
 
     See :hook:`pytest_runtest_protocol` for a description of the runtest protocol.
+
+    Use in conftest plugins
+    =======================
+
+    Any conftest file can implement this hook. For a given item, only conftest
+    files in the item's directory and its parent directories are consulted.
+    """
+
+
+@hookspec(firstresult=True)
+def pytest_junit_export_authorize(
+    report: TestReport,
+) -> ReportExportDecision | None:
+    """Authorize how one concrete test report instance is exported to JUnit XML.
+
+    The built-in JUnit XML reporter
+    (:class:`_pytest.junitxml.LogXML`) calls this hook once for every
+    :class:`~pytest.TestReport` it consumes, i.e. once per phase
+    (``setup``/``call``/``teardown``) of every real execution instance,
+    including each rerun attempt that produces a new report for the same
+    nodeid.
+
+    Return a :class:`~_pytest.junit_redaction.ReportExportDecision` carrying
+    the redaction rules for that exact report occurrence and phase; the
+    reporter applies them to the failure/error text and to the captured
+    ``system-out``/``system-err``/log nodes while serializing the public XML.
+    Return ``None`` to export the report unchanged.
+
+    Decisions must be derived from the concrete report instance and its
+    ``when`` phase.  They must not be cached or reused by display name,
+    nodeid string or capture section heading: parameterized cases share a
+    display name and reruns share a nodeid, but each report object is a
+    distinct execution instance with its own authorization.
+
+    Redaction is applied to serialized strings only; the original
+    ``TestReport`` is never modified, so plugins (such as an internal audit
+    plugin) observing ``pytest_runtest_logreport`` still read the complete
+    original captures.
+
+    Stops at first non-None result, see :ref:`firstresult`.
 
     Use in conftest plugins
     =======================
