@@ -77,4 +77,84 @@ class RequestStoreTest < Minitest::Test
     RequestStore.end!
     assert_equal false, RequestStore.active?
   end
+
+  def test_nested_begin_gives_a_fresh_store_and_restores_on_end
+    RequestStore.begin!
+    RequestStore.write(:shared, "outer")
+
+    RequestStore.begin!
+    assert_equal true, RequestStore.active?
+    assert_nil RequestStore.read(:shared)
+    assert_equal({}, RequestStore.store)
+
+    RequestStore.write(:shared, "inner")
+    assert_equal "inner", RequestStore.read(:shared)
+
+    RequestStore.end!
+    assert_equal true, RequestStore.active?
+    assert_equal "outer", RequestStore.read(:shared)
+  end
+
+  def test_nested_end_restores_even_when_the_inner_level_raised
+    RequestStore.begin!
+    RequestStore.write(:shared, "outer")
+
+    RequestStore.begin!
+    RequestStore.write(:shared, "inner")
+
+    assert_raises RuntimeError do
+      begin
+        raise "inner boom"
+      ensure
+        RequestStore.end!
+      end
+    end
+
+    assert_equal true, RequestStore.active?
+    assert_equal "outer", RequestStore.read(:shared)
+  end
+
+  def test_explicitly_inherited_context_is_visible_only_to_the_inner_level
+    RequestStore.begin!
+    RequestStore.write(:shared, "outer")
+
+    RequestStore.begin!(inherited: { shared: RequestStore.read(:shared) })
+    assert_equal "outer", RequestStore.read(:shared)
+
+    RequestStore.write(:shared, "inner-override")
+    assert_equal "inner-override", RequestStore.read(:shared)
+
+    RequestStore.end!
+    assert_equal "outer", RequestStore.read(:shared)
+  end
+
+  def test_depth_tracks_synchronous_nesting
+    assert_equal 0, RequestStore.depth
+
+    RequestStore.begin!
+    assert_equal 1, RequestStore.depth
+
+    RequestStore.begin!
+    assert_equal 2, RequestStore.depth
+
+    RequestStore.end!
+    assert_equal 1, RequestStore.depth
+
+    RequestStore.end!
+    assert_equal 0, RequestStore.depth
+    assert_equal false, RequestStore.active?
+  end
+
+  def test_clear_resets_nesting_completely
+    RequestStore.begin!
+    RequestStore.write(:shared, "outer")
+    RequestStore.begin!
+    RequestStore.write(:shared, "inner")
+
+    RequestStore.clear!
+
+    assert_equal 0, RequestStore.depth
+    assert_equal false, RequestStore.active?
+    assert_equal({}, RequestStore.store)
+  end
 end
