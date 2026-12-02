@@ -411,6 +411,16 @@ module SemanticLogger
       def exception
         return unless log.exception
 
+        if exception_visibility_external?
+          payload_value.merge!(
+            exception_name: Utils.exception_name(log.exception),
+            fingerprint:    log.exception_fingerprint,
+            visibility:     "external",
+            stack_trace:    exception_backtrace
+          )
+          return
+        end
+
         payload_value.merge!(
           exception_name:    Utils.exception_name(log.exception),
           exception_message: Utils.exception_message(log.exception),

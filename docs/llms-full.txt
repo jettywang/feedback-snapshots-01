@@ -1180,6 +1180,42 @@ Notes:
   it has a call site (see `call_site_level` above) or captured a backtrace (see `backtrace_level`
   above), and otherwise the first line of the exception's backtrace.
 
+### Exception visibility per recipient
+
+When the same exception goes to both an internal destination, such as the operations team's log
+file, and an external one, such as a vendor's support desk, the `exception_visibility` formatter
+option chooses how much of it each appender may write:
+
+| Value | Writes of the exception |
+|-------|-------------------------|
+| `:internal` | Everything: the message, the details, the stack trace, and each exception that caused it. The default. |
+| `:external` | The class, a `fingerprint`, a `visibility: external` marker, and the public lines of the stack trace. The message, the details, and the cause chain are left out, since they can hold sensitive data. |
+
+~~~ruby
+# The operations team gets the full exception:
+SemanticLogger.add_appender(file_name: "production.log")
+
+# External support gets the class, the fingerprint, and the public stack trace:
+SemanticLogger.add_appender(
+  file_name: "support.json",
+  formatter: {json: {exception_visibility: :external, application_root: Rails.root.to_s}}
+)
+~~~
+
+The `fingerprint` identifies the event: it is digested from the exception and the exceptions that
+caused it, before any cleaning, so the same exceptions always have the same fingerprint, whichever
+formatter or backtrace cleaner wrote the report. An external report can be matched with the
+internal record of the same event by comparing it with `log.exception_fingerprint`.
+
+The public lines of the stack trace are the cleaned lines (the backtrace cleaner applies as
+usual) whose paths can be published: a line under `application_root` (default `Dir.pwd`) with the
+root left out, or a line already relative. Any other absolute path, such as a gem or a system
+path, is left out, since it discloses the machine's layout.
+
+Only the exception is restricted: the entry's own message, payload, tags, and other fields are
+written as usual, and the exception itself is never changed, so another appender that writes the
+same entry in full is not affected, whichever one writes it first.
+
 ### Redacting sensitive keys
 
 Name the keys whose values must never be logged, such as passwords and access tokens, and their

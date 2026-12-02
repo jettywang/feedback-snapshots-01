@@ -34,24 +34,26 @@ module SemanticLogger
     # #coerce_value.
     class OpenTelemetry < Base
       # The entry's own attributes.
-      EXCEPTION_TYPE       = "exception.type".freeze
-      EXCEPTION_MESSAGE    = "exception.message".freeze
-      EXCEPTION_STACKTRACE = "exception.stacktrace".freeze
-      CODE_FILE_PATH       = "code.file.path".freeze
-      CODE_LINE_NUMBER     = "code.line.number".freeze
-      CODE_FUNCTION_NAME   = "code.function.name".freeze
-      THREAD_NAME          = "thread.name".freeze
-      PROCESS_PID          = "process.pid".freeze
-      NAME                 = "semantic_logger.name".freeze
-      TAGS                 = "semantic_logger.tags".freeze
-      DURATION_MS          = "semantic_logger.duration_ms".freeze
-      METRIC               = "semantic_logger.metric".freeze
-      METRIC_AMOUNT        = "semantic_logger.metric_amount".freeze
-      DIMENSIONS_PREFIX    = "semantic_logger.dimensions.".freeze
+      EXCEPTION_TYPE        = "exception.type".freeze
+      EXCEPTION_MESSAGE     = "exception.message".freeze
+      EXCEPTION_STACKTRACE  = "exception.stacktrace".freeze
+      EXCEPTION_FINGERPRINT = "exception.fingerprint".freeze
+      CODE_FILE_PATH        = "code.file.path".freeze
+      CODE_LINE_NUMBER      = "code.line.number".freeze
+      CODE_FUNCTION_NAME    = "code.function.name".freeze
+      THREAD_NAME           = "thread.name".freeze
+      PROCESS_PID           = "process.pid".freeze
+      NAME                  = "semantic_logger.name".freeze
+      TAGS                  = "semantic_logger.tags".freeze
+      DURATION_MS           = "semantic_logger.duration_ms".freeze
+      METRIC                = "semantic_logger.metric".freeze
+      METRIC_AMOUNT         = "semantic_logger.metric_amount".freeze
+      DIMENSIONS_PREFIX     = "semantic_logger.dimensions.".freeze
 
       ENTRY_ATTRIBUTES = [
-        EXCEPTION_TYPE, EXCEPTION_MESSAGE, EXCEPTION_STACKTRACE, CODE_FILE_PATH, CODE_LINE_NUMBER,
-        CODE_FUNCTION_NAME, THREAD_NAME, PROCESS_PID, NAME, TAGS, DURATION_MS, METRIC, METRIC_AMOUNT
+        EXCEPTION_TYPE, EXCEPTION_MESSAGE, EXCEPTION_STACKTRACE, EXCEPTION_FINGERPRINT, CODE_FILE_PATH,
+        CODE_LINE_NUMBER, CODE_FUNCTION_NAME, THREAD_NAME, PROCESS_PID, NAME, TAGS, DURATION_MS, METRIC,
+        METRIC_AMOUNT
       ].to_h { |name| [name, true] }.freeze
 
       # Prefixes for a named tag or payload key named like one of the entry's own attributes.
@@ -159,9 +161,16 @@ module SemanticLogger
         return unless exception
 
         add(attributes, EXCEPTION_TYPE, Utils.exception_name(exception))
-        message = Utils.exception_message(exception)
-        details = exception_details_for(exception)
-        add(attributes, EXCEPTION_MESSAGE, details ? "#{message}\n#{details}" : message)
+        if exception_visibility_external?
+          # An external recipient can match the event with its internal record by the
+          # fingerprint, and reads the public lines of the stack trace (see Base#initialize,
+          # the :exception_visibility option). The message is left out.
+          add(attributes, EXCEPTION_FINGERPRINT, log.exception_fingerprint)
+        else
+          message = Utils.exception_message(exception)
+          details = exception_details_for(exception)
+          add(attributes, EXCEPTION_MESSAGE, details ? "#{message}\n#{details}" : message)
+        end
         stacktrace = exception_backtrace
         add(attributes, EXCEPTION_STACKTRACE, stacktrace) unless stacktrace.empty?
       end

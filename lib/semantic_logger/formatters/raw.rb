@@ -99,8 +99,16 @@ module SemanticLogger
       # names its class, without asking the class, such as `#<Class:0x000...>` for an anonymous class,
       # which has no name. Its message is read with Utils.exception_message, so that a #message
       # that raises, or does not return a String, cannot lose the entry.
+      #
+      # For an external recipient (see Base#initialize, the :exception_visibility option), only
+      # the class, the fingerprint, the visibility marker, and the public stack trace are written.
       def exception
         return unless log.exception
+
+        if exception_visibility_external?
+          external_exception
+          return
+        end
 
         cleaner = active_backtrace_cleaner
         root    = hash
@@ -148,6 +156,21 @@ module SemanticLogger
       end
 
       private
+
+      # The exception as an external recipient may see it (see Base#initialize, the
+      # :exception_visibility option): its class, the fingerprint that matches this entry's
+      # internal record (see Log#exception_fingerprint), the visibility it was written with, and
+      # the public lines of its stack trace. Its message, its details, and the exceptions that
+      # caused it are left out, since they can hold sensitive data.
+      def external_exception
+        exception        = log.exception
+        hash[:exception] = {
+          name:        Utils.exception_name(exception),
+          fingerprint: log.exception_fingerprint,
+          visibility:  "external",
+          stack_trace: public_stack_trace(exception, active_backtrace_cleaner)
+        }
+      end
 
       # Returns [Array<String>] the backtrace to write for the exception.
       #

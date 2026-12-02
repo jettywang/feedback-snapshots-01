@@ -29,6 +29,10 @@ module SemanticLogger
       # than it was written. Escaped in the `\uXXXX` form.
       UNICODE_CONTROL_CHARS = /[\x00-\x1f\x7f\u0080-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/
 
+      # Matches the start of an absolute path in a backtrace line: a POSIX root, or a Windows
+      # drive. Such a path is not public, since it discloses the machine's layout.
+      ABSOLUTE_PATH = /\A(?:\/|[A-Za-z]:[\/\\])/
+
       # Time precision varies by Ruby interpreter
       # JRuby 9.1.8.0 supports microseconds
       PRECISION =
@@ -93,6 +97,24 @@ module SemanticLogger
       #     SemanticLogger.backtrace_cleaner=).
       #     Default: true for the text formatters (Default and those built on it) and the Json
       #     formatters, false otherwise.
+      #   exception_visibility: [:internal|:external]
+      #     How much of the logged exception this formatter may write, chosen per recipient.
+      #     :internal writes it in full: the message, the details, the stack trace, and each
+      #       exception that caused it.
+      #     :external writes what an external recipient, such as a vendor's support desk, may
+      #       see: the class of the exception, its fingerprint (see Log#exception_fingerprint),
+      #       which matches the internal record of the same event, a marker of the visibility it
+      #       was written with, and the public lines of its stack trace (see :application_root).
+      #       The message, the details, and the cause chain are left out, since they can hold
+      #       sensitive data. The entry's other fields, such as its message and payload, are
+      #       written as usual.
+      #     Default: :internal
+      #   application_root: [String]
+      #     The root that backtrace paths are made relative to for an external recipient (see
+      #     :exception_visibility): a stack trace line under it is public once the root is left
+      #     out, and a line already relative is public as it is. Any other absolute path, such
+      #     as a gem or a system path, is left out, since it discloses the machine's layout.
+      #     Default: Dir.pwd
       def initialize(time_format: nil,
                      log_host: true,
                      log_application: true,
@@ -100,7 +122,9 @@ module SemanticLogger
                      precision: PRECISION,
                      escape_control_chars: false,
                      log_exception_details: default_log_exception_details,
-                     backtrace_cleaner: default_backtrace_cleaner)
+                     backtrace_cleaner: default_backtrace_cleaner,
+                     exception_visibility: :internal,
+                     application_root: Dir.pwd)
         self.time_format      = time_format || self.class.build_time_format(precision)
         @log_host             = log_host
         @log_application      = log_application
@@ -109,6 +133,8 @@ module SemanticLogger
         @escape_control_chars  = escape_control_chars
         @log_exception_details = log_exception_details
         self.backtrace_cleaner = backtrace_cleaner
+        self.exception_visibility = exception_visibility
+        self.application_root     = application_root
       end
 
       # Returns [String|Symbol] the `time_format` option. See #initialize.
@@ -137,6 +163,34 @@ module SemanticLogger
         end
 
         @backtrace_cleaner = cleaner
+      end
+
+      # Values accepted for the :exception_visibility option. See #initialize.
+      EXCEPTION_VISIBILITIES = %i[internal external].freeze
+
+      # Returns [Symbol] the `exception_visibility` option. See #initialize.
+      attr_reader :exception_visibility
+
+      # Sets the `exception_visibility` option. See #initialize.
+      # Raises ArgumentError for any other value, so that a mistake surfaces here rather than on
+      # every log entry.
+      def exception_visibility=(visibility)
+        unless EXCEPTION_VISIBILITIES.include?(visibility)
+          raise(ArgumentError,
+                "Expected :exception_visibility to be one of #{EXCEPTION_VISIBILITIES.inspect}, " \
+                "not #{visibility.inspect}")
+        end
+
+        @exception_visibility = visibility
+      end
+
+      # Returns [String] the `application_root` option. See #initialize.
+      attr_reader :application_root
+
+      # Sets the `application_root` option. See #initialize.
+      def application_root=(root)
+        @application_root        = File.expand_path(root)
+        @application_root_prefix = nil
       end
 
       # Return default time format string
@@ -235,8 +289,10 @@ module SemanticLogger
 
       # Returns [String] the detail Ruby adds to the message of the supplied exception (see
       # Log#exception_details), or nil when there is none or this formatter does not log it.
+      # Never logged for an external recipient, since the detail can quote sensitive data.
       def exception_details_for(exception)
         return unless log_exception_details
+        return if exception_visibility_external?
 
         log.exception_details(exception, source: log_exception_details == :with_source)
       end
@@ -255,12 +311,63 @@ module SemanticLogger
       # #escape_control_characters converts the other fields.
       def exception_backtrace
         cleaner = active_backtrace_cleaner
+        return public_exception_backtrace(cleaner) if exception_visibility_external?
+
         unless escape_control_chars
           text = joinable_backtrace(cleaner)
           return text if text
         end
 
         log.backtrace_to_s(cleaner: cleaner) { |text| escape_control_characters(text) }
+      end
+
+      # Returns [true|false] whether this formatter writes the exception for an external
+      # recipient (see #initialize, the :exception_visibility option).
+      def exception_visibility_external? = exception_visibility == :external
+
+      # Returns [String] the note that identifies the logged exception to an external recipient:
+      # the fingerprint that matches this entry's internal record (see
+      # Log#exception_fingerprint), and the visibility the exception was written with.
+      def external_exception_note
+        "fingerprint: #{log.exception_fingerprint}, visibility: external"
+      end
+
+      # Returns [String] the public lines of the logged exception's backtrace, one per line, for
+      # an external recipient (see #public_stack_trace). The exceptions that caused it are not
+      # written, since their messages can hold sensitive data. Empty when there are no public
+      # lines.
+      def public_exception_backtrace(cleaner)
+        Utils.join_lines(public_stack_trace(log.exception, cleaner).map { |line| escape_control_characters(line) })
+      end
+
+      # Returns [Array<String>] the lines of the exception's backtrace that an external recipient
+      # may see: cleaned by the backtrace cleaner, as the full stack trace is (see #initialize),
+      # and then limited to the public lines (see #public_backtrace_line).
+      def public_stack_trace(exception, cleaner)
+        backtrace = log.backtrace_of(exception, cleaner: cleaner)
+        return [] unless backtrace
+
+        backtrace.filter_map { |line| public_backtrace_line(line) }
+      end
+
+      # Returns [String] the backtrace line as an external recipient may see it: a line under the
+      # application root with the root left out, or a line already relative as it is. Returns nil
+      # for any other absolute path, such as a gem or a system path, which discloses the
+      # machine's layout.
+      #
+      # A line kept as it is is a copy, as Raw#stack_trace_of copies a cleaned backtrace, since
+      # the cleaned lines are frozen and shared with the other appenders.
+      def public_backtrace_line(line)
+        return line.sub(application_root_prefix, "") if line.start_with?(application_root_prefix)
+        return if ABSOLUTE_PATH.match?(line)
+
+        line.dup
+      end
+
+      # Returns [String] the path prefix, including the trailing separator, that a backtrace line
+      # under the application root starts with (see #public_backtrace_line).
+      def application_root_prefix
+        @application_root_prefix ||= application_root.end_with?("/") ? application_root : "#{application_root}/"
       end
 
       # Returns [String] the backtrace as Log#backtrace_to_s writes it, or nil when that text

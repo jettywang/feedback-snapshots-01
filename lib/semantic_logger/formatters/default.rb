@@ -87,8 +87,17 @@ module SemanticLogger
       end
 
       # Exception
+      #
+      # For an external recipient (see Base#initialize, the :exception_visibility option), the
+      # class, the fingerprint, and the visibility marker, followed by the public stack trace;
+      # the message, the details, and the cause chain are left out.
       def exception
         return unless log.exception
+
+        if exception_visibility_external?
+          return "-- Exception: #{Utils.exception_name(log.exception)} " \
+                 "(#{external_exception_note})#{exception_detail_lines}"
+        end
 
         message = escape_control_characters(Utils.exception_message(log.exception))
         "-- Exception: #{Utils.exception_name(log.exception)}: #{message}#{exception_detail_lines}"

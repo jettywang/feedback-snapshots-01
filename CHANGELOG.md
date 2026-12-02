@@ -5,6 +5,18 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The `exception_visibility` formatter option chooses how much of a logged exception each
+  appender may write. `:internal` (the default) writes it in full; `:external` writes what an
+  external recipient, such as a vendor's support desk, may see: the class, a `fingerprint` that
+  matches the internal record of the same event (`Log#exception_fingerprint`), a
+  `visibility: external` marker, and the public lines of the stack trace. The message, the
+  details, and the cause chain are left out. The `application_root` formatter option (default
+  `Dir.pwd`) sets which backtrace paths are public: a line under it is written relative to it, a
+  line already relative is written as it is, and any other absolute path is left out. See
+  [Exception visibility per recipient](https://logger.reidmorrison.com/config.html#exception-visibility-per-recipient).
+
 ### Fixed
 
 - The HTTP appenders (`:http`, `:elasticsearch_http`, `:splunk_http`, `:loki`, and

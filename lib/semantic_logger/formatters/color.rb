@@ -130,7 +130,11 @@ module SemanticLogger
       def exception
         return unless log.exception
 
-        name    = Utils.exception_name(log.exception)
+        name = Utils.exception_name(log.exception)
+        if exception_visibility_external?
+          return "-- Exception: #{color}#{name}#{color_map.clear} (#{external_exception_note})#{exception_detail_lines}"
+        end
+
         message = escape_control_characters(Utils.exception_message(log.exception))
         "-- Exception: #{color}#{name}: #{message}#{color_map.clear}#{exception_detail_lines}"
       end

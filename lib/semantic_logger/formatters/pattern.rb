@@ -137,9 +137,12 @@ module SemanticLogger
         Utils.exception_name(log.exception) if log.exception
       end
 
-      # Message of the logged exception.
+      # Message of the logged exception. Not written for an external recipient (see
+      # Base#initialize, the :exception_visibility option), since it can hold sensitive data.
       def exception_message
-        escape_control_characters(Utils.exception_message(log.exception)) if log.exception
+        if log.exception && !exception_visibility_external?
+          escape_control_characters(Utils.exception_message(log.exception))
+        end
       end
 
       # Backtrace of the logged exception.

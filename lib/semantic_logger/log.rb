@@ -1,3 +1,5 @@
+require "digest"
+
 module SemanticLogger
   # Log
   #
@@ -359,6 +361,26 @@ module SemanticLogger
       return exception.backtrace unless cleaner && exception.backtrace
 
       cached([:backtrace, exception.__id__, cleaner.__id__]) { BacktraceCleaning.clean(exception.backtrace, cleaner) }
+    end
+
+    # Returns [String] the fingerprint that identifies this entry's exception and the exceptions
+    # that caused it, for matching a report written for an external recipient (see
+    # Formatters::Base, the :exception_visibility option) with this entry: the same exceptions
+    # always have the same fingerprint, whichever formatter or backtrace cleaner wrote the report,
+    # since it is digested from the exceptions themselves, before any cleaning.
+    #
+    # The result is cached on this entry, since every appender's formatter may ask for it.
+    def exception_fingerprint
+      cached([:exception_fingerprint]) do
+        digest = Digest::SHA256.new
+        each_exception do |exception, _depth|
+          digest << Utils.exception_name(exception) << "\x00"
+          digest << Utils.exception_message(exception) << "\x00"
+          (exception.backtrace || []).each { |line| digest << line.to_s << "\x00" }
+          digest << "\x00"
+        end
+        digest.hexdigest
+      end
     end
 
     # Returns [String] the exception backtrace including all of the child / caused by exceptions
