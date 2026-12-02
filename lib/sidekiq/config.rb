@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "forwardable"
+require "sidekiq/disclosure"
 require "sidekiq/redis_connection"
 
 module Sidekiq
@@ -22,6 +23,12 @@ module Sidekiq
       max_iteration_runtime: nil,
       error_handlers: [],
       death_handlers: [],
+      # Purpose-aware disclosure policy for public failure output. +nil+
+      # uses Sidekiq::Disclosure.policy (the built-in conservative policy).
+      disclosure: nil,
+      # Callbacks receiving the redacted Sidekiq::Disclosure::Summary for
+      # each failure stage (routine on-call / shareable forensic records).
+      public_summary_handlers: [],
       lifecycle_events: {
         startup: [],
         quiet: [],
@@ -41,22 +48,19 @@ module Sidekiq
     }
 
     ERROR_HANDLER = ->(ex, ctx, cfg = Sidekiq.default_configuration) {
-      Sidekiq::Context.with(ctx) do
+      policy = cfg.disclosure
+      # The built-in logger is a public reporting channel. Redact the
+      # context with the same policy as the exception report so internal
+      # data in the job context cannot leak through log prefixes. Custom
+      # error handlers still receive the original exception and context as
+      # the approved internal observer channel.
+      logged_ctx = Sidekiq::Disclosure.redact_context(ctx, policy: policy)
+      Sidekiq::Context.with(logged_ctx) do
         dev = cfg[:environment] == "development"
-        fancy = dev && $stdout.tty? # 🎩
-        # Weird logic here but we want to show the backtrace in local
-        # development or if verbose logging is enabled.
-        #
-        # `full_message` contains the error class, message and backtrace
-        # `detailed_message` contains the error class and message
-        #
-        # Absolutely terrible API names. Not useful at all to have two
-        # methods with similar but obscure names.
-        if dev || cfg.logger.debug?
-          cfg.logger.info { ex.full_message(highlight: fancy) }
-        else
-          cfg.logger.info { ex.detailed_message(highlight: fancy) }
-        end
+        # `full_message` contains the error class, message and backtrace;
+        # `detailed_message` contains the error class and message only.
+        full_report = dev || cfg.logger.debug?
+        cfg.logger.info { Sidekiq::Disclosure.render_exception(ex, policy:, full: full_report) }
       end
     }
 
@@ -288,6 +292,25 @@ module Sidekiq
       @options[:error_handlers]
     end
 
+    # The disclosure policy applied to public failure output. The default
+    # policy redacts built-in secret patterns; supply a custom
+    # +Sidekiq::Disclosure::Policy+ to add deployment-specific markers.
+    def disclosure
+      @options[:disclosure] || Sidekiq::Disclosure.policy
+    end
+
+    def disclosure=(policy)
+      @options[:disclosure] = policy
+    end
+
+    # Callbacks receiving a redacted {Sidekiq::Disclosure::Summary} whenever
+    # a job reaches a failure stage (retry scheduled, dead or discarded).
+    # Use them to forward routine on-call / shareable forensic records to a
+    # ticket or forensic sink without exposing restricted exception data.
+    def public_summary_handlers
+      @options[:public_summary_handlers]
+    end
+
     # Register a block to run at a point in the Sidekiq lifecycle.
     # :startup, :quiet, :shutdown, or :exit are valid events.
     #
@@ -324,17 +347,20 @@ module Sidekiq
 
     # INTERNAL USE ONLY
     def handle_exception(ex, ctx = {})
+      policy = disclosure
       if @options[:error_handlers].empty?
         logger.error { "No error handlers configured, logging exception directly" }
-        logger.error { ex }
+        logger.error { Sidekiq::Disclosure.render_exception(ex, policy:, full: logger.debug?) }
       end
       @options[:error_handlers].each do |handler|
         handler.call(ex, ctx, self)
       rescue Exception => e
         l = logger
         l.error "!!! ERROR HANDLER THREW AN ERROR !!!"
-        l.error e
-        l.error e.backtrace.join("\n") unless e.backtrace.nil?
+        # A failing handler is itself a processor report: apply the same
+        # disclosure decision so its message and backtrace cannot leak
+        # restricted data through the fallback log output.
+        l.error Sidekiq::Disclosure.render_exception(e, policy:, full: true)
       end
     end
   end

@@ -5,6 +5,7 @@
 HEAD
 ----------
 
+- Add purpose-aware failure disclosure (`Sidekiq::Disclosure`): retry/dead error messages and backtraces, Data API/Web reads and built-in processor reports now apply one configurable redaction policy, while job `args` remain complete for retries and approved error/death handlers still receive the raw exception. Each failure stage emits a redacted `Sidekiq::Disclosure::Summary` linked by the existing job id and stage (`retry`/`dead`/`discarded`/`death`) via `config.public_summary_handlers`. See `docs/disclosure.md`.
 - Fix cancellation of iterable jobs before their first checkpoint [#7099]
 - Do not count or log an interrupted iterable job as a failure [#7103]
 - `config.redis=` now raises if the Redis connection pool was already created, instead of silently ignoring the new settings. The error names the code which created the pool. Apps which configure Sidekiq inside `Rails.application.reloader.to_prepare` should move that code out: `to_prepare` runs again on every code reload in development, and the second run will raise. `Sidekiq::CurrentAttributes.persist("Current")` takes a String, so it does not need `to_prepare` either [#7115]

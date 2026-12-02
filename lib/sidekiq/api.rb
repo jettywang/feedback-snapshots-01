@@ -518,7 +518,42 @@ module Sidekiq
         @error_backtrace
       else
         value = self["error_backtrace"]
-        @error_backtrace = value && uncompress_backtrace(value)
+        lines = value && uncompress_backtrace(value)
+        # Background reads are a public channel: apply the same disclosure
+        # decision as the retry write path and processor reports.
+        @error_backtrace = lines && disclosure_policy.redact_backtrace(lines)
+      end
+    end
+
+    # The exception message exposed by background reads (Web UI and the
+    # Data API). Error fields are disclosed when the retry record is
+    # written; re-applying the policy here also covers payloads produced by
+    # older Sidekiq versions or external writers.
+    def error_message
+      disclosure_policy.redact(self["error_message"])
+    end
+
+    # The routine on-call / shareable forensic summary for this record,
+    # linked by the existing job id and its failure stage. Uses the summary
+    # embedded by the retry subsystem when present and otherwise builds a
+    # redacted summary from the record itself.
+    def public_summary(stage: nil)
+      Sidekiq::Disclosure::Summary.build(self, stage: stage || failure_stage)
+    end
+
+    # The failure stage implied by the sorted set that owns the entry.
+    # Bare {JobRecord} instances (e.g. queue payloads) report +failure+.
+    def failure_stage
+      owner = respond_to?(:parent) ? parent : nil
+      case owner&.name
+      when "dead"
+        Sidekiq::Disclosure::STAGE_DEAD
+      when "retry"
+        Sidekiq::Disclosure::STAGE_RETRY
+      when "schedule"
+        "scheduled"
+      else
+        "failure"
       end
     end
 
@@ -546,6 +581,10 @@ module Sidekiq
 
     ACTIVE_JOB_PREFIX = "_aj_"
     GLOBALID_KEY = "_aj_globalid"
+
+    def disclosure_policy
+      Sidekiq.default_configuration.disclosure
+    end
 
     def deserialize_argument(argument)
       case argument

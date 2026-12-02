@@ -2,6 +2,7 @@
 
 require "zlib"
 require "sidekiq/component"
+require "sidekiq/disclosure"
 
 module Sidekiq
   ##
@@ -96,6 +97,7 @@ module Sidekiq
       if msg["retry"]
         process_retry(nil, msg, queue, e)
       else
+        record_public_summary(msg, Sidekiq::Disclosure::STAGE_DEATH, disclosure_policy)
         @config[:death_handlers].each do |handler|
           handler.call(msg, e)
         rescue => handler_ex
@@ -148,16 +150,23 @@ module Sidekiq
     # best effort.
     def process_retry(jobinst, msg, queue, exception)
       max_retry_attempts = retry_attempts_from(msg["retry"], @max_retries)
+      policy = disclosure_policy
 
       msg["queue"] = (msg["retry_queue"] || queue)
 
-      m = exception_message(exception)
-      if m.respond_to?(:scrub!)
-        m.force_encoding(Encoding::UTF_8)
-        m.scrub!
+      # The stored error fields are the public rendering shared by the
+      # retry/dead background sets and the Web/API reads. Apply the same
+      # disclosure decision used for summaries and processor reports. The
+      # original exception object stays available to in-process handlers as
+      # the approved internal observer channel; +args+ are never touched so
+      # the retry mechanism keeps the complete job parameters.
+      raw_message = exception_message(exception)
+      if raw_message.respond_to?(:scrub!)
+        raw_message.force_encoding(Encoding::UTF_8)
+        raw_message.scrub!
       end
 
-      msg["error_message"] = m
+      msg["error_message"] = policy.redact(raw_message)
       msg["error_class"] = exception.class.name
       count = if msg["retry_count"]
         msg["retried_at"] = now_ms
@@ -175,7 +184,7 @@ module Sidekiq
           backtrace[0...msg["backtrace"].to_i]
         end
 
-        msg["error_backtrace"] = compress_backtrace(lines)
+        msg["error_backtrace"] = compress_backtrace(policy.redact_backtrace(lines))
       end
 
       # retry_for and retry are mutually exclusive - if retry_for is set,
@@ -191,6 +200,7 @@ module Sidekiq
       case strategy
       when :discard
         msg["discarded_at"] = now_ms
+        record_public_summary(msg, Sidekiq::Disclosure::STAGE_DISCARDED, policy)
 
         return run_death_handlers(msg, exception)
       when :kill
@@ -201,6 +211,10 @@ module Sidekiq
       # logger.debug { "Failure! Retry #{count} in #{delay} seconds" }
       jitter = rand(10 * (count + 1))
       retry_at = Time.now.to_f + delay + jitter
+
+      # Attach the stage-linked public summary before serializing so the
+      # retry set record carries the same shareable forensic record.
+      record_public_summary(msg, Sidekiq::Disclosure::STAGE_RETRY, policy)
       payload = Sidekiq.dump_json(msg)
       redis do |conn|
         conn.zadd("retry", retry_at.to_s, payload)
@@ -263,9 +277,15 @@ module Sidekiq
 
       discarded = msg["dead"] == false || rv == :discard
 
+      policy = disclosure_policy
       if discarded
         msg["discarded_at"] = now_ms
+        record_public_summary(msg, Sidekiq::Disclosure::STAGE_DISCARDED, policy)
       else
+        # Attach the final failure-stage summary before the payload is
+        # written to the dead set so the dead record carries the same
+        # jid-linked shareable forensic record as the retry records.
+        record_public_summary(msg, Sidekiq::Disclosure::STAGE_DEAD, policy)
         send_to_morgue(msg)
       end
 
@@ -278,6 +298,50 @@ module Sidekiq
       rescue => e
         handle_exception(e, {context: "Error calling death handler", job: job})
       end
+    end
+
+    # JobRetry is constructed with either a Sidekiq::Config (direct use and
+    # tests) or a Sidekiq::Capsule (inside a Processor); both expose the
+    # disclosure policy through the same accessor.
+    def disclosure_policy
+      config = @config
+      if config.respond_to?(:disclosure)
+        config.disclosure
+      elsif config.respond_to?(:[]) && config[:disclosure]
+        config[:disclosure]
+      else
+        Sidekiq::Disclosure.policy
+      end
+    end
+
+    def public_summary_handlers
+      config = @config
+      if config.respond_to?(:public_summary_handlers)
+        config.public_summary_handlers
+      elsif config.respond_to?(:[]) && config[:public_summary_handlers]
+        config[:public_summary_handlers]
+      else
+        Sidekiq.default_configuration.public_summary_handlers
+      end
+    end
+
+    # Build the redacted, jid-and-stage-linked public summary for this
+    # failure event, embed it in the persisted job hash and fan it out to
+    # registered shareable-record handlers. Each handler failure is contained
+    # and reported through the same restricted exception path.
+    def record_public_summary(msg, stage, policy)
+      summary = Sidekiq::Disclosure::Summary.build(msg, stage: stage, policy: policy)
+      # Job payloads use string keys and are JSON serialized; embed the
+      # same native record that lands in the retry/dead sorted sets.
+      msg["public_summary"] = Sidekiq.load_json(summary.to_json)
+
+      public_summary_handlers.each do |handler|
+        handler.call(summary)
+      rescue => e
+        handle_exception(e, {context: "Error calling public summary handler", jid: msg["jid"], stage: stage})
+      end
+
+      summary
     end
 
     def send_to_morgue(msg)
