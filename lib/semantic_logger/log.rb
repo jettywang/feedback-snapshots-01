@@ -521,6 +521,25 @@ module SemanticLogger
     # A metric only event has a metric but no message or exception.
     def metric_only? = metric && message.nil? && exception.nil?
 
+    # Returns a copy of this entry for a formatter to format, in which the fields that hold text,
+    # keyed, or listed data are copied one level deep: the message, payload, tags, named tags,
+    # context, captures, dimensions, and backtrace. A formatter that changes the fields it reads
+    # while formatting, such as one that fails halfway through, cannot then change what the other
+    # appenders write of the same entry. The values themselves are shared, as are the other
+    # fields, such as the exception.
+    def copy_for_formatter
+      copy            = dup
+      copy.message    = message.dup    if message.is_a?(String)
+      copy.payload    = payload.dup    if payload.is_a?(Hash)
+      copy.tags       = tags.dup       if tags.is_a?(Array)
+      copy.named_tags = named_tags.dup if named_tags.is_a?(Hash)
+      copy.context    = context.dup    if context.is_a?(Hash)
+      copy.captures   = captures.dup   if captures.is_a?(Hash)
+      copy.dimensions = dimensions.dup if dimensions.is_a?(Hash)
+      copy.backtrace  = backtrace.dup  if backtrace.is_a?(Array)
+      copy
+    end
+
     # Replaces the values of this entry that cannot be copied to another Ractor, such as a Proc in its
     # payload (see RactorCopy). Returns self. Experimental, Ruby 4.0 and later only.
     def make_copyable

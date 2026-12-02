@@ -65,7 +65,8 @@ module SemanticLogger
     end
 
     # Write the log message to every appender that should log it. An appender that fails is
-    # reported, and the others still write the message.
+    # reported, with the log message it failed on (see #report_failure), and the others still
+    # write the message.
     #
     # While the process exits, an appender without a queue of its own is skipped once its
     # destination has failed, and the message counted as not given to it (see #process_exiting=).
@@ -89,7 +90,7 @@ module SemanticLogger
       rescue SystemStackError
         raise
       rescue Exception => e
-        logger.error "Failed to log to appender: #{appender.name}", e
+        report_failure(appender, log, e)
         skip_while_exiting(appender, e) if writing
       end
     end
@@ -205,6 +206,29 @@ module SemanticLogger
     end
 
     private
+
+    # Report an appender that failed to write a log message, with the log message it failed on
+    # in the report's payload, so that the report can be correlated with the original event,
+    # such as by the on-call tooling that finds the failing appender from the event's receipt.
+    # The event is already redacted (see #log), so the report shows no sensitive values either.
+    # An internal logger that is not a Semantic Logger one takes only the message and the
+    # exception, as before.
+    #
+    # A report that fails itself, such as when the internal logger's own formatter cannot format
+    # it, is not reported in turn: that would re-enter this path for the same log message,
+    # without end. Except a stack overflow, which is raised, as from #log itself.
+    def report_failure(appender, log, exception)
+      internal = logger
+      if internal.is_a?(SemanticLogger::Base)
+        internal.error "Failed to log to appender: #{appender.name}", {log: log}, exception
+      else
+        internal.error "Failed to log to appender: #{appender.name}", exception
+      end
+    rescue SystemStackError
+      raise
+    rescue Exception
+      nil
+    end
 
     # Whether this process is exiting (see #process_exiting=), rather than a child process forked while
     # it was.

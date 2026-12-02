@@ -5,8 +5,25 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The `Failed to log to appender` report to the internal logger now carries the log event the
+  appender failed on in its payload, as `payload[:log]`, so that the report can be correlated
+  with the original event, such as by tooling that finds the failing appender from the event's
+  receipt. The event is already redacted, so the report shows no sensitive values. An internal
+  logger that is not a Semantic Logger one still receives only the message and the exception.
+
 ### Fixed
 
+- A formatter that changes the log event it is formatting, such as one that fails halfway
+  through, no longer changes what the other appenders write of the same event:
+  `Subscriber#format_log` hands the formatter its own copy of the event (see
+  `Log#copy_for_formatter`), in which the fields that hold text, keyed, or listed data are
+  copied one level deep.
+- A failure of the `Failed to log to appender` report itself, such as when the internal
+  logger's own formatter cannot format it, no longer keeps the remaining appenders from
+  receiving the event, and is not reported in turn, which would re-enter the reporting path
+  for the same event without end.
 - The HTTP appenders (`:http`, `:elasticsearch_http`, `:splunk_http`, `:loki`, and
   `metric: :signalfx`) compare header names in any case: a header given with `header:` in another case,
   such as `"content-type"`, replaces the default one rather than being sent beside it, which Net::HTTP

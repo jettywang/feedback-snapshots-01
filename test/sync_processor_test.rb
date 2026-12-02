@@ -91,8 +91,8 @@ module SemanticLogger
             processor.flush
 
             assert_includes output.string,
-                            "SemanticLogger::Appenders -- Failed to log to appender: FailingAppender " \
-                            "-- Exception: IOError: destination unavailable"
+                            "SemanticLogger::Appenders -- Failed to log to appender: FailingAppender"
+            assert_includes output.string, "-- Exception: IOError: destination unavailable"
             refute_includes output.string, "Flushing appender"
           ensure
             SemanticLogger::SyncProcessor.logger = original

@@ -70,6 +70,37 @@ class AppendersTest < Minitest::Test
     end
   end
 
+  # A business type that one of the formatters below cannot handle.
+  Money = Struct.new(:cents)
+
+  # Saves each log message it formats, as a line, formatting through its formatter as the
+  # built-in appenders do (see Subscriber#format_log).
+  class FormattingAppender < SemanticLogger::Subscriber
+    attr_reader :lines
+
+    def initialize(...)
+      @lines = []
+      super
+    end
+
+    def log(log)
+      lines << format_log(log)
+    end
+  end
+
+  # Reports a business type it cannot handle, but only after changing the fields it was given,
+  # as a formatter that fails halfway through does.
+  class PickyFormatter
+    def call(log, _logger)
+      log.message            = "changed by the failing formatter"
+      log.payload[:changed]  = true
+      log.payload[:order_id] = "changed by the failing formatter"
+      raise ArgumentError, "cannot format Money" if log.payload[:amount].is_a?(Money)
+
+      "formatted"
+    end
+  end
+
   describe SemanticLogger::Appenders do
     let(:capture_logger) { SemanticLogger::Test::CaptureLogEvents.new }
     let(:appenders) { SemanticLogger::Appenders.new(capture_logger) }
@@ -261,6 +292,85 @@ class AppendersTest < Minitest::Test
         assert_empty recording.events
       end
 
+      describe "a formatter that fails after changing the event" do
+        let(:failing) { FormattingAppender.new(formatter: PickyFormatter.new) }
+        let(:recording) { SemanticLogger::Test::CaptureLogEvents.new }
+        let(:log) do
+          log         = SemanticLogger::Log.new("Test", :info)
+          log.message = "order placed"
+          log.payload = {order_id: 42, amount: Money.new(1_00)}
+          log
+        end
+
+        def failure_reports
+          capture_logger.events.select { |it| it.message.include?("Failed to log to appender") }
+        end
+
+        before do
+          appenders << failing
+          appenders << recording
+        end
+
+        it "leaves the event as it is for the other appenders, and reports the failure with it" do
+          appenders.log(log)
+
+          # The failing appender saved nothing, the other one saved the event, unchanged.
+          assert_empty failing.lines
+          assert_equal [log], recording.events
+          assert_equal "order placed", log.message
+          assert_equal({order_id: 42, amount: Money.new(1_00)}, log.payload)
+
+          # The failure is reported once, naming the failing appender, with the event it failed
+          # on, so that the report can be correlated with the original event.
+          assert_equal 1, failure_reports.size
+          report = failure_reports.first
+
+          assert_equal "Failed to log to appender: #{failing.name}", report.message
+          assert_same log, report.payload[:log]
+          assert_kind_of SemanticLogger::Subscriber::FormatError, report.exception
+          assert_equal "cannot format Money", report.exception.cause.message
+        end
+
+        it "writes the events after the failed one to every appender" do
+          appenders.log(log)
+
+          normal         = SemanticLogger::Log.new("Test", :info)
+          normal.message = "order shipped"
+          normal.payload = {order_id: 43}
+          appenders.log(normal)
+
+          assert_equal ["formatted"], failing.lines
+          assert_equal [log, normal], recording.events
+          assert_equal 1, failure_reports.size
+        end
+
+        it "does not report an appender whose filter rejects the event" do
+          collection = SemanticLogger::Appenders.new(capture_logger)
+          filtered   = FormattingAppender.new(formatter: PickyFormatter.new, filter: ->(_log) { false })
+          collection << filtered
+          collection << recording
+
+          collection.log(log)
+
+          assert_empty filtered.lines
+          assert_equal [log], recording.events
+          assert_empty failure_reports
+        end
+
+        it "still writes to the other appenders when the report itself fails, without reporting it again" do
+          broken = SemanticLogger::Test::CaptureLogEvents.new
+          def broken.log(_log) = raise("report boom")
+          collection = SemanticLogger::Appenders.new(broken)
+          collection << failing
+          collection << recording
+
+          collection.log(log)
+
+          assert_empty failing.lines
+          assert_equal [log], recording.events
+        end
+      end
+
       describe "with sensitive keys" do
         let(:payload) { {user: "jack", password: "secret"} }
         let(:log) do
@@ -303,6 +413,21 @@ class AppendersTest < Minitest::Test
           appenders.log(log)
 
           assert_same payload, recording.events.first.payload
+        end
+
+        it "redacts the entry before the report of a failing appender correlates it" do
+          failing   = FormattingAppender.new(formatter: PickyFormatter.new)
+          recording = SemanticLogger::Test::CaptureLogEvents.new
+          appenders << failing
+          appenders << recording
+          log.payload = {password: "secret", amount: Money.new(1_00)}
+          appenders.log(log)
+
+          assert_equal SemanticLogger::Redactor::MASK, recording.events.first.payload[:password]
+          report = capture_logger.events.find { |it| it.message.include?("Failed to log to appender") }
+
+          assert_same log, report.payload[:log]
+          assert_equal SemanticLogger::Redactor::MASK, report.payload[:log].payload[:password]
         end
       end
     end

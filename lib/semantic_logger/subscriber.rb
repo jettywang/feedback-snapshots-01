@@ -235,6 +235,10 @@ module SemanticLogger
 
     # Returns the log message formatted by this appender's formatter.
     #
+    # The formatter is given its own copy of the log message (see Log#copy_for_formatter), so
+    # that one that changes the fields it reads while formatting, such as one that fails halfway
+    # through, cannot change what the other appenders write of the same log message.
+    #
     # Any StandardError the formatter raises is raised as a FormatError, with the formatter's
     # error as its cause, so that #message_error? recognizes it: an asynchronous appender then
     # discards the message instead of backing off. Appenders call this rather than formatter.call.
@@ -247,7 +251,7 @@ module SemanticLogger
     # The block, when given, turns the formatter's output into what the appender sends, such as
     # its JSON. An error doing so is also caused by the content of the message.
     def format_log(log)
-      formatted = formatter.call(log, self)
+      formatted = formatter.call(log.copy_for_formatter, self)
       block_given? ? yield(formatted) : formatted
     rescue StandardError, ScriptError => e
       raise FormatError, "Could not format the log message (#{Utils.exception_name(e)})"

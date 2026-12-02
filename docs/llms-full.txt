@@ -1494,6 +1494,14 @@ Proc made with `proc`, may take just the log event; a lambda or method, passed w
 [Log Event](log.html). The appender holds the `host`, `application`, and `environment` to write
 with the entry.
 
+The log event a formatter receives is its own copy: the fields that hold text, keyed, or listed
+data (the message, payload, tags, named tags, context, and dimensions) are copied one level deep.
+A formatter that changes the event while formatting it, such as one that fails halfway through,
+cannot change what the other appenders write of the same event. When a formatter does fail, the
+other appenders still write the event, and the failure is reported to the internal logger as
+`Failed to log to appender`, with the event it failed on in the report's payload, as
+`payload[:log]`, so the report can be correlated with the original event.
+
 ~~~ruby
 SemanticLogger.application = "MyApp"
 

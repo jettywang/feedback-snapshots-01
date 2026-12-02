@@ -107,8 +107,8 @@ module SemanticLogger
             assert processor.flush, "the worker thread should flush"
             assert_includes output.string, "ERROR -- : "
             assert_includes output.string,
-                            "SemanticLogger::Appenders -- Failed to log to appender: FailingAppender " \
-                            "-- Exception: IOError: destination unavailable"
+                            "SemanticLogger::Appenders -- Failed to log to appender: FailingAppender"
+            assert_includes output.string, "-- Exception: IOError: destination unavailable"
           end
 
           it "is the internal logger of the processor" do
