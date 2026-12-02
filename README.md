@@ -131,6 +131,40 @@ class AlbumRepresenter < Representable::Decorator
 end
 ```
 
+## Public XML Output Convention
+
+For cooperation interfaces that publish namespaced XML, `Representable::XML::PublicOutput` adds an optional, opt-in public rendering on top of `Representable::XML::Namespace`. The approval table identifies every releasable field by the triple **namespace URI + node position (`:element`/`:attribute`) + field definition**. Prefixes are only output spelling: two partners may map the same URI to different prefixes (or to the default namespace) without changing the approvals, and an element and an attribute with the same local name never share an approval.
+
+```ruby
+class PartnerDocument < Representable::Decorator
+  feature Representable::XML
+  feature Representable::XML::Namespace
+  feature Representable::XML::PublicOutput
+
+  namespace "urn:partner:common"
+  namespace_def partner: "urn:partner:common"
+  namespace_def ledger: "urn:partner:ledger"
+
+  public_output do
+    allow field: :published_code, uri: "urn:partner:common", position: :element
+    allow field: :ledger_ref,     uri: "urn:partner:ledger", position: :attribute
+  end
+
+  property :published_code, as: "code", namespace: "urn:partner:common"
+  property :internal_code,  as: "code", namespace: "urn:partner:ledger"
+  property :ledger_ref,     as: "ref",  attribute: true, namespace: "urn:partner:ledger"
+end
+
+document = PartnerDocument.new(object)
+document.to_xml          # internal/raw XML: every declared field, unchanged
+document.to_public_xml   # public XML: only the approved coordinates
+document.to_xml(public: true)                         # same as #to_public_xml
+document.to_xml(public: Representable::XML::PublicOutput::Policy.new([...])) # ad-hoc table
+```
+
+The convention only affects XML rendering when the public option is enabled. Plain `#to_xml` output (including prefix switching) and plain JSON/Hash output from the same model fields are unaffected, and parsing is unchanged. `test/xml_public_output_test.rb` verifies the behavior with an independent Nokogiri reader that resolves nodes by namespace URI, local name and attribute position across two prefix/default-namespace profiles.
+
+
 ## More
 
 Representable has many more features and can literally parse and render any kind of document to an arbitrary Ruby object graph.

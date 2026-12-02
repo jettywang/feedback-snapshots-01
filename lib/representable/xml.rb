@@ -8,6 +8,7 @@ module Representable
     autoload :Binding, 'representable/xml/binding'
     autoload :Collection, 'representable/xml/collection'
     autoload :Namespace, 'representable/xml/namespace'
+    autoload :PublicOutput, 'representable/xml/public_output'
 
     module_function def Node(document, name, attributes={})
       node = document.create_element(name.to_s)

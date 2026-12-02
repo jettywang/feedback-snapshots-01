@@ -1,3 +1,7 @@
+# Unreleased
+
+* Add optional `Representable::XML::PublicOutput` convention: opt-in public XML rendering filtered by an approval table keyed on namespace URI, node position (element/attribute/content) and field definition. Prefixes and default-namespace spelling do not affect approval; internal `#to_xml` and JSON/Hash output are unchanged.
+
 # 3.3.1
 
 * Remove MultiJson deprecation.
