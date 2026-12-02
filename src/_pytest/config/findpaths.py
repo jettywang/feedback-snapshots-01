@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from collections.abc import Iterable
+from collections.abc import Mapping
 from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import KW_ONLY
@@ -10,6 +11,7 @@ from pathlib import Path
 import sys
 from typing import Literal
 from typing import TypeAlias
+from typing import TypedDict
 
 import iniconfig
 
@@ -43,6 +45,14 @@ class ConfigValue:
 
 
 ConfigDict: TypeAlias = dict[str, ConfigValue]
+
+
+class CacheBinding(TypedDict):
+    """Canonical project/config binding embedded in an identity cache envelope."""
+
+    root: str
+    config_file: str | None
+    options: dict[str, object]
 
 
 def _parse_ini_config(path: Path) -> iniconfig.IniConfig:
@@ -499,3 +509,43 @@ def is_fs_root(p: Path) -> bool:
     file system ("/" on Unix and "C:\\" on Windows for example).
     """
     return os.path.splitdrive(str(p))[1] == os.sep
+
+
+def canonical_cache_binding(
+    rootpath: Path,
+    inipath: Path | None,
+    options: Mapping[str, object] | None = None,
+) -> CacheBinding:
+    """Build the canonical identity binding for an identity-checked cache entry.
+
+    A cached "confirmed checklist" marker is only meaningful for the project
+    it was produced in and for the configuration that decides its result.
+    This helper turns the rootdir and config file computed by
+    :func:`determine_setup`, together with the result-determining option
+    values supplied by the cache consumer, into a stable JSON-serializable
+    mapping that can be embedded in a cache envelope and compared on read.
+
+    The root and config file are resolved canonically so that the same
+    project reached through a symlink or a different invocation spelling
+    still compares equal, while two distinct project directories (even when
+    they share a cache directory and cache key) never do.
+    """
+    binding_options: dict[str, object] = {}
+    for name, value in sorted((options or {}).items()):
+        if value is None or isinstance(value, (str, int, float, bool)):
+            binding_options[name] = value
+        elif isinstance(value, (list, tuple)):
+            binding_options[name] = [
+                item
+                if item is None or isinstance(item, (str, int, float, bool))
+                else str(item)
+                for item in value
+            ]
+        else:
+            binding_options[name] = str(value)
+
+    return {
+        "root": str(Path(rootpath).resolve()),
+        "config_file": str(Path(inipath).resolve()) if inipath is not None else None,
+        "options": binding_options,
+    }

@@ -1,0 +1,11 @@
+The ``cache`` fixture gains an opt-in identity-bound checklist API:
+``Cache.read_checked``, ``Cache.write_checked``, ``Cache.identity_for``,
+``Cache.refresh_checked`` and ``Cache.refresh_identity_entries``. Checklist
+markers stored through this API are wrapped in a versioned envelope bound to
+the current project root and to caller-declared result-determining
+configuration (for example a validation mode), so projects sharing one cache
+directory and key cannot reuse each other's confirmed markers. Reads return
+determinable ``match``/``missing``/``corrupt``/``legacy``/``mismatch``
+statuses, and capability-scoped refreshes remove only identity-envelope
+entries; the ordinary ``Cache.get``/``Cache.set`` behavior and all existing
+cache consumers are unchanged.

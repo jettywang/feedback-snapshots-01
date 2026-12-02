@@ -278,6 +278,81 @@ the cache and nothing will be printed:
 See the :fixture:`config.cache fixture <cache>` for more details.
 
 
+Identity-bound checklist markers
+---------------------------------
+
+.. versionadded:: 9.3
+
+A plugin that caches a *confirmed checklist* (for example a security
+verification checklist that was fully covered in a previous run) can opt into
+an optional **identity check**. This is intended for CI machines shared by
+several services: two projects may point at the same cache directory and
+use the same cache key and the same test names while relying on different
+validation options, so a marker confirmed by one project must never be reused
+by the other.
+
+The plain ``cache.get``/``cache.set`` API is unchanged, so existing plugins
+keep reading and writing their own raw JSON values exactly as before. The
+identity-aware methods wrap a marker in a versioned envelope that binds it
+to:
+
+* the canonical current project root (``config.rootpath``);
+* the configuration file pytest discovered or was given via ``-c``
+  (``config.inipath``);
+* the result-determining configuration values the plugin declares, such as
+  a validation mode read from an ini option.
+
+Store a marker with ``cache.write_checked(key, value, options=...)`` and read
+it with ``cache.read_checked(key, options=...)``. The returned
+``CheckedCacheEntry`` has a ``status`` that is always one of the following
+determinable outcomes:
+
+* ``"match"`` -- a new-format envelope whose root and configuration all
+  match the current session; ``entry.matched`` is ``True`` and
+  ``entry.value`` is the cached marker.
+* ``"missing"`` -- no entry exists at the key.
+* ``"corrupt"`` -- the entry cannot be read or parsed, or its identity
+  envelope is malformed, unsupported or tampered with.
+* ``"legacy"`` -- valid JSON written by an older plugin without an identity
+  envelope (a historical, identity-less entry); ``entry.value`` holds the
+  raw historical value.
+* ``"mismatch"`` -- a new-format envelope bound to another root and/or
+  configuration; ``entry.mismatches`` identifies the differing components.
+
+Neither corrupt nor legacy entries raise; a checklist plugin treats every
+non-``match`` outcome as "confirm again" and overwrites the entry with a
+freshly bound marker.
+
+.. code-block:: python
+
+    KEY = "security/checklist-coverage"
+    mode = pytestconfig.getini("checklist_verification")
+
+    entry = cache.read_checked(KEY, options={"checklist_verification": mode})
+    if entry.matched:
+        marker = entry.value
+    else:
+        # status is "missing", "corrupt", "legacy" or "mismatch"; in the
+        # mismatch case entry.mismatches explains which binding differed.
+        marker = {"complete": True, "mode": mode}
+        cache.write_checked(
+            KEY, marker, options={"checklist_verification": mode}
+        )
+
+Refreshing only the entries that use this capability is possible with
+``cache.refresh_identity_entries(prefix="security/")`` (the prefix is
+optional). It scans the cache values directory and removes recognized
+identity envelopes only; ordinary raw values written through ``cache.set``
+-- including legacy checklist entries and other plugins' data -- are left
+untouched. ``cache.refresh_checked(key)`` removes a single identity-managed
+key. The :option:`--cache-clear` option still removes the entire cache
+directory contents as before.
+
+The ``testing/test_cache_identity.py`` module covers the corrupt, legacy and
+new-format outcomes and verifies the two-shared-projects scenario with the
+same key and test name but different validation options.
+
+
 Inspecting Cache content
 ------------------------
 

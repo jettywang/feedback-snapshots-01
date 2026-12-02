@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from collections.abc import Iterable
+from collections.abc import Mapping
 import dataclasses
 import errno
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +18,7 @@ import shutil
 import tempfile
 from typing import final
 
+from .config.findpaths import canonical_cache_binding
 from .pathlib import resolve_from_str
 from .pathlib import rm_rf
 from .reports import CollectReport
@@ -85,6 +88,191 @@ def _make_cachedir(target: Path) -> None:
             raise
     finally:
         shutil.rmtree(path, ignore_errors=True)
+
+
+#: Protocol marker for cache entries that carry an explicit project/config
+#: identity binding. Ordinary plugins keep writing raw JSON values through
+#: :meth:`Cache.set` and never emit this marker.
+IDENTITY_PROTOCOL = "pytest-cache-identity"
+
+#: Version of the identity envelope format written by this version of pytest.
+IDENTITY_FORMAT_VERSION = 1
+
+
+class CacheEntryStatus:
+    """Determinable outcomes of reading an identity-checked cache entry.
+
+    The status lets a checklist plugin decide, without guessing, whether a
+    cached confirmation may be reused:
+
+    * ``MATCH`` -- a new-format envelope whose project root and
+      result-determining configuration all match the current session.
+    * ``MISSING`` -- no entry exists at the key.
+    * ``CORRUPT`` -- the entry cannot be read/parsed, or its identity
+      envelope is malformed or tampered with.
+    * ``LEGACY`` -- a valid raw value written by an older plugin that had
+      no identity binding (a historical entry).
+    * ``MISMATCH`` -- a new-format envelope bound to a different project
+      root and/or a different result-determining configuration.
+    """
+
+    MATCH = "match"
+    MISSING = "missing"
+    CORRUPT = "corrupt"
+    LEGACY = "legacy"
+    MISMATCH = "mismatch"
+
+
+@final
+@dataclasses.dataclass(frozen=True)
+class CacheIdentity:
+    """The identity a checklist marker is bound to.
+
+    ``root`` is the canonical current project root (``config.rootpath``),
+    ``config_file`` is the canonical configuration file pytest discovered or
+    was given (``config.inipath``), and ``options`` holds the
+    consumer-declared configuration values that decide the cached result
+    (for example a validation mode).
+    """
+
+    root: str
+    config_file: str | None
+    options: dict[str, object]
+
+    @classmethod
+    def from_config(
+        cls, config: Config, options: Mapping[str, object] | None = None
+    ) -> CacheIdentity:
+        """Build the current identity from a pytest ``Config``.
+
+        :param options:
+            The configuration values that determine the cached result, as
+            ``{ini-or-option-name: value}``. Only these result-determining
+            values need to be supplied; the project root and config file are
+            always bound automatically.
+        """
+        binding = canonical_cache_binding(config.rootpath, config.inipath, options)
+        return cls(
+            root=binding["root"],
+            config_file=binding["config_file"],
+            options=dict(binding["options"]),
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        """Return the JSON-serializable canonical binding mapping."""
+        options = dict(sorted(self.options.items(), key=lambda item: str(item[0])))
+        return {
+            "root": self.root,
+            "config_file": self.config_file,
+            "options": options,
+        }
+
+    def fingerprint(self) -> str:
+        """Return a stable SHA-256 fingerprint of this identity."""
+        blob = json.dumps(
+            self.to_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+@final
+@dataclasses.dataclass
+class CheckedCacheEntry:
+    """Result of :meth:`Cache.read_checked`.
+
+    Use :attr:`matched` to decide whether the cached payload may be trusted
+    and reused. For non-matching outcomes, ``status`` gives the
+    determinable reason and ``detail``/``mismatches`` provide diagnostics.
+    """
+
+    status: str
+    value: object = None
+    identity: CacheIdentity | None = None
+    current_identity: CacheIdentity | None = None
+    detail: str | None = None
+    mismatches: dict[str, object] | None = None
+
+    @property
+    def matched(self) -> bool:
+        """Whether the entry is a new-format record bound to the current identity."""
+        return self.status == CacheEntryStatus.MATCH
+
+
+_MISSING: object = object()
+
+
+def _identity_diff(
+    stored: CacheIdentity, current: CacheIdentity
+) -> dict[str, object]:
+    """Return the components in which two identities differ (empty if equal)."""
+    diff: dict[str, object] = {}
+    if stored.root != current.root:
+        diff["root"] = {"stored": stored.root, "current": current.root}
+    if stored.config_file != current.config_file:
+        diff["config_file"] = {
+            "stored": stored.config_file,
+            "current": current.config_file,
+        }
+    option_changes: dict[str, object] = {}
+    for name in sorted(set(stored.options) | set(current.options)):
+        stored_value = stored.options.get(name, _MISSING)
+        current_value = current.options.get(name, _MISSING)
+        if stored_value != current_value:
+            option_changes[name] = {
+                "stored": None if stored_value is _MISSING else stored_value,
+                "current": None if current_value is _MISSING else current_value,
+            }
+    if option_changes:
+        diff["options"] = option_changes
+    return diff
+
+
+def _parse_identity_envelope(
+    data: object,
+) -> tuple[CacheIdentity | None, object, str | None]:
+    """Validate a parsed identity envelope.
+
+    Returns ``(identity, payload, error)``. A non-envelope value is handled
+    by the caller (it is a legacy/raw entry); here ``error`` describes a
+    recognized-but-invalid envelope.
+    """
+    assert isinstance(data, dict)
+    identity_data = data.get("identity")
+    if not isinstance(identity_data, dict):
+        return None, None, "identity envelope is missing its identity object"
+    root = identity_data.get("root")
+    if not isinstance(root, str) or not root:
+        return None, None, "identity envelope has no valid project root"
+    config_file = identity_data.get("config_file")
+    if config_file is not None and not isinstance(config_file, str):
+        return None, None, "identity envelope has an invalid config file path"
+    options_data = identity_data.get("options", {})
+    if not isinstance(options_data, dict) or not all(
+        isinstance(name, str) for name in options_data
+    ):
+        return None, None, "identity envelope has invalid options"
+    fingerprint = data.get("fingerprint")
+    if not isinstance(fingerprint, str) or not fingerprint:
+        return None, None, "identity envelope is missing its fingerprint"
+    if "payload" not in data:
+        return None, None, "identity envelope is missing its payload"
+
+    identity = CacheIdentity(
+        root=root,
+        config_file=config_file,
+        options=dict(options_data),
+    )
+    if identity.fingerprint() != fingerprint:
+        return None, None, "identity fingerprint does not match the identity binding"
+    return identity, data["payload"], None
+
+
+def _is_identity_envelope_data(data: object) -> bool:
+    """Whether parsed JSON looks like an identity-protocol envelope."""
+    return (
+        isinstance(data, dict)
+        and data.get("protocol") == IDENTITY_PROTOCOL
+    )
 
 
 @final
@@ -246,6 +434,228 @@ class Cache:
                 f"cache could not write path {path}: {exc}",
                 _ispytest=True,
             )
+
+    def identity_for(
+        self, options: Mapping[str, object] | None = None
+    ) -> CacheIdentity:
+        """Build the identity binding for the current project and config.
+
+        :param options:
+            The configuration values that determine the result of the
+            checklist this cache entry belongs to (for example a validation
+            mode read from an ini option). The project root and config file
+            are bound automatically from the running ``Config``.
+        """
+        return CacheIdentity.from_config(self._config, options)
+
+    def read_checked(
+        self,
+        key: str,
+        *,
+        identity: CacheIdentity | None = None,
+        options: Mapping[str, object] | None = None,
+        default: object = None,
+    ) -> CheckedCacheEntry:
+        """Read an identity-bound cache entry and verify its identity.
+
+        This is the opt-in counterpart of :meth:`get` for checklist markers
+        that must only be reused when they were produced by the same project
+        root and the same result-determining configuration.
+
+        The returned :class:`CheckedCacheEntry` always carries a
+        :attr:`CheckedCacheEntry.status` that is one of
+        :class:`CacheEntryStatus`; this method never raises for a missing,
+        corrupted, legacy or mismatched entry.
+
+        :param key:
+            Cache key, using the same ``/`` separated conventions as
+            :meth:`get`.
+        :param identity:
+            The identity to compare against. If omitted, the current
+            project/config identity is built from ``options``.
+        :param options:
+            Result-determining configuration values used to build the current
+            identity when ``identity`` is not given.
+        :param default:
+            Value used as ``CheckedCacheEntry.value`` for ``missing`` and
+            ``corrupt`` outcomes.
+        """
+        current = identity if identity is not None else self.identity_for(options)
+        path = self._getvaluepath(key)
+
+        try:
+            text = path.read_text(encoding="UTF-8")
+        except FileNotFoundError:
+            return CheckedCacheEntry(
+                CacheEntryStatus.MISSING,
+                value=default,
+                current_identity=current,
+            )
+        except OSError as exc:
+            return CheckedCacheEntry(
+                CacheEntryStatus.CORRUPT,
+                value=default,
+                current_identity=current,
+                detail=f"cannot read cache entry {key!r}: {exc}",
+            )
+
+        try:
+            data = json.loads(text)
+        except ValueError as exc:
+            return CheckedCacheEntry(
+                CacheEntryStatus.CORRUPT,
+                value=default,
+                current_identity=current,
+                detail=f"cache entry {key!r} is not valid JSON: {exc}",
+            )
+
+        if not _is_identity_envelope_data(data):
+            # Valid JSON but no identity protocol: a historical value written
+            # by an ordinary plugin through Cache.set, before identity
+            # checking existed. It is deterministically legacy and must not
+            # be accepted as a verified new-format marker.
+            return CheckedCacheEntry(
+                CacheEntryStatus.LEGACY,
+                value=data,
+                current_identity=current,
+                detail=(
+                    f"cache entry {key!r} has no identity envelope; "
+                    "it was written without identity checking"
+                ),
+            )
+
+        if data.get("version") != IDENTITY_FORMAT_VERSION:
+            return CheckedCacheEntry(
+                CacheEntryStatus.CORRUPT,
+                value=default,
+                current_identity=current,
+                detail=(
+                    f"cache entry {key!r} uses unsupported identity format "
+                    f"version {data.get('version')!r}"
+                ),
+            )
+
+        stored_identity, payload, error = _parse_identity_envelope(data)
+        if error is not None or stored_identity is None:
+            return CheckedCacheEntry(
+                CacheEntryStatus.CORRUPT,
+                value=default,
+                current_identity=current,
+                detail=f"cache entry {key!r} is a malformed identity envelope: {error}",
+            )
+
+        mismatches = _identity_diff(stored_identity, current)
+        if mismatches:
+            return CheckedCacheEntry(
+                CacheEntryStatus.MISMATCH,
+                value=payload,
+                identity=stored_identity,
+                current_identity=current,
+                detail=(
+                    f"cache entry {key!r} is bound to a different project "
+                    "root or result-determining configuration"
+                ),
+                mismatches=mismatches,
+            )
+
+        return CheckedCacheEntry(
+            CacheEntryStatus.MATCH,
+            value=payload,
+            identity=stored_identity,
+            current_identity=current,
+        )
+
+    def write_checked(
+        self,
+        key: str,
+        value: object,
+        *,
+        identity: CacheIdentity | None = None,
+        options: Mapping[str, object] | None = None,
+    ) -> CacheIdentity:
+        """Store ``value`` as an identity-bound checklist marker at ``key``.
+
+        The value is wrapped in a versioned envelope that records the project
+        root and the result-determining configuration, then written through
+        the ordinary cache value machinery. Ordinary :meth:`get` calls on
+        other keys are unaffected; the envelope is only interpreted by
+        :meth:`read_checked`.
+
+        Returns the identity the marker was bound to.
+        """
+        current = identity if identity is not None else self.identity_for(options)
+        envelope = {
+            "protocol": IDENTITY_PROTOCOL,
+            "version": IDENTITY_FORMAT_VERSION,
+            "identity": current.to_dict(),
+            "fingerprint": current.fingerprint(),
+            "payload": value,
+        }
+        self.set(key, envelope)
+        return current
+
+    def refresh_checked(self, key: str) -> bool:
+        """Refresh a single identity-capability entry at ``key``.
+
+        The entry is removed only when it is an identity-protocol envelope
+        written by this capability. Ordinary raw cache values and
+        unreadable/corrupt content at the same key are left untouched, so
+        this never deletes another consumer's data.
+
+        Returns ``True`` if a capability entry was removed.
+        """
+        path = self._getvaluepath(key)
+        if not path.is_file():
+            return False
+        try:
+            data = json.loads(path.read_text(encoding="UTF-8"))
+        except (ValueError, OSError):
+            return False
+        if not _is_identity_envelope_data(data):
+            return False
+        path.unlink()
+        return True
+
+    def refresh_identity_entries(self, *, prefix: str | None = None) -> list[str]:
+        """Refresh all entries that use the identity-checking capability.
+
+        Scans the cache values directory and removes every recognized
+        identity envelope, optionally restricted to logical keys starting
+        with ``prefix`` (for example a plugin namespace such as
+        ``"security/"``). Raw values written by ordinary plugins via
+        :meth:`set` (including legacy checklist entries without an identity
+        envelope) are never removed, so other cache consumers keep their own
+        values.
+
+        Returns the POSIX-style logical keys of the removed entries.
+        """
+        values_dir = self._cachedir / self._CACHE_PREFIX_VALUES
+        removed: list[str] = []
+        if not values_dir.is_dir():
+            return removed
+
+        for path in sorted(values_dir.rglob("*")):
+            if not path.is_file():
+                continue
+            key = path.relative_to(values_dir).as_posix()
+            if prefix is not None and not key.startswith(prefix):
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="UTF-8"))
+            except (ValueError, OSError):
+                continue
+            if not _is_identity_envelope_data(data):
+                continue
+            try:
+                path.unlink()
+            except OSError as exc:
+                self.warn(
+                    f"could not refresh identity cache entry {key}: {exc}",
+                    _ispytest=True,
+                )
+                continue
+            removed.append(key)
+        return removed
 
     def _ensure_cache_dir_and_supporting_files(self) -> None:
         """Create the cache dir and its supporting files."""
