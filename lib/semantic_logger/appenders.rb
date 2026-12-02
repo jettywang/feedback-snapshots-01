@@ -85,11 +85,13 @@ module SemanticLogger
         next unless writing
         next skipped[appender].discarded += 1 if skipped.key?(appender)
 
-        appender.log(log)
+        Retention.write(appender, log)
       rescue SystemStackError
         raise
       rescue Exception => e
-        logger.error "Failed to log to appender: #{appender.name}", e
+        reported = Retention.failure_for(log, e)
+        logger.error "Failed to log to appender: #{appender.name}", reported
+        Retention.discarded([log], appender, e)
         skip_while_exiting(appender, e) if writing
       end
     end

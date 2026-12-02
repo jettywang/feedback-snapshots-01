@@ -327,6 +327,26 @@ instead. rails_semantic_logger sets it from `config.filter_parameters`. See
 [Redacting sensitive data](security.html#redacting-sensitive-data) for what is matched and redacted,
 and what is not.
 
+### Retention of restricted fields
+
+`SemanticLogger.retention_policy=` restricts some of an entry's fields to a window of time, and
+withholds them from every write once the window has passed, including an entry that waited on a
+queue or is written again after a failure. It is off by default. See
+[Limited retention of restricted fields](security.html#limited-retention-of-restricted-fields) for
+the full description and the receipts.
+
+~~~ruby
+SemanticLogger.retention_policy = SemanticLogger::Retention::Policy.new(
+  fields:     %i[payload named_tags context dimensions], # the default
+  retain_for: 3_600,                                     # seconds after approval
+  approved_at: nil,                                      # default: the entry's time
+  clock:       nil                                       # default: Time.now
+)
+~~~
+
+Set it to `nil` to stop applying the policy to new entries. An entry already logged keeps the terms
+it was given, so it is still withheld under those terms.
+
 ### Caching loggers
 
 By default `SemanticLogger[...]` returns a brand new logger instance on every call. Enable logger

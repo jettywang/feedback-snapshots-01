@@ -12,12 +12,20 @@ module SemanticLogger
     def self.pack(log)
       backtraces = []
       log.each_exception { |exception, i| backtraces[i] = exception.backtrace }
+      # Materialize the event id before the copy, so the copy is given the id it was logged with
+      # rather than one of its own (see .unpack). Not in a Ractor other than the main one, which
+      # cannot set the counter (see Retention.next_event_id).
+      log.event_id unless RactorSupport.other_ractor?
       [log, backtraces]
     end
 
     # Returns [Log] the log entry received from another Ractor (see .pack), with the backtraces of its
     # exceptions.
     def self.unpack(log, backtraces)
+      # The copy Ruby made may have a new event id. Keep the one the entry was logged with, so a
+      # receipt in this process names the same event as the one that logged it.
+      # (see Retention::Receipt).
+      log.event_id_source ||= log.event_id
       log.each_exception do |exception, i|
         backtrace = backtraces[i]
         exception.set_backtrace(backtrace) if backtrace && exception.backtrace != backtrace

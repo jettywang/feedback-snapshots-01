@@ -94,6 +94,12 @@ module SemanticLogger
 
       Logger.call_subscribers(log)
 
+      # An entry with the retention policy's restricted fields is given its window once, here, on
+      # the thread that logs it. The entry keeps its values; only the view each appender writes is
+      # withheld, and only once the window has passed (see Log#retained_view).
+      policy = SemanticLogger.retention_policy
+      log.retention ||= policy.terms_for(log) if policy
+
       Logger.processor.log(log)
     end
 

@@ -196,7 +196,14 @@ module SemanticLogger
       enqueued = @inbox.push(log, wait: !(non_blocking? || stopped?)) { !stopped? && !waited_on? }
       # Reported at most once every dropped_message_report_seconds, with whether it was dropped
       # because the worker thread has stopped for good.
-      message_dropped unless enqueued
+      #
+      # A dropped entry is accounted for under the same retention policy as one that failed to be
+      # written. That is recorded only by a processor that writes to a destination of its own, not
+      # by the main pipeline, which hands the entry to the appenders to record their own outcomes.
+      unless enqueued
+        Retention.discarded([log], appender, nil, status: :dropped) if Retention.destination?(appender)
+        message_dropped
+      end
 
       # For batches wake up the processing thread once the number of queued messages has been
       # exceeded. Also wake it on a drop so it drains the full queue rather than waiting out the
@@ -578,7 +585,7 @@ module SemanticLogger
     # or before carrying on with the next one, having discarded it (see #not_written). A stack
     # overflow discards the message too (see #stack_overflowed).
     def write_message(log)
-      appender.log(log)
+      Retention.write(appender, log)
       @processed_count += 1
     rescue SystemStackError => e
       stack_overflowed([log], e)
@@ -606,7 +613,7 @@ module SemanticLogger
       parts = [logs]
       while (part = parts.shift)
         begin
-          appender.batch(part)
+          Retention.write(appender, part, batch: true)
           @processed_count += part.size
         rescue SystemStackError => e
           return stack_overflowed(part + parts.flatten(1), e)
@@ -681,7 +688,14 @@ module SemanticLogger
     # Record log messages discarded because they could not be written, whether their content or
     # the destination was at fault, if any, reported at most once every dropped_message_report_seconds
     # after the first (see Reporter#failed).
-    def messages_failed(logs, exception) = @reporter.failed(logs, exception, interval: dropped_message_report_seconds)
+    def messages_failed(logs, exception)
+      Retention.discarded(logs, appender, exception)
+      # A serializer error can quote the restricted value it could not write, so an expired
+      # entry's failure is reported without the exception's message, under the same policy.
+      expired  = logs.find { |log| log.retention_expired? }
+      reported = expired ? Retention.failure_for(expired, exception) : exception
+      @reporter.failed(logs, reported, interval: dropped_message_report_seconds)
+    end
 
     # Report when the log message taken off the queue has waited longer than lag_threshold_s.
     def check_lag(log) = @reporter.lag(log, lag_threshold_s, queue.size)

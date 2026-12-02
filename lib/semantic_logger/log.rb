@@ -104,6 +104,24 @@ module SemanticLogger
                   :tags, :named_tags, :context, :captures,
                   :metric, :metric_amount, :dimensions
 
+    # The retention window and restricted fields of this entry (see SemanticLogger.retention_policy=),
+    # or nil when no retention rule applies to it. Assigned once, when the entry is logged.
+    attr_accessor :retention
+
+    # The event id this entry had before it was sent to another Ractor, since Ruby copies the
+    # entry and the copy would otherwise receive an id of its own.
+    attr_accessor :event_id_source
+
+    # Returns [Integer] the id that identifies this event in a retention receipt (see
+    # Retention::Receipt). It is unique within the process, so two entries with the same text and
+    # logger name still get separate receipts. The value itself never holds restricted data.
+    #
+    # An entry sent to another Ractor keeps the id it was logged with (see RactorCopy.unpack).
+    #
+    # Assigned on first use, so an entry that never reaches a retention receipt costs nothing. A
+    # copy made with #dup, such as a retained view, keeps the id of the entry it came from.
+    def event_id = @event_id_source || (@event_id ||= Retention.next_event_id)
+
     # Parameters
     #   thread: [Thread]
     #     The thread whose name, tags, and named tags the entry has.
@@ -486,10 +504,12 @@ module SemanticLogger
     # Returns [true|false] whether the log entry has a metric with dimensions: a Hash that is not empty.
     def dimensions? = metric ? dimensions.is_a?(Hash) && !dimensions.empty? : false
 
+    # Returns the entry as a Hash, as a formatter writes it (see Log#to_h). It is a writing of the
+    # entry, so an expired restricted field is withheld (see Retention::Policy).
     def to_h(host = SemanticLogger.host, application = SemanticLogger.application,
              environment = SemanticLogger.environment)
       logger = Struct.new(:host, :application, :environment).new(host, application, environment)
-      SemanticLogger::Formatters::Raw.new.call(self, logger)
+      SemanticLogger::Formatters::Raw.new.call(retained_view(at: Retention.now(self)), logger)
     end
 
     # Lazy initializes the context hash and assigns a key value pair.
@@ -518,6 +538,85 @@ module SemanticLogger
       self
     end
 
+    # Returns [true|false] whether a restricted field of this entry may no longer be written at the
+    # supplied time (see SemanticLogger.retention_policy=). False when no retention rule applies.
+    def retention_expired?(at: nil) = retention ? retention.expired?(at || retention.now) : false
+
+    # Returns the view a formatter or appender may write at the supplied time: this entry itself
+    # while none of its restricted fields has expired, otherwise a copy in which each expired
+    # restricted field is replaced with a marker (see Retention.withhold_value).
+    #
+    # The copy keeps the event's identity, category, and the fields that are not restricted, so a
+    # formatter can still write the level, name, time, and any evidence that is not restricted. It is
+    # built when the entry is actually written, so an entry that waited on a queue is judged then.
+    #
+    # The entry itself is never changed: an approved reader can still call #approved_value.
+    def retained_view(at: nil)
+      at ||= retention&.now || Time.now
+      return self if retained_view? || !retention_expired?(at: at)
+
+      # Materialize the event id before the copy, so the view reports the same event as the entry
+      # it was taken from (a nil id would otherwise be assigned afresh on the copy).
+      event_id
+      copy     = dup
+      withheld = {}
+      retention.fields.each do |field|
+        value = public_send(field)
+        next unless Retention.present?(value)
+
+        withheld[field] = value
+        copy.public_send(:"#{field}=", Retention.withhold_value(field, value))
+      end
+      copy.instance_variable_set(:@retention_withheld, withheld.freeze)
+      copy
+    end
+
+    # Returns [true|false] whether this is the copy returned by #retained_view, with restricted
+    # fields replaced.
+    def retained_view? = @retention_withheld.is_a?(Hash)
+
+    # Returns [Array<Symbol>] the restricted fields that #retained_view replaced, or an empty Array
+    # for the entry itself.
+    def withheld_fields = retained_view? ? @retention_withheld.keys : []
+
+    # Returns the value of a restricted field as it was logged, for approved internal readers: the
+    # value the entry holds, or the one its retained view replaced, once that view was built.
+    #
+    # Use it only while the approval covers the access, such as during an investigation that is
+    # itself audited. Formatters and appenders must write #retained_view instead, so that a value
+    # past its retention window cannot leak into a log because the entry waited on a queue.
+    def approved_value(field)
+      return public_send(field) unless retained_view?
+
+      @retention_withheld.fetch(field) { public_send(field) }
+    end
+
+    # Returns [Retention::Receipt|nil] the receipt for writing this entry to the appender at the
+    # supplied time, or nil when no retention rule applies. The receipt records the event's identity,
+    # category, and the restricted fields that were withheld, but none of their values.
+    def retention_receipt(appender:, at: nil, status:, error: nil)
+      return unless retention
+
+      check    = at || retention.now
+      # The entry itself is judged, even for a view: it still holds the values that were withheld,
+      # so the receipt names the fields actually restricted at this write.
+      withheld = retention.expired?(check) ? retention.fields.select { |field| Retention.present?(public_send(field)) } : []
+      Retention::Receipt.new(
+        event_id:       event_id,
+        status:         status,
+        name:           name,
+        level:          level,
+        logged_at:      time,
+        approved_at:    retention.approved_at,
+        expires_at:     retention.expires_at,
+        at:             check,
+        withheld:       withheld,
+        appender:       appender.respond_to?(:name) ? appender.name : appender.class.name,
+        appender_class: appender.class.name,
+        error:          Retention.exception_name(error)
+      )
+    end
+
     # A metric only event has a metric but no message or exception.
     def metric_only? = metric && message.nil? && exception.nil?
 
@@ -528,6 +627,9 @@ module SemanticLogger
         public_send(:"#{field}=", RactorCopy.copyable(public_send(field)))
       end
       self.exception = RactorCopy.copyable_exception(exception) if exception
+      # The policy holds a clock and receipts, which another Ractor cannot share. Its times and
+      # fields still travel with the entry, so the receiving process withholds on the same terms.
+      self.retention = retention.detached if retention
       @cache = nil
       self
     end

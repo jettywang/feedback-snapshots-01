@@ -5,6 +5,24 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `SemanticLogger.retention_policy=` sets an optional retention window for the fields of a log
+  entry that may only be kept for a limited time, such as a tenant's business fields. The policy is
+  judged each time the entry is actually written, not when it was logged, so an entry that waited
+  on a queue, or is written again after a failure, is withheld once its window has passed. The
+  restricted fields (by default `payload`, `named_tags`, `context`, and metric `dimensions`) are
+  replaced with `[WITHHELD]` in every appender and formatter, while the event's identity, level,
+  logger name, time, and the other fields are kept. The entry keeps its original values, for
+  approved internal readers calling `Log#approved_value`. Each actual write is recorded in a
+  `SemanticLogger::Retention::Policy#receipts` receipt with the event id, status, and withheld
+  field names, never a restricted value; two entries with the same text get separate ids.
+  Destination failures are reported without the exception's message once the entry has expired, and
+  the same policy applies to a dropped entry, a discarded write, and a failed formatter. The
+  `clock:` and `approved_at:` options take callables, so a test can use a fake clock. Nothing
+  changes until a policy is set. See
+  [Limited retention of restricted fields](https://logger.reidmorrison.com/security.html#limited-retention-of-restricted-fields).
+
 ### Fixed
 
 - The HTTP appenders (`:http`, `:elasticsearch_http`, `:splunk_http`, `:loki`, and

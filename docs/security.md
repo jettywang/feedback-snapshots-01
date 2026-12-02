@@ -3,8 +3,8 @@ layout: default
 title: Security
 description: >-
   Keeping logs trustworthy: log injection and forging, redacting sensitive
-  data, transport encryption, log file permissions, and the gem's dependency
-  footprint.
+  data, limited retention of restricted fields, transport encryption, log file
+  permissions, and the gem's dependency footprint.
 ---
 
 
@@ -244,6 +244,62 @@ Rails.application.config.after_initialize do
   SemanticLogger.sensitive_keys = ActiveSupport::ParameterFilter.new(filters)
 end
 ~~~
+
+### Limited retention of restricted fields
+
+Some logged data is approved only for a limited time, such as a tenant's business fields. The data
+is captured when the entry is logged, but an asynchronous entry can wait a long time on a queue
+before it is written, and a failed write can be retried later. The retention is therefore judged,
+not when the entry is logged, but each time it is actually written:
+
+~~~ruby
+SemanticLogger.retention_policy = SemanticLogger::Retention::Policy.new(retain_for: 3_600)
+~~~
+
+The default restricts `payload`, `named_tags`, `context`, and metric `dimensions`. Choose the
+fields, and how long they may be kept after they were approved (by default, when the entry was
+logged):
+
+~~~ruby
+SemanticLogger.retention_policy = SemanticLogger::Retention::Policy.new(
+  fields:     %i[payload context],
+  retain_for: 300
+)
+~~~
+
+Until the window has passed, every appender and formatter writes the entry as it always has. Once
+it has, each restricted field is replaced with `[WITHHELD]` in everything written afterwards,
+including an entry that waited on a queue, was written again after a failure, or was already
+rendered once. The event's identity, level, logger name, time, and the fields the policy does not
+restrict are kept, so the event's category and the necessary evidence remain available.
+
+Nothing is removed from the entry itself: approved internal code can read the original values with
+`Log#approved_value`, for example during an investigation that is itself audited. Everything that
+writes the entry, including custom appenders, should write `Log#retained_view` (or call
+`log.to_h`, which applies it), not the entry's raw fields.
+
+Each actual write leaves a receipt in the policy, with the event id, its category, and the fields
+that were withheld, but no restricted value:
+
+~~~ruby
+policy = SemanticLogger.retention_policy
+receipt = policy.receipts.last
+receipt.event_id        #=> 42
+receipt.status          #=> :written (or :discarded, :dropped)
+receipt.withheld        #=> [:payload]
+policy.receipts_for(42) # every receipt for that event, at each appender
+~~~
+
+Two events with the same message have different event ids, so one event's receipt is never mistaken
+for another's. A destination failure is reported with the original exception class but without its
+message once the entry has expired, since a serializer's error can quote the value it could not
+write. Set `clock:` to a callable to use a fake clock in tests, and `approved_at:` to a `Time` or a
+callable that returns one per entry to extend or shorten the window for one entry.
+
+Retention complements [`sensitive_keys`](#redacting-sensitive-data): redaction hides a value
+wherever it is written, while retention stops writing a value once its approved window is over.
+Neither changes the values held in the entry, so keep the window short enough for the data, and
+discard whole entries rather than relying on either as an eraser.
 
 ### Transport encryption
 

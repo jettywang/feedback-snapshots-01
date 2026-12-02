@@ -247,6 +247,10 @@ module SemanticLogger
     # The block, when given, turns the formatter's output into what the appender sends, such as
     # its JSON. An error doing so is also caused by the content of the message.
     def format_log(log)
+      # The entry is normally the view the appender may write (see Retention.write). A custom
+      # formatter called with a Log directly still gets the withheld view here, judged when it is
+      # formatted rather than when it was logged.
+      log       = log.retained_view if log.respond_to?(:retained_view)
       formatted = formatter.call(log, self)
       block_given? ? yield(formatted) : formatted
     rescue StandardError, ScriptError => e
@@ -269,7 +273,10 @@ module SemanticLogger
       raise(ArgumentError, "Cannot batch #{self.class}: #{refusal}") if refusal
 
       begin
-        batch_formatter.batch(logs, self)
+        # As #format_log: each entry's retention is judged when the batch is formatted, as the view
+        # Retention.write handed over. A retained view is not wrapped again, so the receipt remains
+        # the write boundary's alone.
+        batch_formatter.batch(logs.map { |log| log.respond_to?(:retained_view) ? log.retained_view : log }, self)
       rescue StandardError, ScriptError => e
         raise FormatError, "Could not format the batch of log messages (#{Utils.exception_name(e)})"
       end

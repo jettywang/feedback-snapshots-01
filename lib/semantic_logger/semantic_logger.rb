@@ -223,6 +223,42 @@ module SemanticLogger
     @redactor
   end
 
+  # Sets the optional retention policy for entries that hold restricted fields (see
+  # SemanticLogger::Retention::Policy), or nil to turn it off. Nothing changes until one is set.
+  #
+  # The policy does not change what is captured when an entry is logged: an approved internal
+  # reader can still see the values (see Log#approved_value). It decides what each appender and
+  # formatter may write: once the entry's window has passed, its restricted fields are replaced by
+  # a marker every time it is formatted, including when it is written after a long wait on a
+  # queue, or written again after a failure. The event's identity, level, logger name, time, and
+  # the fields the policy does not restrict are still written, and each write leaves a receipt.
+  #
+  # Example:
+  #   SemanticLogger.retention_policy = SemanticLogger::Retention::Policy.new(retain_for: 3_600)
+  #
+  #   # Only a tenant's business fields, and a shorter window for them:
+  #   SemanticLogger.retention_policy = SemanticLogger::Retention::Policy.new(
+  #     fields: [:payload], retain_for: 300
+  #   )
+  #
+  #   # Extend the window for one entry, such as one that an investigation approved for longer:
+  #   logger.info("Case opened", payload: {customer: "acme", case: "123"})
+  #   # (set approved_at: on the policy, or assign log.retention with a longer Terms window)
+  #
+  # See docs/security.md.
+  def self.retention_policy=(policy)
+    unless policy.nil? || policy.is_a?(Retention::Policy)
+      raise(ArgumentError, "Expected a SemanticLogger::Retention::Policy, or nil, not #{policy.inspect}")
+    end
+
+    @retention_policy = policy
+  end
+
+  # Returns [SemanticLogger::Retention::Policy|nil] the retention policy, or nil when none is set.
+  def self.retention_policy
+    @retention_policy
+  end
+
   # Returns [String] name of this host for logging purposes
   # Note: Not all appenders use `host`
   def self.host
