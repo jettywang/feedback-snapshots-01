@@ -68,6 +68,28 @@ top_posts = RequestStore.fetch(:top_posts) do
 end
 ```
 
+#### Capturing values for a child task
+
+Use `capture` to snapshot an explicit whitelist of keys, and `restore` to run a
+block with only those captured values. The snapshot keeps the values as they
+were when captured, even if the original request changes them afterwards. Writes
+made inside the block are discarded when it exits, and the surrounding store is
+restored both on normal return and on exceptions. Keys that were not captured
+are not carried over.
+
+```ruby
+tracking = RequestStore.capture(:tracking_id)
+
+Fiber.new do
+  RequestStore.restore(tracking) do
+    # Only :tracking_id is visible here.
+    do_work(RequestStore.read(:tracking_id))
+  end
+end.resume
+```
+
+See `examples/fiber_worker.rb` for a runnable in-memory queue handoff.
+
 ### Rails 2 compatibility
 
 The gem includes a Railtie that will configure everything properly for Rails 3+

@@ -55,4 +55,28 @@ module RequestStore
   def self.delete(key, &block)
     store.delete(key, &block)
   end
+
+  def self.capture(*keys)
+    captured = {}
+    keys.flatten.each do |key|
+      captured[key] = store[key] if store.key?(key)
+    end
+    captured
+  end
+
+  def self.restore(captured)
+    raise ArgumentError, "RequestStore.restore requires a block" unless block_given?
+
+    previous_store = store
+    previous_active = active?
+
+    self.store = captured.dup
+
+    begin
+      yield
+    ensure
+      self.store = previous_store
+      Thread.current[:request_store_active] = previous_active
+    end
+  end
 end
