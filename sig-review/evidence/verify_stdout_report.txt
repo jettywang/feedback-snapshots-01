@@ -1,0 +1,68 @@
+==============================================================================
+Independent Mach-O signature-coverage verification (stdlib Python)
+==============================================================================
+
+### Track: thin-arm64
+  change: rewrite LC_RPATH load record in the single arm64 slice
+  outer SHA-256 changed: True
+    original 33584B 05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038
+    modified 33584B 39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67
+  -- arch arm64 --
+     slice ranges orig=[0, 33584] mod=[0, 33584] (outer file offsets)
+     slice identical: False | sig blob unchanged: True
+     byte diff: 3 changed byte(s); slice-relative intervals=[[1072, 1075]]
+     [original_cd] id='hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c' SHA256 page=4096 code_limit=33024 slots=9 flags=0x00000002 cdSha256=f88c0df02f0fe891...
+       pages: 9/9 match all_match=True mismatch_slots=[]
+     [modified_cd] id='hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c' SHA256 page=4096 code_limit=33024 slots=9 flags=0x00000002 cdSha256=f88c0df02f0fe891...
+       pages: 8/9 match all_match=False mismatch_slots=[0]
+         slot 0 covered slice-rel [0, 4096]: dir=840b5c3b28969d07.. recomputed=a17a4bd23b93254b..
+     FACTS: orig_cd_valid=True mod_cd_valid=False changed_pages=[0] covered_bytes_modified=True
+
+### Track: fat-layout
+  change: reverse slice order, move x86_64 to 2^16? no: 2^14 boundary, repad; slice bytes identical
+  outer SHA-256 changed: True
+    original 49968B f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175
+    modified 74352B 6db62220c544662cccd46bc033cb15e190507627e98fe22ba81602b2b90fe66b
+  -- arch arm64 --
+     slice ranges orig=[16384, 49968] mod=[16384, 49968] (outer file offsets)
+     slice identical: True | sig blob unchanged: True
+     byte diff: 0 changed byte(s); slice-relative intervals=[]
+     [original_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=33024 slots=9 flags=0x00000002 cdSha256=425d824e4f01ed46...
+       pages: 9/9 match all_match=True mismatch_slots=[]
+     [modified_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=33024 slots=9 flags=0x00000002 cdSha256=425d824e4f01ed46...
+       pages: 9/9 match all_match=True mismatch_slots=[]
+     FACTS: orig_cd_valid=True mod_cd_valid=True changed_pages=[] covered_bytes_modified=False
+  -- arch x86_64 --
+     slice ranges orig=[4096, 12912] mod=[65536, 74352] (outer file offsets)
+     slice identical: True | sig blob unchanged: True
+     byte diff: 0 changed byte(s); slice-relative intervals=[]
+     [original_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=8448 slots=3 flags=0x00000002 cdSha256=59a6c1007fe82926...
+       pages: 3/3 match all_match=True mismatch_slots=[]
+     [modified_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=8448 slots=3 flags=0x00000002 cdSha256=59a6c1007fe82926...
+       pages: 3/3 match all_match=True mismatch_slots=[]
+     FACTS: orig_cd_valid=True mod_cd_valid=True changed_pages=[] covered_bytes_modified=False
+
+### Track: fat-loadmod
+  change: rewrite LC_RPATH load record in the arm64 slice only; x86_64 untouched
+  outer SHA-256 changed: True
+    original 49968B f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175
+    modified 49968B 8d427d607a2e8afbcc5e1eae2d0265bd23c5d94741e54c8aadfd2487429e24a8
+  -- arch arm64 --
+     slice ranges orig=[16384, 49968] mod=[16384, 49968] (outer file offsets)
+     slice identical: False | sig blob unchanged: True
+     byte diff: 3 changed byte(s); slice-relative intervals=[[1072, 1075]]
+     [original_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=33024 slots=9 flags=0x00000002 cdSha256=425d824e4f01ed46...
+       pages: 9/9 match all_match=True mismatch_slots=[]
+     [modified_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=33024 slots=9 flags=0x00000002 cdSha256=425d824e4f01ed46...
+       pages: 8/9 match all_match=False mismatch_slots=[0]
+         slot 0 covered slice-rel [0, 4096]: dir=840b5c3b28969d07.. recomputed=a17a4bd23b93254b..
+     FACTS: orig_cd_valid=True mod_cd_valid=False changed_pages=[0] covered_bytes_modified=True
+  -- arch x86_64 --
+     slice ranges orig=[4096, 12912] mod=[4096, 12912] (outer file offsets)
+     slice identical: True | sig blob unchanged: True
+     byte diff: 0 changed byte(s); slice-relative intervals=[]
+     [original_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=8448 slots=3 flags=0x00000002 cdSha256=59a6c1007fe82926...
+       pages: 3/3 match all_match=True mismatch_slots=[]
+     [modified_cd] id='hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12' SHA256 page=4096 code_limit=8448 slots=3 flags=0x00000002 cdSha256=59a6c1007fe82926...
+       pages: 3/3 match all_match=True mismatch_slots=[]
+     FACTS: orig_cd_valid=True mod_cd_valid=True changed_pages=[] covered_bytes_modified=False

@@ -1,0 +1,144 @@
+==============================================================
+### /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin
+--- codesign -dvvv ---
+Executable=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O universal (x86_64 arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+CandidateCDHashFull sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+Hash choices=sha256
+CMSDigest=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+CMSDigestType=2
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+codesign -dvvv exit=0
+--- codesign --verify --strict --verbose=2 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: satisfies its Designated Requirement
+codesign verify exit=0
+==============================================================
+### /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin
+--- codesign -dvvv ---
+Executable=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O universal (x86_64 arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+CandidateCDHashFull sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+Hash choices=sha256
+CMSDigest=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+CMSDigestType=2
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+codesign -dvvv exit=0
+--- codesign --verify --strict --verbose=2 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: satisfies its Designated Requirement
+codesign verify exit=0
+==============================================================
+### /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin
+--- codesign -dvvv ---
+Executable=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O universal (x86_64 arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+CandidateCDHashFull sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+Hash choices=sha256
+CMSDigest=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+CMSDigestType=2
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+codesign -dvvv exit=0
+--- codesign --verify --strict --verbose=2 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin: invalid signature (code or signature have been modified)
+In architecture: arm64
+codesign verify exit=1
+==============================================================
+### /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin
+--- codesign -dvvv ---
+Executable=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O universal (x86_64 arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+CandidateCDHashFull sha256=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+Hash choices=sha256
+CMSDigest=425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca
+CMSDigestType=2
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+codesign -dvvv exit=0
+--- codesign --verify --strict --verbose=2 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin: satisfies its Designated Requirement
+codesign verify exit=0
+==============================================================
+### /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin
+--- codesign -dvvv ---
+Executable=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin
+Identifier=hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=502 flags=0x2(adhoc) hashes=9+2 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=f88c0df02f0fe891ee2f15a03e84080af7eafd7e
+CandidateCDHashFull sha256=f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699
+Hash choices=sha256
+CMSDigest=f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699
+CMSDigestType=2
+CDHash=f88c0df02f0fe891ee2f15a03e84080af7eafd7e
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+codesign -dvvv exit=0
+--- codesign --verify --strict --verbose=2 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin: invalid signature (code or signature have been modified)
+In architecture: arm64
+codesign verify exit=1
+==============================================================
+### /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin
+--- codesign -dvvv ---
+Executable=/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin
+Identifier=hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=502 flags=0x2(adhoc) hashes=9+2 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=f88c0df02f0fe891ee2f15a03e84080af7eafd7e
+CandidateCDHashFull sha256=f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699
+Hash choices=sha256
+CMSDigest=f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699
+CMSDigestType=2
+CDHash=f88c0df02f0fe891ee2f15a03e84080af7eafd7e
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+codesign -dvvv exit=0
+--- codesign --verify --strict --verbose=2 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin: satisfies its Designated Requirement
+codesign verify exit=0

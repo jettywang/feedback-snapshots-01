@@ -1,0 +1,13 @@
+[build] clang arm64 (native)
+[build] clang x86_64 (cross target, compiled but not run)
+[build] lipo universal (arm64 first, x86_64 second)
+lipo: error: couldn't create cache file '/var/folders/d0/9rst8hjs21j71cfw148jmhym0000gn/T/xcrun_db-dAt5NmLV' (errno=Operation not permitted)
+[build] done
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-arm64:  Mach-O 64-bit executable arm64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-x86_64: Mach-O 64-bit executable x86_64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-fat:    Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-fat (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-fat (for architecture arm64):	Mach-O 64-bit executable arm64
+3a05b4496f2bdc96328a64ea881dc46ec4f34407490a0d95ef3fdc2968237db1  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-arm64
+5ba72c05234cfc0367832897d4b281e24b65f4a528a8d60d31d22c77b7dac94a  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-x86_64
+78cd792f3d9acd9f5fb6efe7492cc14f3460549a5c7789a6ee5a5dc1369df817  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/build/hello-fat

@@ -1,0 +1,53 @@
+### repo fixture cross-check (copy in $TMPDIR, repo fixture untouched)
+fixture: test/bin/fat-i386-x86_64/hello.bin
+signed by repo AdhocSigner; independent verifier reused as module
+{
+  "kind": "fat",
+  "fat": {
+    "magic": "0xcafebabe",
+    "nfat_arch": 2,
+    "header_bytes": 48
+  },
+  "size": 25440,
+  "outer_sha256": "5f635e1b6748e15f08083e52fa0c16e62e1bfdf6f5ad48b47d369cc51b3d7792",
+  "slices": [
+    {
+      "arch": "x86",
+      "magic": "0xfeedface",
+      "is_64": false,
+      "fat_base": 4096,
+      "slice_size": 9040,
+      "rpaths": [
+        "made_up_path"
+      ],
+      "cd_identifier": "repo-fat-i386-x86_64-55554944c995cba737873513bb23605974dd3609",
+      "cd_version": "0x00020400",
+      "code_limit": 8416,
+      "n_code_slots": 3,
+      "pages_match": "3/3",
+      "all_pages_match": true,
+      "cd_sha256": "081d59a923b823bc2694918c2e7c6b1160264b2d47b1e307a670ed85dfd1e2ba"
+    },
+    {
+      "arch": "x86_64",
+      "magic": "0xfeedfacf",
+      "is_64": true,
+      "fat_base": 16384,
+      "slice_size": 9056,
+      "rpaths": [
+        "made_up_path"
+      ],
+      "cd_identifier": "repo-fat-i386-x86_64-55554944c995cba737873513bb23605974dd3609",
+      "cd_version": "0x00020400",
+      "code_limit": 8432,
+      "n_code_slots": 3,
+      "pages_match": "3/3",
+      "all_pages_match": true,
+      "cd_sha256": "7b1bd53d5f202cdf6c891b39541717d871ebc8dfd23346cd37a3d3e404909c9a"
+    }
+  ]
+}
+--- Apple codesign verify on signed repo fixture copy ---
+/tmp/claude-501/repo-fixture-check/repo-fat-i386-x86_64.bin: valid on disk
+/tmp/claude-501/repo-fixture-check/repo-fat-i386-x86_64.bin: satisfies its Designated Requirement
+codesign_exit=0

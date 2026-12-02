@@ -1,0 +1,1909 @@
+{
+  "tool": "03_verify_independent.py (independent stdlib byte parser; no ruby-macho)",
+  "artifacts": [
+    {
+      "path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin",
+      "file_name": "hello_arm64_original.bin",
+      "size": 33584,
+      "outer_sha256": "05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038",
+      "kind": "thin",
+      "fat": null,
+      "slices": [
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777228,
+          "arch": "arm64",
+          "cpusubtype": 0,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 33024,
+            "datasize": 560,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 502,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c",
+            "hash_offset": 214,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 9,
+            "code_limit": 33024,
+            "code_limit32": 33024,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "f4fbebd9ddbecffde90e62fc872eef4b9e9faf0f5550597d6c04b56593feb910"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              33024
+            ],
+            "covered_bytes": 33024,
+            "declared_n_code_slots": 9,
+            "expected_slots_for_limit": 9,
+            "all_slots_match": true,
+            "matching_slots": 9,
+            "total_slots": 9,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "00e80083768398821ceba250af6aa13afc6d042f555534f33297cba2968abe4f",
+          "signature_range": {
+            "slice_relative": [
+              33024,
+              33584
+            ],
+            "outer_absolute": [
+              33024,
+              33584
+            ]
+          },
+          "fat_arch": null,
+          "slice_sha256": "05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038",
+          "slice_length": 33584
+        }
+      ]
+    },
+    {
+      "path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin",
+      "file_name": "hello_arm64_loadrecord.bin",
+      "size": 33584,
+      "outer_sha256": "39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67",
+      "kind": "thin",
+      "fat": null,
+      "slices": [
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777228,
+          "arch": "arm64",
+          "cpusubtype": 0,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader-v2"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 33024,
+            "datasize": 560,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 502,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c",
+            "hash_offset": 214,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 9,
+            "code_limit": 33024,
+            "code_limit32": 33024,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "f4fbebd9ddbecffde90e62fc872eef4b9e9faf0f5550597d6c04b56593feb910"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              33024
+            ],
+            "covered_bytes": 33024,
+            "declared_n_code_slots": 9,
+            "expected_slots_for_limit": 9,
+            "all_slots_match": false,
+            "matching_slots": 8,
+            "total_slots": 9,
+            "mismatches": [
+              {
+                "slot": 0,
+                "covered_interval_slice_rel": [
+                  0,
+                  4096
+                ],
+                "expected_hash": "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+                "recomputed_hash": "a17a4bd23b93254bc26799e76a34414edd4ee2a93a1f08b7eda978fbe64325f1"
+              }
+            ],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "00e80083768398821ceba250af6aa13afc6d042f555534f33297cba2968abe4f",
+          "signature_range": {
+            "slice_relative": [
+              33024,
+              33584
+            ],
+            "outer_absolute": [
+              33024,
+              33584
+            ]
+          },
+          "fat_arch": null,
+          "slice_sha256": "39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67",
+          "slice_length": 33584
+        }
+      ]
+    },
+    {
+      "path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin",
+      "file_name": "hello_fat_original.bin",
+      "size": 49968,
+      "outer_sha256": "f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175",
+      "kind": "fat",
+      "fat": {
+        "magic": "0xcafebabe",
+        "nfat_arch": 2,
+        "header_bytes": 48
+      },
+      "slices": [
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777223,
+          "arch": "x86_64",
+          "cpusubtype": 3,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 8448,
+            "datasize": 368,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 308,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 3,
+            "code_limit": 8448,
+            "code_limit32": 8448,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "986196c75d59b32fbd497ef64f8c7c88f8b6573f725d284833e02bf45210cac1",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "9c55fe3a6906044d6165893994e50c025af15c8135bea1a5223b1fa34f3134bc"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              8448
+            ],
+            "covered_bytes": 8448,
+            "declared_n_code_slots": 3,
+            "expected_slots_for_limit": 3,
+            "all_slots_match": true,
+            "matching_slots": 3,
+            "total_slots": 3,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+          "signature_range": {
+            "slice_relative": [
+              8448,
+              8816
+            ],
+            "outer_absolute": [
+              12544,
+              12912
+            ]
+          },
+          "fat_arch": {
+            "arch": "x86_64",
+            "cputype": 16777223,
+            "cpusubtype": 3,
+            "base": 4096,
+            "size": 8816,
+            "align_log2": 12,
+            "entry_offset": 8,
+            "entry_size": 20
+          },
+          "slice_sha256": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_length": 8816
+        },
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777228,
+          "arch": "arm64",
+          "cpusubtype": 0,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 33024,
+            "datasize": 560,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 500,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 9,
+            "code_limit": 33024,
+            "code_limit32": 33024,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "f4fbebd9ddbecffde90e62fc872eef4b9e9faf0f5550597d6c04b56593feb910"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              33024
+            ],
+            "covered_bytes": 33024,
+            "declared_n_code_slots": 9,
+            "expected_slots_for_limit": 9,
+            "all_slots_match": true,
+            "matching_slots": 9,
+            "total_slots": 9,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+          "signature_range": {
+            "slice_relative": [
+              33024,
+              33584
+            ],
+            "outer_absolute": [
+              49408,
+              49968
+            ]
+          },
+          "fat_arch": {
+            "arch": "arm64",
+            "cputype": 16777228,
+            "cpusubtype": 0,
+            "base": 16384,
+            "size": 33584,
+            "align_log2": 14,
+            "entry_offset": 28,
+            "entry_size": 20
+          },
+          "slice_sha256": "f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171",
+          "slice_length": 33584
+        }
+      ]
+    },
+    {
+      "path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin",
+      "file_name": "hello_fat_layout_only.bin",
+      "size": 74352,
+      "outer_sha256": "6db62220c544662cccd46bc033cb15e190507627e98fe22ba81602b2b90fe66b",
+      "kind": "fat",
+      "fat": {
+        "magic": "0xcafebabe",
+        "nfat_arch": 2,
+        "header_bytes": 48
+      },
+      "slices": [
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777228,
+          "arch": "arm64",
+          "cpusubtype": 0,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 33024,
+            "datasize": 560,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 500,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 9,
+            "code_limit": 33024,
+            "code_limit32": 33024,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "f4fbebd9ddbecffde90e62fc872eef4b9e9faf0f5550597d6c04b56593feb910"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              33024
+            ],
+            "covered_bytes": 33024,
+            "declared_n_code_slots": 9,
+            "expected_slots_for_limit": 9,
+            "all_slots_match": true,
+            "matching_slots": 9,
+            "total_slots": 9,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+          "signature_range": {
+            "slice_relative": [
+              33024,
+              33584
+            ],
+            "outer_absolute": [
+              49408,
+              49968
+            ]
+          },
+          "fat_arch": {
+            "arch": "arm64",
+            "cputype": 16777228,
+            "cpusubtype": 0,
+            "base": 16384,
+            "size": 33584,
+            "align_log2": 14,
+            "entry_offset": 8,
+            "entry_size": 20
+          },
+          "slice_sha256": "f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171",
+          "slice_length": 33584
+        },
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777223,
+          "arch": "x86_64",
+          "cpusubtype": 3,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 8448,
+            "datasize": 368,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 308,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 3,
+            "code_limit": 8448,
+            "code_limit32": 8448,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "986196c75d59b32fbd497ef64f8c7c88f8b6573f725d284833e02bf45210cac1",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "9c55fe3a6906044d6165893994e50c025af15c8135bea1a5223b1fa34f3134bc"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              8448
+            ],
+            "covered_bytes": 8448,
+            "declared_n_code_slots": 3,
+            "expected_slots_for_limit": 3,
+            "all_slots_match": true,
+            "matching_slots": 3,
+            "total_slots": 3,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+          "signature_range": {
+            "slice_relative": [
+              8448,
+              8816
+            ],
+            "outer_absolute": [
+              73984,
+              74352
+            ]
+          },
+          "fat_arch": {
+            "arch": "x86_64",
+            "cputype": 16777223,
+            "cpusubtype": 3,
+            "base": 65536,
+            "size": 8816,
+            "align_log2": 14,
+            "entry_offset": 28,
+            "entry_size": 20
+          },
+          "slice_sha256": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_length": 8816
+        }
+      ]
+    },
+    {
+      "path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin",
+      "file_name": "hello_fat_original.bin",
+      "size": 49968,
+      "outer_sha256": "f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175",
+      "kind": "fat",
+      "fat": {
+        "magic": "0xcafebabe",
+        "nfat_arch": 2,
+        "header_bytes": 48
+      },
+      "slices": [
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777223,
+          "arch": "x86_64",
+          "cpusubtype": 3,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 8448,
+            "datasize": 368,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 308,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 3,
+            "code_limit": 8448,
+            "code_limit32": 8448,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "986196c75d59b32fbd497ef64f8c7c88f8b6573f725d284833e02bf45210cac1",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "9c55fe3a6906044d6165893994e50c025af15c8135bea1a5223b1fa34f3134bc"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              8448
+            ],
+            "covered_bytes": 8448,
+            "declared_n_code_slots": 3,
+            "expected_slots_for_limit": 3,
+            "all_slots_match": true,
+            "matching_slots": 3,
+            "total_slots": 3,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+          "signature_range": {
+            "slice_relative": [
+              8448,
+              8816
+            ],
+            "outer_absolute": [
+              12544,
+              12912
+            ]
+          },
+          "fat_arch": {
+            "arch": "x86_64",
+            "cputype": 16777223,
+            "cpusubtype": 3,
+            "base": 4096,
+            "size": 8816,
+            "align_log2": 12,
+            "entry_offset": 8,
+            "entry_size": 20
+          },
+          "slice_sha256": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_length": 8816
+        },
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777228,
+          "arch": "arm64",
+          "cpusubtype": 0,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 33024,
+            "datasize": 560,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 500,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 9,
+            "code_limit": 33024,
+            "code_limit32": 33024,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "f4fbebd9ddbecffde90e62fc872eef4b9e9faf0f5550597d6c04b56593feb910"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              33024
+            ],
+            "covered_bytes": 33024,
+            "declared_n_code_slots": 9,
+            "expected_slots_for_limit": 9,
+            "all_slots_match": true,
+            "matching_slots": 9,
+            "total_slots": 9,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+          "signature_range": {
+            "slice_relative": [
+              33024,
+              33584
+            ],
+            "outer_absolute": [
+              49408,
+              49968
+            ]
+          },
+          "fat_arch": {
+            "arch": "arm64",
+            "cputype": 16777228,
+            "cpusubtype": 0,
+            "base": 16384,
+            "size": 33584,
+            "align_log2": 14,
+            "entry_offset": 28,
+            "entry_size": 20
+          },
+          "slice_sha256": "f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171",
+          "slice_length": 33584
+        }
+      ]
+    },
+    {
+      "path": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin",
+      "file_name": "hello_fat_arm64_loadrecord.bin",
+      "size": 49968,
+      "outer_sha256": "8d427d607a2e8afbcc5e1eae2d0265bd23c5d94741e54c8aadfd2487429e24a8",
+      "kind": "fat",
+      "fat": {
+        "magic": "0xcafebabe",
+        "nfat_arch": 2,
+        "header_bytes": 48
+      },
+      "slices": [
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777223,
+          "arch": "x86_64",
+          "cpusubtype": 3,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 8448,
+            "datasize": 368,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 308,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 3,
+            "code_limit": 8448,
+            "code_limit32": 8448,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "986196c75d59b32fbd497ef64f8c7c88f8b6573f725d284833e02bf45210cac1",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "9c55fe3a6906044d6165893994e50c025af15c8135bea1a5223b1fa34f3134bc"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              8448
+            ],
+            "covered_bytes": 8448,
+            "declared_n_code_slots": 3,
+            "expected_slots_for_limit": 3,
+            "all_slots_match": true,
+            "matching_slots": 3,
+            "total_slots": 3,
+            "mismatches": [],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+          "signature_range": {
+            "slice_relative": [
+              8448,
+              8816
+            ],
+            "outer_absolute": [
+              12544,
+              12912
+            ]
+          },
+          "fat_arch": {
+            "arch": "x86_64",
+            "cputype": 16777223,
+            "cpusubtype": 3,
+            "base": 4096,
+            "size": 8816,
+            "align_log2": 12,
+            "entry_offset": 8,
+            "entry_size": 20
+          },
+          "slice_sha256": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_length": 8816
+        },
+        {
+          "magic": "0xfeedfacf",
+          "endian": "little",
+          "is_64": true,
+          "cputype": 16777228,
+          "arch": "arm64",
+          "cpusubtype": 0,
+          "filetype": 2,
+          "ncmds": 18,
+          "sizeofcmds": 1096,
+          "header_size": 32,
+          "rpaths": [
+            "/opt/approved/loader-v2"
+          ],
+          "lc_code_signature": {
+            "dataoff_rel": 33024,
+            "datasize": 560,
+            "lc_offset_rel": 1112
+          },
+          "code_directory": {
+            "magic": "0xfade0c02",
+            "length": 500,
+            "version": "0x00020400",
+            "version_int": 132096,
+            "flags": 2,
+            "flags_hex": "0x00000002",
+            "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+            "hash_offset": 212,
+            "ident_offset": 88,
+            "n_special_slots": 2,
+            "n_code_slots": 9,
+            "code_limit": 33024,
+            "code_limit32": 33024,
+            "hash_size": 32,
+            "hash_type": 2,
+            "hash_type_name": "SHA256",
+            "platform": 0,
+            "page_size_exponent": 12,
+            "page_size": 4096,
+            "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca",
+            "special_hashes": {
+              "1": "0000000000000000000000000000000000000000000000000000000000000000",
+              "2": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            },
+            "code_hashes": [
+              "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "dfd5eb86f1956603a12c0636f4631f66f10d0bb8d4eea3d25b82e0e59202b4ed",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7",
+              "f4fbebd9ddbecffde90e62fc872eef4b9e9faf0f5550597d6c04b56593feb910"
+            ],
+            "superblob_index_type": 0,
+            "superblob_offset": 36
+          },
+          "page_verification": {
+            "covered_interval_slice_rel": [
+              0,
+              33024
+            ],
+            "covered_bytes": 33024,
+            "declared_n_code_slots": 9,
+            "expected_slots_for_limit": 9,
+            "all_slots_match": false,
+            "matching_slots": 8,
+            "total_slots": 9,
+            "mismatches": [
+              {
+                "slot": 0,
+                "covered_interval_slice_rel": [
+                  0,
+                  4096
+                ],
+                "expected_hash": "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+                "recomputed_hash": "a17a4bd23b93254bc26799e76a34414edd4ee2a93a1f08b7eda978fbe64325f1"
+              }
+            ],
+            "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+          },
+          "special_verification": {
+            "slot": 2,
+            "name": "CSSLOT_REQUIREMENTS",
+            "hash_type": 2,
+            "matches": false,
+            "expected_sha": null,
+            "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+            "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+          },
+          "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+          "signature_range": {
+            "slice_relative": [
+              33024,
+              33584
+            ],
+            "outer_absolute": [
+              49408,
+              49968
+            ]
+          },
+          "fat_arch": {
+            "arch": "arm64",
+            "cputype": 16777228,
+            "cpusubtype": 0,
+            "base": 16384,
+            "size": 33584,
+            "align_log2": 14,
+            "entry_offset": 28,
+            "entry_size": 20
+          },
+          "slice_sha256": "2c69d2e0aef4c941a3571c0736edd0a4bf6266bef5f809a31449ca8bfbcd1887",
+          "slice_length": 33584
+        }
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "track": "thin-arm64",
+      "change_description": "rewrite LC_RPATH load record in the single arm64 slice",
+      "outer": {
+        "original_size": 33584,
+        "modified_size": 33584,
+        "original_sha256": "05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038",
+        "modified_sha256": "39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67",
+        "outer_hash_changed": true
+      },
+      "architectures": [
+        {
+          "arch": "arm64",
+          "present_in_original": true,
+          "present_in_modified": true,
+          "slice_range_original_outer": [
+            0,
+            33584
+          ],
+          "slice_range_modified_outer": [
+            0,
+            33584
+          ],
+          "slice_sha256_original": "05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038",
+          "slice_sha256_modified": "39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67",
+          "slice_content_identical": false,
+          "byte_diff": {
+            "slice_length_original": 33584,
+            "slice_length_modified": 33584,
+            "changed_bytes": 3,
+            "differing_intervals_slice_relative": [
+              [
+                1072,
+                1075
+              ]
+            ],
+            "differing_intervals_outer_original": [
+              [
+                1072,
+                1075
+              ]
+            ],
+            "differing_intervals_outer_modified": [
+              [
+                1072,
+                1075
+              ]
+            ]
+          },
+          "original_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 33024,
+              "datasize": 560,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "00e80083768398821ceba250af6aa13afc6d042f555534f33297cba2968abe4f",
+            "signature_range": {
+              "slice_relative": [
+                33024,
+                33584
+              ],
+              "outer_absolute": [
+                33024,
+                33584
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 33024,
+              "n_code_slots": 9,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                33024
+              ],
+              "covered_bytes": 33024,
+              "declared_n_code_slots": 9,
+              "expected_slots_for_limit": 9,
+              "all_slots_match": true,
+              "matching_slots": 9,
+              "total_slots": 9,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "modified_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 33024,
+              "datasize": 560,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "00e80083768398821ceba250af6aa13afc6d042f555534f33297cba2968abe4f",
+            "signature_range": {
+              "slice_relative": [
+                33024,
+                33584
+              ],
+              "outer_absolute": [
+                33024,
+                33584
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader-v2"
+            ],
+            "code_directory": {
+              "identifier": "hello_arm64_original-55554944b3513aaf16764b08a5b3ea04910add1c",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 33024,
+              "n_code_slots": 9,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "f88c0df02f0fe891ee2f15a03e84080af7eafd7e7e32313d058920ee255a4699"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                33024
+              ],
+              "covered_bytes": 33024,
+              "declared_n_code_slots": 9,
+              "expected_slots_for_limit": 9,
+              "all_slots_match": false,
+              "matching_slots": 8,
+              "total_slots": 9,
+              "mismatches": [
+                {
+                  "slot": 0,
+                  "covered_interval_slice_rel": [
+                    0,
+                    4096
+                  ],
+                  "expected_hash": "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+                  "recomputed_hash": "a17a4bd23b93254bc26799e76a34414edd4ee2a93a1f08b7eda978fbe64325f1"
+                }
+              ],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "signature_blob_unchanged": true,
+          "facts": {
+            "original_directory_fully_verifies": true,
+            "modified_directory_still_fully_verifies": false,
+            "changed_pages_in_modified": [
+              0
+            ],
+            "covered_interval_was_modified": true
+          }
+        }
+      ]
+    },
+    {
+      "track": "fat-layout",
+      "change_description": "reverse slice order, move x86_64 to 2^16? no: 2^14 boundary, repad; slice bytes identical",
+      "outer": {
+        "original_size": 49968,
+        "modified_size": 74352,
+        "original_sha256": "f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175",
+        "modified_sha256": "6db62220c544662cccd46bc033cb15e190507627e98fe22ba81602b2b90fe66b",
+        "outer_hash_changed": true
+      },
+      "architectures": [
+        {
+          "arch": "arm64",
+          "present_in_original": true,
+          "present_in_modified": true,
+          "slice_range_original_outer": [
+            16384,
+            49968
+          ],
+          "slice_range_modified_outer": [
+            16384,
+            49968
+          ],
+          "slice_sha256_original": "f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171",
+          "slice_sha256_modified": "f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171",
+          "slice_content_identical": true,
+          "byte_diff": {
+            "slice_length_original": 33584,
+            "slice_length_modified": 33584,
+            "changed_bytes": 0,
+            "differing_intervals_slice_relative": [],
+            "differing_intervals_outer_original": [],
+            "differing_intervals_outer_modified": []
+          },
+          "original_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 33024,
+              "datasize": 560,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+            "signature_range": {
+              "slice_relative": [
+                33024,
+                33584
+              ],
+              "outer_absolute": [
+                49408,
+                49968
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 33024,
+              "n_code_slots": 9,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                33024
+              ],
+              "covered_bytes": 33024,
+              "declared_n_code_slots": 9,
+              "expected_slots_for_limit": 9,
+              "all_slots_match": true,
+              "matching_slots": 9,
+              "total_slots": 9,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "modified_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 33024,
+              "datasize": 560,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+            "signature_range": {
+              "slice_relative": [
+                33024,
+                33584
+              ],
+              "outer_absolute": [
+                49408,
+                49968
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 33024,
+              "n_code_slots": 9,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                33024
+              ],
+              "covered_bytes": 33024,
+              "declared_n_code_slots": 9,
+              "expected_slots_for_limit": 9,
+              "all_slots_match": true,
+              "matching_slots": 9,
+              "total_slots": 9,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "signature_blob_unchanged": true,
+          "facts": {
+            "original_directory_fully_verifies": true,
+            "modified_directory_still_fully_verifies": true,
+            "changed_pages_in_modified": [],
+            "covered_interval_was_modified": false
+          }
+        },
+        {
+          "arch": "x86_64",
+          "present_in_original": true,
+          "present_in_modified": true,
+          "slice_range_original_outer": [
+            4096,
+            12912
+          ],
+          "slice_range_modified_outer": [
+            65536,
+            74352
+          ],
+          "slice_sha256_original": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_sha256_modified": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_content_identical": true,
+          "byte_diff": {
+            "slice_length_original": 8816,
+            "slice_length_modified": 8816,
+            "changed_bytes": 0,
+            "differing_intervals_slice_relative": [],
+            "differing_intervals_outer_original": [],
+            "differing_intervals_outer_modified": []
+          },
+          "original_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 8448,
+              "datasize": 368,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+            "signature_range": {
+              "slice_relative": [
+                8448,
+                8816
+              ],
+              "outer_absolute": [
+                12544,
+                12912
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 8448,
+              "n_code_slots": 3,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                8448
+              ],
+              "covered_bytes": 8448,
+              "declared_n_code_slots": 3,
+              "expected_slots_for_limit": 3,
+              "all_slots_match": true,
+              "matching_slots": 3,
+              "total_slots": 3,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "modified_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 8448,
+              "datasize": 368,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+            "signature_range": {
+              "slice_relative": [
+                8448,
+                8816
+              ],
+              "outer_absolute": [
+                73984,
+                74352
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 8448,
+              "n_code_slots": 3,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                8448
+              ],
+              "covered_bytes": 8448,
+              "declared_n_code_slots": 3,
+              "expected_slots_for_limit": 3,
+              "all_slots_match": true,
+              "matching_slots": 3,
+              "total_slots": 3,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "signature_blob_unchanged": true,
+          "facts": {
+            "original_directory_fully_verifies": true,
+            "modified_directory_still_fully_verifies": true,
+            "changed_pages_in_modified": [],
+            "covered_interval_was_modified": false
+          }
+        }
+      ]
+    },
+    {
+      "track": "fat-loadmod",
+      "change_description": "rewrite LC_RPATH load record in the arm64 slice only; x86_64 untouched",
+      "outer": {
+        "original_size": 49968,
+        "modified_size": 49968,
+        "original_sha256": "f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175",
+        "modified_sha256": "8d427d607a2e8afbcc5e1eae2d0265bd23c5d94741e54c8aadfd2487429e24a8",
+        "outer_hash_changed": true
+      },
+      "architectures": [
+        {
+          "arch": "arm64",
+          "present_in_original": true,
+          "present_in_modified": true,
+          "slice_range_original_outer": [
+            16384,
+            49968
+          ],
+          "slice_range_modified_outer": [
+            16384,
+            49968
+          ],
+          "slice_sha256_original": "f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171",
+          "slice_sha256_modified": "2c69d2e0aef4c941a3571c0736edd0a4bf6266bef5f809a31449ca8bfbcd1887",
+          "slice_content_identical": false,
+          "byte_diff": {
+            "slice_length_original": 33584,
+            "slice_length_modified": 33584,
+            "changed_bytes": 3,
+            "differing_intervals_slice_relative": [
+              [
+                1072,
+                1075
+              ]
+            ],
+            "differing_intervals_outer_original": [
+              [
+                17456,
+                17459
+              ]
+            ],
+            "differing_intervals_outer_modified": [
+              [
+                17456,
+                17459
+              ]
+            ]
+          },
+          "original_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 33024,
+              "datasize": 560,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+            "signature_range": {
+              "slice_relative": [
+                33024,
+                33584
+              ],
+              "outer_absolute": [
+                49408,
+                49968
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 33024,
+              "n_code_slots": 9,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                33024
+              ],
+              "covered_bytes": 33024,
+              "declared_n_code_slots": 9,
+              "expected_slots_for_limit": 9,
+              "all_slots_match": true,
+              "matching_slots": 9,
+              "total_slots": 9,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "modified_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 33024,
+              "datasize": 560,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "aa7fc9e8d275da79ec707ffb9688697a464b47ce8c8dc9a339a758c636cd0502",
+            "signature_range": {
+              "slice_relative": [
+                33024,
+                33584
+              ],
+              "outer_absolute": [
+                49408,
+                49968
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader-v2"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 33024,
+              "n_code_slots": 9,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "425d824e4f01ed46d51a1aae93a145bb641f2b2f032ba1dd152d6d24f01008ca"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                33024
+              ],
+              "covered_bytes": 33024,
+              "declared_n_code_slots": 9,
+              "expected_slots_for_limit": 9,
+              "all_slots_match": false,
+              "matching_slots": 8,
+              "total_slots": 9,
+              "mismatches": [
+                {
+                  "slot": 0,
+                  "covered_interval_slice_rel": [
+                    0,
+                    4096
+                  ],
+                  "expected_hash": "840b5c3b28969d07cf0606ddd9a88b05aba1825e0532adc18c730bcc27b3a890",
+                  "recomputed_hash": "a17a4bd23b93254bc26799e76a34414edd4ee2a93a1f08b7eda978fbe64325f1"
+                }
+              ],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "signature_blob_unchanged": true,
+          "facts": {
+            "original_directory_fully_verifies": true,
+            "modified_directory_still_fully_verifies": false,
+            "changed_pages_in_modified": [
+              0
+            ],
+            "covered_interval_was_modified": true
+          }
+        },
+        {
+          "arch": "x86_64",
+          "present_in_original": true,
+          "present_in_modified": true,
+          "slice_range_original_outer": [
+            4096,
+            12912
+          ],
+          "slice_range_modified_outer": [
+            4096,
+            12912
+          ],
+          "slice_sha256_original": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_sha256_modified": "bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892",
+          "slice_content_identical": true,
+          "byte_diff": {
+            "slice_length_original": 8816,
+            "slice_length_modified": 8816,
+            "changed_bytes": 0,
+            "differing_intervals_slice_relative": [],
+            "differing_intervals_outer_original": [],
+            "differing_intervals_outer_modified": []
+          },
+          "original_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 8448,
+              "datasize": 368,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+            "signature_range": {
+              "slice_relative": [
+                8448,
+                8816
+              ],
+              "outer_absolute": [
+                12544,
+                12912
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 8448,
+              "n_code_slots": 3,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                8448
+              ],
+              "covered_bytes": 8448,
+              "declared_n_code_slots": 3,
+              "expected_slots_for_limit": 3,
+              "all_slots_match": true,
+              "matching_slots": 3,
+              "total_slots": 3,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "modified_cd": {
+            "lc_code_signature": {
+              "dataoff_rel": 8448,
+              "datasize": 368,
+              "lc_offset_rel": 1112
+            },
+            "signature_blob_sha256": "3c2da958ae4a9b397960ab8fbe1384b7bc7f49f4f078fe91ccb171577892ab24",
+            "signature_range": {
+              "slice_relative": [
+                8448,
+                8816
+              ],
+              "outer_absolute": [
+                12544,
+                12912
+              ]
+            },
+            "rpaths": [
+              "/opt/approved/loader"
+            ],
+            "code_directory": {
+              "identifier": "hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12",
+              "version": "0x00020400",
+              "flags_hex": "0x00000002",
+              "hash_type": "SHA256",
+              "page_size": 4096,
+              "code_limit": 8448,
+              "n_code_slots": 3,
+              "n_special_slots": 2,
+              "cd_blob_sha256": "59a6c1007fe82926d7eb889aa7e6a3756810d783ceaf03fb1551ac6bd1cc1aba"
+            },
+            "page_verification": {
+              "covered_interval_slice_rel": [
+                0,
+                8448
+              ],
+              "covered_bytes": 8448,
+              "declared_n_code_slots": 3,
+              "expected_slots_for_limit": 3,
+              "all_slots_match": true,
+              "matching_slots": 3,
+              "total_slots": 3,
+              "mismatches": [],
+              "hash_semantics": "exact remaining bytes of final page (no zero padding), matching ruby-macho CodeDirectory.build"
+            },
+            "special_verification": {
+              "slot": 2,
+              "name": "CSSLOT_REQUIREMENTS",
+              "hash_type": 2,
+              "matches": false,
+              "expected_sha": null,
+              "actual_sha": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986",
+              "requirements_blob_sha256": "987920904eab650e75788c054aa0b0524e6a80bfc71aa32df8d237a61743f986"
+            }
+          },
+          "signature_blob_unchanged": true,
+          "facts": {
+            "original_directory_fully_verifies": true,
+            "modified_directory_still_fully_verifies": true,
+            "changed_pages_in_modified": [],
+            "covered_interval_was_modified": false
+          }
+        }
+      ]
+    }
+  ]
+}

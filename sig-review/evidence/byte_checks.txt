@@ -1,0 +1,306 @@
+==============================================================
+1) Whole-artifact SHA-256 (independent shasum read)
+==============================================================
+6db62220c544662cccd46bc033cb15e190507627e98fe22ba81602b2b90fe66b  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin
+f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin
+8d427d607a2e8afbcc5e1eae2d0265bd23c5d94741e54c8aadfd2487429e24a8  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin
+f1ab834aa6096f89e7fd4a5f3ff3759d1195ec1d5478b943571fd1251b835175  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin
+39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin
+05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin
+
+==============================================================
+2) Slice extraction with dd at the declared fat ranges
+   ranges come from the fat_arch records parsed by the
+   independent Python verifier and by ruby-macho (agree)
+==============================================================
+thin-arm64-orig(whole)  05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038
+thin-arm64-mod(whole)   39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67
+
+-- extracted slice SHA-256 --
+f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/layout-mod-arm64.slice
+bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/layout-mod-x86_64.slice
+f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/layout-orig-arm64.slice
+bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/layout-orig-x86_64.slice
+2c69d2e0aef4c941a3571c0736edd0a4bf6266bef5f809a31449ca8bfbcd1887  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/loadmod-mod-arm64.slice
+bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/loadmod-mod-x86_64.slice
+f309a4a581b9933708996b20e37eebad2e7759b0c12c3476ae3fd3dc21b54171  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/loadmod-orig-arm64.slice
+bf36e0458f8097c4e639132a2ed03c9013daaf5a8bbf9ed42c08c51f7bff1892  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/loadmod-orig-x86_64.slice
+39ac63bc99d06a2da47718df169b1cb52d500b5952621cc6d058bc8eb0fbcd67  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/thin-arm64-mod.slice
+05044d111851ad3ef73d0f54d7fa5a1599a420982904fa7d38a9cd2d2f1c5038  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/slices/thin-arm64-orig.slice
+
+==============================================================
+3) cmp verdicts on extracted slices
+==============================================================
+LAYOUT arm64:   slices byte-identical (relayout only)
+LAYOUT x86_64:  slices byte-identical (relayout only)
+LOADMOD x86_64: slice byte-identical (untouched arch)
+LOADMOD arm64:  slices DIFFER (load record modified); differing bytes:
+  1073   0  55
+  1074   0 166
+  1075   0  62
+THIN arm64:     slices DIFFER (load record modified); differing bytes (1-based):
+  1073   0  55
+  1074   0 166
+  1075   0  62
+
+==============================================================
+4) file(1) identification
+==============================================================
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: Mach-O universal binary with 2 architectures: [arm64:Mach-O 64-bit executable arm64] [x86_64:Mach-O 64-bit executable x86_64]
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin (for architecture arm64):	Mach-O 64-bit executable arm64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin (for architecture arm64):	Mach-O 64-bit executable arm64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin (for architecture arm64):	Mach-O 64-bit executable arm64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin: Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64:Mach-O 64-bit executable arm64]
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin (for architecture x86_64):	Mach-O 64-bit executable x86_64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin (for architecture arm64):	Mach-O 64-bit executable arm64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin: Mach-O 64-bit executable arm64
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin: Mach-O 64-bit executable arm64
+
+==============================================================
+5) lipo -detailed_info for universal artifacts
+==============================================================
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin
+Fat header in: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin
+fat_magic 0xcafebabe
+nfat_arch 2
+architecture x86_64
+    cputype CPU_TYPE_X86_64
+    cpusubtype CPU_SUBTYPE_X86_64_ALL
+    capabilities 0x0
+    offset 4096
+    size 8816
+    align 2^12 (4096)
+architecture arm64
+    cputype CPU_TYPE_ARM64
+    cpusubtype CPU_SUBTYPE_ARM64_ALL
+    capabilities 0x0
+    offset 16384
+    size 33584
+    align 2^14 (16384)
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin
+Fat header in: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin
+fat_magic 0xcafebabe
+nfat_arch 2
+architecture arm64
+    cputype CPU_TYPE_ARM64
+    cpusubtype CPU_SUBTYPE_ARM64_ALL
+    capabilities 0x0
+    offset 16384
+    size 33584
+    align 2^14 (16384)
+architecture x86_64
+    cputype CPU_TYPE_X86_64
+    cpusubtype CPU_SUBTYPE_X86_64_ALL
+    capabilities 0x0
+    offset 65536
+    size 8816
+    align 2^14 (16384)
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin
+Fat header in: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin
+fat_magic 0xcafebabe
+nfat_arch 2
+architecture x86_64
+    cputype CPU_TYPE_X86_64
+    cpusubtype CPU_SUBTYPE_X86_64_ALL
+    capabilities 0x0
+    offset 4096
+    size 8816
+    align 2^12 (4096)
+architecture arm64
+    cputype CPU_TYPE_ARM64
+    cpusubtype CPU_SUBTYPE_ARM64_ALL
+    capabilities 0x0
+    offset 16384
+    size 33584
+    align 2^14 (16384)
+
+==============================================================
+6) otool -l: load records and signature commands (key lines)
+==============================================================
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin
+  dataoff 32768
+ datasize 96
+  dataoff 32864
+ datasize 48
+     cmd LC_UUID
+    uuid B3513AAF-1676-4B08-A5B3-EA04910ADD1C
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 32912
+ datasize 8
+  dataoff 32920
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 33024
+ datasize 560
+  dataoff 8192
+ datasize 96
+  dataoff 8288
+ datasize 48
+     cmd LC_UUID
+    uuid 34BE151A-8CBA-43C4-B6B6-4A5C72383B12
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 8336
+ datasize 8
+  dataoff 8344
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 8448
+ datasize 368
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin
+  dataoff 8192
+ datasize 96
+  dataoff 8288
+ datasize 48
+     cmd LC_UUID
+    uuid 34BE151A-8CBA-43C4-B6B6-4A5C72383B12
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 8336
+ datasize 8
+  dataoff 8344
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 8448
+ datasize 368
+  dataoff 32768
+ datasize 96
+  dataoff 32864
+ datasize 48
+     cmd LC_UUID
+    uuid B3513AAF-1676-4B08-A5B3-EA04910ADD1C
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 32912
+ datasize 8
+  dataoff 32920
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 33024
+ datasize 560
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin
+  dataoff 8192
+ datasize 96
+  dataoff 8288
+ datasize 48
+     cmd LC_UUID
+    uuid 34BE151A-8CBA-43C4-B6B6-4A5C72383B12
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 8336
+ datasize 8
+  dataoff 8344
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 8448
+ datasize 368
+  dataoff 32768
+ datasize 96
+  dataoff 32864
+ datasize 48
+     cmd LC_UUID
+    uuid B3513AAF-1676-4B08-A5B3-EA04910ADD1C
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader-v2 (offset 12)
+  dataoff 32912
+ datasize 8
+  dataoff 32920
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 33024
+ datasize 560
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/original/hello_fat_original.bin
+  dataoff 8192
+ datasize 96
+  dataoff 8288
+ datasize 48
+     cmd LC_UUID
+    uuid 34BE151A-8CBA-43C4-B6B6-4A5C72383B12
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 8336
+ datasize 8
+  dataoff 8344
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 8448
+ datasize 368
+  dataoff 32768
+ datasize 96
+  dataoff 32864
+ datasize 48
+     cmd LC_UUID
+    uuid B3513AAF-1676-4B08-A5B3-EA04910ADD1C
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 32912
+ datasize 8
+  dataoff 32920
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 33024
+ datasize 560
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/modified/hello_arm64_loadrecord.bin
+  dataoff 32768
+ datasize 96
+  dataoff 32864
+ datasize 48
+     cmd LC_UUID
+    uuid B3513AAF-1676-4B08-A5B3-EA04910ADD1C
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader-v2 (offset 12)
+  dataoff 32912
+ datasize 8
+  dataoff 32920
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 33024
+ datasize 560
+--- /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/thin-arm64/original/hello_arm64_original.bin
+  dataoff 32768
+ datasize 96
+  dataoff 32864
+ datasize 48
+     cmd LC_UUID
+    uuid B3513AAF-1676-4B08-A5B3-EA04910ADD1C
+      cmd LC_BUILD_VERSION
+          cmd LC_LOAD_DYLIB
+          cmd LC_RPATH
+         path /opt/approved/loader (offset 12)
+  dataoff 32912
+ datasize 8
+  dataoff 32920
+ datasize 0
+      cmd LC_CODE_SIGNATURE
+  dataoff 33024
+ datasize 560
+
+==============================================================
+7) codesign static inspection and verification (no execution)
+==============================================================
+
+byte checks complete -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/byte_checks.txt ; codesign output -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/evidence/codesign_checks.txt

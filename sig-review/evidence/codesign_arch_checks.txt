@@ -1,0 +1,66 @@
+=== hello_fat_original.bin --arch arm64 : codesign -dvvv ===
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+TeamIdentifier=not set
+--- verify --arch arm64 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: satisfies its Designated Requirement
+verify_exit=0
+=== hello_fat_original.bin --arch x86_64 : codesign -dvvv ===
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O thin (x86_64)
+CodeDirectory v=20400 size=308 flags=0x2(adhoc) hashes=3+2 location=embedded
+CDHash=59a6c1007fe82926d7eb889aa7e6a3756810d783
+Signature=adhoc
+TeamIdentifier=not set
+--- verify --arch x86_64 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/original/hello_fat_original.bin: satisfies its Designated Requirement
+verify_exit=0
+=== hello_fat_layout_only.bin --arch arm64 : codesign -dvvv ===
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+TeamIdentifier=not set
+--- verify --arch arm64 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: satisfies its Designated Requirement
+verify_exit=0
+=== hello_fat_layout_only.bin --arch x86_64 : codesign -dvvv ===
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O thin (x86_64)
+CodeDirectory v=20400 size=308 flags=0x2(adhoc) hashes=3+2 location=embedded
+CDHash=59a6c1007fe82926d7eb889aa7e6a3756810d783
+Signature=adhoc
+TeamIdentifier=not set
+--- verify --arch x86_64 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-layout/modified/hello_fat_layout_only.bin: satisfies its Designated Requirement
+verify_exit=0
+=== hello_fat_arm64_loadrecord.bin --arch arm64 : codesign -dvvv ===
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=500 flags=0x2(adhoc) hashes=9+2 location=embedded
+CDHash=425d824e4f01ed46d51a1aae93a145bb641f2b2f
+Signature=adhoc
+TeamIdentifier=not set
+--- verify --arch arm64 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin: invalid signature (code or signature have been modified)
+In architecture: arm64
+verify_exit=1
+=== hello_fat_arm64_loadrecord.bin --arch x86_64 : codesign -dvvv ===
+Identifier=hello_fat_original-5555494434be151a8cba43c4b6b64a5c72383b12
+Format=Mach-O thin (x86_64)
+CodeDirectory v=20400 size=308 flags=0x2(adhoc) hashes=3+2 location=embedded
+CDHash=59a6c1007fe82926d7eb889aa7e6a3756810d783
+Signature=adhoc
+TeamIdentifier=not set
+--- verify --arch x86_64 ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin: valid on disk
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58334/workspace/sig-review/artifacts/fat-loadmod/modified/hello_fat_arm64_loadrecord.bin: satisfies its Designated Requirement
+verify_exit=0
