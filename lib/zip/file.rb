@@ -194,6 +194,15 @@ module Zip
         end
       end
 
+      # Opens +zip_file_name+, writes a shared copy of it to
+      # +destination+ (see #write_shared for the +metadata+ argument), and
+      # returns +destination+. The source archive is not modified.
+      def write_shared(zip_file_name, destination, metadata = {})
+        ::Zip::File.open(zip_file_name) do |zf|
+          zf.write_shared(destination, metadata)
+        end
+      end
+
       # Extracts every entry in the zip archive `zip_file_name` into
       # `destination_directory`, preserving the archive's directory structure.
       def extract_all(zip_file_name, destination_directory = '.', &block)
@@ -391,6 +400,29 @@ module Zip
       end
 
       self
+    end
+
+    # Writes a copy of this archive from which only the member content and
+    # the explicitly approved metadata are published: the entry names,
+    # their data, and the approved times and permissions given in
+    # +metadata+. Every other extra field and attribute is dropped, and
+    # so is any archive comment. This archive is left untouched, so it
+    # remains available for internal use.
+    #
+    # +metadata+ maps entry names (as returned by `Entry#name`, including
+    # any trailing slash on directories) to a Hash with any of the keys
+    # `:mtime`, `:atime`, `:ctime` and `:permissions`. Times may be
+    # anything `Zip::DOSTime.from_time` accepts; permissions are Unix
+    # permission bits. An entry not named in +metadata+ is published with
+    # no attributes beyond its names and data, so nothing has to be
+    # approved by accident. Passing `nil` for a value omits that value.
+    #
+    # Symlink entries are always skipped, with a warning, as they can be
+    # used to escape the archive root when extracted.
+    #
+    # Returns the path (or IO) it wrote to.
+    def write_shared(destination, metadata = {})
+      ::Zip::SharedWriter.new(destination, entries, metadata).write
     end
 
     # Commits changes that has been made since the previous commit to

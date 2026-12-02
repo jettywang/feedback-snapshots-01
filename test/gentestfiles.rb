@@ -128,6 +128,8 @@ class TestZipFile
       unless system(
         "zip -q #{TEST_ZIP4.zip_name} #{TEST_ZIP4.entry_names.join(' ')}"
       )
+
+    create_shared_source_zips
   rescue StandardError
     # If there are any Windows developers wanting to use a command line zip.exe
     # to help create the following files, there's a free one available from
@@ -137,6 +139,62 @@ class TestZipFile
           "\n\nziptest.rb requires the Info-ZIP program 'zip' in the path\n" \
           "to create test data. If you don't have it you can download\n" \
           'the necessary test files at http://sf.net/projects/rubyzip.'
+  end
+
+  # Two ordinary archives used as input for shared-archive tests. Both
+  # carry extra fields that are only placeholders (owner ids, unknown
+  # records and local timestamps) and must not be published by
+  # `Zip::File#write_shared`.
+  def self.create_shared_source_zips
+    create_shared_source_zip_a
+    create_shared_source_zip_b
+  end
+
+  def self.create_shared_source_zip_a
+    filename = 'test/data/generated/shared_source_a.zip'
+    ::Zip::File.open(filename, create: true) do |zf|
+      file = ::Zip::Entry.new(nil, 'plans/overview.txt',
+                              time: ::Zip::DOSTime.new(2009, 3, 4, 5, 6, 8))
+      file.extra.create(:universaltime)
+      file.extra[:universaltime].atime = ::Zip::DOSTime.new(2009, 3, 5, 6, 7, 9)
+      file.extra[:universaltime].ctime = ::Zip::DOSTime.new(2009, 3, 6, 7, 8, 10)
+      file.extra.create(:iunix)
+      file.extra[:iunix].uid = 7001
+      file.extra[:iunix].gid = 7002
+      file.unix_perms = 0o640
+      zf.get_output_stream(file, permissions: 0o640) { |os| os << "Overview placeholder content.\n" }
+
+      note = ::Zip::Entry.new(nil, 'plans/notes.txt',
+                              time: ::Zip::DOSTime.new(2010, 4, 5, 6, 7, 9))
+      note.extra.create(:ntfs)
+      note.extra[:ntfs].mtime = ::Zip::DOSTime.new(2010, 4, 6, 7, 8, 10)
+      note.extra[:ntfs].atime = ::Zip::DOSTime.new(2010, 4, 7, 8, 9, 11)
+      note.extra[:ntfs].ctime = ::Zip::DOSTime.new(2010, 4, 8, 9, 10, 12)
+      note.unix_perms = 0o600
+      zf.get_output_stream(note, permissions: 0o600) { |os| os << "Notes placeholder content.\n" }
+    end
+  end
+
+  def self.create_shared_source_zip_b
+    filename = 'test/data/generated/shared_source_b.zip'
+    ::Zip::File.open(filename, create: true) do |zf|
+      file = ::Zip::Entry.new(nil, 'report.txt',
+                              time: ::Zip::DOSTime.new(2011, 5, 6, 7, 8, 10))
+      file.extra.create(:ntfs)
+      file.extra[:ntfs].mtime = ::Zip::DOSTime.new(2011, 5, 7, 8, 9, 11)
+      file.unix_perms = 0o604
+      zf.get_output_stream(file, permissions: 0o604) { |os| os << "Report placeholder content.\n" }
+
+      asset = ::Zip::Entry.new(nil, 'assets/placeholder.txt',
+                               time: ::Zip::DOSTime.new(2012, 6, 7, 8, 9, 11))
+      # A private rubyzip record, standing in for an arbitrary extra field
+      # that is not understood by this library.
+      unknown = ::Zip::ExtraField::Unknown.new
+      unknown.merge("ZZ\x04\x00data")
+      unknown.merge("ZZ\x04\x00data", local: true)
+      asset.extra[:unknown] = unknown
+      zf.get_output_stream(asset) { |os| os << "Asset placeholder content.\n" }
+    end
   end
 
   TEST_ZIP1 = TestZipFile.new('test/data/generated/empty.zip', [])

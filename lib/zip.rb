@@ -35,6 +35,7 @@ require 'zip/inflater'
 require 'zip/deflater'
 require 'zip/streamable_stream'
 require 'zip/streamable_directory'
+require 'zip/shared_writer'
 require 'zip/errors'
 
 # Rubyzip is a ruby module for reading and writing zip files.

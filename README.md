@@ -116,6 +116,33 @@ Zip::OutputStream.open('archive.zip', suppress_extra_fields: [:ntfs, :zip64])
 
 Note that there are some extra fields that cannot be suppressed at all (e.g. `:aes`), and some which will only be suppressed if it is safe to do so (e.g. `:zip64`).
 
+### Writing a shared archive
+
+`Zip::File#write_shared` writes a copy of an archive containing only the member names, their content, and the metadata you explicitly approve for publication. Everything else in the entry metadata - the original extra fields, comments, owner ids and native filesystem attributes - is dropped. The original archive is left untouched, so it can still be used internally, and the shared copy is written separately.
+
+```ruby
+Zip::File.write_shared('internal.zip', 'shared.zip',
+  'reports/summary.txt' => {
+    mtime: Time.new(2020, 1, 2, 12, 0, 0),
+    permissions: 0o640
+  },
+  'reports/archive/' => { mtime: Time.new(2020, 1, 3, 9, 0, 0) }
+)
+```
+
+Metadata is keyed by the entry name exactly as returned by `Zip::Entry#name`, including the trailing slash on directories. Each value is a Hash that may contain `:mtime`, `:atime`, `:ctime` and `:permissions`. Entries named in the metadata Hash get a DOS modification time derived from their approved `:mtime`; everything else is published with names and content only, and a neutral placeholder date rather than the source entry's date. Approve the unrestricted time components by passing `true`, or an `Array` of component names as shorthand, to publish the entry's existing values for those components:
+
+```ruby
+Zip::File.write_shared('internal.zip', 'shared.zip',
+  'reports/summary.txt' => %i[atime ctime],
+  'reports/details.txt' => { permissions: true }
+)
+```
+
+The approved times and permissions are recorded in a small rubyzip-specific extra field (header ID "SA"), present in both the local header and the central directory. It is the only extra field a shared archive keeps; in particular, placeholder or unknown extra fields from the source archive are never copied. The approved modification time is also used for the standard DOS date/time fields, and approved permissions are written as standard Unix external file attributes, so other tools can see them. Both `Zip::File` and `Zip::InputStream` read back the approved values consistently.
+
+Symlink entries are always skipped, with a warning, when writing a shared archive.
+
 ### Zipping a directory recursively
 
 `Zip::File#add_recursive` adds the contents of a directory (not the directory itself) to an archive, recursing into subdirectories:

@@ -124,10 +124,14 @@ module Zip
 
     # Get a timestamp component of this entry.
     #
-    # Returns modification time by default.
+    # Returns modification time by default. Entries read from a shared
+    # archive also carry the approved times in a private shared-attributes
+    # record, which is the authoritative source for all components there.
     def time(component: :mtime)
       time =
-        if @extra[:universaltime]
+        if @extra[:sharedattributes]
+          @extra[:sharedattributes].send(component)
+        elsif @extra[:universaltime]
           @extra[:universaltime].send(component)
         elsif @extra[:ntfs]
           @extra[:ntfs].send(component)
@@ -180,6 +184,82 @@ module Zip
     # Does this entry return time fields with accurate timezone information?
     def absolute_time?
       @extra.member?(:universaltime) || @extra.member?(:ntfs)
+    end
+
+    # Rebuilds this entry so that only approved metadata is written when it
+    # is published in a shared archive: a private "shared attributes"
+    # record carrying the approved times and permissions, and the standard
+    # DOS and external-attribute fields derived from them. Every other
+    # extra field is dropped. Attributes that were not approved are
+    # omitted rather than carried over from their original records.
+    # Called by `Zip::SharedWriter`.
+    #
+    # The DOS fields cannot represent every time, so the modification time
+    # is clamped into their range; the exact approved time is kept in the
+    # shared attributes record. When no modification time has been
+    # approved, a fixed placeholder date is used so the original date
+    # cannot leak through the DOS fields.
+    def apply_shared_attributes!(times: {}, permissions: nil) # :nodoc:
+      @extra = ::Zip::ExtraField.new
+      @unix_perms = permissions
+      @unix_uid = nil
+      @unix_gid = nil
+
+      # The native filesystem only matters for the permission bits we
+      # publish. The local header needs Unix there so a streaming reader
+      # still sees approved permissions; the central directory also needs
+      # it to carry the external attributes the permission bits live in.
+      @fstype = permissions ? ::Zip::FSTYPE_UNIX : ::Zip::FSTYPE_FAT
+      reset_entry_type_attributes
+
+      unless times.empty? && permissions.nil?
+        shared = @extra.create(:sharedattributes)
+        shared.mtime = from_shared_time(times[:mtime]) if times[:mtime]
+        shared.atime = from_shared_time(times[:atime]) if times[:atime]
+        shared.ctime = from_shared_time(times[:ctime]) if times[:ctime]
+        shared.permissions = permissions if permissions
+      end
+
+      # The DOS date is a fixed, neutral placeholder when no time has been
+      # approved, so the original modification date cannot leak through it.
+      @time =
+        if times[:mtime]
+          ::Zip::DOSTime.from_time(times[:mtime])
+        else
+          ::Zip::DOSTime.at(::Zip::DOSTime::DOS_MIN)
+        end
+      @time.absolute_time = false
+    end
+
+    # Shared archives publish the approved times as the instant they describe,
+    # without inventing extra records beyond the private shared-attributes
+    # record. A DOSTime keeps the same instant but is a `Time` subclass, so
+    # it can be stored as an epoch integer and compared across readers.
+    def from_shared_time(time) # :nodoc:
+      ::Zip::DOSTime.from_time(time)
+    end
+
+    # Replace this entry's native filesystem attributes with ones derived
+    # only from what is being published: the file type and the approved
+    # permission bits, if any. The original attributes may encode an
+    # unapproved owner, group, or other metadata, so they are never reused.
+    def reset_entry_type_attributes # :nodoc:
+      @external_file_attributes = 0
+
+      unless @unix_perms
+        @ftype = name_is_directory? ? :directory : :file
+        return
+      end
+
+      ft = case ftype
+           when :directory
+             ::Zip::FILE_TYPE_DIR
+           when :symlink
+             ::Zip::FILE_TYPE_SYMLINK
+           else
+             ::Zip::FILE_TYPE_FILE
+           end
+      @external_file_attributes = ((ft << 12) | (@unix_perms & 0o7777)) << 16
     end
 
     # Return the compression method for this entry.
@@ -412,6 +492,8 @@ module Zip
       end
 
       read_extra_field(extra, local: true)
+      @unix_perms = @extra[:sharedattributes].permissions if
+        @extra[:sharedattributes] && @extra[:sharedattributes].permissions
       parse_zip64_extra(true)
       parse_aes_extra
       @local_header_size = calculate_local_header_size

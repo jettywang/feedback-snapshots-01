@@ -28,6 +28,11 @@ module Zip
     DOS_MIN_TIME = 0x0000 # 00:00:00
     DOS_MAX_TIME = 0xbf7d # 23:59:58
 
+    # The earliest instant the MS-DOS date/time fields can represent. Used
+    # as a placeholder date when publishing an entry whose time has not
+    # been approved.
+    DOS_MIN = ::Time.local(DOS_EPOCH_YEAR, 1, 1, 0, 0, 0).freeze
+
     attr_writer :absolute_time # :nodoc:
 
     def absolute_time?
