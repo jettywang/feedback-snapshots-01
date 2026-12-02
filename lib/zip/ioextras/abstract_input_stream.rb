@@ -40,7 +40,10 @@ module Zip
       # encoding of `out_string`, if `out_string` is given; `ASCII-8BIT`,
       # otherwise.
       def read(maxlen = nil, out_string = nil) # rubocop:disable Metrics/PerceivedComplexity,Metrics/CyclomaticComplexity
-        return (maxlen.nil? || maxlen.zero? ? '' : nil) if eof?
+        if eof?
+          record_consumption(0)
+          return (maxlen.nil? || maxlen.zero? ? '' : nil)
+        end
 
         tbuf = if @output_buffer.bytesize > 0
                  if maxlen && maxlen <= @output_buffer.bytesize
@@ -58,12 +61,14 @@ module Zip
                end
 
         if tbuf.nil? || tbuf.empty?
+          record_consumption(0)
           return nil if maxlen&.positive?
 
           return ''
         end
 
-        @pos += tbuf.length
+        @pos += tbuf.bytesize
+        record_consumption(tbuf.bytesize)
 
         if out_string.nil?
           tbuf.force_encoding(@internal_encoding || @external_encoding)
@@ -137,11 +142,16 @@ module Zip
           break if limit && @output_buffer.bytesize >= limit
 
           if input_finished?
-            return nil if @output_buffer.empty?
+            if @output_buffer.empty?
+              record_consumption(0)
+              return nil
+            end
 
             @lineno = @lineno.next
             @pos += @output_buffer.bytesize
-            return @output_buffer.slice!(0..).force_encoding(encoding)
+            data = @output_buffer.slice!(0..).force_encoding(encoding)
+            record_consumption(data.bytesize)
+            return data
           end
 
           buffer_index = [buffer_index, @output_buffer.bytesize - sep.bytesize].max
@@ -153,12 +163,19 @@ module Zip
         @lineno = @lineno.next
         @pos += cut_index
         data = @output_buffer.slice!(0, cut_index)
+        record_consumption(data&.bytesize)
         data&.chomp!(sep) if chomp
         data&.force_encoding(encoding)
       end
 
       def ungetc(byte) # :nodoc:
         @output_buffer = byte.chr + @output_buffer
+      end
+
+      # Hook for subclasses to observe bytes actually delivered to the
+      # caller. It must not perform any IO; summaries rely on it not reading
+      # ahead to fill in a report.
+      def record_consumption(_bytes) # :nodoc:
       end
 
       def flush # :nodoc:

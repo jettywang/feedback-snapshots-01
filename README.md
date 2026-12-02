@@ -271,6 +271,28 @@ end # The `InputStream` is closed at the end of the block.
 
 Any attempt to move about in a zip file opened with `Zip::InputStream` could result in the incorrect entry being accessed and/or Zlib buffer errors. If you need random access in a zip file, use `Zip::File`.
 
+#### Reporting which entries were read
+
+If you need to report on what was actually consumed — for example, to tell a partner which backup members were checked — pass a `Zip::ReadSummary` to `Zip::InputStream.open`. The summary is updated from the caller's reads only; it never reads ahead, and it never contains entry data.
+
+```ruby
+summary = Zip::ReadSummary.new
+
+Zip::InputStream.open('backup.zip', summary: summary) do |zip_stream|
+  while (entry = zip_stream.get_next_entry)
+    zip_stream.read(1024)
+  end
+end
+
+puts summary.to_h
+# => {entries: [{name: "a.txt", status: :stopped, bytes_consumed: 1024}, ...],
+#     completed: 0, stopped: 2, failed: 0, bytes_consumed: 2048}
+```
+
+Each entry has one of four states: `:reading` while it is open, `:complete` once its end has been reached, `:stopped` if the caller moves on, rewinds, or closes the stream before then, and `:failed` if reading raised a `Zip::Error`. Failures record only the error class name, never the message. Entries that were opened but not read at all are reported with zero bytes consumed and a `:stopped` state.
+
+`ReadSummary` deliberately keeps no data from the archive. Passing the same summary to more than one stream appends each stream's entries to the same report.
+
 ### Encryption and Password Protection (experimental)
 
 Rubyzip supports reading and writing zip files with AES encryption (reading: version 3.1 and later; writing: version 3.7 and later), and reading and writing zip files with traditional zip encryption (a.k.a. "ZipCrypto"). Encryption is currently only available with the stream API, with either files or buffers, e.g.:

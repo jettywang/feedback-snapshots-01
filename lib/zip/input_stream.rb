@@ -51,19 +51,33 @@ module Zip
     #
     # @param context [String||IO||StringIO] file path or IO/StringIO object
     # @param offset [Integer] offset in the IO/StringIO
+    # @param summary [Zip::ReadSummary] an optional summary to which this
+    #   stream appends the entries it opens and the bytes it actually
+    #   delivers to the caller. Pass a shared summary to collect results
+    #   from several streams in one place.
     # This method also accepts the standard IO encoding options:
     # `external_encoding:`, `internal_encoding:` and `encoding:`.
-    def initialize(context, offset: 0, decrypter: nil, **opts)
+    def initialize(context, offset: 0, decrypter: nil, summary: nil, **opts)
       super(**opts)
       @archive_io = get_io(context, offset)
       @decompressor = ::Zip::NullDecompressor
       @decrypter = decrypter
       @current_entry = nil
       @complete_entry = nil
+      @summary = summary || ::Zip::ReadSummary.new
+      @summary_record = nil
+      @entry_finished = false
     end
 
-    # Close this InputStream. All further IO will raise an IOError.
+    # The Zip::ReadSummary collecting this stream's consumption. Pass a
+    # summary to #initialize or #open to share results between streams.
+    attr_reader :summary
+
+    # Close this InputStream. If the caller stops before reading the current
+    # entry to its end, that entry is recorded as stopped in #summary. All
+    # further IO will raise an IOError.
     def close
+      finish_entry
       @archive_io.close
     end
 
@@ -75,6 +89,7 @@ module Zip
       unless @current_entry.nil?
         raise StreamingError, @current_entry if @current_entry.incomplete?
 
+        finish_entry
         @archive_io.seek(@current_entry.next_header_offset, IO::SEEK_SET)
       end
 
@@ -88,7 +103,7 @@ module Zip
       @lineno = 0
       @pos    = 0
       @archive_io.seek(@current_entry.local_header_offset, IO::SEEK_SET)
-      open_entry
+      open_entry(rewind: true)
     end
 
     # Modelled after IO#sysread.
@@ -104,16 +119,22 @@ module Zip
     # such as #read, #readline, #gets.
     def sysread(maxlen = nil, out_string = nil)
       # Remove the default value for maxlen for version 4.
-      return (maxlen.nil? || maxlen.zero? ? '' : nil) if eof?
+      if eof?
+        record_consumption(0)
+        return (maxlen.nil? || maxlen.zero? ? '' : nil)
+      end
 
       output = produce_input(maxlen)
 
-      if out_string.nil?
-        output.force_encoding(@internal_encoding || @external_encoding)
-      else
-        encoding = out_string.encoding
-        out_string.replace(output).force_encoding(encoding)
-      end
+      result = if out_string.nil?
+                 output.force_encoding(@internal_encoding || @external_encoding)
+               else
+                 encoding = out_string.encoding
+                 out_string.replace(output).force_encoding(encoding)
+               end
+
+      record_consumption(output.bytesize)
+      result
     end
 
     # Returns the size of the current entry, or `nil` if there isn't one.
@@ -127,8 +148,8 @@ module Zip
       # Same as #initialize but if a block is passed the opened
       # stream is passed to the block and closed when the block
       # returns.
-      def open(filename_or_io, offset: 0, decrypter: nil, **opts)
-        zio = new(filename_or_io, offset: offset, decrypter: decrypter, **opts)
+      def open(filename_or_io, offset: 0, decrypter: nil, summary: nil, **opts)
+        zio = new(filename_or_io, offset: offset, decrypter: decrypter, summary: summary, **opts)
         return zio unless block_given?
 
         begin
@@ -153,10 +174,13 @@ module Zip
       end
     end
 
-    def open_entry # :nodoc:
+    def open_entry(rewind: false) # :nodoc:
+      previous_record = @summary_record
+      @summary_record = nil unless rewind
       @current_entry = ::Zip::Entry.read_local_entry(@archive_io)
       return if @current_entry.nil?
 
+      track_entry(rewind: rewind, previous_record: previous_record)
       if @current_entry.incomplete? && @current_entry.compressed_size == 0 && !@complete_entry
         raise StreamingError, @current_entry
       end
@@ -164,6 +188,40 @@ module Zip
       @decompressor = assemble_io
       flush
       @current_entry
+    rescue ::Zip::Error => e
+      mark_current_entry_failed(e)
+      raise
+    end
+
+    def track_entry(rewind:, previous_record:) # :nodoc:
+      @summary_record =
+        if rewind && previous_record
+          @summary.restart_entry(previous_record)
+        else
+          @summary.start_entry(@current_entry.name)
+        end
+      @entry_finished = false
+    end
+
+    def record_consumption(bytes) # :nodoc:
+      @summary.record_bytes(@summary_record, bytes)
+      return if @summary_record.nil? || @entry_finished || !eof?
+
+      @entry_finished = true
+      @summary.mark_complete(@summary_record)
+    end
+
+    def finish_entry # :nodoc:
+      return if @entry_finished
+
+      @summary.mark_stopped(@summary_record)
+    end
+
+    def mark_current_entry_failed(error) # :nodoc:
+      return if @summary_record.nil?
+
+      @summary.mark_failed(@summary_record, error.class.name)
+      @entry_finished = true
     end
 
     def assemble_io # :nodoc:
@@ -221,6 +279,9 @@ module Zip
 
     def produce_input(maxlen = CHUNK_SIZE) # :nodoc:
       @decompressor.read(maxlen)
+    rescue ::Zip::Error => e
+      mark_current_entry_failed(e)
+      raise
     end
 
     def input_finished? # :nodoc:
