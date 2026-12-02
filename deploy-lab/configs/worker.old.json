@@ -1,0 +1,15 @@
+{
+  "case_id": "01-old-config-points-to-stage",
+  "description": "候选根 release 已就绪，但运行配置仍把 worker 启动入口指向暂存旧根 stage 的生成启动器，PYTHONPATH 也指向 stage 库。",
+  "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-worker",
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+  "env": {
+    "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+    "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+  },
+  "record_modules": [
+    "locprobe"
+  ],
+  "expect_entry_exists": true,
+  "expect_loaded_file_contains": "roots/stage/pylib/locprobe/__init__.py"
+}

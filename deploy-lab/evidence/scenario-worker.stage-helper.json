@@ -1,0 +1,115 @@
+{
+  "config": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/configs/worker.stage-helper.json",
+  "config_data": {
+    "case_id": "02-stage-explicit-scheme-helper",
+    "description": "核对 stage 映射中 wheel 显式 .data/scripts 条目 locops-helper（#!python 占位 shebang 被 installer 改写）。",
+    "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper",
+    "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+    "env": {
+      "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+      "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+    },
+    "record_modules": [
+      "locops"
+    ],
+    "expect_entry_exists": true,
+    "expect_loaded_file_contains": "roots/stage/pylib/locops/__init__.py"
+  },
+  "entry_result": {
+    "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper",
+    "entry_exists": true,
+    "is_executable": true,
+    "stat_mode": "0o711",
+    "exec": {
+      "started": true,
+      "returncode": 0,
+      "stdout": "[locops-helper] helper on disk: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper\n[locops-helper] locops loaded from: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py\n[locops-helper] interpreter: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python\n",
+      "stderr": "",
+      "duration_seconds": 0.221
+    }
+  },
+  "recorders": [
+    {
+      "module": "locops",
+      "returncode": 0,
+      "recorder_record": {
+        "argv": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py",
+          "locops"
+        ],
+        "instrument": "local-record-launcher",
+        "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+        "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+        "requested_module": "locops",
+        "spec_origin": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+        "spec_submodule_search_locations": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops"
+        ],
+        "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+        "sys_path": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+          "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+          "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+          "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+        ],
+        "ts": "2026-12-02T16:16:09.849563+00:00",
+        "version": "1.0.0"
+      },
+      "stdout": "{\n  \"argv\": [\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py\",\n    \"locops\"\n  ],\n  \"instrument\": \"local-record-launcher\",\n  \"module_file\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py\",\n  \"pythonpath_env\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib\",\n  \"requested_module\": \"locops\",\n  \"spec_origin\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py\",\n  \"spec_submodule_search_locations\": [\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops\"\n  ],\n  \"sys_executable\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python\",\n  \"sys_path\": [\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab\",\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib\",\n    \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip\",\n    \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12\",\n    \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload\",\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages\",\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src\"\n  ],\n  \"ts\": \"2026-12-02T16:16:09.849563+00:00\",\n  \"version\": \"1.0.0\"\n}\n",
+      "stderr": ""
+    }
+  ],
+  "new_load_records": [
+    {
+      "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper",
+      "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+      "distribution": "locops",
+      "helper_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper",
+      "instrument": "explicit-scheme-script:locops-helper",
+      "loaded_package_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+      "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+      "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+      "sys_path": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+      ],
+      "ts": "2026-12-02T16:16:09.825254+00:00",
+      "version": "1.0.0"
+    },
+    {
+      "argv": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py",
+        "locops"
+      ],
+      "instrument": "local-record-launcher",
+      "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+      "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+      "requested_module": "locops",
+      "spec_origin": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+      "spec_submodule_search_locations": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops"
+      ],
+      "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+      "sys_path": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+      ],
+      "ts": "2026-12-02T16:16:09.849563+00:00",
+      "version": "1.0.0"
+    }
+  ],
+  "verdict": "VERDICT=EXPECTED_PATH_SELECTED: actual loaded module(s) contain 'roots/stage/pylib/locops/__init__.py' -> ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py']"
+}

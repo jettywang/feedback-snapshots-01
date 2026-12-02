@@ -1,0 +1,174 @@
+deploy-lab install mapping trace
+python interpreter (sys.executable) = /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python
+installer package = /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src/installer/__init__.py (version 1.1.0)
+launcher kind = 'posix'
+offline wheelhouse = wheels/ (no network used)
+
+== Two offline scheme mappings (+ partial) ==
+MAPPING stage:
+  purelib  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib
+  platlib  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/platlib
+  scripts  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin
+  data     -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/share
+  headers  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/include
+MAPPING release:
+  purelib  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib
+  platlib  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/platlib
+  data     -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/share
+  headers  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/include
+  scripts  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin
+MAPPING partial:
+  purelib  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib
+  platlib  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/platlib
+  scripts  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/bin
+  data     -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/share
+  headers  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/include
+
+============================================================
+INSTALL WITH MAPPING stage
+============================================================
+
+  --- wheel: locprobe-1.0.0-py3-none-any.whl ---
+  WheelFile dist-info = 'locprobe-1.0.0.dist-info'; wheel RECORD hash/size validation: OK
+  WHEEL declaration:
+    | Wheel-Version: 1.0
+    | Generator: deploy-lab/build_wheels.py
+    | Root-Is-Purelib: true
+    | Tag: py3-none-any
+  [installer._core._process_WHEEL_file] -> root scheme (archive root) = 'purelib'
+  entry_points.txt declarations -> generated launchers:
+    console_scripts: loc-worker = locprobe.cli:main -> write_script(scheme='scripts') -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-worker
+  archive entries -> scheme determination -> mapped target:
+    locprobe/__init__.py                                           -> scheme=purelib  rel=locprobe/__init__.py         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/__init__.py
+    locprobe/cli.py                                                -> scheme=purelib  rel=locprobe/cli.py              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/cli.py
+    locprobe-1.0.0.dist-info/METADATA                              -> scheme=purelib  rel=locprobe-1.0.0.dist-info/METADATA -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/METADATA
+    locprobe-1.0.0.dist-info/WHEEL                                 -> scheme=purelib  rel=locprobe-1.0.0.dist-info/WHEEL -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/WHEEL
+    locprobe-1.0.0.dist-info/entry_points.txt                      -> scheme=purelib  rel=locprobe-1.0.0.dist-info/entry_points.txt -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/entry_points.txt
+  installer.install(...) completed; RECORD rewritten.
+  on-disk verification after install:
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/__init__.py  (158 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/cli.py  (1365 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/METADATA  (115 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/WHEEL  (97 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/entry_points.txt  (49 bytes, mode 600)
+  reopened install RECORD at: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD (exists)
+
+  --- wheel: locops-1.0.0-py3-none-any.whl ---
+  WheelFile dist-info = 'locops-1.0.0.dist-info'; wheel RECORD hash/size validation: OK
+  WHEEL declaration:
+    | Wheel-Version: 1.0
+    | Generator: deploy-lab/build_wheels.py
+    | Root-Is-Purelib: true
+    | Tag: py3-none-any
+  [installer._core._process_WHEEL_file] -> root scheme (archive root) = 'purelib'
+  entry_points.txt declarations -> generated launchers:
+    console_scripts: loc-ops = locops.cli:main -> write_script(scheme='scripts') -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-ops
+  archive entries -> scheme determination -> mapped target:
+    locops/__init__.py                                             -> scheme=purelib  rel=locops/__init__.py           -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py
+    locops/cli.py                                                  -> scheme=purelib  rel=locops/cli.py                -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/cli.py
+    locops-1.0.0.data/scripts/locops-helper                        -> scheme=scripts  rel=locops-helper                -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper [exec]
+    locops-1.0.0.data/data/locops/marker.txt                       -> scheme=data     rel=locops/marker.txt            -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/share/locops/marker.txt
+    locops-1.0.0.data/headers/locops/locops.h                      -> scheme=headers  rel=locops/locops.h              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/include/locops/locops.h
+    locops-1.0.0.dist-info/METADATA                                -> scheme=purelib  rel=locops-1.0.0.dist-info/METADATA -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/METADATA
+    locops-1.0.0.dist-info/WHEEL                                   -> scheme=purelib  rel=locops-1.0.0.dist-info/WHEEL -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/WHEEL
+    locops-1.0.0.dist-info/entry_points.txt                        -> scheme=purelib  rel=locops-1.0.0.dist-info/entry_points.txt -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/entry_points.txt
+  installer.install(...) completed; RECORD rewritten.
+  on-disk verification after install:
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py  (166 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/cli.py  (1278 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper  (1630 bytes, mode 711)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/share/locops/marker.txt  (87 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/include/locops/locops.h  (81 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/METADATA  (114 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/WHEEL  (97 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/entry_points.txt  (44 bytes, mode 600)
+  reopened install RECORD at: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/RECORD (exists)
+
+============================================================
+INSTALL WITH MAPPING release
+============================================================
+
+  --- wheel: locprobe-1.0.0-py3-none-any.whl ---
+  WheelFile dist-info = 'locprobe-1.0.0.dist-info'; wheel RECORD hash/size validation: OK
+  WHEEL declaration:
+    | Wheel-Version: 1.0
+    | Generator: deploy-lab/build_wheels.py
+    | Root-Is-Purelib: true
+    | Tag: py3-none-any
+  [installer._core._process_WHEEL_file] -> root scheme (archive root) = 'purelib'
+  entry_points.txt declarations -> generated launchers:
+    console_scripts: loc-worker = locprobe.cli:main -> write_script(scheme='scripts') -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker
+  archive entries -> scheme determination -> mapped target:
+    locprobe/__init__.py                                           -> scheme=purelib  rel=locprobe/__init__.py         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py
+    locprobe/cli.py                                                -> scheme=purelib  rel=locprobe/cli.py              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/cli.py
+    locprobe-1.0.0.dist-info/METADATA                              -> scheme=purelib  rel=locprobe-1.0.0.dist-info/METADATA -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/METADATA
+    locprobe-1.0.0.dist-info/WHEEL                                 -> scheme=purelib  rel=locprobe-1.0.0.dist-info/WHEEL -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/WHEEL
+    locprobe-1.0.0.dist-info/entry_points.txt                      -> scheme=purelib  rel=locprobe-1.0.0.dist-info/entry_points.txt -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/entry_points.txt
+  installer.install(...) completed; RECORD rewritten.
+  on-disk verification after install:
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py  (158 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/cli.py  (1365 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/METADATA  (115 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/WHEEL  (97 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/entry_points.txt  (49 bytes, mode 600)
+  reopened install RECORD at: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/RECORD (exists)
+
+  --- wheel: locops-1.0.0-py3-none-any.whl ---
+  WheelFile dist-info = 'locops-1.0.0.dist-info'; wheel RECORD hash/size validation: OK
+  WHEEL declaration:
+    | Wheel-Version: 1.0
+    | Generator: deploy-lab/build_wheels.py
+    | Root-Is-Purelib: true
+    | Tag: py3-none-any
+  [installer._core._process_WHEEL_file] -> root scheme (archive root) = 'purelib'
+  entry_points.txt declarations -> generated launchers:
+    console_scripts: loc-ops = locops.cli:main -> write_script(scheme='scripts') -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-ops
+  archive entries -> scheme determination -> mapped target:
+    locops/__init__.py                                             -> scheme=purelib  rel=locops/__init__.py           -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/__init__.py
+    locops/cli.py                                                  -> scheme=purelib  rel=locops/cli.py                -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/cli.py
+    locops-1.0.0.data/scripts/locops-helper                        -> scheme=scripts  rel=locops-helper                -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/locops-helper [exec]
+    locops-1.0.0.data/data/locops/marker.txt                       -> scheme=data     rel=locops/marker.txt            -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/share/locops/marker.txt
+    locops-1.0.0.data/headers/locops/locops.h                      -> scheme=headers  rel=locops/locops.h              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/include/locops/locops.h
+    locops-1.0.0.dist-info/METADATA                                -> scheme=purelib  rel=locops-1.0.0.dist-info/METADATA -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/METADATA
+    locops-1.0.0.dist-info/WHEEL                                   -> scheme=purelib  rel=locops-1.0.0.dist-info/WHEEL -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/WHEEL
+    locops-1.0.0.dist-info/entry_points.txt                        -> scheme=purelib  rel=locops-1.0.0.dist-info/entry_points.txt -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/entry_points.txt
+  installer.install(...) completed; RECORD rewritten.
+  on-disk verification after install:
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/__init__.py  (166 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/cli.py  (1278 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/locops-helper  (1630 bytes, mode 711)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/share/locops/marker.txt  (87 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/include/locops/locops.h  (81 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/METADATA  (114 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/WHEEL  (97 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/entry_points.txt  (44 bytes, mode 600)
+  reopened install RECORD at: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/RECORD (exists)
+
+============================================================
+INSTALL WITH MAPPING partial
+============================================================
+
+  --- wheel: locprobe-1.0.0-py3-none-any.whl ---
+  WheelFile dist-info = 'locprobe-1.0.0.dist-info'; wheel RECORD hash/size validation: OK
+  WHEEL declaration:
+    | Wheel-Version: 1.0
+    | Generator: deploy-lab/build_wheels.py
+    | Root-Is-Purelib: true
+    | Tag: py3-none-any
+  [installer._core._process_WHEEL_file] -> root scheme (archive root) = 'purelib'
+  entry_points.txt declarations -> generated launchers:
+    console_scripts: loc-worker = locprobe.cli:main -> write_script(scheme='scripts') -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/bin/loc-worker
+  archive entries -> scheme determination -> mapped target:
+    locprobe/__init__.py                                           -> scheme=purelib  rel=locprobe/__init__.py         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py
+    locprobe/cli.py                                                -> scheme=purelib  rel=locprobe/cli.py              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/cli.py
+    locprobe-1.0.0.dist-info/METADATA                              -> scheme=purelib  rel=locprobe-1.0.0.dist-info/METADATA -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/METADATA
+    locprobe-1.0.0.dist-info/WHEEL                                 -> scheme=purelib  rel=locprobe-1.0.0.dist-info/WHEEL -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/WHEEL
+    locprobe-1.0.0.dist-info/entry_points.txt                      -> scheme=purelib  rel=locprobe-1.0.0.dist-info/entry_points.txt -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/entry_points.txt
+  installer.install(...) completed; RECORD rewritten.
+  on-disk verification after install:
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py  (158 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/cli.py  (1365 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/METADATA  (115 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/WHEEL  (97 bytes, mode 600)
+    OK  /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/entry_points.txt  (49 bytes, mode 600)
+  reopened install RECORD at: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD (exists)

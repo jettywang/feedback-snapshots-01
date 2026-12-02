@@ -1,0 +1,115 @@
+{
+  "config": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/configs/worker.new.json",
+  "config_data": {
+    "case_id": "04-switch-config-to-release",
+    "description": "切换运行配置：入口指向 release 映射生成的新启动器根，PYTHONPATH 指向候选库根 release/pylib，应复核到新模块。",
+    "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker",
+    "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+    "env": {
+      "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+      "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+    },
+    "record_modules": [
+      "locprobe"
+    ],
+    "expect_entry_exists": true,
+    "expect_loaded_file_contains": "roots/release/pylib/locprobe/__init__.py"
+  },
+  "entry_result": {
+    "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker",
+    "entry_exists": true,
+    "is_executable": true,
+    "stat_mode": "0o711",
+    "exec": {
+      "started": true,
+      "returncode": 0,
+      "stdout": "[loc-worker] locprobe==1.0.0\n[loc-worker] loaded locprobe from: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py\n[loc-worker] interpreter: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python\n",
+      "stderr": "",
+      "duration_seconds": 0.032
+    }
+  },
+  "recorders": [
+    {
+      "module": "locprobe",
+      "returncode": 0,
+      "recorder_record": {
+        "argv": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py",
+          "locprobe"
+        ],
+        "instrument": "local-record-launcher",
+        "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+        "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+        "requested_module": "locprobe",
+        "spec_origin": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+        "spec_submodule_search_locations": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe"
+        ],
+        "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+        "sys_path": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+          "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+          "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+          "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+        ],
+        "ts": "2026-12-02T16:16:10.293143+00:00",
+        "version": "1.0.0"
+      },
+      "stdout": "{\n  \"argv\": [\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py\",\n    \"locprobe\"\n  ],\n  \"instrument\": \"local-record-launcher\",\n  \"module_file\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py\",\n  \"pythonpath_env\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib\",\n  \"requested_module\": \"locprobe\",\n  \"spec_origin\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py\",\n  \"spec_submodule_search_locations\": [\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe\"\n  ],\n  \"sys_executable\": \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python\",\n  \"sys_path\": [\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab\",\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib\",\n    \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip\",\n    \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12\",\n    \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload\",\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages\",\n    \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src\"\n  ],\n  \"ts\": \"2026-12-02T16:16:10.293143+00:00\",\n  \"version\": \"1.0.0\"\n}\n",
+      "stderr": ""
+    }
+  ],
+  "new_load_records": [
+    {
+      "argv0": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker",
+      "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+      "distribution": "locprobe",
+      "entry_module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/cli.py",
+      "instrument": "generated-launcher:loc-worker",
+      "loaded_package_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+      "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+      "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+      "sys_path": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+      ],
+      "ts": "2026-12-02T16:16:10.263688+00:00",
+      "version": "1.0.0"
+    },
+    {
+      "argv": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py",
+        "locprobe"
+      ],
+      "instrument": "local-record-launcher",
+      "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+      "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+      "requested_module": "locprobe",
+      "spec_origin": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+      "spec_submodule_search_locations": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe"
+      ],
+      "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+      "sys_path": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+        "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+      ],
+      "ts": "2026-12-02T16:16:10.293143+00:00",
+      "version": "1.0.0"
+    }
+  ],
+  "verdict": "VERDICT=EXPECTED_PATH_SELECTED: actual loaded module(s) contain 'roots/release/pylib/locprobe/__init__.py' -> ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py']"
+}

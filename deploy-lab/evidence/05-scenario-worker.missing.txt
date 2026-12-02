@@ -1,0 +1,71 @@
+==============================================================================
+SCENARIO 05-missing-explicit-scheme-install  (config: worker.missing.json)
+==============================================================================
+description: 配置引用 partial 根下的显式 scheme 脚本 locops-helper，但 partial 映射只安装了 locprobe，locops 从未装入该根。
+launch_entry: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/bin/locops-helper
+entry_exists : False (mode=None, executable=False)
+runtime env  : PYTHONPATH='/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib'
+               DEPLOY_DIAG_LOAD_LOG='/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl'
+
+--- launch could not start ---
+FileNotFoundError: configured launch entry does not exist on disk
+
+--- local record launcher: import 'locprobe' (rc=0) ---
+{
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py",
+    "locprobe"
+  ],
+  "instrument": "local-record-launcher",
+  "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py",
+  "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib",
+  "requested_module": "locprobe",
+  "spec_origin": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py",
+  "spec_submodule_search_locations": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe"
+  ],
+  "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+  "sys_path": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib",
+    "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+    "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+    "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+  ],
+  "ts": "2026-12-02T16:16:10.354425+00:00",
+  "version": "1.0.0"
+}
+
+--- local record launcher: import 'locops' (rc=3) ---
+{
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py",
+    "locops"
+  ],
+  "import_error": "ModuleNotFoundError: No module named 'locops'",
+  "instrument": "local-record-launcher",
+  "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib",
+  "requested_module": "locops",
+  "spec_origin": null,
+  "spec_submodule_search_locations": null,
+  "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python",
+  "sys_path": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib",
+    "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip",
+    "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12",
+    "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"
+  ],
+  "ts": "2026-12-02T16:16:10.453998+00:00"
+}
+
+--- load records appended by this scenario ---
+{"argv": ["/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py", "locprobe"], "instrument": "local-record-launcher", "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py", "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib", "requested_module": "locprobe", "spec_origin": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py", "spec_submodule_search_locations": ["/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe"], "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python", "sys_path": ["/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab", "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib", "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip", "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12", "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload", "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages", "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"], "ts": "2026-12-02T16:16:10.354425+00:00", "version": "1.0.0"}
+{"argv": ["/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/record_launcher.py", "locops"], "import_error": "ModuleNotFoundError: No module named 'locops'", "instrument": "local-record-launcher", "pythonpath_env": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib", "requested_module": "locops", "spec_origin": null, "spec_submodule_search_locations": null, "sys_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/bin/python", "sys_path": ["/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab", "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib", "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python312.zip", "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12", "/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/lib-dynload", "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/.venv/lib/python3.12/site-packages", "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/src"], "ts": "2026-12-02T16:16:10.453998+00:00"}
+
+VERDICT=ENTRY_MISSING: the configured launch entry is not present at the mapped path; this is an install/scheme-delivery failure (an explicit scheme entry was never written for this root), NOT a path selection drift.
+==============================================================================

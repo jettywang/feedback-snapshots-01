@@ -1,0 +1,15 @@
+{
+  "case_id": "02-stage-explicit-scheme-helper",
+  "description": "核对 stage 映射中 wheel 显式 .data/scripts 条目 locops-helper（#!python 占位 shebang 被 installer 改写）。",
+  "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper",
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+  "env": {
+    "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+    "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+  },
+  "record_modules": [
+    "locops"
+  ],
+  "expect_entry_exists": true,
+  "expect_loaded_file_contains": "roots/stage/pylib/locops/__init__.py"
+}

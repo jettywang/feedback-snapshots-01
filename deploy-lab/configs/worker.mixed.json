@@ -1,0 +1,15 @@
+{
+  "case_id": "03-new-launcher-with-old-pythonpath",
+  "description": "启动器已切换到 release 的独立启动器根，但运行环境 PYTHONPATH 仍指向 stage 库：证明启动器路径 alone 不决定加载模块。",
+  "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker",
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+  "env": {
+    "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+    "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+  },
+  "record_modules": [
+    "locprobe"
+  ],
+  "expect_entry_exists": true,
+  "expect_loaded_file_contains": "roots/stage/pylib/locprobe/__init__.py"
+}

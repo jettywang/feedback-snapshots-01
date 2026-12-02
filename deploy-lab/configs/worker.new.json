@@ -1,0 +1,15 @@
+{
+  "case_id": "04-switch-config-to-release",
+  "description": "切换运行配置：入口指向 release 映射生成的新启动器根，PYTHONPATH 指向候选库根 release/pylib，应复核到新模块。",
+  "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker",
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+  "env": {
+    "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+    "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+  },
+  "record_modules": [
+    "locprobe"
+  ],
+  "expect_entry_exists": true,
+  "expect_loaded_file_contains": "roots/release/pylib/locprobe/__init__.py"
+}

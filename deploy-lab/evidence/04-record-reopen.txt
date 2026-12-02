@@ -1,0 +1,100 @@
+EVIDENCE 04 — RE-OPENED RECORD AUDIT (installer.records parser + hash verify)
+========================================================================================
+
+### RECORD: roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD
+    rows resolve relative to purelib scheme root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib
+    [OK          ] row=../bin/loc-worker                                       -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/bin/loc-worker  hash=sha256=sE52D1SYr8vaMIUhp4p3lSCeEDUH30IaEyfqLWcBnPs
+    [OK          ] row=locprobe-1.0.0.dist-info/METADATA                       -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/METADATA  hash=sha256=p6cOoFAZkqqBg93xz_JUDDM2-TmzGRtdtBQHsPmGmM8
+    [OK          ] row=locprobe-1.0.0.dist-info/RECORD                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD  (RECORD self row)
+    [OK          ] row=locprobe-1.0.0.dist-info/WHEEL                          -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/WHEEL  hash=sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk
+    [OK          ] row=locprobe-1.0.0.dist-info/entry_points.txt               -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/entry_points.txt  hash=sha256=OCa6wvHP6tvc-eP3Ha-AHHwyyRd0f2ZLYnpns7KVEEg
+    [OK          ] row=locprobe/__init__.py                                    -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py  hash=sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g
+    [OK          ] row=locprobe/cli.py                                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/cli.py  hash=sha256=7drzZZcnFda-8d58a24c1-e2Krib0fPOatMd3rf2xHA
+    summary: 7 present/verified, 0 missing, 0 hash mismatches (of 7 rows)
+
+### RECORD: roots/release/pylib/locops-1.0.0.dist-info/RECORD
+    rows resolve relative to purelib scheme root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib
+    [OK          ] row=../../release-launchers/bin/loc-ops                     -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-ops  hash=sha256=aLCOAS7T4UT50EXYM-rMi7loXLPA3c2n6O3suS-j3Gg
+    [OK          ] row=locops-1.0.0.dist-info/METADATA                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/METADATA  hash=sha256=m0U2RQoaKbEETEW8BGO2ht9xIlzf0fwRFjXm46Qv_A0
+    [OK          ] row=locops-1.0.0.dist-info/RECORD                           -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/RECORD  (RECORD self row)
+    [OK          ] row=locops-1.0.0.dist-info/WHEEL                            -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/WHEEL  hash=sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk
+    [OK          ] row=locops-1.0.0.dist-info/entry_points.txt                 -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/entry_points.txt  hash=sha256=nUukFCdTzxI2fibQIhPzmaOeki_T5n1HvwvIABWXzts
+    [OK          ] row=../../release-launchers/bin/locops-helper               -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/locops-helper  hash=sha256=CFwZ_SCU9jsSep3K_5K-tB8x2BwK_F_hSsx8vXklgu0
+    [OK          ] row=locops/__init__.py                                      -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/__init__.py  hash=sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA
+    [OK          ] row=locops/cli.py                                           -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/cli.py  hash=sha256=428u47CDAm56muE8_R9qx1MciY2VOiV6bbCZzslSDRA
+    [OK          ] row=../include/locops/locops.h                              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/include/locops/locops.h  hash=sha256=pD90ek1tUax6HhDz3OvzfXPx5pRmvoQ4KxR7b0SnKWI
+    [OK          ] row=../share/locops/marker.txt                              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/share/locops/marker.txt  hash=sha256=E9a7swjODpPtpGrPRAvdaSDhGKmtYZt49WfwD7CC2YM
+    summary: 10 present/verified, 0 missing, 0 hash mismatches (of 10 rows)
+
+### RECORD: roots/release/pylib/locprobe-1.0.0.dist-info/RECORD
+    rows resolve relative to purelib scheme root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib
+    [OK          ] row=../../release-launchers/bin/loc-worker                  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker  hash=sha256=sE52D1SYr8vaMIUhp4p3lSCeEDUH30IaEyfqLWcBnPs
+    [OK          ] row=locprobe-1.0.0.dist-info/METADATA                       -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/METADATA  hash=sha256=p6cOoFAZkqqBg93xz_JUDDM2-TmzGRtdtBQHsPmGmM8
+    [OK          ] row=locprobe-1.0.0.dist-info/RECORD                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/RECORD  (RECORD self row)
+    [OK          ] row=locprobe-1.0.0.dist-info/WHEEL                          -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/WHEEL  hash=sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk
+    [OK          ] row=locprobe-1.0.0.dist-info/entry_points.txt               -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/entry_points.txt  hash=sha256=OCa6wvHP6tvc-eP3Ha-AHHwyyRd0f2ZLYnpns7KVEEg
+    [OK          ] row=locprobe/__init__.py                                    -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py  hash=sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g
+    [OK          ] row=locprobe/cli.py                                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/cli.py  hash=sha256=7drzZZcnFda-8d58a24c1-e2Krib0fPOatMd3rf2xHA
+    summary: 7 present/verified, 0 missing, 0 hash mismatches (of 7 rows)
+
+### RECORD: roots/stage/pylib/locops-1.0.0.dist-info/RECORD
+    rows resolve relative to purelib scheme root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib
+    [OK          ] row=../bin/loc-ops                                          -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-ops  hash=sha256=aLCOAS7T4UT50EXYM-rMi7loXLPA3c2n6O3suS-j3Gg
+    [OK          ] row=locops-1.0.0.dist-info/METADATA                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/METADATA  hash=sha256=m0U2RQoaKbEETEW8BGO2ht9xIlzf0fwRFjXm46Qv_A0
+    [OK          ] row=locops-1.0.0.dist-info/RECORD                           -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/RECORD  (RECORD self row)
+    [OK          ] row=locops-1.0.0.dist-info/WHEEL                            -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/WHEEL  hash=sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk
+    [OK          ] row=locops-1.0.0.dist-info/entry_points.txt                 -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/entry_points.txt  hash=sha256=nUukFCdTzxI2fibQIhPzmaOeki_T5n1HvwvIABWXzts
+    [OK          ] row=../bin/locops-helper                                    -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper  hash=sha256=CFwZ_SCU9jsSep3K_5K-tB8x2BwK_F_hSsx8vXklgu0
+    [OK          ] row=locops/__init__.py                                      -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py  hash=sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA
+    [OK          ] row=locops/cli.py                                           -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/cli.py  hash=sha256=428u47CDAm56muE8_R9qx1MciY2VOiV6bbCZzslSDRA
+    [OK          ] row=../include/locops/locops.h                              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/include/locops/locops.h  hash=sha256=pD90ek1tUax6HhDz3OvzfXPx5pRmvoQ4KxR7b0SnKWI
+    [OK          ] row=../share/locops/marker.txt                              -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/share/locops/marker.txt  hash=sha256=E9a7swjODpPtpGrPRAvdaSDhGKmtYZt49WfwD7CC2YM
+    summary: 10 present/verified, 0 missing, 0 hash mismatches (of 10 rows)
+
+### RECORD: roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD
+    rows resolve relative to purelib scheme root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib
+    [OK          ] row=../bin/loc-worker                                       -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-worker  hash=sha256=sE52D1SYr8vaMIUhp4p3lSCeEDUH30IaEyfqLWcBnPs
+    [OK          ] row=locprobe-1.0.0.dist-info/METADATA                       -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/METADATA  hash=sha256=p6cOoFAZkqqBg93xz_JUDDM2-TmzGRtdtBQHsPmGmM8
+    [OK          ] row=locprobe-1.0.0.dist-info/RECORD                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD  (RECORD self row)
+    [OK          ] row=locprobe-1.0.0.dist-info/WHEEL                          -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/WHEEL  hash=sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk
+    [OK          ] row=locprobe-1.0.0.dist-info/entry_points.txt               -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/entry_points.txt  hash=sha256=OCa6wvHP6tvc-eP3Ha-AHHwyyRd0f2ZLYnpns7KVEEg
+    [OK          ] row=locprobe/__init__.py                                    -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/__init__.py  hash=sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g
+    [OK          ] row=locprobe/cli.py                                         -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/cli.py  hash=sha256=7drzZZcnFda-8d58a24c1-e2Krib0fPOatMd3rf2xHA
+    summary: 7 present/verified, 0 missing, 0 hash mismatches (of 7 rows)
+
+========================================================================================
+DUAL-RESOLUTION CHECK — same RECORD-relative path, two deployment roots
+========================================================================================
+
+logical RECORD row 'locprobe/__init__.py' across roots:
+  RECORD roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD
+    scheme root /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib
+    resolves -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py
+    exists=True sha256=sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g
+  RECORD roots/release/pylib/locprobe-1.0.0.dist-info/RECORD
+    scheme root /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib
+    resolves -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py
+    exists=True sha256=sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g
+  RECORD roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD
+    scheme root /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib
+    resolves -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/__init__.py
+    exists=True sha256=sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g
+
+logical RECORD row 'locops/__init__.py' across roots:
+  RECORD roots/release/pylib/locops-1.0.0.dist-info/RECORD
+    scheme root /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib
+    resolves -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/__init__.py
+    exists=True sha256=sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA
+  RECORD roots/stage/pylib/locops-1.0.0.dist-info/RECORD
+    scheme root /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib
+    resolves -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py
+    exists=True sha256=sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA
+
+cross-scheme relative prefixes actually written by installer:
+  roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD: ../bin/loc-worker
+  roots/release/pylib/locops-1.0.0.dist-info/RECORD: ../../release-launchers/bin/loc-ops
+  roots/release/pylib/locops-1.0.0.dist-info/RECORD: ../../release-launchers/bin/locops-helper
+  roots/release/pylib/locprobe-1.0.0.dist-info/RECORD: ../../release-launchers/bin/loc-worker
+  roots/stage/pylib/locops-1.0.0.dist-info/RECORD: ../bin/loc-ops
+  roots/stage/pylib/locops-1.0.0.dist-info/RECORD: ../bin/locops-helper
+  roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD: ../bin/loc-worker

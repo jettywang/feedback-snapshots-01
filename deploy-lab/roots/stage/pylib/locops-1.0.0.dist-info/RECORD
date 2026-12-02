@@ -1,0 +1,10 @@
+../bin/loc-ops,sha256=aLCOAS7T4UT50EXYM-rMi7loXLPA3c2n6O3suS-j3Gg,253
+locops-1.0.0.dist-info/METADATA,sha256=m0U2RQoaKbEETEW8BGO2ht9xIlzf0fwRFjXm46Qv_A0,114
+locops-1.0.0.dist-info/RECORD,,
+locops-1.0.0.dist-info/WHEEL,sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk,97
+locops-1.0.0.dist-info/entry_points.txt,sha256=nUukFCdTzxI2fibQIhPzmaOeki_T5n1HvwvIABWXzts,44
+../bin/locops-helper,sha256=CFwZ_SCU9jsSep3K_5K-tB8x2BwK_F_hSsx8vXklgu0,1630
+locops/__init__.py,sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA,166
+locops/cli.py,sha256=428u47CDAm56muE8_R9qx1MciY2VOiV6bbCZzslSDRA,1278
+../include/locops/locops.h,sha256=pD90ek1tUax6HhDz3OvzfXPx5pRmvoQ4KxR7b0SnKWI,81
+../share/locops/marker.txt,sha256=E9a7swjODpPtpGrPRAvdaSDhGKmtYZt49WfwD7CC2YM,87

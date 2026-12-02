@@ -1,0 +1,16 @@
+{
+  "case_id": "05-missing-explicit-scheme-install",
+  "description": "配置引用 partial 根下的显式 scheme 脚本 locops-helper，但 partial 映射只安装了 locprobe，locops 从未装入该根。",
+  "launch_entry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/bin/locops-helper",
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab",
+  "env": {
+    "PYTHONPATH": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib",
+    "DEPLOY_DIAG_LOAD_LOG": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/logs/load-records.jsonl"
+  },
+  "record_modules": [
+    "locprobe",
+    "locops"
+  ],
+  "expect_entry_exists": false,
+  "expect_loaded_file_contains": null
+}

@@ -1,0 +1,309 @@
+{
+  "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD": {
+    "scheme_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib",
+    "rows": [
+      {
+        "row": "../bin/loc-worker",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/bin/loc-worker",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/METADATA",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/METADATA",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD",
+        "exists": true,
+        "hash_ok": null
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/WHEEL",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/WHEEL",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/entry_points.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/entry_points.txt",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe/__init__.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe/cli.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/cli.py",
+        "exists": true,
+        "hash_ok": true
+      }
+    ]
+  },
+  "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/RECORD": {
+    "scheme_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+    "rows": [
+      {
+        "row": "../../release-launchers/bin/loc-ops",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-ops",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops-1.0.0.dist-info/METADATA",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/METADATA",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/RECORD",
+        "exists": true,
+        "hash_ok": null
+      },
+      {
+        "row": "locops-1.0.0.dist-info/WHEEL",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/WHEEL",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops-1.0.0.dist-info/entry_points.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/entry_points.txt",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "../../release-launchers/bin/locops-helper",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/locops-helper",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops/__init__.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/__init__.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops/cli.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/cli.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "../include/locops/locops.h",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/include/locops/locops.h",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "../share/locops/marker.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/share/locops/marker.txt",
+        "exists": true,
+        "hash_ok": true
+      }
+    ]
+  },
+  "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/RECORD": {
+    "scheme_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib",
+    "rows": [
+      {
+        "row": "../../release-launchers/bin/loc-worker",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release-launchers/bin/loc-worker",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/METADATA",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/METADATA",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/RECORD",
+        "exists": true,
+        "hash_ok": null
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/WHEEL",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/WHEEL",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/entry_points.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/entry_points.txt",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe/__init__.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe/cli.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/cli.py",
+        "exists": true,
+        "hash_ok": true
+      }
+    ]
+  },
+  "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/RECORD": {
+    "scheme_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+    "rows": [
+      {
+        "row": "../bin/loc-ops",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-ops",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops-1.0.0.dist-info/METADATA",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/METADATA",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/RECORD",
+        "exists": true,
+        "hash_ok": null
+      },
+      {
+        "row": "locops-1.0.0.dist-info/WHEEL",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/WHEEL",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops-1.0.0.dist-info/entry_points.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/entry_points.txt",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "../bin/locops-helper",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/locops-helper",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops/__init__.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locops/cli.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/cli.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "../include/locops/locops.h",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/include/locops/locops.h",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "../share/locops/marker.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/share/locops/marker.txt",
+        "exists": true,
+        "hash_ok": true
+      }
+    ]
+  },
+  "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD": {
+    "scheme_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib",
+    "rows": [
+      {
+        "row": "../bin/loc-worker",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/bin/loc-worker",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/METADATA",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/METADATA",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD",
+        "exists": true,
+        "hash_ok": null
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/WHEEL",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/WHEEL",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe-1.0.0.dist-info/entry_points.txt",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/entry_points.txt",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe/__init__.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/__init__.py",
+        "exists": true,
+        "hash_ok": true
+      },
+      {
+        "row": "locprobe/cli.py",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/cli.py",
+        "exists": true,
+        "hash_ok": true
+      }
+    ]
+  },
+  "dual_resolution": {
+    "locprobe/__init__.py": [
+      {
+        "record": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/partial/pylib/locprobe/__init__.py",
+        "exists": true,
+        "sha256": "sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g"
+      },
+      {
+        "record": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locprobe/__init__.py",
+        "exists": true,
+        "sha256": "sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g"
+      },
+      {
+        "record": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locprobe/__init__.py",
+        "exists": true,
+        "sha256": "sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g"
+      }
+    ],
+    "locops/__init__.py": [
+      {
+        "record": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/release/pylib/locops/__init__.py",
+        "exists": true,
+        "sha256": "sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA"
+      },
+      {
+        "record": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops-1.0.0.dist-info/RECORD",
+        "resolved": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58299/workspace/deploy-lab/roots/stage/pylib/locops/__init__.py",
+        "exists": true,
+        "sha256": "sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA"
+      }
+    ]
+  }
+}

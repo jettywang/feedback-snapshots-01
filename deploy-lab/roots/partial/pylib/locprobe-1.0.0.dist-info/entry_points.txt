@@ -1,0 +1,2 @@
+[console_scripts]
+loc-worker = locprobe.cli:main

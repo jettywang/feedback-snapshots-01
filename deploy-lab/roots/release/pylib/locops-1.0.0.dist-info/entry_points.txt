@@ -1,0 +1,2 @@
+[console_scripts]
+loc-ops = locops.cli:main

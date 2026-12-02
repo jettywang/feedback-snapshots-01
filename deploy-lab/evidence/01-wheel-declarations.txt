@@ -1,0 +1,74 @@
+EVIDENCE 01 — WHEEL / METADATA / entry_points / wheel RECORD declarations
+========================================================================================
+
+### locops-1.0.0-py3-none-any.whl  (3615 bytes)
+archive members (mode from zip external_attr):
+     0o644     166  locops/__init__.py
+     0o644    1278  locops/cli.py
+     0o755    1524  locops-1.0.0.data/scripts/locops-helper
+     0o644      87  locops-1.0.0.data/data/locops/marker.txt
+     0o644      81  locops-1.0.0.data/headers/locops/locops.h
+     0o644     114  locops-1.0.0.dist-info/METADATA
+     0o644      97  locops-1.0.0.dist-info/WHEEL
+     0o644      44  locops-1.0.0.dist-info/entry_points.txt
+     0o644     727  locops-1.0.0.dist-info/RECORD
+
+--- locops-1.0.0.dist-info/WHEEL ---
+Wheel-Version: 1.0
+Generator: deploy-lab/build_wheels.py
+Root-Is-Purelib: true
+Tag: py3-none-any
+
+--- locops-1.0.0.dist-info/METADATA ---
+Metadata-Version: 2.1
+Name: locops
+Version: 1.0.0
+Summary: Second diagnostic distro with explicit scheme payloads
+
+--- locops-1.0.0.dist-info/entry_points.txt ---
+[console_scripts]
+loc-ops = locops.cli:main
+
+--- locops-1.0.0.dist-info/RECORD ---
+locops/__init__.py,sha256=2DmzdF5HxD2IwkysHBVMnor9EXlwDnbnofl5Qad4ZzA,166
+locops/cli.py,sha256=428u47CDAm56muE8_R9qx1MciY2VOiV6bbCZzslSDRA,1278
+locops-1.0.0.data/scripts/locops-helper,sha256=Ly1EEu-l1x_NrJTHGKxrYoEZHZFy_EEgiWoz1l07NFc,1524
+locops-1.0.0.data/data/locops/marker.txt,sha256=E9a7swjODpPtpGrPRAvdaSDhGKmtYZt49WfwD7CC2YM,87
+locops-1.0.0.data/headers/locops/locops.h,sha256=pD90ek1tUax6HhDz3OvzfXPx5pRmvoQ4KxR7b0SnKWI,81
+locops-1.0.0.dist-info/METADATA,sha256=m0U2RQoaKbEETEW8BGO2ht9xIlzf0fwRFjXm46Qv_A0,114
+locops-1.0.0.dist-info/WHEEL,sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk,97
+locops-1.0.0.dist-info/entry_points.txt,sha256=nUukFCdTzxI2fibQIhPzmaOeki_T5n1HvwvIABWXzts,44
+locops-1.0.0.dist-info/RECORD,,
+
+### locprobe-1.0.0-py3-none-any.whl  (2131 bytes)
+archive members (mode from zip external_attr):
+     0o644     158  locprobe/__init__.py
+     0o644    1365  locprobe/cli.py
+     0o644     115  locprobe-1.0.0.dist-info/METADATA
+     0o644      97  locprobe-1.0.0.dist-info/WHEEL
+     0o644      49  locprobe-1.0.0.dist-info/entry_points.txt
+     0o644     452  locprobe-1.0.0.dist-info/RECORD
+
+--- locprobe-1.0.0.dist-info/WHEEL ---
+Wheel-Version: 1.0
+Generator: deploy-lab/build_wheels.py
+Root-Is-Purelib: true
+Tag: py3-none-any
+
+--- locprobe-1.0.0.dist-info/METADATA ---
+Metadata-Version: 2.1
+Name: locprobe
+Version: 1.0.0
+Summary: Diagnostic library reporting its loaded file location
+
+--- locprobe-1.0.0.dist-info/entry_points.txt ---
+[console_scripts]
+loc-worker = locprobe.cli:main
+
+--- locprobe-1.0.0.dist-info/RECORD ---
+locprobe/__init__.py,sha256=RTitKrGACsTcu8Jaej4l1wJ5gwL3jgXfKJntem7151g,158
+locprobe/cli.py,sha256=7drzZZcnFda-8d58a24c1-e2Krib0fPOatMd3rf2xHA,1365
+locprobe-1.0.0.dist-info/METADATA,sha256=p6cOoFAZkqqBg93xz_JUDDM2-TmzGRtdtBQHsPmGmM8,115
+locprobe-1.0.0.dist-info/WHEEL,sha256=VtrNoKcJVidZKMpgrkTsd3pdsV8D_PPybccj7OT38mk,97
+locprobe-1.0.0.dist-info/entry_points.txt,sha256=OCa6wvHP6tvc-eP3Ha-AHHwyyRd0f2ZLYnpns7KVEEg,49
+locprobe-1.0.0.dist-info/RECORD,,
