@@ -1,0 +1,40 @@
+# Caller-declared naming conventions and dispositions.
+# The verifier derives all name meaning from this file alone.
+
+logical_names:
+  # Two historical directory spellings of the same logical path.
+  routing_config:
+    aliases:
+      - "conf/routing.conf"
+      - "config/routing.conf"
+  # A normal ordinary update.
+  app_payload:
+    aliases:
+      - "app/payload.bin"
+  # A genuinely shared-content member (legal duplicates allowed).
+  shared_notice:
+    aliases:
+      - "notice.txt"
+      - "META-INF/notice.txt"
+  # A member that must disappear.
+  legacy_route:
+    aliases:
+      - "legacy/route.old"
+
+dispositions:
+  routing_config:
+    action: replace
+    expected_content: "routing-v2\n"
+  app_payload:
+    action: replace
+    expected_content: "payload-v2\n"
+  shared_notice:
+    action: retain
+    allow_shared_content: true
+  legacy_route:
+    action: remove
+
+# Changes attempted in the candidate archive (used to flag candidate-only work).
+candidate_changes:
+  - routing_config
+  - app_payload
