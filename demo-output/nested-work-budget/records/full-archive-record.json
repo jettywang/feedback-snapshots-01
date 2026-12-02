@@ -1,0 +1,169 @@
+{
+  "schema": "zip-nested-work-budget/record/1",
+  "schema_version": 1,
+  "input": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/package/ticket-package.zip",
+    "size": 1017,
+    "sha256": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8"
+  },
+  "order": "archive",
+  "status": "completed",
+  "created_at": "2026-12-02T17:43:39Z",
+  "updated_at": "2026-12-02T17:43:39Z",
+  "resume_cursor": null,
+  "stop": null,
+  "skipped_layers": [],
+  "layers": {
+    "outer": {
+      "layer_id": "outer",
+      "depth": 0,
+      "path": "ticket-package.zip",
+      "parent_layer_id": null,
+      "parent_work": 5,
+      "file_work": 2,
+      "entries_seen": 3,
+      "ordinary_completed": 2,
+      "containers_completed": 1,
+      "bytes_read": 766,
+      "status": "completed"
+    },
+    "attachments/inner-ticket.zip": {
+      "layer_id": "attachments/inner-ticket.zip",
+      "depth": 1,
+      "path": "attachments/inner-ticket.zip",
+      "parent_layer_id": "outer",
+      "parent_work": 3,
+      "file_work": 2,
+      "entries_seen": 2,
+      "ordinary_completed": 2,
+      "containers_completed": 0,
+      "bytes_read": 131,
+      "status": "completed"
+    }
+  },
+  "members": [
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150",
+      "kind": "file",
+      "role": "file",
+      "layer_id": "outer",
+      "depth": 0,
+      "name": "ticket-cover.txt",
+      "crc": 4100949340,
+      "size": 150,
+      "bytes_read": 150,
+      "content_sha256": "a92a3387e2967d538d03934cb78db6832fb0977641a2952d15bd1def4edff612",
+      "deliverable_path": "outer/ticket-cover.txt",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    },
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70",
+      "kind": "file",
+      "role": "file",
+      "layer_id": "attachments/inner-ticket.zip",
+      "depth": 1,
+      "name": "inner-note.txt",
+      "crc": 1460384273,
+      "size": 70,
+      "bytes_read": 70,
+      "content_sha256": "a0875b87c472f771ca340ae69871d1202f33cf4c0cdfedc3f9fa59a9d25d6bde",
+      "deliverable_path": "attachments/inner-ticket.zip/inner-note.txt",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    },
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-slip.txt|2715527885|61",
+      "kind": "file",
+      "role": "file",
+      "layer_id": "attachments/inner-ticket.zip",
+      "depth": 1,
+      "name": "inner-slip.txt",
+      "crc": 2715527885,
+      "size": 61,
+      "bytes_read": 61,
+      "content_sha256": "8b96c8c1ecd5b97c1d7c9cfe3ccc09779b247e48b2eb33e3cde5fe1bdf264db8",
+      "deliverable_path": "attachments/inner-ticket.zip/inner-slip.txt",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    },
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|attachments/inner-ticket.zip|2177989152|448",
+      "kind": "archive",
+      "role": "parent",
+      "layer_id": "outer",
+      "depth": 0,
+      "name": "attachments/inner-ticket.zip",
+      "crc": 2177989152,
+      "size": 448,
+      "bytes_read": 448,
+      "nested_sha256": "9277ede6f7812f1be1e9560621889444e8a8f3cc85551deb47ea1ff4af0fa011",
+      "child_layer_id": "attachments/inner-ticket.zip",
+      "child_entry_count": 2,
+      "descent": "completed",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    },
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|manifest.txt|2128670083|168",
+      "kind": "file",
+      "role": "file",
+      "layer_id": "outer",
+      "depth": 0,
+      "name": "manifest.txt",
+      "crc": 2128670083,
+      "size": 168,
+      "bytes_read": 168,
+      "content_sha256": "11a43f6f3eae61076701b03efb5df5c016885c3d1d89fb0486ca4f1d88c40f0a",
+      "deliverable_path": "outer/manifest.txt",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "started_at": "2026-12-02T17:43:39Z",
+      "order": "archive",
+      "budget": {
+        "max_depth": 4,
+        "default": {
+          "parent": null,
+          "file": null
+        },
+        "layers": {},
+        "costs": {
+          "layer_open": 1,
+          "entry_scan": 1,
+          "container_member": 1,
+          "file_member": 1
+        }
+      },
+      "status": "completed",
+      "new_member_ids": [
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150",
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70",
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-slip.txt|2715527885|61",
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|attachments/inner-ticket.zip|2177989152|448",
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|manifest.txt|2128670083|168"
+      ],
+      "reused_member_ids": [],
+      "layer_work": {
+        "outer": {
+          "parent_work": 5,
+          "file_work": 2,
+          "entries_seen": 3,
+          "bytes_read": 766
+        },
+        "attachments/inner-ticket.zip": {
+          "parent_work": 3,
+          "file_work": 2,
+          "entries_seen": 2,
+          "bytes_read": 131
+        }
+      },
+      "finished_at": "2026-12-02T17:43:39Z",
+      "stop": null
+    }
+  ]
+}

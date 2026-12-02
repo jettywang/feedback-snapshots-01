@@ -271,6 +271,29 @@ end # The `InputStream` is closed at the end of the block.
 
 Any attempt to move about in a zip file opened with `Zip::InputStream` could result in the incorrect entry being accessed and/or Zlib buffer errors. If you need random access in a zip file, use `Zip::File`.
 
+### Nested archives with controlled per-layer work shares
+
+When a file package contains a ZIP inside a ZIP (for example a ticket-attachment package that bundles a small inner archive), `Zip::NestedWorkBudget` builds on the normal `Zip::File` read paths to walk every layer while metering two kinds of work separately: parent/layer work (opening and indexing an archive layer and descending into a nested-ZIP member) and ordinary-file work (reading and delivering a normal member's content). Each layer gets its own share limits through `Zip::NestedWorkBudget::SharePolicy`, so exhausting the inner layer's quota stops at the concrete layer named in a `Zip::NestedWorkBudget::StopReceipt` and never consumes another layer's share.
+
+```ruby
+require 'zip'
+
+budget = Zip::NestedWorkBudget::Budget.new(
+  layer_shares: {
+    'attachments/inner-ticket.zip' =>
+      Zip::NestedWorkBudget::SharePolicy.new(parent: 100, file: 1)
+  })
+record = Zip::NestedWorkBudget::ProcessingRecord.new(path: 'work/record.json', order: :archive)
+result = Zip::NestedWorkBudget::Processor.new(
+  input_path: 'ticket-package.zip', record: record, budget: budget,
+  order: :archive, receipt_path: 'work/stop-receipt.json').run
+
+result.stopped?            # => true
+result.receipt.layer[:id]  # => "attachments/inner-ticket.zip"
+```
+
+The `ProcessingRecord` checkpoint keys completed members by an identity that binds the input digest, the layer path, the entry name and the ZIP metadata. Re-running the same input with a larger quota loads the record, reports already-finished members as `reused` (they are not appended as new outputs) and continues with the missing members; every invocation appends an attempt carrying the actual per-layer work it performed. Traversal order is selectable with `order: :archive` (central-directory order) or `order: :name` (sorted member names); the two orders produce the same member set and per-layer totals while visiting outer, inner and ordinary entries in a different sequence. A runnable scenario using only a handful of standard small files — one outer package, one legal inner ZIP and interleaved ordinary entries in both orders, plus a resumable result and an explicit layer stop receipt — lives in `samples/nested_work_budget.rb` (`ruby samples/nested_work_budget.rb`), with coverage in `test/nested_work_budget_test.rb`.
+
 ### Encryption and Password Protection (experimental)
 
 Rubyzip supports reading and writing zip files with AES encryption (reading: version 3.1 and later; writing: version 3.7 and later), and reading and writing zip files with traditional zip encryption (a.k.a. "ZipCrypto"). Encryption is currently only available with the stream API, with either files or buffers, e.g.:

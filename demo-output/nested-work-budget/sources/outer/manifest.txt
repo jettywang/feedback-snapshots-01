@@ -1,0 +1,4 @@
+WO-58346 attachment manifest
+1. ticket-cover.txt        外层普通说明
+2. attachments/inner-ticket.zip  内层工单小归档
+3. manifest.txt             本清单

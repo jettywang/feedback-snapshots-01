@@ -1,0 +1,90 @@
+{
+  "schema": "nested-work-budget/run-report/1",
+  "generated_at": "2026-12-02T17:43:39Z",
+  "input": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/package/ticket-package.zip",
+    "size": 1017,
+    "sha256": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8"
+  },
+  "out_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget",
+  "artifacts": {
+    "package": "package/ticket-package.zip",
+    "sources": "sources/",
+    "view_archive_order": "views/view-archive-order.json",
+    "view_name_order": "views/view-name-order.json",
+    "comparison": "views/comparison.json",
+    "stream_crosscheck": "views/stream-crosscheck.json",
+    "processing_record": "records/processing-record.json",
+    "stop_checkpoint": "records/stop-checkpoint.json",
+    "resume_result": "records/resume-result.json",
+    "stop_receipt": "receipts/stop-receipt.json",
+    "deliverables": "deliverables/"
+  },
+  "checks": [
+    {
+      "name": "fixture_contains_outer_inner_and_ordinary_entries",
+      "ok": true,
+      "detail": "ticket-package.zip built from four standard small texts"
+    },
+    {
+      "name": "both_orders_completed",
+      "ok": true,
+      "detail": "member count per order=5"
+    },
+    {
+      "name": "two_orders_have_same_member_set",
+      "ok": true,
+      "detail": "archive=5 name=5"
+    },
+    {
+      "name": "two_orders_have_same_per_layer_work",
+      "ok": true,
+      "detail": "{\"archive\":{\"outer\":{\"depth\":0,\"parent_work\":5,\"file_work\":2,\"entries_seen\":3,\"bytes_read\":766},\"attachments/inner-ticket.zip\":{\"depth\":1,\"parent_work\":3,\"file_work\":2,\"entries_seen\":2,\"bytes_read\":131}},\"name\":{\"outer\":{\"depth\":0,\"parent_work\":5,\"file_work\":2,\"entries_seen\":3,\"bytes_read\":766},\"attachments/inner-ticket.zip\":{\"depth\":1,\"parent_work\":3,\"file_work\":2,\"entries_seen\":2,\"bytes_read\":131}}}"
+    },
+    {
+      "name": "two_orders_use_different_sequences",
+      "ok": true,
+      "detail": "archive=ticket-cover.txt>attachments/inner-ticket.zip>manifest.txt name=attachments/inner-ticket.zip>manifest.txt>ticket-cover.txt"
+    },
+    {
+      "name": "stream_read_boundary_matches_record",
+      "ok": true,
+      "detail": "4/4"
+    },
+    {
+      "name": "quota_run_stops_at_inner_layer",
+      "ok": true,
+      "detail": "status=stopped layer={id: \"attachments/inner-ticket.zip\", depth: 1, path: \"attachments/inner-ticket.zip\"}"
+    },
+    {
+      "name": "stop_receipt_artifact_names_specific_layer",
+      "ok": true,
+      "detail": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/receipts/stop-receipt.json"
+    },
+    {
+      "name": "stop_checkpoint_keeps_completed_members",
+      "ok": true,
+      "detail": "[\"ticket-cover.txt\", \"inner-note.txt\"]"
+    },
+    {
+      "name": "resume_completes_same_input",
+      "ok": true,
+      "detail": "status=completed attempts=2"
+    },
+    {
+      "name": "resume_does_not_recount_completed_members",
+      "ok": true,
+      "detail": "new=3 reused=2 total=5"
+    },
+    {
+      "name": "resume_attempts_record_actual_work",
+      "ok": true,
+      "detail": "[\"stopped\", \"completed\"]"
+    },
+    {
+      "name": "delivered_contents_match_standard_sources",
+      "ok": true,
+      "detail": "four small text files verified byte-for-byte"
+    }
+  ]
+}

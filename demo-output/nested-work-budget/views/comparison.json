@@ -1,0 +1,73 @@
+{
+  "schema": "nested-work-budget/order-comparison/1",
+  "orders": [
+    "archive",
+    "name"
+  ],
+  "member_sets_equal": true,
+  "member_count": 5,
+  "member_ids_by_order": {
+    "archive": [
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-slip.txt|2715527885|61",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|attachments/inner-ticket.zip|2177989152|448",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|manifest.txt|2128670083|168",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150"
+    ],
+    "name": [
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-slip.txt|2715527885|61",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|attachments/inner-ticket.zip|2177989152|448",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|manifest.txt|2128670083|168",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150"
+    ]
+  },
+  "layer_work_equal": true,
+  "layer_totals_by_order": {
+    "archive": {
+      "outer": {
+        "depth": 0,
+        "parent_work": 5,
+        "file_work": 2,
+        "entries_seen": 3,
+        "bytes_read": 766
+      },
+      "attachments/inner-ticket.zip": {
+        "depth": 1,
+        "parent_work": 3,
+        "file_work": 2,
+        "entries_seen": 2,
+        "bytes_read": 131
+      }
+    },
+    "name": {
+      "outer": {
+        "depth": 0,
+        "parent_work": 5,
+        "file_work": 2,
+        "entries_seen": 3,
+        "bytes_read": 766
+      },
+      "attachments/inner-ticket.zip": {
+        "depth": 1,
+        "parent_work": 3,
+        "file_work": 2,
+        "entries_seen": 2,
+        "bytes_read": 131
+      }
+    }
+  },
+  "outer_completed_sequence": {
+    "archive": [
+      "ticket-cover.txt",
+      "attachments/inner-ticket.zip",
+      "manifest.txt"
+    ],
+    "name": [
+      "attachments/inner-ticket.zip",
+      "manifest.txt",
+      "ticket-cover.txt"
+    ]
+  },
+  "sequences_differ": true
+}

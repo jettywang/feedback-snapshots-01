@@ -1,0 +1,188 @@
+{
+  "schema": "zip-nested-work-budget/record/1",
+  "schema_version": 1,
+  "input": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/package/ticket-package.zip",
+    "size": 1017,
+    "sha256": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8"
+  },
+  "order": "archive",
+  "status": "stopped",
+  "created_at": "2026-12-02T17:43:39Z",
+  "updated_at": "2026-12-02T17:43:39Z",
+  "resume_cursor": {
+    "layer_id": "attachments/inner-ticket.zip",
+    "member": "inner-note.txt",
+    "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70"
+  },
+  "stop": {
+    "schema": "zip-nested-work-budget/stop-receipt/1",
+    "receipt_id": "stop-20261202T174339Z-9dd58ea5",
+    "status": "stopped",
+    "reason": "layer_work_share_exhausted",
+    "stopped_at": "2026-12-02T17:43:39Z",
+    "input": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/package/ticket-package.zip",
+      "size": 1017,
+      "sha256": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8"
+    },
+    "layer": {
+      "id": "attachments/inner-ticket.zip",
+      "depth": 1,
+      "path": "attachments/inner-ticket.zip"
+    },
+    "quota": {
+      "role": "file",
+      "kind": "file_member",
+      "limit": 1,
+      "used": 1,
+      "requested": 1
+    },
+    "pending_member": "inner-slip.txt",
+    "completed_member_ids": [
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150",
+      "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70"
+    ],
+    "record_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/records/processing-record.json",
+    "message": "已在第 1 层（attachments/inner-ticket.zip，layer_id=attachments/inner-ticket.zip）明确停止：普通文件交付工作份额（file_member）已用尽，上限 1、已用 1、本次需要 1；待处理成员 \"inner-slip.txt\" 未读取。已完成 2 个成员并写入记录，提高该层份额后可用同一记录继续，已完成成员不会重复计为新输出。"
+  },
+  "skipped_layers": [],
+  "layers": {
+    "outer": {
+      "layer_id": "outer",
+      "depth": 0,
+      "path": "ticket-package.zip",
+      "parent_layer_id": null,
+      "parent_work": 4,
+      "file_work": 1,
+      "entries_seen": 2,
+      "ordinary_completed": 1,
+      "containers_completed": 0,
+      "bytes_read": 598,
+      "status": "active"
+    },
+    "attachments/inner-ticket.zip": {
+      "layer_id": "attachments/inner-ticket.zip",
+      "depth": 1,
+      "path": "attachments/inner-ticket.zip",
+      "parent_layer_id": "outer",
+      "parent_work": 3,
+      "file_work": 1,
+      "entries_seen": 2,
+      "ordinary_completed": 1,
+      "containers_completed": 0,
+      "bytes_read": 70,
+      "status": "active"
+    }
+  },
+  "members": [
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150",
+      "kind": "file",
+      "role": "file",
+      "layer_id": "outer",
+      "depth": 0,
+      "name": "ticket-cover.txt",
+      "crc": 4100949340,
+      "size": 150,
+      "bytes_read": 150,
+      "content_sha256": "a92a3387e2967d538d03934cb78db6832fb0977641a2952d15bd1def4edff612",
+      "deliverable_path": "outer/ticket-cover.txt",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    },
+    {
+      "id": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70",
+      "kind": "file",
+      "role": "file",
+      "layer_id": "attachments/inner-ticket.zip",
+      "depth": 1,
+      "name": "inner-note.txt",
+      "crc": 1460384273,
+      "size": 70,
+      "bytes_read": 70,
+      "content_sha256": "a0875b87c472f771ca340ae69871d1202f33cf4c0cdfedc3f9fa59a9d25d6bde",
+      "deliverable_path": "attachments/inner-ticket.zip/inner-note.txt",
+      "completed_at": "2026-12-02T17:43:39Z",
+      "attempt": 1
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "started_at": "2026-12-02T17:43:39Z",
+      "order": "archive",
+      "budget": {
+        "max_depth": 4,
+        "default": {
+          "parent": null,
+          "file": null
+        },
+        "layers": {
+          "attachments/inner-ticket.zip": {
+            "parent": 100,
+            "file": 1
+          }
+        },
+        "costs": {
+          "layer_open": 1,
+          "entry_scan": 1,
+          "container_member": 1,
+          "file_member": 1
+        }
+      },
+      "status": "stopped",
+      "new_member_ids": [
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150",
+        "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70"
+      ],
+      "reused_member_ids": [],
+      "layer_work": {
+        "outer": {
+          "parent_work": 4,
+          "file_work": 1,
+          "entries_seen": 2,
+          "bytes_read": 598
+        },
+        "attachments/inner-ticket.zip": {
+          "parent_work": 3,
+          "file_work": 1,
+          "entries_seen": 2,
+          "bytes_read": 70
+        }
+      },
+      "finished_at": "2026-12-02T17:43:39Z",
+      "stop": {
+        "schema": "zip-nested-work-budget/stop-receipt/1",
+        "receipt_id": "stop-20261202T174339Z-9dd58ea5",
+        "status": "stopped",
+        "reason": "layer_work_share_exhausted",
+        "stopped_at": "2026-12-02T17:43:39Z",
+        "input": {
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/package/ticket-package.zip",
+          "size": 1017,
+          "sha256": "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8"
+        },
+        "layer": {
+          "id": "attachments/inner-ticket.zip",
+          "depth": 1,
+          "path": "attachments/inner-ticket.zip"
+        },
+        "quota": {
+          "role": "file",
+          "kind": "file_member",
+          "limit": 1,
+          "used": 1,
+          "requested": 1
+        },
+        "pending_member": "inner-slip.txt",
+        "completed_member_ids": [
+          "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|outer|ticket-cover.txt|4100949340|150",
+          "3712c6fab07cbfa6213fa3e76416f0527bdf3ec4e036521666264a3a981f21d8|attachments/inner-ticket.zip|inner-note.txt|1460384273|70"
+        ],
+        "record_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58346/workspace/demo-output/nested-work-budget/records/processing-record.json",
+        "message": "已在第 1 层（attachments/inner-ticket.zip，layer_id=attachments/inner-ticket.zip）明确停止：普通文件交付工作份额（file_member）已用尽，上限 1、已用 1、本次需要 1；待处理成员 \"inner-slip.txt\" 未读取。已完成 2 个成员并写入记录，提高该层份额后可用同一记录继续，已完成成员不会重复计为新输出。"
+      }
+    }
+  ]
+}

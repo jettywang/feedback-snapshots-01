@@ -1,0 +1,34 @@
+{
+  "schema": "nested-work-budget/stream-crosscheck/1",
+  "all_match": true,
+  "matches": [
+    {
+      "layer_id": "outer",
+      "name": "ticket-cover.txt",
+      "record_sha256": "a92a3387e2967d538d03934cb78db6832fb0977641a2952d15bd1def4edff612",
+      "stream_sha256": "a92a3387e2967d538d03934cb78db6832fb0977641a2952d15bd1def4edff612",
+      "match": true
+    },
+    {
+      "layer_id": "attachments/inner-ticket.zip",
+      "name": "inner-note.txt",
+      "record_sha256": "a0875b87c472f771ca340ae69871d1202f33cf4c0cdfedc3f9fa59a9d25d6bde",
+      "stream_sha256": "a0875b87c472f771ca340ae69871d1202f33cf4c0cdfedc3f9fa59a9d25d6bde",
+      "match": true
+    },
+    {
+      "layer_id": "attachments/inner-ticket.zip",
+      "name": "inner-slip.txt",
+      "record_sha256": "8b96c8c1ecd5b97c1d7c9cfe3ccc09779b247e48b2eb33e3cde5fe1bdf264db8",
+      "stream_sha256": "8b96c8c1ecd5b97c1d7c9cfe3ccc09779b247e48b2eb33e3cde5fe1bdf264db8",
+      "match": true
+    },
+    {
+      "layer_id": "outer",
+      "name": "manifest.txt",
+      "record_sha256": "11a43f6f3eae61076701b03efb5df5c016885c3d1d89fb0486ca4f1d88c40f0a",
+      "stream_sha256": "11a43f6f3eae61076701b03efb5df5c016885c3d1d89fb0486ca4f1d88c40f0a",
+      "match": true
+    }
+  ]
+}
