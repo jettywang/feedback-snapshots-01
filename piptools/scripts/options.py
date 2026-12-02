@@ -363,6 +363,39 @@ emit_options = click.option(
     help="Add options to generated file",
 )
 
+provenance = click.option(
+    "--provenance/--no-provenance",
+    "provenance_enabled",
+    is_flag=True,
+    default=False,
+    help=(
+        "Write an offline-checkable source record next to the output file, "
+        "as '<output>.provenance.json'. A receipt comment in the lock file "
+        "points back to it."
+    ),
+)
+
+provenance_file = click.option(
+    "--provenance-file",
+    "provenance_file",
+    default=None,
+    type=click.Path(file_okay=True, dir_okay=False, writable=True),
+    help=(
+        "Write the source record to this path instead of the default "
+        "'<output>.provenance.json'. Implies --provenance."
+    ),
+)
+
+verify_provenance = click.option(
+    "--verify-provenance",
+    is_flag=True,
+    default=False,
+    help=(
+        "Do not compile. Verify the existing output file against the receipt "
+        "it declares, and print an offline report."
+    ),
+)
+
 unsafe_package = click.option(
     "--unsafe-package",
     multiple=True,

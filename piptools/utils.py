@@ -44,6 +44,7 @@ COMPILE_EXCLUDE_OPTIONS = {
     "--cache-dir",
     "--no-reuse-hashes",
     "--no-config",
+    "--verify-provenance",
 }
 
 # Set of option that are only negative, i.e. --no-<option>

@@ -71,6 +71,13 @@ class LocalRequirementsRepository(BaseRepository):
     def clear_caches(self) -> None:
         self.repository.clear_caches()
 
+    def find_all_candidates(self, req_name: str) -> list[_t.Any]:
+        """Expose the proxied repository's candidates for provenance records."""
+        find_all = getattr(self.repository, "find_all_candidates", None)
+        if find_all is None:  # pragma: no cover - non-PyPI repository
+            return []
+        return _t.cast(list[_t.Any], find_all(req_name))
+
     def find_best_match(
         self, ireq: InstallRequirement, prereleases: bool | None = None
     ) -> InstallRequirement:

@@ -103,6 +103,7 @@ class OutputWriter:
         find_links: list[str],
         emit_find_links: bool,
         emit_options: bool,
+        receipt: str | None = None,
     ) -> None:
         self.dst_file = dst_file
         self.click_ctx = click_ctx
@@ -122,6 +123,7 @@ class OutputWriter:
         self.find_links = find_links
         self.emit_find_links = emit_find_links
         self.emit_options = emit_options
+        self.receipt = receipt
 
     def _sort_key(self, ireq: InstallRequirement) -> tuple[bool, str]:
         return (not ireq.editable, key_from_ireq(ireq))
@@ -140,6 +142,9 @@ class OutputWriter:
             ) or get_compile_command(self.click_ctx)
             yield comment(f"#    {compile_command}")
             yield comment("#")
+            if self.receipt:
+                yield comment(self.receipt)
+                yield comment("#")
 
     def write_index_options(self) -> Iterator[str]:
         if self.emit_index_url:

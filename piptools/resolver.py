@@ -30,6 +30,12 @@ from ._compat import canonicalize_name, create_wheel_cache
 from ._internal import _pip_api
 from .exceptions import PipToolsError
 from .logging import log
+from .provenance import (
+    CandidateOrigin,
+    Edge,
+    candidate_files_from_repository,
+    markers_apply,
+)
 from .utils import (
     UNSAFE_PACKAGES,
     as_tuple,
@@ -168,6 +174,10 @@ class BaseResolver(metaclass=ABCMeta):
         with self.repository.allow_all_wheels(), log.indentation():
             return {ireq: self.repository.get_hashes(ireq) for ireq in ireqs}
 
+    def provenance_snapshot(self) -> dict[str, _t.Any]:
+        """Return the resolution data needed to build a provenance record."""
+        return {"pins": {}, "candidates": {}, "edges": [], "missing": []}
+
     def _filter_out_unsafe_constraints(
         self,
         ireqs: set[InstallRequirement],
@@ -226,6 +236,7 @@ class LegacyResolver(BaseResolver):
         self.allow_unsafe = allow_unsafe
         self.unsafe_constraints: set[InstallRequirement] = set()
         self.unsafe_packages = unsafe_packages or UNSAFE_PACKAGES
+        self._last_results: set[InstallRequirement] = set()
 
         options = self.repository.options
         if "legacy-resolver" not in options.deprecated_features_enabled:
@@ -292,7 +303,81 @@ class LegacyResolver(BaseResolver):
                 unsafe_packages=self.unsafe_packages,
             )
 
+        self._last_results = set(results)
         return results
+
+    def provenance_snapshot(self) -> dict[str, _t.Any]:
+        """Return the resolution data needed to build a provenance record."""
+        pins: dict[str, InstallRequirement] = {}
+        candidates: dict[str, CandidateOrigin] = {}
+        missing: list[dict[str, _t.Any]] = []
+
+        # Only pins that actually appear in the output are recorded.  Excluded
+        # unsafe packages must not produce a recorded pin.
+        resolved = sorted(self._last_results, key=key_from_ireq)
+        for ireq in resolved:
+            project = strip_extras(canonicalize_name(key_from_ireq(ireq)))
+            pins[project] = ireq
+            link = getattr(ireq, "original_link", None) or getattr(
+                ireq, "link", None
+            )
+            source = "unknown"
+            if link is not None:
+                source = "find-links" if getattr(link, "is_file", False) else "index"
+            candidates[project] = CandidateOrigin(
+                project=project,
+                version=_version_of(ireq),
+                url=link.url_without_fragment if link is not None else None,
+                hash=(
+                    f"{link.hash_name}:{link.hash}"
+                    if link is not None and getattr(link, "has_hash", False)
+                    else None
+                ),
+                editable=bool(ireq.editable),
+                source=source,
+            )
+
+        edges: list[Edge] = []
+        for ireq in pins.values():
+            if ireq.editable or is_url_requirement(ireq):
+                continue
+            if not is_pinned_requirement(ireq):
+                continue
+            cache_key = self.dependency_cache.as_cache_key(ireq)
+            try:
+                dependency_strings = self.dependency_cache[ireq]
+            except KeyError:
+                missing.append(
+                    {
+                        "kind": "edge",
+                        "project": strip_extras(
+                            canonicalize_name(key_from_ireq(ireq))
+                        ),
+                        "reason": (
+                            f"dependency cache entry {cache_key!r} is missing; "
+                            "resolved dependency edges are unavailable"
+                        ),
+                    }
+                )
+                continue
+            parent = strip_extras(canonicalize_name(key_from_ireq(ireq)))
+            for dependency_string in dependency_strings:
+                edges.append(
+                    Edge(
+                        parent=parent,
+                        parent_version=_version_of(ireq),
+                        requirement=dependency_string,
+                        markers=_marker_of(dependency_string),
+                        applicable=markers_apply(_marker_of(dependency_string)),
+                    )
+                )
+
+        return {
+            "pins": pins,
+            "candidates": candidates,
+            "edges": edges,
+            "missing": missing,
+        }
 
     def _group_constraints(
         self, constraints: Iterable[InstallRequirement]
@@ -505,6 +590,30 @@ class LegacyResolver(BaseResolver):
             )
 
 
+def _iter_result_candidates(
+    resolver_result: Result,
+) -> Iterator[tuple[object, InstallRequirement | None]]:
+    for candidate in resolver_result.mapping.values():
+        yield candidate, candidate.get_install_requirement()
+
+
+def _version_of(ireq: InstallRequirement) -> str:
+    if not ireq.specifier:
+        return "<unpinned>"
+    spec = next(iter(ireq.specifier))
+    return spec.version
+
+
+def _marker_of(requirement: str) -> str | None:
+    try:
+        from pip._vendor.packaging.requirements import Requirement as PkgRequirement
+
+        req = PkgRequirement(requirement)
+    except Exception:
+        return None
+    return str(req.marker) if req.marker else None
+
+
 class BacktrackingResolver(BaseResolver):
     """A wrapper for the backtracking (or 2020) resolver."""
 
@@ -529,6 +638,7 @@ class BacktrackingResolver(BaseResolver):
         self.unsafe_constraints: set[InstallRequirement] = set()
 
         self.existing_constraints = existing_constraints
+        self._last_result: Result | None = None
 
         # Categorize InstallRequirements into sets by key
         constraints_sets: collections.defaultdict[str, set[InstallRequirement]] = (
@@ -650,7 +760,91 @@ class BacktrackingResolver(BaseResolver):
                 unsafe_packages=self.unsafe_packages,
             )
 
+        self._last_result = resolver_result
         return result_ireqs
+
+    def provenance_snapshot(self) -> dict[str, _t.Any]:
+        """Return the resolution data needed to build a provenance record."""
+        pins: dict[str, InstallRequirement] = {}
+        candidates: dict[str, CandidateOrigin] = {}
+        edges: list[Edge] = []
+
+        resolver_result = self._last_result
+        if resolver_result is None:
+            return {
+                "pins": pins,
+                "candidates": candidates,
+                "edges": edges,
+                "missing": [],
+            }
+
+        result_ireqs = self._get_install_requirements(resolver_result)
+        if not self.allow_unsafe:
+            result_ireqs = {
+                ireq
+                for ireq in result_ireqs
+                if ireq.name not in self.unsafe_packages
+            }
+
+        for ireq in result_ireqs:
+            project = strip_extras(canonicalize_name(key_from_ireq(ireq)))
+            pins[project] = ireq
+
+        for candidate, candidate_ireq in _iter_result_candidates(resolver_result):
+            project = strip_extras(canonicalize_name(candidate.project_name))
+            if candidate_ireq is None:
+                continue
+            link = candidate.source_link
+            candidate_files = candidate_files_from_repository(
+                self.repository, project, str(candidate.version)
+            )
+            candidates[project] = CandidateOrigin(
+                project=project,
+                version=str(candidate.version),
+                url=link.url_without_fragment if link is not None else None,
+                hash=(
+                    f"{link.hash_name}:{link.hash}"
+                    if link is not None and getattr(link, "has_hash", False)
+                    else None
+                ),
+                candidate_urls=candidate_files,
+                editable=bool(candidate.is_editable),
+                source=(
+                    "editable"
+                    if candidate.is_editable
+                    else (
+                        "find-links"
+                        if link is not None and link.is_file
+                        else "index"
+                    )
+                ),
+            )
+
+        for key, criterion in resolver_result.criteria.items():
+            for requirement, parent in criterion.information:
+                if parent is None:
+                    continue
+                marker = None
+                ireq = getattr(requirement, "_ireq", None)
+                if ireq is not None and ireq.markers is not None:
+                    marker = str(ireq.markers)
+                parent_project = strip_extras(canonicalize_name(parent.project_name))
+                edges.append(
+                    Edge(
+                        parent=parent_project,
+                        parent_version=str(parent.version),
+                        requirement=str(requirement),
+                        markers=marker,
+                        applicable=markers_apply(marker),
+                    )
+                )
+
+        return {
+            "pins": pins,
+            "candidates": candidates,
+            "edges": edges,
+            "missing": [],
+        }
 
     def _do_resolve(
         self,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import os
 import shlex
 import sys
@@ -12,6 +13,7 @@ from build import BuildBackendException
 from pip._internal.req import InstallRequirement
 from pip._internal.utils.misc import redact_auth_from_url
 
+from .. import provenance
 from .._compat import (
     _click_compat,
     canonicalize_name,
@@ -29,6 +31,7 @@ from ..resolver import BacktrackingResolver, LegacyResolver
 from ..utils import (
     dedup,
     drop_extras,
+    get_compile_command,
     is_pinned_requirement,
     key_from_ireq,
 )
@@ -139,6 +142,9 @@ Examples:
 @options.resolver
 @options.emit_index_url
 @options.emit_options
+@options.provenance
+@options.provenance_file
+@options.verify_provenance
 @options.unsafe_package
 @options.config
 @options.no_config
@@ -184,6 +190,9 @@ def cli(
     resolver_name: str,
     emit_index_url: bool,
     emit_options: bool,
+    provenance_enabled: bool,
+    provenance_file: str | None,
+    verify_provenance: bool,
     unsafe_package: tuple[str, ...],
     config: Path | None,
     no_config: bool,
@@ -223,6 +232,24 @@ def cli(
         raise click.BadParameter(
             "--only-build-deps cannot be used with any of --extra, --all-extras"
         )
+
+    if verify_provenance:
+        if output_file is None:
+            lock_path = DEFAULT_REQUIREMENTS_OUTPUT_FILE
+        elif output_file.name == "-":
+            raise click.BadParameter(
+                "--verify-provenance requires an existing output file, "
+                "not stdout"
+            )
+        else:
+            lock_path = output_file.name
+        if not os.path.exists(lock_path):
+            raise click.BadParameter(
+                f"--verify-provenance: output file does not exist: {lock_path}"
+            )
+        report = provenance.verify_lock(lock_path)
+        click.echo(json.dumps(report, indent=2, ensure_ascii=False))
+        sys.exit(0 if report["ok"] else 2)
 
     if len(src_files) == 0:
         for file_path in DEFAULT_REQUIREMENTS_FILES:
@@ -321,9 +348,13 @@ def cli(
 
     # Exclude packages from --upgrade-package/-P from the existing constraints
     existing_pins = {}
+    prior_lock_path: str | None = None
+    prior_lock_receipt: str | None = None
+    prior_lock_record: dict[str, _t.Any] | None = None
 
     # Proxy with a LocalRequirementsRepository if --upgrade is not specified
     # (= default invocation)
+    prior_pins: list[InstallRequirement] = []
     output_file_exists = os.path.exists(output_file.name)
     if not upgrade and output_file_exists:
         output_file_is_empty = os.path.getsize(output_file.name) == 0
@@ -339,14 +370,26 @@ def cli(
         # Use a temporary repository to ensure outdated(removed) options from
         # existing requirements.txt wouldn't get into the current repository.
         tmp_repository = PyPIRepository(pip_args, cache_dir=cache_dir)
-        ireqs = parse_requirements(
-            output_file.name,
-            finder=tmp_repository.finder,
-            session=tmp_repository.session,
-            options=tmp_repository.options,
+        ireqs = list(
+            parse_requirements(
+                output_file.name,
+                finder=tmp_repository.finder,
+                session=tmp_repository.session,
+                options=tmp_repository.options,
+            )
         )
 
-        for ireq in filter(is_pinned_requirement, ireqs):
+        prior_pins = [ireq for ireq in ireqs if is_pinned_requirement(ireq)]
+        prior_lock_path = output_file.name
+        prior_lock_receipt = provenance.read_declared_receipt(output_file.name)
+        prior_lock_record = None
+        if prior_lock_receipt is not None:
+            prior_lock_record_path = provenance.resolve_receipt_path(
+                output_file.name, prior_lock_receipt
+            )
+            prior_lock_record = provenance.load_record(prior_lock_record_path)
+
+        for ireq in prior_pins:
             key = key_from_ireq(ireq)
             if key not in upgrade_install_reqs:
                 existing_pins[key] = ireq
@@ -462,6 +505,10 @@ def cli(
         ireq for key, ireq in upgrade_install_reqs.items() if key in primary_packages
     )
 
+    # Keep the pre-filter declarations (requirements and constraints) so the
+    # provenance record can state which roots were inapplicable, rather than
+    # rejected, under the current environment.
+    declared_ireqs = list(constraints)
     constraints = [req for req in constraints if req.match_markers(extras)]
     for req in constraints:
         drop_extras(req)
@@ -532,6 +579,49 @@ def cli(
     # Output
     ##
 
+    record = None
+    record_path = None
+    if provenance_enabled or provenance_file is not None:
+        output_path = None if output_file.name == "-" else output_file.name
+        if provenance_file:
+            record_path = provenance_file
+        elif output_path is not None and not os.path.isdir(output_path):
+            record_path = str(provenance.receipt_path_for_output(output_path))
+        else:
+            raise click.BadParameter(
+                "--provenance requires --provenance-file when the output is "
+                "stdout or a directory"
+            )
+
+        snapshot = resolver.provenance_snapshot()
+        record = provenance.build_record(
+            command=(
+                os.environ.get("CUSTOM_COMPILE_COMMAND")
+                or get_compile_command(ctx)
+            ),
+            output=output_path,
+            provenance_path=record_path,
+            root_ireqs=declared_ireqs,
+            repository=repository,
+            snapshot=snapshot,
+            markers={
+                key_from_ireq(ireq): ireq.markers
+                for ireq in constraints
+                if ireq.markers
+            },
+            hashes=hashes,
+            prior_lock_path=prior_lock_path,
+            prior_receipt=prior_lock_receipt,
+            prior_record=prior_lock_record,
+            prior_pins=prior_pins,
+        )
+        record.provenance_path = os.path.relpath(
+            record_path,
+            os.path.dirname(os.path.abspath(output_path or record_path)),
+        )
+        if not dry_run:
+            record.write(record_path)
+
     writer = OutputWriter(
         output_file,
         click_ctx=ctx,
@@ -551,6 +641,11 @@ def cli(
         find_links=repository.finder.find_links,
         emit_find_links=emit_find_links,
         emit_options=emit_options,
+        receipt=(
+            provenance.receipt_line(record.provenance_path)
+            if record is not None and record.provenance_path is not None
+            else None
+        ),
     )
     writer.write(
         results=results,
