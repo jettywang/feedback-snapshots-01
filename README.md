@@ -96,11 +96,57 @@ A Resource path can be specified as exact string match (`/path/to/file.txt`) or 
 
 * **methods** (string or array or `:any`): The HTTP methods allowed for the resource.
 * **headers** (string or array or `:any`): The HTTP headers that will be allowed in the CORS resource request.  Use `:any` to allow for any headers in the actual request.
-* **expose** (string or array): The HTTP headers in the resource response can be exposed to the client.
+* **expose** (string, array, Proc or Hash): The HTTP headers in the resource response that the browser may read cross-origin.  A string or array sets a fixed list for every origin that matches the resource.  To narrow the list by the **actual origin** that was authorized, pass a Proc of the form `->(origin, env) { [...] }` (a one-argument `->(origin)` is also accepted) or a Hash mapping origin strings to header lists.  The list is resolved for every request from the matched resource, so one origin's grant is never reused by another origin.
 * **credentials** (boolean, default: `false`): Sets the `Access-Control-Allow-Credentials` response header. **Note:** If a wildcard (`*`) origin is specified, this option cannot be set to `true`.  Read this [security article](http://web-in-security.blogspot.de/2017/07/cors-misconfigurations-on-large-scale.html) for more information.
 * **max_age** (number): Sets the `Access-Control-Max-Age` response header.
 * **if** (Proc): If the result of the proc is true, will process the request as a valid CORS request.
 * **vary** (string or array): A list of HTTP headers to add to the 'Vary' header.
+
+### Narrowing Exposed Headers by Origin
+
+The application behind Rack::Cors often returns the same response (including
+public diagnostic headers and private/internal fields) to every cooperating
+origin.  The browser can only read response headers that are CORS-safelisted
+or listed in `Access-Control-Expose-Headers`, so the expose set must be derived
+from the resource that authorized the **actual** origin for the request.
+
+```ruby
+PUBLIC_DIAGNOSTIC = 'X-Public-Diagnostic'
+INTERNAL_DIAGNOSTIC = 'X-Internal-Diagnostic'
+
+Rack::Cors.new(app) do
+  allow do
+    origins 'https://public-partner.example', 'https://ops-partner.example'
+
+    resource '/diagnostics', headers: :any, methods: :get,
+      expose: ->(origin, _env) do
+        case origin
+        when 'https://public-partner.example'
+          [PUBLIC_DIAGNOSTIC]                 # only the public diagnostic
+        when 'https://ops-partner.example'
+          [PUBLIC_DIAGNOSTIC, INTERNAL_DIAGNOSTIC]
+        end
+      end
+  end
+end
+```
+
+The same result can be expressed with a Hash (`expose: { 'https://public-partner.example' => [PUBLIC_DIAGNOSTIC] }`)
+or with separate `allow` blocks per origin and fixed `expose` lists.
+
+When the application response itself carries an `Access-Control-Expose-Headers`
+header (for example a single shared list that also names internal fields), the
+matched resource's per-origin decision is authoritative for the CORS response:
+the final header contains exactly the grant resolved for the requesting origin,
+and any case-variant copy of the header supplied by the application is removed.
+The application's own response fields are never deleted or rewritten, so the
+backend and trusted middleware can still read the original internal headers from
+the Rack response (and `env['rack.cors']` exposes the matched `resource`,
+`origin` and resolved `expose_headers` for controlled auditing).  An origin that
+is not registered receives no `Access-Control-Allow-Origin`, so the browser
+blocks the response entirely; preflight requests evaluate request-header
+approval (`Access-Control-Allow-Headers`) independently from the response
+expose list.
 
 
 ## Common Gotchas

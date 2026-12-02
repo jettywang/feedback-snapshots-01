@@ -33,7 +33,7 @@ module Rack
                          ensure_enum(opts[:methods]) || [:get]
                        end.map(&:to_s)
 
-        self.expose = opts[:expose] ? [opts[:expose]].flatten : nil
+        self.expose = normalize_expose_config(opts[:expose])
       end
 
       def matches_path?(path)
@@ -62,14 +62,57 @@ module Rack
         h = {
           'access-control-allow-origin' => origin_for_response_header(env[Rack::Cors::HTTP_ORIGIN]),
           'access-control-allow-methods' => methods.collect { |m| m.to_s.upcase }.join(', '),
-          'access-control-expose-headers' => expose.nil? ? '' : expose.join(', '),
+          Rack::Cors::ACCESS_CONTROL_EXPOSE_HEADERS => expose_header_value(env),
           'access-control-max-age' => max_age.to_s
         }
         h['access-control-allow-credentials'] = 'true' if credentials
         header_proc.call(h)
       end
 
+      # Renders the Access-Control-Expose-Headers value for the request's actual
+      # origin. Static lists keep their configured spelling; a Proc or Hash policy
+      # is resolved on every call so the grant for one origin is never memoized
+      # or reused by another origin.
+      def expose_header_value(env)
+        expose_names(env).join(', ')
+      end
+
+      def expose_names(env)
+        case @expose
+        when nil then []
+        when Proc then normalize_expose_names(call_expose_policy(@expose, env))
+        when Hash then normalize_expose_names(@expose[env[Rack::Cors::HTTP_ORIGIN]])
+        else normalize_expose_names(@expose)
+        end
+      end
+
       protected
+
+      def normalize_expose_config(value)
+        case value
+        when nil then nil
+        when Proc, Hash then value
+        else [value].flatten
+        end
+      end
+
+      def normalize_expose_names(value)
+        case value
+        when nil then []
+        when String then value.split(',').map(&:strip).reject(&:empty?)
+        when Array then value.flatten.compact.map(&:to_s)
+        else [value.to_s]
+        end
+      end
+
+      def call_expose_policy(policy, env)
+        origin = env[Rack::Cors::HTTP_ORIGIN]
+        case policy.arity
+        when 0 then policy.call
+        when 1 then policy.call(origin)
+        else policy.call(origin, env)
+        end
+      end
 
       def public_resource?
         @public_resource

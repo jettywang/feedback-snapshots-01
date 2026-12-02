@@ -12,7 +12,7 @@ module Rack
       MISS_DENY_METHOD = 'deny-method'
       MISS_DENY_HEADER = 'deny-header'
 
-      attr_accessor :preflight, :hit, :miss_reason
+      attr_accessor :preflight, :hit, :miss_reason, :resource, :origin, :expose_headers
 
       def hit?
         !!hit

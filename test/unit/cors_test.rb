@@ -56,6 +56,58 @@ class FakeProxy
   end
 end
 
+# Serves the exact same response (public diagnostic plus environment-private
+# and fictional internal fields) to every origin. Optionally declares a single
+# shared Access-Control-Expose-Headers list, representing the pre-origin-aware
+# "old structure" that must not be reused across origins.
+class DiagnosticHeadersApp
+  PUBLIC_DIAGNOSTIC_HEADER = 'X-Public-Diagnostic'
+  INTERNAL_DIAGNOSTIC_HEADER = 'X-Internal-Diagnostic'
+  FICTIONAL_INTERNAL_HEADER = 'X-Fictional-Internal-Field'
+
+  SHARED_APP_EXPOSE = [
+    PUBLIC_DIAGNOSTIC_HEADER,
+    INTERNAL_DIAGNOSTIC_HEADER,
+    FICTIONAL_INTERNAL_HEADER
+  ].join(', ')
+
+  attr_reader :calls, :last_headers
+
+  def initialize(set_app_expose: true)
+    @set_app_expose = set_app_expose
+    @calls = 0
+    @last_headers = {}
+  end
+
+  def call(env)
+    @calls += 1
+    headers = {
+      'Content-Type' => 'application/json',
+      PUBLIC_DIAGNOSTIC_HEADER => 'public-diagnostic-value',
+      INTERNAL_DIAGNOSTIC_HEADER => 'internal-diagnostic-value',
+      FICTIONAL_INTERNAL_HEADER => 'fictional-internal-secret-value'
+    }
+    headers['Access-Control-Expose-Headers'] = SHARED_APP_EXPOSE if @set_app_expose
+    @last_headers = headers.dup
+    [200, headers, ['{"diagnostics":"same-response-for-every-origin"}']]
+  end
+end
+
+# Records the Rack::Cors::Result for every request so a test can trace which
+# matched resource and origin produced each authorization decision.
+class CorsResultLog
+  def initialize(app, options = {})
+    @app = app
+    @results = options[:results] || []
+  end
+
+  def call(env)
+    response = @app.call(env)
+    @results << env[Rack::Cors::RACK_CORS]
+    response
+  end
+end
+
 Rack::MockResponse.infect_an_assertion :assert_cors_success, :must_render_cors_success, :only_one_argument
 Rack::MockResponse.infect_an_assertion :assert_not_cors_success, :wont_render_cors_success, :only_one_argument
 
@@ -521,6 +573,207 @@ describe Rack::Cors do
     end
   end
 
+  describe 'per-origin expose convergence' do
+    let(:public_origin) { 'https://public-partner.example' }
+    let(:ops_origin) { 'https://ops-partner.example' }
+    let(:stranger_origin) { 'https://unregistered.example' }
+    let(:public_header) { 'X-Public-Diagnostic' }
+    let(:internal_header) { 'X-Internal-Diagnostic' }
+    let(:fictional_header) { 'X-Fictional-Internal-Field' }
+    let(:recorder) { DiagnosticHeadersApp.new(set_app_expose: true) }
+    let(:result_log) { [] }
+    let(:expose_grants) do
+      {
+        public_origin => [public_header],
+        ops_origin => [public_header, internal_header]
+      }
+    end
+
+    let(:app) do
+      test = self
+      grants = expose_grants
+      Rack::Builder.new do
+        use CorsResultLog, results: test.result_log
+        use Rack::Cors do
+          allow do
+            origins test.public_origin, test.ops_origin
+            resource '/diagnostics',
+                     headers: :any,
+                     methods: :get,
+                     expose: ->(origin, _env) { grants[origin] }
+          end
+        end
+        map('/') { run test.recorder }
+      end
+    end
+
+    def request_diagnostics(origin, preflight: false, request_headers: nil)
+      header 'Origin', origin
+      if preflight
+        header 'Access-Control-Request-Method', 'GET'
+        header 'Access-Control-Request-Headers', request_headers if request_headers
+        options '/diagnostics'
+      else
+        get '/diagnostics'
+      end
+      last_response
+    end
+
+    it 'narrows the real expose set to the matched origin grant across approved, unregistered and preflight lanes' do
+      public_response = request_diagnostics(public_origin)
+      ops_response = request_diagnostics(ops_origin)
+      stranger_response = request_diagnostics(stranger_origin)
+      preflight_response = request_diagnostics(public_origin, preflight: true, request_headers: public_header)
+      stranger_preflight = request_diagnostics(stranger_origin, preflight: true, request_headers: public_header)
+
+      # Approved restricted partner: only the public diagnostic is readable
+      # cross-origin, even though the identical response carries internal and
+      # fictional headers and the application declares a broader shared list.
+      _(public_response.status).must_equal 200
+      _(public_response.headers['Access-Control-Allow-Origin']).must_equal public_origin
+      _(expose_header_set(public_response)).must_equal ['x-public-diagnostic']
+      _(expose_header_set(public_response)).wont_include 'x-internal-diagnostic'
+      _(expose_header_set(public_response)).wont_include 'x-fictional-internal-field'
+      _(browser_readable_header_set(public_response, public_origin)).must_include 'x-public-diagnostic'
+      _(browser_readable_header_set(public_response, public_origin)).wont_include 'x-fictional-internal-field'
+
+      # The second registered origin gets its own wider grant; the resolved
+      # structures are per-request and never reused between origins.
+      _(ops_response.headers['Access-Control-Allow-Origin']).must_equal ops_origin
+      _(expose_header_set(ops_response)).must_equal ['x-public-diagnostic', 'x-internal-diagnostic']
+      _(expose_header_set(ops_response)).wont_include 'x-fictional-internal-field'
+      _(browser_readable_header_set(ops_response, ops_origin)).must_include 'x-internal-diagnostic'
+      _(browser_readable_header_set(ops_response, ops_origin)).wont_include 'x-fictional-internal-field'
+
+      # Unregistered origin: Rack::Cors grants nothing, so the browser can read
+      # no cross-origin headers. The backend still receives the original headers.
+      _(stranger_response.headers['Access-Control-Allow-Origin']).must_be_nil
+      _(result_log[2].hit?).must_equal false
+      _(result_log[2].miss_reason).must_equal Rack::Cors::Result::MISS_NO_ORIGIN
+      _(browser_readable_header_set(stranger_response, stranger_origin)).must_equal []
+      _(stranger_response.headers[fictional_header]).must_equal 'fictional-internal-secret-value'
+      _(recorder.last_headers[fictional_header]).must_equal 'fictional-internal-secret-value'
+
+      # Preflight approval of request headers is independent from the response
+      # expose grant; the preflight expose stays the origin-specific one and the
+      # fictional internal field is never advertised there either.
+      _(preflight_response.status).must_equal 200
+      _(preflight_response.headers['Access-Control-Allow-Origin']).must_equal public_origin
+      _(preflight_response.headers['Access-Control-Allow-Headers']).must_equal public_header
+      _(expose_header_set(preflight_response)).must_equal ['x-public-diagnostic']
+      _(expose_header_set(preflight_response)).wont_include 'x-fictional-internal-field'
+      _(result_log[3].preflight?).must_equal true
+      _(result_log[3].hit?).must_equal true
+      _(result_log[3].resource.path).must_equal '/diagnostics'
+      _(result_log[3].origin).must_equal public_origin
+      _(result_log[3].expose_headers).must_equal public_header
+
+      _(stranger_preflight.headers['Access-Control-Allow-Origin']).must_be_nil
+      _(result_log[4].preflight?).must_equal true
+      _(result_log[4].hit?).must_equal false
+      _(result_log[4].miss_reason).must_equal Rack::Cors::Result::MISS_NO_ORIGIN
+
+      # One identical local response reached the application for every actual
+      # request; preflights are answered by Rack::Cors and never reach the app.
+      _(recorder.calls).must_equal 3
+      _(recorder.last_headers[public_header]).must_equal 'public-diagnostic-value'
+      _(recorder.last_headers[internal_header]).must_equal 'internal-diagnostic-value'
+      _(recorder.last_headers[fictional_header]).must_equal 'fictional-internal-secret-value'
+
+      # Every hit decision traces back to the same matched resource and records
+      # the actual origin plus the per-request resolved expose value.
+      hits = result_log.select(&:hit?)
+      _(hits.length).must_equal 3
+      _(hits.map { |result| result.resource.path }.uniq).must_equal ['/diagnostics']
+      _(hits.map(&:origin)).must_include public_origin
+      _(hits.map(&:origin)).must_include ops_origin
+      _(hits.collect(&:expose_headers)).must_equal [public_header, "#{public_header}, #{internal_header}", public_header]
+    end
+
+    it 'supports a hash mapping of origins to expose lists' do
+      hash_log = []
+      origin = public_origin
+      hash_grants = { origin => [public_header] }
+      hash_app = Rack::Builder.new do
+        use CorsResultLog, results: hash_log
+        use Rack::Cors do
+          allow do
+            origins origin
+            resource '/diagnostics', expose: hash_grants
+          end
+        end
+        map('/') { run DiagnosticHeadersApp.new(set_app_expose: false) }
+      end
+
+      session = Rack::Test::Session.new(Rack::MockSession.new(hash_app))
+      session.header 'Origin', origin
+      response = session.get '/diagnostics'
+      _(response.headers['Access-Control-Expose-Headers']).must_equal public_header
+      _(response.headers['Access-Control-Allow-Origin']).must_equal origin
+      _(hash_log.last.resource.path).must_equal '/diagnostics'
+    end
+  end
+
+  describe 'with static per-resource expose blocks and an application-owned expose header' do
+    let(:public_origin) { 'https://static-public.example' }
+    let(:ops_origin) { 'https://static-ops.example' }
+    let(:recorder) { DiagnosticHeadersApp.new(set_app_expose: true) }
+
+    let(:app) do
+      test = self
+      Rack::Builder.new do
+        use CaptureResult, holder: test
+        use Rack::Cors do
+          allow do
+            origins test.public_origin
+            resource '/diagnostics', expose: 'X-Public-Diagnostic'
+          end
+
+          allow do
+            origins test.ops_origin
+            resource '/diagnostics', expose: %w[X-Public-Diagnostic X-Internal-Diagnostic]
+          end
+        end
+        map('/') { run test.recorder }
+      end
+    end
+
+    it 'makes the matched resource grant authoritative over the shared app expose list per origin' do
+      header 'Origin', public_origin
+      get '/diagnostics'
+      public_response = last_response
+
+      _(public_response.headers['Access-Control-Allow-Origin']).must_equal public_origin
+      _(public_response.headers['Access-Control-Expose-Headers']).must_equal 'X-Public-Diagnostic'
+      _(expose_header_set(public_response)).must_equal ['x-public-diagnostic']
+      _(expose_header_set(public_response)).wont_include 'x-fictional-internal-field'
+      _(cors_result).must_be :hit
+      _(cors_result.resource.path).must_equal '/diagnostics'
+      _(cors_result.origin).must_equal public_origin
+
+      header 'Origin', ops_origin
+      get '/diagnostics'
+      ops_response = last_response
+
+      _(ops_response.headers['Access-Control-Allow-Origin']).must_equal ops_origin
+      _(ops_response.headers['Access-Control-Expose-Headers']).must_equal 'X-Public-Diagnostic, X-Internal-Diagnostic'
+      _(expose_header_set(ops_response)).must_equal ['x-public-diagnostic', 'x-internal-diagnostic']
+      _(expose_header_set(ops_response)).wont_include 'x-fictional-internal-field'
+      _(cors_result.resource.path).must_equal '/diagnostics'
+      _(cors_result.origin).must_equal ops_origin
+    end
+
+    it 'keeps the original internal headers available to the backend response' do
+      header 'Origin', public_origin
+      get '/diagnostics'
+
+      _(last_response.headers['X-Fictional-Internal-Field']).must_equal 'fictional-internal-secret-value'
+      _(last_response.headers['X-Internal-Diagnostic']).must_equal 'internal-diagnostic-value'
+      _(recorder.calls).must_equal 1
+      _(recorder.last_headers['X-Fictional-Internal-Field']).must_equal 'fictional-internal-secret-value'
+    end
+  end
+
   protected
 
   def cors_request(*args)
@@ -545,5 +798,28 @@ describe Rack::Cors do
     end
     header 'Access-Control-Request-Headers', opts[:headers] if opts[:headers]
     options path
+  end
+
+  # The header names a cross-origin browser page is allowed to read from a
+  # response: CORS-safelisted response headers plus the exact expose set the
+  # matched resource advertised for the request's origin.
+  CORS_SAFELISTED_RESPONSE_HEADERS = %w[
+    cache-control content-language content-length content-type
+    expires last-modified pragma
+  ].freeze
+
+  def expose_header_set(response)
+    response.headers['Access-Control-Expose-Headers'].to_s
+            .split(',').map { |name| name.strip.downcase }.reject(&:empty?)
+  end
+
+  def browser_readable_header_set(response, origin)
+    allow_origin = response.headers['Access-Control-Allow-Origin']
+    return [] unless allow_origin == origin || allow_origin == '*'
+
+    exposed = expose_header_set(response)
+    response.headers.each_key.map { |key| key.to_s.downcase }.uniq.select do |header|
+      CORS_SAFELISTED_RESPONSE_HEADERS.include?(header) || exposed.include?(header)
+    end
   end
 end

@@ -24,6 +24,8 @@ module Rack
 
     OPTIONS     = 'OPTIONS'
 
+    ACCESS_CONTROL_EXPOSE_HEADERS = 'access-control-expose-headers'.freeze
+
     DEFAULT_VARY_HEADERS = ['Origin'].freeze
 
     def initialize(app, opts = {}, &block)
@@ -103,6 +105,7 @@ module Rack
 
       if add_headers
         headers = add_headers.merge(headers)
+        headers = converge_expose_headers(headers, add_headers)
         debug(env) do
           add_headers.each_pair do |key, value|
             headers["x-rack-cors-original-#{key}"] = value if headers.key?(key)
@@ -177,14 +180,22 @@ module Rack
         return {}
       end
 
-      resource.process_preflight(env, result)
+      result.resource = resource
+      result.origin = env[HTTP_ORIGIN]
+
+      headers = resource.process_preflight(env, result)
+      result.expose_headers = headers[ACCESS_CONTROL_EXPOSE_HEADERS]
+      headers
     end
 
     def process_cors(env, path)
       resource, error = match_resource(path, env)
       if resource
-        Result.hit(env)
+        result = Result.hit(env)
+        result.resource = resource
+        result.origin = env[HTTP_ORIGIN]
         cors = resource.to_headers(env)
+        result.expose_headers = cors[ACCESS_CONTROL_EXPOSE_HEADERS]
         cors
 
       else
@@ -214,6 +225,26 @@ module Rack
       end
 
       [nil, origin_matched ? Result::MISS_NO_PATH : Result::MISS_NO_ORIGIN]
+    end
+
+    # The expose list is the per-origin grant produced by the resource that
+    # matched the request. The upstream application may return its own shared
+    # Access-Control-Expose-Headers value (for example a list that also names
+    # private diagnostics); the generic header merge lets same-named app
+    # headers win, so re-assert the matched resource's decision here. This
+    # prevents one origin's grant structure from being reused for another
+    # origin and keeps fictional/internal fields out of the readable set.
+    def converge_expose_headers(headers, cors_headers)
+      cors_expose = cors_headers[ACCESS_CONTROL_EXPOSE_HEADERS]
+      return headers if cors_expose.nil?
+
+      headers.each_key do |key|
+        next if key == ACCESS_CONTROL_EXPOSE_HEADERS
+
+        headers.delete(key) if key.to_s.downcase == ACCESS_CONTROL_EXPOSE_HEADERS
+      end
+      headers[ACCESS_CONTROL_EXPOSE_HEADERS] = cors_expose
+      headers
     end
   end
 end
