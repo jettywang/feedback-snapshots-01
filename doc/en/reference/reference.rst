@@ -2434,6 +2434,40 @@ passed multiple times. The expected format is ``name=value``. For example::
            required_plugins = pytest-django>=3.0.0,<4.0.0 pytest-html pytest-xdist>=1.0.0
 
 
+.. confval:: required_tests
+   :type: ``list[str]``
+
+   Test node ids that must be part of the run, used to build a coverage
+   manifest for release gates.  ``*`` wildcards are allowed.  See
+   :ref:`required-tests`.
+
+   .. tab:: toml
+
+       .. code-block:: toml
+
+           [pytest]
+           required_tests = [
+               "tests/test_auth.py::test_login_rejects_invalid_token",
+               "tests/test_sql.py::test_parameterized_query[*]",
+           ]
+
+   .. tab:: ini
+
+       .. code-block:: ini
+
+           [pytest]
+           required_tests =
+               tests/test_auth.py::test_login_rejects_invalid_token
+               tests/test_sql.py::test_parameterized_query[*]
+
+.. confval:: required_tests_manifest
+   :type: ``str``
+   :default: ``""``
+
+   Path to write the JSON required-tests coverage manifest.  Can be overridden
+   with :option:`--required-tests-manifest`.  See :ref:`required-tests`.
+
+
 .. confval:: strict
     :type: ``bool``
     :default: ``false``
@@ -3045,6 +3079,23 @@ Collection
 .. option:: --continue-on-collection-errors
 
     Force test execution even if collection errors occur.
+
+.. option:: --required-tests=NODEID
+
+    Require the given node id to be part of the run; repeatable.
+    ``*`` wildcards are allowed (for example
+    ``tests/test_api.py::test_auth[*]``), and ``@path`` reads node ids from a
+    file.  See :ref:`required-tests`.
+
+.. option:: --required-tests-file=PATH
+
+    Read required node ids from a file, one per line (``#`` starts a comment).
+    See :ref:`required-tests`.
+
+.. option:: --required-tests-manifest=PATH
+
+    Write the JSON coverage manifest for the required tests to ``PATH``.
+    See :ref:`required-tests`.
 
 .. option:: --import-mode
 

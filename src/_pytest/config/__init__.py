@@ -371,6 +371,7 @@ default_plugins = (
     "reports",
     "faulthandler",
     "subtests",
+    "required_tests",
 )
 
 builtin_plugins = {

@@ -1,0 +1,8 @@
+Added a built-in required-tests coverage manifest for release gates: list tests
+via the ``required_tests`` ini option or the ``--required-tests`` /
+``--required-tests-file`` options, and ``--required-tests-manifest`` (or
+``required_tests_manifest``) writes a JSON report saying, for each required
+node id, whether it was never collected, was deselected after collection,
+survived collection but did not run, or ran (with its outcome).  Requirements
+are matched by node id, so tests sharing a display name stay distinguishable,
+and pytest's exit code semantics are unchanged.  See :ref:`required-tests`.

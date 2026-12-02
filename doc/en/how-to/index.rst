@@ -34,6 +34,7 @@ Test output and outcomes
    capture-stdout-stderr
    capture-warnings
    skipping
+   required-tests
 
 Plugins
 ----------------------------
