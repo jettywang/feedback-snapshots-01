@@ -4,6 +4,7 @@ require 'logger'
 require_relative 'cors/resources'
 require_relative 'cors/resource'
 require_relative 'cors/result'
+require_relative 'cors/reconciler'
 require_relative 'cors/version'
 
 module Rack

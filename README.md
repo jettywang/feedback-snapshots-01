@@ -144,6 +144,15 @@ RAILS_ENV=production bundle exec rails middleware
 
 If you trying to serve CORS headers on static assets (like CSS, JS, Font files), keep in mind that static files are usually served directly from web servers and never runs through the Rails container (including the middleware stack where `Rack::Cors` resides).
 
+### Stacked CORS layers (e.g. behind a reverse proxy)
+
+When more than one layer emits CORS headers — for example an inner application and an outer proxy that each handle CORS on different routes — the browser caches the preflight and the actual response separately, and the two responses can end up authorized by different layers. `Rack::Cors::Reconciler` is an opt-in middleware plus recording convention that keeps the `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials` headers that actually ship traceable to the authorization of one and the same layer:
+
+* Each participating layer records exactly one decision per request via `Rack::Cors::Reconciler.record(env, layer_name, claims)`, where `claims` are the `access-control-*` headers that layer itself authorized (or `{}` when it did not match).
+* Mount `Rack::Cors::Reconciler` outermost. When the layers' grants agree (or only one layer granted), the response is kept. When they conflict, or the response carries claims no recorded layer authorized, the reconciler fails closed and strips the origin/credentials headers. Credentials only survive if every layer that granted the origin also granted credentials for it.
+* Non-CORS headers are never touched. `Vary` gains `Origin` for actual requests and additionally `Access-Control-Request-Method` / `Access-Control-Request-Headers` for preflights, so the two response classes keep their own cache conditions.
+* Every reconciled response carries an `x-rack-cors-reconciled` trace header naming the layer whose authorization shipped, or the reason unsafe claims were stripped.
+
 In Heroku, you can serve static assets through the Rails container by setting `config.serve_static_assets = true` in `production.rb`.
 
 ### Custom Protocols (chrome-extension://, ionic://, etc.)
