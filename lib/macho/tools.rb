@@ -43,6 +43,40 @@ module MachO
       file.write!
     end
 
+    # Controlled migration of a shared library install name in a Mach-O or Fat
+    # binary, with an explicit multi-slice success boundary.
+    #
+    # The change is staged in a temporary file next to the destination and
+    # applied only to the approved architecture scope. The result is published
+    # with an atomic rename only when every in-scope slice succeeds; otherwise
+    # the source artifact is left byte-for-byte untouched and the returned
+    # {MachO::ControlledModification::Result} carries the failed candidates.
+    # @param filename [String] the Mach-O or Fat binary being modified
+    # @param old_name [String] the old shared library name
+    # @param new_name [String] the new shared library name
+    # @param options [Hash]
+    # @option options [Symbol, Array<Symbol>] :archs (:all) the architecture
+    #   classes approved for modification: `:all`, a CPU type symbol
+    #   (`:i386`, `:x86_64`, `:ppc`, `:arm64`, ...), or an array of symbols
+    # @option options [String] :destination (nil) publish to this path instead
+    #   of atomically replacing `filename`
+    # @return [MachO::ControlledModification::Result]
+    # @see MachO::ControlledModification.migrate_install_name
+    def self.controlled_change_install_name(filename, old_name, new_name, options = {})
+      ControlledModification.migrate_install_name(filename, old_name, new_name, options)
+    end
+
+    # Run a caller-supplied modification block over the approved architecture
+    # scope with the same staging and atomic-publish boundary as
+    # {.controlled_change_install_name}.
+    # @param filename [String] the Mach-O or Fat binary being modified
+    # @param options [Hash] see {MachO::ControlledModification.run}
+    # @yield [MachOFile] each in-scope slice to modify
+    # @return [MachO::ControlledModification::Result]
+    def self.controlled_modify(filename, options = {}, &block)
+      ControlledModification.run(filename, options, &block)
+    end
+
     # Changes a runtime path in a Mach-O or Fat binary, overwriting the source
     #  file.
     # @param filename [String] the Mach-O or Fat binary being modified

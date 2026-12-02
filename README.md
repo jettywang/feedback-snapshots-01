@@ -56,12 +56,59 @@ the required ad-hoc signature in Ruby instead of invoking `/usr/bin/codesign`:
 MachO.codesign!("/path/to/my/binary")
 ```
 
+### Controlled multi-slice migration
+
+Rewriting an install name in a universal (fat) binary is a multi-slice
+operation: one architecture may carry the approved library name while another
+does not, and a longer replacement can exhaust a slice's header padding. The
+ordinary `MachO::Tools.change_install_name` path applies changes in place and
+raises on the first failure. For migrations that need an explicit success
+boundary, use the opt-in controlled entry point:
+
+```ruby
+require "macho"
+
+result = MachO::ControlledModification.migrate_install_name(
+  "/path/to/Universal.dylib",
+  "old/location/libFoo.dylib",
+  "@rpath/approved/libFoo.dylib",
+  :archs => :all # or :x86_64, :ppc, [:i386, :x86_64], ...
+)
+
+if result.committed?
+  puts "landed slices: #{result.landed_archs.inspect}"
+else
+  # Nothing was published: the destination is still the original artifact.
+  result.failed_candidates.each do |candidate|
+    puts "slice #{candidate.index} (#{candidate.cputype}) failed: " \
+         "#{candidate.error_class}: #{candidate.error.message}"
+  end
+
+  # Review the candidates, then approve only the feasible architecture class.
+  MachO::ControlledModification.migrate_install_name(
+    "/path/to/Universal.dylib", old_name, new_name, :archs => :x86_64
+  )
+end
+```
+
+The change is staged in a temporary file next to the destination and published
+with an atomic rename only when every in-scope slice succeeds; failed slices
+are collected as `MachO::ControlledModification::SliceOutcome` candidates
+instead of aborting the pass. `MachO::Tools.controlled_change_install_name`
+and `MachO.controlled_change_install_name` are file-level wrappers with the
+same contract, and `MachO::ControlledModification.run` accepts a block for other
+slice modifications. `ruby verify_controlled_migration.rb` exercises success,
+single-architecture approval, and mid-way failure on the repository's two
+fat slice pairs under `$TMPDIR` and writes a Markdown report.
+
 
 ### What works?
 
 * Reading data from x86/x86_64/arm64/PPC Mach-O files (other architectures are unsupported, but may work)
 * Changing the IDs of Mach-O and Fat dylibs
 * Changing install names in Mach-O and Fat files
+* Controlled, scope-limited multi-slice migrations with staging, atomic
+  commit, and per-slice failure reports (`MachO::ControlledModification`)
 * Adding, deleting, and modifying rpaths.
 * Parsing embedded code signatures and applying ad-hoc signatures in pure Ruby.
 

@@ -307,6 +307,26 @@ module MachO
       machos.select { |macho| macho.cputype == cputype }.first
     end
 
+    # Fold the current in-memory slices back into the fat file's raw data
+    # after the slices have been modified through their {MachOFile} APIs
+    # (e.g. by {MachO::ControlledModification}). Slice-preserving edits
+    # rewrite the recorded slice ranges in place; edits that change a slice's
+    # byte length rebuild the fat header and aligned layout.
+    # @return [void]
+    def sync_modified_slices!
+      resized = machos.each_with_index.any? do |macho, index|
+        macho.serialize.bytesize != fat_archs[index].size
+      end
+
+      if resized
+        repopulate_resized_raw_machos
+      else
+        repopulate_raw_machos
+      end
+
+      nil
+    end
+
     # Write all (fat) data to the given filename.
     # @param filename [String] the file to write to
     # @return [void]

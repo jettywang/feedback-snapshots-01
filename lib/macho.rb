@@ -10,6 +10,7 @@ require_relative "macho/sections"
 require_relative "macho/macho_file"
 require_relative "macho/fat_file"
 require_relative "macho/exceptions"
+require_relative "macho/controlled_modification"
 require_relative "macho/tools"
 
 # The primary namespace for ruby-macho.
@@ -56,5 +57,18 @@ module MachO
     nil
   rescue MachOError => e
     raise CodeSigningError, "#{filename}: signing failed: #{e.message}"
+  end
+
+  # Migrates an approved dynamic-library install name through the controlled,
+  # boundary-explicit multi-slice entry point. Unlike {Tools.change_install_name},
+  # this stages the change, limits it to the approved architecture scope, and
+  # atomically publishes only when every in-scope slice succeeds.
+  # @param filename [String] the Mach-O or Fat binary being migrated
+  # @param old_name [String] the current approved shared library name
+  # @param new_name [String] the approved new shared library location
+  # @param options [Hash] see {ControlledModification.migrate_install_name}
+  # @return [ControlledModification::Result]
+  def self.controlled_change_install_name(filename, old_name, new_name, options = {})
+    ControlledModification.migrate_install_name(filename, old_name, new_name, options)
   end
 end
