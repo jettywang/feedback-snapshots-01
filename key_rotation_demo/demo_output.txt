@@ -1,0 +1,345 @@
+==============================================================================
+  securesystemslib 文件型签名键轮换 —— 可复核更新路径与失败恢复演示
+==============================================================================
+  Python          : 3.12.11
+  Platform        : macOS-26.5.2-arm64-arm-64bit
+  securesystemslib: 1.6.0
+  临时工作根目录  : /tmp/claude-501/sslib-key-rotation-demo-_molktbn
+  说明            : 所有密钥均为临时生成的测试键，仅存在于上述临时目录/内存中
+
+==============================================================================
+  场景 1 / Happy path：一次完整轮换，同一条桥接切换到新键
+==============================================================================
+  临时测试根目录 : /tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore
+  仅用于测试的旧键 keyid = e47ab2effd8ab53d0d247be617bb22b46968a9f5a03d4cd4a853ec7ea25d9cf0
+  仅用于测试的新键 keyid = 4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d
+    [PASS] 初始桥接签名身份 = 旧键 -- signature keyid e47ab2effd8ab53d…
+    [PASS] 旧键材料(经存储接口读取)可验证桥接签名
+
+  -- 轮换前实际目录状态与权限 --
+drwx------  01-happy-keystore/
+  -rw-------  active.json  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=b9be7d5c4fca505d7357b40e…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+
+  -- 同一次更新确认 confirmation.json（权限+内容身份+可用状态）--
+{
+  "rotation_id": "rot-0001-36882067",
+  "generation": "gen-0002",
+  "keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+  "created_at": "2026-12-02T18:22:24.657323Z",
+  "status": "confirmed",
+  "checks": {
+    "ok": true,
+    "permissions": {
+      "items": [
+        {
+          "path": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore",
+          "kind": "directory",
+          "mode": 448,
+          "mode_octal": "0o700",
+          "expected_mode_octal": "0o700",
+          "ok": true
+        },
+        {
+          "path": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore/keys/gen-0002",
+          "kind": "directory",
+          "mode": 448,
+          "mode_octal": "0o700",
+          "expected_mode_octal": "0o700",
+          "ok": true
+        },
+        {
+          "path": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore/keys/gen-0002/private.pem",
+          "kind": "file",
+          "mode": 384,
+          "mode_octal": "0o600",
+          "expected_mode_octal": "0o600",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    "identity": {
+      "generation": "gen-0002",
+      "ok": true,
+      "private_pem_sha256": "c8fe89ffb08046777a66228b3f0b2cbfc76c36f8a82fb3fa6cf4913e70c9fa24",
+      "stored_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+      "identity_record_sha256": "c8fe89ffb08046777a66228b3f0b2cbfc76c36f8a82fb3fa6cf4913e70c9fa24",
+      "content_hash_matches_record": true,
+      "signer_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+      "keytype": "ed25519",
+      "scheme": "ed25519",
+      "keyid_match": true,
+      "private_public_match": true
+    },
+    "availability": {
+      "ok": true,
+      "verified": true,
+      "challenge_sha256": "694a2a86efc7ac34477756ae077bdaa9150ec4a7d00e5fb43d3c23e5d4003169",
+      "signature_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+      "signature_scheme": "ed25519"
+    }
+  }
+}
+    [PASS] 轮换后同一个 KeyBridge 实例签名身份 = 新键 -- signature keyid 4d1c4902e7ba96b8…
+    [PASS] 新签名 keyid 与旧键不同
+    [PASS] 新签名可被签名器从存储读取的新公钥验证
+    [PASS] 旧代签名仍可由保留的旧键材料验证（历史连续）
+    [PASS] active.json 指针已原子指向新代 gen-0002 -- generation=gen-0002 usable=True
+    [PASS] 新私钥文件实际权限为 0600 -- 0o600
+    [PASS] 新键目录实际权限为 0700 -- 0o700
+    [PASS] 密钥根目录实际权限为 0700 -- 0o700
+    [PASS] 文件内容身份一致（PEM SHA-256 与身份记录/签名器 keyid 对齐） -- sha256=c8fe89ffb08046777a66228b… keyid=4d1c4902e7ba96b8…
+    [PASS] 可用状态来自真实 sign/verify 往返
+
+  -- 轮换后实际目录状态与权限 --
+drwx------  01-happy-keystore/
+  -rw-------  active.json  213 bytes
+  -rw-------  active.json.bak  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=b9be7d5c4fca505d7357b40e…
+      -rw-------  public.json  254 bytes
+    drwx------  gen-0002/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=c8fe89ffb08046777a66228b…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+    drwx------  rot-0001-36882067/
+      -rw-------  activated.json  238 bytes
+      -rw-------  confirmation.json  2041 bytes
+      -rw-------  request.json  338 bytes
+      drwx------  staging/
+        -rw-------  private.pem  119 bytes  sha256=c8fe89ffb08046777a66228b…
+
+==============================================================================
+  场景 2 / 分阶段失败恢复：每个中断点用全新管理器重启对账
+==============================================================================
+
+  --- 2a-after-staging：注入中断点 after-staging（暂存材料写入后、提升前）---
+    已模拟进程中断：simulated interruption at stage 'after-staging'
+    rotation_id=rot-0001-2b15c12d generation=gen-0002
+    -- 中断现场（真实文件系统状态）--
+drwx------  fail-2a-after-staging/
+  -rw-------  active.json  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=6f910a1d63404b66551bd8aa…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+    drwx------  rot-0001-2b15c12d/
+      -rw-------  request.json  338 bytes
+      drwx------  staging/
+        -rw-------  private.pem  119 bytes  sha256=eb20ce6eacd268b9f146e2ce…
+    -- 重启恢复动作 --
+      · rotation rot-0001-2b15c12d: no valid confirmation; unconfirmed material quarantined and the committed pointer left untouched
+      隔离未确认材料: ['staging/private.pem']
+    恢复后查明当前可用键: generation=gen-0001 keyid=f57d2f8bfacf4e09… usable=True
+    桥接实际签名 keyid = f57d2f8bfacf4e09…
+    [PASS] 2a-after-staging 恢复后原桥接仍用旧键
+    [PASS] 2a-after-staging 中断轮换被标记中止
+    [PASS] 2a-after-staging 暂存私钥已被清理
+
+  --- 2b-after-promote：注入中断点 after-promote（新代材料落盘后、统一确认前）---
+    已模拟进程中断：simulated interruption at stage 'after-promote'
+    rotation_id=rot-0001-772c2735 generation=gen-0002
+    -- 中断现场（真实文件系统状态）--
+drwx------  fail-2b-after-promote/
+  -rw-------  active.json  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=f82655c5ab622350905828e1…
+      -rw-------  public.json  254 bytes
+    drwx------  gen-0002/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=d353de7df64fb6b9f060f596…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+    drwx------  rot-0001-772c2735/
+      -rw-------  request.json  338 bytes
+      drwx------  staging/
+        -rw-------  private.pem  119 bytes  sha256=d353de7df64fb6b9f060f596…
+    -- 重启恢复动作 --
+      · rotation rot-0001-772c2735: no valid confirmation; unconfirmed material quarantined and the committed pointer left untouched
+      隔离未确认材料: ['staging/private.pem', 'gen-0002/private.pem', 'gen-0002/public.json', 'gen-0002/identity.json']
+    恢复后查明当前可用键: generation=gen-0001 keyid=b2178594067e4ccc… usable=True
+    桥接实际签名 keyid = b2178594067e4ccc…
+    [PASS] 2b-after-promote 恢复后原桥接仍用旧键
+    [PASS] 2b-after-promote 中断轮换被标记中止
+    [PASS] 2b-after-promote 未确认新代私钥已隔离（当前没有第二份可用键）
+    [PASS] 2b-after-promote 活动指针仍指 gen-0001
+
+  --- 2c-after-confirm：注入中断点 after-confirm（确认记录写入后、指针切换前）---
+    已模拟进程中断：simulated interruption at stage 'after-confirm'
+    rotation_id=rot-0001-97569a28 generation=gen-0002
+    -- 中断现场（真实文件系统状态）--
+drwx------  fail-2c-after-confirm/
+  -rw-------  active.json  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=2283d8cf5802dd2e4f2b974b…
+      -rw-------  public.json  254 bytes
+    drwx------  gen-0002/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=59c86b4e359b26200dc13359…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+    drwx------  rot-0001-97569a28/
+      -rw-------  confirmation.json  2053 bytes
+      -rw-------  request.json  338 bytes
+      drwx------  staging/
+        -rw-------  private.pem  119 bytes  sha256=59c86b4e359b26200dc13359…
+    -- 重启恢复动作 --
+    恢复后查明当前可用键: generation=gen-0001 keyid=c9098aac59541001… usable=True
+    桥接实际签名 keyid = c9098aac59541001…
+    [PASS] 2c-after-confirm 安全恢复保留原键（失败可继续用原桥接）
+    [PASS] 2c-after-confirm 已确认轮换进入待激活清单
+    -- 复核通过后执行显式激活 activate_pending()（可复核的更新收尾）--
+    [PASS] 2c-after-confirm 显式激活后桥接切换到新键 -- keyid=5971b7c5fc0b83a9…
+
+  --- 2d-after-pointer-swap：注入中断点 after-pointer-swap（指针原子替换后、激活标记前）---
+    已模拟进程中断：simulated interruption at stage 'after-pointer-swap'
+    rotation_id=rot-0001-6253817f generation=gen-0002
+    -- 中断现场（真实文件系统状态）--
+drwx------  fail-2d-after-pointer-swap/
+  -rw-------  active.json  213 bytes
+  -rw-------  active.json.bak  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=ebfbe58c51a18a1f627bbefd…
+      -rw-------  public.json  254 bytes
+    drwx------  gen-0002/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=9193f62f0899fca1a3aa2f18…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+    drwx------  rot-0001-6253817f/
+      -rw-------  confirmation.json  2068 bytes
+      -rw-------  request.json  338 bytes
+      drwx------  staging/
+        -rw-------  private.pem  119 bytes  sha256=9193f62f0899fca1a3aa2f18…
+    -- 重启恢复动作 --
+      · roll-forward: interrupted switch of rot-0001-6253817f verified; activation marker recorded
+    恢复后查明当前可用键: generation=gen-0002 keyid=4f53d55a4dc4bb3b… usable=True
+    桥接实际签名 keyid = 4f53d55a4dc4bb3b…
+    [PASS] 2d-after-pointer-swap 重启对账查明指针已指向新键且材料可用
+    [PASS] 2d-after-pointer-swap 恢复自动补记激活标记（roll-forward）
+
+==============================================================================
+  场景 3 / 存储写入中途故障：put 部分写入（模拟 ENOSPC）后恢复
+==============================================================================
+    存储层写入失败：StorageError: Can't write file /tmp/claude-501/sslib-key-rotation-demo-_molktbn/03-partial-write/rotations/rot-0001-4f2fd290/staging/private.pem
+    [PASS] 部分写入故障确实使轮换失败
+    -- 故障现场（截断的暂存文件）--
+drwx------  03-partial-write/
+  -rw-------  active.json  198 bytes
+  drwx------  keys/
+    drwx------  gen-0001/
+      -rw-------  identity.json  323 bytes
+      -rw-------  private.pem  119 bytes  sha256=98f6c4d5ee63fb3082c354a1…
+      -rw-------  public.json  254 bytes
+  drwx------  rotations/
+    drwx------  rot-0001-4f2fd290/
+      -rw-------  request.json  338 bytes
+      drwx------  staging/
+        -rw-------  private.pem  40 bytes  sha256=6c61be1d1edda81ae737fc0e…
+    截断暂存私钥: /tmp/claude-501/sslib-key-rotation-demo-_molktbn/03-partial-write/rotations/rot-0001-4f2fd290/staging/private.pem size=40 mode=0o600
+    [PASS] 部分写入留下截断材料且权限仍为 0600
+    [PASS] 故障恢复后原桥接继续使用旧键 -- d9f1c057429f0b48…
+    [PASS] 截断暂存材料已被清理
+
+==============================================================================
+  场景 4 / 替换后新键材料被篡改：身份校验失败 -> 原子回滚原桥接
+==============================================================================
+    已模拟篡改新代材料: /tmp/claude-501/sslib-key-rotation-demo-_molktbn/04-tamper-rollback/keys/gen-0002/private.pem
+    恢复动作: ['rotation rot-0001-3abcafb5: confirmation re-verification failed; not activating', 'active pointer restored atomically from active.json.bak -> generation gen-0001 (79670393956775bc0798fefdf91f9da0c010f3f7f9cefc78883bf7464632ed20)']
+    回滚后可用键: generation=gen-0001 keyid=79670393956775bc… usable=True
+    [PASS] 检测到活动新键身份/可用性失败并回滚备份指针
+    [PASS] 回滚后当前可用键是原始旧键
+    [PASS] 原桥接签名身份恢复为旧键
+
+==============================================================================
+  场景 5 / 存储实现兼容性：同一套轮换协议跑在 InMemoryBackend 上
+==============================================================================
+    [PASS] 内存后端：初始桥接用旧键
+    [PASS] 内存后端：正常轮换后用第二键
+    [PASS] 内存后端：中断后安全恢复保持当前第二键
+    [PASS] 内存后端：已确认第三轮换进入待激活
+    [PASS] 内存后端：显式激活后用第三键
+    内存存储中的材料与权限元数据（全部经 StorageBackendInterface 写入）:
+      mode=0o600  /mem/keystore/active.json  (213 bytes)
+      mode=0o600  /mem/keystore/active.json.bak  (213 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0001/identity.json  (323 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0001/private.pem  (119 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0001/public.json  (254 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0002/identity.json  (323 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0002/private.pem  (119 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0002/public.json  (254 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0003/identity.json  (323 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0003/private.pem  (119 bytes)
+      mode=0o600  /mem/keystore/keys/gen-0003/public.json  (254 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0001-fbc22bd2/activated.json  (238 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0001-fbc22bd2/confirmation.json  (1882 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0001-fbc22bd2/request.json  (338 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0001-fbc22bd2/staging/private.pem  (119 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0002-69af80ae/activated.json  (238 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0002-69af80ae/confirmation.json  (1882 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0002-69af80ae/request.json  (338 bytes)
+      mode=0o600  /mem/keystore/rotations/rot-0002-69af80ae/staging/private.pem  (119 bytes)
+    [PASS] 内存后端同样记录私钥 0600 / 目录 0700
+
+==============================================================================
+  汇总
+==============================================================================
+  [PASS] 初始桥接签名身份 = 旧键
+  [PASS] 旧键材料(经存储接口读取)可验证桥接签名
+  [PASS] 轮换后同一个 KeyBridge 实例签名身份 = 新键
+  [PASS] 新签名 keyid 与旧键不同
+  [PASS] 新签名可被签名器从存储读取的新公钥验证
+  [PASS] 旧代签名仍可由保留的旧键材料验证（历史连续）
+  [PASS] active.json 指针已原子指向新代 gen-0002
+  [PASS] 新私钥文件实际权限为 0600
+  [PASS] 新键目录实际权限为 0700
+  [PASS] 密钥根目录实际权限为 0700
+  [PASS] 文件内容身份一致（PEM SHA-256 与身份记录/签名器 keyid 对齐）
+  [PASS] 可用状态来自真实 sign/verify 往返
+  [PASS] 2a-after-staging 恢复后原桥接仍用旧键
+  [PASS] 2a-after-staging 中断轮换被标记中止
+  [PASS] 2a-after-staging 暂存私钥已被清理
+  [PASS] 2b-after-promote 恢复后原桥接仍用旧键
+  [PASS] 2b-after-promote 中断轮换被标记中止
+  [PASS] 2b-after-promote 未确认新代私钥已隔离（当前没有第二份可用键）
+  [PASS] 2b-after-promote 活动指针仍指 gen-0001
+  [PASS] 2c-after-confirm 安全恢复保留原键（失败可继续用原桥接）
+  [PASS] 2c-after-confirm 已确认轮换进入待激活清单
+  [PASS] 2c-after-confirm 显式激活后桥接切换到新键
+  [PASS] 2d-after-pointer-swap 重启对账查明指针已指向新键且材料可用
+  [PASS] 2d-after-pointer-swap 恢复自动补记激活标记（roll-forward）
+  [PASS] 部分写入故障确实使轮换失败
+  [PASS] 部分写入留下截断材料且权限仍为 0600
+  [PASS] 故障恢复后原桥接继续使用旧键
+  [PASS] 截断暂存材料已被清理
+  [PASS] 检测到活动新键身份/可用性失败并回滚备份指针
+  [PASS] 回滚后当前可用键是原始旧键
+  [PASS] 原桥接签名身份恢复为旧键
+  [PASS] 内存后端：初始桥接用旧键
+  [PASS] 内存后端：正常轮换后用第二键
+  [PASS] 内存后端：中断后安全恢复保持当前第二键
+  [PASS] 内存后端：已确认第三轮换进入待激活
+  [PASS] 内存后端：显式激活后用第三键
+  [PASS] 内存后端同样记录私钥 0600 / 目录 0700
+
+  检查结果: 37/37 通过
+  结构化证据报告: /tmp/claude-501/sslib-key-rotation-demo-_molktbn/report.json
+  临时演示根目录(保留供人工复核): /tmp/claude-501/sslib-key-rotation-demo-_molktbn
+  清理临时目录: rm -rf /tmp/claude-501/sslib-key-rotation-demo-_molktbn

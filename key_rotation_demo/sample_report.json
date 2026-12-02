@@ -1,0 +1,635 @@
+{
+  "generated_at": "2026-12-02T18:22:24.643142+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "securesystemslib": "1.6.0",
+    "tmp_root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn"
+  },
+  "checks": [
+    {
+      "name": "初始桥接签名身份 = 旧键",
+      "ok": true,
+      "detail": "signature keyid e47ab2effd8ab53d…"
+    },
+    {
+      "name": "旧键材料(经存储接口读取)可验证桥接签名",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "轮换后同一个 KeyBridge 实例签名身份 = 新键",
+      "ok": true,
+      "detail": "signature keyid 4d1c4902e7ba96b8…"
+    },
+    {
+      "name": "新签名 keyid 与旧键不同",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新签名可被签名器从存储读取的新公钥验证",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "旧代签名仍可由保留的旧键材料验证（历史连续）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "active.json 指针已原子指向新代 gen-0002",
+      "ok": true,
+      "detail": "generation=gen-0002 usable=True"
+    },
+    {
+      "name": "新私钥文件实际权限为 0600",
+      "ok": true,
+      "detail": "0o600"
+    },
+    {
+      "name": "新键目录实际权限为 0700",
+      "ok": true,
+      "detail": "0o700"
+    },
+    {
+      "name": "密钥根目录实际权限为 0700",
+      "ok": true,
+      "detail": "0o700"
+    },
+    {
+      "name": "文件内容身份一致（PEM SHA-256 与身份记录/签名器 keyid 对齐）",
+      "ok": true,
+      "detail": "sha256=c8fe89ffb08046777a66228b… keyid=4d1c4902e7ba96b8…"
+    },
+    {
+      "name": "可用状态来自真实 sign/verify 往返",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2a-after-staging 恢复后原桥接仍用旧键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2a-after-staging 中断轮换被标记中止",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2a-after-staging 暂存私钥已被清理",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2b-after-promote 恢复后原桥接仍用旧键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2b-after-promote 中断轮换被标记中止",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2b-after-promote 未确认新代私钥已隔离（当前没有第二份可用键）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2b-after-promote 活动指针仍指 gen-0001",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2c-after-confirm 安全恢复保留原键（失败可继续用原桥接）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2c-after-confirm 已确认轮换进入待激活清单",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2c-after-confirm 显式激活后桥接切换到新键",
+      "ok": true,
+      "detail": "keyid=5971b7c5fc0b83a9…"
+    },
+    {
+      "name": "2d-after-pointer-swap 重启对账查明指针已指向新键且材料可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2d-after-pointer-swap 恢复自动补记激活标记（roll-forward）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "部分写入故障确实使轮换失败",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "部分写入留下截断材料且权限仍为 0600",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "故障恢复后原桥接继续使用旧键",
+      "ok": true,
+      "detail": "d9f1c057429f0b48…"
+    },
+    {
+      "name": "截断暂存材料已被清理",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "检测到活动新键身份/可用性失败并回滚备份指针",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "回滚后当前可用键是原始旧键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "原桥接签名身份恢复为旧键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "内存后端：初始桥接用旧键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "内存后端：正常轮换后用第二键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "内存后端：中断后安全恢复保持当前第二键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "内存后端：已确认第三轮换进入待激活",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "内存后端：显式激活后用第三键",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "内存后端同样记录私钥 0600 / 目录 0700",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "happy": {
+    "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore",
+    "old_keyid": "e47ab2effd8ab53d0d247be617bb22b46968a9f5a03d4cd4a853ec7ea25d9cf0",
+    "new_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+    "rotation_id": "rot-0001-36882067",
+    "confirmation": {
+      "rotation_id": "rot-0001-36882067",
+      "generation": "gen-0002",
+      "keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+      "created_at": "2026-12-02T18:22:24.657323Z",
+      "status": "confirmed",
+      "checks": {
+        "ok": true,
+        "permissions": {
+          "items": [
+            {
+              "path": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore",
+              "kind": "directory",
+              "mode": 448,
+              "mode_octal": "0o700",
+              "expected_mode_octal": "0o700",
+              "ok": true
+            },
+            {
+              "path": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore/keys/gen-0002",
+              "kind": "directory",
+              "mode": 448,
+              "mode_octal": "0o700",
+              "expected_mode_octal": "0o700",
+              "ok": true
+            },
+            {
+              "path": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/01-happy-keystore/keys/gen-0002/private.pem",
+              "kind": "file",
+              "mode": 384,
+              "mode_octal": "0o600",
+              "expected_mode_octal": "0o600",
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "identity": {
+          "generation": "gen-0002",
+          "ok": true,
+          "private_pem_sha256": "c8fe89ffb08046777a66228b3f0b2cbfc76c36f8a82fb3fa6cf4913e70c9fa24",
+          "stored_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+          "identity_record_sha256": "c8fe89ffb08046777a66228b3f0b2cbfc76c36f8a82fb3fa6cf4913e70c9fa24",
+          "content_hash_matches_record": true,
+          "signer_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+          "keytype": "ed25519",
+          "scheme": "ed25519",
+          "keyid_match": true,
+          "private_public_match": true
+        },
+        "availability": {
+          "ok": true,
+          "verified": true,
+          "challenge_sha256": "694a2a86efc7ac34477756ae077bdaa9150ec4a7d00e5fb43d3c23e5d4003169",
+          "signature_keyid": "4d1c4902e7ba96b8cda5729b7a899a91c4c22a98cf2348bef00bc14af9d95b4d",
+          "signature_scheme": "ed25519"
+        }
+      }
+    },
+    "tree_after": "drwx------  01-happy-keystore/\n  -rw-------  active.json  213 bytes\n  -rw-------  active.json.bak  198 bytes\n  drwx------  keys/\n    drwx------  gen-0001/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=b9be7d5c4fca505d7357b40e…\n      -rw-------  public.json  254 bytes\n    drwx------  gen-0002/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=c8fe89ffb08046777a66228b…\n      -rw-------  public.json  254 bytes\n  drwx------  rotations/\n    drwx------  rot-0001-36882067/\n      -rw-------  activated.json  238 bytes\n      -rw-------  confirmation.json  2041 bytes\n      -rw-------  request.json  338 bytes\n      drwx------  staging/\n        -rw-------  private.pem  119 bytes  sha256=c8fe89ffb08046777a66228b…"
+  },
+  "failure_stages": [
+    {
+      "stage": "2a-after-staging",
+      "rotation_id": "rot-0001-2b15c12d",
+      "generation": "gen-0002",
+      "expected_keyid": "f57d2f8bfacf4e09b2beea238431efa8a3d1c81635ef34f9bc9e211bfa746a6f",
+      "bridge_keyid_after_recovery": "f57d2f8bfacf4e09b2beea238431efa8a3d1c81635ef34f9bc9e211bfa746a6f",
+      "report": {
+        "active": {
+          "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2a-after-staging",
+          "backend": "FilesystemBackend",
+          "pointer_exists": true,
+          "pointer": {
+            "committed_at": "2026-12-02T18:22:24.661389Z",
+            "generation": "gen-0001",
+            "keyid": "f57d2f8bfacf4e09b2beea238431efa8a3d1c81635ef34f9bc9e211bfa746a6f",
+            "rotation_id": null,
+            "version": 1
+          },
+          "generation": "gen-0001",
+          "keyid": "f57d2f8bfacf4e09b2beea238431efa8a3d1c81635ef34f9bc9e211bfa746a6f",
+          "private_sha256": "6f910a1d63404b66551bd8aa000e80718a663084f583c4974f3eb5145e3ae056",
+          "private_mode": 384,
+          "dir_mode": 448,
+          "usable": true,
+          "verified": true,
+          "reason": ""
+        },
+        "actions": [
+          "rotation rot-0001-2b15c12d: no valid confirmation; unconfirmed material quarantined and the committed pointer left untouched"
+        ],
+        "cleaned_paths": [],
+        "aborted_rotations": [
+          "rot-0001-2b15c12d"
+        ],
+        "quarantined_paths": [
+          "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2a-after-staging/rotations/rot-0001-2b15c12d/staging/private.pem"
+        ],
+        "recovered_activations": [],
+        "pending_activations": [],
+        "auto_activated": [],
+        "rolled_back": false
+      },
+      "tree_at_interruption": "drwx------  fail-2a-after-staging/\n  -rw-------  active.json  198 bytes\n  drwx------  keys/\n    drwx------  gen-0001/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=6f910a1d63404b66551bd8aa…\n      -rw-------  public.json  254 bytes\n  drwx------  rotations/\n    drwx------  rot-0001-2b15c12d/\n      -rw-------  request.json  338 bytes\n      drwx------  staging/"
+    },
+    {
+      "stage": "2b-after-promote",
+      "rotation_id": "rot-0001-772c2735",
+      "generation": "gen-0002",
+      "expected_keyid": "b2178594067e4ccc1d430c436a03591b6a7e0a2f4fa2eeaae31bf02d014178ad",
+      "bridge_keyid_after_recovery": "b2178594067e4ccc1d430c436a03591b6a7e0a2f4fa2eeaae31bf02d014178ad",
+      "report": {
+        "active": {
+          "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2b-after-promote",
+          "backend": "FilesystemBackend",
+          "pointer_exists": true,
+          "pointer": {
+            "committed_at": "2026-12-02T18:22:24.665965Z",
+            "generation": "gen-0001",
+            "keyid": "b2178594067e4ccc1d430c436a03591b6a7e0a2f4fa2eeaae31bf02d014178ad",
+            "rotation_id": null,
+            "version": 1
+          },
+          "generation": "gen-0001",
+          "keyid": "b2178594067e4ccc1d430c436a03591b6a7e0a2f4fa2eeaae31bf02d014178ad",
+          "private_sha256": "f82655c5ab622350905828e13060545d69b31fba923ebe57d4c846dee5b31810",
+          "private_mode": 384,
+          "dir_mode": 448,
+          "usable": true,
+          "verified": true,
+          "reason": ""
+        },
+        "actions": [
+          "rotation rot-0001-772c2735: no valid confirmation; unconfirmed material quarantined and the committed pointer left untouched"
+        ],
+        "cleaned_paths": [],
+        "aborted_rotations": [
+          "rot-0001-772c2735"
+        ],
+        "quarantined_paths": [
+          "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2b-after-promote/rotations/rot-0001-772c2735/staging/private.pem",
+          "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2b-after-promote/keys/gen-0002/private.pem",
+          "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2b-after-promote/keys/gen-0002/public.json",
+          "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2b-after-promote/keys/gen-0002/identity.json"
+        ],
+        "recovered_activations": [],
+        "pending_activations": [],
+        "auto_activated": [],
+        "rolled_back": false
+      },
+      "tree_at_interruption": "drwx------  fail-2b-after-promote/\n  -rw-------  active.json  198 bytes\n  drwx------  keys/\n    drwx------  gen-0001/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=f82655c5ab622350905828e1…\n      -rw-------  public.json  254 bytes\n    drwx------  gen-0002/\n  drwx------  rotations/\n    drwx------  rot-0001-772c2735/\n      -rw-------  request.json  338 bytes\n      drwx------  staging/"
+    },
+    {
+      "stage": "2c-after-confirm",
+      "rotation_id": "rot-0001-97569a28",
+      "generation": "gen-0002",
+      "expected_keyid": "c9098aac59541001d5dc39772043547877c9f5a568ceb80652e111194b31fead",
+      "bridge_keyid_after_recovery": "c9098aac59541001d5dc39772043547877c9f5a568ceb80652e111194b31fead",
+      "report": {
+        "active": {
+          "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2c-after-confirm",
+          "backend": "FilesystemBackend",
+          "pointer_exists": true,
+          "pointer": {
+            "committed_at": "2026-12-02T18:22:24.690566Z",
+            "generation": "gen-0001",
+            "keyid": "c9098aac59541001d5dc39772043547877c9f5a568ceb80652e111194b31fead",
+            "rotation_id": null,
+            "version": 1
+          },
+          "generation": "gen-0001",
+          "keyid": "c9098aac59541001d5dc39772043547877c9f5a568ceb80652e111194b31fead",
+          "private_sha256": "2283d8cf5802dd2e4f2b974b3264edf2f46d948bd0bdfd7630576093565e1e1c",
+          "private_mode": 384,
+          "dir_mode": 448,
+          "usable": true,
+          "verified": true,
+          "reason": ""
+        },
+        "actions": [],
+        "cleaned_paths": [],
+        "aborted_rotations": [],
+        "quarantined_paths": [],
+        "recovered_activations": [],
+        "pending_activations": [
+          "rot-0001-97569a28"
+        ],
+        "auto_activated": [],
+        "rolled_back": false
+      },
+      "tree_at_interruption": "drwx------  fail-2c-after-confirm/\n  -rw-------  active.json  213 bytes\n  -rw-------  active.json.bak  198 bytes\n  drwx------  keys/\n    drwx------  gen-0001/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=2283d8cf5802dd2e4f2b974b…\n      -rw-------  public.json  254 bytes\n    drwx------  gen-0002/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=59c86b4e359b26200dc13359…\n      -rw-------  public.json  254 bytes\n  drwx------  rotations/\n    drwx------  rot-0001-97569a28/\n      -rw-------  activated.json  238 bytes\n      -rw-------  confirmation.json  2053 bytes\n      -rw-------  request.json  338 bytes\n      drwx------  staging/\n        -rw-------  private.pem  119 bytes  sha256=59c86b4e359b26200dc13359…"
+    },
+    {
+      "stage": "2d-after-pointer-swap",
+      "rotation_id": "rot-0001-6253817f",
+      "generation": "gen-0002",
+      "expected_keyid": "4f53d55a4dc4bb3b375808afb064507ab9b54de506dffa31234441f08ed0c591",
+      "bridge_keyid_after_recovery": "4f53d55a4dc4bb3b375808afb064507ab9b54de506dffa31234441f08ed0c591",
+      "report": {
+        "active": {
+          "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/fail-2d-after-pointer-swap",
+          "backend": "FilesystemBackend",
+          "pointer_exists": true,
+          "pointer": {
+            "committed_at": "2026-12-02T18:22:24.700611Z",
+            "generation": "gen-0002",
+            "keyid": "4f53d55a4dc4bb3b375808afb064507ab9b54de506dffa31234441f08ed0c591",
+            "rotation_id": "rot-0001-6253817f",
+            "version": 1
+          },
+          "generation": "gen-0002",
+          "keyid": "4f53d55a4dc4bb3b375808afb064507ab9b54de506dffa31234441f08ed0c591",
+          "private_sha256": "9193f62f0899fca1a3aa2f18b9f50bd88e8cdfe5d25870bf5493980904e3b991",
+          "private_mode": 384,
+          "dir_mode": 448,
+          "usable": true,
+          "verified": true,
+          "reason": ""
+        },
+        "actions": [
+          "roll-forward: interrupted switch of rot-0001-6253817f verified; activation marker recorded"
+        ],
+        "cleaned_paths": [],
+        "aborted_rotations": [],
+        "quarantined_paths": [],
+        "recovered_activations": [
+          "rot-0001-6253817f"
+        ],
+        "pending_activations": [],
+        "auto_activated": [],
+        "rolled_back": false
+      },
+      "tree_at_interruption": "drwx------  fail-2d-after-pointer-swap/\n  -rw-------  active.json  213 bytes\n  -rw-------  active.json.bak  198 bytes\n  drwx------  keys/\n    drwx------  gen-0001/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=ebfbe58c51a18a1f627bbefd…\n      -rw-------  public.json  254 bytes\n    drwx------  gen-0002/\n      -rw-------  identity.json  323 bytes\n      -rw-------  private.pem  119 bytes  sha256=9193f62f0899fca1a3aa2f18…\n      -rw-------  public.json  254 bytes\n  drwx------  rotations/\n    drwx------  rot-0001-6253817f/\n      -rw-------  activated.json  237 bytes\n      -rw-------  confirmation.json  2068 bytes\n      -rw-------  request.json  338 bytes\n      drwx------  staging/\n        -rw-------  private.pem  119 bytes  sha256=9193f62f0899fca1a3aa2f18…"
+    }
+  ],
+  "partial_write": {
+    "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/03-partial-write",
+    "failure": "StorageError(\"Can't write file /tmp/claude-501/sslib-key-rotation-demo-_molktbn/03-partial-write/rotations/rot-0001-4f2fd290/staging/private.pem\")",
+    "bridge_keyid_after_recovery": "d9f1c057429f0b48b3a65ee0b76434a5dda45a60f2567c5b343fa7044de1cafc",
+    "report": {
+      "active": {
+        "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/03-partial-write",
+        "backend": "FilesystemBackend",
+        "pointer_exists": true,
+        "pointer": {
+          "committed_at": "2026-12-02T18:22:24.704947Z",
+          "generation": "gen-0001",
+          "keyid": "d9f1c057429f0b48b3a65ee0b76434a5dda45a60f2567c5b343fa7044de1cafc",
+          "rotation_id": null,
+          "version": 1
+        },
+        "generation": "gen-0001",
+        "keyid": "d9f1c057429f0b48b3a65ee0b76434a5dda45a60f2567c5b343fa7044de1cafc",
+        "private_sha256": "98f6c4d5ee63fb3082c354a1d12357804e2273510e2d867c32f0cb2ab73475df",
+        "private_mode": 384,
+        "dir_mode": 448,
+        "usable": true,
+        "verified": true,
+        "reason": ""
+      },
+      "actions": [
+        "rotation rot-0001-4f2fd290: no valid confirmation; unconfirmed material quarantined and the committed pointer left untouched"
+      ],
+      "cleaned_paths": [],
+      "aborted_rotations": [
+        "rot-0001-4f2fd290"
+      ],
+      "quarantined_paths": [
+        "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/03-partial-write/rotations/rot-0001-4f2fd290/staging/private.pem"
+      ],
+      "recovered_activations": [],
+      "pending_activations": [],
+      "auto_activated": [],
+      "rolled_back": false
+    }
+  },
+  "tamper_rollback": {
+    "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/04-tamper-rollback",
+    "rotation_id": "rot-0001-3abcafb5",
+    "old_keyid": "79670393956775bc0798fefdf91f9da0c010f3f7f9cefc78883bf7464632ed20",
+    "new_keyid": "7d6785378c4b73598f7a92a7418bd45e3a65ec9c2377790e5af2e72b0a38fd41",
+    "report": {
+      "active": {
+        "root": "/tmp/claude-501/sslib-key-rotation-demo-_molktbn/04-tamper-rollback",
+        "backend": "FilesystemBackend",
+        "pointer_exists": true,
+        "pointer": {
+          "committed_at": "2026-12-02T18:22:24.709433Z",
+          "generation": "gen-0001",
+          "keyid": "79670393956775bc0798fefdf91f9da0c010f3f7f9cefc78883bf7464632ed20",
+          "rotation_id": null,
+          "version": 1
+        },
+        "generation": "gen-0001",
+        "keyid": "79670393956775bc0798fefdf91f9da0c010f3f7f9cefc78883bf7464632ed20",
+        "private_sha256": "378a464be392797b3b7f0866122b57c8907da6532832d097b7b675b015dc1ff9",
+        "private_mode": 384,
+        "dir_mode": 448,
+        "usable": true,
+        "verified": true,
+        "reason": ""
+      },
+      "actions": [
+        "rotation rot-0001-3abcafb5: confirmation re-verification failed; not activating",
+        "active pointer restored atomically from active.json.bak -> generation gen-0001 (79670393956775bc0798fefdf91f9da0c010f3f7f9cefc78883bf7464632ed20)"
+      ],
+      "cleaned_paths": [],
+      "aborted_rotations": [],
+      "quarantined_paths": [],
+      "recovered_activations": [],
+      "pending_activations": [],
+      "auto_activated": [],
+      "rolled_back": true
+    }
+  },
+  "inmemory": {
+    "backend": "InMemoryBackend",
+    "keyid_chain": [
+      "e31a58c575ec2083ddd00c96795c9ce3e6962fc7a9b9b1c605756c0d1035c116",
+      "54baf9a1d90f4f00d907a8e34d25eb17fae2c0eaa603eb84180522e3561dd38e",
+      "8ea33a7a66a52181fb19234934747132eaa601fe6fa3d74cedea00ed077563d9"
+    ],
+    "report": {
+      "active": {
+        "root": "/mem/keystore",
+        "backend": "InMemoryBackend",
+        "pointer_exists": true,
+        "pointer": {
+          "committed_at": "2026-12-02T18:22:24.715578Z",
+          "generation": "gen-0002",
+          "keyid": "54baf9a1d90f4f00d907a8e34d25eb17fae2c0eaa603eb84180522e3561dd38e",
+          "rotation_id": "rot-0001-fbc22bd2",
+          "version": 1
+        },
+        "generation": "gen-0002",
+        "keyid": "54baf9a1d90f4f00d907a8e34d25eb17fae2c0eaa603eb84180522e3561dd38e",
+        "private_sha256": "4662255daee7a27a3c700c76ac15c4b90ff113f3461f7721aae21c53ff489e49",
+        "private_mode": 384,
+        "dir_mode": 448,
+        "usable": true,
+        "verified": true,
+        "reason": ""
+      },
+      "actions": [],
+      "cleaned_paths": [],
+      "aborted_rotations": [],
+      "quarantined_paths": [],
+      "recovered_activations": [],
+      "pending_activations": [
+        "rot-0002-69af80ae"
+      ],
+      "auto_activated": [],
+      "rolled_back": false
+    },
+    "files": {
+      "/mem/keystore/keys/gen-0001/private.pem": {
+        "mode": "0o600",
+        "size": 119
+      },
+      "/mem/keystore/keys/gen-0001/public.json": {
+        "mode": "0o600",
+        "size": 254
+      },
+      "/mem/keystore/keys/gen-0001/identity.json": {
+        "mode": "0o600",
+        "size": 323
+      },
+      "/mem/keystore/active.json": {
+        "mode": "0o600",
+        "size": 213
+      },
+      "/mem/keystore/rotations/rot-0001-fbc22bd2/request.json": {
+        "mode": "0o600",
+        "size": 338
+      },
+      "/mem/keystore/rotations/rot-0001-fbc22bd2/staging/private.pem": {
+        "mode": "0o600",
+        "size": 119
+      },
+      "/mem/keystore/keys/gen-0002/private.pem": {
+        "mode": "0o600",
+        "size": 119
+      },
+      "/mem/keystore/keys/gen-0002/public.json": {
+        "mode": "0o600",
+        "size": 254
+      },
+      "/mem/keystore/keys/gen-0002/identity.json": {
+        "mode": "0o600",
+        "size": 323
+      },
+      "/mem/keystore/rotations/rot-0001-fbc22bd2/confirmation.json": {
+        "mode": "0o600",
+        "size": 1882
+      },
+      "/mem/keystore/active.json.bak": {
+        "mode": "0o600",
+        "size": 213
+      },
+      "/mem/keystore/rotations/rot-0001-fbc22bd2/activated.json": {
+        "mode": "0o600",
+        "size": 238
+      },
+      "/mem/keystore/rotations/rot-0002-69af80ae/request.json": {
+        "mode": "0o600",
+        "size": 338
+      },
+      "/mem/keystore/rotations/rot-0002-69af80ae/staging/private.pem": {
+        "mode": "0o600",
+        "size": 119
+      },
+      "/mem/keystore/keys/gen-0003/private.pem": {
+        "mode": "0o600",
+        "size": 119
+      },
+      "/mem/keystore/keys/gen-0003/public.json": {
+        "mode": "0o600",
+        "size": 254
+      },
+      "/mem/keystore/keys/gen-0003/identity.json": {
+        "mode": "0o600",
+        "size": 323
+      },
+      "/mem/keystore/rotations/rot-0002-69af80ae/confirmation.json": {
+        "mode": "0o600",
+        "size": 1882
+      },
+      "/mem/keystore/rotations/rot-0002-69af80ae/activated.json": {
+        "mode": "0o600",
+        "size": 238
+      }
+    }
+  }
+}
