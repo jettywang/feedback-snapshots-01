@@ -1,0 +1,1038 @@
+{
+  "title": "Rack::Cors 固定来源迁移动态名单 — 可执行迁移诊断",
+  "generated_by": "migration_diagnostic/diagnose.rb",
+  "run_command": ".feedback/bundle-env exec ruby migration_diagnostic/diagnose.rb",
+  "environment": {
+    "ruby": "4.0.7",
+    "ruby_engine": "ruby",
+    "rack_cors_version": "3.0.0",
+    "rack_version": "3.2.9",
+    "platform": "arm64-darwin25"
+  },
+  "stack_design": {
+    "execution_model": "T01-T11 共用同一个内存 Rack::Cors 实例、同一组两条 allow 规则与同一个 RecordingList；P/G/S 为独立排列实验栈",
+    "group_a_migration": {
+      "declaration_order": [
+        "literal string https://static.confirmed.example (exact match, first)",
+        "Proc callback -> RecordingList#check (count-scripted, last)"
+      ],
+      "resources": [
+        "/api/* : methods=GET,POST,OPTIONS; headers=:any; credentials=true"
+      ]
+    },
+    "group_b_standing_static": {
+      "declaration_order": [
+        "https://legacy.partner.example",
+        "https://legacy.internal.example"
+      ],
+      "resources": [
+        "/legacy/* : methods=GET; headers=x-legacy-token"
+      ]
+    },
+    "list_script_by_call_ordinal": [
+      "allow",
+      "allow",
+      "deny",
+      "deny",
+      "deny",
+      "deny",
+      "outage",
+      "outage",
+      "allow"
+    ]
+  },
+  "main_timeline": [
+    {
+      "id": "T01",
+      "title": "预检 / 已确认静态来源（字符串排在回调前）",
+      "kind": "preflight",
+      "method": "OPTIONS",
+      "path": "/api/orders",
+      "origin": "https://static.confirmed.example",
+      "request_headers": {
+        "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "GET"
+      },
+      "expected_diagnosis": "callback_never_called_static_short_circuit",
+      "diagnosis": "callback_never_called_static_short_circuit",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://static.confirmed.example",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-credentials": "true"
+      },
+      "body": "",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": true,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "T02",
+      "title": "实际请求 / 已确认静态来源（无需名单路线）",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://static.confirmed.example",
+      "request_headers": {},
+      "expected_diagnosis": "callback_never_called_static_short_circuit",
+      "diagnosis": "callback_never_called_static_short_circuit",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://static.confirmed.example",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-credentials": "true",
+        "content-type": "application/json",
+        "x-diagnostic-app": "main-migration-stack-inner-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "T02",
+          "method": "GET",
+          "path": "/api/orders"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "预检 / 动态名单第 1 次访问返回允许",
+      "kind": "preflight",
+      "method": "OPTIONS",
+      "path": "/api/orders",
+      "origin": "https://dynamic.allow.example",
+      "request_headers": {
+        "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "GET",
+        "HTTP_ACCESS_CONTROL_REQUEST_HEADERS": "x-dynamic-token"
+      },
+      "expected_diagnosis": "dynamic_allow_hit",
+      "diagnosis": "dynamic_allow_hit",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://dynamic.allow.example",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-credentials": "true",
+        "access-control-allow-headers": "x-dynamic-token"
+      },
+      "body": "",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": true,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 1,
+          "request_id": "T03",
+          "origin": "https://dynamic.allow.example",
+          "planned": "allow",
+          "outcome": "allow",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "T04",
+      "title": "实际请求 / 动态名单第 2 次访问返回允许",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://dynamic.allow.example",
+      "request_headers": {},
+      "expected_diagnosis": "dynamic_allow_hit",
+      "diagnosis": "dynamic_allow_hit",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://dynamic.allow.example",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-credentials": "true",
+        "content-type": "application/json",
+        "x-diagnostic-app": "main-migration-stack-inner-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 2,
+          "request_id": "T04",
+          "origin": "https://dynamic.allow.example",
+          "planned": "allow",
+          "outcome": "allow",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "T04",
+          "method": "GET",
+          "path": "/api/orders"
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "预检 / 名单第 3 次访问明确拒绝，且无后续组",
+      "kind": "preflight",
+      "method": "OPTIONS",
+      "path": "/api/orders",
+      "origin": "https://denied.stranger.example",
+      "request_headers": {
+        "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "GET"
+      },
+      "expected_diagnosis": "explicit_deny_no_match",
+      "diagnosis": "explicit_deny_no_match",
+      "raised": false,
+      "status": 200,
+      "headers": {},
+      "body": "",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": false,
+        "preflight": true,
+        "miss_reason": "no-origin"
+      },
+      "list_calls": [
+        {
+          "seq": 3,
+          "request_id": "T05",
+          "origin": "https://denied.stranger.example",
+          "planned": "deny",
+          "outcome": "deny",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "T06",
+      "title": "实际请求 / 名单第 4 次访问明确拒绝",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://denied.stranger.example",
+      "request_headers": {},
+      "expected_diagnosis": "explicit_deny_no_match",
+      "diagnosis": "explicit_deny_no_match",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "x-diagnostic-app": "main-migration-stack-inner-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": false,
+        "preflight": false,
+        "miss_reason": "no-origin"
+      },
+      "list_calls": [
+        {
+          "seq": 4,
+          "request_id": "T06",
+          "origin": "https://denied.stranger.example",
+          "planned": "deny",
+          "outcome": "deny",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "T06",
+          "method": "GET",
+          "path": "/api/orders"
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "预检 / 第 5 次拒绝后由第二组静态规则接管",
+      "kind": "preflight",
+      "method": "OPTIONS",
+      "path": "/legacy/reports",
+      "origin": "https://legacy.partner.example",
+      "request_headers": {
+        "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "GET",
+        "HTTP_ACCESS_CONTROL_REQUEST_HEADERS": "x-legacy-token"
+      },
+      "expected_diagnosis": "deny_then_next_group_effective",
+      "diagnosis": "deny_then_next_group_effective",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://legacy.partner.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-headers": "x-legacy-token"
+      },
+      "body": "",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": true,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 5,
+          "request_id": "T07",
+          "origin": "https://legacy.partner.example",
+          "planned": "deny",
+          "outcome": "deny",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "T08",
+      "title": "实际请求 / 第 6 次拒绝后第二组真实生效",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/legacy/reports",
+      "origin": "https://legacy.partner.example",
+      "request_headers": {},
+      "expected_diagnosis": "deny_then_next_group_effective",
+      "diagnosis": "deny_then_next_group_effective",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://legacy.partner.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "main-migration-stack-inner-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 6,
+          "request_id": "T08",
+          "origin": "https://legacy.partner.example",
+          "planned": "deny",
+          "outcome": "deny",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "T08",
+          "method": "GET",
+          "path": "/legacy/reports"
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "实际请求 / 名单第 7 次访问短时不可用（抛异常）",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://dynamic.outage.example",
+      "request_headers": {},
+      "expected_diagnosis": "list_unavailable_terminated",
+      "diagnosis": "list_unavailable_terminated",
+      "raised": true,
+      "status": null,
+      "headers": {},
+      "body": null,
+      "error_class": "MigrationDiagnostic::ListUnavailable",
+      "error_message": "main-shared-origin-list short unavailable on call #7 (simulated timeout/503)",
+      "backtrace": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:66:in 'MigrationDiagnostic::RecordingList#check'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:204:in 'block (3 levels) in MigrationDiagnostic.build_main_stack'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:44:in 'block in Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Array#detect'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:209:in 'block in Rack::Cors#match_resource'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Array#each'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Rack::Cors#match_resource'"
+      ],
+      "cors": null,
+      "list_calls": [
+        {
+          "seq": 7,
+          "request_id": "T09",
+          "origin": "https://dynamic.outage.example",
+          "planned": "outage",
+          "outcome": "outage",
+          "error_class": "MigrationDiagnostic::ListUnavailable",
+          "error_message": "main-shared-origin-list short unavailable on call #7 (simulated timeout/503)"
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "T10",
+      "title": "预检 / 名单第 8 次访问短时不可用（抛异常）",
+      "kind": "preflight",
+      "method": "OPTIONS",
+      "path": "/api/orders",
+      "origin": "https://dynamic.outage.example",
+      "request_headers": {
+        "HTTP_ACCESS_CONTROL_REQUEST_METHOD": "GET"
+      },
+      "expected_diagnosis": "list_unavailable_terminated",
+      "diagnosis": "list_unavailable_terminated",
+      "raised": true,
+      "status": null,
+      "headers": {},
+      "body": null,
+      "error_class": "MigrationDiagnostic::ListUnavailable",
+      "error_message": "main-shared-origin-list short unavailable on call #8 (simulated timeout/503)",
+      "backtrace": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:66:in 'MigrationDiagnostic::RecordingList#check'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:204:in 'block (3 levels) in MigrationDiagnostic.build_main_stack'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:44:in 'block in Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Array#detect'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:209:in 'block in Rack::Cors#match_resource'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Array#each'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Rack::Cors#match_resource'"
+      ],
+      "cors": {
+        "hit": false,
+        "preflight": true,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 8,
+          "request_id": "T10",
+          "origin": "https://dynamic.outage.example",
+          "planned": "outage",
+          "outcome": "outage",
+          "error_class": "MigrationDiagnostic::ListUnavailable",
+          "error_message": "main-shared-origin-list short unavailable on call #8 (simulated timeout/503)"
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "T11",
+      "title": "实际请求 / 名单第 9 次访问恢复允许",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://dynamic.allow.example",
+      "request_headers": {},
+      "expected_diagnosis": "dynamic_allow_hit",
+      "diagnosis": "dynamic_allow_hit",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://dynamic.allow.example",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-credentials": "true",
+        "content-type": "application/json",
+        "x-diagnostic-app": "main-migration-stack-inner-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 9,
+          "request_id": "T11",
+          "origin": "https://dynamic.allow.example",
+          "planned": "allow",
+          "outcome": "allow",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "T11",
+          "method": "GET",
+          "path": "/api/orders"
+        }
+      ]
+    }
+  ],
+  "order_lab": [
+    {
+      "id": "P1",
+      "title": "静态规则在前、动态回调在后（替身已武装故障）",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://static.confirmed.example",
+      "request_headers": {},
+      "expected_diagnosis": "static_first_callback_skipped",
+      "diagnosis": "static_first_callback_skipped",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://static.confirmed.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-P1-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "P1",
+          "method": "GET",
+          "path": "/api/orders"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "title": "动态回调在前、静态字符串在后（名单允许）",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://static.confirmed.example",
+      "request_headers": {},
+      "expected_diagnosis": "callback_first_list_allowed",
+      "diagnosis": "callback_first_list_allowed",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://static.confirmed.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-P2-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 1,
+          "request_id": "P2",
+          "origin": "https://static.confirmed.example",
+          "planned": "allow",
+          "outcome": "allow",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "P2",
+          "method": "GET",
+          "path": "/api/orders"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "title": "动态回调在前且名单故障（错误排列的爆炸半径）",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/api/orders",
+      "origin": "https://static.confirmed.example",
+      "request_headers": {},
+      "expected_diagnosis": "callback_first_failure_terminates",
+      "diagnosis": "callback_first_failure_terminates",
+      "raised": true,
+      "status": null,
+      "headers": {},
+      "body": null,
+      "error_class": "MigrationDiagnostic::ListUnavailable",
+      "error_message": "lab-P3-list short unavailable on call #1 (simulated timeout/503)",
+      "backtrace": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:66:in 'MigrationDiagnostic::RecordingList#check'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:374:in 'block (3 levels) in MigrationDiagnostic.run_order_lab'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:44:in 'block in Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Array#detect'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:209:in 'block in Rack::Cors#match_resource'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Array#each'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Rack::Cors#match_resource'"
+      ],
+      "cors": null,
+      "list_calls": [
+        {
+          "seq": 1,
+          "request_id": "P3",
+          "origin": "https://static.confirmed.example",
+          "planned": "outage",
+          "outcome": "outage",
+          "error_class": "MigrationDiagnostic::ListUnavailable",
+          "error_message": "lab-P3-list short unavailable on call #1 (simulated timeout/503)"
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "G1",
+      "title": "组序：静态组(GET)在前，动态特征组在后",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/shared/item",
+      "origin": "https://shared.example",
+      "request_headers": {},
+      "expected_diagnosis": "first_group_wins_later_group_skipped",
+      "diagnosis": "first_group_wins_later_group_skipped",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://shared.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-G1-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "G1",
+          "method": "GET",
+          "path": "/shared/item"
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "title": "组序交换：动态特征组在前",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/shared/item",
+      "origin": "https://shared.example",
+      "request_headers": {},
+      "expected_diagnosis": "swapped_group_wins_with_callback",
+      "diagnosis": "swapped_group_wins_with_callback",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://shared.example",
+        "access-control-allow-methods": "GET, POST",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "access-control-allow-credentials": "true",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-G2-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [
+        {
+          "seq": 1,
+          "request_id": "G2",
+          "origin": "https://shared.example",
+          "planned": "allow",
+          "outcome": "allow",
+          "error_class": null,
+          "error_message": null
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "G2",
+          "method": "GET",
+          "path": "/shared/item"
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "title": "纯静态排列：a 在前、b 在后，请求 b",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/s/item",
+      "origin": "https://b.example",
+      "request_headers": {},
+      "expected_diagnosis": "static_permutation_equivalent",
+      "diagnosis": "static_permutation_equivalent",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://b.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-S1-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "S1",
+          "method": "GET",
+          "path": "/s/item"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "纯静态排列互换：b 在前、a 在后，请求 b",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/s/item",
+      "origin": "https://b.example",
+      "request_headers": {},
+      "expected_diagnosis": "static_permutation_equivalent",
+      "diagnosis": "static_permutation_equivalent",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://b.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-S2-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "S2",
+          "method": "GET",
+          "path": "/s/item"
+        }
+      ]
+    },
+    {
+      "id": "X1",
+      "title": "跨组爆炸半径：前组回调故障，后组静态规则本可服务 /legacy",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/legacy/reports",
+      "origin": "https://legacy.partner.example",
+      "request_headers": {},
+      "expected_diagnosis": "cross_group_outage_terminates_later_group",
+      "diagnosis": "cross_group_outage_terminates_later_group",
+      "raised": true,
+      "status": null,
+      "headers": {},
+      "body": null,
+      "error_class": "MigrationDiagnostic::ListUnavailable",
+      "error_message": "lab-X1-cross-group-list short unavailable on call #1 (simulated timeout/503)",
+      "backtrace": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:66:in 'MigrationDiagnostic::RecordingList#check'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/migration_diagnostic/diagnostic.rb:447:in 'block (3 levels) in MigrationDiagnostic.run_order_lab'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:44:in 'block in Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Array#detect'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors/resources.rb:42:in 'Rack::Cors::Resources#allow_origin?'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:209:in 'block in Rack::Cors#match_resource'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Array#each'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58317/workspace/lib/rack/cors.rb:208:in 'Rack::Cors#match_resource'"
+      ],
+      "cors": null,
+      "list_calls": [
+        {
+          "seq": 1,
+          "request_id": "X1",
+          "origin": "https://legacy.partner.example",
+          "planned": "outage",
+          "outcome": "outage",
+          "error_class": "MigrationDiagnostic::ListUnavailable",
+          "error_message": "lab-X1-cross-group-list short unavailable on call #1 (simulated timeout/503)"
+        }
+      ],
+      "list_calls_count": 1,
+      "app_ran": false,
+      "app_invocations": []
+    },
+    {
+      "id": "X2",
+      "title": "修复排列：静态常备组前置，动态组故障不影响 /legacy",
+      "kind": "actual",
+      "method": "GET",
+      "path": "/legacy/reports",
+      "origin": "https://legacy.partner.example",
+      "request_headers": {},
+      "expected_diagnosis": "static_group_first_shields_dynamic_outage",
+      "diagnosis": "static_group_first_shields_dynamic_outage",
+      "raised": false,
+      "status": 200,
+      "headers": {
+        "access-control-allow-origin": "https://legacy.partner.example",
+        "access-control-allow-methods": "GET",
+        "access-control-expose-headers": "",
+        "access-control-max-age": "7200",
+        "content-type": "application/json",
+        "x-diagnostic-app": "lab-X2-app",
+        "x-diagnostic-app-ran": "1",
+        "vary": "Origin"
+      },
+      "body": "{\"ok\":true,\"served_by\":\"inner-application\"}",
+      "error_class": null,
+      "error_message": null,
+      "backtrace": null,
+      "cors": {
+        "hit": true,
+        "preflight": false,
+        "miss_reason": null
+      },
+      "list_calls": [],
+      "list_calls_count": 0,
+      "app_ran": true,
+      "app_invocations": [
+        {
+          "request_id": "X2",
+          "method": "GET",
+          "path": "/legacy/reports"
+        }
+      ]
+    }
+  ],
+  "global_list_call_timeline": [
+    {
+      "seq": 1,
+      "request_id": "T03",
+      "origin": "https://dynamic.allow.example",
+      "planned": "allow",
+      "outcome": "allow",
+      "error_class": null,
+      "error_message": null
+    },
+    {
+      "seq": 2,
+      "request_id": "T04",
+      "origin": "https://dynamic.allow.example",
+      "planned": "allow",
+      "outcome": "allow",
+      "error_class": null,
+      "error_message": null
+    },
+    {
+      "seq": 3,
+      "request_id": "T05",
+      "origin": "https://denied.stranger.example",
+      "planned": "deny",
+      "outcome": "deny",
+      "error_class": null,
+      "error_message": null
+    },
+    {
+      "seq": 4,
+      "request_id": "T06",
+      "origin": "https://denied.stranger.example",
+      "planned": "deny",
+      "outcome": "deny",
+      "error_class": null,
+      "error_message": null
+    },
+    {
+      "seq": 5,
+      "request_id": "T07",
+      "origin": "https://legacy.partner.example",
+      "planned": "deny",
+      "outcome": "deny",
+      "error_class": null,
+      "error_message": null
+    },
+    {
+      "seq": 6,
+      "request_id": "T08",
+      "origin": "https://legacy.partner.example",
+      "planned": "deny",
+      "outcome": "deny",
+      "error_class": null,
+      "error_message": null
+    },
+    {
+      "seq": 7,
+      "request_id": "T09",
+      "origin": "https://dynamic.outage.example",
+      "planned": "outage",
+      "outcome": "outage",
+      "error_class": "MigrationDiagnostic::ListUnavailable",
+      "error_message": "main-shared-origin-list short unavailable on call #7 (simulated timeout/503)"
+    },
+    {
+      "seq": 8,
+      "request_id": "T10",
+      "origin": "https://dynamic.outage.example",
+      "planned": "outage",
+      "outcome": "outage",
+      "error_class": "MigrationDiagnostic::ListUnavailable",
+      "error_message": "main-shared-origin-list short unavailable on call #8 (simulated timeout/503)"
+    },
+    {
+      "seq": 9,
+      "request_id": "T11",
+      "origin": "https://dynamic.allow.example",
+      "planned": "allow",
+      "outcome": "allow",
+      "error_class": null,
+      "error_message": null
+    }
+  ],
+  "expectations_met": true,
+  "mismatches": []
+}
