@@ -1,0 +1,113 @@
+{
+  "record_kind": "fake_hardware_state",
+  "schema_version": "1.0",
+  "state_id": "state-02-explicit-rotation",
+  "report_file": "scenario_02_explicit_rotation.json",
+  "title_zh": "假硬件状态二：同名句柄上发生明确的密钥轮换",
+  "conclusion_code": "EXPLICIT_ROTATION_CONFIRMED",
+  "created_at": "2026-12-03T00:00:00Z",
+  "model": "hw_recheck.memory_pkcs11.MemoryHsmService (in-memory PKCS#11 service model)",
+  "token": {
+    "label": "Publisher HSM #15835999",
+    "serial": "FAKE-HSM-58350-02",
+    "pin": "123456",
+    "pkcs11_module": "memory://hw-recheck",
+    "name_only_log": "Publisher HSM #15835999",
+    "note": "The label/name is the only identity the old logs printed."
+  },
+  "handle": {
+    "scheme": "hsm",
+    "keyid": 2,
+    "curve": "SECP256R1",
+    "uri": "hsm:2?label=Publisher+HSM+%2315835999"
+  },
+  "keys": [
+    {
+      "keyid": 2,
+      "role": "active_on_device_after_rotation",
+      "label": "SECP256R1",
+      "seed": "fb-58350/state-02-explicit-rotation/keyid-2/v2-rotated",
+      "curve": "SECP256R1",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2PolrLQqRyVh8CdcZvtwKYOjR2FT\nWUdhItS7vjuC7tU/g51bFgAiGZFJtsRzTKSqAS3PP8pe1Nr3LerOvJdpHw==\n-----END PUBLIC KEY-----\n",
+      "keyid_default": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+      "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+      "note": "Fake hardware key: private material is derived in-memory from seed only."
+    }
+  ],
+  "previous_approved_identity": {
+    "approval_id": "approval-58350-a1-old",
+    "approved_at": "2026-11-20T09:00:00Z",
+    "seed": "fb-58350/state-02-explicit-rotation/keyid-2/v1-original",
+    "curve": "SECP256R1",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEB6C0GwCobXdqUV6OloF6pUHyedSF\nTx4KzxbFbs7DIKYPFghYuvOpchGRoAiigzvc+J1jZkF+ObdEAPP1/i9JPQ==\n-----END PUBLIC KEY-----\n",
+    "keyid_default": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+    "spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08"
+  },
+  "new_approved_identity": {
+    "approval_id": "approval-58350-a2-rotated",
+    "approved_at": "2026-12-03T00:00:00Z",
+    "seed": "fb-58350/state-02-explicit-rotation/keyid-2/v2-rotated",
+    "curve": "SECP256R1",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2PolrLQqRyVh8CdcZvtwKYOjR2FT\nWUdhItS7vjuC7tU/g51bFgAiGZFJtsRzTKSqAS3PP8pe1Nr3LerOvJdpHw==\n-----END PUBLIC KEY-----\n",
+    "keyid_default": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+    "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0"
+  },
+  "rotation": {
+    "rotation_id": "rotation-58350-02",
+    "reason": "计划内密钥轮换：同一令牌、同一 label 与 keyid 槽位重新生成密钥",
+    "rotated_at": "2026-12-01T10:30:00Z",
+    "authorizer": "release-manager@example.invalid",
+    "old_keyid_default": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+    "new_keyid_default": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+    "old_spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+    "new_spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+    "statement_message": "hw-recheck/rotation-v1|rotation-58350-02|48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4|8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0|2026-12-01T10:30:00Z|release-manager@example.invalid",
+    "signer_keyid": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+    "authorization_signature_der_hex": "304502201cdb74c019b79de3e4f8fe2992053242c2553b3a76426abf3201a66c96f4e70f022100bc27035e22552b275e4f5acd6894b686d80346e3312c15fe24745932a83a19c8",
+    "signature_scheme": "ecdsa-sha2-nistp256 (DER)",
+    "detail_zh": "轮换声明由轮换前的已批准私钥签名；发布者验签并核对新指纹后，把批准钉扎更新为新公钥。"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-20T09:00:00Z",
+      "type": "token_provisioned",
+      "detail_zh": "与状态一同名的令牌 label，旧批准键 K1 曾在 slot 2。"
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-01T10:30:00Z",
+      "type": "key_rotated",
+      "keyid": 2,
+      "old_spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+      "new_spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+      "detail_zh": "slot 2 内密钥被重新生成为 K2；label/keyid/URI 均未变化。"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-01T10:30:00Z",
+      "type": "rotation_authorized",
+      "rotation_id": "rotation-58350-02",
+      "detail_zh": "旧批准键对轮换声明签名，授权本次轮换。"
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-03T00:00:00Z",
+      "type": "handle_recovery_with_stored_approval",
+      "detail_zh": "签名程序仍用旧 URI+旧批准公钥恢复句柄。"
+    }
+  ],
+  "faults": {
+    "identity_read_failures": 0,
+    "private_lookup_failures": 0
+  },
+  "expected": {
+    "construction_vs_old_approval": "MISMATCH",
+    "rotation_statement_valid": true,
+    "imported_matches_rotated_key": true,
+    "old_approved_verifies_first_signature": false,
+    "device_current_verifies_first_signature": true,
+    "post_reapproval_approved_verifies": true,
+    "conclusion": "明确轮换：识别漂移、验证轮换授权、重新批准新键"
+  }
+}

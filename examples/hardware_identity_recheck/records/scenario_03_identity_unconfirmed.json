@@ -1,0 +1,177 @@
+{
+  "state_id": "state-03-identity-unconfirmed",
+  "record_kind": "fake_hardware_state",
+  "title_zh": "假硬件状态三：句柄名字可解析但当前身份无法确认",
+  "expected_conclusion": "IDENTITY_UNCONFIRMED_PENDING",
+  "conclusion_code": "IDENTITY_UNCONFIRMED_PENDING",
+  "conclusion_zh": "结论【无法确认当前身份】：句柄名字/URI 仍可定位到同一个内存硬件句柄（label='Publisher HSM #15835999'），但服务在核对窗口内无法返回当前公钥或密钥对象（硬件服务短时/持续不可用：CKR_DEVICE_ERROR 式故障，当前公钥无法读取，身份不能确认）。构造、导入、首次签名三个阶段的公钥核对结果全部标记为 PENDING_VERIFICATION（结果待核对）；普通 signer.sign() 调用仍按原接口发起，但同样因短时/持续不可用失败。发布者此时不能声称‘消费的是已批准公钥’，应中止发布、保留待核对记录，待硬件服务恢复后重跑本例子补齐三阶段核对（见抖动重试演示）。",
+  "handle": {
+    "scheme": "hsm",
+    "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+    "token_label": "Publisher HSM #15835999",
+    "hsm_keyid": 2,
+    "log_name_only": "Publisher HSM #15835999"
+  },
+  "records": [
+    {
+      "scenario_id": "state-03-identity-unconfirmed",
+      "stage": "construction",
+      "status": "PENDING_VERIFICATION",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "01c3ee9fef0b9c512c5974d562ccd82c51a55763c4d4941f2c6765d669e0f221",
+        "keyid_prefix": "01c3ee9fef0b9c51",
+        "spki_sha256": "fd781741798fe1ae7170d894eb9e1261af6c3369e390ec0c8045b68d48edf9c0",
+        "spki_prefix": "fd781741798fe1ae",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": null,
+      "comparison": {
+        "stage_message": "construction live public-key read"
+      },
+      "signature_check": null,
+      "message_zh": "硬件服务不可用，当前公钥身份无法核对：in-memory HSM: current public key cannot be read (simulated PKCS#11 device error / service outage)",
+      "error": {
+        "error_type": "HardwareUnavailable",
+        "message": "in-memory HSM: current public key cannot be read (simulated PKCS#11 device error / service outage)"
+      },
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-03-identity-unconfirmed",
+      "stage": "import",
+      "status": "PENDING_VERIFICATION",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "01c3ee9fef0b9c512c5974d562ccd82c51a55763c4d4941f2c6765d669e0f221",
+        "keyid_prefix": "01c3ee9fef0b9c51",
+        "spki_sha256": "fd781741798fe1ae7170d894eb9e1261af6c3369e390ec0c8045b68d48edf9c0",
+        "spki_prefix": "fd781741798fe1ae",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": null,
+      "comparison": {
+        "stage_message": "HSMSigner.import_"
+      },
+      "signature_check": null,
+      "message_zh": "硬件服务不可用，当前公钥身份无法核对：in-memory HSM: current public key cannot be read (simulated PKCS#11 device error / service outage)",
+      "error": {
+        "error_type": "HardwareUnavailable",
+        "message": "in-memory HSM: current public key cannot be read (simulated PKCS#11 device error / service outage)"
+      },
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-03-identity-unconfirmed",
+      "stage": "first_signing",
+      "status": "PENDING_VERIFICATION",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "01c3ee9fef0b9c512c5974d562ccd82c51a55763c4d4941f2c6765d669e0f221",
+        "keyid_prefix": "01c3ee9fef0b9c51",
+        "spki_sha256": "fd781741798fe1ae7170d894eb9e1261af6c3369e390ec0c8045b68d48edf9c0",
+        "spki_prefix": "fd781741798fe1ae",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": null,
+      "comparison": {
+        "stage_message": "signer.sign",
+        "sign_invoked": true,
+        "sign_interface": "securesystemslib.signer.Signer.sign"
+      },
+      "signature_check": null,
+      "message_zh": "硬件服务不可用，当前公钥身份无法核对：in-memory HSM: signing key object cannot be opened (simulated PKCS#11 device error / service outage)",
+      "error": {
+        "error_type": "HardwareUnavailable",
+        "message": "in-memory HSM: signing key object cannot be opened (simulated PKCS#11 device error / service outage)"
+      },
+      "attempts": [],
+      "provenance": {
+        "signer_class": "securesystemslib.signer._hsm_signer.HSMSigner",
+        "sign_interface": "securesystemslib.signer.Signer.sign",
+        "backend": "in-memory PKCS#11 service model (hw_recheck.memory_pkcs11)"
+      }
+    }
+  ],
+  "device_operation_audit": [
+    {
+      "at": "2026-12-02T17:49:08.681807+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.681811+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.681871+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": false
+    },
+    {
+      "at": "2026-12-02T17:49:08.681874+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.681911+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.681914+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PRIVATE_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    }
+  ],
+  "approved_identity": {
+    "keyid": "01c3ee9fef0b9c512c5974d562ccd82c51a55763c4d4941f2c6765d669e0f221",
+    "keyid_prefix": "01c3ee9fef0b9c51",
+    "spki_sha256": "fd781741798fe1ae7170d894eb9e1261af6c3369e390ec0c8045b68d48edf9c0",
+    "spki_prefix": "fd781741798fe1ae",
+    "scheme": "ecdsa-sha2-nistp256",
+    "keytype": "ecdsa"
+  },
+  "stage_status": {
+    "construction": "PENDING_VERIFICATION",
+    "import": "PENDING_VERIFICATION",
+    "first_signing": "PENDING_VERIFICATION"
+  },
+  "unavailability_detail_zh": "硬件服务短时/持续不可用：CKR_DEVICE_ERROR 式故障，当前公钥无法读取，身份不能确认"
+}

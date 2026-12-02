@@ -1,0 +1,77 @@
+{
+  "record_kind": "fake_hardware_state",
+  "schema_version": "1.0",
+  "state_id": "state-03-identity-unconfirmed",
+  "report_file": "scenario_03_identity_unconfirmed.json",
+  "title_zh": "假硬件状态三：句柄名字可解析但当前身份无法确认",
+  "conclusion_code": "IDENTITY_UNCONFIRMED_PENDING",
+  "created_at": "2026-12-03T00:00:00Z",
+  "model": "hw_recheck.memory_pkcs11.MemoryHsmService (in-memory PKCS#11 service model)",
+  "token": {
+    "label": "Publisher HSM #15835999",
+    "serial": "FAKE-HSM-58350-03",
+    "pin": "123456",
+    "pkcs11_module": "memory://hw-recheck",
+    "name_only_log": "Publisher HSM #15835999",
+    "note": "The label/name is the only identity the old logs printed."
+  },
+  "handle": {
+    "scheme": "hsm",
+    "keyid": 2,
+    "curve": "SECP256R1",
+    "uri": "hsm:2?label=Publisher+HSM+%2315835999"
+  },
+  "keys": [
+    {
+      "keyid": 2,
+      "role": "present_but_unreadable_during_outage",
+      "label": "SECP256R1",
+      "seed": "fb-58350/state-03-identity-unconfirmed/keyid-2/v1",
+      "curve": "SECP256R1",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/tOINfT+RmJMC7n/+JnqJaTaFfkh\nVrUCmJCyslpVk4Ce4pIC//ikoEC9xHwg4f/J5yj6OsQAdZdB+3QVGf+Hhw==\n-----END PUBLIC KEY-----\n",
+      "keyid_default": "01c3ee9fef0b9c512c5974d562ccd82c51a55763c4d4941f2c6765d669e0f221",
+      "spki_sha256": "fd781741798fe1ae7170d894eb9e1261af6c3369e390ec0c8045b68d48edf9c0",
+      "note": "Fake hardware key: private material is derived in-memory from seed only."
+    }
+  ],
+  "approved_identity": {
+    "approval_id": "approval-58350-a3",
+    "approved_at": "2026-11-20T09:00:00Z",
+    "seed": "fb-58350/state-03-identity-unconfirmed/keyid-2/v1",
+    "curve": "SECP256R1",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/tOINfT+RmJMC7n/+JnqJaTaFfkh\nVrUCmJCyslpVk4Ce4pIC//ikoEC9xHwg4f/J5yj6OsQAdZdB+3QVGf+Hhw==\n-----END PUBLIC KEY-----\n",
+    "keyid_default": "01c3ee9fef0b9c512c5974d562ccd82c51a55763c4d4941f2c6765d669e0f221",
+    "spki_sha256": "fd781741798fe1ae7170d894eb9e1261af6c3369e390ec0c8045b68d48edf9c0"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-20T09:00:00Z",
+      "type": "token_provisioned",
+      "detail_zh": "同名令牌与批准键 K3 已登记。"
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-03T00:00:00Z",
+      "type": "backend_degraded",
+      "detail_zh": "内存服务模拟 PKCS#11 设备错误：令牌可按 label 找到、会话可打开，但公钥/私钥对象读取始终失败。"
+    }
+  ],
+  "faults": {
+    "identity_read_failures": -1,
+    "private_lookup_failures": -1,
+    "failure_class": "HardwareUnavailable",
+    "detail_zh": "硬件服务短时/持续不可用：CKR_DEVICE_ERROR 式故障，当前公钥无法读取，身份不能确认"
+  },
+  "flaky_demo": {
+    "fail_first_identity_reads": 2,
+    "then_recover": true,
+    "detail_zh": "同一身份材料下前两次读取失败（标记待核对），第三次恢复一致。"
+  },
+  "expected": {
+    "construction": "PENDING_VERIFICATION",
+    "import": "PENDING_VERIFICATION",
+    "first_signing": "PENDING_VERIFICATION",
+    "conclusion": "无法确认当前身份：结果待核对，不得声称消费批准公钥"
+  }
+}

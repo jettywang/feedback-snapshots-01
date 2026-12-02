@@ -1,0 +1,243 @@
+{
+  "state_id": "state-01-original-recovered",
+  "record_kind": "fake_hardware_state",
+  "title_zh": "假硬件状态一：从已有硬件句柄恢复出原来的批准公钥",
+  "expected_conclusion": "RECOVERED_ORIGINAL_KEY",
+  "conclusion_code": "RECOVERED_ORIGINAL_KEY",
+  "conclusion_zh": "结论【恢复原键】：同名硬件句柄恢复后，构造、导入、首次签名三个阶段的公钥指纹均等于发布者已批准公钥 keyid=de20988fb1a35e63…，且首次签名经该批准公钥验签通过。发布者可以确定：恢复后真正被签名消费的就是已经批准的公钥；日志中的设备名字只用于定位句柄，身份判据是公钥指纹。",
+  "handle": {
+    "scheme": "hsm",
+    "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+    "token_label": "Publisher HSM #15835999",
+    "hsm_keyid": 2,
+    "log_name_only": "Publisher HSM #15835999"
+  },
+  "records": [
+    {
+      "scenario_id": "state-01-original-recovered",
+      "stage": "construction",
+      "status": "MATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "keyid_prefix": "de20988fb1a35e63",
+        "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+        "spki_prefix": "5d3eb147e45a5468",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "keyid_prefix": "de20988fb1a35e63",
+        "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+        "spki_prefix": "5d3eb147e45a5468",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "compared_against": "approved",
+        "keyid_match": true,
+        "spki_fingerprint_match": true
+      },
+      "signature_check": null,
+      "message_zh": "构造/恢复阶段：句柄当前公钥与发布者已批准公钥的 keyid/SPKI 指纹完全一致。",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-01-original-recovered",
+      "stage": "import",
+      "status": "OK",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": null,
+      "observed": null,
+      "comparison": {
+        "imported_uri": "hsm:2?label=Publisher+HSM+%2315835999"
+      },
+      "signature_check": null,
+      "message_zh": "HSMSigner.import_ 返回 URI：hsm:2?label=Publisher+HSM+%2315835999",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-01-original-recovered",
+      "stage": "import",
+      "status": "MATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "keyid_prefix": "de20988fb1a35e63",
+        "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+        "spki_prefix": "5d3eb147e45a5468",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "keyid_prefix": "de20988fb1a35e63",
+        "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+        "spki_prefix": "5d3eb147e45a5468",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "compared_against": "approved",
+        "keyid_match": true,
+        "spki_fingerprint_match": true
+      },
+      "signature_check": null,
+      "message_zh": "导入阶段：import_ 从设备导出的公钥与已批准公钥一致，导入身份核对通过。",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-01-original-recovered",
+      "stage": "first_signing",
+      "status": "MATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "keyid_prefix": "de20988fb1a35e63",
+        "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+        "spki_prefix": "5d3eb147e45a5468",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "keyid_prefix": "de20988fb1a35e63",
+        "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+        "spki_prefix": "5d3eb147e45a5468",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "payload_sha256": "2d0c3435d7502f4e003cf7882d69dd867fb7ada8da940050ed70756b1832a591",
+        "signature_keyid_label": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+        "signature_der_hex_length": 140
+      },
+      "signature_check": {
+        "approved_verified": true,
+        "device_current_verified": true
+      },
+      "message_zh": "首次签名：原 signer.sign() 产出的签名经已批准公钥 verify_signature 通过，证明本次真正消费的就是已批准公钥。",
+      "error": null,
+      "attempts": [],
+      "provenance": {
+        "signer_class": "securesystemslib.signer._hsm_signer.HSMSigner",
+        "sign_interface": "securesystemslib.signer.Signer.sign",
+        "backend": "in-memory PKCS#11 service model (hw_recheck.memory_pkcs11)"
+      }
+    }
+  ],
+  "device_operation_audit": [
+    {
+      "at": "2026-12-02T17:49:08.673300+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.673481+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.673710+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": false
+    },
+    {
+      "at": "2026-12-02T17:49:08.673715+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.673875+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.673879+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PRIVATE_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.679723+00:00",
+      "operation": "pkcs11.sign",
+      "keyid": 2,
+      "mechanism": "ECDSA"
+    },
+    {
+      "at": "2026-12-02T17:49:08.679908+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.679917+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    }
+  ],
+  "approved_identity": {
+    "keyid": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+    "keyid_prefix": "de20988fb1a35e63",
+    "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+    "spki_prefix": "5d3eb147e45a5468",
+    "scheme": "ecdsa-sha2-nistp256",
+    "keytype": "ecdsa"
+  },
+  "signing": {
+    "signer_class": "HSMSigner",
+    "signature_keyid_label": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+    "signature_der_hex_prefix": "3044022052e19579c34439c0e59778d0",
+    "payload_sha256": "2d0c3435d7502f4e003cf7882d69dd867fb7ada8da940050ed70756b1832a591"
+  },
+  "stage_status": {
+    "construction": "MATCH",
+    "import": "MATCH",
+    "first_signing": "MATCH"
+  }
+}

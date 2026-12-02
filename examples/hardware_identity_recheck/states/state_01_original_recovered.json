@@ -1,0 +1,78 @@
+{
+  "record_kind": "fake_hardware_state",
+  "schema_version": "1.0",
+  "state_id": "state-01-original-recovered",
+  "report_file": "scenario_01_original_recovered.json",
+  "title_zh": "假硬件状态一：从已有硬件句柄恢复出原来的批准公钥",
+  "conclusion_code": "RECOVERED_ORIGINAL_KEY",
+  "created_at": "2026-12-03T00:00:00Z",
+  "model": "hw_recheck.memory_pkcs11.MemoryHsmService (in-memory PKCS#11 service model)",
+  "token": {
+    "label": "Publisher HSM #15835999",
+    "serial": "FAKE-HSM-58350-01",
+    "pin": "123456",
+    "pkcs11_module": "memory://hw-recheck",
+    "name_only_log": "Publisher HSM #15835999",
+    "note": "The label/name is the only identity the old logs printed."
+  },
+  "handle": {
+    "scheme": "hsm",
+    "keyid": 2,
+    "curve": "SECP256R1",
+    "uri": "hsm:2?label=Publisher+HSM+%2315835999"
+  },
+  "keys": [
+    {
+      "keyid": 2,
+      "role": "active",
+      "label": "SECP256R1",
+      "seed": "fb-58350/state-01-original-recovered/keyid-2/v1",
+      "curve": "SECP256R1",
+      "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4GcX+iaQbbvaXL8Sujg9skMwWZ1E\niy88kgnB5ABwtCF4sa9TCeK6vN2YfPEqt+9QoM2mkaaKn1wNfZ79nje5Mw==\n-----END PUBLIC KEY-----\n",
+      "keyid_default": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+      "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+      "note": "Fake hardware key: private material is derived in-memory from seed only."
+    }
+  ],
+  "approved_identity": {
+    "approval_id": "approval-58350-a1-original",
+    "approved_at": "2026-11-20T09:00:00Z",
+    "seed": "fb-58350/state-01-original-recovered/keyid-2/v1",
+    "curve": "SECP256R1",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4GcX+iaQbbvaXL8Sujg9skMwWZ1E\niy88kgnB5ABwtCF4sa9TCeK6vN2YfPEqt+9QoM2mkaaKn1wNfZ79nje5Mw==\n-----END PUBLIC KEY-----\n",
+    "keyid_default": "de20988fb1a35e631304af40d3dfe414f4da590e3c950ca0391d5faff5043014",
+    "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-20T09:00:00Z",
+      "type": "token_provisioned",
+      "detail_zh": "内存假令牌初始化，label 设为发布者 HSM 名字。"
+    },
+    {
+      "seq": 2,
+      "at": "2026-11-20T09:05:00Z",
+      "type": "key_generated",
+      "keyid": 2,
+      "spki_sha256": "5d3eb147e45a5468b22f9d7b11e6223571d2ff27cdaac23c35ecf083496a7602",
+      "detail_zh": "在 slot keyid=2 生成 P-256 密钥对并导入发布者批准记录。"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-03T00:00:00Z",
+      "type": "handle_recovery",
+      "detail_zh": "签名程序凭 URI 中的 label/keyid 从已有句柄恢复。"
+    }
+  ],
+  "faults": {
+    "identity_read_failures": 0,
+    "private_lookup_failures": 0
+  },
+  "expected": {
+    "construction": "MATCH",
+    "import": "MATCH",
+    "first_signing_verified_by_approved": true,
+    "conclusion": "恢复原键：实际消费的是已批准公钥"
+  }
+}

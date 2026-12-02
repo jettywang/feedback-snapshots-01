@@ -1,0 +1,79 @@
+{
+  "task": "签名程序从已有硬件句柄恢复后，验证发布者如何确定真正消费的是已经批准的公钥",
+  "question_id": "FB-20261203-WORK-58350",
+  "generated_at": "2026-12-02T17:49:08+00:00",
+  "outdir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261203-0000/jobs/58350/workspace/examples/hardware_identity_recheck/records",
+  "method": "内存 PKCS#11 服务模型（hw_recheck.memory_pkcs11）注入假 pkcs11 模块，驱动未修改的 securesystemslib HSMSigner；构造/导入/首次签名三阶段留下 KeyCheckRecord；普通签名仍走 Signer.sign 原接口；不可用标记 PENDING_VERIFICATION。",
+  "identity_criteria": [
+    "SSlibKey.keyid = sha256(canonical_json({keytype,scheme,keyval}))",
+    "spki_sha256 = sha256(DER SubjectPublicKeyInfo)",
+    "最终消费证据：Signature 经已批准 SSlibKey.verify_signature 通过",
+    "token label / handle 名字仅用于定位句柄，不作为密钥身份"
+  ],
+  "scenarios": [
+    {
+      "state_id": "state-01-original-recovered",
+      "title_zh": "假硬件状态一：从已有硬件句柄恢复出原来的批准公钥",
+      "conclusion_code": "RECOVERED_ORIGINAL_KEY",
+      "conclusion_zh": "结论【恢复原键】：同名硬件句柄恢复后，构造、导入、首次签名三个阶段的公钥指纹均等于发布者已批准公钥 keyid=de20988fb1a35e63…，且首次签名经该批准公钥验签通过。发布者可以确定：恢复后真正被签名消费的就是已经批准的公钥；日志中的设备名字只用于定位句柄，身份判据是公钥指纹。",
+      "expected_conclusion": "RECOVERED_ORIGINAL_KEY",
+      "as_expected": true,
+      "record_file": "scenario_01_original_recovered.json",
+      "stage_status": {
+        "construction": "MATCH",
+        "import": "MATCH",
+        "first_signing": "MATCH"
+      }
+    },
+    {
+      "state_id": "state-02-explicit-rotation",
+      "title_zh": "假硬件状态二：同名句柄上发生明确的密钥轮换",
+      "conclusion_code": "EXPLICIT_ROTATION_CONFIRMED",
+      "conclusion_zh": "结论【明确轮换】：句柄名字与 keyid 槽位保持不变，但设备当前身份已从旧批准键 48213865e97e013a… 轮换为新键 b8f74d1590314e79…。构造与导入阶段的指纹核对捕获了这次漂移；轮换声明经旧批准键验签有效，发布者显式重新批准新键；旧批准公钥验证首次签名失败、设备当前键验证通过，重新批准后原签名接口的签名由新批准公钥验证通过。因此发布者以‘实际验证通过的键’为准：同名句柄不等于同一身份，轮换必须有授权记录并重新钉扎批准公钥。",
+      "expected_conclusion": "EXPLICIT_ROTATION_CONFIRMED",
+      "as_expected": true,
+      "record_file": "scenario_02_explicit_rotation.json",
+      "stage_status": {
+        "rotation_authorization": "MATCH",
+        "construction": "MISMATCH",
+        "import": "MISMATCH",
+        "reapproval": "MATCH",
+        "first_signing": "MISMATCH",
+        "post_rotation_signing": "MATCH"
+      }
+    },
+    {
+      "state_id": "state-03-identity-unconfirmed",
+      "title_zh": "假硬件状态三：句柄名字可解析但当前身份无法确认",
+      "conclusion_code": "IDENTITY_UNCONFIRMED_PENDING",
+      "conclusion_zh": "结论【无法确认当前身份】：句柄名字/URI 仍可定位到同一个内存硬件句柄（label='Publisher HSM #15835999'），但服务在核对窗口内无法返回当前公钥或密钥对象（硬件服务短时/持续不可用：CKR_DEVICE_ERROR 式故障，当前公钥无法读取，身份不能确认）。构造、导入、首次签名三个阶段的公钥核对结果全部标记为 PENDING_VERIFICATION（结果待核对）；普通 signer.sign() 调用仍按原接口发起，但同样因短时/持续不可用失败。发布者此时不能声称‘消费的是已批准公钥’，应中止发布、保留待核对记录，待硬件服务恢复后重跑本例子补齐三阶段核对（见抖动重试演示）。",
+      "expected_conclusion": "IDENTITY_UNCONFIRMED_PENDING",
+      "as_expected": true,
+      "record_file": "scenario_03_identity_unconfirmed.json",
+      "stage_status": {
+        "construction": "PENDING_VERIFICATION",
+        "import": "PENDING_VERIFICATION",
+        "first_signing": "PENDING_VERIFICATION"
+      }
+    },
+    {
+      "state_id": "state-03-identity-unconfirmed#flaky-transient",
+      "title_zh": "附：短时不可用 -> 结果待核对 -> 重试恢复",
+      "conclusion_code": "TRANSIENT_OUTAGE_RECOVERED",
+      "conclusion_zh": "短时不可用演示：前 2 次当前公钥读取失败，各次均留下 PENDING_VERIFICATION（结果待核对）记录；故障计数耗尽后重试取得与批准键一致的公钥，随后原签名接口成功并通过批准公钥验签。",
+      "expected_conclusion": "TRANSIENT_OUTAGE_RECOVERED",
+      "as_expected": true,
+      "record_file": "scenario_04_flaky_transient_retry.json",
+      "stage_status": {}
+    }
+  ],
+  "all_expected_conclusions": true,
+  "evidence_files": [
+    "scenario_01_original_recovered.json",
+    "scenario_02_explicit_rotation.json",
+    "scenario_03_identity_unconfirmed.json",
+    "scenario_04_flaky_transient_retry.json",
+    "check_records.jsonl",
+    "run_summary.json"
+  ]
+}

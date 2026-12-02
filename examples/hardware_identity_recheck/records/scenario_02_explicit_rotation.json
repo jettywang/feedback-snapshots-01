@@ -1,0 +1,384 @@
+{
+  "state_id": "state-02-explicit-rotation",
+  "record_kind": "fake_hardware_state",
+  "title_zh": "假硬件状态二：同名句柄上发生明确的密钥轮换",
+  "expected_conclusion": "EXPLICIT_ROTATION_CONFIRMED",
+  "conclusion_code": "EXPLICIT_ROTATION_CONFIRMED",
+  "conclusion_zh": "结论【明确轮换】：句柄名字与 keyid 槽位保持不变，但设备当前身份已从旧批准键 48213865e97e013a… 轮换为新键 b8f74d1590314e79…。构造与导入阶段的指纹核对捕获了这次漂移；轮换声明经旧批准键验签有效，发布者显式重新批准新键；旧批准公钥验证首次签名失败、设备当前键验证通过，重新批准后原签名接口的签名由新批准公钥验证通过。因此发布者以‘实际验证通过的键’为准：同名句柄不等于同一身份，轮换必须有授权记录并重新钉扎批准公钥。",
+  "handle": {
+    "scheme": "hsm",
+    "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+    "token_label": "Publisher HSM #15835999",
+    "hsm_keyid": 2,
+    "log_name_only": "Publisher HSM #15835999"
+  },
+  "records": [
+    {
+      "scenario_id": "state-02-explicit-rotation",
+      "stage": "rotation_authorization",
+      "status": "MATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+        "keyid_prefix": "48213865e97e013a",
+        "spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+        "spki_prefix": "7d5f58eaf7c4be19",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {},
+      "signature_check": {
+        "rotation_statement_verified_by_previous_approved_key": true,
+        "rotation_id": "rotation-58350-02",
+        "authorizer": "release-manager@example.invalid",
+        "error": null
+      },
+      "message_zh": "轮换授权声明由旧批准公钥验签通过：这是一次明确、可追溯的密钥轮换，而非同名句柄被未知材料替换。",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-02-explicit-rotation",
+      "stage": "construction",
+      "status": "MISMATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+        "keyid_prefix": "48213865e97e013a",
+        "spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+        "spki_prefix": "7d5f58eaf7c4be19",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "compared_against": "previous_approved",
+        "keyid_match": false,
+        "spki_fingerprint_match": false
+      },
+      "signature_check": null,
+      "message_zh": "构造/恢复阶段：句柄名字与 keyid 未变，但设备当前公钥指纹已不同于旧批准键——同名句柄发生了密钥身份切换。",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-02-explicit-rotation",
+      "stage": "import",
+      "status": "MISMATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+        "keyid_prefix": "48213865e97e013a",
+        "spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+        "spki_prefix": "7d5f58eaf7c4be19",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "compared_against": "previous_approved",
+        "keyid_match": false,
+        "spki_fingerprint_match": false
+      },
+      "signature_check": null,
+      "message_zh": "导入阶段：import_ 导出的是轮换后的新公钥，与旧批准键指纹不同（MISMATCH，符合轮换记录）。",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-02-explicit-rotation",
+      "stage": "reapproval",
+      "status": "MATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "explicit_rotation_authorized": true,
+        "imported_matches_rotation_target": true,
+        "new_approval_id": "approval-58350-a2-rotated"
+      },
+      "signature_check": null,
+      "message_zh": "发布者按轮换流程完成新公钥批准（re-approval），批准钉扎从旧 keyid=48213865e97e013a… 切换到新 keyid=b8f74d1590314e79…。",
+      "error": null,
+      "attempts": [],
+      "provenance": {}
+    },
+    {
+      "scenario_id": "state-02-explicit-rotation",
+      "stage": "first_signing",
+      "status": "MISMATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+        "keyid_prefix": "48213865e97e013a",
+        "spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+        "spki_prefix": "7d5f58eaf7c4be19",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "payload_sha256": "40365b975383e1cc7b5d0634c97387599caa2ae3bcbe4b11bdf68980a015efa5",
+        "signature_keyid_label": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+        "signature_der_hex_length": 142
+      },
+      "signature_check": {
+        "approved_verified": false,
+        "approved_error": "Failed to verify signature by 48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+        "device_current_verified": true
+      },
+      "message_zh": "首次签名用旧批准公钥验证失败、却能用设备当前轮换键验证通过：原签名接口实际消费的是轮换后的新公钥；Signature 上的 keyid 标签仍写着旧批准 keyid，标签不可信。",
+      "error": null,
+      "attempts": [],
+      "provenance": {
+        "signer_class": "securesystemslib.signer._hsm_signer.HSMSigner",
+        "sign_interface": "securesystemslib.signer.Signer.sign",
+        "backend": "in-memory PKCS#11 service model (hw_recheck.memory_pkcs11)"
+      }
+    },
+    {
+      "scenario_id": "state-02-explicit-rotation",
+      "stage": "post_rotation_signing",
+      "status": "MATCH",
+      "checked_at": "2026-12-02T17:49:08+00:00",
+      "handle": {
+        "scheme": "hsm",
+        "uri": "hsm:2?label=Publisher+HSM+%2315835999",
+        "token_label": "Publisher HSM #15835999",
+        "hsm_keyid": 2,
+        "log_name_only": "Publisher HSM #15835999"
+      },
+      "approved": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "observed": {
+        "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "keyid_prefix": "b8f74d1590314e79",
+        "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+        "spki_prefix": "8c313d723079a79a",
+        "scheme": "ecdsa-sha2-nistp256",
+        "keytype": "ecdsa"
+      },
+      "comparison": {
+        "payload_sha256": "40365b975383e1cc7b5d0634c97387599caa2ae3bcbe4b11bdf68980a015efa5",
+        "signature_keyid_label": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+        "signature_der_hex_length": 142
+      },
+      "signature_check": {
+        "approved_verified": true,
+        "device_current_verified": true
+      },
+      "message_zh": "重新批准后恢复的签名器仍走原 signer.sign() 接口，签名经新批准公钥 verify_signature 通过——轮换后的键成为发布者当前认可的消费身份。",
+      "error": null,
+      "attempts": [],
+      "provenance": {
+        "signer_class": "securesystemslib.signer._hsm_signer.HSMSigner",
+        "sign_interface": "securesystemslib.signer.Signer.sign",
+        "backend": "in-memory PKCS#11 service model (hw_recheck.memory_pkcs11)"
+      }
+    }
+  ],
+  "device_operation_audit": [
+    {
+      "at": "2026-12-02T17:49:08.680753+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.680758+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.680877+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": false
+    },
+    {
+      "at": "2026-12-02T17:49:08.680881+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.681056+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.681060+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PRIVATE_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.681104+00:00",
+      "operation": "pkcs11.sign",
+      "keyid": 2,
+      "mechanism": "ECDSA"
+    },
+    {
+      "at": "2026-12-02T17:49:08.681112+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.681114+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PUBLIC_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.681360+00:00",
+      "operation": "pkcs11.open",
+      "rw": false,
+      "authenticated": true
+    },
+    {
+      "at": "2026-12-02T17:49:08.681363+00:00",
+      "operation": "pkcs11.get_key",
+      "object_class": "PRIVATE_KEY",
+      "key_type": "EC",
+      "keyid": 2
+    },
+    {
+      "at": "2026-12-02T17:49:08.681392+00:00",
+      "operation": "pkcs11.sign",
+      "keyid": 2,
+      "mechanism": "ECDSA"
+    }
+  ],
+  "previous_approval": {
+    "keyid": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+    "keyid_prefix": "48213865e97e013a",
+    "spki_sha256": "7d5f58eaf7c4be19244f6a7ea83f7b25b2a67817467ebfb27419c2ceafbbee08",
+    "spki_prefix": "7d5f58eaf7c4be19",
+    "scheme": "ecdsa-sha2-nistp256",
+    "keytype": "ecdsa"
+  },
+  "rotated_approval": {
+    "keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+    "keyid_prefix": "b8f74d1590314e79",
+    "spki_sha256": "8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0",
+    "spki_prefix": "8c313d723079a79a",
+    "scheme": "ecdsa-sha2-nistp256",
+    "keytype": "ecdsa"
+  },
+  "rotation_event": {
+    "rotation_id": "rotation-58350-02",
+    "reason": "计划内密钥轮换：同一令牌、同一 label 与 keyid 槽位重新生成密钥",
+    "rotated_at": "2026-12-01T10:30:00Z",
+    "authorizer": "release-manager@example.invalid",
+    "statement_message": "hw-recheck/rotation-v1|rotation-58350-02|48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4|8c313d723079a79ae184dbe868977ca622e6d05ab5eb6f7a52f748d97574d1a0|2026-12-01T10:30:00Z|release-manager@example.invalid"
+  },
+  "signing": {
+    "old_recovery_signature_keyid_label": "48213865e97e013ada0b0aff2c8ff4a141a300c43a7285c4af4a89e61d392ce4",
+    "post_rotation_signature_keyid": "b8f74d1590314e793c8714c6570f8a58da607a51781a69b780f9b2f029447407",
+    "payload_sha256": "40365b975383e1cc7b5d0634c97387599caa2ae3bcbe4b11bdf68980a015efa5"
+  },
+  "stage_status": {
+    "rotation_authorization": "MATCH",
+    "construction": "MISMATCH",
+    "import": "MISMATCH",
+    "reapproval": "MATCH",
+    "first_signing": "MISMATCH",
+    "post_rotation_signing": "MATCH"
+  },
+  "rotation_story_confirmed": true,
+  "post_rotation_verified": true
+}
