@@ -104,6 +104,31 @@ module SemanticLogger
                   :tags, :named_tags, :context, :captures,
                   :metric, :metric_amount, :dimensions
 
+    # Process-unique identity of this entry, assigned when the `Log` is created and independent of
+    # its message text. The optional forensic ledger (SemanticLogger::Forensics) keys its traces and
+    # per-appender receipts on it, so two entries with identical rendered text never share evidence.
+    attr_reader :forensic_id, :created_monotonic
+
+    alias_method :event_id, :forensic_id
+    alias_method :trace_id, :forensic_id
+
+    # Next process-local forensic id. A monotonic sequence rather than a hash of the message, so
+    # identical text still gets distinct ids and ids are ordered by event creation. Two contexts
+    # cannot use the class-level mutex/counter: a non-main Ractor may not read or write the
+    # unshareable class instance variables (Ractor isolation), and a signal trap may not lock a
+    # Mutex (see TrapSafe). There the entry's own object identity is used; it is unique for the
+    # lifetime of the object and travels with the Log when a Ractor copies it to the main Ractor.
+    def self.next_forensic_id(log)
+      return log.object_id if RactorSupport.other_ractor?
+
+      mutex = @forensic_id_mutex ||= Mutex.new
+      if TrapSafe.try_synchronize(mutex) { @forensic_id_sequence = (@forensic_id_sequence || 0) + 1 }
+        @forensic_id_sequence
+      else
+        log.object_id
+      end
+    end
+
     # Parameters
     #   thread: [Thread]
     #     The thread whose name, tags, and named tags the entry has.
@@ -113,9 +138,12 @@ module SemanticLogger
       @thread_name = Log.thread_name_for(thread)
       @name        = name
       @time        = Time.now
+      @created_monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @forensic_id = Log.next_forensic_id(self)
       @tags        = Context.tags(thread)
       @named_tags  = Context.named_tags(thread)
       @level_index = index.nil? ? Levels.index(level) : index
+      SemanticLogger::Forensics.note_generated(self) if defined?(SemanticLogger::Forensics)
     end
 
     # Assign named arguments to this log entry, supplying defaults where applicable

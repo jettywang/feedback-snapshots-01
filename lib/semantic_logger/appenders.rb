@@ -85,10 +85,30 @@ module SemanticLogger
         next unless writing
         next skipped[appender].discarded += 1 if skipped.key?(appender)
 
-        appender.log(log)
-      rescue SystemStackError
+        # Forensic routing evidence: this event was selected for this registered destination.
+        # An `Appender::Async` entry only hands the entry to its own queue here; the actual
+        # start/ack of the write is recorded by that queue processor's worker against the wrapped
+        # appender. An inline appender writes on this thread, so its attempt is bracketed here.
+        SemanticLogger::Forensics.note_routed(log, entry: appender)
+        if appender.is_a?(SemanticLogger::Appender::Async)
+          appender.log(log)
+        else
+          SemanticLogger::Forensics.note_attempt_started(log, appender: appender, mode: :inline)
+          appender.log(log)
+          SemanticLogger::Forensics.note_attempt_confirmed(log, appender: appender, mode: :inline)
+        end
+      rescue SystemStackError => e
+        if writing && !appender.is_a?(SemanticLogger::Appender::Async)
+          SemanticLogger::Forensics.note_attempt_failed(log, appender: appender, exception: e,
+                                                        mode: :inline)
+        end
         raise
       rescue Exception => e
+        if writing
+          failure_mode = appender.is_a?(SemanticLogger::Appender::Async) ? :async_queue : :inline
+          SemanticLogger::Forensics.note_attempt_failed(log, appender: appender, exception: e,
+                                                        mode: failure_mode)
+        end
         logger.error "Failed to log to appender: #{appender.name}", e
         skip_while_exiting(appender, e) if writing
       end

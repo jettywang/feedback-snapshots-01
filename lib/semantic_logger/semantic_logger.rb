@@ -814,6 +814,49 @@ module SemanticLogger
     Logger.sync?
   end
 
+  # Optional forensic recording (digital-forensics / delivery evidence).
+  #
+  # Returns the process-wide `SemanticLogger::Forensics::Ledger`, which records, for every event
+  # and each destination appender, when the entry was generated, enqueued, routed, when a write
+  # actually started, and which attempt was confirmed or failed. Recording is off until
+  # `SemanticLogger.enable_forensics!` is called; the normal logging order and behaviour are
+  # unchanged. See `docs/forensics.md`.
+  def self.forensics
+    Forensics.ledger
+  end
+
+  # Alias for the forensic ledger, for code that thinks in terms of evidence records.
+  def self.evidence
+    Forensics.ledger
+  end
+
+  # Turn on the optional forensic ledger. Returns the ledger.
+  def self.enable_forensics!
+    Forensics.enable!
+    Forensics.ledger
+  end
+
+  # Alias for {.enable_forensics!}.
+  def self.enable_forensics = enable_forensics!
+
+  # Turn off forensic recording, keeping the evidence already collected.
+  def self.disable_forensics!
+    Forensics.disable!
+  end
+
+  # Alias for {.disable_forensics!}.
+  def self.disable_forensics = disable_forensics!
+
+  # Whether optional forensic recording is currently enabled.
+  def self.forensics_enabled?
+    Forensics.enabled?
+  end
+
+  # Clear all forensic evidence. Recording stays enabled.
+  def self.reset_forensics!
+    Forensics.reset!
+  end
+
   # Initial default Level for all new instances of SemanticLogger::Logger
   @default_level         = :info
   @default_level_index   = Levels.index(@default_level)
@@ -871,6 +914,9 @@ module SemanticLogger
     autoload :Minitest,          "semantic_logger/test/minitest"
     autoload :RSpec,             "semantic_logger/test/rspec"
   end
+
+  # Alternative name for the optional forensic recorder: the evidence ledger.
+  Evidence = Forensics
 
   if defined?(JRuby)
     module JRuby

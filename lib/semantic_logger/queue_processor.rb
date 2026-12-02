@@ -194,6 +194,9 @@ module SemanticLogger
     # queue (see #waited_on?): the message is dropped instead.
     def log(log)
       enqueued = @inbox.push(log, wait: !(non_blocking? || stopped?)) { !stopped? && !waited_on? }
+      if enqueued && log.is_a?(Log)
+        SemanticLogger::Forensics.note_enqueued(log, appender: @appender, queue_size: queue.size)
+      end
       # Reported at most once every dropped_message_report_seconds, with whether it was dropped
       # because the worker thread has stopped for good.
       message_dropped unless enqueued
@@ -578,11 +581,15 @@ module SemanticLogger
     # or before carrying on with the next one, having discarded it (see #not_written). A stack
     # overflow discards the message too (see #stack_overflowed).
     def write_message(log)
+      SemanticLogger::Forensics.note_attempt_started(log, appender: @appender, mode: :streaming)
       appender.log(log)
+      SemanticLogger::Forensics.note_attempt_confirmed(log, appender: @appender, mode: :streaming)
       @processed_count += 1
     rescue SystemStackError => e
+      SemanticLogger::Forensics.note_attempt_failed(log, appender: @appender, exception: e, mode: :streaming)
       stack_overflowed([log], e)
     rescue StandardError => e
+      SemanticLogger::Forensics.note_attempt_failed(log, appender: @appender, exception: e, mode: :streaming)
       return messages_failed([log], e) if message_error?(e)
 
       not_written([log], e)
@@ -606,11 +613,15 @@ module SemanticLogger
       parts = [logs]
       while (part = parts.shift)
         begin
+          SemanticLogger::Forensics.note_batch_started(part, appender: @appender)
           appender.batch(part)
+          SemanticLogger::Forensics.note_batch_confirmed(part, appender: @appender)
           @processed_count += part.size
         rescue SystemStackError => e
+          SemanticLogger::Forensics.note_batch_failed(part, appender: @appender, exception: e)
           return stack_overflowed(part + parts.flatten(1), e)
         rescue StandardError => e
+          SemanticLogger::Forensics.note_batch_failed(part, appender: @appender, exception: e)
           raise unless message_error?(e)
 
           failure = BatchFailure.new(appender, part, e)
@@ -681,7 +692,13 @@ module SemanticLogger
     # Record log messages discarded because they could not be written, whether their content or
     # the destination was at fault, if any, reported at most once every dropped_message_report_seconds
     # after the first (see Reporter#failed).
-    def messages_failed(logs, exception) = @reporter.failed(logs, exception, interval: dropped_message_report_seconds)
+    def messages_failed(logs, exception)
+      logs.each do |log|
+        SemanticLogger::Forensics.note_discarded(log, appender: @appender, exception: exception,
+                                                  reason: "write_failed") if log.is_a?(Log)
+      end
+      @reporter.failed(logs, exception, interval: dropped_message_report_seconds)
+    end
 
     # Report when the log message taken off the queue has waited longer than lag_threshold_s.
     def check_lag(log) = @reporter.lag(log, lag_threshold_s, queue.size)

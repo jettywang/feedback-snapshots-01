@@ -5,6 +5,21 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Optional forensic delivery recording: `SemanticLogger.enable_forensics!` (or
+  `SemanticLogger::Forensics.enable!`) turns on an in-memory evidence ledger that records, for
+  every `Log` event and each actual destination appender, when the event was generated and enqueued
+  (on the wall and monotonic clocks), when it was routed to an appender, when a write really
+  started, and which attempt was confirmed, failed, or discarded - including retries after a
+  destination failure. Every `Log` gets a process-unique `forensic_id` (also `event_id`/`trace_id`)
+  independent of its message text, and receipts are keyed by `[event id, appender]`, so two events
+  that render the same text never share a receipt and a retry or late result updates only the
+  event and destination it belongs to. Recording is off by default, never changes the logging order
+  or the pipeline's retry behaviour, and recorder errors are swallowed. See
+  [Forensic Delivery Records](https://logger.reidmorrison.com/forensics.html) and
+  `test/forensics_test.rb` for the blocking-appender plus fake-failure/recovery scenario.
+
 ### Fixed
 
 - The HTTP appenders (`:http`, `:elasticsearch_http`, `:splunk_http`, `:loki`, and

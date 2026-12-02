@@ -522,6 +522,13 @@ SemanticLogger.lag_check_interval = 1_000
 If a sustained burst is overwhelming logging, reduce the volume by raising the log level, reduce the
 number of appenders, or speed up the slow appender.
 
+### Forensic delivery records
+
+For investigations that need to reconcile *when* each event was enqueued, *which* appender it was
+sent to, and *which* attempt was confirmed (including retries after a failure), enable the optional
+forensic ledger with `SemanticLogger.enable_forensics!`. It records identity-keyed boundary evidence
+without changing the logging order or behaviour; see [Forensic Delivery Records](forensics.md).
+
 ### Synchronous operation
 
 Synchronous mode bypasses the background thread and logs inline on the calling thread. This disables

@@ -69,6 +69,7 @@ nav:
     items:
       - { page: operations.html, label: Operations }
       - { page: security.html,   label: Security }
+      - { page: forensics.html, label: Forensics }
 
   - group: Reference
     items:

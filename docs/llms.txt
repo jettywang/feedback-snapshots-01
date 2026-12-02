@@ -21,6 +21,7 @@ Key facts:
 - [Rails](https://raw.githubusercontent.com/reidmorrison/semantic_logger/main/docs/rails.md): Rails integration via the rails_semantic_logger gem: setup, configuration, and what it replaces.
 - [Testing](https://raw.githubusercontent.com/reidmorrison/semantic_logger/main/docs/testing.md): Asserting that application code logged the expected message, level, payload, or metric, using `SemanticLogger::Test::CaptureLogEvents` and the bundled Minitest / RSpec helpers.
 - [Operations](https://raw.githubusercontent.com/reidmorrison/semantic_logger/main/docs/operations.md): Running in production: process forks, log file rotation, tuning the background pipeline, signals, and flushing on shutdown.
+- [Forensic Delivery Records](https://raw.githubusercontent.com/reidmorrison/semantic_logger/main/docs/forensics.md): Optional opt-in evidence ledger for security investigations: when each event was generated and enqueued, which appender it was routed to, when each write started, and which attempt was confirmed or failed, with a unique identity per event so identical messages never share a receipt.
 
 ## Optional
 

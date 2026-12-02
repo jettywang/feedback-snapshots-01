@@ -266,6 +266,7 @@ module SemanticLogger
 
     def write(log)
       @processed_count += 1
+      SemanticLogger::Forensics.note_enqueued(log, appender: @appenders, layer: :sync)
       @appenders.log(log)
     end
 
