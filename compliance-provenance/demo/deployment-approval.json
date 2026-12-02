@@ -1,0 +1,17 @@
+{
+  "schema": "deployment-metadata/1",
+  "purpose": "approval",
+  "deployer_name": "deployment-app",
+  "approval_id": "DEP-2026-0777",
+  "approver": "change-manager@example.com",
+  "approval_reference": "https://change.example/ticket/CHG-2026-0777",
+  "approved_at": "2026-12-03T00:30:00Z",
+  "operator": "ops-bot",
+  "environment": "review-sandbox",
+  "scope": "deployment",
+  "scope_target": "review-sandbox:compliance-provenance/out/installed",
+  "received_from": "upload:incoming/compliance_demo-1.0.0-py3-none-any.whl",
+  "source_url": null,
+  "requested": true,
+  "notes": "Caller-supplied local metadata item for this deployment; it is not part of the wheel and carries the deployment approval provenance."
+}
