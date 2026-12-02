@@ -1,3 +1,7 @@
+# Unreleased
+
+* Add `:sources` property option and `:source` parse option to decide representation by source. When a property declares `:sources`, a present fragment is only written to the target field if the document's `:source` is approved; missing fragments still fall back to `:default`. The source is propagated to nested representers, so unapproved sources can never become the public default.
+
 # 3.3.1
 
 * Remove MultiJson deprecation.

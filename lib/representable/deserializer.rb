@@ -27,6 +27,19 @@ module Representable
     Binding::FragmentNotFound == input ? options[:binding][:default] : input
   end
 
+  # Entry point to decide representation by source: when a property declares :sources,
+  # a present fragment is only passed on (and eventually written to the target field)
+  # if the document's :source option is approved. Missing fragments are left to Default,
+  # so unapproved sources can never become the public default.
+  AuthorizeSource = ->(input, options) do
+    return input if Binding::FragmentNotFound == input
+
+    source   = options[:options][:source] if options[:options]
+    approved = options[:binding].evaluate_option(:sources, input, options)
+
+    Array(approved).include?(source) ? input : Pipeline::Stop
+  end
+
   SkipParse = ->(input, options) do
     options[:binding].evaluate_option(:skip_parse, input, options) ? Pipeline::Stop : input
   end

@@ -81,6 +81,9 @@ private
   OptionsForNested = ->(options, binding) do
     child_options = {user_options: options[:user_options], }
 
+    # source: propagate the document's source, so nested representers authorize, too.
+    child_options[:source] = options[:source] if options.key?(:source)
+
     # wrap:
     child_options[:wrap] = binding[:wrap] unless binding[:wrap].nil?
 

@@ -61,6 +61,7 @@ module Representable
       functions << If if self[:if]
       functions << (self[:as] ? AssignAs : AssignName)
       functions << (self[:reader] ? Reader : ReadFragment)
+      functions << AuthorizeSource if self[:sources]
       functions << (has_default? ? Default : StopOnNotFound)
       functions << OverwriteOnNil # include StopOnNil if you don't want to erase things.
     end
