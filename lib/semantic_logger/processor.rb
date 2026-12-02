@@ -30,6 +30,14 @@ module SemanticLogger
 
     attr_reader :appenders
 
+    # Stamp the event at its actual entry into the shared processing chain (before it is queued
+    # for the worker) for the appender handover protocol (see SemanticLogger::Handover), then
+    # enqueue it through the Async proxy as usual.
+    def log(log)
+      SemanticLogger::Handover.record_chain_entry(log)
+      super
+    end
+
     def initialize(max_queue_size: 10_000)
       @appenders        = Appenders.new(self.class.logger.dup)
       # The appenders whose removal was handed over to the worker thread, and not yet done (see #remove),

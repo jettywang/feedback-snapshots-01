@@ -31,6 +31,7 @@ module SemanticLogger
     # In a signal trap, the entry is written just after, by another thread, before any entry logged
     # after the trap, and the trap returns without waiting for it (see #defer).
     def log(log)
+      SemanticLogger::Handover.record_chain_entry(log)
       logged = exclusively { write(log) }
       return logged unless logged.equal?(TRAPPED)
 

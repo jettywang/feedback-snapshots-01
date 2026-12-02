@@ -5695,6 +5695,120 @@ Other rotation tools work too, as long as they use copy-truncate. If your tool c
 and instead moves the file, reopen the handles in-process afterwards with
 `SemanticLogger.reopen(force: true)` (see [Process forking](#process-forking)).
 
+## Replacing an appender online (handover protocol)
+
+One destination sometimes has to be replaced while the process keeps running: a legacy alert exit is
+retired and a new one with the same logical name takes over, while every other appender keeps
+receiving events. The difficult window is not the registration call but the events the old exit has
+already accepted: a few alerts are still in its queue, their success receipts arrive late, and its
+close is already under way. A naive `add_appender(new); remove_appender(old)` has no record of which
+instance owns which event and no place to put a late receipt or an unconfirmed event.
+
+`SemanticLogger::Handover::Switch` provides a reviewable protocol for exactly this replacement. It
+uses the pipeline's real ordering and lifecycle events rather than a wall-clock guess:
+
+1. **Register the current exit as generation G1** with `switch.register(old_exit, async: true)`.
+   The switch binds the exit instance to a `Generation` record. Two exits may share the same
+   `name` (for example both answer `"alerts"`); identity is the instance and the generation id
+   (`G1`, `G2`), never the name.
+2. **Prepare the candidate before changing anything.** Construct the new exit and let it run its
+   readiness probe, either by defining `#prepare_for_handover!` (the reference
+   `SemanticLogger::Handover::MemoryExit` implements it) or by passing a block to `#replace!`.
+   If preparation raises, `#replace!` returns a failed `Outcome` with `stage: :prepare`, the
+   candidate is never registered, and G1 keeps receiving.
+3. **Commit the boundary as a fence in the ordered processing chain.** Every `Log` is stamped at
+   its actual entry into the chain (`Log#handover_entry_seq` and a monotonic timestamp set in
+   `Processor#log`, or `SyncProcessor#log` in synchronous mode). The switch enqueues the cut as a
+   fence command on the main processor's worker; the worker swaps the route's registration between
+   events. Every event ahead of the fence was fanned out while G1 was the registered route exit;
+   every event behind it is fanned to G2. The `Boundary` record on the `Outcome` stores the fence
+   number, both generation ids, and the entry sequences around the commit.
+4. **Drain and close the old generation with a confirmation.** The fence removes the old proxy from
+   the appender list; the switch then calls `SemanticLogger.remove_appender(old_proxy)`, which
+   flushes the main queue and closes the old async proxy, draining the events the old exit accepted
+   and waiting for its close reply. `Outcome#old_generation.close_confirmed` records that answer.
+5. **Correlate receipts to instance-bound tickets.** Each route event has a ticket bound to exactly
+   one generation when the exit reports acceptance (`Ledger#receive`). A receipt, including the old
+   exit's late result after close, settles only a ticket bound to that same instance
+   (`Ledger#acknowledge` returns `:acked`, `:duplicate`, or `:stray`). A receipt for an event the
+   instance never received is kept in `Ledger#stray_receipts` and cannot touch the new generation's
+   ticket; a repeated receipt for an already acknowledged event is idempotent.
+6. **Keep unconfirmed events queryable.** Tickets without a receipt from their owning generation are
+   returned by `switch.unacked` / `switch.unacked_tokens`. They are never assumed delivered; the
+   caller can retry, reconcile, or alert on them.
+7. **Re-entrant logging lands on the current exit.** A log written from the old exit's close
+   callback enters the chain after the fence, so the ordinary appender list routes it to G2 and the
+   other appenders as usual; it never returns to the closing old exit.
+8. **Filters and levels are untouched.** Routing still goes through `Appenders#log` and each
+   appender's `#should_log?`, so per-appender `level:`, `filter:`, and formatter behaviour is
+   identical with or without a switch.
+
+A minimal replacement looks like this:
+
+~~~ruby
+switch = SemanticLogger.handover("alerts")
+switch.register(old_alert_exit, async: true)          # G1 is the active owner
+
+result = switch.replace!(new_alert_exit)              # prepare, fence, drain, close G1
+raise result.error if result.failed?
+
+result.ok?                  # true once the old exit's close is confirmed
+switch.unacked_tokens       # events of this route still without a receipt
+switch.trail                # ordered protocol occurrences for the review record
+switch.report               # boundary, generations, ledger summary, unacked tokens
+~~~
+
+A receipt-capable exit integrates by binding to the switch and reporting the two moments the
+protocol cares about. The shipped `SemanticLogger::Handover::MemoryExit` is the reference
+implementation and the in-memory double used by the acceptance test; a real appender can follow the
+same contract:
+
+~~~ruby
+class AlertExit < SemanticLogger::Subscriber
+  def bind_handover!(ledger, generation)
+    @ledger = ledger
+    @generation = generation
+  end
+
+  def prepare_for_handover!
+    connect!            # raise when the new destination is not ready
+    true
+  end
+
+  def log(log)
+    token = log.payload[:event_id] || "log-#{log.object_id}"
+    @ledger&.receive(token: token, from: self, summary: log.message)
+    deliver(log) do |receipt|                # the real send; the receipt is the success answer
+      @ledger&.acknowledge(token, from: self, receipt: receipt)
+    end
+  end
+end
+~~~
+
+Events without an explicit `event_id` fall back to a per-Log token in `MemoryExit`; giving business
+alerts a stable `event_id:` payload makes the audit trail directly correlatable across the old and
+new instances.
+
+The executable acceptance scenario is
+[`test/handover_switch_test.rb`](../test/handover_switch_test.rb): two same-named in-memory exits
+registered before and after the switch, the old exit delaying the last alert's receipt, its close
+callback writing one new event, assertions on the committed sequences of the old exit, the new
+exit, and an independent witness appender, the late/stray/duplicate receipt rules, the unacked
+query, and the preparation-failure rollback, in both asynchronous and `LOGGER_SYNC=1` modes. The
+runnable transcript is [`examples/handover_switch_demo.rb`](../examples/handover_switch_demo.rb):
+
+~~~sh
+.feedback/bundle-env exec ruby -Ilib -Itest test/handover_switch_test.rb
+.feedback/bundle-env exec ruby -Ilib examples/handover_switch_demo.rb
+~~~
+
+The ledger tracks only events the route's exits report through this contract; events dropped before
+an exit accepts them (for example a full non-blocking queue) are counted by the existing
+`SemanticLogger.stats` counters rather than by a ticket. The fence gives a strict partition of the
+events the single fan-out worker submits, and the close confirmation is the existing async
+drain/close guarantee, so the protocol adds correlation and audit without changing the delivery
+mechanics of the pipeline.
+
 ## Performance and reliability tuning
 
 Every logger hands its events to one shared background thread through an in-memory queue. That thread

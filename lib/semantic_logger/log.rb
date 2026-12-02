@@ -102,7 +102,8 @@ module SemanticLogger
     attr_accessor :level, :level_index, :name, :message, :time, :duration,
                   :payload, :exception, :thread_name, :backtrace, :call_site,
                   :tags, :named_tags, :context, :captures,
-                  :metric, :metric_amount, :dimensions
+                  :metric, :metric_amount, :dimensions,
+                  :handover_entry_seq, :handover_entry_at, :handover_entry_wall
 
     # Parameters
     #   thread: [Thread]

@@ -359,6 +359,30 @@ module SemanticLogger
     appender
   end
 
+  # Create a reviewable online handover switch for one named appender route, such as the alert
+  # exit that is being replaced without restarting the process.
+  #
+  # The returned `SemanticLogger::Handover::Switch` registers the current exit with
+  # `#register`, prepares and commits a same-named candidate with `#replace!`, defines the
+  # ownership boundary at the event's entry into the processing chain, drains and closes the
+  # old generation with a confirmation, correlates late receipts by instance-bound event
+  # tickets, and exposes events still unconfirmed by any exit through `#unacked`.
+  #
+  # Other appenders registered with `SemanticLogger.add_appender` keep receiving every event
+  # subject to their own level and filter. See docs/operations.md for the full protocol and
+  # `test/handover_switch_test.rb` for the executable acceptance scenario.
+  #
+  # Example:
+  #
+  #   switch = SemanticLogger.handover("alerts")
+  #   switch.register(old_alert_exit, async: true)
+  #   result = switch.replace!(new_alert_exit)
+  #   result.ok?                      # old exit drained and closed
+  #   switch.unacked_tokens           # events without a receipt
+  def self.handover(name, **options)
+    SemanticLogger::Handover::Switch.new(name: name, **options)
+  end
+
   # Remove an existing appender
   # Currently only supports appender instances
   #
