@@ -8,7 +8,15 @@ from pathlib import Path
 from _pytest.cacheprovider import Cache
 from _pytest.monkeypatch import MonkeyPatch
 from _pytest.pytester import Pytester
+from _pytest.stepwise import INVALIDATION_CACHE_ERROR
+from _pytest.stepwise import INVALIDATION_COLLECTION_CHANGED
+from _pytest.stepwise import INVALIDATION_CONFIG_CHANGED
+from _pytest.stepwise import INVALIDATION_RESET
+from _pytest.stepwise import STATUS_INHERITED
+from _pytest.stepwise import STATUS_NOT_RUN
+from _pytest.stepwise import STATUS_RUN
 from _pytest.stepwise import STEPWISE_CACHE_DIR
+from _pytest.stepwise import STEPWISE_COVERAGE_CACHE_DIR
 import pytest
 
 
@@ -471,7 +479,8 @@ def test_change_test_count(pytester: Pytester) -> None:
         ]
     )
 
-    # Change the number of tests, which invalidates the test cache.
+    # Change the number of tests: the collected nodeid set changes, so the
+    # inherited coverage is declared invalid instead of being skipped from.
     pytester.makepyfile(
         """
         def test_1(): pass
@@ -483,7 +492,7 @@ def test_change_test_count(pytester: Pytester) -> None:
     result = pytester.runpytest("--stepwise", "-v")
     result.stdout.fnmatch_lines(
         [
-            "stepwise: test count changed, not skipping (now 4 tests, previously 3).",
+            "stepwise: collected nodeids changed (1 added), coverage cannot be inherited.*",
             "*::test_1 *PASSED*",
             "*::test_2 *FAILED*",
             "*failed, continuing from this test next run*",
@@ -491,7 +500,8 @@ def test_change_test_count(pytester: Pytester) -> None:
         ]
     )
 
-    # Fix the failing test and run again.
+    # Fix the failing test and run again with the same collection: the new
+    # cycle accumulates coverage again and skips the already passed prefix.
     pytester.makepyfile(
         """
         def test_1(): pass
@@ -543,3 +553,384 @@ def test_cache_error(pytester: Pytester) -> None:
             "* 1 passed in *",
         ]
     )
+
+
+# ---------------------------------------------------------------------------
+# Coverage tracking: run / inherited / not-run classification, nodeid-order
+# and configuration based invalidation, and the machine-readable report that
+# release pipelines use to detect when accumulated coverage is no longer
+# trustworthy.
+# ---------------------------------------------------------------------------
+
+
+def _coverage_report(pytester: Pytester) -> dict:
+    report_path = (
+        pytester.path
+        / ".pytest_cache"
+        / Cache._CACHE_PREFIX_VALUES
+        / STEPWISE_COVERAGE_CACHE_DIR
+    )
+    assert report_path.is_file()
+    return json.loads(report_path.read_text(encoding="UTF-8"))
+
+
+def _stepwise_cache(pytester: Pytester) -> dict:
+    cache_path = (
+        pytester.path
+        / ".pytest_cache"
+        / Cache._CACHE_PREFIX_VALUES
+        / STEPWISE_CACHE_DIR
+    )
+    assert cache_path.is_file()
+    return json.loads(cache_path.read_text(encoding="UTF-8"))
+
+
+def _classification(report: dict) -> dict[str, str]:
+    classes = {}
+    for nodeid in report["run_nodeids"]:
+        classes[nodeid] = STATUS_RUN
+    for nodeid in report["inherited_nodeids"]:
+        classes[nodeid] = STATUS_INHERITED
+    for nodeid in report["not_run_nodeids"]:
+        classes[nodeid] = STATUS_NOT_RUN
+    return classes
+
+
+def test_coverage_report_clean_exit(pytester: Pytester) -> None:
+    """A full, passing run classifies every collected nodeid as run."""
+    pytester.makepyfile(
+        test_clean="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): pass
+        """
+    )
+    result = pytester.runpytest("--stepwise", "-q")
+    result.assert_outcomes(passed=3)
+
+    report = _coverage_report(pytester)
+    nodeids = [
+        "test_clean.py::test_one",
+        "test_clean.py::test_two",
+        "test_clean.py::test_three",
+    ]
+    assert report["coverage_valid"] is True
+    assert report["invalidation_reason"] is None
+    assert report["stop_stage"] == "complete"
+    assert report["exit_status"] == 0
+    # The report preserves the actually collected nodeid order.
+    assert report["collected_nodeids"] == nodeids
+    assert report["run_nodeids"] == nodeids
+    assert report["inherited_nodeids"] == []
+    assert report["not_run_nodeids"] == []
+    assert set(_classification(report).values()) == {STATUS_RUN}
+    assert report["classification"] == {nodeid: STATUS_RUN for nodeid in nodeids}
+
+
+def test_coverage_report_mid_failure_keeps_stop_stage(pytester: Pytester) -> None:
+    """An interrupted run records the stop stage and the never-run tail."""
+    pytester.makepyfile(
+        test_mid="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): assert False
+        def test_four(): pass
+        def test_five(): pass
+        """
+    )
+    result = pytester.runpytest("--stepwise", "-q")
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+
+    report = _coverage_report(pytester)
+    assert report["stop_stage"] == "interrupted"
+    assert report["exit_status"] == pytest.ExitCode.INTERRUPTED
+    assert report["coverage_valid"] is True
+    # The failing test itself did run; only the tail never executed.
+    assert report["run_nodeids"] == [
+        "test_mid.py::test_one",
+        "test_mid.py::test_two",
+        "test_mid.py::test_three",
+    ]
+    assert report["not_run_nodeids"] == [
+        "test_mid.py::test_four",
+        "test_mid.py::test_five",
+    ]
+    assert report["inherited_nodeids"] == []
+    assert report["classification"]["test_mid.py::test_five"] == STATUS_NOT_RUN
+    assert report["classification"]["test_mid.py::test_three"] == STATUS_RUN
+
+
+def test_coverage_inherited_on_resume(pytester: Pytester) -> None:
+    """Resuming a cycle inherits the passed prefix and keeps running the rest."""
+    pytester.makepyfile(
+        test_resume="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(request):
+            assert not request.config.getvalue("make_fail")
+        def test_four(): pass
+        """
+    )
+    pytester.makeconftest(
+        """
+        def pytest_addoption(parser):
+            parser.getgroup("general").addoption(
+                "--make-fail", action="store_true", dest="make_fail"
+            )
+        """
+    )
+    # First run stops at test_three.
+    pytester.runpytest("--stepwise", "--make-fail", "-q")
+    first = _coverage_report(pytester)
+    assert first["stop_stage"] == "interrupted"
+    assert first["not_run_nodeids"] == [
+        "test_resume.py::test_four",
+    ]
+
+    # Resume without the behavioural flag: the prefix is inherited, the rest
+    # runs, and the cycle completes with full coverage.
+    result = pytester.runpytest("--stepwise", "-q")
+    result.assert_outcomes(passed=2, deselected=2)
+
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is True
+    assert report["stop_stage"] == "complete"
+    assert report["inherited_nodeids"] == [
+        "test_resume.py::test_one",
+        "test_resume.py::test_two",
+    ]
+    assert report["run_nodeids"] == [
+        "test_resume.py::test_three",
+        "test_resume.py::test_four",
+    ]
+    assert report["not_run_nodeids"] == []
+    classes = _classification(report)
+    assert classes["test_resume.py::test_one"] == STATUS_INHERITED
+    assert classes["test_resume.py::test_three"] == STATUS_RUN
+
+
+def test_coverage_invalidated_on_collection_change(pytester: Pytester) -> None:
+    """A changed collected nodeid set invalidates inheritance, not the run."""
+    pytester.makepyfile(
+        test_change="""
+        def test_one(): pass
+        def test_two(): pass
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+
+    pytester.makepyfile(
+        test_change="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): pass
+        """
+    )
+    result = pytester.runpytest("--stepwise", "-q")
+    # The remaining regression still runs in full despite the invalidation.
+    result.assert_outcomes(passed=3)
+
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is False
+    assert report["invalidation_reason"] == INVALIDATION_COLLECTION_CHANGED
+    assert report["run_nodeids"] == [
+        "test_change.py::test_one",
+        "test_change.py::test_two",
+        "test_change.py::test_three",
+    ]
+    assert report["inherited_nodeids"] == []
+    assert report["invalidation_message"] is not None
+    assert "collected nodeids changed" in report["invalidation_message"]
+
+
+def test_coverage_invalidated_on_keyword_filter(pytester: Pytester) -> None:
+    """A -k filter reshapes collection and therefore invalidates coverage."""
+    pytester.makepyfile(
+        test_k="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): pass
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+    result = pytester.runpytest("--stepwise", "-k", "one", "-q")
+    result.assert_outcomes(passed=1)
+
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is False
+    assert report["invalidation_reason"] == INVALIDATION_COLLECTION_CHANGED
+    assert report["collected_nodeids"] == ["test_k.py::test_one"]
+
+
+def test_coverage_invalidated_by_foreign_cache(pytester: Pytester) -> None:
+    """Identical nodeids from another project cannot inherit coverage."""
+    contents = """
+    def test_one(): pass
+    def test_two(): pass
+    """
+    pytester.makepyfile(test_foreign=contents)
+    pytester.runpytest("--stepwise", "-q")
+    original = _stepwise_cache(pytester)
+
+    # Reuse the very same nodeids but pretend a different project produced the
+    # cache by mutating the stored configuration fingerprint.
+    original["config_fingerprint"] = "0" * 64
+    cache_path = (
+        pytester.path
+        / ".pytest_cache"
+        / Cache._CACHE_PREFIX_VALUES
+        / STEPWISE_CACHE_DIR
+    )
+    cache_path.write_text(json.dumps(original), encoding="UTF-8")
+
+    result = pytester.runpytest("--stepwise", "-q")
+    result.assert_outcomes(passed=2)
+
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is False
+    assert report["invalidation_reason"] == INVALIDATION_CONFIG_CHANGED
+    assert report["inherited_nodeids"] == []
+    assert report["invalidation_message"] is not None
+    assert "project or configuration changed" in report["invalidation_message"]
+
+
+def test_coverage_recovers_after_invalidation(pytester: Pytester) -> None:
+    """A stable collection after invalidation starts a fresh valid cycle."""
+    pytester.makepyfile(
+        test_recover="""
+        def test_one(): pass
+        def test_two(): pass
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+    pytester.makepyfile(
+        test_recover="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): pass
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+    assert _coverage_report(pytester)["coverage_valid"] is False
+
+    # Same collection again: the new cycle is valid and accumulates normally.
+    pytester.runpytest("--stepwise", "-q")
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is True
+    assert report["invalidation_reason"] is None
+
+
+def test_coverage_reset_invalidates(pytester: Pytester) -> None:
+    """Explicit --sw-reset marks inherited coverage as unusable."""
+    pytester.makepyfile(
+        test_reset_cov="""
+        def test_one(): pass
+        def test_two(): assert False
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+    result = pytester.runpytest("--stepwise-reset", "-q")
+    assert result.ret == pytest.ExitCode.INTERRUPTED
+
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is False
+    assert report["invalidation_reason"] == INVALIDATION_RESET
+
+
+def test_coverage_terminal_summary(pytester: Pytester) -> None:
+    pytester.makepyfile(
+        test_summary="""
+        def test_one(): pass
+        def test_two(): pass
+        """
+    )
+    result = pytester.runpytest("--stepwise", "-q")
+    result.stdout.fnmatch_lines(
+        ["*stepwise coverage: 2 run, 0 inherited, 0 not-run*"]
+    )
+
+
+def test_release_gate_detects_invalid_coverage(pytester: Pytester) -> None:
+    """A release program treats coverage_valid=false / non-empty not-run as a
+    blocker, and a complete valid report as releasable."""
+    pytester.makepyfile(
+        test_gate="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): assert False
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+
+    # Gate helper mirroring what a release pipeline would implement.
+    def gate(report: dict) -> bool:
+        return (
+            report["coverage_valid"]
+            and not report["not_run_nodeids"]
+            and report["stop_stage"] == "complete"
+        )
+
+    interrupted = _coverage_report(pytester)
+    assert gate(interrupted) is False  # interrupted, not-run nodeids remain.
+
+    pytester.makepyfile(
+        test_gate="""
+        def test_one(): pass
+        def test_two(): pass
+        def test_three(): pass
+        """
+    )
+    pytester.runpytest("--stepwise", "-q")
+    complete = _coverage_report(pytester)
+    assert gate(complete) is True
+
+
+def test_coverage_accepts_legacy_cache_without_new_fields(pytester: Pytester) -> None:
+    """A cache written by an older pytest lacks the coverage fields but loads."""
+    pytester.makepyfile(
+        test_legacy="""
+        def test_one(): pass
+        def test_two(): pass
+        """
+    )
+    cache_dir = pytester.path / ".pytest_cache" / Cache._CACHE_PREFIX_VALUES / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    (cache_dir / "stepwise").write_text(
+        json.dumps(
+            {
+                "last_failed": None,
+                "last_test_count": 2,
+                "last_cache_date_str": "2026-01-01T00:00:00",
+            }
+        ),
+        encoding="UTF-8",
+    )
+
+    result = pytester.runpytest("--stepwise", "-q")
+    result.assert_outcomes(passed=2)
+
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is True
+    assert report["run_nodeids"] == [
+        "test_legacy.py::test_one",
+        "test_legacy.py::test_two",
+    ]
+
+
+def test_coverage_corrupt_cache_is_flagged_invalid(pytester: Pytester) -> None:
+    """A cache that cannot be parsed is reported invalid with a reason."""
+    pytester.makepyfile(test_corrupt="def test_one(): pass\n")
+    pytester.runpytest("--stepwise", "-q")
+
+    cache_path = (
+        pytester.path
+        / ".pytest_cache"
+        / Cache._CACHE_PREFIX_VALUES
+        / STEPWISE_CACHE_DIR
+    )
+    cache_path.write_text(json.dumps({"invalid": True}), encoding="UTF-8")
+
+    pytester.runpytest("--stepwise", "-q")
+    report = _coverage_report(pytester)
+    assert report["coverage_valid"] is False
+    assert report["invalidation_reason"] == INVALIDATION_CACHE_ERROR

@@ -338,3 +338,21 @@ Stepwise
 --------
 
 As an alternative to :option:`--lf` :option:`-x`, especially for cases where you expect a large part of the test suite will fail, :option:`--sw, --stepwise <--sw>` allows you to fix them one at a time. The test suite will run until the first failure and then stop. At the next invocation, tests will continue from the last failing test and then run until the next failing test. You may use the :option:`--stepwise-skip` option to ignore one failing test and stop the test execution on the second failing test instead. This is useful if you get stuck on a failing test and just want to ignore it until later.  Providing ``--stepwise-skip`` will also enable ``--stepwise`` implicitly.
+
+Coverage across a stepwise cycle
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Each ``--stepwise`` run records which collected node ids have actually executed. The state is stored under the cache directory in two files:
+
+* ``v/cache/stepwise`` holds the internal continuation state, including the node ids collected by the previous run in collection order, the node ids already executed during the cycle, and a fingerprint of the project/configuration.
+* ``v/cache/stepwise_coverage`` is a machine-readable report classifying every collected node id into one of three groups:
+
+  * ``run_nodeids``: executed during the current invocation, in run order;
+  * ``inherited_nodeids``: covered by a previous invocation of the same cycle and therefore not re-executed;
+  * ``not_run_nodeids``: never reached, typically because the session was interrupted at a failure.
+
+  The report also carries the full ``collected_nodeids`` list in collection order, a boolean ``coverage_valid`` with an ``invalidation_reason``, and the ``stop_stage`` (``complete`` or ``interrupted``) together with the process exit status. A ``classification`` mapping gives the status of every collected node id directly (``run``, ``inherited`` or ``not-run``).
+
+Inheritance is only trusted when the node ids actually collected, in their collected order, and the project/configuration match the previous run. If the collected node id set changes (for example a test is added or removed, or a ``-k``/``-m`` filter reshapes collection), or the configuration fingerprint changes (for example the project root or an ini/selection option differs, as when a cache from another project is picked up), the inherited coverage is declared invalid. In that case the continuation point is discarded, ``coverage_valid`` is set to ``false`` with a machine-readable ``invalidation_reason`` (``collection-changed``, ``config-changed``, ``reset`` or ``cache-error``), and the current collection still runs in full so the remaining regression is not lost. A stable collection on the next run starts a fresh, valid cycle again.
+
+Release pipelines can read ``v/cache/stepwise_coverage`` and treat the run as fully covered only when ``coverage_valid`` is true, ``not_run_nodeids`` is empty and ``stop_stage`` is ``complete``; any other combination signals that the accumulated coverage must not be relied upon. The same counts are printed in the terminal summary as, for example, ``stepwise coverage: 4 run, 2 inherited, 1 not-run``.
