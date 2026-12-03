@@ -1843,7 +1843,7 @@ class Datasette:
         sql, params = await build_allowed_resources_sql(
             self, actor, action, parent=parent, include_is_private=include_is_private
         )
-        if action == "view-table":
+        if self._action_requires_view_table(action):
             sql, params = await self._apply_derived_table_permissions_to_sql(
                 sql,
                 params,
@@ -1852,6 +1852,22 @@ class Datasette:
                 include_is_private=include_is_private,
             )
         return ResourcesSQL(sql, params)
+
+    def _action_requires_view_table(self, action: str) -> bool:
+        """True for table actions that depend on view-table, directly or transitively."""
+        from datasette.resources import TableResource
+
+        action_obj = self.actions.get(action)
+        if action_obj is None or action_obj.resource_class is not TableResource:
+            return False
+        seen = set()
+        while action_obj is not None and action_obj.name not in seen:
+            if action_obj.name == "view-table":
+                return True
+            seen.add(action_obj.name)
+            required = action_obj.also_requires
+            action_obj = self.actions.get(required) if required else None
+        return False
 
     async def _allowed_derived_table_source(
         self, database, source, *, actor, dependencies
