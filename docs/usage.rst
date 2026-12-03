@@ -301,3 +301,21 @@ The module containing the validator class must be importable from within the
     validators using ``jsonschema``'s documented interfaces (e.g.
     ``jsonschema.validators.extend``) to ensure that their validators are
     compatible.
+
+``--explain-validation``
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Print the effective validation selection to stderr: the schema dialect and the
+resolved validator class, the non-library keyword callbacks contributed by a
+custom ``--validator-class`` (with the rule keywords they override), and the
+active format checks and regex variant. This is intended for reviewing custom
+validator rollouts.
+
+If a supplied class resolves but cannot be adapted or initialized, the failure
+path emits the stable marker ``state=custom-validation-not-run`` and exits
+non-zero; check-jsonschema does not fall back to the built-in validator, so the
+record unambiguously means the custom validation did not run.
+
+For the deployer reviewable enablement and rollback plan, the main-rule vs
+``$ref`` sub-rule authorization consistency check, and the call-recording drill
+kit, see :doc:`custom-validator-rollout`.

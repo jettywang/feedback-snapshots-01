@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "description": "Drill root: the main rule plus four reference topologies for the authorization-consistency check.",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "main_title": {
+      "type": "string"
+    },
+    "branch_internal_fragment": {
+      "$ref": "#/$defs/internal-rule"
+    },
+    "branch_external_same_dialect": {
+      "$ref": "ext-same-2020-12.schema.json"
+    },
+    "branch_external_draft7": {
+      "$ref": "ext-draft7.schema.json"
+    },
+    "branch_external_no_dialect": {
+      "$ref": "ext-no-dialect.schema.json"
+    }
+  },
+  "required": ["title", "main_title"],
+  "$defs": {
+    "internal-rule": {
+      "type": "object",
+      "properties": {
+        "title": {"type": "string"}
+      },
+      "required": ["title"]
+    }
+  }
+}

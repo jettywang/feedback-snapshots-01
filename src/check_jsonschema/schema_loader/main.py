@@ -14,6 +14,7 @@ from ..formats import FormatOptions, format_checker_for_regex_impl, make_format_
 from ..parsers import ParserSet
 from ..regex_variants import RegexImplementation
 from ..utils import is_url_ish
+from ..validation_profile import ValidationProfile, build_profile
 from .errors import UnsupportedUrlScheme
 from .readers import HttpSchemaReader, LocalSchemaReader, StdinSchemaReader
 from .resolver import make_reference_registry
@@ -74,8 +75,12 @@ class SchemaLoaderBase:
 
 class SchemaLoader(SchemaLoaderBase):
     validator_class: type[jsonschema.protocols.Validator] | None = None
+    # class-level default so loaders with custom __init__ (BuiltinSchemaLoader)
+    # still expose the attribute when diagnostics read it
+    validator_spec: str | None = None
     disable_cache: bool = True
     validate_schema: t.ClassVar[bool] = True
+    selection_mode: t.ClassVar[str] = "filepath"
 
     def __init__(
         self,
@@ -83,6 +88,7 @@ class SchemaLoader(SchemaLoaderBase):
         *,
         base_uri: str | None = None,
         validator_class: type[jsonschema.protocols.Validator] | None = None,
+        validator_spec: str | None = None,
         disable_cache: bool = True,
     ) -> None:
         # record input parameters (these are not to be modified)
@@ -90,6 +96,10 @@ class SchemaLoader(SchemaLoaderBase):
         self.disable_cache = disable_cache
         self.base_uri = base_uri
         self.validator_class = validator_class
+        # the original '<package>:<class>' specifier, for diagnostics
+        self.validator_spec = validator_spec
+        # populated by _get_validator once the effective selection is known
+        self.selection_profile: ValidationProfile | None = None
 
         # if the schema location is a URL, which may include a file:// URL, parse it
         self.url_info = None
@@ -189,6 +199,22 @@ class SchemaLoader(SchemaLoaderBase):
         # set the regex variant for 'pattern' keywords
         validator_cls = _extend_with_pattern_implementation(validator_cls, regex_impl)
 
+        # record the effective selection (dialect, custom class, adapted rule
+        # callbacks, format enhancements) for --explain-validation and drills
+        self.selection_profile = build_profile(
+            schema_mode=self.selection_mode,
+            schema_path=getattr(self, "schemafile", None)
+            or getattr(self, "schema_name", None),
+            schema=schema,
+            requested_class=self.validator_class,
+            effective_class=validator_cls,
+            format_opts=format_opts,
+            regex_impl=regex_impl,
+            format_checker=format_checker,
+            fill_defaults=fill_defaults,
+            requested_spec=getattr(self, "validator_spec", None),
+        )
+
         # now that we know it's safe to try to create the validator instance, do it
         #
         # TODO: remove type ignore
@@ -246,6 +272,7 @@ class BuiltinSchemaLoader(SchemaLoader):
     # disable schema validation for builtin schemas
     # they are already checked under the metaschema checker when they are updated/added
     validate_schema: t.ClassVar[bool] = False
+    selection_mode: t.ClassVar[str] = "builtin"
 
     def __init__(self, schema_name: str, *, base_uri: str | None = None) -> None:
         self.schema_name = schema_name

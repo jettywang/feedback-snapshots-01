@@ -1,0 +1,8 @@
+{
+  "title": "root main rule compliant title",
+  "main_title": "root main_title field (not an authz key)",
+  "branch_internal_fragment": {"title": "internal-fragment ok"},
+  "branch_external_same_dialect": {"title": "external-same-dialect ok"},
+  "branch_external_draft7": {"title": "external-draft7 ok"},
+  "branch_external_no_dialect": {"title": "external-no-dialect ok"}
+}

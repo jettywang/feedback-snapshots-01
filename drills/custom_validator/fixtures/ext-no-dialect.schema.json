@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "description": "External referenced resource with no $schema; evolve() should keep the custom default class.",
+  "properties": {"title": {"type": "string"}},
+  "required": ["title"]
+}

@@ -1,0 +1,66 @@
+check-jsonschema custom-validator rollout drill
+================================================================
+generated_at: 2026-12-04T02:33:14
+repo_root:    /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace
+python:       3.12.11 (macOS-26.5.2-arm64-arm-64bit)
+
+Authorization consistency matrix (main rule vs $ref sub-rules)
+----------------------------------------------------------------
+branch                             target dialect                             recorder
+branch_internal_fragment           (none)                                     ACTIVE
+branch_external_same_dialect       https://json-schema.org/draft/2020-12/schema NOT INVOKED
+branch_external_draft7             http://json-schema.org/draft-07/schema#    NOT INVOKED
+branch_external_no_dialect         (none)                                     ACTIVE
+
+matrix conclusion: some $ref targets switch to stock draft classes; the custom authorization rule does NOT run there
+
+================================================================
+[standard-enable] Standard enable: recording class active on the bad instance
+purpose: Verify the custom class enters the main rule and the $ref sub-rules that keep the same authorization choice, and record callback positions plus the final verdict.
+result: PASS (expected rc=1, observed rc=1)
+  [ok  ] exit code is 1 (custom denial blocks) -- rc=1
+  [ok  ] authz denial message reaches reporter output -- BUILD_GROUP_AUTHZ_DENIED present
+  [ok  ] explain profile records custom selection -- profile on stderr
+  [ok  ] explain profile lists the recorder rule callback -- keyword callback inventory includes recorder
+  [ok  ] recorder callbacks were actually invoked -- 3 properties callback event(s)
+  [ok  ] observed denials match the consistency matrix -- observed=['ROOT MAIN RULE FORBIDDEN title', 'external-no-dialect FORBIDDEN title', 'internal-fragment FORBIDDEN title'] expected=['ROOT MAIN RULE FORBIDDEN title', 'external-no-dialect FORBIDDEN title', 'internal-fragment FORBIDDEN title']
+  [ok  ] no authorization decision came from matrix-inactive ref branches -- inactive branches=['branch_external_same_dialect', 'branch_external_draft7']; leaked denials=[]
+  final verdicts (deny): ['ROOT MAIN RULE FORBIDDEN title', 'internal-fragment FORBIDDEN title', 'external-no-dialect FORBIDDEN title']
+================================================================
+[standard-enable-good] Standard enable: recording class passes the compliant instance
+purpose: Prove the recording class is behavior-preserving when no marker is present.
+result: PASS (expected rc=0, observed rc=0)
+  [ok  ] good instance exits 0 -- rc=0
+  [ok  ] reporter prints validation done -- ok -- validation done
+  [ok  ] no denial decisions on good instance -- 0 decision(s)
+  [ok  ] callbacks still fire -- 3 callback event(s)
+================================================================
+[config-read-unused] Config read but unused: flag combined with --builtin-schema
+purpose: Show that a specifier can be imported at CLI parse time yet never reach a validator: the mode guard rejects the combination first.
+result: PASS (expected rc=2, observed rc=2)
+  [ok  ] mode guard exits 2 (usage error) -- rc=2
+  [ok  ] guard message names the schema-mode restriction -- Error: --validator-class can only be used with --schemafile for schema loading
+  [ok  ] module was imported (configuration was read) -- event kinds=['module-loaded']
+  [ok  ] zero rule callbacks (class never participated in validation) -- event kinds=['module-loaded']
+================================================================
+[init-failure] Initialization failure: resolvable class without validator surface
+purpose: Verify the failure record distinguishes 'custom validation did not run' from an old-path pass and that the tool does not fall back.
+result: PASS (expected rc=1, observed rc=1)
+  [ok  ] build failure exits 1 (fail closed) -- rc=1
+  [ok  ] stable not-run marker is logged -- marker present
+  [ok  ] marker names the configured specifier -- specifier in marker
+  [ok  ] generic build error and traceback are still emitted -- generic error present
+  [ok  ] module imported but no rule callback ran -- event kinds=['module-loaded']
+  [ok  ] no success verdict is printed -- stdout has no success line
+================================================================
+[rollback-old-path] Rollback baseline: original configuration without --validator-class
+purpose: Capture the 'normal pass via the old approach' state for the same instance the custom rule rejects, so rollback evidence is explicit.
+result: PASS (expected rc=0, observed rc=0)
+  [ok  ] old path exits 0 on the marker instance -- rc=0
+  [ok  ] old path reports validation done -- ok -- validation done
+  [ok  ] profile selects the built-in dialect path -- builtin profile on stderr
+  [ok  ] profile explains the root dialect -- dialect URI recorded
+  [ok  ] recorder module never ran (no call events) -- 0 recorder event(s)
+================================================================
+DRILL SELF-CHECK: PASS
+Reminder: a passing drill verifies the instrumented behavior; the production enable/rollback decision follows docs/custom-validator-rollout.rst and requires the approver to sign off the consistency matrix for each project's real ref topology.

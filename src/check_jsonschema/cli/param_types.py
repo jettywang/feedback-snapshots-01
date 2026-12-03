@@ -122,6 +122,18 @@ class ValidatorClassName(click.ParamType[type[jsonschema.protocols.Validator]]):
         if not isinstance(result, type):
             self.fail(f"'{classname}' in '{pkg}' is not a class", param, ctx)
 
+        # Preserve the original '<package>:<class>' text for diagnostics.
+        # Classes produced by jsonschema's ``extend`` report
+        # ``jsonschema.validators.create.<locals>.Validator`` as their
+        # qualified name, so reconstructing the specifier from the resolved
+        # class would lose the name the deployer actually configured.
+        try:
+            setattr(result, "_check_jsonschema_validator_spec", value)
+        except Exception:
+            # exotic class/metaclass without a writable class dict; the
+            # loader falls back to the resolved dotted name
+            pass
+
         return result  # type: ignore[return-value]
 
 

@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "description": "External referenced resource declaring a different (draft-07) dialect.",
+  "properties": {"title": {"type": "string"}},
+  "required": ["title"]
+}

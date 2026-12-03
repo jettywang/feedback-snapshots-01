@@ -203,6 +203,15 @@ The '--disable-formats' flag supports the following formats:
     type=ValidatorClassName(),
 )
 @click.option(
+    "--explain-validation",
+    is_flag=True,
+    help=(
+        "Print the effective validation selection to stderr: the schema dialect "
+        "and resolved validator class, any custom keyword callbacks, and the "
+        "active format checks. Useful for reviewing '--validator-class' rollouts."
+    ),
+)
+@click.option(
     "-o",
     "--output-format",
     help="Which output format to use.",
@@ -250,6 +259,7 @@ def main(
     data_transform: t.Literal["azure-pipelines", "gitlab-ci"] | None,
     fill_defaults: bool,
     validator_class: type[jsonschema.protocols.Validator] | None,
+    explain_validation: bool,
     output_format: t.Literal["text", "json"],
     verbose: int,
     quiet: int,
@@ -277,6 +287,7 @@ def main(
     args.default_filetype = default_filetype
     args.force_filetype = force_filetype
     args.fill_defaults = fill_defaults
+    args.explain_validation = explain_validation
     if data_transform is not None:
         args.data_transform = TRANSFORM_LIBRARY[data_transform]
 
@@ -302,11 +313,18 @@ def build_schema_loader(args: ParseResult) -> SchemaLoaderBase:
         return BuiltinSchemaLoader(args.schema_path, base_uri=args.base_uri)
     elif args.schema_mode == SchemaLoadingMode.filepath:
         assert args.schema_path is not None
+        validator_spec = None
+        if args.validator_class is not None:
+            validator_spec = (
+                getattr(args.validator_class, "_check_jsonschema_validator_spec", None)
+                or f"{args.validator_class.__module__}:{args.validator_class.__qualname__}"
+            )
         return SchemaLoader(
             args.schema_path,
             disable_cache=args.disable_cache,
             base_uri=args.base_uri,
             validator_class=args.validator_class,
+            validator_spec=validator_spec,
         )
     else:
         raise NotImplementedError("no valid schema option provided")
@@ -338,6 +356,7 @@ def build_checker(args: ParseResult) -> SchemaChecker:
         regex_impl=RegexImplementation(args.regex_variant),
         traceback_mode=args.traceback_mode,
         fill_defaults=args.fill_defaults,
+        explain=args.explain_validation,
     )
 
 

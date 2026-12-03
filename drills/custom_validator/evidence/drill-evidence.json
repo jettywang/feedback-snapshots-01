@@ -1,0 +1,423 @@
+{
+  "generated_at": "2026-12-04T02:33:15",
+  "tool": {
+    "name": "check-jsonschema",
+    "version": "0.40.0",
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit"
+  },
+  "repo_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace",
+  "recording_spec": "recording_validator:RecordingValidator",
+  "matrix": [
+    {
+      "branch": "branch_internal_fragment",
+      "ref": "#/$defs/internal-rule",
+      "target_location": "internal fragment #/$defs/internal-rule",
+      "target_dialect": null,
+      "chosen_validator_class": "jsonschema.validators.create.<locals>.Validator",
+      "recorder_callback_active": true,
+      "rule_position": "properties keyword of the $ref target"
+    },
+    {
+      "branch": "branch_external_same_dialect",
+      "ref": "ext-same-2020-12.schema.json",
+      "target_location": "file ext-same-2020-12.schema.json",
+      "target_dialect": "https://json-schema.org/draft/2020-12/schema",
+      "chosen_validator_class": "jsonschema.validators.Draft202012Validator",
+      "recorder_callback_active": false,
+      "rule_position": "properties keyword of the $ref target"
+    },
+    {
+      "branch": "branch_external_draft7",
+      "ref": "ext-draft7.schema.json",
+      "target_location": "file ext-draft7.schema.json",
+      "target_dialect": "http://json-schema.org/draft-07/schema#",
+      "chosen_validator_class": "jsonschema.validators.Draft7Validator",
+      "recorder_callback_active": false,
+      "rule_position": "properties keyword of the $ref target"
+    },
+    {
+      "branch": "branch_external_no_dialect",
+      "ref": "ext-no-dialect.schema.json",
+      "target_location": "file ext-no-dialect.schema.json",
+      "target_dialect": null,
+      "chosen_validator_class": "jsonschema.validators.create.<locals>.Validator",
+      "recorder_callback_active": true,
+      "rule_position": "properties keyword of the $ref target"
+    }
+  ],
+  "consistent_authorization_across_refs": false,
+  "scenarios": [
+    {
+      "name": "standard-enable",
+      "title": "Standard enable: recording class active on the bad instance",
+      "purpose": "Verify the custom class enters the main rule and the $ref sub-rules that keep the same authorization choice, and record callback positions plus the final verdict.",
+      "args": [
+        "--schemafile",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/root.schema.json",
+        "--validator-class",
+        "recording_validator:RecordingValidator",
+        "--explain-validation",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-bad.json"
+      ],
+      "expected_rc": 1,
+      "rc": 1,
+      "passed": true,
+      "checks": [
+        {
+          "check": "exit code is 1 (custom denial blocks)",
+          "ok": true,
+          "detail": "rc=1"
+        },
+        {
+          "check": "authz denial message reaches reporter output",
+          "ok": true,
+          "detail": "BUILD_GROUP_AUTHZ_DENIED present"
+        },
+        {
+          "check": "explain profile records custom selection",
+          "ok": true,
+          "detail": "profile on stderr"
+        },
+        {
+          "check": "explain profile lists the recorder rule callback",
+          "ok": true,
+          "detail": "keyword callback inventory includes recorder"
+        },
+        {
+          "check": "recorder callbacks were actually invoked",
+          "ok": true,
+          "detail": "3 properties callback event(s)"
+        },
+        {
+          "check": "observed denials match the consistency matrix",
+          "ok": true,
+          "detail": "observed=['ROOT MAIN RULE FORBIDDEN title', 'external-no-dialect FORBIDDEN title', 'internal-fragment FORBIDDEN title'] expected=['ROOT MAIN RULE FORBIDDEN title', 'external-no-dialect FORBIDDEN title', 'internal-fragment FORBIDDEN title']"
+        },
+        {
+          "check": "no authorization decision came from matrix-inactive ref branches",
+          "ok": true,
+          "detail": "inactive branches=['branch_external_same_dialect', 'branch_external_draft7']; leaked denials=[]"
+        }
+      ],
+      "events": [
+        {
+          "kind": "module-loaded",
+          "module": "recording_validator",
+          "seq": 1796322794512
+        },
+        {
+          "kind": "callback",
+          "keyword": "properties",
+          "callable": "recording_validator.recording_properties",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "validator_keyword_callable": "recording_properties",
+          "properties": [
+            "branch_external_draft7",
+            "branch_external_no_dialect",
+            "branch_external_same_dialect",
+            "branch_internal_fragment",
+            "main_title",
+            "title"
+          ],
+          "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+          "schema_id": null,
+          "seq": 1796322794514
+        },
+        {
+          "kind": "decision",
+          "verdict": "deny",
+          "rule": "build-group:authz-title",
+          "property": "title",
+          "value": "ROOT MAIN RULE FORBIDDEN title",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "seq": 1796322794514
+        },
+        {
+          "kind": "callback",
+          "keyword": "properties",
+          "callable": "recording_validator.recording_properties",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "validator_keyword_callable": "recording_properties",
+          "properties": [
+            "title"
+          ],
+          "schema_dialect": null,
+          "schema_id": null,
+          "seq": 1796322794514
+        },
+        {
+          "kind": "decision",
+          "verdict": "deny",
+          "rule": "build-group:authz-title",
+          "property": "title",
+          "value": "internal-fragment FORBIDDEN title",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "seq": 1796322794514
+        },
+        {
+          "kind": "callback",
+          "keyword": "properties",
+          "callable": "recording_validator.recording_properties",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "validator_keyword_callable": "recording_properties",
+          "properties": [
+            "title"
+          ],
+          "schema_dialect": null,
+          "schema_id": null,
+          "seq": 1796322794515
+        },
+        {
+          "kind": "decision",
+          "verdict": "deny",
+          "rule": "build-group:authz-title",
+          "property": "title",
+          "value": "external-no-dialect FORBIDDEN title",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "seq": 1796322794515
+        }
+      ],
+      "stdout": "Schema validation errors were encountered.\n  /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-bad.json::$: BUILD_GROUP_AUTHZ_DENIED: build-group authorization rule rejected title\n  /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-bad.json::$.branch_internal_fragment: BUILD_GROUP_AUTHZ_DENIED: build-group authorization rule rejected title\n  /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-bad.json::$.branch_external_no_dialect: BUILD_GROUP_AUTHZ_DENIED: build-group authorization rule rejected title\n",
+      "stderr": "check-jsonschema validation selection:\n  schema_mode: filepath\n  schema_path: /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/root.schema.json\n  dialect_uri: https://json-schema.org/draft/2020-12/schema\n  dialect_validator: jsonschema.validators.Draft202012Validator\n  validator_selection: custom-class\n  validator_requested: recording_validator:RecordingValidator\n  validator_effective: jsonschema.validators.create.<locals>.Validator\n  adaptation_wrappers: pattern-keywords:default\n  fill_defaults: false\n  formats_enabled: true\n  regex_variant: default\n  formats_disabled: -\n  keyword_callbacks: 3 non-jsonschema\n    - rule=pattern callback=check_jsonschema.regex_variants._RegressImplementation.pattern_keyword (check-jsonschema adaptation)\n    - rule=patternProperties callback=check_jsonschema.regex_variants._RegressImplementation.patternProperties_keyword (check-jsonschema adaptation)\n    - rule=properties callback=recording_validator.recording_properties (custom validator class)\n  format_checks: 10 active\n    - format=date check=jsonschema._format.is_date (jsonschema builtin)\n    - format=date-time check=check_jsonschema.formats.implementations.rfc3339.validate (check-jsonschema enhancement)\n    - format=email check=jsonschema._format.is_email (jsonschema builtin)\n    - format=idn-email check=jsonschema._format.is_email (jsonschema builtin)\n    - format=idn-hostname check=jsonschema._format.is_idn_host_name (jsonschema builtin)\n    - format=ipv4 check=jsonschema._format.is_ipv4 (jsonschema builtin)\n    - format=ipv6 check=jsonschema._format.is_ipv6 (jsonschema builtin)\n    - format=regex check=check_jsonschema.regex_variants._RegressImplementation.check_format (check-jsonschema enhancement)\n    - format=time check=check_jsonschema.formats.implementations.iso8601_time.validate (check-jsonschema enhancement)\n    - format=uuid check=jsonschema._format.is_uuid (jsonschema builtin)\n"
+    },
+    {
+      "name": "standard-enable-good",
+      "title": "Standard enable: recording class passes the compliant instance",
+      "purpose": "Prove the recording class is behavior-preserving when no marker is present.",
+      "args": [
+        "--schemafile",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/root.schema.json",
+        "--validator-class",
+        "recording_validator:RecordingValidator",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-good.json"
+      ],
+      "expected_rc": 0,
+      "rc": 0,
+      "passed": true,
+      "checks": [
+        {
+          "check": "good instance exits 0",
+          "ok": true,
+          "detail": "rc=0"
+        },
+        {
+          "check": "reporter prints validation done",
+          "ok": true,
+          "detail": "ok -- validation done"
+        },
+        {
+          "check": "no denial decisions on good instance",
+          "ok": true,
+          "detail": "0 decision(s)"
+        },
+        {
+          "check": "callbacks still fire",
+          "ok": true,
+          "detail": "3 callback event(s)"
+        }
+      ],
+      "events": [
+        {
+          "kind": "module-loaded",
+          "module": "recording_validator",
+          "seq": 1796322794630
+        },
+        {
+          "kind": "callback",
+          "keyword": "properties",
+          "callable": "recording_validator.recording_properties",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "validator_keyword_callable": "recording_properties",
+          "properties": [
+            "branch_external_draft7",
+            "branch_external_no_dialect",
+            "branch_external_same_dialect",
+            "branch_internal_fragment",
+            "main_title",
+            "title"
+          ],
+          "schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+          "schema_id": null,
+          "seq": 1796322794631
+        },
+        {
+          "kind": "callback",
+          "keyword": "properties",
+          "callable": "recording_validator.recording_properties",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "validator_keyword_callable": "recording_properties",
+          "properties": [
+            "title"
+          ],
+          "schema_dialect": null,
+          "schema_id": null,
+          "seq": 1796322794631
+        },
+        {
+          "kind": "callback",
+          "keyword": "properties",
+          "callable": "recording_validator.recording_properties",
+          "validator_class": "jsonschema.validators.create.<locals>.Validator",
+          "validator_keyword_callable": "recording_properties",
+          "properties": [
+            "title"
+          ],
+          "schema_dialect": null,
+          "schema_id": null,
+          "seq": 1796322794632
+        }
+      ],
+      "stdout": "ok -- validation done\n",
+      "stderr": ""
+    },
+    {
+      "name": "config-read-unused",
+      "title": "Config read but unused: flag combined with --builtin-schema",
+      "purpose": "Show that a specifier can be imported at CLI parse time yet never reach a validator: the mode guard rejects the combination first.",
+      "args": [
+        "--builtin-schema",
+        "vendor.github-workflows",
+        "--validator-class",
+        "recording_validator:RecordingValidator",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-good.json"
+      ],
+      "expected_rc": 2,
+      "rc": 2,
+      "passed": true,
+      "checks": [
+        {
+          "check": "mode guard exits 2 (usage error)",
+          "ok": true,
+          "detail": "rc=2"
+        },
+        {
+          "check": "guard message names the schema-mode restriction",
+          "ok": true,
+          "detail": "Error: --validator-class can only be used with --schemafile for schema loading"
+        },
+        {
+          "check": "module was imported (configuration was read)",
+          "ok": true,
+          "detail": "event kinds=['module-loaded']"
+        },
+        {
+          "check": "zero rule callbacks (class never participated in validation)",
+          "ok": true,
+          "detail": "event kinds=['module-loaded']"
+        }
+      ],
+      "events": [
+        {
+          "kind": "module-loaded",
+          "module": "recording_validator",
+          "seq": 1796322794745
+        }
+      ],
+      "stdout": "",
+      "stderr": "Usage: python -m check_jsonschema [OPTIONS] INSTANCEFILES...\n\nError: --validator-class can only be used with --schemafile for schema loading\n"
+    },
+    {
+      "name": "init-failure",
+      "title": "Initialization failure: resolvable class without validator surface",
+      "purpose": "Verify the failure record distinguishes 'custom validation did not run' from an old-path pass and that the tool does not fall back.",
+      "args": [
+        "--schemafile",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/root.schema.json",
+        "--validator-class",
+        "recording_validator:IncompatibleValidator",
+        "--explain-validation",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-good.json"
+      ],
+      "expected_rc": 1,
+      "rc": 1,
+      "passed": true,
+      "checks": [
+        {
+          "check": "build failure exits 1 (fail closed)",
+          "ok": true,
+          "detail": "rc=1"
+        },
+        {
+          "check": "stable not-run marker is logged",
+          "ok": true,
+          "detail": "marker present"
+        },
+        {
+          "check": "marker names the configured specifier",
+          "ok": true,
+          "detail": "specifier in marker"
+        },
+        {
+          "check": "generic build error and traceback are still emitted",
+          "ok": true,
+          "detail": "generic error present"
+        },
+        {
+          "check": "module imported but no rule callback ran",
+          "ok": true,
+          "detail": "event kinds=['module-loaded']"
+        },
+        {
+          "check": "no success verdict is printed",
+          "ok": true,
+          "detail": "stdout has no success line"
+        }
+      ],
+      "events": [
+        {
+          "kind": "module-loaded",
+          "module": "recording_validator",
+          "seq": 1796322794858
+        }
+      ],
+      "stdout": "",
+      "stderr": "[check-jsonschema validator load failure] status=failed state=custom-validation-not-run phase=validator-build validator=recording_validator:IncompatibleValidator error=AttributeError: type object 'IncompatibleValidator' has no attribute 'VALIDATORS'\n  The custom validator did not run any rule callback and check-jsonschema does not silently fall back to the built-in validator; this run produced no validation-pass verdict.\nError: Unexpected Error building schema validator\nAttributeError: type object 'IncompatibleValidator' has no attribute 'VALIDATORS'\n  in \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/src/check_jsonschema/checker.py\", line 90\n  >>> return self._schema_loader.get_validator(\n"
+    },
+    {
+      "name": "rollback-old-path",
+      "title": "Rollback baseline: original configuration without --validator-class",
+      "purpose": "Capture the 'normal pass via the old approach' state for the same instance the custom rule rejects, so rollback evidence is explicit.",
+      "args": [
+        "--schemafile",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/root.schema.json",
+        "--explain-validation",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/instance-bad.json"
+      ],
+      "expected_rc": 0,
+      "rc": 0,
+      "passed": true,
+      "checks": [
+        {
+          "check": "old path exits 0 on the marker instance",
+          "ok": true,
+          "detail": "rc=0"
+        },
+        {
+          "check": "old path reports validation done",
+          "ok": true,
+          "detail": "ok -- validation done"
+        },
+        {
+          "check": "profile selects the built-in dialect path",
+          "ok": true,
+          "detail": "builtin profile on stderr"
+        },
+        {
+          "check": "profile explains the root dialect",
+          "ok": true,
+          "detail": "dialect URI recorded"
+        },
+        {
+          "check": "recorder module never ran (no call events)",
+          "ok": true,
+          "detail": "0 recorder event(s)"
+        }
+      ],
+      "events": [],
+      "stdout": "ok -- validation done\n",
+      "stderr": "check-jsonschema validation selection:\n  schema_mode: filepath\n  schema_path: /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58397/workspace/drills/custom_validator/fixtures/root.schema.json\n  dialect_uri: https://json-schema.org/draft/2020-12/schema\n  dialect_validator: jsonschema.validators.Draft202012Validator\n  validator_selection: builtin-dialect\n  validator_effective: jsonschema.validators.create.<locals>.Validator\n  adaptation_wrappers: pattern-keywords:default\n  fill_defaults: false\n  formats_enabled: true\n  regex_variant: default\n  formats_disabled: -\n  keyword_callbacks: 2 non-jsonschema\n    - rule=pattern callback=check_jsonschema.regex_variants._RegressImplementation.pattern_keyword (check-jsonschema adaptation)\n    - rule=patternProperties callback=check_jsonschema.regex_variants._RegressImplementation.patternProperties_keyword (check-jsonschema adaptation)\n  format_checks: 10 active\n    - format=date check=jsonschema._format.is_date (jsonschema builtin)\n    - format=date-time check=check_jsonschema.formats.implementations.rfc3339.validate (check-jsonschema enhancement)\n    - format=email check=jsonschema._format.is_email (jsonschema builtin)\n    - format=idn-email check=jsonschema._format.is_email (jsonschema builtin)\n    - format=idn-hostname check=jsonschema._format.is_idn_host_name (jsonschema builtin)\n    - format=ipv4 check=jsonschema._format.is_ipv4 (jsonschema builtin)\n    - format=ipv6 check=jsonschema._format.is_ipv6 (jsonschema builtin)\n    - format=regex check=check_jsonschema.regex_variants._RegressImplementation.check_format (check-jsonschema enhancement)\n    - format=time check=check_jsonschema.formats.implementations.iso8601_time.validate (check-jsonschema enhancement)\n    - format=uuid check=jsonschema._format.is_uuid (jsonschema builtin)\n"
+    }
+  ],
+  "overall_pass": true
+}

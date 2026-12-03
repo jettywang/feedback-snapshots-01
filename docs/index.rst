@@ -21,6 +21,7 @@ Our lovely logo was made by the talented
 
     install
     usage
+    custom-validator-rollout
     precommit_usage
     optional_parsers
     faq

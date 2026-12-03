@@ -8,6 +8,14 @@ CHANGELOG
 Unreleased
 ----------
 
+- Added ``--explain-validation``, which prints the effective schema dialect,
+  validator class (including custom ``--validator-class`` keyword callbacks),
+  regex variant, and active format checks to stderr. Custom validator build
+  failures now log a stable ``state=custom-validation-not-run`` marker and
+  remain fail-closed. Added a custom-validator rollout/rollback runbook
+  (``docs/custom-validator-rollout.rst``) and a call-recording drill kit under
+  ``drills/custom_validator/``.
+
 .. vendor-insert-here
 
 0.40.0

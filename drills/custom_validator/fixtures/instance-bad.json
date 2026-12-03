@@ -1,0 +1,8 @@
+{
+  "title": "ROOT MAIN RULE FORBIDDEN title",
+  "main_title": "root main_title field (not an authz key)",
+  "branch_internal_fragment": {"title": "internal-fragment FORBIDDEN title"},
+  "branch_external_same_dialect": {"title": "external-same-dialect FORBIDDEN title"},
+  "branch_external_draft7": {"title": "external-draft7 FORBIDDEN title"},
+  "branch_external_no_dialect": {"title": "external-no-dialect FORBIDDEN title"}
+}

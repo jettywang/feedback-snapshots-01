@@ -35,6 +35,8 @@ class ParseResult:
         # validation behavioral controls
         self.validator_class: type[jsonschema.protocols.Validator] | None = None
         self.fill_defaults: bool = False
+        # emit the effective validation selection (dialect/class/formats) to stderr
+        self.explain_validation: bool = False
         # regex format options
         self.disable_all_formats: bool = False
         self.disable_formats: tuple[str, ...] = ()
