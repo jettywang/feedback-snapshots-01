@@ -796,6 +796,14 @@ class QueryView(View):
         elif "sql" in params:
             sql = params.pop("sql")
 
+        # Optional association receipt for the actual query (see
+        # datasette/derived_lineage.py).  Not a SQL bind parameter.
+        want_receipt = _receipt_flag(request.args.get("receipt")) or _receipt_flag(
+            request.args.get("_receipt")
+        )
+        params.pop("receipt", None)
+        params.pop("_receipt", None)
+
         # Extract any :named parameters
         named_parameters = []
         if stored_query and stored_query.parameters:
@@ -905,6 +913,15 @@ class QueryView(View):
                     extra_registry=table_extra_registry,
                 )
                 data.update(await resolve_query_extras(extras, query_extra_context))
+            if want_receipt and sql and query_error is None:
+                # Optional association receipts for every registered derived
+                # table this actual statement reads.
+                receipts = await _derived_receipts_for_sql(
+                    datasette, request.actor, db, database, sql
+                )
+                data["derived_receipts"] = receipts
+                if len(receipts) == 1:
+                    data["derived_receipt"] = receipts[0]
             r = await render_with_output_renderer(
                 datasette,
                 request,
@@ -1208,6 +1225,64 @@ class MagicParameters(dict):
 
 
 _STORAGE_TYPES = {int: "integer", float: "real", str: "text", bytes: "blob"}
+
+
+def _receipt_flag(value) -> bool:
+    """Parse the optional ``receipt=1`` flag (tolerant of common truthy forms)."""
+    if value is None:
+        return False
+    return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+
+async def _derived_receipts_for_sql(
+    datasette, actor, db, database_name: str, sql: str
+) -> list[dict]:
+    """Build association receipts for registered derived tables read by ``sql``.
+
+    Only tables with a current registered lineage relation produce a receipt;
+    ordinary tables and unregistered derived items are not listed here (the
+    dedicated ``/-/derived-receipt`` endpoint covers an explicit target).
+    """
+    registry = datasette.get_derived_lineage_registry()
+    if registry is None:
+        return []
+
+    from datasette.resources import TableResource
+    from datasette.utils.sql_analysis import analyze_sql_tables
+
+    try:
+        analysis = await db.execute_fn(
+            lambda conn: analyze_sql_tables(conn, sql, database_name=database_name)
+        )
+    except Exception:
+        # The statement has already executed successfully; receipt enrichment
+        # must not turn the query into an error.
+        return []
+
+    receipts = []
+    seen: set[tuple[str, str]] = set()
+    for operation in analysis.operations:
+        if operation.operation != "read" or operation.target_type != "table":
+            continue
+        table_name = operation.table
+        if not table_name:
+            continue
+        target_database = operation.database or database_name
+        key = (target_database, table_name)
+        if key in seen:
+            continue
+        seen.add(key)
+        if registry.current_for(target_database, table_name) is None:
+            continue
+        receipts.append(
+            await datasette.derived_access_receipt(
+                actor=actor,
+                resource=TableResource(target_database, table_name),
+                query_sql=sql,
+                registry=registry,
+            )
+        )
+    return receipts
 
 
 def _query_page_data(datasette, database, sql, params, columns, rows):

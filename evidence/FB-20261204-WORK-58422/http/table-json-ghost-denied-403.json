@@ -1,0 +1,13 @@
+{
+  "saved_at": "2026-12-03T20:04:34.673939+00:00",
+  "note": "Denied table stays 403 even with ?receipt=1",
+  "status_code": 403,
+  "http_response": {
+    "ok": false,
+    "error": "You do not have permission to view this table",
+    "errors": [
+      "You do not have permission to view this table"
+    ],
+    "status": 403
+  }
+}

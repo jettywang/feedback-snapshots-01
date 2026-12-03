@@ -1,0 +1,146 @@
+{
+  "scenario_id": "FB-20261204-WORK-58422",
+  "started_at": "2026-12-03T20:04:34.642118+00:00",
+  "finished_at": "2026-12-03T20:04:34.714399+00:00",
+  "python": "3.12.11",
+  "platform": "darwin",
+  "git_head": "bb5f37467925ad58ea13fba9b88b2b14ee639a8e",
+  "command": "scripts/derived_source_receipt_scenario.py",
+  "evidence_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422",
+  "database": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/data/lineage_demo.db",
+  "registry": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/lineage/derived_lineage.db",
+  "checks": [
+    {
+      "name": "A original: allow via inherited src_orders",
+      "ok": true,
+      "detail": "basis=inherited"
+    },
+    {
+      "name": "B original v1: direct grant keeps access despite denied source",
+      "ok": true,
+      "detail": "basis=direct version=1"
+    },
+    {
+      "name": "Ghost: source unverifiable (missing table) and denied",
+      "ok": true,
+      "detail": "DERIVED_SOURCE_TABLE_MISSING"
+    },
+    {
+      "name": "Unregistered: distinct code, direct grant still allows",
+      "ok": true,
+      "detail": "DERIVED_RELATION_NOT_REGISTERED"
+    },
+    {
+      "name": "All saved gates match receipt decisions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP A table JSON 200 with receipt + rows",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "HTTP B v1 table JSON 200 basis=direct",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "HTTP receipt endpoint B v1 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP ghost table JSON 403 (fail closed)",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "Registry: B relation version 2 supersedes v1",
+      "ok": true,
+      "detail": "superseded_at=2026-12-03T20:04:34.674848+00:00"
+    },
+    {
+      "name": "B current v2: inheritance now allows and direct grant still allows",
+      "ok": true,
+      "detail": "basis=direct+inherited"
+    },
+    {
+      "name": "B rebuilt query returns orders-source aggregates",
+      "ok": true,
+      "detail": "[{'month': '2026-12', 'orders': 3, 'revenue': 350}]"
+    },
+    {
+      "name": "A control: still inherited allow on unchanged v1 relation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP B v2 table JSON 200 basis=direct+inherited",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "HTTP receipt endpoint B v2 200",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP query endpoint returns one derived receipt",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Revalidate saved decision daily_revenue_rollup: superseded",
+      "ok": true,
+      "detail": "state=superseded"
+    },
+    {
+      "name": "Revalidate saved decision daily_revenue: current",
+      "ok": true,
+      "detail": "state=current"
+    },
+    {
+      "name": "Old B inheritance decision expired exactly at source-change stamp",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B direct grant still independently valid after re-point",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "all_checks_passed": true,
+  "artifact_index": {
+    "original_decisions": [
+      "evidence/FB-20261204-WORK-58422/decisions/01-original/decision-daily_revenue-original.json",
+      "evidence/FB-20261204-WORK-58422/decisions/01-original/decision-daily_revenue_rollup-original-relation-v1.json",
+      "evidence/FB-20261204-WORK-58422/decisions/01-original/decision-ghost_metrics-source-unverifiable.json",
+      "evidence/FB-20261204-WORK-58422/decisions/01-original/decision-unregistered_metrics-direct-only.json"
+    ],
+    "current_decisions": [
+      "evidence/FB-20261204-WORK-58422/decisions/02-current/decision-daily_revenue-current-unchanged.json",
+      "evidence/FB-20261204-WORK-58422/decisions/02-current/decision-daily_revenue_rollup-current-statement-v2.json"
+    ],
+    "verification": [
+      "evidence/FB-20261204-WORK-58422/decisions/03-verification/old-decisions-vs-current-registry.json"
+    ],
+    "http_evidence": [
+      "evidence/FB-20261204-WORK-58422/http/query-json-rollup-with-receipts.json",
+      "evidence/FB-20261204-WORK-58422/http/receipt-endpoint-rollup-current-v2.json",
+      "evidence/FB-20261204-WORK-58422/http/receipt-endpoint-rollup-original-v1.json",
+      "evidence/FB-20261204-WORK-58422/http/table-json-daily_revenue-original.json",
+      "evidence/FB-20261204-WORK-58422/http/table-json-ghost-denied-403.json",
+      "evidence/FB-20261204-WORK-58422/http/table-json-rollup-current-v2.json",
+      "evidence/FB-20261204-WORK-58422/http/table-json-rollup-original-v1.json"
+    ],
+    "lineage": [
+      "evidence/FB-20261204-WORK-58422/lineage/registry-history.json"
+    ],
+    "bundles": [
+      "evidence/FB-20261204-WORK-58422/decisions-original-relation.json",
+      "evidence/FB-20261204-WORK-58422/decisions-current-statement.json"
+    ]
+  }
+}

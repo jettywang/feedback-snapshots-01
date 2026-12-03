@@ -1,0 +1,84 @@
+{
+  "scenario_id": "FB-20261204-WORK-58422",
+  "generated_at": "2026-12-03T20:04:34.695659+00:00",
+  "invalidation_rule": "A decision receipt is bound to its relation_id+version. When register_relation changes the source, the previous version is marked superseded with superseded_at; saved receipts from that version are stale lineage evidence from that timestamp onward and must not authorize the new lineage. The item's direct grant is not version-bound and is re-checked independently.",
+  "records": [
+    {
+      "saved_artifact": "evidence/FB-20261204-WORK-58422/decisions/01-original/decision-daily_revenue_rollup-original-relation-v1.json",
+      "target": "lineage_demo/daily_revenue_rollup",
+      "saved_relation": {
+        "relation_id": "rel_8241503ec546",
+        "version": 1,
+        "status": "current",
+        "derived": {
+          "database": "lineage_demo",
+          "table": "daily_revenue_rollup"
+        },
+        "source": {
+          "database": "lineage_demo",
+          "table": "src_restricted"
+        },
+        "registered_at": "2026-12-03T20:04:34.642661+00:00",
+        "registered_by": "oncall",
+        "note": "Original registration: rollup derives from restricted src_restricted",
+        "superseded_at": null,
+        "superseded_by_version": null
+      },
+      "freshness_against_current_registry": {
+        "valid": false,
+        "state": "superseded",
+        "relation_id": "rel_8241503ec546",
+        "old_version": 1,
+        "current_relation_id": "rel_8241503ec546",
+        "current_version": 2,
+        "superseded_at": "2026-12-03T20:04:34.674848+00:00",
+        "superseded_by_version": 2,
+        "old_source": {
+          "database": "lineage_demo",
+          "table": "src_restricted"
+        },
+        "current_source": {
+          "database": "lineage_demo",
+          "table": "src_orders"
+        },
+        "message": "Old inheritance decision was bound to rel_8241503ec546 v1 (source lineage_demo/src_restricted). That relation version was superseded at 2026-12-03T20:04:34.674848+00:00 by v2 (source lineage_demo/src_orders). The old inheritance decision expired at that change and must not be reused as permission information for the current lineage; re-query to obtain a current receipt. The derived item's own direct grant is not bound to the relation version and remains independently checkable."
+      },
+      "live_direct_view_table_verdict": true,
+      "expected_state": "superseded",
+      "matches_expectation": true
+    },
+    {
+      "saved_artifact": "evidence/FB-20261204-WORK-58422/decisions/01-original/decision-daily_revenue-original.json",
+      "target": "lineage_demo/daily_revenue",
+      "saved_relation": {
+        "relation_id": "rel_ad884eedad09",
+        "version": 1,
+        "status": "current",
+        "derived": {
+          "database": "lineage_demo",
+          "table": "daily_revenue"
+        },
+        "source": {
+          "database": "lineage_demo",
+          "table": "src_orders"
+        },
+        "registered_at": "2026-12-03T20:04:34.642123+00:00",
+        "registered_by": "oncall",
+        "note": "Original registration: daily_revenue derives from src_orders",
+        "superseded_at": null,
+        "superseded_by_version": null
+      },
+      "freshness_against_current_registry": {
+        "valid": true,
+        "state": "current",
+        "relation_id": "rel_ad884eedad09",
+        "version": 1,
+        "superseded_at": null,
+        "message": "Saved decision matches the current registered relation version."
+      },
+      "live_direct_view_table_verdict": false,
+      "expected_state": "current",
+      "matches_expectation": true
+    }
+  ]
+}

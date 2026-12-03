@@ -125,6 +125,7 @@ from .views.database import (
     database_download,
 )
 from .views.execute_write import ExecuteWriteAnalyzeView, ExecuteWriteView
+from .views.derived_receipts import derived_receipt_view
 from .views.index import IndexView
 from .views.row import RowDeleteView, RowUpdateView, RowView
 from .views.special import (
@@ -709,6 +710,11 @@ class Datasette:
         self.root_enabled = False
         self.default_deny = default_deny
         self.client = DatasetteClient(self)
+        # Optional versioned registry of explicitly registered derived-table
+        # source relationships (see datasette/derived_lineage.py).  When None
+        # the registered-lineage receipt/merge layer is inert and Datasette
+        # behaves exactly as before.
+        self._derived_lineage_registry = None
         # Last, so metric callbacks never see a partially initialized instance
         register_datasette(self)
 
@@ -1982,6 +1988,74 @@ ORDER BY allowed.parent, allowed.child
 """.strip()
         return wrapped_sql, wrapped_params
 
+    def set_derived_lineage_registry(self, registry) -> None:
+        """Attach the versioned registered-derived-source registry."""
+        self._derived_lineage_registry = registry
+
+    def get_derived_lineage_registry(self):
+        """Return the configured derived-lineage registry, if any."""
+        return self._derived_lineage_registry
+
+    async def derived_access_receipt(
+        self,
+        *,
+        actor: dict | None,
+        resource: TableResource,
+        query_sql: str | None = None,
+        query_params: dict | None = None,
+        registry=None,
+        issued_at: str | None = None,
+    ) -> dict:
+        """Build the optional association receipt for one derived-table access.
+
+        The receipt independently records the derived item's direct permission
+        verdict and the inheritance verdict from the *current* registered
+        source, plus the merged allow/deny decision and lineage status codes.
+        """
+        from datasette.derived_lineage import build_derived_access_receipt
+
+        return await build_derived_access_receipt(
+            self,
+            actor=actor,
+            target=resource,
+            registry=(
+                registry
+                if registry is not None
+                else self._derived_lineage_registry
+            ),
+            query_sql=query_sql,
+            query_params=query_params,
+            issued_at=issued_at,
+        )
+
+    async def _registered_lineage_inheritance(
+        self, actor: dict | None, resource: TableResource
+    ) -> dict | None:
+        """Evaluate registered-source inheritance for one table resource.
+
+        Returns ``None`` when no registry is configured or the target has no
+        current registration (the caller then leaves the direct verdict
+        untouched).  Otherwise returns the lineage path evaluation, including
+        the fail-closed ``inherited_allowed`` boolean and distinct status
+        codes for unregistered relations vs unverifiable sources.
+        """
+        from datasette.derived_lineage import evaluate_lineage_path
+
+        registry = self._derived_lineage_registry
+        if registry is None or not isinstance(resource, TableResource):
+            return None
+        relation = registry.current_for(resource.parent, resource.child)
+        if relation is None:
+            return None
+        lineage = await evaluate_lineage_path(
+            self,
+            actor=actor,
+            target=resource,
+            registry=registry,
+            relation=relation,
+        )
+        return {"inherited_allowed": lineage["inherited_allowed"], "lineage": lineage}
+
     async def allowed_resources(
         self,
         action: str,
@@ -2263,6 +2337,26 @@ ORDER BY allowed.parent, allowed.child
             if source is not None:
                 raw["view-table"] = await self._allowed_derived_table_source(
                     parent, source, actor=actor, dependencies=dependencies
+                )
+
+        # Explicitly registered derived-source lineage (datasette/
+        # derived_lineage.py).  This is an additional approval rule merged
+        # with the item's own direct permission: a registered derived item is
+        # viewable when its direct rules allow OR the current registered
+        # source is viewable.  The layer is inert without a registry or a
+        # current registration, and internal source checks call
+        # _allowed_many(check_derived=False) so this cannot recurse.
+        if (
+            check_derived
+            and "view-table" in to_check
+            and isinstance(resource, TableResource)
+            and parent in self.databases
+            and self._derived_lineage_registry is not None
+        ):
+            registered = await self._registered_lineage_inheritance(actor, resource)
+            if registered is not None:
+                raw["view-table"] = bool(raw.get("view-table")) or bool(
+                    registered["inherited_allowed"]
                 )
 
         def resolve(name):
@@ -3103,6 +3197,10 @@ ORDER BY allowed.parent, allowed.child
         add_route(
             PermissionCheckView.as_view(self),
             r"/-/check(\.(?P<format>json))?$",
+        )
+        add_route(
+            wrap_view(derived_receipt_view, self),
+            r"/-/derived-receipt(\.(?P<format>json))?$",
         )
         add_route(
             MessagesDebugView.as_view(self),

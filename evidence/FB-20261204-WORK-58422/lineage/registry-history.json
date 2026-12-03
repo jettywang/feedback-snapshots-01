@@ -1,0 +1,141 @@
+{
+  "schema": "datasette-derived-lineage-registry/1",
+  "backend": "sqlite",
+  "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/lineage/derived_lineage.db",
+  "relations": [
+    {
+      "relation_id": "rel_ad884eedad09",
+      "version": 1,
+      "status": "current",
+      "derived": {
+        "database": "lineage_demo",
+        "table": "daily_revenue"
+      },
+      "source": {
+        "database": "lineage_demo",
+        "table": "src_orders"
+      },
+      "registered_at": "2026-12-03T20:04:34.642123+00:00",
+      "registered_by": "oncall",
+      "note": "Original registration: daily_revenue derives from src_orders",
+      "superseded_at": null,
+      "superseded_by_version": null
+    },
+    {
+      "relation_id": "rel_8241503ec546",
+      "version": 1,
+      "status": "superseded",
+      "derived": {
+        "database": "lineage_demo",
+        "table": "daily_revenue_rollup"
+      },
+      "source": {
+        "database": "lineage_demo",
+        "table": "src_restricted"
+      },
+      "registered_at": "2026-12-03T20:04:34.642661+00:00",
+      "registered_by": "oncall",
+      "note": "Original registration: rollup derives from restricted src_restricted",
+      "superseded_at": "2026-12-03T20:04:34.674848+00:00",
+      "superseded_by_version": 2
+    },
+    {
+      "relation_id": "rel_0b768b4e2597",
+      "version": 1,
+      "status": "current",
+      "derived": {
+        "database": "lineage_demo",
+        "table": "ghost_metrics"
+      },
+      "source": {
+        "database": "lineage_demo",
+        "table": "src_ghost_missing"
+      },
+      "registered_at": "2026-12-03T20:04:34.643126+00:00",
+      "registered_by": "oncall",
+      "note": "Registered source table was never created / later removed",
+      "superseded_at": null,
+      "superseded_by_version": null
+    },
+    {
+      "relation_id": "rel_8241503ec546",
+      "version": 2,
+      "status": "current",
+      "derived": {
+        "database": "lineage_demo",
+        "table": "daily_revenue_rollup"
+      },
+      "source": {
+        "database": "lineage_demo",
+        "table": "src_orders"
+      },
+      "registered_at": "2026-12-03T20:04:34.674848+00:00",
+      "registered_by": "oncall",
+      "note": "Real registered source changed after ETL rebuild: src_restricted -> src_orders; old v1 inheritance decision superseded and expired at this registration change.",
+      "superseded_at": null,
+      "superseded_by_version": null
+    }
+  ],
+  "events": [
+    {
+      "event_id": "evt_fa7c7c580d9a4874",
+      "at": "2026-12-03T20:04:34.642123+00:00",
+      "event_type": "registered",
+      "relation_id": "rel_ad884eedad09",
+      "derived_parent": "lineage_demo",
+      "derived_child": "daily_revenue",
+      "version": 1,
+      "source_parent": "lineage_demo",
+      "source_child": "src_orders",
+      "previous_source_parent": null,
+      "previous_source_child": null,
+      "actor": "oncall",
+      "note": "Original registration: daily_revenue derives from src_orders"
+    },
+    {
+      "event_id": "evt_ad93e95b0ae54a08",
+      "at": "2026-12-03T20:04:34.642661+00:00",
+      "event_type": "registered",
+      "relation_id": "rel_8241503ec546",
+      "derived_parent": "lineage_demo",
+      "derived_child": "daily_revenue_rollup",
+      "version": 1,
+      "source_parent": "lineage_demo",
+      "source_child": "src_restricted",
+      "previous_source_parent": null,
+      "previous_source_child": null,
+      "actor": "oncall",
+      "note": "Original registration: rollup derives from restricted src_restricted"
+    },
+    {
+      "event_id": "evt_db38e7e1ac604d19",
+      "at": "2026-12-03T20:04:34.643126+00:00",
+      "event_type": "registered",
+      "relation_id": "rel_0b768b4e2597",
+      "derived_parent": "lineage_demo",
+      "derived_child": "ghost_metrics",
+      "version": 1,
+      "source_parent": "lineage_demo",
+      "source_child": "src_ghost_missing",
+      "previous_source_parent": null,
+      "previous_source_child": null,
+      "actor": "oncall",
+      "note": "Registered source table was never created / later removed"
+    },
+    {
+      "event_id": "evt_67ef810792f74756",
+      "at": "2026-12-03T20:04:34.674848+00:00",
+      "event_type": "source_changed",
+      "relation_id": "rel_8241503ec546",
+      "derived_parent": "lineage_demo",
+      "derived_child": "daily_revenue_rollup",
+      "version": 2,
+      "source_parent": "lineage_demo",
+      "source_child": "src_orders",
+      "previous_source_parent": "lineage_demo",
+      "previous_source_child": "src_restricted",
+      "actor": "oncall",
+      "note": "Real registered source changed after ETL rebuild: src_restricted -> src_orders; old v1 inheritance decision superseded and expired at this registration change."
+    }
+  ]
+}

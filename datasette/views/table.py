@@ -2475,12 +2475,35 @@ def _page_position(datasette, request, is_view, sort, sort_desc, pks, use_rowid)
     return position
 
 
+def _receipt_requested(request) -> bool:
+    """True when the optional derived-table receipt was requested.
+
+    Accepts both the friendly ``?receipt=1`` form and Datasette's
+    underscore-convention ``?_receipt=1``.
+    """
+    for key in ("receipt", "_receipt"):
+        value = request.args.get(key)
+        if value is not None and str(value).strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        ):
+            return True
+    return False
+
+
 async def _table_filters(datasette, request, database_name, table_name):
     # Arguments that start with _ and don't contain a __ are
     # special - things like ?_search= - and should not be
     # treated as filters.
     filter_args = []
     for key in request.args:
+        # `receipt` is the opt-in flag for the derived-table association
+        # receipt (see datasette/derived_lineage.py), not a column filter.
+        # The underscore-prefixed `_receipt` form is already excluded below.
+        if key == "receipt":
+            continue
         if not (key.startswith("_") and "__" not in key):
             for v in request.args.getlist(key):
                 filter_args.append((key, v))
@@ -3050,6 +3073,17 @@ async def table_view_data(
                     ]
                 ),
             ),
+        )
+
+    if _receipt_requested(request) and not context_for_html_hack:
+        # Optional association receipt for this actual table query.  It is
+        # opt-in via ?receipt=1 (or the convention-style ?_receipt=1) and
+        # records the direct grant and/or the current registered-source
+        # inheritance decision for the actor.
+        data["derived_receipt"] = await datasette.derived_access_receipt(
+            actor=request.actor,
+            resource=TableResource(database=database_name, table=table_name),
+            query_sql=sql,
         )
 
     return data, rows[:page_size], columns, expanded_columns, sql, next_url

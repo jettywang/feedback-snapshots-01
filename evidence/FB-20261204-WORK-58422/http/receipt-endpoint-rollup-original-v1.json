@@ -1,0 +1,96 @@
+{
+  "saved_at": "2026-12-03T20:04:34.666247+00:00",
+  "note": "Standalone receipt endpoint for B under original relation",
+  "status_code": 200,
+  "http_response": {
+    "ok": true,
+    "receipt": {
+      "receipt_schema": "datasette-derived-access-receipt/1",
+      "receipt_id": "rcp_cd14921798784bd9",
+      "issued_at": "2026-12-03T20:04:34.665227+00:00",
+      "actor": {
+        "id": "oncall",
+        "roles": []
+      },
+      "target": {
+        "database": "lineage_demo",
+        "table": "daily_revenue_rollup"
+      },
+      "query": {
+        "sql": "SELECT month, settlements, settled_total FROM daily_revenue_rollup ORDER BY month",
+        "params": {},
+        "sha256": "e811cea2a43bd6195ea5aea23dfc3482ca4c4af6b7ae9ff0b40268681f7b0b08"
+      },
+      "registry": {
+        "configured": true,
+        "backend": "sqlite",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/lineage/derived_lineage.db"
+      },
+      "direct_path": {
+        "evaluated": true,
+        "allowed": true,
+        "description": "Direct view-table permission rules attached to the derived item itself (configuration or permission_resources_sql plugins).",
+        "winning_scope": "resource",
+        "decisive_rules": [
+          {
+            "source": "scenario_acl_58422",
+            "scope": "resource",
+            "effect": "allow",
+            "reason": "R-DIRECT-ROLLUP-ALLOW: derived item lineage_demo/daily_revenue_rollup holds an explicit direct view-table grant for oncall"
+          }
+        ]
+      },
+      "lineage_path": {
+        "status": "registered",
+        "code": "DERIVED_RELATION_CURRENT",
+        "message": "Current registered source lineage_demo/src_restricted is verifiable and denies the actor view-table.",
+        "relation": {
+          "relation_id": "rel_8241503ec546",
+          "version": 1,
+          "status": "current",
+          "derived": {
+            "database": "lineage_demo",
+            "table": "daily_revenue_rollup"
+          },
+          "source": {
+            "database": "lineage_demo",
+            "table": "src_restricted"
+          },
+          "registered_at": "2026-12-03T20:04:34.642661+00:00",
+          "registered_by": "oncall",
+          "note": "Original registration: rollup derives from restricted src_restricted",
+          "superseded_at": null,
+          "superseded_by_version": null
+        },
+        "source_check": {
+          "verifiable": true,
+          "exists": true,
+          "database": "lineage_demo",
+          "table": "src_restricted",
+          "allowed": false,
+          "winning_scope": "resource",
+          "decisive_rules": [
+            {
+              "source": "scenario_acl_58422",
+              "scope": "resource",
+              "effect": "deny",
+              "reason": "R-SRC-RESTRICTED-DENY: oncall has no view permission on the original restricted source lineage_demo/src_restricted"
+            }
+          ],
+          "source_is_schema_derived": false
+        },
+        "inherited_allowed": false
+      },
+      "decision": {
+        "allowed": true,
+        "result": "allow",
+        "basis": "direct"
+      },
+      "policy": {
+        "merge": "Access is approved when the actor has a direct view-table grant on the derived item OR the actor can view the source named by the current registered relation.",
+        "staleness": "Inheritance is bound to the relation version snapshot in this receipt. When the registered source changes, the previous version is superseded at the change timestamp and decisions built on it expire as lineage evidence; they must be re-issued against the current relation. Direct grants are independent of relation versions and keep their own verdict.",
+        "unknown_states": "DERIVED_RELATION_NOT_REGISTERED (no registration) and DERIVED_SOURCE_DATABASE_MISSING/DERIVED_SOURCE_TABLE_MISSING/DERIVED_SOURCE_CHECK_FAILED (registered but source not verifiable) are reported separately and both fail closed for the inheritance path."
+      }
+    }
+  }
+}

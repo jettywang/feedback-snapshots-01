@@ -1,0 +1,194 @@
+{
+  "saved_at": "2026-12-03T20:04:34.693943+00:00",
+  "note": "Arbitrary SQL query JSON with ?receipt=1 aggregates lineage receipts",
+  "status_code": 200,
+  "http_response": {
+    "ok": true,
+    "derived_receipts": [
+      {
+        "receipt_schema": "datasette-derived-access-receipt/1",
+        "receipt_id": "rcp_d188050c7a2b42fd",
+        "issued_at": "2026-12-03T20:04:34.692811+00:00",
+        "actor": {
+          "id": "oncall",
+          "roles": []
+        },
+        "target": {
+          "database": "lineage_demo",
+          "table": "daily_revenue_rollup"
+        },
+        "query": {
+          "sql": "SELECT month, orders, revenue FROM daily_revenue_rollup ORDER BY month",
+          "params": {},
+          "sha256": "88836adc7d4d90465aef433dd18c9316ee5218450bc66c397f77eb3133d61905"
+        },
+        "registry": {
+          "configured": true,
+          "backend": "sqlite",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/lineage/derived_lineage.db"
+        },
+        "direct_path": {
+          "evaluated": true,
+          "allowed": true,
+          "description": "Direct view-table permission rules attached to the derived item itself (configuration or permission_resources_sql plugins).",
+          "winning_scope": "resource",
+          "decisive_rules": [
+            {
+              "source": "scenario_acl_58422",
+              "scope": "resource",
+              "effect": "allow",
+              "reason": "R-DIRECT-ROLLUP-ALLOW: derived item lineage_demo/daily_revenue_rollup holds an explicit direct view-table grant for oncall"
+            }
+          ]
+        },
+        "lineage_path": {
+          "status": "registered",
+          "code": "DERIVED_RELATION_CURRENT",
+          "message": "Current registered source lineage_demo/src_orders is verifiable and allows the actor view-table.",
+          "relation": {
+            "relation_id": "rel_8241503ec546",
+            "version": 2,
+            "status": "current",
+            "derived": {
+              "database": "lineage_demo",
+              "table": "daily_revenue_rollup"
+            },
+            "source": {
+              "database": "lineage_demo",
+              "table": "src_orders"
+            },
+            "registered_at": "2026-12-03T20:04:34.674848+00:00",
+            "registered_by": "oncall",
+            "note": "Real registered source changed after ETL rebuild: src_restricted -> src_orders; old v1 inheritance decision superseded and expired at this registration change.",
+            "superseded_at": null,
+            "superseded_by_version": null
+          },
+          "source_check": {
+            "verifiable": true,
+            "exists": true,
+            "database": "lineage_demo",
+            "table": "src_orders",
+            "allowed": true,
+            "winning_scope": "resource",
+            "decisive_rules": [
+              {
+                "source": "scenario_acl_58422",
+                "scope": "resource",
+                "effect": "allow",
+                "reason": "R-SRC-ORDERS-ALLOW: oncall may verify the approved source table lineage_demo/src_orders"
+              }
+            ],
+            "source_is_schema_derived": false
+          },
+          "inherited_allowed": true
+        },
+        "decision": {
+          "allowed": true,
+          "result": "allow",
+          "basis": "direct+inherited"
+        },
+        "policy": {
+          "merge": "Access is approved when the actor has a direct view-table grant on the derived item OR the actor can view the source named by the current registered relation.",
+          "staleness": "Inheritance is bound to the relation version snapshot in this receipt. When the registered source changes, the previous version is superseded at the change timestamp and decisions built on it expire as lineage evidence; they must be re-issued against the current relation. Direct grants are independent of relation versions and keep their own verdict.",
+          "unknown_states": "DERIVED_RELATION_NOT_REGISTERED (no registration) and DERIVED_SOURCE_DATABASE_MISSING/DERIVED_SOURCE_TABLE_MISSING/DERIVED_SOURCE_CHECK_FAILED (registered but source not verifiable) are reported separately and both fail closed for the inheritance path."
+        }
+      }
+    ],
+    "derived_receipt": {
+      "receipt_schema": "datasette-derived-access-receipt/1",
+      "receipt_id": "rcp_d188050c7a2b42fd",
+      "issued_at": "2026-12-03T20:04:34.692811+00:00",
+      "actor": {
+        "id": "oncall",
+        "roles": []
+      },
+      "target": {
+        "database": "lineage_demo",
+        "table": "daily_revenue_rollup"
+      },
+      "query": {
+        "sql": "SELECT month, orders, revenue FROM daily_revenue_rollup ORDER BY month",
+        "params": {},
+        "sha256": "88836adc7d4d90465aef433dd18c9316ee5218450bc66c397f77eb3133d61905"
+      },
+      "registry": {
+        "configured": true,
+        "backend": "sqlite",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/lineage/derived_lineage.db"
+      },
+      "direct_path": {
+        "evaluated": true,
+        "allowed": true,
+        "description": "Direct view-table permission rules attached to the derived item itself (configuration or permission_resources_sql plugins).",
+        "winning_scope": "resource",
+        "decisive_rules": [
+          {
+            "source": "scenario_acl_58422",
+            "scope": "resource",
+            "effect": "allow",
+            "reason": "R-DIRECT-ROLLUP-ALLOW: derived item lineage_demo/daily_revenue_rollup holds an explicit direct view-table grant for oncall"
+          }
+        ]
+      },
+      "lineage_path": {
+        "status": "registered",
+        "code": "DERIVED_RELATION_CURRENT",
+        "message": "Current registered source lineage_demo/src_orders is verifiable and allows the actor view-table.",
+        "relation": {
+          "relation_id": "rel_8241503ec546",
+          "version": 2,
+          "status": "current",
+          "derived": {
+            "database": "lineage_demo",
+            "table": "daily_revenue_rollup"
+          },
+          "source": {
+            "database": "lineage_demo",
+            "table": "src_orders"
+          },
+          "registered_at": "2026-12-03T20:04:34.674848+00:00",
+          "registered_by": "oncall",
+          "note": "Real registered source changed after ETL rebuild: src_restricted -> src_orders; old v1 inheritance decision superseded and expired at this registration change.",
+          "superseded_at": null,
+          "superseded_by_version": null
+        },
+        "source_check": {
+          "verifiable": true,
+          "exists": true,
+          "database": "lineage_demo",
+          "table": "src_orders",
+          "allowed": true,
+          "winning_scope": "resource",
+          "decisive_rules": [
+            {
+              "source": "scenario_acl_58422",
+              "scope": "resource",
+              "effect": "allow",
+              "reason": "R-SRC-ORDERS-ALLOW: oncall may verify the approved source table lineage_demo/src_orders"
+            }
+          ],
+          "source_is_schema_derived": false
+        },
+        "inherited_allowed": true
+      },
+      "decision": {
+        "allowed": true,
+        "result": "allow",
+        "basis": "direct+inherited"
+      },
+      "policy": {
+        "merge": "Access is approved when the actor has a direct view-table grant on the derived item OR the actor can view the source named by the current registered relation.",
+        "staleness": "Inheritance is bound to the relation version snapshot in this receipt. When the registered source changes, the previous version is superseded at the change timestamp and decisions built on it expire as lineage evidence; they must be re-issued against the current relation. Direct grants are independent of relation versions and keep their own verdict.",
+        "unknown_states": "DERIVED_RELATION_NOT_REGISTERED (no registration) and DERIVED_SOURCE_DATABASE_MISSING/DERIVED_SOURCE_TABLE_MISSING/DERIVED_SOURCE_CHECK_FAILED (registered but source not verifiable) are reported separately and both fail closed for the inheritance path."
+      }
+    },
+    "rows": [
+      {
+        "month": "2026-12",
+        "orders": 3,
+        "revenue": 350
+      }
+    ],
+    "truncated": false
+  }
+}

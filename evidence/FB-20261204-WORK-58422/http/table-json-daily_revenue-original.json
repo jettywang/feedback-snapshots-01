@@ -1,0 +1,113 @@
+{
+  "saved_at": "2026-12-03T20:04:34.659718+00:00",
+  "note": "GET table JSON with ?receipt=1 for inheritance-only item A",
+  "status_code": 200,
+  "http_response": {
+    "ok": true,
+    "next": null,
+    "next_url": null,
+    "derived_receipt": {
+      "receipt_schema": "datasette-derived-access-receipt/1",
+      "receipt_id": "rcp_4be63cb91e964108",
+      "issued_at": "2026-12-03T20:04:34.658362+00:00",
+      "actor": {
+        "id": "oncall",
+        "roles": []
+      },
+      "target": {
+        "database": "lineage_demo",
+        "table": "daily_revenue"
+      },
+      "query": {
+        "sql": "select rowid, day, order_count, revenue from daily_revenue order by rowid limit 101",
+        "params": {},
+        "sha256": "2028215807ebcc022dbf63a230cc820389f53f52ee88ff8eb3231ff46db4b2bc"
+      },
+      "registry": {
+        "configured": true,
+        "backend": "sqlite",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58422/workspace/evidence/FB-20261204-WORK-58422/lineage/derived_lineage.db"
+      },
+      "direct_path": {
+        "evaluated": true,
+        "allowed": false,
+        "description": "Direct view-table permission rules attached to the derived item itself (configuration or permission_resources_sql plugins).",
+        "winning_scope": "global",
+        "decisive_rules": [
+          {
+            "source": "scenario_acl_58422",
+            "scope": "global",
+            "effect": "deny",
+            "reason": "R-DEFAULT-DENY: no explicit view-table grant for this resource"
+          }
+        ]
+      },
+      "lineage_path": {
+        "status": "registered",
+        "code": "DERIVED_RELATION_CURRENT",
+        "message": "Current registered source lineage_demo/src_orders is verifiable and allows the actor view-table.",
+        "relation": {
+          "relation_id": "rel_ad884eedad09",
+          "version": 1,
+          "status": "current",
+          "derived": {
+            "database": "lineage_demo",
+            "table": "daily_revenue"
+          },
+          "source": {
+            "database": "lineage_demo",
+            "table": "src_orders"
+          },
+          "registered_at": "2026-12-03T20:04:34.642123+00:00",
+          "registered_by": "oncall",
+          "note": "Original registration: daily_revenue derives from src_orders",
+          "superseded_at": null,
+          "superseded_by_version": null
+        },
+        "source_check": {
+          "verifiable": true,
+          "exists": true,
+          "database": "lineage_demo",
+          "table": "src_orders",
+          "allowed": true,
+          "winning_scope": "resource",
+          "decisive_rules": [
+            {
+              "source": "scenario_acl_58422",
+              "scope": "resource",
+              "effect": "allow",
+              "reason": "R-SRC-ORDERS-ALLOW: oncall may verify the approved source table lineage_demo/src_orders"
+            }
+          ],
+          "source_is_schema_derived": false
+        },
+        "inherited_allowed": true
+      },
+      "decision": {
+        "allowed": true,
+        "result": "allow",
+        "basis": "inherited"
+      },
+      "policy": {
+        "merge": "Access is approved when the actor has a direct view-table grant on the derived item OR the actor can view the source named by the current registered relation.",
+        "staleness": "Inheritance is bound to the relation version snapshot in this receipt. When the registered source changes, the previous version is superseded at the change timestamp and decisions built on it expire as lineage evidence; they must be re-issued against the current relation. Direct grants are independent of relation versions and keep their own verdict.",
+        "unknown_states": "DERIVED_RELATION_NOT_REGISTERED (no registration) and DERIVED_SOURCE_DATABASE_MISSING/DERIVED_SOURCE_TABLE_MISSING/DERIVED_SOURCE_CHECK_FAILED (registered but source not verifiable) are reported separately and both fail closed for the inheritance path."
+      }
+    },
+    "rows": [
+      {
+        "rowid": 1,
+        "day": "2026-12-01",
+        "order_count": 2,
+        "revenue": 150
+      },
+      {
+        "rowid": 2,
+        "day": "2026-12-02",
+        "order_count": 1,
+        "revenue": 200
+      }
+    ],
+    "truncated": false
+  }
+}

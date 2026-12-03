@@ -1580,3 +1580,72 @@ debug-menu
 ----------
 
 Controls if the various debug pages are displayed in the jump menu.
+
+.. _authentication_derived_receipts:
+
+Derived tables and association receipts
+=======================================
+
+A Datasette-generated derived table can be approved through two independent rules:
+
+- a **direct** ``view-table`` permission on the derived item itself (from configuration or a ``permission_resources_sql`` plugin);
+- **inheritance** from the source table named by the item's current *registered derivation relationship*.
+
+Datasette also discovers schema-derived edges for external-content FTS and shadow tables (see :ref:`full_text_search`); the registered lineage layer below is the explicit, versioned record for derived datasets whose source is maintained by a data workflow.
+
+Registered lineage registry
+---------------------------
+
+``datasette.derived_lineage.DerivedLineageRegistry`` stores relationships in a small SQLite database (pass a path, or omit it for an in-memory registry). Each registration is versioned: re-pointing a derived item at a new source inserts the next version and marks the previous version ``superseded`` with a ``superseded_at`` timestamp.
+
+.. code-block:: python
+
+    from datasette.derived_lineage import DerivedLineageRegistry
+    from datasette.resources import TableResource
+
+    registry = DerivedLineageRegistry(path="lineage.db")
+    datasette.set_derived_lineage_registry(registry)
+
+    # Original relationship (version 1)
+    registry.register_relation(
+        derived=("analytics", "daily_revenue"),
+        source=("analytics", "orders"),
+        actor="data-ops",
+        note="daily revenue aggregate",
+    )
+
+    # Source change: creates version 2 and supersedes version 1
+    registry.change_source(
+        derived=("analytics", "daily_revenue"),
+        source=("analytics", "orders_v2"),
+        actor="data-ops",
+        note="ETL rebuilt on the new source",
+    )
+
+When a registry is attached, ``datasette.allowed(action="view-table", resource=TableResource(...), actor=actor)`` merges the two rules with an OR: access is allowed when the item's direct rules allow **or** the actor can view the current registered source. With no registry attached the layer is inert and Datasette behaves exactly as before.
+
+Association receipts
+--------------------
+
+The optional association receipt explains which rule approved (or refused) one access. It is available in three places:
+
+- Add ``?receipt=1`` (or ``?_receipt=1``) to a table JSON URL, e.g. ``/analytics/daily_revenue.json?receipt=1``; the normal rows are returned together with a ``derived_receipt`` object.
+- Add ``receipt=1`` to a custom SQL query JSON URL, e.g. ``/analytics/-/query.json?sql=select+*+from+daily_revenue&receipt=1``; receipts for the registered derived tables the statement reads are returned as ``derived_receipts``.
+- Call the JSON endpoint ``/-/derived-receipt.json?database=analytics&table=daily_revenue[&sql=...]`` for the current request actor (the endpoint never accepts an actor parameter).
+- Build one programmatically with ``await datasette.derived_access_receipt(actor=actor, resource=TableResource(database, table), query_sql=sql)``.
+
+A receipt contains the independent ``direct_path`` and ``lineage_path`` evaluations (including the decisive permission rules and their reasons), the relation version snapshot, and the merged ``decision`` with ``basis`` of ``direct``, ``inherited``, ``direct+inherited`` or ``none``.
+
+Two unknown lineage states are reported separately:
+
+- ``DERIVED_RELATION_NOT_REGISTERED``: the derived item has no registered relationship, so inheritance has no edge to follow.
+- ``DERIVED_SOURCE_DATABASE_MISSING``, ``DERIVED_SOURCE_TABLE_MISSING`` or ``DERIVED_SOURCE_CHECK_FAILED``: a relationship is registered but its source cannot be verified.
+
+Both fail closed for the inheritance path, but the item's direct grant is evaluated on its own and can still produce an allow decision.
+
+Invalidating old inheritance decisions
+--------------------------------------
+
+A saved receipt is bound to the ``relation_id`` and ``version`` in its lineage snapshot. Use ``registry.verify_saved_receipt(saved_receipt)`` to recheck a stored decision against the current registry: a receipt issued under a superseded version returns ``valid: false`` with ``state: "superseded"`` and the ``superseded_at`` timestamp -- that old inheritance decision expired when the source change was registered and must not be reused as permission information for the new lineage. Re-query to obtain a current receipt. The direct grant is not version-bound and remains independently checkable after a source re-point.
+
+A runnable end-to-end scenario with two local derived items, different source permissions, a real source change and saved original/current decisions lives at ``scripts/derived_source_receipt_scenario.py``; it writes its decision artifacts under ``evidence/FB-20261204-WORK-58422/``.
