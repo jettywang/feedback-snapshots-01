@@ -213,6 +213,94 @@ The modes are as follows:
    * - python
      - Use Python regex syntax.
 
+Error Disclosure
+----------------
+
+Validation failures and parse interruptions may contain instance values taken
+from the file. When a report is attached to a shared ticket, the values must
+not leak while the evidence needed to act on the failure is preserved.
+
+``check-jsonschema`` applies one disclosure rule to the text report, the JSON
+report and the parse-error summary:
+
+- The instance location (``$.a.b``) and the schema location of the rule
+  (``$.properties.a.properties.b.pattern``) are always reported.
+- A field is restricted when the schema fragment which produced the failure is
+  annotated ``"writeOnly": true``. (The annotation name may be changed with
+  ``--disclosure-keyword``.)
+- Restricted values are replaced with ``<redacted>`` in every shared output.
+  A restricted field hides its whole subtree.
+- The rule is identified by its schema keyword (for example ``anyOf``,
+  ``pattern`` or ``required``).
+
+The decision is made per field and per location, not by matching the displayed
+value. Two fields which happen to show the same value are treated according to
+their own schema annotation, so a public duplicate stays readable while the
+internal one is hidden. Parent errors produced by combination rules (``anyOf``,
+``oneOf``) use the same decision as their child errors.
+
+The text report shows the rule and schema location after the message:
+
+.. code-block:: text
+
+    $: 'token' is a required property [required @ $.required]
+    $: {...'token': '<redacted>'...} is not valid under any of the given schemas [anyOf @ $.anyOf] [restricted]
+
+The JSON report exposes the same fields for programs:
+
+.. code-block:: json
+
+    {
+      "path": "$",
+      "rule": "anyOf",
+      "schema_path": "$.anyOf",
+      "message": "...",
+      "redacted": true,
+      "best_deep_match": {
+        "path": "$.internal.token",
+        "rule": "pattern",
+        "schema_path": "$.anyOf[1].properties.internal.properties.token.pattern",
+        "message": "'<redacted>' does not match '^open-'",
+        "redacted": true
+      }
+    }
+
+Parse failures keep the parser kind and the structured location, but never
+copy the source line:
+
+.. code-block:: text
+
+    Failed to parse broken.yaml [rule=yaml] [at line 5, column 1]
+      ScannerError: while scanning a quoted scalar: found unexpected end of stream
+
+Use ``--internal-diagnostics`` to print the complete, unsanitized error tree
+(including restricted instance values and schema fragments) to stderr. This
+output is for local debugging only and must not be attached to a shared ticket.
+The original error objects are also retained in the result object, so internal
+callers can keep walking the full tree after the shared reports have been
+rendered.
+
+Parse failures keep their parser kind and structured location, but never copy
+the source line or the surrounding document:
+
+.. code-block:: text
+
+    Failed to parse broken.yaml [rule=yaml] [at line 5, column 1]
+      ScannerError: while scanning a quoted scalar: found unexpected end of stream
+
+The JSON output contains the same information under ``parse_errors``:
+
+.. code-block:: json
+
+    {
+      "filename": "broken.yaml",
+      "message": "Failed to parse broken.yaml",
+      "rule": "yaml",
+      "location": "line 5, column 1",
+      "detail": "ScannerError: ...",
+      "redacted": false
+    }
+
 Other Options
 --------------
 

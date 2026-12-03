@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import pathlib
 import typing as t
 
@@ -34,6 +35,7 @@ class SchemaChecker:
         regex_impl: RegexImplementation,
         traceback_mode: t.Literal["minimal", "short", "full"] = "short",
         fill_defaults: bool = False,
+        internal_diagnostics: bool = False,
     ) -> None:
         self._schema_loader = schema_loader
         self._instance_loader = instance_loader
@@ -43,6 +45,7 @@ class SchemaChecker:
         self._regex_impl = regex_impl
         self._traceback_mode = traceback_mode
         self._fill_defaults = fill_defaults
+        self._internal_diagnostics = internal_diagnostics
 
     def _fail(self, msg: str, err: Exception | None = None) -> t.NoReturn:
         click.echo(msg, err=True)
@@ -90,6 +93,11 @@ class SchemaChecker:
             referencing.exceptions.Unresolvable,
         ) as e:
             self._fail("Failure resolving $ref within schema\n", e)
+
+        if self._internal_diagnostics and not result.success:
+            # The complete tree (including restricted values) is emitted only
+            # through this explicit, internal-only channel.
+            click.echo(json.dumps(result.raw_error_trees(), indent=2), err=True)
 
         self._reporter.report_result(result)
         if not result.success:

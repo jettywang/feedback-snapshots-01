@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "public": {"type": "string"},
+    "internal": {
+      "type": "object",
+      "properties": {
+        "token": {"type": "string", "writeOnly": true},
+        "note": {"type": "string"}
+      }
+    }
+  },
+  "required": ["public", "internal", "release"],
+  "anyOf": [
+    {"required": ["public"], "properties": {"public": {"pattern": "^open-"}}},
+    {
+      "required": ["internal"],
+      "properties": {
+        "internal": {
+          "required": ["token"],
+          "properties": {"token": {"pattern": "^open-"}}
+        }
+      }
+    }
+  ]
+}

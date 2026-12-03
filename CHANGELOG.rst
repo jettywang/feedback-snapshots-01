@@ -10,6 +10,16 @@ Unreleased
 
 .. vendor-insert-here
 
+- Redact restricted instance values in error reports. Both the text reporter and
+  the JSON reporter now share one disclosure rule: a field whose schema
+  fragment says ``"writeOnly": true`` is reported by path and rule only, with
+  its value replaced by ``<redacted>``. The same rule applies to child errors
+  from ``anyOf``/``oneOf`` and to parse-error summaries, which keep their rule
+  and source location but never copy the source line. Two fields which display
+  the same value are treated separately according to their own annotation.
+  Use ``--internal-diagnostics`` to print the complete, unsanitized error tree
+  to stderr for local debugging.
+
 0.40.0
 ------
 

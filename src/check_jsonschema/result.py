@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pathlib
+import typing as t
 
 import jsonschema
 
@@ -33,3 +34,23 @@ class CheckResult:
         if filename not in self.parse_errors:
             self.parse_errors[filename] = []
         self.parse_errors[filename].append(err)
+
+    def raw_error_trees(self) -> dict[str, t.Any]:
+        """The complete error tree, for approved internal diagnostics only.
+
+        Shared reporters never call this.  It is deliberately a separate
+        accessor so that a redacted view cannot be mistaken for the original
+        result.
+        """
+        from .disclosure import raw_error_tree, raw_parse_error
+
+        return {
+            "validation_errors": {
+                filename: [raw_error_tree(err) for err in errors]
+                for filename, errors in self.validation_errors.items()
+            },
+            "parse_errors": {
+                filename: [raw_parse_error(err) for err in errors]
+                for filename, errors in self.parse_errors.items()
+            },
+        }

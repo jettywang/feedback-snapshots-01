@@ -9,6 +9,7 @@ import jsonschema
 
 from ..catalog import CUSTOM_SCHEMA_NAMES, SCHEMA_CATALOG
 from ..checker import SchemaChecker
+from ..disclosure import Disclosure
 from ..formats import KNOWN_FORMATS
 from ..instance_loader import InstanceLoader
 from ..parsers import SUPPORTED_FILE_FORMATS
@@ -203,6 +204,25 @@ The '--disable-formats' flag supports the following formats:
     type=ValidatorClassName(),
 )
 @click.option(
+    "--disclosure-keyword",
+    help=(
+        "The schema annotation which marks a field as restricted in shared "
+        "error output. Instance values under such a field are replaced by "
+        "'<redacted>' in text and JSON reports; the path and rule are kept. "
+        "Internal diagnostics are unaffected."
+    ),
+    default="writeOnly",
+    show_default=True,
+)
+@click.option(
+    "--internal-diagnostics",
+    is_flag=True,
+    help=(
+        "Print the unsanitized error tree to stderr, for local debugging. "
+        "This output is not safe for shared tickets."
+    ),
+)
+@click.option(
     "-o",
     "--output-format",
     help="Which output format to use.",
@@ -250,6 +270,8 @@ def main(
     data_transform: t.Literal["azure-pipelines", "gitlab-ci"] | None,
     fill_defaults: bool,
     validator_class: type[jsonschema.protocols.Validator] | None,
+    disclosure_keyword: str,
+    internal_diagnostics: bool,
     output_format: t.Literal["text", "json"],
     verbose: int,
     quiet: int,
@@ -286,6 +308,8 @@ def main(
     # - subtract count of '-q'
     args.verbosity = 1 + verbose - quiet
     args.traceback_mode = traceback_mode
+    args.redaction_keyword = disclosure_keyword
+    args.internal_diagnostics = internal_diagnostics
     args.output_format = output_format
 
     execute(args)
@@ -323,7 +347,10 @@ def build_instance_loader(args: ParseResult) -> InstanceLoader:
 
 def build_reporter(args: ParseResult) -> Reporter:
     cls = REPORTER_BY_NAME[args.output_format]
-    return cls(verbosity=args.verbosity)
+    disclosure = Disclosure(keyword=args.redaction_keyword)
+    if args.output_format == "text":
+        return cls(verbosity=args.verbosity, disclosure=disclosure, show_rule=True)
+    return cls(verbosity=args.verbosity, disclosure=disclosure)
 
 
 def build_checker(args: ParseResult) -> SchemaChecker:
@@ -338,6 +365,7 @@ def build_checker(args: ParseResult) -> SchemaChecker:
         regex_impl=RegexImplementation(args.regex_variant),
         traceback_mode=args.traceback_mode,
         fill_defaults=args.fill_defaults,
+        internal_diagnostics=args.internal_diagnostics,
     )
 
 

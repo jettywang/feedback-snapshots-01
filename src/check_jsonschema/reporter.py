@@ -13,7 +13,13 @@ import typing as t
 import click
 import jsonschema
 
-from . import format_errors
+from .disclosure import (
+    Disclosure,
+    SharedError,
+    disclose_error,
+    disclose_parse_error,
+    disclose_validation_error,
+)
 from .parsers import ParseError
 from .result import CheckResult
 from .utils import iter_validation_error
@@ -45,9 +51,13 @@ class TextReporter(Reporter):
         *,
         verbosity: int,
         stream: t.TextIO | None = None,  # default stream is stdout (None)
+        disclosure: Disclosure | None = None,
+        show_rule: bool = False,
     ) -> None:
         super().__init__(verbosity=verbosity)
         self.stream = stream
+        self.disclosure = disclosure or Disclosure()
+        self.show_rule = show_rule
 
     def _echo(self, s: str, *, indent: int = 0) -> None:
         click.echo(" " * indent + s, file=self.stream)
@@ -62,44 +72,67 @@ class TextReporter(Reporter):
             for filename in result.successes:
                 self._echo(f"  {filename}")
 
-    def _format_validation_error_message(
-        self, err: jsonschema.ValidationError, filename: str | None = None
+    def _format_shared_error(
+        self,
+        shared: SharedError,
+        *,
+        filename: str | None = None,
+        include_rule: bool | None = None,
     ) -> str:
-        error_loc = err.json_path
+        error_loc = shared.path
         if filename:
             error_loc = f"{filename}::{error_loc}"
         error_loc = click.style(error_loc, fg="yellow")
-        return f"{error_loc}: {err.message}"
+        show_rule = self.show_rule if include_rule is None else include_rule
+        suffix = ""
+        if show_rule:
+            suffix = f" [{shared.rule} @ {shared.schema_path}]"
+            if shared.redacted:
+                suffix += " [restricted]"
+        return f"{error_loc}: {shared.message}{suffix}"
+
+    def _format_validation_error_message(
+        self,
+        err: jsonschema.ValidationError,
+        filename: str | None = None,
+    ) -> str:
+        shared = disclose_error(err, self.disclosure)
+        return self._format_shared_error(shared, filename=filename, include_rule=False)
 
     def _show_validation_error(
         self,
         filename: str,
         err: jsonschema.ValidationError,
     ) -> None:
+        shared = disclose_validation_error(filename, err, disclosure=self.disclosure)
         self._echo(
-            self._format_validation_error_message(err, filename=filename), indent=2
+            self._format_shared_error(shared.error, filename=filename),
+            indent=2,
         )
-        if err.context:
-            best_match = jsonschema.exceptions.best_match(err.context)
+        if shared.has_sub_errors:
             self._echo("Underlying errors caused this.", indent=2)
             self._echo("")
             self._echo("Best Match:", indent=2)
-            self._echo(self._format_validation_error_message(best_match), indent=4)
+            assert shared.best_match is not None
+            self._echo(self._format_shared_error(shared.best_match), indent=4)
 
-            best_deep_match = find_best_deep_match(err)
-            if best_deep_match != best_match:
+            if (
+                shared.best_deep_match is not None
+                and shared.best_deep_match != shared.best_match
+            ):
                 self._echo("Best Deep Match:", indent=2)
-                self._echo(
-                    self._format_validation_error_message(best_deep_match), indent=4
-                )
+                self._echo(self._format_shared_error(shared.best_deep_match), indent=4)
 
             if self.verbosity > 1:
                 self._echo("All Errors:", indent=2)
-                for e in iter_validation_error(err):
-                    self._echo(self._format_validation_error_message(e), indent=4)
+                for sub in shared.sub_errors:
+                    self._echo(self._format_shared_error(sub), indent=4)
             else:
-                num_other_errors = len(list(iter_validation_error(err))) - 1
-                if best_deep_match != best_match:
+                num_other_errors = len(shared.sub_errors) - 1
+                if (
+                    shared.best_deep_match is not None
+                    and shared.best_deep_match != shared.best_match
+                ):
                     num_other_errors -= 1
                 if num_other_errors > 0:
                     self._echo("")
@@ -111,13 +144,14 @@ class TextReporter(Reporter):
                     )
 
     def _show_parse_error(self, filename: str, err: ParseError) -> None:
-        if self.verbosity < 2:
-            mode: t.Literal["minimal", "short", "full"] = "minimal"
-        elif self.verbosity < 3:
-            mode = "short"
-        else:
-            mode = "full"
-        self._echo(textwrap.indent(format_errors.format_error(err, mode=mode), "  "))
+        shared = disclose_parse_error(filename, err)
+        header = f"{shared.message} [rule={shared.rule}]"
+        if shared.location:
+            header += f" [at {shared.location}]"
+        if shared.redacted:
+            header += " [restricted]"
+        self._echo(header, indent=2)
+        self._echo(textwrap.indent(shared.detail, "    "))
 
     def report_errors(self, result: CheckResult) -> None:
         if self.verbosity < 1:
@@ -135,10 +169,17 @@ class TextReporter(Reporter):
 
 
 class JsonReporter(Reporter):
-    def __init__(self, *, verbosity: int, pretty: bool = True) -> None:
+    def __init__(
+        self,
+        *,
+        verbosity: int,
+        pretty: bool = True,
+        disclosure: Disclosure | None = None,
+    ) -> None:
         super().__init__(verbosity=verbosity)
         # default to pretty output, can add a switch to disable this in the future
         self.pretty = pretty
+        self.disclosure = disclosure or Disclosure()
 
     def _dump(self, data: t.Any) -> None:
         if self.pretty:
@@ -154,35 +195,45 @@ class JsonReporter(Reporter):
             report_obj["checked_paths"] = list(result.successes)
         self._dump(report_obj)
 
+    def _dump_shared_error(self, shared: SharedError) -> dict[str, t.Any]:
+        item: dict[str, t.Any] = {
+            "path": shared.path,
+            "rule": shared.rule,
+            "schema_path": shared.schema_path,
+            "message": shared.message,
+            "redacted": shared.redacted,
+        }
+        return item
+
     def _dump_error_map(
         self,
         error_map: dict[str, list[jsonschema.ValidationError]],
     ) -> t.Iterator[dict[str, t.Any]]:
         for filename, errors in error_map.items():
             for err in errors:
-                item = {
+                shared = disclose_validation_error(
+                    filename, err, disclosure=self.disclosure
+                )
+                item: dict[str, t.Any] = {
                     "filename": filename,
-                    "path": err.json_path,
-                    "message": err.message,
-                    "has_sub_errors": bool(err.context),
+                    "path": shared.error.path,
+                    "rule": shared.error.rule,
+                    "schema_path": shared.error.schema_path,
+                    "message": shared.error.message,
+                    "redacted": shared.error.redacted,
+                    "has_sub_errors": shared.has_sub_errors,
                 }
-                if err.context:
-                    best_match = jsonschema.exceptions.best_match(err.context)
-                    best_deep_match = find_best_deep_match(err)
-                    item["best_match"] = {
-                        "path": best_match.json_path,
-                        "message": best_match.message,
-                    }
-                    item["best_deep_match"] = {
-                        "path": best_deep_match.json_path,
-                        "message": best_deep_match.message,
-                    }
-                    num_sub_errors = len(list(iter_validation_error(err))) - 1
-                    item["num_sub_errors"] = num_sub_errors
+                if shared.has_sub_errors:
+                    assert shared.best_match is not None
+                    item["best_match"] = self._dump_shared_error(shared.best_match)
+                    if shared.best_deep_match is not None:
+                        item["best_deep_match"] = self._dump_shared_error(
+                            shared.best_deep_match
+                        )
+                    item["num_sub_errors"] = shared.num_sub_errors
                     if self.verbosity > 1:
                         item["sub_errors"] = [
-                            {"path": suberr.json_path, "message": suberr.message}
-                            for suberr in iter_validation_error(err)
+                            self._dump_shared_error(sub) for sub in shared.sub_errors
                         ]
 
                 yield item
@@ -190,13 +241,20 @@ class JsonReporter(Reporter):
     def _dump_parse_errors(
         self,
         error_map: dict[str, list[ParseError]],
-    ) -> t.Iterator[dict[str, str]]:
+    ) -> t.Iterator[dict[str, t.Any]]:
         for filename, errors in error_map.items():
             for err in errors:
-                yield {
-                    "filename": filename,
-                    "message": str(err),
+                shared = disclose_parse_error(filename, err, self.disclosure)
+                item: dict[str, t.Any] = {
+                    "filename": shared.filename,
+                    "message": shared.message,
+                    "rule": shared.rule,
+                    "detail": shared.detail,
+                    "redacted": shared.redacted,
                 }
+                if shared.location is not None:
+                    item["location"] = shared.location
+                yield item
 
     def report_errors(self, result: CheckResult) -> None:
         report_obj: dict[str, t.Any] = {"status": "fail"}

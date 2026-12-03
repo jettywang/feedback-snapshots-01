@@ -43,6 +43,9 @@ class ParseResult:
         self.verbosity: int = 1
         self.traceback_mode: t.Literal["short", "full"] = "short"
         self.output_format: str = "text"
+        # internal diagnostics; not for shared output
+        self.redaction_keyword: str = "writeOnly"
+        self.internal_diagnostics: bool = False
 
     def set_regex_variant(
         self,

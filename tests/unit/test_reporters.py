@@ -258,6 +258,82 @@ def test_text_print_parse_error_with_cause(capsys):
     # stdout contains a nicely formatted error
     assert textwrap.dedent("""\
             Several files failed to parse.
-              whoopsie during parsing
+              whoopsie during parsing [rule=json] [at line 1, column 2]
                 JSONDecodeError: a bad thing happened: line 1 column 2 (char 1)
             """) in captured.out
+
+
+def _disclosure_validator():
+    from jsonschema import Draft202012Validator
+
+    return Draft202012Validator(
+        {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+                "public": {"type": "string"},
+                "internal": {
+                    "type": "object",
+                    "properties": {
+                        "token": {"type": "string", "writeOnly": True},
+                    },
+                },
+            },
+            "anyOf": [
+                {"properties": {"public": {"pattern": "^open-"}}},
+                {
+                    "properties": {
+                        "internal": {"properties": {"token": {"pattern": "^open-"}}}
+                    }
+                },
+            ],
+        }
+    )
+
+
+def _disclosure_instance():
+    return {"public": "DEMO-VALUE", "internal": {"token": "DEMO-VALUE"}}
+
+
+def test_disclosure_keeps_public_value_and_hides_same_internal_value(capsys):
+    from check_jsonschema.disclosure import REDACTED
+    from check_jsonschema.reporter import JsonReporter
+
+    err = next(_disclosure_validator().iter_errors(_disclosure_instance()))
+    result = CheckResult()
+    result.record_validation_error("foo.json", err)
+
+    JsonReporter(verbosity=2, pretty=False).report_result(result)
+    data = json.loads(capsys.readouterr().out)
+
+    parent = [item for item in data["errors"] if item["has_sub_errors"]][0]
+    assert parent["path"] == "$"
+    assert parent["rule"] == "anyOf"
+    assert parent["schema_path"] == "$.anyOf"
+    assert "DEMO-VALUE" in parent["message"]
+    assert REDACTED in parent["message"]
+
+    deep = parent["best_deep_match"]
+    assert deep["path"] == "$.internal.token"
+    assert deep["rule"] == "pattern"
+    assert deep["redacted"] is True
+    assert REDACTED in deep["message"]
+
+    sub = {item["path"]: item for item in parent["sub_errors"]}
+    assert sub["$.public"]["redacted"] is False
+    assert sub["$.public"]["message"] == "'DEMO-VALUE' does not match '^open-'"
+    assert sub["$.internal.token"]["redacted"] is True
+    assert sub["$.internal.token"]["message"] == "'<redacted>' does not match '^open-'"
+
+
+def test_disclosure_raw_tree_is_untouched():
+    from check_jsonschema.disclosure import raw_error_tree
+
+    err = next(_disclosure_validator().iter_errors(_disclosure_instance()))
+    tree = raw_error_tree(err)
+    assert tree["message"]
+    assert tree["instance"]["internal"]["token"] == "DEMO-VALUE"
+    assert tree["context"][0]["instance"] == "DEMO-VALUE"
+
+    # Disclosure never mutates the original error objects.
+    assert err.message == tree["message"]
+    assert err.context[0].message == "'DEMO-VALUE' does not match '^open-'"
