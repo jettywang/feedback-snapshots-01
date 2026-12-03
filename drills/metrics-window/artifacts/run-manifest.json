@@ -1,0 +1,151 @@
+{
+  "generated_at": "2026-12-03T16:50:42Z",
+  "checks": [
+    {
+      "name": "not_accepted/w1-crossing-sample-count",
+      "ok": true,
+      "detail": "W1 p=2 expected 2 (CrossBoundary success + NewWindowFail failure)"
+    },
+    {
+      "name": "not_accepted/w1-failure-count",
+      "ok": true,
+      "detail": "W1 f=1 expected 1 (NewWindowFail)"
+    },
+    {
+      "name": "not_accepted/w1-success-count",
+      "ok": true,
+      "detail": "W1 success=1 expected 1"
+    },
+    {
+      "name": "not_accepted/w1-duration-ms",
+      "ok": true,
+      "detail": "W1 ms_sum=280 expected 280 (cross-boundary job only; failures untimed)"
+    },
+    {
+      "name": "not_accepted/w1-histogram-335ms-bucket",
+      "ok": true,
+      "detail": "W1 hist[335ms]=1 expected 1 (280ms -> bucket index 7)"
+    },
+    {
+      "name": "not_accepted/w1-healthy-refresh-ack",
+      "ok": true,
+      "detail": "W1 refresh outcome=ack_ok"
+    },
+    {
+      "name": "not_accepted/crossing-ledger-bucket",
+      "ok": true,
+      "detail": "CrossBoundary ledger bucket should be 335ms"
+    },
+    {
+      "name": "not_accepted/failure-ledger-no-duration",
+      "ok": true,
+      "detail": "NewWindowFail ledger status should be failed"
+    },
+    {
+      "name": "not_accepted/w0-fault-class",
+      "ok": true,
+      "detail": "W0 refresh outcome=storage_not_accepted expected storage_not_accepted"
+    },
+    {
+      "name": "not_accepted/w0-incident-empty",
+      "ok": true,
+      "detail": "W0 incident read-back p=0 ms=0 hist=0 expected all zero"
+    },
+    {
+      "name": "not_accepted/w0-recovery-confirmed",
+      "ok": true,
+      "detail": "W0 recovery p=1 ms=12 hist[20ms]=1"
+    },
+    {
+      "name": "not_accepted/w0-store-absent-after-fault",
+      "ok": true,
+      "detail": "W0 minute/hist keys must not exist right after a rejected write"
+    },
+    {
+      "name": "not_accepted/w0-mid-key-has-no-old-ok",
+      "ok": true,
+      "detail": "the shared 10m key must not contain the rejected W0 sample"
+    },
+    {
+      "name": "not_accepted/w0-commands-marked-rejected",
+      "ok": true,
+      "detail": "command log must preserve the rejected W0 BITFIELD attempt"
+    },
+    {
+      "name": "not_accepted/recovery-redrive-step",
+      "ok": true,
+      "detail": "mode A must redrive the lost W0 sample"
+    },
+    {
+      "name": "ack_lost/w1-crossing-sample-count",
+      "ok": true,
+      "detail": "W1 p=2 expected 2 (CrossBoundary success + NewWindowFail failure)"
+    },
+    {
+      "name": "ack_lost/w1-failure-count",
+      "ok": true,
+      "detail": "W1 f=1 expected 1 (NewWindowFail)"
+    },
+    {
+      "name": "ack_lost/w1-success-count",
+      "ok": true,
+      "detail": "W1 success=1 expected 1"
+    },
+    {
+      "name": "ack_lost/w1-duration-ms",
+      "ok": true,
+      "detail": "W1 ms_sum=280 expected 280 (cross-boundary job only; failures untimed)"
+    },
+    {
+      "name": "ack_lost/w1-histogram-335ms-bucket",
+      "ok": true,
+      "detail": "W1 hist[335ms]=1 expected 1 (280ms -> bucket index 7)"
+    },
+    {
+      "name": "ack_lost/w1-healthy-refresh-ack",
+      "ok": true,
+      "detail": "W1 refresh outcome=ack_ok"
+    },
+    {
+      "name": "ack_lost/crossing-ledger-bucket",
+      "ok": true,
+      "detail": "CrossBoundary ledger bucket should be 335ms"
+    },
+    {
+      "name": "ack_lost/failure-ledger-no-duration",
+      "ok": true,
+      "detail": "NewWindowFail ledger status should be failed"
+    },
+    {
+      "name": "ack_lost/w0-fault-class",
+      "ok": true,
+      "detail": "W0 refresh outcome=ack_lost expected ack_lost"
+    },
+    {
+      "name": "ack_lost/w0-incident-confirmed-despite-lost-ack",
+      "ok": true,
+      "detail": "W0 incident p=1 ms=12 hist[20ms]=1"
+    },
+    {
+      "name": "ack_lost/w0-recovery-stable",
+      "ok": true,
+      "detail": "W0 recovery p=1 ms=12 must stay single-counted"
+    },
+    {
+      "name": "ack_lost/w0-store-accepted",
+      "ok": true,
+      "detail": "store must contain the applied W0 writes right after the lost ack"
+    },
+    {
+      "name": "ack_lost/w0-short-pipeline-applied-then-ack-lost",
+      "ok": true,
+      "detail": "fault event must record applied-then-ack-lost"
+    },
+    {
+      "name": "ack_lost/recovery-readback-only",
+      "ok": true,
+      "detail": "mode B must confirm via read-back and must not replay"
+    }
+  ],
+  "all_passed": true
+}

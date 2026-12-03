@@ -1,0 +1,39 @@
+[
+  {
+    "klass": "Drill::OldWindowOk",
+    "started_at": "2026-12-04T03:04:05Z",
+    "status": "success",
+    "duration_ms": 12,
+    "bucket_index": 0,
+    "bucket_label": "20ms",
+    "error": null,
+    "attributed_window": "W0 03:04",
+    "written_by": "old-window refresh (faulted)",
+    "ended_at": "2026-12-04T03:04:05Z"
+  },
+  {
+    "klass": "Drill::CrossBoundary",
+    "started_at": "2026-12-04T03:04:50Z",
+    "status": "success",
+    "duration_ms": 280,
+    "bucket_index": 7,
+    "bucket_label": "335ms",
+    "error": null,
+    "attributed_window": "W1 03:05 (attributed at flush)",
+    "written_by": "healthy W1 refresh",
+    "ended_at": "2026-12-04T03:05:12Z"
+  },
+  {
+    "klass": "Drill::NewWindowFail",
+    "started_at": "2026-12-04T03:05:20Z",
+    "status": "failed",
+    "duration_ms": null,
+    "bucket_index": null,
+    "bucket_label": null,
+    "error": "synthetic failure for Drill::NewWindowFail",
+    "attributed_window": "W1 03:05",
+    "written_by": "healthy W1 refresh",
+    "error_class": "RuntimeError",
+    "ended_at": "2026-12-04T03:05:20Z"
+  }
+]

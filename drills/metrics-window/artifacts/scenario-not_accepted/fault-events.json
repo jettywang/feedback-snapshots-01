@@ -1,0 +1,22 @@
+[
+  {
+    "seq": 3,
+    "phase": "write-w0-not_accepted",
+    "at": "2026-12-04T03:04:59Z",
+    "event": "redis_fault",
+    "kind": "storage_not_accepted",
+    "error_class": "MetricsDrill::RecordingRedis::StorageNotAccepted",
+    "error_message": "Redis double rejected the old-window refresh before applying any command (fault=storage_not_accepted, pipeline=2 command(s))",
+    "pipeline_commands": [
+      [
+        "BITFIELD",
+        "h|Drill::OldWindowOk-4-3:4"
+      ],
+      [
+        "EXPIRE",
+        "h|Drill::OldWindowOk-4-3:4"
+      ]
+    ],
+    "store_applied": false
+  }
+]

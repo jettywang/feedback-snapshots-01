@@ -1,0 +1,109 @@
+[
+  {
+    "label": "old-window-W0",
+    "at": "2026-12-04T03:04:59Z",
+    "flush_time": "2026-12-04T03:04:59Z",
+    "outcome": "storage_not_accepted",
+    "error_class": "MetricsDrill::RecordingRedis::StorageNotAccepted",
+    "error_message": "Redis double rejected the old-window refresh before applying any command (fault=storage_not_accepted, pipeline=2 command(s))",
+    "intended_payload": {
+      "totals": {
+        "ms": 12,
+        "p": 1
+      },
+      "jobs": {
+        "Drill::OldWindowOk|ms": 12,
+        "Drill::OldWindowOk|p": 1
+      },
+      "grams": {
+        "Drill::OldWindowOk": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "fault_policy": {
+      "mode": "not_accepted",
+      "fired": true,
+      "targets": {
+        "hist": "h|Drill::OldWindowOk-4-3:4",
+        "mid": "j|261204|3:0",
+        "short": "j|261204|3:04"
+      }
+    }
+  },
+  {
+    "label": "new-window-W1",
+    "at": "2026-12-04T03:05:30Z",
+    "flush_time": "2026-12-04T03:05:30Z",
+    "outcome": "ack_ok",
+    "flushed_metric_pairs": 8,
+    "intended_payload": {
+      "totals": {
+        "ms": 280,
+        "p": 2,
+        "f": 1
+      },
+      "jobs": {
+        "Drill::CrossBoundary|ms": 280,
+        "Drill::CrossBoundary|p": 1,
+        "Drill::NewWindowFail|f": 1,
+        "Drill::NewWindowFail|p": 1
+      },
+      "grams": {
+        "Drill::CrossBoundary": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+]

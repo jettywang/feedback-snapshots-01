@@ -16,6 +16,11 @@ Rake::TestTask.new(:test) do |test|
   test.pattern = "test/**/*.rb"
 end
 
+desc "Run the repeatable Sidekiq minute-metrics window fault drill (controllable clock + recording Redis double)"
+task :metrics_drill do
+  sh "ruby", File.join("drills", "metrics-window", "bin", "run_drill.rb")
+end
+
 namespace :lint do
   desc "Lint ERB files with HERB"
   task :herb do

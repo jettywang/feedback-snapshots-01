@@ -1,0 +1,47 @@
+{
+  "hashes": {
+    "j|261204|3:0": {
+      "Drill::OldWindowOk|ms": "12",
+      "Drill::OldWindowOk|p": "1"
+    },
+    "j|261204|3:04": {
+      "Drill::OldWindowOk|ms": "12",
+      "Drill::OldWindowOk|p": "1"
+    }
+  },
+  "bitfields": {
+    "h|Drill::OldWindowOk-4-3:4": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "ttls": {
+    "h|Drill::OldWindowOk-4-3:4": 28800,
+    "j|261204|3:0": 259200,
+    "j|261204|3:04": 28800
+  }
+}

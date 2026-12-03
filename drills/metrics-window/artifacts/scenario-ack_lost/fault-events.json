@@ -1,0 +1,26 @@
+[
+  {
+    "seq": 9,
+    "phase": "write-w0-ack_lost",
+    "at": "2026-12-04T03:04:59Z",
+    "event": "redis_fault",
+    "kind": "ack_lost",
+    "error_class": "MetricsDrill::RecordingRedis::AckLost",
+    "error_message": "Redis double applied the old-window refresh but the reply/ack was lost (fault=ack_lost, 3 command(s) applied)",
+    "pipeline_commands": [
+      [
+        "HINCRBY",
+        "j|261204|3:04"
+      ],
+      [
+        "HINCRBY",
+        "j|261204|3:04"
+      ],
+      [
+        "EXPIRE",
+        "j|261204|3:04"
+      ]
+    ],
+    "store_applied": true
+  }
+]
