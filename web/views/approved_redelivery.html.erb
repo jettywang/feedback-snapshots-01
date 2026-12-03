@@ -1,0 +1,77 @@
+<section class="approved-redelivery">
+  <header>
+    <h2>Approved redelivery evidence / 一次批准重投证据</h2>
+  </header>
+
+  <p>
+    许可绑定三维度：<code>record_version</code>（存档成员内容版本）、
+    <code>source_collection</code>（来源集合 retry/dead/schedule）、
+    <code>job_identity</code>（作业 JID）。一次批准只对应一个重投操作；
+    中断后的恢复只对账同一次结果，不重复消费批准、不重复入队。
+  </p>
+
+  <div class="table_container">
+    <pre class="approved-report" style="white-space: pre-wrap; word-break: break-word;"><%= h @approved_report.to_s %></pre>
+  </div>
+
+  <% outcome = @approved_outcome %>
+  <% if outcome && outcome.decision %>
+    <div class="table_container">
+      <table>
+        <tbody>
+          <tr>
+            <th>Permission / 许可状态</th>
+            <td>
+              <strong><%= outcome.decision.allowed ? "ALLOWED" : "DENIED" %></strong>
+              (<code><%= h outcome.decision.reason %></code>)
+              <%= h outcome.decision.message %>
+            </td>
+          </tr>
+          <tr>
+            <th>Approval / 批准</th>
+            <td><code><%= h outcome.approval_id %></code></td>
+          </tr>
+          <% if outcome.operation %>
+            <tr>
+              <th>Operation / 操作</th>
+              <td>
+                <code><%= h outcome.operation.operation_id %></code>
+                state=<code><%= h outcome.operation.state %></code>
+                action=<code><%= h outcome.operation.action %></code>
+                <% if outcome.recovered %><span class="btn btn-default">recovered same result</span><% end %>
+                <% if outcome.replayed %><span class="btn btn-default">replayed same result</span><% end %>
+              </td>
+            </tr>
+            <% if outcome.operation.receipt %>
+              <tr>
+                <th>Queue receipt / 队列证据</th>
+                <td>
+                  queue=<code><%= h outcome.operation.receipt.queue %></code>
+                  jid=<code><%= h outcome.operation.receipt.jid %></code>
+                  status=<code><%= h outcome.operation.receipt.status %></code>
+                  reconciled=<code><%= h outcome.operation.receipt.reconciled.to_s %></code>
+                  queue_length_after=<code><%= h outcome.operation.receipt.queue_length_after.to_s %></code>
+                </td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if outcome.uncertain? %>
+      <form action="<%= root_path %>approved-redelivery/<%= h outcome.approval_id %>/recover" method="post">
+        <%= csrf_tag %>
+        <input class="btn btn-primary" type="submit" value="Recover / 恢复同一次结果">
+      </form>
+    <% end %>
+  <% end %>
+
+  <% if @approved_view %>
+    <p>
+      <a class="btn btn-default" href="<%= root_path %>retries">Retries</a>
+      <a class="btn btn-default" href="<%= root_path %>morgue">Dead</a>
+      <a class="btn btn-default" href="<%= root_path %>scheduled">Scheduled</a>
+    </p>
+  <% end %>
+</section>

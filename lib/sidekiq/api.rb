@@ -478,6 +478,15 @@ module Sidekiq
       self["jid"]
     end
 
+    # Content version of the exact archived member backing this record
+    # (a sha256 fingerprint of the raw Redis value). Two records that share
+    # a JID but carry different payload revisions (a newer retry stage, edited
+    # arguments, a replaced archive row) have different versions and must not
+    # be treated as the same archived task by an approval binding.
+    def record_version
+      Sidekiq::ApprovedRedelivery.record_version(@value)
+    end
+
     def iterable_state
       @iterable_state ||= Sidekiq::IterableJobQuery.new(jid)[jid]
     end
@@ -604,6 +613,13 @@ module Sidekiq
 
     def id
       "#{@score}|#{item["jid"]}"
+    end
+
+    # Redis key/name of the sorted-set collection containing this entry
+    # (`retry`, `dead` or `schedule`). Nil when the entry was constructed
+    # without a parent set, e.g. for list rendering.
+    def source_collection
+      @parent&.name
     end
 
     # The timestamp associated with this entry

@@ -5,6 +5,7 @@
 HEAD
 ----------
 
+- Add approval-bound manual redelivery (`Sidekiq::ApprovedRedelivery`): a one-time approval binds the selected archived record by record version (content fingerprint), source collection (`retry`/`dead`/`schedule`) and job identity (JID), so a same-JID different archive revision cannot reuse the grant. Execution is one idempotent operation per approval with a claim gate, an event/evidence trail and queue reconciliation that recovers the same result after an interrupted/unknown submission without consuming the approval twice or enqueueing twice. New Web endpoints `POST /approved-redelivery`, `GET /approved-redelivery/:approval_id` and `POST /approved-redelivery/:approval_id/recover` render a permission/action/evidence report (JSON or HTML); the legacy retry actions are unchanged. See `docs/approved-redelivery.md` and `test/approved_redelivery_acceptance_test.rb`.
 - Fix cancellation of iterable jobs before their first checkpoint [#7099]
 - Do not count or log an interrupted iterable job as a failure [#7103]
 - `config.redis=` now raises if the Redis connection pool was already created, instead of silently ignoring the new settings. The error names the code which created the pool. Apps which configure Sidekiq inside `Rails.application.reloader.to_prepare` should move that code out: `to_prepare` runs again on every code reload in development, and the second run will raise. `Sidekiq::CurrentAttributes.persist("Current")` takes a String, so it does not need `to_prepare` either [#7115]

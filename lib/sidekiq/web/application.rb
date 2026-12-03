@@ -2,6 +2,7 @@
 
 require "sidekiq/paginator"
 require "sidekiq/web/helpers"
+require "sidekiq/web/approved_redelivery"
 
 module Sidekiq
   class Web
@@ -341,6 +342,51 @@ module Sidekiq
         redirect "#{root_path}scheduled"
       end
 
+      # Approval-bound manual redelivery. Unlike the legacy `/retries/:key`
+      # and `/morgue/:key` actions (locator is only `score-jid` and the
+      # entry is retried directly), this endpoint requires a one-time approval
+      # bound to the exact selected archive record via record version, source
+      # collection and job identity. The same approval idempotently resumes the
+      # same operation after an interrupted/uncertain submission.
+      #
+      # Form/JSON parameters:
+      #   approval_id - the issued one-time approval
+      #   source      - retry | dead | schedule (the archive collection)
+      #   key         - the row key `<score>-<jid>` shown on the page
+      #   recover     - any non-empty value reconciles/resumes the operation
+      post "/approved-redelivery" do
+        service = approved_redelivery_service
+        approval_id = url_params("approval_id")
+        outcome = if url_params("recover")
+          service.recover(approval_id: approval_id)
+        else
+          service.execute(
+            approval_id: approval_id,
+            source: url_params("source"),
+            key: url_params("key")
+          )
+        end
+        render_approved_redelivery_outcome(outcome)
+      end
+
+      # View the approval's permission binding and how its single consumption
+      # operation ended (state, action, receipt and the full event evidence).
+      get "/approved-redelivery/:approval_id" do
+        approval_id = route_params(:approval_id)
+        view = approved_redelivery_service.view(approval_id: approval_id)
+        if view
+          render_approved_redelivery_view(view)
+        else
+          approved_redelivery_not_found(approval_id)
+        end
+      end
+
+      # Explicit recovery entry point for an interrupted/uncertain call.
+      post "/approved-redelivery/:approval_id/recover" do
+        outcome = approved_redelivery_service.recover(approval_id: route_params(:approval_id))
+        render_approved_redelivery_outcome(outcome)
+      end
+
       get "/dashboard/stats" do
         redirect "#{root_path}stats"
       end
@@ -475,6 +521,7 @@ module Sidekiq
       end
       helpers WebHelpers
       helpers Paginator
+      helpers ApprovedRedeliveryRoutes
     end
   end
 end
