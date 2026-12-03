@@ -1,0 +1,5 @@
+Fixed ``StapledByteStream.send_eof()`` and ``StapledObjectStream.send_eof()``
+closing only the send half of the combined stream, delivering the end-of-file
+indication at most once across retries and cancellation, and surfacing the same
+failure report until it succeeds. The new ``send_eof_delivered`` attribute tells
+callers whether the send half actually accepted the end-of-file.

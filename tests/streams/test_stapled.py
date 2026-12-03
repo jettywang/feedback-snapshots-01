@@ -7,7 +7,15 @@ from typing import TypeVar
 
 import pytest
 
-from anyio import ClosedResourceError, EndOfStream
+from anyio import (
+    BrokenResourceError,
+    CancelScope,
+    ClosedResourceError,
+    EndOfStream,
+    Event,
+    create_memory_object_stream,
+    create_task_group,
+)
 from anyio.abc import (
     ByteReceiveStream,
     ByteSendStream,
@@ -239,3 +247,174 @@ class TestStapledObjectStream:
             await stapled.receive()
         with pytest.raises(ClosedResourceError):
             await stapled.send(b"")  # type: ignore[arg-type]
+
+
+@dataclass
+class PausingObjectSendStream(DummyObjectSendStream[str]):
+    """A send stream that blocks inside aclose() until released."""
+
+    entered: Event = field(init=False, default_factory=Event)
+    release: Event = field(init=False, default_factory=Event)
+    close_count: int = field(init=False, default=0)
+
+    async def aclose(self) -> None:
+        self.close_count += 1
+        self.entered.set()
+        await self.release.wait()
+        self._closed = True
+
+
+@dataclass
+class PausingByteSendStream(DummyByteSendStream):
+    """A byte send stream that blocks inside aclose() until released."""
+
+    entered: Event = field(init=False, default_factory=Event)
+    release: Event = field(init=False, default_factory=Event)
+    close_count: int = field(init=False, default=0)
+
+    async def aclose(self) -> None:
+        self.close_count += 1
+        self.entered.set()
+        await self.release.wait()
+        self._closed = True
+
+
+@dataclass
+class FailingByteSendStream(DummyByteSendStream):
+    """A byte send stream whose half-close always reports failure."""
+
+    close_count: int = field(init=False, default=0)
+
+    async def aclose(self) -> None:
+        self.close_count += 1
+        raise BrokenResourceError
+
+
+@dataclass
+class FailingObjectSendStream(DummyObjectSendStream[str]):
+    """A send stream whose half-close always reports failure."""
+
+    close_count: int = field(init=False, default=0)
+
+    async def aclose(self) -> None:
+        self.close_count += 1
+        raise BrokenResourceError
+
+
+class TestStapledStreamSendEof:
+    async def test_object_send_eof_keeps_receive_half_open(self) -> None:
+        send_stream, receive_stream = create_memory_object_stream[str](1)
+        async with StapledObjectStream(send_stream, receive_stream) as stapled:
+            await stapled.send("record-1")
+            await stapled.send_eof()
+            await stapled.send_eof()
+            assert stapled.send_eof_delivered
+            assert send_stream.statistics().open_send_streams == 0
+            assert receive_stream.statistics().open_receive_streams == 1
+            with pytest.raises(ClosedResourceError):
+                await stapled.send("after-eof")
+
+            assert await stapled.receive() == "record-1"
+            with pytest.raises(EndOfStream):
+                await stapled.receive()
+
+    async def test_byte_send_eof_keeps_receive_half_open(self) -> None:
+        send_stream, receive_stream = create_memory_object_stream[bytes](1)
+        async with StapledByteStream(send_stream, receive_stream) as stapled:
+            await stapled.send(b"record")
+            await stapled.send_eof()
+            await stapled.send_eof()
+            assert stapled.send_eof_delivered
+            assert send_stream.statistics().open_send_streams == 0
+            assert receive_stream.statistics().open_receive_streams == 1
+
+            assert await receive_stream.receive() == b"record"
+            with pytest.raises(EndOfStream):
+                await receive_stream.receive()
+
+    async def test_send_eof_cancelled_before_handoff_is_retryable(self) -> None:
+        send_stream = DummyObjectSendStream[str]()
+        receive_stream = DummyObjectReceiveStream[str](["ack"])
+        stapled = StapledObjectStream(send_stream, receive_stream)
+        with CancelScope() as scope:
+            scope.cancel()
+            await stapled.send_eof()
+
+        assert scope.cancelled_caught
+        assert not stapled.send_eof_delivered
+        assert send_stream.buffer == []
+        # The retry delivers the indication, and further calls do not repeat it
+        await stapled.send_eof()
+        await stapled.send_eof()
+        assert stapled.send_eof_delivered
+        assert await stapled.receive() == "ack"
+        await stapled.aclose()
+
+    async def test_send_eof_cancelled_during_handoff_keeps_delivered(self) -> None:
+        send_stream = PausingObjectSendStream()
+        async with StapledObjectStream(
+            send_stream, DummyObjectReceiveStream[str]([])
+        ) as stapled:
+            async with create_task_group() as tg:
+                tg.start_soon(stapled.send_eof)
+                await send_stream.entered.wait()
+                tg.cancel_scope.cancel()
+                send_stream.release.set()
+
+            assert stapled.send_eof_delivered
+            assert send_stream.close_count == 1
+            await stapled.send_eof()
+            assert send_stream.close_count == 1
+
+    async def test_send_eof_failure_keeps_send_half_reported_unaccepted(self) -> None:
+        send_stream = FailingObjectSendStream()
+        stapled = StapledObjectStream(send_stream, DummyObjectReceiveStream[str]([]))
+        with pytest.raises(BrokenResourceError):
+            await stapled.send_eof()
+
+        with pytest.raises(BrokenResourceError):
+            await stapled.send_eof()
+
+        # The failed request confirms the send half was not accepted, and a retry
+        # reports the same failure instead of silently looking like success
+        assert not stapled.send_eof_delivered
+        assert send_stream.close_count == 1
+
+    async def test_byte_send_eof_cancelled_during_handoff_keeps_delivered(self) -> None:
+        send_stream = PausingByteSendStream()
+        async with StapledByteStream(
+            send_stream, DummyByteReceiveStream(b"ack")
+        ) as stapled:
+            async with create_task_group() as tg:
+                tg.start_soon(stapled.send_eof)
+                await send_stream.entered.wait()
+                tg.cancel_scope.cancel()
+                send_stream.release.set()
+
+            assert stapled.send_eof_delivered
+            assert send_stream.close_count == 1
+            await stapled.send_eof()
+            assert send_stream.close_count == 1
+            assert await stapled.receive() == b"ack"
+
+    async def test_byte_send_eof_failure_keeps_send_half_reported_unaccepted(
+        self,
+    ) -> None:
+        send_stream = FailingByteSendStream()
+        stapled = StapledByteStream(send_stream, DummyByteReceiveStream(b"ack"))
+        with pytest.raises(BrokenResourceError):
+            await stapled.send_eof()
+
+        with pytest.raises(BrokenResourceError):
+            await stapled.send_eof()
+
+        assert not stapled.send_eof_delivered
+        assert send_stream.close_count == 1
+
+    async def test_aclose_closes_both_halves_after_send_eof(self) -> None:
+        send_stream, receive_stream = create_memory_object_stream[str](1)
+        stapled = StapledObjectStream(send_stream, receive_stream)
+        await stapled.send_eof()
+        await stapled.aclose()
+        assert send_stream.statistics().open_send_streams == 0
+        assert receive_stream.statistics().open_receive_streams == 0

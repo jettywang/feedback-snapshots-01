@@ -8,9 +8,10 @@ __all__ = (
 
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AsyncExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
+from .. import CancelScope, ClosedResourceError, Lock, get_cancelled_exc_class
 from ..abc import (
     ByteReceiveStream,
     ByteSendStream,
@@ -21,6 +22,7 @@ from ..abc import (
     ObjectStream,
     TaskGroup,
 )
+from ..lowlevel import checkpoint_if_cancelled
 
 T_Item = TypeVar("T_Item")
 T_Stream = TypeVar("T_Stream")
@@ -40,6 +42,13 @@ class StapledByteStream(ByteStream):
 
     send_stream: ByteSendStream
     receive_stream: ByteReceiveStream
+    _send_eof_lock: Lock = field(init=False, default_factory=Lock, repr=False)
+    _send_eof_error: BaseException | None = field(init=False, default=None, repr=False)
+    _closed: bool = field(init=False, default=False, repr=False)
+    #: ``True`` once the end-of-file indication has reached the send stream. A
+    #: ``send_eof()`` call cancelled before the indication is handed over leaves this
+    #: ``False``, so a later call still delivers it.
+    send_eof_delivered: bool = field(init=False, default=False)
 
     async def receive(self, max_bytes: int = 65536) -> bytes:
         if max_bytes < 1:
@@ -51,11 +60,69 @@ class StapledByteStream(ByteStream):
         await self.send_stream.send(item)
 
     async def send_eof(self) -> None:
-        await self.send_stream.aclose()
+        """
+        Send an end-of-file indication to the peer, leaving the receive half open.
+
+        The indication reaches the send stream at most once. A cancellation that
+        arrives before the hand-off begins leaves the indication unsent, so a later
+        call still delivers it; a cancellation that arrives during the hand-off is
+        deferred until the indication has been handed over, so later calls neither
+        repeat it nor fail. Queued items remain available from :meth:`receive` in
+        either case, and :meth:`aclose` stays an independent, full close.
+
+        :raises ~anyio.ClosedResourceError: if the send stream has been explicitly
+            closed
+        :raises ~anyio.BrokenResourceError: if the send stream has been rendered
+            unusable due to external causes
+
+        """
+        if self._closed:
+            raise ClosedResourceError
+
+        await checkpoint_if_cancelled()
+        self._raise_send_eof_error()
+        if self.send_eof_delivered:
+            return
+
+        async with self._send_eof_lock:
+            if self._closed:
+                raise ClosedResourceError
+
+            self._raise_send_eof_error()
+            if not self.send_eof_delivered:
+                # Only the hand-off itself is shielded: a cancellation that arrives
+                # while waiting for the lock must stay able to leave the indication
+                # undelivered and retryable
+                with CancelScope(shield=True):
+                    try:
+                        await self.send_stream.aclose()
+                    except BaseException as exc:
+                        if not isinstance(exc, get_cancelled_exc_class()):
+                            self._send_eof_error = exc
+
+                        raise
+                    else:
+                        self.send_eof_delivered = True
+
+        # Let a cancellation that arrived while the hand-off was shielded reach the
+        # caller, without disturbing what was already delivered
+        await checkpoint_if_cancelled()
+
+    def _raise_send_eof_error(self) -> None:
+        if self._send_eof_error is not None:
+            raise self._send_eof_error
 
     async def aclose(self) -> None:
-        await self.send_stream.aclose()
-        await self.receive_stream.aclose()
+        if self._closed:
+            return
+
+        self._closed = True
+        try:
+            await self.send_stream.aclose()
+        finally:
+            # The receive half is still closed even if closing the send half failed,
+            # so a full close never leaves one side behind
+            await self.receive_stream.aclose()
 
     @property
     def extra_attributes(self) -> Mapping[Any, Callable[[], Any]]:
@@ -79,6 +146,13 @@ class StapledObjectStream(ObjectStream[T_Item], Generic[T_Item]):
 
     send_stream: ObjectSendStream[T_Item]
     receive_stream: ObjectReceiveStream[T_Item]
+    _send_eof_lock: Lock = field(init=False, default_factory=Lock, repr=False)
+    _send_eof_error: BaseException | None = field(init=False, default=None, repr=False)
+    _closed: bool = field(init=False, default=False, repr=False)
+    #: ``True`` once the end-of-file indication has reached the send stream. A
+    #: ``send_eof()`` call cancelled before the indication is handed over leaves this
+    #: ``False``, so a later call still delivers it.
+    send_eof_delivered: bool = field(init=False, default=False)
 
     async def receive(self) -> T_Item:
         return await self.receive_stream.receive()
@@ -97,11 +171,69 @@ class StapledObjectStream(ObjectStream[T_Item], Generic[T_Item]):
         send_nowait(item)
 
     async def send_eof(self) -> None:
-        await self.send_stream.aclose()
+        """
+        Send an end-of-file indication to the peer, leaving the receive half open.
+
+        The indication reaches the send stream at most once. A cancellation that
+        arrives before the hand-off begins leaves the indication unsent, so a later
+        call still delivers it; a cancellation that arrives during the hand-off is
+        deferred until the indication has been handed over, so later calls neither
+        repeat it nor fail. Queued items remain available from :meth:`receive` in
+        either case, and :meth:`aclose` stays an independent, full close.
+
+        :raises ~anyio.ClosedResourceError: if the send stream has been explicitly
+            closed
+        :raises ~anyio.BrokenResourceError: if the send stream has been rendered
+            unusable due to external causes
+
+        """
+        if self._closed:
+            raise ClosedResourceError
+
+        await checkpoint_if_cancelled()
+        self._raise_send_eof_error()
+        if self.send_eof_delivered:
+            return
+
+        async with self._send_eof_lock:
+            if self._closed:
+                raise ClosedResourceError
+
+            self._raise_send_eof_error()
+            if not self.send_eof_delivered:
+                # Only the hand-off itself is shielded: a cancellation that arrives
+                # while waiting for the lock must stay able to leave the indication
+                # undelivered and retryable
+                with CancelScope(shield=True):
+                    try:
+                        await self.send_stream.aclose()
+                    except BaseException as exc:
+                        if not isinstance(exc, get_cancelled_exc_class()):
+                            self._send_eof_error = exc
+
+                        raise
+                    else:
+                        self.send_eof_delivered = True
+
+        # Let a cancellation that arrived while the hand-off was shielded reach the
+        # caller, without disturbing what was already delivered
+        await checkpoint_if_cancelled()
+
+    def _raise_send_eof_error(self) -> None:
+        if self._send_eof_error is not None:
+            raise self._send_eof_error
 
     async def aclose(self) -> None:
-        await self.send_stream.aclose()
-        await self.receive_stream.aclose()
+        if self._closed:
+            return
+
+        self._closed = True
+        try:
+            await self.send_stream.aclose()
+        finally:
+            # The receive half is still closed even if closing the send half failed,
+            # so a full close never leaves one side behind
+            await self.receive_stream.aclose()
 
     @property
     def extra_attributes(self) -> Mapping[Any, Callable[[], Any]]:

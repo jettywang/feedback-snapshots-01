@@ -1,0 +1,47 @@
+[
+  {
+    "case": "cancel-before-handoff",
+    "stream": "StapledByteStream",
+    "first_outcome": "cancelled",
+    "eof_after_first": 0,
+    "send_eof_delivered": false,
+    "eof_after_second": 1,
+    "receive_after_queue": "end-of-stream",
+    "acks": [
+      "accept-1"
+    ],
+    "aclose_outcome": "closed",
+    "send_half_closed": true,
+    "receive_half_closed": true
+  },
+  {
+    "case": "cancel-after-handoff",
+    "stream": "StapledByteStream",
+    "first_outcome": "cancelled",
+    "eof_after_first": 1,
+    "send_eof_delivered": true,
+    "eof_after_second": 1,
+    "receive_after_queue": "end-of-stream",
+    "acks": [
+      "accept-1"
+    ],
+    "aclose_outcome": "closed",
+    "send_half_closed": true,
+    "receive_half_closed": true
+  },
+  {
+    "case": "failed-end-request",
+    "stream": "StapledByteStream",
+    "first_outcome": "BrokenResourceError",
+    "eof_after_first": 0,
+    "send_eof_delivered": false,
+    "eof_after_second": 0,
+    "receive_after_queue": "end-of-stream",
+    "acks": [
+      "accept-1"
+    ],
+    "aclose_outcome": "send-half reported failure",
+    "send_half_closed": false,
+    "receive_half_closed": true
+  }
+]

@@ -88,6 +88,24 @@ It comes in two variants:
 * :class:`~.streams.stapled.StapledObjectStream` (combines an
   :class:`~.abc.ObjectReceiveStream` with a compatible :class:`~.abc.ObjectSendStream`)
 
+Ending the send half
+********************
+
+:meth:`~.abc.ByteStream.send_eof` on a stapled stream ends only the send half; the
+receive half stays open, so a peer can finish sending and still read an
+acknowledgement that was queued before the end-of-file was sent. A repeated or
+concurrent call delivers the indication to the send stream at most once, and
+:meth:`~.abc.AsyncResource.aclose` remains a separate, full close of both halves.
+
+An end request can be cancelled before the indication reaches the send stream, or
+after it has already been applied there. In the first case the indication is still
+unsent and a later call delivers it; in the second it is already delivered, so a
+later call neither repeats it nor fails. The ``send_eof_delivered`` attribute on
+both stapled stream classes reports whether the indication has reached the send
+stream, which lets a caller of a failed request tell whether the send half was
+accepted. A failure reported by the underlying stream keeps being raised by
+subsequent calls until it succeeds.
+
 Buffered byte streams
 ---------------------
 
