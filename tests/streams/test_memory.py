@@ -152,6 +152,85 @@ async def test_close_receive_clone_while_receiving() -> None:
         assert receive2.receive_nowait() == "hello"
 
 
+async def test_revoke_receive_clone_while_receiving() -> None:
+    send, receive1 = create_memory_object_stream[str](1)
+    receive2 = receive1.clone()
+
+    async def receive() -> str:
+        return await receive1.receive()
+
+    with send, receive2:
+        with pytest.RaisesGroup(ClosedResourceError):
+            async with create_task_group() as tg:
+                tg.start_soon(receive)
+                await wait_all_tasks_blocked()
+                # Revoke before the waiting receiver is handed any item
+                receive1.revoke()
+                assert receive1.statistics().tasks_waiting_receive == 0
+                assert receive1.statistics().open_receive_streams == 1
+
+        # The remaining clone is still eligible
+        send.send_nowait("hello")
+        assert receive2.receive_nowait() == "hello"
+
+
+async def test_revoke_leaves_buffered_items_for_other_clones() -> None:
+    send, receive1 = create_memory_object_stream[str](1)
+    receive2 = receive1.clone()
+    with send, receive2:
+        send.send_nowait("buffered")
+        receive1.revoke()
+        # The already buffered item stays queued for the eligible clone
+        assert receive1.statistics().current_buffer_used == 1
+        assert receive1.statistics().open_receive_streams == 1
+        assert receive2.receive_nowait() == "buffered"
+
+
+async def test_revoke_after_handoff_keeps_delivered_item() -> None:
+    send, receive1 = create_memory_object_stream[str]()
+    receive2 = receive1.clone()
+    received: list[str] = []
+
+    async def receive() -> None:
+        received.append(await receive1.receive())
+
+    with send, receive2:
+        async with create_task_group() as tg:
+            tg.start_soon(receive)
+            await wait_all_tasks_blocked()
+            # Item is handed over, but the receiver has not resumed yet
+            send.send_nowait("handed")
+            receive1.revoke()
+
+        assert received == ["handed"]
+        with pytest.raises(WouldBlock):
+            receive2.receive_nowait()
+
+
+async def test_revoke_last_receive_clone_unblocks_sender() -> None:
+    send, receive1 = create_memory_object_stream[str](1)
+    receive2 = receive1.clone()
+
+    async def send_item() -> None:
+        await send.send("blocked")
+
+    with send, receive2:
+        send.send_nowait("buffered")
+        with pytest.RaisesGroup(BrokenResourceError):
+            async with create_task_group() as tg:
+                tg.start_soon(send_item)
+                await wait_all_tasks_blocked()
+                assert receive1.statistics().tasks_waiting_send == 1
+                # Revoking one clone leaves the other clone's sender blocked
+                receive1.revoke()
+                assert receive1.statistics().tasks_waiting_send == 1
+                assert receive1.statistics().open_receive_streams == 1
+                # Revoking the last clone releases the sender with
+                # BrokenResourceError instead of silently dropping the item
+                receive2.revoke()
+                assert receive1.statistics().open_receive_streams == 0
+
+
 async def test_close_send_clone_while_sending() -> None:
     send1, receive = create_memory_object_stream[str]()
     send2 = send1.clone()

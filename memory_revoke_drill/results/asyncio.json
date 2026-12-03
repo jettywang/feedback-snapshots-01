@@ -1,0 +1,112 @@
+{
+  "backend": "asyncio",
+  "parked_send_and_revoke": {
+    "events": [
+      {
+        "actor": "primary",
+        "outcome": "got",
+        "item": "buffered"
+      },
+      {
+        "actor": "sender",
+        "outcome": "sent",
+        "item": "queued"
+      },
+      {
+        "actor": "primary",
+        "outcome": "got",
+        "item": "queued"
+      }
+    ],
+    "parked": {
+      "buffer_used": 1,
+      "open_receive_streams": 2,
+      "tasks_waiting_send": 1,
+      "tasks_waiting_receive": 0
+    },
+    "after_revoke": {
+      "buffer_used": 1,
+      "open_receive_streams": 1,
+      "tasks_waiting_send": 1,
+      "tasks_waiting_receive": 0
+    },
+    "first_read": "buffered",
+    "after_unblock": {
+      "buffer_used": 1,
+      "open_receive_streams": 1,
+      "tasks_waiting_send": 0,
+      "tasks_waiting_receive": 0
+    },
+    "second_read": "queued",
+    "after_drain": {
+      "buffer_used": 0,
+      "open_receive_streams": 1,
+      "tasks_waiting_send": 0,
+      "tasks_waiting_receive": 0
+    }
+  },
+  "waiting_clone_revoked": {
+    "events": [
+      {
+        "actor": "standby",
+        "outcome": "closed"
+      },
+      {
+        "actor": "primary",
+        "outcome": "got",
+        "item": "item"
+      }
+    ],
+    "waiting": {
+      "buffer_used": 0,
+      "open_receive_streams": 2,
+      "tasks_waiting_send": 0,
+      "tasks_waiting_receive": 1
+    },
+    "after_revoke": {
+      "buffer_used": 0,
+      "open_receive_streams": 1,
+      "tasks_waiting_send": 0,
+      "tasks_waiting_receive": 0
+    },
+    "remaining_read": "item",
+    "final": {
+      "buffer_used": 0,
+      "open_receive_streams": 1,
+      "tasks_waiting_send": 0,
+      "tasks_waiting_receive": 0
+    }
+  },
+  "revoke_all_releases_sender": {
+    "events": [
+      {
+        "actor": "sender",
+        "outcome": "broken"
+      }
+    ],
+    "parked": {
+      "buffer_used": 1,
+      "open_receive_streams": 2,
+      "tasks_waiting_send": 1,
+      "tasks_waiting_receive": 0
+    },
+    "after_first_revoke": {
+      "buffer_used": 1,
+      "open_receive_streams": 1,
+      "tasks_waiting_send": 1,
+      "tasks_waiting_receive": 0
+    },
+    "after_last_revoke": {
+      "buffer_used": 1,
+      "open_receive_streams": 0,
+      "tasks_waiting_send": 0,
+      "tasks_waiting_receive": 0
+    }
+  },
+  "plain_clone_control": {
+    "received": [
+      "primary:first",
+      "clone:second"
+    ]
+  }
+}

@@ -157,14 +157,27 @@ class MemoryObjectReceiveStream(ObjectReceiveStream[T_co], Generic[T_co]):
 
         return MemoryObjectReceiveStream(_state=self._state)
 
-    def close(self) -> None:
+    def revoke(self) -> None:
         """
-        Close the stream.
+        Withdraw this stream's eligibility to receive any further items.
 
-        This works the exact same way as :meth:`aclose`, but is provided as a special
-        case for the benefit of synchronous callbacks.
+        This only takes away this clone's current and future receive eligibility. Any
+        item already handed over to this stream (or to another clone) is unaffected,
+        and items still sitting in the buffer stay queued for the other, still
+        eligible clones, which keep receiving them in the original order.
 
+        A task waiting in :meth:`receive` on this stream is woken up with
+        :exc:`~anyio.ClosedResourceError`. Senders blocked on the stream are only
+        resumed once the last eligible receive clone has been revoked (or closed),
+        at which point they fail with :exc:`~anyio.BrokenResourceError` as usual.
+
+        Calling this on an already closed or revoked stream does nothing.
+
+        .. versionadded:: 4.17
         """
+        self._deactivate()
+
+    def _deactivate(self) -> None:
         if not self._closed:
             self._closed = True
             self._state.open_receive_channels -= 1
@@ -179,6 +192,16 @@ class MemoryObjectReceiveStream(ObjectReceiveStream[T_co], Generic[T_co]):
                     event.set()
 
                 self._waiters = None
+
+    def close(self) -> None:
+        """
+        Close the stream.
+
+        This works the exact same way as :meth:`aclose`, but is provided as a special
+        case for the benefit of synchronous callbacks.
+
+        """
+        self._deactivate()
 
     async def aclose(self) -> None:
         self.close()

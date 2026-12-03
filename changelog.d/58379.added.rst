@@ -1,0 +1,3 @@
+Added ``MemoryObjectReceiveStream.revoke()`` for withdrawing one receive clone's
+eligibility from a shared memory object stream without disturbing the buffered items
+or the other eligible clones

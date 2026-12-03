@@ -69,6 +69,19 @@ for example, the receiving tasks will never see the end of the stream while the
 original send stream remains open. Receive clones distribute items among consumers;
 they do not broadcast every item to every consumer.
 
+A receive clone that should stop taking new items, while its siblings keep receiving,
+can be withdrawn from the queue with
+:meth:`~.streams.memory.MemoryObjectReceiveStream.revoke`. Unlike closing, this only
+removes that clone's *current and future eligibility*: an item already handed over to it
+is not lost, items already sitting in the buffer stay queued for the remaining clones
+(which keep receiving them in their original order), and senders blocked on a full
+buffer stay blocked until a still-eligible clone frees up space. A task waiting in
+``receive()`` on the revoked clone is woken up with :exc:`~ClosedResourceError`.
+Blocked senders are only released once the last eligible receive clone has been revoked
+(or closed), at which point they raise :exc:`~BrokenResourceError` as usual.
+
+.. literalinclude:: snippets/streams/memory_stream_revoke.py
+
 In contrast to other AnyIO streams (but in line with Trio's Channels), memory object
 streams can be closed synchronously, using either the ``close()`` method or by using the
 stream as a context manager:
