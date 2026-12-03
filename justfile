@@ -30,6 +30,14 @@ vendor-schemas:
 generate-hooks:
     tox run -e generate-hooks-config
 
+# audit all builtin schema materials against approved content
+release-audit:
+    check-jsonschema --audit-all-builtin
+
+# audit one builtin schema group, e.g. `just release-audit-one vendor.drone-ci`
+release-audit-one NAME:
+    check-jsonschema --audit-release --builtin-schema {{NAME}}
+
 # bump the project version number
 bump-version NEW_VERSION:
     scripts/bump-version.py "{{NEW_VERSION}}"

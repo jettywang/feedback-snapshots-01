@@ -122,6 +122,72 @@ The following values refer to custom schemas:
   workflow explicitly sets ``timeout-minutes`` on all jobs. (The default value
   for this is 6 hours.)
 
+Builtin Schema Release Audit
+----------------------------
+
+A builtin schema is more than its main ``*.json`` file. Some schemas reference
+companion resources (for example ``kubernetes-definitions.json`` for the Drone
+CI schema), and those companions are read during validation. Release approval
+therefore has to cover the content that is actually read, not just the name of
+the main file.
+
+``--audit-release`` checks one builtin schema as a group: the main file plus
+every companion resource reached through external ``$ref`` values. Each
+material is identified by the SHA-256 digest of its raw bytes and by where it
+was read from. The command does not require instance files.
+
+.. code-block:: bash
+
+    # audit one builtin schema and its used companions
+    check-jsonschema --audit-release --builtin-schema vendor.drone-ci
+
+    # audit every vendored schema as its own material group
+    check-jsonschema --audit-all-builtin
+
+    # provide an explicit approval record
+    check-jsonschema --audit-release \
+        --builtin-schema vendor.github-workflows \
+        --approval-manifest approval.json
+
+When ``--approval-manifest`` is omitted, the bundled ``sha256`` sidecars are
+used as the approved content. A material without a sidecar has no approved
+version and is not treated as approved.
+
+An approval manifest is a JSON object which lists approved releases per group:
+
+.. code-block:: json
+
+    {
+      "groups": {
+        "vendor.github-workflows": {
+          "releases": [
+            {
+              "id": "2026-12",
+              "materials": {
+                "github-workflows.json": "<sha256 of the main file>",
+                "shared-definitions.json": "<sha256 of the companion>"
+              }
+            }
+          ]
+        }
+      }
+    }
+
+The release decision for a group is one of:
+
+- ``approved`` -- every used material (main and companions) matches one
+  approved release.
+- ``pending`` -- the main file is approved but a used companion is missing,
+  unreadable, or belongs to a different version. This is the "mixed main and
+  companion" case and blocks release.
+- ``unapproved`` -- the main file does not match any approved release.
+- ``local`` -- a schema given with ``--schemafile`` validates through its own
+  approval path and is not covered by the builtin release ledger.
+
+``--audit-release`` exits ``0`` for an approved builtin group (or a local
+schema) and ``1`` otherwise. The text report names each material involved --
+main or companion, its digest, and where it was read from.
+
 Downloading and Caching
 -----------------------
 

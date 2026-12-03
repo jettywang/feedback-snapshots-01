@@ -10,6 +10,13 @@ Unreleased
 
 .. vendor-insert-here
 
+- Add ``--audit-release`` and ``--audit-all-builtin`` for checking the full
+  group of materials behind a builtin schema (the main file and every companion
+  resource it references) against approved content. Approval is keyed to the
+  SHA-256 digest of the bytes actually read, and ``--approval-manifest``
+  accepts an explicit release ledger. Local schemas used with ``--schemafile``
+  are audited on their own approval path.
+
 0.40.0
 ------
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import textwrap
 import typing as t
@@ -232,7 +233,32 @@ The '--disable-formats' flag supports the following formats:
     help="Reduce output verbosity",
     count=True,
 )
-@click.argument("instancefiles", required=True, nargs=-1, type=BinaryFileInputParam())
+@click.option(
+    "--audit-release",
+    is_flag=True,
+    help=(
+        "Check the full group of materials for the selected builtin schema "
+        "(main file and every companion resource it uses) against approved "
+        "release content. Does not require instance files."
+    ),
+)
+@click.option(
+    "--audit-all-builtin",
+    is_flag=True,
+    help=(
+        "Audit every vendored builtin schema as its own material group. "
+        "This is the broad release check for all bundled schema materials."
+    ),
+)
+@click.option(
+    "--approval-manifest",
+    help=(
+        "Path to a JSON approval manifest. When omitted, bundled sha256 "
+        "sidecars are used as the approved content for builtin schemas."
+    ),
+    metavar="PATH",
+)
+@click.argument("instancefiles", required=False, nargs=-1, type=BinaryFileInputParam())
 def main(
     *,
     schemafile: str | None,
@@ -253,11 +279,31 @@ def main(
     output_format: t.Literal["text", "json"],
     verbose: int,
     quiet: int,
+    audit_release: bool,
+    audit_all_builtin: bool,
+    approval_manifest: str | None,
     instancefiles: tuple[t.BinaryIO, ...],
 ) -> None:
     args = ParseResult()
 
     args.set_regex_variant(regex_variant, legacy_opt=format_regex)
+
+    if audit_release or audit_all_builtin:
+        _execute_release_audit(
+            schemafile=schemafile,
+            builtin_schema=builtin_schema,
+            check_metaschema=check_metaschema,
+            audit_release=audit_release,
+            audit_all_builtin=audit_all_builtin,
+            approval_manifest=approval_manifest,
+            output_format=output_format,
+            verbosity=1 + verbose - quiet,
+            instancefiles=instancefiles,
+        )
+        return
+
+    if instancefiles == ():
+        raise click.UsageError("at least one instance file must be provided")
 
     args.set_schema(schemafile, builtin_schema, check_metaschema)
     args.set_validator(validator_class)
@@ -292,6 +338,134 @@ def main(
 
 
 # separate parsing from execution for simpler mocking for unit tests
+
+
+def _execute_release_audit(
+    *,
+    schemafile: str | None,
+    builtin_schema: str | None,
+    check_metaschema: bool,
+    audit_release: bool,
+    audit_all_builtin: bool,
+    approval_manifest: str | None,
+    output_format: str,
+    verbosity: int,
+    instancefiles: tuple[t.BinaryIO, ...],
+) -> None:
+    from ..builtin_schemas import NoSuchSchemaError
+    from ..builtin_schemas.approval import (
+        ApprovalLedger,
+        ApprovalManifestError,
+        STATUS_APPROVED,
+        STATUS_LOCAL,
+    )
+    from ..builtin_schemas.release_audit import (
+        AuditReport,
+        audit_all_vendored,
+        audit_builtin_group,
+        audit_local_group,
+    )
+
+    audit_flag = "--audit-all-builtin" if audit_all_builtin else "--audit-release"
+
+    if check_metaschema:
+        raise click.UsageError(f"{audit_flag} cannot be combined with --check-metaschema")
+    if instancefiles:
+        raise click.UsageError(f"{audit_flag} does not accept instance files")
+
+    if audit_all_builtin:
+        if schemafile is not None or builtin_schema is not None:
+            raise click.UsageError(
+                "--audit-all-builtin cannot be combined with --schemafile or "
+                "--builtin-schema"
+            )
+    else:
+        mutex = sum(1 if x else 0 for x in (schemafile, builtin_schema))
+        if mutex != 1:
+            raise click.UsageError(
+                "--audit-release requires exactly one of --schemafile or "
+                "--builtin-schema"
+            )
+
+    ledger: ApprovalLedger | None = None
+    if approval_manifest is not None:
+        try:
+            ledger = ApprovalLedger.from_path(approval_manifest)
+        except ApprovalManifestError as err:
+            raise click.ClickException(str(err)) from err
+
+    try:
+        if audit_all_builtin:
+            report = audit_all_vendored(ledger=ledger)
+        elif builtin_schema is not None:
+            decision = audit_builtin_group(schema_name=builtin_schema, ledger=ledger)
+            report = AuditReport(decisions=[decision])
+        else:
+            assert schemafile is not None
+            decision = audit_local_group(schema_path=schemafile, ledger=ledger)
+            report = AuditReport(decisions=[decision])
+    except NoSuchSchemaError as err:
+        raise click.ClickException(str(err)) from err
+    except OSError as err:
+        raise click.ClickException(f"could not read schema material: {err}") from err
+
+    if output_format.lower() == "json":
+        click.echo(json.dumps(report.to_dict(), indent=2, separators=(",", ": ")))
+    else:
+        _emit_text_audit(report)
+
+    # exit code reflects the release decision:
+    # - 0: everything is an approved release (or a local path which is not
+    #      release-gated)
+    # - 1: any group is not approved / pending / mixed
+    if all(
+        decision.status in (STATUS_APPROVED, STATUS_LOCAL)
+        for decision in report.decisions
+    ):
+        click.get_current_context().exit(0)
+    click.get_current_context().exit(1)
+
+
+def _emit_text_audit(report: AuditReport) -> None:
+    from ..builtin_schemas.approval import (
+        STATUS_APPROVED,
+        STATUS_LOCAL,
+        STATUS_PENDING,
+        STATUS_UNAPPROVED,
+    )
+
+    style_map = {
+        STATUS_APPROVED: ("ok", "green"),
+        STATUS_LOCAL: ("local", "blue"),
+        STATUS_PENDING: ("pending", "yellow"),
+        STATUS_UNAPPROVED: ("unapproved", "red"),
+    }
+
+    for decision in report.decisions:
+        label, color = style_map.get(decision.status, (decision.status, None))
+        click.echo(
+            f"{click.style(label, fg=color)} -- release audit for {decision.group} "
+            f"(approval path: {decision.approval_path})"
+        )
+        click.echo(f"  reason: {decision.reason}")
+        if decision.matched_releases:
+            click.echo(
+                "  matched release(s): " + ", ".join(decision.matched_releases)
+            )
+        click.echo("  materials:")
+        for finding in decision.findings:
+            material = finding.material
+            digest = material.digest[:12] if material.digest else "<unresolved>"
+            detail = f" -- {material.detail}" if material.detail else ""
+            refby = (
+                f" (referenced by {material.referenced_by})"
+                if material.referenced_by
+                else ""
+            )
+            click.echo(
+                f"    {material.role:9} {material.name}: {digest}"
+                f" [{material.origin}]{refby}{detail}"
+            )
 
 
 def build_schema_loader(args: ParseResult) -> SchemaLoaderBase:
