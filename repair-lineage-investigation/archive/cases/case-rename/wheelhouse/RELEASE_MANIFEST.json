@@ -1,0 +1,79 @@
+{
+  "schema": "cibw-forensics/release-manifest/v1",
+  "case_id": "case-rename",
+  "released": true,
+  "generated_at_utc": "2026-12-03T18:35:51.410Z",
+  "release": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-rename/wheelhouse/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+    "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+    "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+    "size": 2299,
+    "rel": "cases/case-rename/wheelhouse/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl"
+  },
+  "selected_candidate": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-rename/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+    "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+    "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+    "size": 2299,
+    "rel": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl"
+  },
+  "move": {
+    "move_id": "move-case-rename-001",
+    "ledger_rel": "moves/case-rename.moves.jsonl"
+  },
+  "repair_call": {
+    "call_id": "case-rename:repair:001",
+    "log_rel": "calls/case-rename.calls.jsonl",
+    "mode": "rename",
+    "input": {
+      "basename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "preserved_rel": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl"
+    },
+    "produced": [
+      {
+        "role": "repaired-wheel",
+        "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-rename/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+        "derived_from_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+        "tag": "cp312-cp312-manylinux_2_17_x86_64"
+      }
+    ]
+  },
+  "ancestor_chain": [
+    {
+      "hop": 1,
+      "stage": "build",
+      "object": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e"
+    },
+    {
+      "hop": 2,
+      "stage": "repair-call",
+      "call_id": "case-rename:repair:001",
+      "input_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "output_sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+      "rename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl -> depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl"
+    },
+    {
+      "hop": 3,
+      "stage": "select",
+      "object": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736"
+    },
+    {
+      "hop": 4,
+      "stage": "final-move",
+      "move_id": "move-case-rename-001",
+      "object": "cases/case-rename/wheelhouse/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736"
+    }
+  ],
+  "stage_anchors": [
+    "cibuildwheel/platforms/macos.py:498-499 (built_wheel / repaired_wheel dirs)",
+    "cibuildwheel/platforms/macos.py:621-629 (prepare_command {wheel}/{dest_dir} + shell)",
+    "cibuildwheel/platforms/macos.py:634 (glob selected repaired wheel)",
+    "cibuildwheel/platforms/macos.py:797-803 (output_dir + move_file)"
+  ]
+}

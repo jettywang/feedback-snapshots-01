@@ -1,0 +1,14 @@
+{
+  "schema": "cibw-forensics/staging-state/v1",
+  "recorded_at_utc": "2026-12-03T18:35:51.412Z",
+  "staging_dir_rel": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64",
+  "files": [
+    {
+      "rel": "built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "size": 1880
+    }
+  ],
+  "retention_note": "Forensic retention: after a real successful run cibuildwheel executes shutil.rmtree(identifier_tmp_dir) at cibuildwheel/platforms/macos.py:806, deleting built_wheel/ and the (now emptied) repaired_wheel/. This investigation keeps the raw repair input and the staging directory for chain-of-custody review."
+}

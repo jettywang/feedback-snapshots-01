@@ -1,0 +1,11 @@
+record-only repair double — candidate batch (no selection performed)
+call_id: case-candidates:repair:001
+case_id: case-candidates
+input wheel: depfix-1.4.2-cp312-cp312-linux_x86_64.whl
+input sha256: a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e
+generated_at_utc: 2026-12-03T18:35:51.459Z
+
+candidates:
+  - C1 depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl sha256=3ef2f04860ac37e2542df21f25508c4b2774781cfb9b71902e33b2156ba628bd group=review-group-a
+  - C2 depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl sha256=fea80abe29be80190f96d00cdaca34f0078a36e42153f0c0014245446fca4387 group=review-group-b
+  - C3 depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl sha256=284ceabef4a3a062b01ff51a46a35aa8da0229528e9b5d0320cf02c74b50f816 group=review-group-c

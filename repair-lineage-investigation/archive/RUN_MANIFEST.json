@@ -1,0 +1,234 @@
+{
+  "schema": "cibw-forensics/run-manifest/v1",
+  "run_id": "repro-fixed",
+  "generated_at_utc": "2026-12-03T18:35:51.474Z",
+  "toolkit": "repair-lineage-investigation",
+  "toolkit_version": "1.0.0",
+  "task": "cibuildwheel repair-step lineage and final selection forensics",
+  "python": "3.12.11",
+  "platform": "macOS-26.5.2-arm64-arm-64bit",
+  "cibuildwheel_importable": true,
+  "cibuildwheel_version": "4.3.5",
+  "cibuildwheel_helper_used_for_move": true,
+  "repo_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace",
+  "seed_git_sha": "456734b79027c5401c67ae013fd42469eb056858",
+  "grounding": {
+    "anchors_total": 27,
+    "anchors_found": 27,
+    "all_found": true
+  },
+  "cases": {
+    "case-rename": {
+      "case_id": "case-rename",
+      "mode": "rename",
+      "call_id": "case-rename:repair:001",
+      "calls_log_rel": "calls/case-rename.calls.jsonl",
+      "moves_log_rel": "moves/case-rename.moves.jsonl",
+      "raw_input": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-rename/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+        "basename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+        "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+        "size": 1880,
+        "rel": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl"
+      },
+      "repair_call_input_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "repair_outputs": [
+        {
+          "role": "repaired-wheel",
+          "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-rename/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+          "derived_from_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+          "tag": "cp312-cp312-manylinux_2_17_x86_64"
+        }
+      ],
+      "outcome": "released",
+      "release": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-rename/wheelhouse/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+        "size": 2299,
+        "rel": "cases/case-rename/wheelhouse/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl"
+      },
+      "move_id": "move-case-rename-001",
+      "release_manifest_rel": "cases/case-rename/wheelhouse/RELEASE_MANIFEST.json",
+      "pending_candidates": []
+    },
+    "case-candidates": {
+      "case_id": "case-candidates",
+      "mode": "candidates",
+      "call_id": "case-candidates:repair:001",
+      "calls_log_rel": "calls/case-candidates.calls.jsonl",
+      "moves_log_rel": "moves/case-candidates.moves.jsonl",
+      "raw_input": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+        "basename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+        "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+        "size": 1880,
+        "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl"
+      },
+      "repair_call_input_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "repair_outputs": [
+        {
+          "role": "candidate-wheel",
+          "candidate_id": "C1",
+          "review_group": "review-group-a",
+          "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "sha256": "3ef2f04860ac37e2542df21f25508c4b2774781cfb9b71902e33b2156ba628bd",
+          "derived_from_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+          "tag": "cp312-cp312-manylinux_2_17_x86_64",
+          "note": "same-basename-as-rename-case-release"
+        },
+        {
+          "role": "candidate-wheel",
+          "candidate_id": "C2",
+          "review_group": "review-group-b",
+          "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "sha256": "fea80abe29be80190f96d00cdaca34f0078a36e42153f0c0014245446fca4387",
+          "derived_from_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+          "tag": "cp312-cp312-manylinux_2_28_x86_64",
+          "note": "newer-manylinux-tag-candidate"
+        },
+        {
+          "role": "candidate-wheel",
+          "candidate_id": "C3",
+          "review_group": "review-group-c",
+          "basename": "depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "sha256": "284ceabef4a3a062b01ff51a46a35aa8da0229528e9b5d0320cf02c74b50f816",
+          "derived_from_sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+          "tag": "cp312-cp312-musllinux_1_2_x86_64",
+          "note": "musllinux-tag-candidate"
+        }
+      ],
+      "outcome": "candidates_pending_review",
+      "release": null,
+      "pending_candidates": [
+        {
+          "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "sha256": "3ef2f04860ac37e2542df21f25508c4b2774781cfb9b71902e33b2156ba628bd",
+          "size": 2224
+        },
+        {
+          "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "sha256": "fea80abe29be80190f96d00cdaca34f0078a36e42153f0c0014245446fca4387",
+          "size": 2224
+        },
+        {
+          "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "basename": "depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "sha256": "284ceabef4a3a062b01ff51a46a35aa8da0229528e9b5d0320cf02c74b50f816",
+          "size": 2220
+        }
+      ]
+    }
+  },
+  "evidence_files": [
+    {
+      "rel": "calls/case-candidates.calls.jsonl",
+      "basename": "case-candidates.calls.jsonl",
+      "sha256": "c660fb9917128f441267c62fc8b128262e0b755c3cac64c8893d4f5110b6ffbd",
+      "size": 8036
+    },
+    {
+      "rel": "calls/case-rename.calls.jsonl",
+      "basename": "case-rename.calls.jsonl",
+      "sha256": "b905490d333c12c31fe1accb5c57e95ef731b214589a8595425dee61e9b52e49",
+      "size": 3846
+    },
+    {
+      "rel": "cases/case-candidates/logs/stages.jsonl",
+      "basename": "stages.jsonl",
+      "sha256": "abd6f9ebdf8f37c92f8cdb83b5b465fc960895ec48d2c0ff0e0485e0682d1be0",
+      "size": 10736
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "size": 1880
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "sha256": "3ef2f04860ac37e2542df21f25508c4b2774781cfb9b71902e33b2156ba628bd",
+      "size": 2224
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "sha256": "fea80abe29be80190f96d00cdaca34f0078a36e42153f0c0014245446fca4387",
+      "size": 2224
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+      "sha256": "284ceabef4a3a062b01ff51a46a35aa8da0229528e9b5d0320cf02c74b50f816",
+      "size": 2220
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/repair-diagnostics.txt",
+      "basename": "repair-diagnostics.txt",
+      "sha256": "94f2ab28e5f9c697ac967571929e81c6db93e0618e5d1e30912e067c709c4d2c",
+      "size": 774
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/stage-state.json",
+      "basename": "stage-state.json",
+      "sha256": "edb88ea3d5fe818b6ee89b152a93a92f18688a094bd37d48491676e9e3b5e5de",
+      "size": 1769
+    },
+    {
+      "rel": "cases/case-candidates/wheelhouse/release-status.json",
+      "basename": "release-status.json",
+      "sha256": "41b8bcdafbeb1dbc4eae31862259d5fa6548986cb0106e6727b8e06d55052d6a",
+      "size": 2179
+    },
+    {
+      "rel": "cases/case-rename/logs/stages.jsonl",
+      "basename": "stages.jsonl",
+      "sha256": "efdafb540f931232d64d2748a996fc615c8eabef246e022c3aeda92f11bc92bf",
+      "size": 11299
+    },
+    {
+      "rel": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/built_wheel/depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-linux_x86_64.whl",
+      "sha256": "a11818e9ca8b56a45fb24651a11b08b148c18994145238f82e162fe8b3bdaf0e",
+      "size": 1880
+    },
+    {
+      "rel": "cases/case-rename/pipeline/cp312-cp312-linux_x86_64/stage-state.json",
+      "basename": "stage-state.json",
+      "sha256": "c3313f2dd039586a4d303560ff9ccd6946e9fffb83a26d86e03cd3e906c3c1d4",
+      "size": 770
+    },
+    {
+      "rel": "cases/case-rename/wheelhouse/RELEASE_MANIFEST.json",
+      "basename": "RELEASE_MANIFEST.json",
+      "sha256": "cc68b17b47a2622575956c170fcff9ad20a1283aad4bfd9d01f1ef91ea0cfe83",
+      "size": 4040
+    },
+    {
+      "rel": "cases/case-rename/wheelhouse/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "sha256": "0660dd40d6e456ff51adfd8da17ea4016ce926445b92806c50767484c36ce736",
+      "size": 2299
+    },
+    {
+      "rel": "moves/case-candidates.moves.jsonl",
+      "basename": "case-candidates.moves.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
+      "rel": "moves/case-rename.moves.jsonl",
+      "basename": "case-rename.moves.jsonl",
+      "sha256": "91fbe644429dbc2e0aa001e06954ce147a75d28db9b90d3180df0c526699e9e8",
+      "size": 1483
+    }
+  ]
+}

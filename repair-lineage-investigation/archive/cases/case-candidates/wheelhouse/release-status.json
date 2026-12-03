@@ -1,0 +1,40 @@
+{
+  "schema": "cibw-forensics/release-status/v1",
+  "case_id": "case-candidates",
+  "released": false,
+  "terminated_stage": "select",
+  "at_utc": "2026-12-03T18:35:51.470Z",
+  "error_class": "cibuildwheel.errors.RepairStepProducedMultipleWheelsError",
+  "error_message": "repair step left 3 wheels in cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel; cibuildwheel refuses to auto-select and aborts before the final move",
+  "candidates_pending_review": [
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "sha256": "3ef2f04860ac37e2542df21f25508c4b2774781cfb9b71902e33b2156ba628bd",
+      "size": 2224
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "sha256": "fea80abe29be80190f96d00cdaca34f0078a36e42153f0c0014245446fca4387",
+      "size": 2224
+    },
+    {
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+      "basename": "depfix-1.4.2-cp312-cp312-musllinux_1_2_x86_64.whl",
+      "sha256": "284ceabef4a3a062b01ff51a46a35aa8da0229528e9b5d0320cf02c74b50f816",
+      "size": 2220
+    }
+  ],
+  "other_staging_files": [
+    {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58404/workspace/repair-lineage-investigation/archive/cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/repair-diagnostics.txt",
+      "basename": "repair-diagnostics.txt",
+      "sha256": "94f2ab28e5f9c697ac967571929e81c6db93e0618e5d1e30912e067c709c4d2c",
+      "size": 774,
+      "rel": "cases/case-candidates/pipeline/cp312-cp312-linux_x86_64/repaired_wheel/repair-diagnostics.txt"
+    }
+  ],
+  "move_records": 0,
+  "review_instruction": "Quarantine these candidates; do not promote by filename. Triage via calls log + digests, then choose exactly one repair output."
+}
