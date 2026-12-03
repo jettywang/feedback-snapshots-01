@@ -10,6 +10,15 @@ Unreleased
 
 .. vendor-insert-here
 
+- Added ``--label SOURCE=LABEL`` (and the ``--input-label`` alias),
+  ``--labels-file``, and ``--show-source`` for assigning public, shareable
+  labels to validation inputs. Text and JSON reports -- including parse
+  failures and standard input -- identify each input by its approved label,
+  bound to the input source so same-named files from different approval
+  objects stay correlated after reordering and build-machine absolute paths
+  are not published. ``--show-source`` retains the real local origin for
+  internal troubleshooting.
+
 0.40.0
 ------
 

@@ -42,6 +42,10 @@ class BinaryFileInput:
             self.open()
             self.close()
 
+    @property
+    def is_stdin(self) -> bool:
+        return self._is_stdin
+
     def open(self) -> t.BinaryIO:
         if self._stream is None:
             self._stream = open(self.name, "rb")

@@ -14,15 +14,30 @@ import click
 import jsonschema
 
 from . import format_errors
+from .input_labels import InputIdentity
 from .parsers import ParseError
 from .result import CheckResult
 from .utils import iter_validation_error
 
 
 class Reporter(abc.ABC):
-    def __init__(self, *, verbosity: int, **kwargs: t.Any) -> None:
+    def __init__(
+        self, *, verbosity: int, show_source: bool = False, **kwargs: t.Any
+    ) -> None:
         self.verbosity = verbosity
+        # when True, reports additionally carry the real local source of each
+        # labeled input; the default public view uses labels only
+        self.show_source = show_source
         super().__init__(**kwargs)
+
+    def _internal_source(self, identity: InputIdentity | None) -> str | None:
+        if not self.show_source:
+            return None
+        if identity is None or identity.is_stdin:
+            return None
+        if identity.source in ("-", "<stdin>"):
+            return None
+        return identity.source
 
     @abc.abstractmethod
     def report_success(self, result: CheckResult) -> None:
@@ -45,8 +60,9 @@ class TextReporter(Reporter):
         *,
         verbosity: int,
         stream: t.TextIO | None = None,  # default stream is stdout (None)
+        show_source: bool = False,
     ) -> None:
-        super().__init__(verbosity=verbosity)
+        super().__init__(verbosity=verbosity, show_source=show_source)
         self.stream = stream
 
     def _echo(self, s: str, *, indent: int = 0) -> None:
@@ -60,7 +76,11 @@ class TextReporter(Reporter):
         if self.verbosity > 2:
             self._echo("The following files were checked:")
             for filename in result.successes:
-                self._echo(f"  {filename}")
+                source = self._internal_source(result.identity_for(filename))
+                if source is not None:
+                    self._echo(f"  {filename}  ({source})")
+                else:
+                    self._echo(f"  {filename}")
 
     def _format_validation_error_message(
         self, err: jsonschema.ValidationError, filename: str | None = None
@@ -75,9 +95,12 @@ class TextReporter(Reporter):
         self,
         filename: str,
         err: jsonschema.ValidationError,
+        source: str | None = None,
     ) -> None:
+        location_name = f"{filename} ({source})" if source else filename
         self._echo(
-            self._format_validation_error_message(err, filename=filename), indent=2
+            self._format_validation_error_message(err, filename=location_name),
+            indent=2,
         )
         if err.context:
             best_match = jsonschema.exceptions.best_match(err.context)
@@ -110,14 +133,22 @@ class TextReporter(Reporter):
                         indent=2,
                     )
 
-    def _show_parse_error(self, filename: str, err: ParseError) -> None:
+    def _show_parse_error(
+        self,
+        filename: str,
+        err: ParseError,
+        source: str | None = None,
+    ) -> None:
         if self.verbosity < 2:
             mode: t.Literal["minimal", "short", "full"] = "minimal"
         elif self.verbosity < 3:
             mode = "short"
         else:
             mode = "full"
-        self._echo(textwrap.indent(format_errors.format_error(err, mode=mode), "  "))
+        formatted = format_errors.format_error(err, mode=mode)
+        if source is not None:
+            formatted = f"source: {source}\n{formatted}"
+        self._echo(textwrap.indent(formatted, "  "))
 
     def report_errors(self, result: CheckResult) -> None:
         if self.verbosity < 1:
@@ -125,18 +156,26 @@ class TextReporter(Reporter):
         if result.parse_errors:
             self._echo("Several files failed to parse.")
             for filename, errors in result.parse_errors.items():
+                source = self._internal_source(result.identity_for(filename))
                 for err in errors:
-                    self._show_parse_error(filename, err)
+                    self._show_parse_error(filename, err, source=source)
         if result.validation_errors:
             self._echo("Schema validation errors were encountered.")
             for filename, parse_errors in result.validation_errors.items():
+                source = self._internal_source(result.identity_for(filename))
                 for parse_err in parse_errors:
-                    self._show_validation_error(filename, parse_err)
+                    self._show_validation_error(filename, parse_err, source=source)
 
 
 class JsonReporter(Reporter):
-    def __init__(self, *, verbosity: int, pretty: bool = True) -> None:
-        super().__init__(verbosity=verbosity)
+    def __init__(
+        self,
+        *,
+        verbosity: int,
+        pretty: bool = True,
+        show_source: bool = False,
+    ) -> None:
+        super().__init__(verbosity=verbosity, show_source=show_source)
         # default to pretty output, can add a switch to disable this in the future
         self.pretty = pretty
 
@@ -146,19 +185,30 @@ class JsonReporter(Reporter):
         else:
             click.echo(json.dumps(data, separators=(",", ":")))
 
+    def _input_sources(self, result: CheckResult) -> dict[str, str]:
+        sources: dict[str, str] = {}
+        for public, identity in result.identities.items():
+            source = self._internal_source(identity)
+            if source is not None:
+                sources[public] = source
+        return sources
+
     def report_success(self, result: CheckResult) -> None:
         report_obj: dict[str, t.Any] = {"status": "ok"}
         if self.verbosity > 0:
             report_obj["errors"] = []
         if self.verbosity > 1:
             report_obj["checked_paths"] = list(result.successes)
+            if self.show_source:
+                report_obj["input_sources"] = self._input_sources(result)
         self._dump(report_obj)
 
     def _dump_error_map(
         self,
-        error_map: dict[str, list[jsonschema.ValidationError]],
+        result: CheckResult,
     ) -> t.Iterator[dict[str, t.Any]]:
-        for filename, errors in error_map.items():
+        for filename, errors in result.validation_errors.items():
+            source = self._internal_source(result.identity_for(filename))
             for err in errors:
                 item = {
                     "filename": filename,
@@ -166,6 +216,8 @@ class JsonReporter(Reporter):
                     "message": err.message,
                     "has_sub_errors": bool(err.context),
                 }
+                if source is not None:
+                    item["source"] = source
                 if err.context:
                     best_match = jsonschema.exceptions.best_match(err.context)
                     best_deep_match = find_best_deep_match(err)
@@ -189,24 +241,28 @@ class JsonReporter(Reporter):
 
     def _dump_parse_errors(
         self,
-        error_map: dict[str, list[ParseError]],
+        result: CheckResult,
     ) -> t.Iterator[dict[str, str]]:
-        for filename, errors in error_map.items():
+        for filename, errors in result.parse_errors.items():
+            source = self._internal_source(result.identity_for(filename))
             for err in errors:
-                yield {
+                item: dict[str, str] = {
                     "filename": filename,
                     "message": str(err),
                 }
+                if source is not None:
+                    item["source"] = source
+                yield item
 
     def report_errors(self, result: CheckResult) -> None:
         report_obj: dict[str, t.Any] = {"status": "fail"}
         if self.verbosity > 1:
             report_obj["successes"] = list(result.successes)
+            if self.show_source:
+                report_obj["input_sources"] = self._input_sources(result)
         if self.verbosity > 0:
-            report_obj["errors"] = list(self._dump_error_map(result.validation_errors))
-            report_obj["parse_errors"] = list(
-                self._dump_parse_errors(result.parse_errors)
-            )
+            report_obj["errors"] = list(self._dump_error_map(result))
+            report_obj["parse_errors"] = list(self._dump_parse_errors(result))
         self._dump(report_obj)
 
 

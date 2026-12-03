@@ -39,6 +39,80 @@ Detailed helptext is always available interactively via
      - By default, when an error is encountered, ``check-jsonschema`` will pretty-print
        the error and exit. Use ``--traceback-mode full`` to request the full traceback
        be printed, for debugging and troubleshooting.
+   * - ``--label SOURCE=LABEL``
+     - Assign a public, shareable label to an input so that text and JSON reports
+       identify it by the label instead of its machine-local path. May be repeated.
+       See :ref:`public-input-labels`.
+   * - ``--labels-file PATH``
+     - Load source-to-label mappings (JSON or YAML) for a reusable label plan.
+   * - ``--show-source``
+     - Include the real local source path next to public labels in reports, for
+       internal troubleshooting. Leave off for logs shared across teams.
+
+.. _public-input-labels:
+
+Public Input Labels and Log Redaction
+-------------------------------------
+
+When validation logs are shared across teams, the absolute paths of input files
+on a build machine can be published along with the diagnostics. To avoid this,
+assign each input a **public label** with ``--label``. Reports (both the text
+and JSON reporters, and including parse failures) then use the label as the
+input identity, and the real path is never printed.
+
+Each ``--label`` value has the form ``SOURCE=LABEL``:
+
+- ``SOURCE`` is the input path exactly as passed on the command line. Path
+  spellings are also matched canonically, so ``./config.json`` and
+  ``/path/to/config.json`` can refer to the same file when they resolve to it.
+- Use ``-`` as ``SOURCE`` to label a configuration piped in on standard input.
+  An unlabeled stdin input keeps the stable identity ``<stdin>`` within the run.
+- ``LABEL`` is the public name visible in shared logs. Labels must be unique
+  within one check run.
+
+Label bindings are attached to the input source, not to its position in the
+argument list. Two files with the same basename but from different approval
+objects can therefore receive distinct labels, and reordering the inputs does
+not change which diagnostic belongs to which label.
+
+For example, two ``config.json`` files from separate approval objects plus a
+piped configuration can be checked in one plan:
+
+.. code-block:: bash
+
+    check-jsonschema \
+      --schemafile ./config-schema.json \
+      --label /builds/approval-alpha/config.json=approval-alpha-config \
+      --label /builds/approval-beta/config.json=approval-beta-config \
+      --label -=pipeline-feed-config \
+      /builds/approval-alpha/config.json \
+      /builds/approval-beta/config.json \
+      -
+
+A parse error in the alpha file is reported as
+``Failed to parse approval-alpha-config``, while schema errors for the beta
+file and the piped configuration are prefixed with their own labels. Rerunning
+with the inputs in a different order yields the same label-to-diagnostic
+associations.
+
+A reusable per-batch label plan can be supplied with ``--labels-file``. The
+file is a JSON or YAML mapping of source to label, or a list of
+``{"source": ..., "label": ...}`` entries:
+
+.. code-block:: json
+
+    {
+      "/builds/approval-alpha/config.json": "approval-alpha-config",
+      "/builds/approval-beta/config.json": "approval-beta-config",
+      "-": "pipeline-feed-config"
+    }
+
+Internal on-call staff who need the real origin can pass ``--show-source``;
+this adds the physical source path (as a ``source`` field in JSON and as a
+parenthesized suffix in text) alongside the public label. Logs produced
+without ``--show-source`` contain only the approved public labels. A
+runnable end-to-end check of this scenario lives at
+``scripts/verify_public_labels.py``.
 
 Environment Variables
 ---------------------

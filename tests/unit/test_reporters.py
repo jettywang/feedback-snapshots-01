@@ -261,3 +261,88 @@ def test_text_print_parse_error_with_cause(capsys):
               whoopsie during parsing
                 JSONDecodeError: a bad thing happened: line 1 column 2 (char 1)
             """) in captured.out
+
+
+def _labeled_result_with_same_basename(tmp_path):
+    from check_jsonschema.input_labels import InputIdentity
+
+    alpha_path = tmp_path / "approval-alpha" / "config.json"
+    beta_path = tmp_path / "approval-beta" / "config.json"
+    alpha_path.parent.mkdir()
+    beta_path.parent.mkdir()
+    alpha_path.write_text("{")
+    beta_path.write_text('{"count": "seven"}')
+
+    validator = Draft7Validator(
+        {"type": "object", "properties": {"count": {"type": "integer"}}}
+    )
+    beta_err = next(validator.iter_errors({"count": "seven"}))
+
+    result = CheckResult()
+    result.record_parse_error(
+        InputIdentity(
+            public="alpha-label",
+            source=str(alpha_path),
+            index=0,
+            resolved=str(alpha_path),
+        ),
+        ParseError("Failed to parse alpha-label"),
+    )
+    result.record_validation_error(
+        InputIdentity(
+            public="beta-label",
+            source=str(beta_path),
+            index=1,
+            resolved=str(beta_path),
+        ),
+        beta_err,
+    )
+    result.record_validation_success(
+        InputIdentity(public="pipe-label", source="-", index=2, is_stdin=True)
+    )
+    return result, alpha_path, beta_path
+
+
+def test_text_reporter_uses_public_labels_only(capsys, tmp_path):
+    result, alpha_path, beta_path = _labeled_result_with_same_basename(tmp_path)
+    reporter = TextReporter(verbosity=1, show_source=False)
+    reporter.report_result(result)
+    out = capsys.readouterr().out
+
+    assert "alpha-label" in out
+    assert "beta-label::$.count" in out
+    assert "'seven' is not of type 'integer'" in out
+    assert str(alpha_path) not in out
+    assert str(beta_path) not in out
+
+
+def test_text_reporter_show_source_adds_real_origins(capsys, tmp_path):
+    result, alpha_path, beta_path = _labeled_result_with_same_basename(tmp_path)
+    reporter = TextReporter(verbosity=1, show_source=True)
+    reporter.report_result(result)
+    out = capsys.readouterr().out
+
+    assert f"source: {alpha_path}" in out
+    assert f"beta-label ({beta_path})::$.count" in out
+    # stdin has no physical source and must not be annotated with one
+    assert "pipe-label (" not in out
+
+
+def test_json_reporter_uses_public_labels_and_optional_source(capsys, tmp_path):
+    result, alpha_path, beta_path = _labeled_result_with_same_basename(tmp_path)
+
+    JsonReporter(verbosity=1, pretty=False, show_source=False).report_result(result)
+    public = json.loads(capsys.readouterr().out)
+    parse_item = public["parse_errors"][0]
+    assert parse_item["filename"] == "alpha-label"
+    assert "source" not in parse_item
+    error_item = public["errors"][0]
+    assert error_item["filename"] == "beta-label"
+    assert "source" not in error_item
+    assert str(alpha_path) not in json.dumps(public)
+    assert str(beta_path) not in json.dumps(public)
+
+    JsonReporter(verbosity=1, pretty=False, show_source=True).report_result(result)
+    internal = json.loads(capsys.readouterr().out)
+    assert internal["parse_errors"][0]["source"] == str(alpha_path)
+    assert internal["errors"][0]["source"] == str(beta_path)

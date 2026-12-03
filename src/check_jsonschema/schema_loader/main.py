@@ -11,6 +11,7 @@ from referencing import Registry
 
 from ..builtin_schemas import get_builtin_schema
 from ..formats import FormatOptions, format_checker_for_regex_impl, make_format_checker
+from ..input_labels import InputIdentity
 from ..parsers import ParserSet
 from ..regex_variants import RegexImplementation
 from ..utils import is_url_ish
@@ -63,7 +64,7 @@ def _extend_with_pattern_implementation(
 class SchemaLoaderBase:
     def get_validator(
         self,
-        path: pathlib.Path | str,
+        path: pathlib.Path | str | InputIdentity,
         instance_doc: dict[str, t.Any],
         format_opts: FormatOptions,
         regex_impl: RegexImplementation,
@@ -100,9 +101,9 @@ class SchemaLoader(SchemaLoaderBase):
         self._parsers = ParserSet()
 
         # setup a schema reader lazily, when needed
-        self._reader: (
-            LocalSchemaReader | HttpSchemaReader | StdinSchemaReader | None
-        ) = None
+        self._reader: LocalSchemaReader | HttpSchemaReader | StdinSchemaReader | None = (
+            None
+        )
 
     @property
     def reader(self) -> LocalSchemaReader | HttpSchemaReader | StdinSchemaReader:
@@ -138,7 +139,7 @@ class SchemaLoader(SchemaLoaderBase):
 
     def get_validator(
         self,
-        path: pathlib.Path | str,
+        path: pathlib.Path | str | InputIdentity,
         instance_doc: dict[str, t.Any],
         format_opts: FormatOptions,
         regex_impl: RegexImplementation,
@@ -272,7 +273,7 @@ class MetaSchemaLoader(SchemaLoaderBase):
 
     def get_validator(
         self,
-        path: pathlib.Path | str,
+        path: pathlib.Path | str | InputIdentity,
         instance_doc: dict[str, t.Any],
         format_opts: FormatOptions,
         regex_impl: RegexImplementation,

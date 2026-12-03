@@ -10,6 +10,7 @@ import jsonschema
 from ..catalog import CUSTOM_SCHEMA_NAMES, SCHEMA_CATALOG
 from ..checker import SchemaChecker
 from ..formats import KNOWN_FORMATS
+from ..input_labels import InputLabelPlan
 from ..instance_loader import InstanceLoader
 from ..parsers import SUPPORTED_FILE_FORMATS
 from ..regex_variants import RegexImplementation, RegexVariantName
@@ -210,6 +211,41 @@ The '--disable-formats' flag supports the following formats:
     default="text",
 )
 @click.option(
+    "--label",
+    "--input-label",
+    "labels",
+    multiple=True,
+    metavar="SOURCE=LABEL",
+    help=(
+        "Assign a public, shareable label to one input so reports identify "
+        "it by the label instead of its machine-local path. SOURCE is the "
+        "instance path exactly as passed on the command line (or '-' for "
+        "standard input) and LABEL is the public name. May be repeated to "
+        "label every input. Labels are bound to the source, not to argument "
+        "order, and must be unique within one check run; text and JSON "
+        "reports, including parse failures, use the label."
+    ),
+)
+@click.option(
+    "--labels-file",
+    metavar="PATH",
+    help=(
+        "A JSON or YAML file mapping input sources (paths as passed, or '-' "
+        "for standard input) to public labels, or a list of "
+        "{'source': ..., 'label': ...} entries. This provides a reusable "
+        "label plan for batched or shared runs."
+    ),
+)
+@click.option(
+    "--show-source",
+    is_flag=True,
+    help=(
+        "Include the real local source path alongside public labels in "
+        "reports. Use for internal troubleshooting; logs produced without "
+        "this flag contain only the public labels."
+    ),
+)
+@click.option(
     "--color",
     help="Force or disable colorized output. Defaults to autodetection.",
     default="auto",
@@ -251,6 +287,9 @@ def main(
     fill_defaults: bool,
     validator_class: type[jsonschema.protocols.Validator] | None,
     output_format: t.Literal["text", "json"],
+    labels: tuple[str, ...],
+    labels_file: str | None,
+    show_source: bool,
     verbose: int,
     quiet: int,
     instancefiles: tuple[t.BinaryIO, ...],
@@ -264,6 +303,9 @@ def main(
 
     args.base_uri = base_uri
     args.instancefiles = instancefiles
+    args.labels = labels
+    args.labels_file = labels_file
+    args.show_source = show_source
 
     normalized_disable_formats: tuple[str, ...] = tuple(
         f for sublist in disable_formats for f in sublist
@@ -313,17 +355,19 @@ def build_schema_loader(args: ParseResult) -> SchemaLoaderBase:
 
 
 def build_instance_loader(args: ParseResult) -> InstanceLoader:
+    label_plan = InputLabelPlan.from_options(args.labels, args.labels_file)
     return InstanceLoader(
         args.instancefiles,
         default_filetype=args.default_filetype,
         force_filetype=args.force_filetype,
         data_transform=args.data_transform,
+        label_plan=label_plan,
     )
 
 
 def build_reporter(args: ParseResult) -> Reporter:
     cls = REPORTER_BY_NAME[args.output_format]
-    return cls(verbosity=args.verbosity)
+    return cls(verbosity=args.verbosity, show_source=args.show_source)
 
 
 def build_checker(args: ParseResult) -> SchemaChecker:

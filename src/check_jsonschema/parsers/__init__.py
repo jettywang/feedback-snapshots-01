@@ -69,22 +69,26 @@ class ParserSet:
         path: pathlib.Path | str,
         default_filetype: str,
         force_filetype: str | None = None,
+        *,
+        display_path: str | None = None,
     ) -> t.Callable[[t.IO[bytes]], t.Any]:
         if force_filetype:
             filetype = force_filetype
         else:
             filetype = path_to_type(path, default_type=default_filetype)
 
+        shown_path = display_path if display_path is not None else path
+
         if filetype in self._by_tag:
             return self._by_tag[filetype]
 
         if filetype in MISSING_SUPPORT_MESSAGES:
             raise BadFileTypeError(
-                f"cannot parse {path} because support is missing for {filetype}\n"
+                f"cannot parse {shown_path} because support is missing for {filetype}\n"
                 + MISSING_SUPPORT_MESSAGES[filetype]
             )
         raise BadFileTypeError(
-            f"cannot parse {path} as it is not one of the supported filetypes: "
+            f"cannot parse {shown_path} as it is not one of the supported filetypes: "
             + ",".join(self._by_tag.keys())
         )
 
@@ -94,14 +98,22 @@ class ParserSet:
         path: pathlib.Path | str,
         default_filetype: str,
         force_filetype: str | None = None,
+        *,
+        display_path: str | None = None,
     ) -> t.Any:
-        loadfunc = self.get(path, default_filetype, force_filetype)
+        loadfunc = self.get(
+            path,
+            default_filetype,
+            force_filetype,
+            display_path=display_path,
+        )
         try:
             if isinstance(data, bytes):
                 data = io.BytesIO(data)
             return loadfunc(data)
         except LOADING_FAILURE_ERROR_TYPES as e:
-            raise FailedFileLoadError(f"Failed to parse {path}") from e
+            shown_path = display_path if display_path is not None else path
+            raise FailedFileLoadError(f"Failed to parse {shown_path}") from e
 
     def parse_file(
         self,

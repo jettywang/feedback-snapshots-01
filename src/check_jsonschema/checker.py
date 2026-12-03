@@ -9,6 +9,7 @@ import referencing.exceptions
 
 from . import format_errors
 from .formats import FormatOptions
+from .input_labels import InputIdentity
 from .instance_loader import InstanceLoader
 from .parsers import ParseError
 from .regex_variants import RegexImplementation
@@ -51,7 +52,7 @@ class SchemaChecker:
         raise _Exit(1)
 
     def get_validator(
-        self, path: pathlib.Path | str, doc: dict[str, t.Any]
+        self, path: pathlib.Path | str | InputIdentity, doc: dict[str, t.Any]
     ) -> jsonschema.protocols.Validator:
         try:
             return self._schema_loader.get_validator(

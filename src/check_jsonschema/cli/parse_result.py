@@ -43,6 +43,10 @@ class ParseResult:
         self.verbosity: int = 1
         self.traceback_mode: t.Literal["short", "full"] = "short"
         self.output_format: str = "text"
+        # public input labels / source redaction controls
+        self.labels: tuple[str, ...] = ()
+        self.labels_file: str | None = None
+        self.show_source: bool = False
 
     def set_regex_variant(
         self,
