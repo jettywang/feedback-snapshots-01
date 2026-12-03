@@ -1100,6 +1100,8 @@ Adds a stored query.
         is_trusted=False,
         source="plugin",
         owner_id=None,
+        public_parameters=None,
+        actor_parameters=None,
         on_success_message=None,
         on_success_message_sql=None,
         on_success_redirect=None,
@@ -1136,6 +1138,10 @@ Adds a stored query.
     Identifies where the query came from. Defaults to ``"plugin"``.
 ``owner_id`` - string, optional
     Actor ID of the query owner, used by private query permissions.
+``public_parameters`` - list of strings, optional
+    Inputs whose values may travel in a share link, see :ref:`queries_sharing`.
+``actor_parameters`` - list of strings, optional
+    Inputs whose values follow the account that opens the page instead of the account that saved the query.
 ``on_success_message``, ``on_success_message_sql``, ``on_success_redirect``, ``on_error_message``, ``on_error_redirect`` - strings, optional
     Options for :ref:`writable queries <queries_writable>`.
 ``replace`` - boolean, optional
@@ -1181,9 +1187,9 @@ await .get_query(database, name)
 
 Returns a ``StoredQuery`` dataclass instance, or ``None`` if the query does not exist.
 
-``StoredQuery`` has the following attributes: ``database``, ``name``, ``sql``, ``title``, ``description``, ``description_html``, ``hide_sql``, ``fragment``, ``parameters``, ``is_write``, ``is_private``, ``is_trusted``, ``source``, ``owner_id``, ``on_success_message``, ``on_success_message_sql``, ``on_success_redirect``, ``on_error_message`` and ``on_error_redirect``.
+``StoredQuery`` has the following attributes: ``database``, ``name``, ``sql``, ``title``, ``description``, ``description_html``, ``hide_sql``, ``fragment``, ``parameters``, ``public_parameters``, ``actor_parameters``, ``is_write``, ``is_private``, ``is_trusted``, ``source``, ``owner_id``, ``on_success_message``, ``on_success_message_sql``, ``on_success_redirect``, ``on_error_message`` and ``on_error_redirect``.
 
-``parameters`` is a list of explicit parameter names.
+``parameters`` is a list of explicit parameter names. ``public_parameters`` and ``actor_parameters`` record which inputs may travel in a share link and which follow the account that opens the page - see :ref:`queries_sharing`.
 
 .. _datasette_list_queries:
 

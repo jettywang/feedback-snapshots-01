@@ -239,11 +239,17 @@ The page for arbitrary SQL queries (/database/-/query?sql=...) and stored querie
 ``hide_sql`` - ``bool``
     Boolean indicating if the SQL should be hidden
 
+``legacy_notice`` - ``str``
+    A human readable explanation of unresolved legacy parameter values on this stored query page, or None.
+
 ``metadata`` - ``dict``
     Metadata dictionary for the database or stored query. Stored query metadata may include options such as ``hide_sql``, ``on_success_message`` and ``on_error_redirect``.
 
 ``named_parameter_values`` - ``dict``
     Dictionary of named SQL parameter values, keyed by parameter name without the leading ``:``.
+
+``parameter_scopes`` - ``dict``
+    Where each stored query input comes from, for stored query pages: ``public`` shareable filter names, ``actor`` names whose values follow the signed-in account, ``legacy`` names whose origin is unknown, ``unknown`` names the query does not use, plus ``account_values``, ``legacy_values`` and ``ignored`` values explaining what was used and what was rejected from the incoming link.
 
 ``private`` - ``bool``
     Boolean indicating if this is a private database
@@ -268,6 +274,9 @@ The page for arbitrary SQL queries (/database/-/query?sql=...) and stored querie
 
 ``select_templates`` - ``list``
     List of template names that were considered for this page, with the selected template prefixed by ``*``.
+
+``share_url`` - ``str``
+    URL that shares this stored query, containing only its shareable filters and none of the account-derived or legacy values. None for arbitrary SQL queries.
 
 ``show_hide_hidden`` - ``str``
     Rendered hidden ``<input>`` HTML preserving the current ``_hide_sql`` or ``_show_sql`` state.
@@ -638,6 +647,9 @@ Query create page
 
 The form for saving a new stored query, at ``/<database>/-/queries/store``. Rendered using the ``query_create.html`` template.
 
+``actor_parameters`` - ``list[str]``
+    Names the actor marked as following the account that opens the query, as a list of strings
+
 ``analysis_error`` - ``str | None``
     Error message if the SQL could not be analyzed, for example because it is not valid, otherwise None
 
@@ -665,6 +677,9 @@ The form for saving a new stored query, at ``/<database>/-/queries/store``. Rend
 ``name`` - ``str``
     The name entered for the query, used in its URL
 
+``public_parameters`` - ``list[str]``
+    Names the actor marked as shareable filters, as a list of strings
+
 ``save_disabled`` - ``bool``
     True if the query cannot be saved, because there is no SQL, it could not be analyzed or the actor lacks a permission it needs
 
@@ -681,6 +696,9 @@ Query edit page
 ---------------
 
 The form for editing a stored query, at ``/<database>/<query>/-/edit``. Rendered using the ``query_edit.html`` template.
+
+``actor_parameters`` - ``list[str]``
+    Names recorded as following the account that opens the query, as a list of strings
 
 ``analysis_error`` - ``str | None``
     Error message if the SQL could not be analyzed, for example because it is not valid, otherwise None
@@ -708,6 +726,9 @@ The form for editing a stored query, at ``/<database>/<query>/-/edit``. Rendered
 
 ``name`` - ``str``
     Name of the query being edited
+
+``public_parameters`` - ``list[str]``
+    Names recorded as shareable filters, as a list of strings
 
 ``query_url`` - ``str``
     URL of the page for the query
@@ -743,6 +764,38 @@ The page asking for confirmation before deleting a stored query, at ``/<database
 
 ``select_templates`` - ``list[str]``
     The template names Datasette considered, with an asterisk next to the one that was used
+
+Share query page
+----------------
+
+The shareable link for a stored query, at ``/<database>/<query>/-/share``. Rendered using the ``query_share.html`` template.
+
+``database`` - ``str``
+    Database name
+
+``database_color`` - ``str``
+    Color assigned to the database
+
+``legacy_notice`` - ``str``
+    A human readable explanation if the query has legacy fields and no recorded scopes, or an empty string
+
+``name`` - ``str``
+    Name of the query being shared
+
+``omitted_parameters`` - ``list[dict]``
+    Inputs deliberately left out of the link, each with ``name`` and ``reason``. Account-derived defaults and legacy fields are never copied into a share link.
+
+``public_parameters`` - ``list[dict]``
+    Shareable filters included in the link, each with ``name`` and ``value``
+
+``select_templates`` - ``list[str]``
+    The template names Datasette considered, with an asterisk next to the one that was used
+
+``share_url`` - ``str``
+    The shareable URL: query name plus only the filters approved for sharing
+
+``title`` - ``str``
+    The title of the query, or an empty string
 
 Execute write page
 ------------------

@@ -154,6 +154,7 @@ from .views.stored_queries import (
     QueryEditView,
     QueryListView,
     QueryParametersView,
+    QueryShareView,
     QueryStoreView,
     QueryUpdateView,
 )
@@ -1216,6 +1217,8 @@ class Datasette:
         is_trusted: bool = False,
         source: str = "plugin",
         owner_id: str | None = None,
+        public_parameters: Iterable[str] | None = None,
+        actor_parameters: Iterable[str] | None = None,
         on_success_message: str | None = None,
         on_success_message_sql: str | None = None,
         on_success_redirect: str | None = None,
@@ -1239,6 +1242,8 @@ class Datasette:
             is_trusted=is_trusted,
             source=source,
             owner_id=owner_id,
+            public_parameters=public_parameters,
+            actor_parameters=actor_parameters,
             on_success_message=on_success_message,
             on_success_message_sql=on_success_message_sql,
             on_success_redirect=on_success_redirect,
@@ -1264,6 +1269,8 @@ class Datasette:
         is_trusted=stored_queries.UNCHANGED,
         source=stored_queries.UNCHANGED,
         owner_id=stored_queries.UNCHANGED,
+        public_parameters=stored_queries.UNCHANGED,
+        actor_parameters=stored_queries.UNCHANGED,
         on_success_message=stored_queries.UNCHANGED,
         on_success_message_sql=stored_queries.UNCHANGED,
         on_success_redirect=stored_queries.UNCHANGED,
@@ -1286,6 +1293,8 @@ class Datasette:
             is_trusted=is_trusted,
             source=source,
             owner_id=owner_id,
+            public_parameters=public_parameters,
+            actor_parameters=actor_parameters,
             on_success_message=on_success_message,
             on_success_message_sql=on_success_message_sql,
             on_success_redirect=on_success_redirect,
@@ -3180,6 +3189,10 @@ ORDER BY allowed.parent, allowed.child
         add_route(
             QueryUpdateView.as_view(self),
             r"/(?P<database>[^\/\.]+)/(?P<query>[^\/\.]+)/-/update$",
+        )
+        add_route(
+            QueryShareView.as_view(self),
+            r"/(?P<database>[^\/\.]+)/(?P<query>[^\/\.]+)/-/share$",
         )
         add_route(
             QueryDeleteView.as_view(self),

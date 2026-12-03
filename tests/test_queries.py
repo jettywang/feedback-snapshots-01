@@ -1175,6 +1175,281 @@ async def test_query_update_api_rejects_trusted_queries_but_internal_update_allo
     assert query.title == "Internal"
 
 
+async def test_query_share_link_keeps_only_public_filters_and_receiver_scope():
+    ds = Datasette(memory=True, settings={"default_allow_sql": True})
+    db = ds.add_memory_database("query_share_scope", name="data")
+    await db.execute_write(
+        """
+        create table rows (
+            id integer primary key,
+            region text,
+            category text,
+            year integer
+        )
+        """
+    )
+    await db.execute_write(
+        """
+        insert into rows (region, category, year) values
+            ('north', 'books', 2024),
+            ('north', 'books', 2025),
+            ('north', 'games', 2024),
+            ('south', 'books', 2024),
+            ('south', 'games', 2025)
+        """
+    )
+    await ds.invoke_startup()
+    await ds.add_query(
+        "data",
+        "regional_report",
+        """
+        select id, region, category, year from rows
+        where region = :region and category = :category and year = :year
+        """,
+        title="Regional report",
+        source="user",
+        owner_id="author",
+        is_private=False,
+        public_parameters=["category"],
+        actor_parameters=["region"],
+        parameters=["region", "category", "year"],
+    )
+    # An older saved query with no recorded scopes: its single value is a
+    # legacy field whose origin Datasette cannot name
+    await ds.add_query(
+        "data",
+        "legacy_report",
+        "select id, region, category, year from rows where category = :category",
+        title="Legacy report",
+        source="user",
+        owner_id="author",
+        is_private=False,
+        parameters=["category"],
+    )
+    await ds.update_query(
+        "data",
+        "legacy_report",
+        public_parameters=["year"],
+        actor_parameters=[],
+    )
+
+    author = {"id": "author", "region": "north"}
+    recipient = {"id": "recipient", "region": "south"}
+
+    # The author saves a bookmark from their own account-derived region and
+    # a shareable category, then asks for the share link
+    author_page = await ds.client.get(
+        "/data/regional_report?category=books&year=2024", actor=author
+    )
+    assert author_page.status_code == 200
+    author_rows = (
+        await ds.client.get(
+            "/data/regional_report.json?category=books&year=2024", actor=author
+        )
+    ).json()["rows"]
+    assert [row["region"] for row in author_rows] == ["north"]
+
+    share_page = await ds.client.get(
+        "/data/regional_report/-/share?category=books&year=2024", actor=author
+    )
+    assert share_page.status_code == 200
+    soup = Soup(share_page.text, "html.parser")
+    share_url = soup.select_one("#query-share-url")["value"]
+    assert "category=books" in share_url
+    # Neither the account-derived region nor the legacy year travel with it
+    assert "region=" not in share_url
+    assert "year=" not in share_url
+    # The share page names the inputs it left out and why
+    assert "region" in share_page.text
+    assert "year" in share_page.text
+
+    # The same bookmark carries the author's region value if copied blindly;
+    # the recipient must not receive it as their scope
+    forwarded = "/data/regional_report.json?category=books&year=2024&region=north"
+    recipient_rows = (await ds.client.get(forwarded, actor=recipient)).json()["rows"]
+    assert [row["region"] for row in recipient_rows] == ["south"]
+    assert [row["year"] for row in recipient_rows] == [2024]
+
+    # The recipient's own account determines the account-derived value, and
+    # a link value for it is ignored even when the account has no default
+    no_region = (
+        await ds.client.get(
+            "/data/regional_report.json?category=books&year=2024&region=north",
+            actor={"id": "recipient"},
+        )
+    ).json()["rows"]
+    assert no_region == []
+
+    # A legacy field arriving in an older link is kept so the query still
+    # reads normally, and the page says where the value came from is unknown
+    legacy_page = await ds.client.get(
+        "/data/legacy_report?category=books", actor=recipient
+    )
+    assert legacy_page.status_code == 200
+    assert "Origin unknown" in legacy_page.text
+    assert "category" in legacy_page.text
+    legacy_rows = (
+        await ds.client.get("/data/legacy_report.json?category=books", actor=recipient)
+    ).json()["rows"]
+    assert {row["category"] for row in legacy_rows} == {"books"}
+
+
+async def test_query_share_url_is_stable_and_escapes_values():
+    ds = Datasette(memory=True, settings={"default_allow_sql": True})
+    ds.add_memory_database("query_share_url", name="data")
+    await ds.invoke_startup()
+    await ds.add_query(
+        "data",
+        "safe_share",
+        "select :label as label",
+        source="user",
+        owner_id="author",
+        is_private=False,
+        public_parameters=["label"],
+        parameters=["label"],
+    )
+    actor = {"id": "author"}
+    response = await ds.client.get(
+        "/data/safe_share/-/share?label=<script>alert(1)</script>", actor=actor
+    )
+    assert response.status_code == 200
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in response.text
+    assert "value=\"http://localhost/data/safe_share?label=%3Cscript%3E" in (
+        response.text
+    )
+
+
+async def test_query_share_rejects_unknown_parameter_scopes():
+    ds = Datasette(memory=True)
+    ds.root_enabled = True
+    ds.add_memory_database("query_share_invalid", name="data")
+    await ds.invoke_startup()
+    response = await ds.client.post(
+        "/data/-/queries/store",
+        actor={"id": "root"},
+        json={
+            "query": {
+                "name": "invalid_scope",
+                "sql": "select :name as name",
+                "public_parameters": ["other"],
+            }
+        },
+    )
+    assert response.status_code == 400
+    assert response.json()["errors"] == [
+        "public_parameters names unknown parameters: other"
+    ]
+
+    overlap = await ds.client.post(
+        "/data/-/queries/store",
+        actor={"id": "root"},
+        json={
+            "query": {
+                "name": "overlap_scope",
+                "sql": "select :name as name",
+                "public_parameters": ["name"],
+                "actor_parameters": ["name"],
+            }
+        },
+    )
+    assert overlap.status_code == 400
+    assert overlap.json()["errors"] == [
+        "public_parameters and actor_parameters cannot both list: name"
+    ]
+    assert await ds.get_query("data", "invalid_scope") is None
+
+
+async def test_query_update_preserves_parameter_scopes():
+    ds = Datasette(memory=True)
+    ds.root_enabled = True
+    ds.add_memory_database("query_share_update", name="data")
+    await ds.invoke_startup()
+    await ds.add_query(
+        "data",
+        "keep_scopes",
+        "select :region as region, :year as year",
+        source="user",
+        owner_id="root",
+        public_parameters=["year"],
+        actor_parameters=["region"],
+        parameters=["region", "year"],
+    )
+    response = await ds.client.post(
+        "/data/keep_scopes/-/update",
+        actor={"id": "root"},
+        json={"update": {"title": "Kept scopes"}},
+    )
+    assert response.status_code == 200
+    query = await ds.get_query("data", "keep_scopes")
+    assert query.public_parameters == ["year"]
+    assert query.actor_parameters == ["region"]
+    definition = (await ds.client.get("/data/keep_scopes/-/definition")).json()
+    assert definition["query"]["public_parameters"] == ["year"]
+    assert definition["query"]["actor_parameters"] == ["region"]
+
+
+async def test_query_create_and_edit_web_forms_roundtrip_parameter_scopes():
+    ds = Datasette(memory=True, default_deny=True)
+    ds.root_enabled = True
+    ds.add_memory_database("query_share_forms", name="data")
+    await ds.invoke_startup()
+
+    create = await ds.client.post(
+        "/data/-/queries/store",
+        actor={"id": "root"},
+        data={
+            "name": "form_scoped",
+            "title": "Form scoped",
+            "sql": "select :year as year, :tenant as tenant",
+            "is_private": "1",
+            "public_parameters": "year",
+            "actor_parameters": "tenant",
+        },
+        headers={"content-type": "application/x-www-form-urlencoded"},
+    )
+    assert create.status_code == 302
+    query = await ds.get_query("data", "form_scoped")
+    assert query.public_parameters == ["year"]
+    assert query.actor_parameters == ["tenant"]
+
+    edit = await ds.client.post(
+        "/data/form_scoped/-/edit",
+        actor={"id": "root"},
+        data={
+            "title": "Renamed",
+            "description": "",
+            "sql": "select :year as year, :tenant as tenant",
+            "is_private": "1",
+            "public_parameters": "tenant",
+            "actor_parameters": "year",
+        },
+        headers={"content-type": "application/x-www-form-urlencoded"},
+    )
+    assert edit.status_code == 302
+    query = await ds.get_query("data", "form_scoped")
+    assert query.public_parameters == ["tenant"]
+    assert query.actor_parameters == ["year"]
+
+    # Bad scopes are reported on the form, not saved
+    bad = await ds.client.post(
+        "/data/form_scoped/-/edit",
+        actor={"id": "root"},
+        data={
+            "title": "Renamed",
+            "description": "",
+            "sql": "select :year as year, :tenant as tenant",
+            "is_private": "1",
+            "public_parameters": "missing",
+            "actor_parameters": "",
+        },
+        headers={"content-type": "application/x-www-form-urlencoded"},
+    )
+    assert bad.status_code == 400
+    assert "public_parameters names unknown parameters: missing" in bad.text
+    query = await ds.get_query("data", "form_scoped")
+    assert query.public_parameters == ["tenant"]
+
+
 async def _make_ds_with_user_query(name, *, is_private=False, owner_id="owner"):
     ds = Datasette(memory=True, settings={"default_allow_sql": True})
     db = ds.add_memory_database(name, name="data")

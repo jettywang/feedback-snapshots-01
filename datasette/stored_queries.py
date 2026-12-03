@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .utils import tilde_encode, urlsafe_components
@@ -13,6 +13,8 @@ UNCHANGED = object()
 QUERY_OPTION_FIELDS = (
     "hide_sql",
     "fragment",
+    "public_parameters",
+    "actor_parameters",
     "on_success_message",
     "on_success_message_sql",
     "on_success_redirect",
@@ -42,7 +44,16 @@ class StoredQuery:
     on_success_redirect: str | None
     on_error_message: str | None
     on_error_redirect: str | None
+    public_parameters: list[str] = field(default_factory=list)
+    actor_parameters: list[str] = field(default_factory=list)
     private: bool | None = None
+
+LEGACY_PARAMETER_NOTICE = (
+    "This link has a value for “{name}” that was not saved as a shareable "
+    "filter, and Datasette cannot tell where it came from. It was left as "
+    "“{value}” so the query still reads normally. Remove it or enter your own "
+    "value, then run the query."
+)
 
 
 @dataclass
@@ -69,6 +80,8 @@ def stored_query_to_dict(query: StoredQuery) -> dict[str, Any]:
         "is_trusted": query.is_trusted,
         "source": query.source,
         "owner_id": query.owner_id,
+        "public_parameters": list(query.public_parameters),
+        "actor_parameters": list(query.actor_parameters),
         "on_success_message": query.on_success_message,
         "on_success_message_sql": query.on_success_message_sql,
         "on_success_redirect": query.on_success_redirect,
@@ -110,6 +123,12 @@ async def save_queries_from_config(datasette: Any) -> None:
                 is_write=bool(query_config.get("write")),
                 is_trusted=bool(query_config.get("is_trusted", True)),
                 source="config",
+                public_parameters=query_config.get("public_params")
+                or query_config.get("public_parameters")
+                or [],
+                actor_parameters=query_config.get("actor_params")
+                or query_config.get("actor_parameters")
+                or [],
                 on_success_message=query_config.get("on_success_message"),
                 on_success_message_sql=query_config.get("on_success_message_sql"),
                 on_success_redirect=query_config.get("on_success_redirect"),
@@ -140,6 +159,8 @@ def query_row_to_stored_query(
         is_trusted=bool(row["is_trusted"]),
         source=row["source"],
         owner_id=row["owner_id"],
+        public_parameters=list(options.get("public_parameters") or ()),
+        actor_parameters=list(options.get("actor_parameters") or ()),
         on_success_message=options.get("on_success_message"),
         on_success_message_sql=options.get("on_success_message_sql"),
         on_success_redirect=options.get("on_success_redirect"),
@@ -156,6 +177,9 @@ def query_options_json(options: dict[str, Any]) -> str:
         if field == "hide_sql":
             if value:
                 options_dict[field] = True
+        elif field in ("public_parameters", "actor_parameters"):
+            if value:
+                options_dict[field] = list(value)
         elif value is not None:
             options_dict[field] = value
     return json.dumps(options_dict, sort_keys=True)
@@ -178,6 +202,8 @@ async def add_query(
     is_trusted: bool = False,
     source: str = "plugin",
     owner_id: str | None = None,
+    public_parameters: Iterable[str] | None = None,
+    actor_parameters: Iterable[str] | None = None,
     on_success_message: str | None = None,
     on_success_message_sql: str | None = None,
     on_success_redirect: str | None = None,
@@ -190,6 +216,8 @@ async def add_query(
         {
             "hide_sql": hide_sql,
             "fragment": fragment,
+            "public_parameters": public_parameters,
+            "actor_parameters": actor_parameters,
             "on_success_message": on_success_message,
             "on_success_message_sql": on_success_message_sql,
             "on_success_redirect": on_success_redirect,
@@ -256,6 +284,8 @@ async def update_query(
     is_trusted=UNCHANGED,
     source=UNCHANGED,
     owner_id=UNCHANGED,
+    public_parameters=UNCHANGED,
+    actor_parameters=UNCHANGED,
     on_success_message=UNCHANGED,
     on_success_message_sql=UNCHANGED,
     on_success_redirect=UNCHANGED,
@@ -277,6 +307,8 @@ async def update_query(
     option_fields = {
         "hide_sql": hide_sql,
         "fragment": fragment,
+        "public_parameters": public_parameters,
+        "actor_parameters": actor_parameters,
         "on_success_message": on_success_message,
         "on_success_message_sql": on_success_message_sql,
         "on_success_redirect": on_success_redirect,
@@ -311,6 +343,11 @@ async def update_query(
             if field == "hide_sql":
                 if value:
                     options[field] = True
+                else:
+                    options.pop(field, None)
+            elif field in ("public_parameters", "actor_parameters"):
+                if value:
+                    options[field] = list(value)
                 else:
                     options.pop(field, None)
             elif value is None:

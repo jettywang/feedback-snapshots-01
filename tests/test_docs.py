@@ -88,6 +88,7 @@ def documented_views():
             "QueryEditView",
             "QueryListView",
             "QueryParametersView",
+            "QueryShareView",
             "QueryStoreView",
             "QueryUpdateView",
         )

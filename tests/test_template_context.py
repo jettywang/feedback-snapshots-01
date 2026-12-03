@@ -202,6 +202,7 @@ async def get_template_context(ds, path, actor_id=None, expected_status=200):
         ),
         ("query_edit", "/fixtures/saved_by_root/-/edit as root"),
         ("query_delete", "/fixtures/saved_by_root/-/delete as root"),
+        ("query_share", "/fixtures/saved_by_root/-/share as root"),
         ("execute_write", "/fixtures/-/execute-write as root"),
         (
             "execute_write",
@@ -311,8 +312,7 @@ def test_debugging_tools_are_not_part_of_the_stable_contract():
         "permission_check",
         "allow_debug",
         "messages_debug",
-    }
-    # They are documented in their own section, after every stable page
+    }    # They are documented in their own section, after every stable page
     docs = (
         pathlib.Path(__file__).parent.parent / "docs" / "template_context.rst"
     ).read_text()

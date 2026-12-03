@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Share query: {{ title or name }}{% endblock %}
+
+{% block body_class %}query-share db-{{ database|to_css_class }}{% endblock %}
+
+{% block crumbs %}
+{{ crumbs.nav(request=request, database=database) }}
+{% endblock %}
+
+{% block content %}
+
+<div class="query-share-page">
+
+<h1 style="padding-left: 10px; border-left: 10px solid #{{ database_color }}">Share query: {{ title or name }}</h1>
+
+<p>This link contains the query name and only the filters approved for sharing. It does not carry any value derived from your account, so whoever opens it sees rows according to their own permissions and their own values.</p>
+
+<p class="query-share-url">
+    <input type="text" id="query-share-url" value="{{ share_url }}" readonly>
+    <datasette-copy-button for="query-share-url" name="share link"></datasette-copy-button>
+</p>
+
+<h2>Shareable filters</h2>
+{% if public_parameters %}
+    <ul class="query-share-parameters">
+    {% for parameter in public_parameters %}
+        <li><code>{{ parameter.name }}</code> = <code>{{ parameter.value }}</code></li>
+    {% endfor %}
+    </ul>
+{% else %}
+    <p>This query has no shareable filters, so the link just opens the query.</p>
+{% endif %}
+
+{% if omitted_parameters %}
+    <h2>Left out of the link</h2>
+    <ul class="query-share-omitted">
+    {% for parameter in omitted_parameters %}
+        <li><code>{{ parameter.name }}</code> — {{ parameter.reason }}</li>
+    {% endfor %}
+    </ul>
+{% endif %}
+
+{% if legacy_notice %}
+    <p class="message-warning">{{ legacy_notice }}</p>
+{% endif %}
+
+<p><a href="{{ urls.query(database, name) }}">Back to the query</a></p>
+
+</div>
+
+{% endblock %}

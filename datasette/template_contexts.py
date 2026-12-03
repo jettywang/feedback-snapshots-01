@@ -46,6 +46,7 @@ from datasette.views.stored_queries import (
     QueryDeleteContext,
     QueryEditContext,
     QueryListContext,
+    QueryShareContext,
 )
 from datasette.views.table import TableContext
 
@@ -59,6 +60,7 @@ PAGES = {
     "query_create": QueryCreateContext,
     "query_edit": QueryEditContext,
     "query_delete": QueryDeleteContext,
+    "query_share": QueryShareContext,
     "execute_write": ExecuteWriteContext,
     "schema": SchemaContext,
     "create_token": CreateTokenContext,

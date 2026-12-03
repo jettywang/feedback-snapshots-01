@@ -1,0 +1,17 @@
+{#- Inputs for a stored query, grouped by where their value comes from #}
+{% if parameter_scopes %}
+<div class="query-parameter-scopes">
+    {% if parameter_scopes.public %}
+    <p class="query-parameter-scope query-parameter-scope-public"><strong>Shared filters</strong>: {% for name in parameter_scopes.public %}<code>{{ name }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. These values are safe to pass in a link.</p>
+    {% endif %}
+    {% if parameter_scopes.actor %}
+    <p class="query-parameter-scope query-parameter-scope-actor"><strong>Your account</strong>: {% for name in parameter_scopes.actor %}<code>{{ name }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. These values follow the account that opens the page, not whoever saved a link.</p>
+    {% endif %}
+    {% if parameter_scopes.legacy %}
+    <p class="query-parameter-scope query-parameter-scope-legacy"><strong>Origin unknown</strong>: {% for name in parameter_scopes.legacy %}<code>{{ name }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. These inputs were saved before their origin was recorded; their current values are kept so the page still reads normally.</p>
+    {% endif %}
+    {% if parameter_scopes.unknown %}
+    <p class="query-parameter-scope query-parameter-scope-unknown"><strong>Not used</strong>: {% for name in parameter_scopes.unknown %}<code>{{ name }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. The query does not have inputs with these names, so they were ignored.</p>
+    {% endif %}
+</div>
+{% endif %}

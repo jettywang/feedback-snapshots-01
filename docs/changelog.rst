@@ -9,6 +9,7 @@ Changelog
 Unreleased
 ----------
 
+- Stored queries can now be shared with a link that contains only the filters approved for sharing. A query records ``public_parameters`` (safe to travel in a link) and ``actor_parameters`` (whose values follow the account that opens the page). Bookmarks saved before those were recorded keep working, with a notice explaining that a value's origin is unknown. The share link is built at ``/<database>/<query>/-/share``, and permission to view the query and its rows is always checked against the actor who opens it, never the actor who made the bookmark. See :ref:`queries_sharing`.
 - Arbitrary SQL queries can now use ``explain`` and ``explain query plan`` with ``insert``, ``update``, ``delete`` and ``replace`` statements.
 - Renaming a table using the :ref:`alter table API <TableAlterView>` or the alter table dialog now updates the foreign keys in other tables that reference it on every build of SQLite 3.26.0 or later. Previously those foreign keys were left pointing at the old name on builds where ``PRAGMA legacy_alter_table`` is on by default, including the SQLite that ships with macOS.
 

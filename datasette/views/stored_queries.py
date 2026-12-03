@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from urllib.parse import parse_qsl, urlencode
 
@@ -18,6 +19,7 @@ from .query_helpers import (
     _as_bool,
     _as_optional_bool,
     _block_framing,
+    _coerce_parameter_scopes,
     _derived_query_parameters,
     _json_or_form_payload,
     _prepare_query_create,
@@ -27,6 +29,7 @@ from .query_helpers import (
     _query_create_form_error_message,
     _query_edit_form_context,
     _query_list_limit,
+    build_shareable_query_url,
 )
 
 
@@ -117,6 +120,16 @@ class QueryCreateContext(Context):
     is_private: bool = field(
         metadata={"help": "True if the private checkbox should be checked"}
     )
+    public_parameters: list[str] = field(
+        metadata={
+            "help": "Names the actor marked as shareable filters, as a list of strings"
+        }
+    )
+    actor_parameters: list[str] = field(
+        metadata={
+            "help": "Names the actor marked as following the account that opens the query, as a list of strings"
+        }
+    )
     analysis_error: str | None = field(
         metadata={
             "help": "Error message if the SQL could not be analyzed, for example because it is not valid, otherwise None"
@@ -155,6 +168,16 @@ class QueryEditContext(Context):
     )
     is_private: bool = field(
         metadata={"help": "True if the private checkbox should be checked"}
+    )
+    public_parameters: list[str] = field(
+        metadata={
+            "help": "Names recorded as shareable filters, as a list of strings"
+        }
+    )
+    actor_parameters: list[str] = field(
+        metadata={
+            "help": "Names recorded as following the account that opens the query, as a list of strings"
+        }
     )
     query_url: str = field(metadata={"help": "URL of the page for the query"})
     analysis_error: str | None = field(
@@ -495,6 +518,8 @@ class QueryCreateView(BaseView):
         title="",
         description="",
         is_private=True,
+        public_parameters=None,
+        actor_parameters=None,
         status=200,
     ):
         response = await self.render(
@@ -510,6 +535,8 @@ class QueryCreateView(BaseView):
                     title=title,
                     description=description,
                     is_private=is_private,
+                    public_parameters=public_parameters,
+                    actor_parameters=actor_parameters,
                 )
             ),
         )
@@ -569,12 +596,131 @@ class QueryCreateAnalyzeView(BaseView):
         return _block_framing(Response.json(analysis))
 
 
+@dataclass
+class QueryShareContext(Context):
+    "The shareable link for a stored query, at ``/<database>/<query>/-/share``."
+
+    documented_template = "query_share.html"
+    documented_title = "Share query page"
+
+    database: str = field(metadata={"help": "Database name"})
+    database_color: str = field(metadata={"help": "Color assigned to the database"})
+    name: str = field(metadata={"help": "Name of the query being shared"})
+    title: str = field(metadata={"help": "The title of the query, or an empty string"})
+    share_url: str = field(
+        metadata={
+            "help": "The shareable URL: query name plus only the filters approved for sharing"
+        }
+    )
+    public_parameters: list[dict] = field(
+        metadata={
+            "help": "Shareable filters included in the link, each with ``name`` and ``value``"
+        }
+    )
+    omitted_parameters: list[dict] = field(
+        metadata={
+            "help": "Inputs deliberately left out of the link, each with ``name`` and ``reason``. Account-derived defaults and legacy fields are never copied into a share link."
+        }
+    )
+    legacy_notice: str = field(
+        metadata={
+            "help": "A human readable explanation if the query has legacy fields and no recorded scopes, or an empty string"
+        }
+    )
+    select_templates: list[str] = select_templates_field()
+
+
+class QueryShareView(BaseView):
+    name = "query-share"
+    has_json_alternate = False
+
+    async def get(self, request):
+        db = await self.ds.resolve_database(request)
+        query_name = tilde_decode(request.url_vars["query"])
+        query = await self.ds.get_query(db.name, query_name)
+        if query is None:
+            return Response.error([f"Query not found: {query_name}"], 404)
+        await self.ds.ensure_permission(
+            action="view-query",
+            resource=QueryResource(db.name, query_name),
+            actor=request.actor,
+        )
+
+        public_parameters = []
+        for name in query.public_parameters or ():
+            value = request.args.get(name)
+            if value not in (None, ""):
+                public_parameters.append({"name": name, "value": value})
+        omitted_parameters = []
+        for name in query.actor_parameters or ():
+            omitted_parameters.append(
+                {
+                    "name": name,
+                    "reason": "Follows the signed-in account of the person opening the link.",
+                }
+            )
+        legacy = [
+            name
+            for name in query.parameters or ()
+            if name not in (query.public_parameters or ())
+            and name not in (query.actor_parameters or ())
+        ]
+        for name in legacy:
+            omitted_parameters.append(
+                {
+                    "name": name,
+                    "reason": "Saved before this query recorded where values come from, so the link leaves it for the receiver to supply.",
+                }
+            )
+        share_url = build_shareable_query_url(
+            self.ds,
+            request,
+            query,
+            {item["name"]: item["value"] for item in public_parameters},
+        )
+        return _block_framing(
+            await self.render(
+                ["query_share.html"],
+                request,
+                QueryShareContext(
+                    database=db.name,
+                    database_color=db.color,
+                    name=query_name,
+                    title=query.title or "",
+                    share_url=share_url,
+                    public_parameters=public_parameters,
+                    omitted_parameters=omitted_parameters,
+                    legacy_notice=(
+                        "This query has inputs saved before shareable filters were "
+                        "recorded. Their values are not copied into the link."
+                        if legacy
+                        else ""
+                    ),
+                ),
+            )
+        )
+
+
 class QueryStoreView(QueryCreateView):
     name = "query-store"
 
     async def _error_response(self, request, db, query_data, message, status):
         message = _query_create_form_error_message(message)
         self.ds.add_message(request, message, self.ds.ERROR)
+        public_parameters = query_data.get("public_parameters") or []
+        actor_parameters = query_data.get("actor_parameters") or []
+        if isinstance(public_parameters, str):
+            public_parameters = [
+                name.strip()
+                for name in re.split(r"[\s,]+", public_parameters)
+                if name.strip()
+            ]
+        if isinstance(actor_parameters, str):
+            actor_parameters = [
+                name.strip()
+                for name in re.split(r"[\s,]+", actor_parameters)
+                if name.strip()
+            ]
         return await self._render_form(
             request,
             db,
@@ -583,6 +729,8 @@ class QueryStoreView(QueryCreateView):
             title=query_data.get("title") or "",
             description=query_data.get("description") or "",
             is_private=_as_bool(query_data.get("is_private", True)),
+            public_parameters=public_parameters,
+            actor_parameters=actor_parameters,
             status=status,
         )
 
@@ -745,6 +893,8 @@ class QueryEditView(BaseView):
         title=None,
         description=None,
         is_private=None,
+        public_parameters=None,
+        actor_parameters=None,
         status=200,
     ):
         response = await self.render(
@@ -760,6 +910,8 @@ class QueryEditView(BaseView):
                     title=title,
                     description=description,
                     is_private=is_private,
+                    public_parameters=public_parameters,
+                    actor_parameters=actor_parameters,
                 )
             ),
         )
@@ -800,11 +952,15 @@ class QueryEditView(BaseView):
         title = data.get("title") or ""
         description = data.get("description") or ""
         is_private = _as_bool(data.get("is_private"))
+        form_public = data.get("public_parameters")
+        form_actor = data.get("actor_parameters")
 
         update = {
             "title": title,
             "description": description,
             "is_private": is_private,
+            "public_parameters": form_public,
+            "actor_parameters": form_actor,
         }
         if sql != existing.sql:
             if not await self.ds.allowed(
@@ -825,6 +981,8 @@ class QueryEditView(BaseView):
                     title=title,
                     description=description,
                     is_private=is_private,
+                    public_parameters=form_public,
+                    actor_parameters=form_actor,
                     status=403,
                 )
             update["sql"] = sql
@@ -843,6 +1001,8 @@ class QueryEditView(BaseView):
                 title=title,
                 description=description,
                 is_private=is_private,
+                public_parameters=form_public,
+                actor_parameters=form_actor,
                 status=ex.status,
             )
 

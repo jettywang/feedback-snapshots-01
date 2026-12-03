@@ -48,9 +48,12 @@ from .base import (
     tsv_export_path,
 )
 from .query_helpers import (
+    SHARE_PARAMETERS_ARG,
     _block_framing,
     _ensure_stored_query_execution_permissions,
     _table_columns,
+    build_shareable_query_url,
+    split_stored_query_values,
 )
 from .table_create_alter import _create_table_ui_context
 from .table_extras import (
@@ -417,6 +420,21 @@ class QueryContext(Context):
     named_parameter_values: dict = field(
         metadata={
             "help": "Dictionary of named SQL parameter values, keyed by parameter name without the leading ``:``."
+        }
+    )
+    parameter_scopes: dict = field(
+        metadata={
+            "help": "Where each stored query input comes from, for stored query pages: ``public`` shareable filter names, ``actor`` names whose values follow the signed-in account, ``legacy`` names whose origin is unknown, ``unknown`` names the query does not use, plus ``account_values``, ``legacy_values`` and ``ignored`` values explaining what was used and what was rejected from the incoming link."
+        }
+    )
+    share_url: str = field(
+        metadata={
+            "help": "URL that shares this stored query, containing only its shareable filters and none of the account-derived or legacy values. None for arbitrary SQL queries."
+        }
+    )
+    legacy_notice: str = field(
+        metadata={
+            "help": "A human readable explanation of unresolved legacy parameter values on this stored query page, or None."
         }
     )
     edit_sql_url: str = field(
@@ -796,17 +814,54 @@ class QueryView(View):
         elif "sql" in params:
             sql = params.pop("sql")
 
+        # A share link is built by the sender. It may only carry the query
+        # name and its approved shareable filters: account-derived defaults
+        # and legacy values stay behind, so the receiver's own account and
+        # their own values determine what they see.
+        params.pop(SHARE_PARAMETERS_ARG, None)
+
         # Extract any :named parameters
         named_parameters = []
         if stored_query and stored_query.parameters:
             named_parameters = stored_query.parameters
         if not named_parameters and sql:
             named_parameters = derive_named_parameters(sql)
-        named_parameter_values = {
-            named_parameter: params.get(named_parameter) or ""
-            for named_parameter in named_parameters
-            if not named_parameter.startswith("_")
-        }
+
+        # Stored queries record where each parameter value may come from.
+        # Shareable filters travel in the URL. Account-derived inputs never
+        # take the sender's saved value: they are filled from the visitor's
+        # own signed-in account, or from whatever the visitor typed. Values
+        # saved before that distinction existed are legacy fields: they are
+        # kept so the page still reads normally, with a notice saying their
+        # origin is unknown.
+        parameter_scopes = None
+        legacy_notices = []
+        if stored_query:
+            named_parameter_values = {
+                name: params.get(name) or ""
+                for name in named_parameters
+                if not name.startswith("_")
+            }
+            bound, parameter_scopes, legacy_notices = split_stored_query_values(
+                stored_query,
+                request,
+                named_parameter_values,
+                parameter_names=named_parameters,
+            )
+            # Bind only values the stored query declares as its inputs
+            params.update(bound)
+            # Recompute the form values from the values actually bound
+            named_parameter_values = {
+                name: bound.get(name, "")
+                for name in named_parameters
+                if not name.startswith("_")
+            }
+        else:
+            named_parameter_values = {
+                named_parameter: params.get(named_parameter) or ""
+                for named_parameter in named_parameters
+                if not named_parameter.startswith("_")
+            }
         # Set to blank string if missing from params
         for named_parameter in named_parameters:
             if named_parameter not in params and not named_parameter.startswith("_"):
@@ -1084,6 +1139,13 @@ class QueryView(View):
                 return query_actions
 
             url_csv = datasette.urls.modify(request, format="csv", add={"_size": "max"})
+            share_url = None
+            legacy_notice = None
+            if stored_query:
+                share_url = build_shareable_query_url(
+                    datasette, request, stored_query, named_parameter_values
+                )
+                legacy_notice = " ".join(legacy_notices) if legacy_notices else None
             r = Response.html(
                 await datasette.render_template(
                     template,
@@ -1107,6 +1169,9 @@ class QueryView(View):
                         save_query_url=save_query_url,
                         tables=await get_tables(datasette, request, db, allowed_dict),
                         named_parameter_values=named_parameter_values,
+                        parameter_scopes=parameter_scopes,
+                        share_url=share_url,
+                        legacy_notice=legacy_notice,
                         edit_sql_url=edit_sql_url,
                         display_rows=await display_rows(
                             datasette, database, request, rows, columns

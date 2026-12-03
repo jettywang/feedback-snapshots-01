@@ -1,8 +1,11 @@
 import json
 import re
+from urllib.parse import urlencode
 
 from datasette.resources import DatabaseResource
 from datasette.stored_queries import (
+    LEGACY_PARAMETER_NOTICE,
+    UNCHANGED,
     StoredQuery,
 )
 from datasette.utils import (
@@ -39,6 +42,8 @@ _query_fields = {
     "hide_sql",
     "fragment",
     "parameters",
+    "public_parameters",
+    "actor_parameters",
     "is_private",
     "on_success_message",
     "on_success_redirect",
@@ -139,6 +144,171 @@ def _coerce_query_parameters(value, derived):
     if set(parameters) != set(derived):
         raise QueryValidationError("parameters must match SQL named parameters")
     return parameters
+
+
+def _coerce_parameter_scopes(value, derived, field):
+    """
+    Coerce a public_parameters or actor_parameters list. Every name must be
+    one of the query's named parameters, and the two scopes must not overlap.
+    """
+    if value is None or value == "":
+        return []
+    if isinstance(value, str):
+        names = [
+            name.strip() for name in re.split(r"[\s,]+", value) if name.strip()
+        ]
+    elif isinstance(value, (list, tuple)):
+        names = list(value)
+    else:
+        raise QueryValidationError(f"{field} must be a list of parameter names")
+    if not all(isinstance(name, str) for name in names):
+        raise QueryValidationError(f"{field} must be a list of parameter names")
+    if any(name.startswith("_") for name in names):
+        raise QueryValidationError("Magic parameters are not allowed")
+    unknown = set(names) - set(derived)
+    if unknown:
+        raise QueryValidationError(
+            f"{field} names unknown parameters: " + ", ".join(sorted(unknown))
+        )
+    return names
+
+
+def _parameter_scopes(data, derived):
+    public = _coerce_parameter_scopes(
+        data.get("public_parameters"), derived, "public_parameters"
+    )
+    actor = _coerce_parameter_scopes(
+        data.get("actor_parameters"), derived, "actor_parameters"
+    )
+    overlap = set(public) & set(actor)
+    if overlap:
+        raise QueryValidationError(
+            "public_parameters and actor_parameters cannot both list: "
+            + ", ".join(sorted(overlap))
+        )
+    return public, actor
+
+
+SHARE_PARAMETERS_ARG = "_share"
+
+
+def split_stored_query_values(
+    query: StoredQuery, request, named_parameter_values: dict, parameter_names=None
+):
+    """
+    Produce the values to bind for a stored query, the page context that
+    explains where each value came from, and notices for legacy fields.
+
+    Shareable filters are carried by the link. Account-derived inputs come
+    only from the visitor's own request or their own actor dictionary; any
+    value an incoming link carries for one of them is deliberately ignored,
+    so a bookmark created while signed in never leaks the author's scope.
+
+    ``parameter_names`` defaults to the query's recorded list, but for
+    configured queries that list can be empty even though the SQL derives
+    parameter names, so the caller passes the derived names. ``request``
+    may be ``None`` when there is no live visitor.
+    """
+    if parameter_names is None:
+        parameter_names = list(query.parameters or ())
+    known = set(parameter_names)
+    public = set(query.public_parameters or ())
+    actor = set(query.actor_parameters or ())
+    # A query that records no scopes at all predates the distinction rather
+    # than leaving fields ambiguous: bind its values exactly as before.
+    scoped = bool(public or actor)
+    defaults = account_derived_defaults(
+        query, getattr(request, "actor", None) if request is not None else None
+    )
+    bound = {}
+    ignored = {}
+    account_values = {}
+    legacy_values = {}
+    unknown = []
+    notices = []
+    for name in parameter_names:
+        incoming = named_parameter_values.get(name)
+        if name in public:
+            if incoming not in (None, ""):
+                bound[name] = incoming
+        elif name in actor:
+            # Account-derived values never come from the link: whoever made
+            # the bookmark signed in with their own account, so a value in
+            # the URL belongs to them and must not be replayed for anyone
+            # else. Only the visitor's own actor dictionary can supply it.
+            value = defaults.get(name)
+            if value is None:
+                value = ""
+            if incoming not in (None, ""):
+                ignored[name] = incoming
+            account_values[name] = value
+            bound[name] = value
+        elif scoped:
+            # Origin unknown: keep the incoming value so older links read
+            # normally, but call it out so the receiver can decide
+            if incoming not in (None, ""):
+                bound[name] = incoming
+                legacy_values[name] = incoming
+                notices.append(
+                    LEGACY_PARAMETER_NOTICE.format(name=name, value=incoming)
+                )
+        elif incoming not in (None, ""):
+            bound[name] = incoming
+    for name in named_parameter_values:
+        if name not in known:
+            unknown.append(name)
+    scopes = {
+        "public": [name for name in parameter_names if name in public],
+        "actor": [name for name in parameter_names if name in actor],
+        "legacy": (
+            [name for name in parameter_names if name not in public | actor]
+            if scoped
+            else []
+        ),
+        "unknown": unknown,
+        "account_values": account_values,
+        "legacy_values": legacy_values,
+        "ignored": ignored,
+    }
+    return bound, scopes, notices
+
+
+def build_shareable_query_url(
+    datasette, request, query: StoredQuery, values: dict
+) -> str:
+    """
+    Build a shareable URL for the query containing only filters that the
+    query declares as shareable (public_parameters). Account-derived and
+    legacy parameters are deliberately left out, so the recipient's own
+    accounts determine their values.
+    """
+    pairs = []
+    for name in query.public_parameters or ():
+        value = values.get(name)
+        if value not in (None, ""):
+            pairs.append((name, value))
+    path = datasette.urls.query(query.database, query.name)
+    if pairs:
+        return datasette.absolute_url(request, path + "?" + urlencode(pairs))
+    return datasette.absolute_url(request, path)
+
+
+def account_derived_defaults(query: StoredQuery, actor: dict | None) -> dict:
+    """
+    Parameters the query records as account-derived have no shared value in
+    the bookmark. A visitor who is signed in may have a matching default in
+    their own actor dictionary; without one the value is left blank, and the
+    form asks them for it.
+    """
+    if not actor:
+        return {}
+    defaults = {}
+    for name in query.actor_parameters or ():
+        for key in (name, f"default_{name}", f"{name}_default"):
+            if key in actor and actor[key] not in (None, ""):
+                defaults[name] = str(actor[key])
+                break
+    return defaults
 
 
 def _analysis_is_write(analysis: SQLAnalysis) -> bool:
@@ -452,6 +622,8 @@ async def _query_create_form_context(
     title="",
     description="",
     is_private=True,
+    public_parameters=None,
+    actor_parameters=None,
 ):
     analysis_data = await _query_create_analysis_data(datasette, db, sql, request.actor)
     return {
@@ -462,6 +634,8 @@ async def _query_create_form_context(
         "title": title,
         "description": description,
         "is_private": is_private,
+        "public_parameters": list(public_parameters or []),
+        "actor_parameters": list(actor_parameters or []),
         **_analysis_template_data(analysis_data),
     }
 
@@ -476,6 +650,8 @@ async def _query_edit_form_context(
     title=None,
     description=None,
     is_private=None,
+    public_parameters=None,
+    actor_parameters=None,
 ):
     sql = existing.sql if sql is None else sql
     title = existing.title if title is None else title
@@ -490,6 +666,12 @@ async def _query_edit_form_context(
         "title": title or "",
         "description": description or "",
         "is_private": is_private,
+        "public_parameters": list(
+            existing.public_parameters if public_parameters is None else public_parameters
+        ),
+        "actor_parameters": list(
+            existing.actor_parameters if actor_parameters is None else actor_parameters
+        ),
         "query_url": datasette.urls.table(db.name, existing.name),
         **_analysis_template_data(analysis_data),
     }
@@ -575,6 +757,7 @@ async def _prepare_query_create(datasette, request, db, data):
         data.get("parameters"),
         derived,
     )
+    public_parameters, actor_parameters = _parameter_scopes(data, derived)
     return {
         "name": name,
         "sql": data["sql"],
@@ -583,6 +766,8 @@ async def _prepare_query_create(datasette, request, db, data):
         "hide_sql": _as_bool(data.get("hide_sql")),
         "fragment": data.get("fragment"),
         "parameters": parameters,
+        "public_parameters": public_parameters,
+        "actor_parameters": actor_parameters,
         "is_write": is_write,
         "is_private": _as_bool(data.get("is_private", True)),
         "is_trusted": False,
@@ -628,6 +813,38 @@ async def _prepare_query_update(datasette, request, db, existing: StoredQuery, u
     if not query_is_write and any(update.get(field) for field in _query_write_fields):
         raise QueryValidationError("Writable query fields require writable SQL")
 
+    public_parameters = update.get("public_parameters", UNCHANGED)
+    actor_parameters = update.get("actor_parameters", UNCHANGED)
+    if public_parameters is UNCHANGED and actor_parameters is UNCHANGED:
+        # A metadata-only edit leaves the saved scopes exactly as they are
+        scopes_changed = False
+    else:
+        scopes_changed = True
+        # Keep the existing scope lists for a side not supplied in the
+        # update, then drop names the (possibly new) SQL no longer has
+        existing_public = list(existing.public_parameters)
+        existing_actor = list(existing.actor_parameters)
+        if public_parameters is UNCHANGED:
+            public_parameters = [
+                name for name in existing_public if name in derived
+            ]
+        else:
+            public_parameters = _coerce_parameter_scopes(
+                public_parameters, derived, "public_parameters"
+            )
+        if actor_parameters is UNCHANGED:
+            actor_parameters = [name for name in existing_actor if name in derived]
+        else:
+            actor_parameters = _coerce_parameter_scopes(
+                actor_parameters, derived, "actor_parameters"
+            )
+        overlap = set(public_parameters) & set(actor_parameters)
+        if overlap:
+            raise QueryValidationError(
+                "public_parameters and actor_parameters cannot both list: "
+                + ", ".join(sorted(overlap))
+            )
+
     field_values = {
         "sql": sql,
         "title": update.get("title"),
@@ -646,6 +863,9 @@ async def _prepare_query_update(datasette, request, db, existing: StoredQuery, u
     for field_name, value in field_values.items():
         if field_name in update:
             update_kwargs[field_name] = value
+    if scopes_changed:
+        update_kwargs["public_parameters"] = public_parameters
+        update_kwargs["actor_parameters"] = actor_parameters
     if parameters is not None:
         update_kwargs["parameters"] = parameters
     if "sql" in update:

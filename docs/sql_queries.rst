@@ -153,6 +153,42 @@ Editing a query lets you change its title, description, SQL and whether it is pr
 
 Stored queries created by users are untrusted. This means they execute using the permissions of the actor who runs them, as if that actor had pasted the SQL into the regular custom SQL interface or write SQL interface. Read-only stored queries require ``execute-sql``. Writable stored queries require ``execute-write-sql`` plus the relevant table-level write permissions. SQL functions are allowed and are not separately restricted by Datasette permissions.
 
+.. _queries_sharing:
+
+Sharing a stored query
+++++++++++++++++++++++
+
+A stored query can declare which of its inputs are safe to travel in a link.
+The query page has a **Share this query** link, and ``/<database>/<query>/-/share`` builds a URL containing the query name and only those approved filters.
+
+Datasette distinguishes three kinds of input:
+
+``public_parameters``
+    Filters approved for sharing. Their values are copied into the share URL.
+
+``actor_parameters``
+    Values derived from the account that saved the query, such as a region or tenant. A share URL never contains them. When someone else opens the link, the value comes from their own account dictionary (a key with the parameter name, ``default_<name>`` or ``<name>_default``) or from the value they enter on the form. A value for an account-derived input that arrives in a link is ignored.
+
+Every other saved input is a **legacy field**: its recorded origin is unknown. Datasette keeps an incoming value for a legacy field so an older bookmark still reads normally, and shows a notice on the page explaining that the value was kept and where the receiver can enter their own. Links created by the new **Share this query** action never include legacy or account-derived values.
+
+Permission to view a shared query is always checked against the actor who opens the link. A bookmark created while signed in is therefore not a credential: the recipient needs their own permissions to view the query and to see each row.
+
+For configured queries these lists can be set in ``datasette.yaml``:
+
+.. code-block:: yaml
+
+    databases:
+      mydatabase:
+        queries:
+          regional_report:
+            sql: select * from report where region = :region and year = :year
+            public_params:
+            - year
+            actor_params:
+            - region
+
+``public_params`` is an alias for ``public_parameters`` and ``actor_params`` for ``actor_parameters``. The same two keys are accepted by ``POST /<database>/-/queries/store`` and ``POST /<database>/<query>/-/update``, and by the ``parameters``-based Python APIs.
+
 .. _trusted_stored_queries:
 .. _trusted_saved_queries:
 

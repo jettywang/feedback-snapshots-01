@@ -30,6 +30,9 @@
 
     <p class="query-create-sql sql-editor"><textarea id="sql-editor" name="sql"{% if sql %} style="height: {{ sql.split("\n")|length + 2 }}em"{% endif %}>{{ sql }}</textarea></p>
 
+    <p class="query-create-field"><label for="query-public-parameters">Shareable filters</label> <input id="query-public-parameters" name="public_parameters" type="text" value="{{ public_parameters|join(' ') }}" placeholder="e.g. year"><span class="query-create-option-note">Inputs whose values may travel in a share link. Separate names with spaces.</span></p>
+    <p class="query-create-field"><label for="query-actor-parameters">Account-derived inputs</label> <input id="query-actor-parameters" name="actor_parameters" type="text" value="{{ actor_parameters|join(' ') }}" placeholder="e.g. region"><span class="query-create-option-note">Inputs whose value follows the account that opens the query. Never copied into a share link.</span></p>
+
     <p class="query-create-options">
         <span class="query-create-analysis-note" data-query-create-analysis-note aria-live="polite">{% if analysis_error %}This query cannot be saved until the SQL is valid.{% elif not has_sql %}Enter SQL to analyze this query.{% elif analysis_is_write %}This query updates data in the database.{% else %}This is a read-only query.{% endif %}</span>
         <input type="hidden" name="is_private" value="0">
