@@ -43,11 +43,12 @@ print(result)
 ```
 """
 
-from sigstore.verify import policy, verifier
+from sigstore.verify import batch, policy, verifier
 from sigstore.verify.verifier import Verifier
 
 __all__ = [
     "Verifier",
+    "batch",
     "policy",
     "verifier",
 ]
