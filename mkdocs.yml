@@ -39,6 +39,7 @@ nav:
   - API:
       - api/index.md
       - Models: api/models.md
+      - Archive: api/archive.md
       - Errors: api/errors.md
       - Hashes: api/hashes.md
       - OIDC: api/oidc.md
