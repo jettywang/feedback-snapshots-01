@@ -1,0 +1,5 @@
+REFTRACE_FILE=$'/Users/apple/Documents/ç\224¨æ\210·å\217\215é¦\210é¡¹ç\233®/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/traces/run-03-normal-failure.jsonl' \
+REFTRACE_LABEL=run-03-normal-failure \
+REFTRACE_WATCH=$'/Users/apple/Documents/ç\224¨æ\210·å\217\215é¦\210é¡¹ç\233®/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/fixtures' \
+PYTHONPATH=$'/Users/apple/Documents/ç\224¨æ\210·å\217\215é¦\210é¡¹ç\233®/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/tracer' \
+$'/Users/apple/Documents/ç\224¨æ\210·å\217\215é¦\210é¡¹ç\233®/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/bin/check-jsonschema' --schemafile $'/Users/apple/Documents/ç\224¨æ\210·å\217\215é¦\210é¡¹ç\233®/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/fixtures/schemas/policy.schema.json' --verbose $'/Users/apple/Documents/ç\224¨æ\210·å\217\215é¦\210é¡¹ç\233®/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/fixtures/instances/beta-bad.json' 

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ALPHA-RULE-FILE: local conditional constraint for the alpha profile",
+  "type": "object",
+  "properties": {
+    "quota": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

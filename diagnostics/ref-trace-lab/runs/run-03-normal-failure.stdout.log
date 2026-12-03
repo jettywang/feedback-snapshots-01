@@ -1,0 +1,2 @@
+Schema validation errors were encountered.
+  /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/fixtures/instances/beta-bad.json::$.quota: 3 is less than the minimum of 10

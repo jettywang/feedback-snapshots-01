@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BETA-RULE-FILE: local conditional constraint for the beta profile",
+  "type": "object",
+  "properties": {
+    "quota": {
+      "type": "integer",
+      "minimum": 10
+    }
+  }
+}

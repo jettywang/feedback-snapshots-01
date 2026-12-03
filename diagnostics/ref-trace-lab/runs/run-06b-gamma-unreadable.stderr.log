@@ -1,0 +1,81 @@
+Failure resolving $ref within schema
+
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/referencing/_core.py", line 428, in get_or_retrieve
+    resource = registry._retrieve(uri)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/src/check_jsonschema/schema_loader/resolver.py", line 86, in retrieve_reference
+    parsed_object = get_local_file(full_uri)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/src/check_jsonschema/schema_loader/resolver.py", line 60, in get_local_file
+    return parser_set.parse_file(path, "json")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/tracer/sitecustomize.py", line 139, in traced_parse_file
+    parsed = real_parse_file(self, path, default_filetype, force_filetype)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/src/check_jsonschema/parsers/__init__.py", line 112, in parse_file
+    with open(path, "rb") as fp:
+         ^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/tracer/sitecustomize.py", line 105, in traced_open
+    result = real_open(file, mode, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/fixtures/rules/gamma/constraint.json'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/referencing/_core.py", line 682, in lookup
+    retrieved = self._registry.get_or_retrieve(uri)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/tracer/sitecustomize.py", line 181, in traced_get_or_retrieve
+    retrieved = real_get_or_retrieve(self, uri)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/referencing/_core.py", line 435, in get_or_retrieve
+    raise exceptions.Unretrievable(ref=uri) from error
+referencing.exceptions.Unretrievable: '../rules/gamma/constraint.json'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/validators.py", line 462, in _validate_reference
+    resolved = self._resolver.lookup(ref)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/tracer/sitecustomize.py", line 247, in traced_lookup
+    resolved = real_lookup(self, ref)
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/referencing/_core.py", line 686, in lookup
+    raise exceptions.Unresolvable(ref=ref) from error
+referencing.exceptions.Unresolvable: ../rules/gamma/constraint.json
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/src/check_jsonschema/checker.py", line 86, in _run
+    result = self._build_result()
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/diagnostics/ref-trace-lab/tracer/sitecustomize.py", line 360, in traced_build
+    return real_build(self)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/src/check_jsonschema/checker.py", line 77, in _build_result
+    for err in validator.iter_errors(data):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/validators.py", line 383, in iter_errors
+    for error in errors:
+                 ^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/_keywords.py", line 334, in allOf
+    yield from validator.descend(instance, subschema, schema_path=index)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/validators.py", line 431, in descend
+    for error in errors:
+                 ^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/_keywords.py", line 386, in if_
+    yield from validator.descend(instance, then, schema_path="then")
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/validators.py", line 431, in descend
+    for error in errors:
+                 ^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/_keywords.py", line 275, in ref
+    yield from validator._validate_reference(ref=ref, instance=instance)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58392/workspace/.venv/lib/python3.12/site-packages/jsonschema/validators.py", line 464, in _validate_reference
+    raise exceptions._WrappedReferencingError(err) from err
+jsonschema.exceptions._WrappedReferencingError: Unresolvable: ../rules/gamma/constraint.json
+
