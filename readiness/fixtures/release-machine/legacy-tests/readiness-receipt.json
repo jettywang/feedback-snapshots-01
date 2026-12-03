@@ -1,0 +1,24 @@
+{
+  "schema": "cibuildwheel-readiness-receipt/v0-legacy",
+  "target_id": "security-trial-b",
+  "approval_id": "REL-SEC-20260901-B-OLD",
+  "status": "verified",
+  "generated_at": "2026-09-01T09:30:00Z",
+  "note": "Old cycle evidence left in the release tree as the stale-directory control. It binds a previous interpreter, dependency input and wheel identity.",
+  "interpreter": {
+    "executable": "/opt/python-3.11.9/bin/python",
+    "version": "3.11.9",
+    "implementation": "CPython"
+  },
+  "dependency_input": {
+    "reference": "requirements/old-security-tests.txt",
+    "input_fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "wheel": {
+    "relative_path": "wheelhouse/security_demo-1.0.0-py3-none-any.whl",
+    "name": "security_demo",
+    "version": "1.0.0",
+    "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+  },
+  "test_command": "python old_security_check.py"
+}

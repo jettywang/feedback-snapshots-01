@@ -1,0 +1,13 @@
+# Ordinary cibuildwheel configuration for the offline readiness drill.
+# The drill feeds this file through the real cibuildwheel Options cascade
+# (defaults -> cibuildwheel.toml -> overrides -> environment) and derives the
+# readiness plans from the resolved BuildOptions.
+[tool.cibuildwheel]
+# Both approved targets enter the same approved test command after copying the
+# same local test sources into their per-target test cwd.
+test-command = "python tests/current/test_security_trial.py"
+test-sources = ["tests/current"]
+# Shared, local, offline test dependency input. In the real flow these tokens
+# are passed verbatim to `pip install` after the wheel under test is installed
+# (see cibuildwheel/platforms/macos.py, "Testing wheel...").
+test-requires = ["-r", "requirements/security-tests.txt"]

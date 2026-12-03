@@ -123,3 +123,6 @@ site/
 # This file should be a symlink or contain "See @AGENTS.md"
 CLAUDE.md
 .claude/
+
+# Offline readiness drill generated run (fixtures and code are tracked under readiness/fixtures)
+readiness/drill-run/

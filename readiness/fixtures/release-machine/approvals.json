@@ -1,0 +1,21 @@
+{
+  "schema": "cibuildwheel-readiness-approvals/v1",
+  "shared_material_group": "security-prep-20261204",
+  "note": "Release-machine approval ledger for the offline readiness drill. Both targets share the same dependency input and wheel; each runs under its own approval.",
+  "targets": [
+    {
+      "target_id": "security-trial-a",
+      "cibw_identifier": "cp312-macosx_arm64",
+      "approval_id": "REL-SEC-20261204-A",
+      "approved": true,
+      "note": "Primary security trial target (native arm64)."
+    },
+    {
+      "target_id": "security-trial-b",
+      "cibw_identifier": "cp312-macosx_x86_64",
+      "approval_id": "REL-SEC-20261204-B",
+      "approved": true,
+      "note": "Second legal macOS target; the drill aborts its test-requires installation."
+    }
+  ]
+}

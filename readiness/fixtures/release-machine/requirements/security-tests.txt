@@ -1,0 +1,8 @@
+# Confirmed test dependency input shared by the two approved security-trial
+# targets (group security-prep-20261204).
+#
+# The offline drill records this exact file and binds its sha256 into every
+# target's readiness evidence; the recording install double never downloads
+# anything. In a real release run this file is the `-r` source of
+# BuildOptions.test_requires and must be reopened unchanged on resume.
+pytest==9.2.0
