@@ -1,0 +1,9 @@
+[project]
+name = "protection-matrix-probe-fixture"
+version = "0.1.0"
+description = "Minimal project used by the two-matrix acceptance for FB-20261204-WORK-58401"
+requires-python = ">=3.11"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

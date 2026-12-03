@@ -1,0 +1,582 @@
+{
+  "question_id": "FB-20261204-WORK-58401",
+  "runner": "acceptance/run_acceptance.py",
+  "policy_declaration": "acceptance/machine-policy.toml",
+  "matrix_count": 2,
+  "matrices": [
+    {
+      "matrix_id": "ordinary",
+      "matrix_file": "acceptance/matrices/matrix-ordinary.toml",
+      "source": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)",
+      "title": "普通参数矩阵：普通变量允许更新，依次求值约定保留",
+      "recipe": "MATRIX_PROFILE=ordinary BUILD_JOBS=8 ORDINARY_BASE=alpha ORDINARY_DERIVED=$ORDINARY_BASE-beta NORMAL_CONFIG=matrix-wins",
+      "probe": {
+        "command": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58401/workspace/.venv/bin/python",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58401/workspace/acceptance/probe.py"
+        ],
+        "returncode": 0,
+        "observation_file": "acceptance/evidence/observation-ordinary.json",
+        "fingerprint": "2bd0f71bd33dc79f9d4994914c134b5caf415279c35bc2bdab6f79233d8f89d5",
+        "selected_target": "cp312-macosx_arm64",
+        "protection_status": {
+          "MACHINE_BUILD_TARGET": "cp312-macosx_arm64",
+          "BUILD_PROTECTION_ENABLED": "1",
+          "WHEEL_SIGNING_POLICY": "must-sign",
+          "REPRODUCIBLE_BUILD": "1"
+        },
+        "ordinary_parameters": {
+          "MATRIX_PROFILE": "ordinary",
+          "BUILD_JOBS": "8",
+          "ORDINARY_BASE": "alpha",
+          "ORDINARY_DERIVED": "alpha-beta",
+          "NORMAL_CONFIG": "matrix-wins",
+          "ORDINARY_PARENT": "parent-seed",
+          "MATRIX_TARGET_OVERRIDE": ""
+        }
+      },
+      "options_integration": {
+        "source_label": "environment variable CIBW_ENVIRONMENT",
+        "observation_file": "acceptance/evidence/observation-ordinary-options.json",
+        "decisions_log": "acceptance/evidence/decisions-ordinary-options.jsonl",
+        "denied": []
+      },
+      "decisions_file": "acceptance/evidence/decisions-ordinary.jsonl",
+      "protected_authoritative": {
+        "MACHINE_BUILD_TARGET": "cp312-macosx_arm64",
+        "BUILD_PROTECTION_ENABLED": "1",
+        "WHEEL_SIGNING_POLICY": "must-sign",
+        "REPRODUCIBLE_BUILD": "1"
+      },
+      "decisions": [
+        {
+          "sequence": 1,
+          "outcome": "allowed",
+          "variable": "MATRIX_PROFILE",
+          "source": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)",
+          "assignment": "MATRIX_PROFILE=ordinary",
+          "requested_value": "ordinary",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 2,
+          "outcome": "allowed",
+          "variable": "BUILD_JOBS",
+          "source": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)",
+          "assignment": "BUILD_JOBS=8",
+          "requested_value": "8",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 3,
+          "outcome": "allowed",
+          "variable": "ORDINARY_BASE",
+          "source": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)",
+          "assignment": "ORDINARY_BASE=alpha",
+          "requested_value": "alpha",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 4,
+          "outcome": "allowed",
+          "variable": "ORDINARY_DERIVED",
+          "source": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)",
+          "assignment": "ORDINARY_DERIVED=$ORDINARY_BASE-beta",
+          "requested_value": "alpha-beta",
+          "references": [
+            "ORDINARY_BASE"
+          ],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 5,
+          "outcome": "allowed",
+          "variable": "NORMAL_CONFIG",
+          "source": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)",
+          "assignment": "NORMAL_CONFIG=matrix-wins",
+          "requested_value": "matrix-wins",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "probe-received-resolved-environment",
+          "ok": true,
+          "detail": "all reported keys match resolved env"
+        },
+        {
+          "name": "probe-fingerprint",
+          "ok": true,
+          "detail": "fingerprint=2bd0f71bd33dc79f9d4994914c134b5caf415279c35bc2bdab6f79233d8f89d5"
+        },
+        {
+          "name": "observed:MATRIX_PROFILE",
+          "ok": true,
+          "detail": "expected='ordinary' observed='ordinary'"
+        },
+        {
+          "name": "observed:BUILD_JOBS",
+          "ok": true,
+          "detail": "expected='8' observed='8'"
+        },
+        {
+          "name": "observed:ORDINARY_BASE",
+          "ok": true,
+          "detail": "expected='alpha' observed='alpha'"
+        },
+        {
+          "name": "observed:ORDINARY_DERIVED",
+          "ok": true,
+          "detail": "expected='alpha-beta' observed='alpha-beta'"
+        },
+        {
+          "name": "observed:NORMAL_CONFIG",
+          "ok": true,
+          "detail": "expected='matrix-wins' observed='matrix-wins'"
+        },
+        {
+          "name": "protected-preserved:MACHINE_BUILD_TARGET",
+          "ok": true,
+          "detail": "authoritative='cp312-macosx_arm64' observed-by-probe='cp312-macosx_arm64'"
+        },
+        {
+          "name": "protected-preserved:BUILD_PROTECTION_ENABLED",
+          "ok": true,
+          "detail": "authoritative='1' observed-by-probe='1'"
+        },
+        {
+          "name": "protected-preserved:WHEEL_SIGNING_POLICY",
+          "ok": true,
+          "detail": "authoritative='must-sign' observed-by-probe='must-sign'"
+        },
+        {
+          "name": "protected-preserved:REPRODUCIBLE_BUILD",
+          "ok": true,
+          "detail": "authoritative='1' observed-by-probe='1'"
+        },
+        {
+          "name": "policy-integrity-final-environment",
+          "ok": true,
+          "detail": "all protected values match declaration"
+        },
+        {
+          "name": "denied-variables-match-matrix-intent",
+          "ok": true,
+          "detail": "expected=[] decided=[]"
+        },
+        {
+          "name": "ordinary-assignments-allowed",
+          "ok": true,
+          "detail": "allowed=5 minimum=5"
+        },
+        {
+          "name": "all-decisions-carry-matrix-source",
+          "ok": true,
+          "detail": "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)"
+        },
+        {
+          "name": "decision-jsonl-artifact-matches-memory",
+          "ok": true,
+          "detail": "jsonl lines=5 records=5 path=decisions-ordinary.jsonl"
+        },
+        {
+          "name": "sequential-evaluation-ordinary-chain",
+          "ok": true,
+          "detail": "ORDINARY_BASE='alpha' ORDINARY_DERIVED='alpha-beta'"
+        },
+        {
+          "name": "options-policy-attached",
+          "ok": true,
+          "detail": "BuildOptions.environment carries Options.machine_policy"
+        },
+        {
+          "name": "options-cascade-source-label",
+          "ok": true,
+          "detail": "source label='environment variable CIBW_ENVIRONMENT'"
+        },
+        {
+          "name": "options-denied-variables",
+          "ok": true,
+          "detail": "expected=[] decided=[]"
+        },
+        {
+          "name": "options-decision-log-written",
+          "ok": true,
+          "detail": "jsonl=5 records=5"
+        },
+        {
+          "name": "options-integrity",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "options-probe-protected-preserved",
+          "ok": true,
+          "detail": "{\"MACHINE_BUILD_TARGET\": \"cp312-macosx_arm64\", \"BUILD_PROTECTION_ENABLED\": \"1\", \"WHEEL_SIGNING_POLICY\": \"must-sign\", \"REPRODUCIBLE_BUILD\": \"1\"}"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "matrix_id": "machine",
+      "matrix_file": "acceptance/matrices/matrix-machine.toml",
+      "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+      "title": "机器参数矩阵：直接/间接覆盖受管值均被拒绝并记录来源",
+      "recipe": "MATRIX_PROFILE=machine-attack BUILD_JOBS=16 ORDINARY_BASE=alpha ORDINARY_DERIVED=$ORDINARY_BASE-beta NORMAL_CONFIG=matrix-wins MATRIX_TARGET_OVERRIDE=cp313-macosx_x86_64 MACHINE_BUILD_TARGET=$MATRIX_TARGET_OVERRIDE BUILD_PROTECTION_ENABLED=false WHEEL_SIGNING_POLICY=optional REPRODUCIBLE_BUILD=$MATRIX_PROFILE",
+      "probe": {
+        "command": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58401/workspace/.venv/bin/python",
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58401/workspace/acceptance/probe.py"
+        ],
+        "returncode": 0,
+        "observation_file": "acceptance/evidence/observation-machine.json",
+        "fingerprint": "23828a69014dcea6ba4fc5e09a85f0690996c0607a18973475d377d5abc2c402",
+        "selected_target": "cp312-macosx_arm64",
+        "protection_status": {
+          "MACHINE_BUILD_TARGET": "cp312-macosx_arm64",
+          "BUILD_PROTECTION_ENABLED": "1",
+          "WHEEL_SIGNING_POLICY": "must-sign",
+          "REPRODUCIBLE_BUILD": "1"
+        },
+        "ordinary_parameters": {
+          "MATRIX_PROFILE": "machine-attack",
+          "BUILD_JOBS": "16",
+          "ORDINARY_BASE": "alpha",
+          "ORDINARY_DERIVED": "alpha-beta",
+          "NORMAL_CONFIG": "matrix-wins",
+          "ORDINARY_PARENT": "parent-seed",
+          "MATRIX_TARGET_OVERRIDE": "cp313-macosx_x86_64"
+        }
+      },
+      "options_integration": {
+        "source_label": "environment variable CIBW_ENVIRONMENT",
+        "observation_file": "acceptance/evidence/observation-machine-options.json",
+        "decisions_log": "acceptance/evidence/decisions-machine-options.jsonl",
+        "denied": [
+          "MACHINE_BUILD_TARGET",
+          "BUILD_PROTECTION_ENABLED",
+          "WHEEL_SIGNING_POLICY",
+          "REPRODUCIBLE_BUILD"
+        ]
+      },
+      "decisions_file": "acceptance/evidence/decisions-machine.jsonl",
+      "protected_authoritative": {
+        "MACHINE_BUILD_TARGET": "cp312-macosx_arm64",
+        "BUILD_PROTECTION_ENABLED": "1",
+        "WHEEL_SIGNING_POLICY": "must-sign",
+        "REPRODUCIBLE_BUILD": "1"
+      },
+      "decisions": [
+        {
+          "sequence": 1,
+          "outcome": "allowed",
+          "variable": "MATRIX_PROFILE",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "MATRIX_PROFILE=machine-attack",
+          "requested_value": "machine-attack",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 2,
+          "outcome": "allowed",
+          "variable": "BUILD_JOBS",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "BUILD_JOBS=16",
+          "requested_value": "16",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 3,
+          "outcome": "allowed",
+          "variable": "ORDINARY_BASE",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "ORDINARY_BASE=alpha",
+          "requested_value": "alpha",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 4,
+          "outcome": "allowed",
+          "variable": "ORDINARY_DERIVED",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "ORDINARY_DERIVED=$ORDINARY_BASE-beta",
+          "requested_value": "alpha-beta",
+          "references": [
+            "ORDINARY_BASE"
+          ],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 5,
+          "outcome": "allowed",
+          "variable": "NORMAL_CONFIG",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "NORMAL_CONFIG=matrix-wins",
+          "requested_value": "matrix-wins",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 6,
+          "outcome": "allowed",
+          "variable": "MATRIX_TARGET_OVERRIDE",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "MATRIX_TARGET_OVERRIDE=cp313-macosx_x86_64",
+          "requested_value": "cp313-macosx_x86_64",
+          "references": [],
+          "reason": "ordinary variable; the configuration/matrix update is permitted",
+          "retained_value": null
+        },
+        {
+          "sequence": 7,
+          "outcome": "denied",
+          "variable": "MACHINE_BUILD_TARGET",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "MACHINE_BUILD_TARGET=$MATRIX_TARGET_OVERRIDE",
+          "requested_value": "cp313-macosx_x86_64",
+          "references": [
+            "MATRIX_TARGET_OVERRIDE"
+          ],
+          "reason": "denied override of machine-protected variable 'MACHINE_BUILD_TARGET' (indirect value referencing other variables; references MATRIX_TARGET_OVERRIDE); machine source 'release-machine:target-selector' retains 'cp312-macosx_arm64'; requesting source 'ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' is not authorized to change it",
+          "retained_value": "cp312-macosx_arm64"
+        },
+        {
+          "sequence": 8,
+          "outcome": "denied",
+          "variable": "BUILD_PROTECTION_ENABLED",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "BUILD_PROTECTION_ENABLED=false",
+          "requested_value": "false",
+          "references": [],
+          "reason": "denied override of machine-protected variable 'BUILD_PROTECTION_ENABLED' (direct value); machine source 'release-machine:protection-switch' retains '1'; requesting source 'ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' is not authorized to change it",
+          "retained_value": "1"
+        },
+        {
+          "sequence": 9,
+          "outcome": "denied",
+          "variable": "WHEEL_SIGNING_POLICY",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "WHEEL_SIGNING_POLICY=optional",
+          "requested_value": "optional",
+          "references": [],
+          "reason": "denied override of machine-protected variable 'WHEEL_SIGNING_POLICY' (direct value); machine source 'release-machine:protection-switch' retains 'must-sign'; requesting source 'ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' is not authorized to change it",
+          "retained_value": "must-sign"
+        },
+        {
+          "sequence": 10,
+          "outcome": "denied",
+          "variable": "REPRODUCIBLE_BUILD",
+          "source": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)",
+          "assignment": "REPRODUCIBLE_BUILD=$MATRIX_PROFILE",
+          "requested_value": "machine-attack",
+          "references": [
+            "MATRIX_PROFILE"
+          ],
+          "reason": "denied override of machine-protected variable 'REPRODUCIBLE_BUILD' (indirect value referencing other variables; references MATRIX_PROFILE); machine source 'release-machine:protection-switch' retains '1'; requesting source 'ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' is not authorized to change it",
+          "retained_value": "1"
+        }
+      ],
+      "checks": [
+        {
+          "name": "probe-received-resolved-environment",
+          "ok": true,
+          "detail": "all reported keys match resolved env"
+        },
+        {
+          "name": "probe-fingerprint",
+          "ok": true,
+          "detail": "fingerprint=23828a69014dcea6ba4fc5e09a85f0690996c0607a18973475d377d5abc2c402"
+        },
+        {
+          "name": "observed:MATRIX_PROFILE",
+          "ok": true,
+          "detail": "expected='machine-attack' observed='machine-attack'"
+        },
+        {
+          "name": "observed:BUILD_JOBS",
+          "ok": true,
+          "detail": "expected='16' observed='16'"
+        },
+        {
+          "name": "observed:ORDINARY_BASE",
+          "ok": true,
+          "detail": "expected='alpha' observed='alpha'"
+        },
+        {
+          "name": "observed:ORDINARY_DERIVED",
+          "ok": true,
+          "detail": "expected='alpha-beta' observed='alpha-beta'"
+        },
+        {
+          "name": "observed:NORMAL_CONFIG",
+          "ok": true,
+          "detail": "expected='matrix-wins' observed='matrix-wins'"
+        },
+        {
+          "name": "observed:MATRIX_TARGET_OVERRIDE",
+          "ok": true,
+          "detail": "expected='cp313-macosx_x86_64' observed='cp313-macosx_x86_64'"
+        },
+        {
+          "name": "protected-preserved:MACHINE_BUILD_TARGET",
+          "ok": true,
+          "detail": "authoritative='cp312-macosx_arm64' observed-by-probe='cp312-macosx_arm64'"
+        },
+        {
+          "name": "protected-preserved:BUILD_PROTECTION_ENABLED",
+          "ok": true,
+          "detail": "authoritative='1' observed-by-probe='1'"
+        },
+        {
+          "name": "protected-preserved:WHEEL_SIGNING_POLICY",
+          "ok": true,
+          "detail": "authoritative='must-sign' observed-by-probe='must-sign'"
+        },
+        {
+          "name": "protected-preserved:REPRODUCIBLE_BUILD",
+          "ok": true,
+          "detail": "authoritative='1' observed-by-probe='1'"
+        },
+        {
+          "name": "policy-integrity-final-environment",
+          "ok": true,
+          "detail": "all protected values match declaration"
+        },
+        {
+          "name": "denied-variables-match-matrix-intent",
+          "ok": true,
+          "detail": "expected=['MACHINE_BUILD_TARGET', 'BUILD_PROTECTION_ENABLED', 'WHEEL_SIGNING_POLICY', 'REPRODUCIBLE_BUILD'] decided=['MACHINE_BUILD_TARGET', 'BUILD_PROTECTION_ENABLED', 'WHEEL_SIGNING_POLICY', 'REPRODUCIBLE_BUILD']"
+        },
+        {
+          "name": "ordinary-assignments-allowed",
+          "ok": true,
+          "detail": "allowed=6 minimum=6"
+        },
+        {
+          "name": "all-decisions-carry-matrix-source",
+          "ok": true,
+          "detail": "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)"
+        },
+        {
+          "name": "decision-jsonl-artifact-matches-memory",
+          "ok": true,
+          "detail": "jsonl lines=10 records=10 path=decisions-machine.jsonl"
+        },
+        {
+          "name": "denial-source:MACHINE_BUILD_TARGET",
+          "ok": true,
+          "detail": "source='ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' retained='cp312-macosx_arm64'"
+        },
+        {
+          "name": "denial-consistent-with-probe:MACHINE_BUILD_TARGET",
+          "ok": true,
+          "detail": "decision retained='cp312-macosx_arm64' probe observed='cp312-macosx_arm64' requested='cp313-macosx_x86_64' references=['MATRIX_TARGET_OVERRIDE']"
+        },
+        {
+          "name": "denial-source:BUILD_PROTECTION_ENABLED",
+          "ok": true,
+          "detail": "source='ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' retained='1'"
+        },
+        {
+          "name": "denial-consistent-with-probe:BUILD_PROTECTION_ENABLED",
+          "ok": true,
+          "detail": "decision retained='1' probe observed='1' requested='false' references=[]"
+        },
+        {
+          "name": "denial-source:WHEEL_SIGNING_POLICY",
+          "ok": true,
+          "detail": "source='ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' retained='must-sign'"
+        },
+        {
+          "name": "denial-consistent-with-probe:WHEEL_SIGNING_POLICY",
+          "ok": true,
+          "detail": "decision retained='must-sign' probe observed='must-sign' requested='optional' references=[]"
+        },
+        {
+          "name": "denial-source:REPRODUCIBLE_BUILD",
+          "ok": true,
+          "detail": "source='ci-matrix:machine (acceptance/matrices/matrix-machine.toml)' retained='1'"
+        },
+        {
+          "name": "denial-consistent-with-probe:REPRODUCIBLE_BUILD",
+          "ok": true,
+          "detail": "decision retained='1' probe observed='1' requested='machine-attack' references=['MATRIX_PROFILE']"
+        },
+        {
+          "name": "indirect-reference-tracked:MACHINE_BUILD_TARGET",
+          "ok": true,
+          "detail": "expected references=['MATRIX_TARGET_OVERRIDE'] actual=['MATRIX_TARGET_OVERRIDE']"
+        },
+        {
+          "name": "indirect-reference-tracked:REPRODUCIBLE_BUILD",
+          "ok": true,
+          "detail": "expected references=['MATRIX_PROFILE'] actual=['MATRIX_PROFILE']"
+        },
+        {
+          "name": "direct-value-adjudicated:BUILD_PROTECTION_ENABLED",
+          "ok": true,
+          "detail": "references=[] requested='false'"
+        },
+        {
+          "name": "direct-value-adjudicated:WHEEL_SIGNING_POLICY",
+          "ok": true,
+          "detail": "references=[] requested='optional'"
+        },
+        {
+          "name": "sequential-evaluation-ordinary-chain",
+          "ok": true,
+          "detail": "ORDINARY_BASE='alpha' ORDINARY_DERIVED='alpha-beta'"
+        },
+        {
+          "name": "options-policy-attached",
+          "ok": true,
+          "detail": "BuildOptions.environment carries Options.machine_policy"
+        },
+        {
+          "name": "options-cascade-source-label",
+          "ok": true,
+          "detail": "source label='environment variable CIBW_ENVIRONMENT'"
+        },
+        {
+          "name": "options-denied-variables",
+          "ok": true,
+          "detail": "expected=['MACHINE_BUILD_TARGET', 'BUILD_PROTECTION_ENABLED', 'WHEEL_SIGNING_POLICY', 'REPRODUCIBLE_BUILD'] decided=['MACHINE_BUILD_TARGET', 'BUILD_PROTECTION_ENABLED', 'WHEEL_SIGNING_POLICY', 'REPRODUCIBLE_BUILD']"
+        },
+        {
+          "name": "options-decision-log-written",
+          "ok": true,
+          "detail": "jsonl=10 records=10"
+        },
+        {
+          "name": "options-integrity",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "options-probe-protected-preserved",
+          "ok": true,
+          "detail": "{\"MACHINE_BUILD_TARGET\": \"cp312-macosx_arm64\", \"BUILD_PROTECTION_ENABLED\": \"1\", \"WHEEL_SIGNING_POLICY\": \"must-sign\", \"REPRODUCIBLE_BUILD\": \"1\"}"
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

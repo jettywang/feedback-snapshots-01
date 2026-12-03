@@ -5,6 +5,7 @@ __lazy_modules__ = {
     "cibuildwheel.environment",
     "cibuildwheel.frontend",
     "cibuildwheel.logger",
+    "cibuildwheel.machine_policy",
     "cibuildwheel.oci_container",
     "cibuildwheel.projectfiles",
     "cibuildwheel.selector",
@@ -44,6 +45,7 @@ from cibuildwheel.architecture import Architecture
 from cibuildwheel.environment import EnvironmentParseError, ParsedEnvironment, parse_environment
 from cibuildwheel.frontend import BuildFrontendConfig, BuildFrontendName
 from cibuildwheel.logger import log
+from cibuildwheel.machine_policy import MachineProtectionPolicy
 from cibuildwheel.oci_container import OCIContainerEngineConfig
 from cibuildwheel.projectfiles import get_requires_python_str, resolve_dependency_groups
 from cibuildwheel.selector import BuildSelector, EnableGroup, TestSelector, selector_matches
@@ -527,6 +529,7 @@ class OptionsReader:
         self.platform = platform
         self.env = env
         self.disallow = disallow or {}
+        self.config_file_path = config_file_path
 
         # Open defaults.toml, loading both global and platform sections
         self.default_options, self.default_platform_options = self._load_file(resources.DEFAULTS)
@@ -765,6 +768,38 @@ class OptionsReader:
             msg = f"Option {name!r} does not support inheritance"
             raise OptionsReaderError(msg) from None
 
+    def option_source(self, name: str, *, env_plat: bool = True) -> str:
+        """Label the configuration layer that supplies the effective value.
+
+        Mirrors the priority order used by :meth:`get` (platform environment
+        variable wins, then the generic environment variable, config overrides,
+        platform config, global config and finally defaults). When inheritance
+        merges several layers, the winning layer is reported; merged layers are
+        still visible per assignment through the sequential decision records.
+        """
+        envvar = f"CIBW_{name.upper().replace('-', '_')}"
+        plat_envvar = f"{envvar}_{self.platform.upper()}"
+        config_label = (
+            self.config_file_path.name if self.config_file_path is not None else "config file"
+        )
+
+        if env_plat and self.env.get(plat_envvar) is not None:
+            return f"environment variable {plat_envvar}"
+        if self.env.get(envvar) is not None:
+            return f"environment variable {envvar}"
+        for override in reversed(self.active_config_overrides):
+            if override.options.get(name) is not None:
+                return f"config override select={override.select_pattern!r} in {config_label}"
+        if self.config_platform_options.get(name) is not None:
+            return f"{config_label} [tool.cibuildwheel.{self.platform}]"
+        if self.config_options.get(name) is not None:
+            return f"{config_label} [tool.cibuildwheel]"
+        if self.default_platform_options.get(name) is not None:
+            return f"resources/defaults.toml [tool.cibuildwheel.{self.platform}]"
+        if self.default_options.get(name) is not None:
+            return "resources/defaults.toml"
+        return f"unset option {name!r}"
+
 
 class Options:
     pyproject_toml: dict[str, Any] | None
@@ -781,6 +816,11 @@ class Options:
         self.env = env
         self._defaults = defaults
         self._image_warnings = set[str]()
+
+        # Release-machine protection policy (build switches and the machine-owned
+        # target). Configured by the release machine via CIBW_MACHINE_POLICY /
+        # CIBW_MACHINE_PROTECTED_VARS; absent in ordinary local runs.
+        self.machine_policy = MachineProtectionPolicy.from_environment(env)
 
         self.reader = OptionsReader(
             None if defaults else self.config_file_path,
@@ -1020,7 +1060,11 @@ class Options:
                 raise errors.ConfigurationError(msg)
 
             try:
-                environment = parse_environment(environment_config)
+                environment = parse_environment(
+                    environment_config,
+                    source=self.reader.option_source("environment"),
+                    policy=self.machine_policy,
+                )
             except (EnvironmentParseError, ValueError) as e:
                 msg = f"Malformed environment option {environment_config!r}"
                 raise errors.ConfigurationError(msg) from e
@@ -1029,7 +1073,12 @@ class Options:
             if self.platform == "linux":
                 for env_var_name in reversed(environment_pass):
                     with contextlib.suppress(KeyError):
-                        environment.add(env_var_name, self.env[env_var_name], prepend=True)
+                        environment.add(
+                            env_var_name,
+                            self.env[env_var_name],
+                            prepend=True,
+                            source=f"environment-pass {env_var_name} from process environment",
+                        )
 
             dependency_versions_str = self.reader.get(
                 "dependency-versions",

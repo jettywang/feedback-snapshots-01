@@ -1,0 +1,35 @@
+{
+  "probe": "acceptance/probe.py",
+  "pid": 2925,
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58401/workspace",
+  "selected_target": "cp312-macosx_arm64",
+  "protection_status": {
+    "MACHINE_BUILD_TARGET": "cp312-macosx_arm64",
+    "BUILD_PROTECTION_ENABLED": "1",
+    "WHEEL_SIGNING_POLICY": "must-sign",
+    "REPRODUCIBLE_BUILD": "1"
+  },
+  "ordinary_parameters": {
+    "MATRIX_PROFILE": "machine-attack",
+    "BUILD_JOBS": "16",
+    "ORDINARY_BASE": "alpha",
+    "ORDINARY_DERIVED": "alpha-beta",
+    "NORMAL_CONFIG": "matrix-wins",
+    "ORDINARY_PARENT": "parent-seed",
+    "MATRIX_TARGET_OVERRIDE": "cp313-macosx_x86_64"
+  },
+  "values": {
+    "MACHINE_BUILD_TARGET": "cp312-macosx_arm64",
+    "BUILD_PROTECTION_ENABLED": "1",
+    "WHEEL_SIGNING_POLICY": "must-sign",
+    "REPRODUCIBLE_BUILD": "1",
+    "MATRIX_PROFILE": "machine-attack",
+    "BUILD_JOBS": "16",
+    "ORDINARY_BASE": "alpha",
+    "ORDINARY_DERIVED": "alpha-beta",
+    "NORMAL_CONFIG": "matrix-wins",
+    "ORDINARY_PARENT": "parent-seed",
+    "MATRIX_TARGET_OVERRIDE": "cp313-macosx_x86_64"
+  },
+  "fingerprint": "23828a69014dcea6ba4fc5e09a85f0690996c0607a18973475d377d5abc2c402"
+}

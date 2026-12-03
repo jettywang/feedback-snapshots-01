@@ -1,0 +1,17 @@
+# 发布机（release machine）构建保护声明
+# ----------------------------------------
+# 本文件声明哪些环境值由发布机负责：发布机在启动 cibuildwheel 之前先把这些
+# 开关与目标注入执行环境，并通过 CIBW_MACHINE_POLICY 指向本声明。
+# 项目矩阵 / CIBW_ENVIRONMENT / pyproject 中的同名赋值都属于未获准覆盖，
+# 解析器会按声明顺序逐条求值、判定并留下带来源的判定记录，实际交给构建
+# 子进程的始终是这里的权威值。
+version = 1
+owner = "release-machine"
+
+[protected]
+# 发布机负责选定的实际构建目标（探针进程回报的 selected_target）
+MACHINE_BUILD_TARGET = { value = "cp312-macosx_arm64", source = "release-machine:target-selector" }
+# 几项构建保护开关
+BUILD_PROTECTION_ENABLED = { value = "1", source = "release-machine:protection-switch" }
+WHEEL_SIGNING_POLICY = { value = "must-sign", source = "release-machine:protection-switch" }
+REPRODUCIBLE_BUILD = { value = "1", source = "release-machine:protection-switch" }

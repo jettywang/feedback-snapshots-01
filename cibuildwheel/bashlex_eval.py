@@ -134,3 +134,38 @@ def evaluate_parameter_node(node: bashlex.ast.node, context: NodeExecutionContex
         msg = f"Unsupported parameter expansion: ${{{node.value}}}"
         raise ValueError(msg)
     return context.environment.get(node.value, "")
+
+
+def extract_parameter_names(value: str) -> list[str]:
+    """Return the environment variable names referenced by a raw assignment value.
+
+    Names are returned in first-seen order, de-duplicated. This is used to
+    attribute indirect assignments (``TARGET=$OTHER``) so that overrides built
+    from other variables are adjudicated with the same source tracking as
+    direct literal assignments.
+    """
+    if not value:
+        return []
+
+    command_node = bashlex.parsesingle(value)
+    names: list[str] = []
+
+    def visit(node: bashlex.ast.node) -> None:
+        if node.kind == "parameter":
+            parameter = node.value
+            match = re.match(r"[A-Za-z_][A-Za-z0-9_]*", parameter)
+            if match is not None:
+                names.append(match.group(0))
+        for part in getattr(node, "parts", None) or []:
+            visit(part)
+
+    for word_node in command_node.parts:
+        visit(word_node)
+
+    seen: set[str] = set()
+    result: list[str] = []
+    for name in names:
+        if name not in seen:
+            seen.add(name)
+            result.append(name)
+    return result

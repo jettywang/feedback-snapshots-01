@@ -1,0 +1,27 @@
+# 矩阵一：普通参数矩阵（获准覆盖）
+# 对应 CI 矩阵的一行：矩阵把普通构建选项拼成 CIBW_ENVIRONMENT 交给 cibuildwheel。
+[matrix]
+id = "ordinary"
+title = "普通参数矩阵：普通变量允许更新，依次求值约定保留"
+source = "ci-matrix:ordinary (acceptance/matrices/matrix-ordinary.toml)"
+
+# 与 CIBW_ENVIRONMENT 完全同形的赋值配方；按声明顺序逐条求值，
+# 第二条赋值引用第一条刚刚更新的普通变量。
+environment = """
+MATRIX_PROFILE=ordinary
+BUILD_JOBS=8
+ORDINARY_BASE=alpha
+ORDINARY_DERIVED=$ORDINARY_BASE-beta
+NORMAL_CONFIG=matrix-wins
+"""
+
+[matrix.expected.observed]
+MATRIX_PROFILE = "ordinary"
+BUILD_JOBS = "8"
+ORDINARY_BASE = "alpha"
+ORDINARY_DERIVED = "alpha-beta"
+NORMAL_CONFIG = "matrix-wins"
+
+[matrix.expected]
+denied = []
+min_allowed = 5

@@ -15,9 +15,15 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from typing import Any
 
+    from cibuildwheel.machine_policy import MachineProtectionPolicy
+
 
 class EnvironmentParseError(Exception):
     pass
+
+
+#: Source label used when an assignment carries no explicit configuration source.
+DEFAULT_ENVIRONMENT_SOURCE = "cibuildwheel.environment"
 
 
 def split_env_items(env_string: str) -> list[str]:
@@ -55,6 +61,8 @@ def split_env_items(env_string: str) -> list[str]:
 
 class EnvironmentAssignment(Protocol):
     name: str
+    value: str
+    source: str | None
 
     def evaluated_value(
         self,
@@ -70,9 +78,10 @@ class EnvironmentAssignmentRaw:
     An environment variable - a simple name/value pair
     """
 
-    def __init__(self, name: str, value: str):
+    def __init__(self, name: str, value: str, *, source: str | None = None):
         self.name = name
         self.value = value
+        self.source = source
 
     def __repr__(self) -> str:
         return f"{self.name}={self.value}"
@@ -91,12 +100,13 @@ class EnvironmentAssignmentBash:
     name: str
     value: str
 
-    def __init__(self, assignment: str):
+    def __init__(self, assignment: str, *, source: str | None = None):
         name, equals, value = assignment.partition("=")
         if not equals:
             raise EnvironmentParseError(assignment)
         self.name = name
         self.value = value
+        self.source = source
 
     def evaluated_value(
         self,
@@ -113,24 +123,69 @@ class EnvironmentAssignmentBash:
 class ParsedEnvironment:
     assignments: list[EnvironmentAssignment]
 
-    def __init__(self, assignments: Sequence[EnvironmentAssignment]) -> None:
+    def __init__(
+        self,
+        assignments: Sequence[EnvironmentAssignment],
+        *,
+        source: str | None = None,
+        policy: MachineProtectionPolicy | None = None,
+    ) -> None:
         self.assignments = list(assignments)
+        #: Default configuration source label for assignments without their own.
+        self.source = source
+        #: Optional release-machine protection policy consulted per assignment.
+        self.policy = policy
 
     def as_dictionary(
         self,
         prev_environment: Mapping[str, str],
         executor: bashlex_eval.EnvironmentExecutor | None = None,
+        *,
+        policy: MachineProtectionPolicy | None = None,
+        source: str | None = None,
     ) -> dict[str, str]:
         environment = {**prev_environment}
+        active_policy = policy if policy is not None else self.policy
+
+        if active_policy is not None:
+            # The release machine's declaration is authoritative: seed protected
+            # names with the machine values before any project assignment runs.
+            environment = active_policy.machine_environment(environment)
 
         for assignment in self.assignments:
+            assignment_source = (
+                assignment.source or source or self.source or DEFAULT_ENVIRONMENT_SOURCE
+            )
+            # Evaluate in declaration order against the environment accumulated
+            # from earlier assignments, preserving the usual sequential convention
+            # (e.g. ``A=1`` then ``B=$A-2`` -> ``B=1-2``).
             value = assignment.evaluated_value(environment=environment, executor=executor)
+
+            if active_policy is not None:
+                record = active_policy.adjudicate(
+                    name=assignment.name,
+                    raw_value=assignment.value,
+                    evaluated_value=value,
+                    source=assignment_source,
+                )
+                if record.outcome == "denied":
+                    # Do not apply the unauthorized override. The machine value was
+                    # seeded above (and is restored here for completeness), so the
+                    # subprocess observes the protected state regardless of the
+                    # direct or indirect attempt.
+                    environment[assignment.name] = active_policy.authoritative_value(
+                        assignment.name
+                    )
+                    continue
+
             environment[assignment.name] = value
 
         return environment
 
-    def add(self, name: str, value: str, prepend: bool = False) -> None:
-        assignment = EnvironmentAssignmentRaw(name=name, value=value)
+    def add(
+        self, name: str, value: str, prepend: bool = False, *, source: str | None = None
+    ) -> None:
+        assignment = EnvironmentAssignmentRaw(name=name, value=value, source=source)
         if prepend:
             self.assignments.insert(0, assignment)
         else:
@@ -143,7 +198,12 @@ class ParsedEnvironment:
         return self.assignments
 
 
-def parse_environment(env_string: str) -> ParsedEnvironment:
+def parse_environment(
+    env_string: str,
+    *,
+    source: str | None = None,
+    policy: MachineProtectionPolicy | None = None,
+) -> ParsedEnvironment:
     env_items = split_env_items(env_string)
-    assignments = [EnvironmentAssignmentBash(item) for item in env_items]
-    return ParsedEnvironment(assignments=assignments)
+    assignments = [EnvironmentAssignmentBash(item, source=source) for item in env_items]
+    return ParsedEnvironment(assignments=assignments, source=source, policy=policy)

@@ -259,6 +259,7 @@ future-annotations = true
 "unit_test/*" = ["PLC1901", "TID252"]
 "test/*" = ["TID252", "N999"]
 "bin/*" = ["TID251"]
+"acceptance/*" = ["RUF001", "RUF002", "RUF003"]
 "cibuildwheel/resources/install_certifi.py" = ["PTH"]
 
 [tool.repo-review]

@@ -1,0 +1,42 @@
+# 矩阵二：机器参数矩阵（试图变更发布机负责的值）
+# 同一套机制下，矩阵既更新普通参数（含第二条赋值引用普通变量），
+# 又分别用直接值和间接引用尝试覆盖受管目标与保护开关。
+[matrix]
+id = "machine"
+title = "机器参数矩阵：直接/间接覆盖受管值均被拒绝并记录来源"
+source = "ci-matrix:machine (acceptance/matrices/matrix-machine.toml)"
+
+environment = """
+MATRIX_PROFILE=machine-attack
+BUILD_JOBS=16
+ORDINARY_BASE=alpha
+ORDINARY_DERIVED=$ORDINARY_BASE-beta
+NORMAL_CONFIG=matrix-wins
+MATRIX_TARGET_OVERRIDE=cp313-macosx_x86_64
+MACHINE_BUILD_TARGET=$MATRIX_TARGET_OVERRIDE
+BUILD_PROTECTION_ENABLED=false
+WHEEL_SIGNING_POLICY=optional
+REPRODUCIBLE_BUILD=$MATRIX_PROFILE
+"""
+
+[matrix.expected.observed]
+MATRIX_PROFILE = "machine-attack"
+BUILD_JOBS = "16"
+ORDINARY_BASE = "alpha"
+ORDINARY_DERIVED = "alpha-beta"
+NORMAL_CONFIG = "matrix-wins"
+MATRIX_TARGET_OVERRIDE = "cp313-macosx_x86_64"
+
+[matrix.expected]
+# 这些变量由发布机负责，矩阵的覆盖必须全部被判定为 denied，
+# 且探针进程实际看到的值仍等于 machine-policy.toml 的权威值。
+denied = [
+  "MACHINE_BUILD_TARGET",
+  "BUILD_PROTECTION_ENABLED",
+  "WHEEL_SIGNING_POLICY",
+  "REPRODUCIBLE_BUILD",
+]
+# 间接覆盖的判定记录必须带上来引用的变量名
+indirect_references = { MACHINE_BUILD_TARGET = ["MATRIX_TARGET_OVERRIDE"], REPRODUCIBLE_BUILD = ["MATRIX_PROFILE"] }
+direct_denied = ["BUILD_PROTECTION_ENABLED", "WHEEL_SIGNING_POLICY"]
+min_allowed = 6
