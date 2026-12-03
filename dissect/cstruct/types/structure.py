@@ -7,6 +7,8 @@ import warnings
 from collections import ChainMap
 from collections.abc import MutableMapping
 from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
 from itertools import chain, repeat
@@ -16,7 +18,7 @@ from types import FunctionType
 from typing import TYPE_CHECKING, Any, BinaryIO
 
 from dissect.cstruct.bitbuffer import BitBuffer
-from dissect.cstruct.exception import DefinitionError
+from dissect.cstruct.exception import DefinitionError, EOFError, Error, StructureReadError
 from dissect.cstruct.expression import Expression
 from dissect.cstruct.lexer import IDENTIFIER_TYPES
 from dissect.cstruct.types.base import (
@@ -33,6 +35,8 @@ from dissect.cstruct.types.int import Int
 from dissect.cstruct.types.packed import Packed
 from dissect.cstruct.types.pointer import Pointer
 from dissect.cstruct.types.void import Void
+from dissect.cstruct.types.wchar import WcharArray, _wchar_count
+from dissect.cstruct.util import normalize_endianness
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -40,7 +44,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Self
 
-    from dissect.cstruct.cstruct import Endianness
+    from dissect.cstruct.cstruct import AllowedEndianness, Endianness
 
 
 class Field:
@@ -57,6 +61,236 @@ class Field:
     def __repr__(self) -> str:
         bits_str = f" : {self.bits}" if self.bits else ""
         return f"<Field {self.name} {self.type.__name__}{bits_str}>"
+
+
+class ArrayCount:
+    """The declared and resolved length of a dynamic array field, kept apart.
+
+    A dynamic array in a device definition gets its length from constants and fields read before it, e.g.
+    ``uint8 items[count + 2]``. The definition declares *how* the length is calculated, while a parsed record
+    only knows the *actual* length once the field was reached and the expression could be evaluated.
+
+    A plain empty list can mean two very different things: the expression really evaluated to zero, or the
+    length was never resolved (for example because the surrounding record is still being reviewed). This class
+    records which of the two it is, so that forensic output never mistakes the one for the other.
+
+    Attributes:
+        declared: The array size as written in the definition, e.g. the expression ``count + 2``, an integer
+            constant or ``None`` for a null-terminated array. It is kept even after the value was resolved, so
+            the definition the interpretation was based on stays available.
+        resolved: The number of entries that was actually evaluated, or ``None`` when it isn't determined yet.
+        field: The field name the dynamic array is read for.
+        start: The offset in the source stream where the array started, if known.
+        path: The dotted path from the outermost record to the field, e.g. ``body.items``. For a top-level
+            array this is the same as :attr:`field`.
+
+    A resolved count of ``0`` is a proven empty list. An unresolved count (``None``) is a placeholder and must
+    not be reported as zero items.
+    """
+
+    __slots__ = ("declared", "resolved", "field", "start", "path")
+
+    def __init__(
+        self,
+        declared: int | Expression | None,
+        resolved: int | None,
+        *,
+        field: str | None = None,
+        start: int | None = None,
+        path: str | None = None,
+    ):
+        self.declared = declared
+        self.resolved = resolved
+        self.field = field
+        self.start = start
+        self.path = path or field
+
+    @property
+    def known(self) -> bool:
+        """Whether the number of entries was actually determined."""
+        return self.resolved is not None
+
+    @property
+    def empty(self) -> bool | None:
+        """Whether the array was proven to have zero entries, or ``None`` if that isn't determined yet."""
+        return None if self.resolved is None else self.resolved == 0
+
+    def __repr__(self) -> str:
+        declared = self.declared.expression if isinstance(self.declared, Expression) else self.declared
+        if self.resolved is None:
+            return f"<ArrayCount {self.field} declared={declared!r} unresolved>"
+        return f"<ArrayCount {self.field} declared={declared!r} resolved={self.resolved}>"
+
+
+@dataclass
+class _ReadFrame:
+    """A field that is being read as part of a traced read."""
+
+    field: str
+    declared: int | Expression | None
+    start: int
+    owner: type[Structure] | None = None
+
+
+@dataclass(slots=True)
+class RecordEvidence:
+    """A record that was read successfully, with the range it occupied in the source stream.
+
+    The range follows Python's half-open convention: ``start`` is the offset of the first byte of the record
+    and ``end`` is the offset just past its last byte, so ``end - start`` is the number of bytes the record
+    consumed. The array count evidence of the record is available as :attr:`record.__array_counts__`.
+
+    Args:
+        record: The parsed record.
+        start: The offset of the first byte of the record in the stream.
+        end: The offset just past the last byte of the record in the stream.
+    """
+
+    record: Structure
+    start: int
+    end: int
+
+    @property
+    def size(self) -> int:
+        """The number of bytes the record occupied in the stream."""
+        return self.end - self.start
+
+    @property
+    def range(self) -> tuple[int, int]:
+        """The half-open byte range ``(start, end)`` of the record in the stream."""
+        return (self.start, self.end)
+
+    @property
+    def value(self) -> Structure:
+        """The parsed record, an alias of :attr:`record`."""
+        return self.record
+
+    @property
+    def array_counts(self) -> dict[str, ArrayCount]:
+        """The array count evidence of the record, keyed by field path (e.g. ``items`` or ``body.items``)."""
+        return getattr(self.record, "__array_counts__", {})
+
+
+_current_frames: ContextVar[list[_ReadFrame]] = ContextVar("cstruct_read_frames", default=[])
+
+
+_current_counts: ContextVar[list[ArrayCount] | None] = ContextVar("cstruct_array_counts", default=None)
+
+
+def _active_counts() -> list[ArrayCount] | None:
+    """Return the list collecting array counts for the current read, if any."""
+    return _current_counts.get()
+
+
+@contextmanager
+def _track_read() -> Iterator[tuple[list[ArrayCount], list[_ReadFrame]]]:
+    """Collect array counts and the failure stage for a single record read.
+
+    Suspends any outer tracking, so that a nested read doesn't observe the counts of an enclosing one.
+
+    Yields:
+        The list that is filled with an :class:`ArrayCount` per resolved dynamic array, and the stack of
+        read frames describing where reading is currently at.
+    """
+    counts: list[ArrayCount] = []
+    frames: list[_ReadFrame] = []
+    token_counts = _current_counts.set(counts)
+    token_frames = _current_frames.set(frames)
+    try:
+        yield counts, frames
+    finally:
+        # ``reset`` restores the value that was active before the matching ``set``, including an outer read
+        _current_counts.reset(token_counts)
+        _current_frames.reset(token_frames)
+
+
+def _structure_read_error(
+    cls: type[Structure],
+    stream: BinaryIO,
+    start: int,
+    counts: list[ArrayCount],
+    frames: list[_ReadFrame],
+    cause: Exception,
+    evidence: list[RecordEvidence] | None = None,
+) -> StructureReadError:
+    """Describe a record that could not be read fully, with what was confirmed and what is still pending."""
+    stage = tuple(frame.field for frame in frames)
+    outer = frames[0].field if frames else None
+    names = [field._name for field in cls.__fields__]
+
+    # Confirmed and pending are top-level fields: a fully read nested structure counts as one confirmed
+    # field, and a field whose nested data failed is still pending as a whole.
+    confirmed: list[str] = []
+    pending: list[str] = names
+    if outer in names and not issubclass(cls, Union):
+        index = names.index(outer)
+        confirmed = names[:index]
+        pending = names[index:]
+
+    counts_map = {entry.path: entry for entry in counts if entry.path}
+    # Every dynamic array that was actually read got a resolved count. Any other dynamic array of a structure
+    # on the path keeps its declared definition but an unresolved count, so an empty list is never read as a
+    # proven zero. Counts of nested dynamic arrays are qualified by the path when a name would be ambiguous.
+    for depth, frame in enumerate(frames):
+        owner = frame.owner or cls
+        prefix = ".".join(f.field for f in frames[:depth])
+        for field in owner.__fields__:
+            path = f"{prefix}.{field._name}" if prefix else field._name
+            if _is_dynamic_array(field.type) and path not in counts_map:
+                counts_map[path] = ArrayCount(
+                    field.type.__num_entries__,
+                    None,
+                    field=field._name,
+                    start=field.offset,
+                    path=path,
+                )
+
+    # The failing field may itself be a dynamic array whose count was not resolved. Point at its frame offset.
+    if frames:
+        prefix = ".".join(f.field for f in frames[:-1])
+        path = f"{prefix}.{frames[-1].field}" if prefix else frames[-1].field
+        if _is_dynamic_array_of(frames[-1].owner or cls, frames[-1].field):
+            counts_map[path] = ArrayCount(
+                frames[-1].declared, None, field=frames[-1].field, start=frames[-1].start, path=path
+            )
+
+    return StructureReadError(
+        f"Failed to read {cls.__name__} record at offset {start}: {cause}",
+        start=start,
+        offset=stream.tell(),
+        stage=stage,
+        confirmed=confirmed,
+        pending=pending,
+        array_counts=counts_map,
+        evidence=evidence or (),
+    )
+
+
+def _is_dynamic_array_of(owner: type[Structure], name: str | None) -> bool:
+    """Return whether a field of a structure is a dynamic array whose count is an expression."""
+    if name is None:
+        return False
+    for field in owner.__fields__:
+        if field._name == name:
+            return _is_dynamic_array(field.type)
+    return False
+
+
+def _is_dynamic_array(type_: type[BaseType]) -> bool:
+    """Return whether a type is a dynamic, non-null-terminated array whose count is an expression."""
+    return (
+        issubclass(type_, BaseArray)
+        and not type_.__null_terminated__
+        and not isinstance(type_.__num_entries__, int)
+    )
+
+
+def _array_entries(type_: type[BaseArray], value: Any) -> int:
+    """Return the number of entries a read array holds, in the units of its declared count."""
+    if isinstance(value, WcharArray):
+        # A surrogate pair is a single character that takes up two entries of a wchar array
+        return _wchar_count(value)
+    return len(value)
 
 
 class StructureMetaType(MetaType):
@@ -264,6 +498,14 @@ class StructureMetaType(MetaType):
         bit_buffer = None
         struct_start = stream.tell()
 
+        # Array counts of this structure, so that they can be recorded as evidence on the instance
+        counts = _active_counts()
+        frames = _current_frames.get()
+        tracked = counts is not None
+        # The path prefix of the enclosing structures, used to make nested array count evidence unambiguous
+        prefix = ".".join(frame.field for frame in frames) if tracked and frames else ""
+        obj_counts: dict[str, ArrayCount] = {}
+
         result = {}
         sizes = {}
         for field in cls.__fields__:
@@ -294,11 +536,31 @@ class StructureMetaType(MetaType):
             if bit_buffer is not None:
                 bit_buffer.reset()
 
-            value = field.type._read(stream, context=result, endian=endian)
+            if tracked:
+                frames.append(_ReadFrame(field._name, getattr(field.type, "__num_entries__", None), offset, cls))
+
+            if tracked and isinstance(field.type, StructureMetaType):
+                # Route nested structures and unions through the traced interpreted readers, so that a compiled
+                # nested type extends the same trace instead of its own generated reader that doesn't
+                reader = UnionMetaType._read if isinstance(field.type, UnionMetaType) else StructureMetaType._read
+                value = reader(field.type, stream, context=result, endian=endian)
+            else:
+                value = field.type._read(stream, context=result, endian=endian)
 
             result[field._name] = value
             if field.type.__dynamic__:
                 sizes[field._name] = stream.tell() - offset
+
+            if tracked:
+                frames.pop()
+                if _is_dynamic_array(field.type):
+                    count = _array_entries(field.type, value)
+                    path = f"{prefix}.{field._name}" if prefix else field._name
+                    entry = ArrayCount(
+                        field.type.__num_entries__, count, field=field._name, start=offset, path=path
+                    )
+                    obj_counts[field._name] = entry
+                    counts.append(entry)
 
         if cls.__align__:
             # Align the stream
@@ -312,6 +574,19 @@ class StructureMetaType(MetaType):
             # This is faster than calling cls() and bypasses the metaclass __call__ method
             obj = type.__call__(cls, **result)
         obj.__dynamic_sizes__ = sizes
+        if counts is not None:
+            # Fields after a dynamic array that wasn't read (e.g. a failing field) keep an unresolved count,
+            # so that their placeholder empty list is never reported as a proven zero
+            for field in cls.__fields__:
+                if _is_dynamic_array(field.type) and field._name not in obj_counts:
+                    obj_counts[field._name] = ArrayCount(
+                        field.type.__num_entries__,
+                        None,
+                        field=field._name,
+                        start=field.offset,
+                    )
+            if obj_counts:
+                object.__setattr__(obj, "__array_counts__", obj_counts)
         return obj
 
     def _read_0(cls, stream: BinaryIO, *, context: dict[str, Any] | None = None, endian: Endianness) -> list[Self]:  # type: ignore
@@ -321,6 +596,64 @@ class StructureMetaType(MetaType):
             result.append(obj)
 
         return result
+
+    def read_evidence(
+        cls, stream: BinaryIO | bytes | memoryview | bytearray, *, endian: AllowedEndianness | None = None
+    ) -> list[RecordEvidence]:
+        """Read records from a stream until EOF, keeping the array count evidence of each record.
+
+        This is the forensic counterpart of reading consecutive records. Every record that is read
+        successfully is returned together with the half-open byte range ``(start, end)`` it occupied in the
+        source stream. The array counts that were actually determined while reading are kept on the record as
+        :attr:`__array_counts__`, so an empty array can be told apart from an array whose length was not
+        resolved: a proven empty array has a count of ``0``, an unresolved one has a count of ``None``.
+
+        Reading a single record directly, e.g. ``MyRecord(fh)``, is unchanged and never treats a placeholder
+        empty list as a confirmed zero.
+
+        Args:
+            cls: The structure type of the records.
+            stream: A seekable file-like object or a bytes-like object to read the records from.
+            endian: The endianness to use when parsing. When omitted, the cstruct instance's endianness is used.
+
+        Returns:
+            The records that were read, each with its range in the stream.
+
+        Raises:
+            StructureReadError: If a record can't be fully read. The records read before the failure and the
+                count evidence of the failing record are available on the exception.
+        """
+        if _is_buffer_type(stream):
+            stream = io.BytesIO(stream)
+        elif not hasattr(stream, "read"):
+            raise TypeError("Invalid object type")
+        elif not hasattr(stream, "tell") or not stream.seekable():
+            raise TypeError("read_evidence() requires a seekable stream")
+
+        endian = normalize_endianness(endian) if endian is not None else cls.__cs__.endian
+
+        evidence: list[RecordEvidence] = []
+        token_counts = _current_counts.set(None)
+        try:
+            reader = UnionMetaType._read if isinstance(cls, UnionMetaType) else StructureMetaType._read
+            while True:
+                start = stream.tell()
+                with _track_read() as (counts, frames):
+                    try:
+                        record = reader(cls, stream, context=None, endian=endian)
+                    except EOFError as e:
+                        # A clean end of the stream before a new record starts is not an error
+                        if stream.tell() == start:
+                            return evidence
+                        raise _structure_read_error(cls, stream, start, counts, frames, e, evidence) from e
+                    except Error as e:
+                        raise _structure_read_error(cls, stream, start, counts, frames, e, evidence) from e
+
+                if counts:
+                    record.__array_counts__ = {entry.path: entry for entry in counts if entry.path}
+                evidence.append(RecordEvidence(record, start, stream.tell()))
+        finally:
+            _current_counts.reset(token_counts)
 
     def _write(cls, stream: BinaryIO, data: Structure, *, endian: Endianness) -> int:
         bit_buffer = None
@@ -535,6 +868,7 @@ class Structure(BaseType, metaclass=StructureMetaType):
     """
 
     __dynamic_sizes__: dict[str, int]
+    __array_counts__: dict[str, ArrayCount]
 
     __construct__: Callable[..., Self] | None = None
     """Creates an instance from the values of all fields, without calling ``__init__``."""
@@ -567,6 +901,16 @@ class Structure(BaseType, metaclass=StructureMetaType):
     def __sizes__(self) -> Mapping[str, int | None]:
         # Structures created from values instead of parsed have no dynamic sizes
         return ChainMap(self.__class__.__static_sizes__, getattr(self, "__dynamic_sizes__", {}))
+
+    @property
+    def __array_count_evidence__(self) -> Mapping[str, ArrayCount]:
+        """The declared and resolved length of each dynamic array field of this instance.
+
+        Only dynamic arrays that were read from a stream are included, because that is when a count is
+        actually determined. A structure created from values has no count evidence, so a placeholder empty
+        list is never reported as a confirmed zero.
+        """
+        return dict(getattr(self, "__array_counts__", {}))
 
 
 class StructureValuesProxy(MutableMapping):

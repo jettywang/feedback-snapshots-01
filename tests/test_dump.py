@@ -675,7 +675,14 @@ def test_dumpstruct_padding(cs: cstruct, compiled: bool) -> None:
         {"name": "a", "type": "uint8", "offset": 0, "size": 1, "display": "0x1"},
         {"name": "b", "type": "uint32", "offset": 4, "size": 4, "display": "0x5040302"},
         {"name": "count", "type": "uint8", "offset": 8, "size": 1, "display": "0x2"},
-        {"name": "data[count]", "type": "uint8", "offset": 9, "size": 2, "display": "[6, 7]"},
+        {
+            "name": "data[count]",
+            "type": "uint8",
+            "offset": 9,
+            "size": 2,
+            "display": "[6, 7]",
+            "count": {"declared": "count", "resolved": 2},
+        },
         {"name": "c", "type": "uint32", "offset": 12, "size": 4, "display": "0xb0a0908"},
     ]
 
@@ -705,7 +712,14 @@ def test_dumpstruct_unknown_size(cs: cstruct, compiled: bool) -> None:
 
     assert dumpstruct(obj, output="dict")["fields"] == [
         {"name": "count", "type": "uint8", "offset": 0, "size": 1, "display": "0x2"},
-        {"name": "data[count]", "type": "uint8", "offset": 1, "size": None, "display": "[6, 7]"},
+        {
+            "name": "data[count]",
+            "type": "uint8",
+            "offset": 1,
+            "size": None,
+            "display": "[6, 7]",
+            "count": {"declared": "count", "resolved": None},
+        },
         {"name": "c", "type": "uint16", "offset": None, "size": 2, "display": "0x908"},
     ]
 

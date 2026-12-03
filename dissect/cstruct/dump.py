@@ -7,10 +7,12 @@ import string
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal
 
+from dissect.cstruct.expression import Expression
 from dissect.cstruct.types.base import BaseArray
 from dissect.cstruct.types.enum import EnumMetaType
 from dissect.cstruct.types.pointer import Pointer
 from dissect.cstruct.types.structure import Structure, Union, UnionProxy
+from dissect.cstruct.types.wchar import WcharArray, _wchar_count
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -302,12 +304,38 @@ def _describe_fields(structure: Structure, start: int | None) -> list[dict[str, 
 
         # Anonymous struct/union members have no name, their fields are accessed on the parent
         name = None if field.name is None else f"{field.name}{_array_dimensions(field.type)[1]}"
-        nodes.append(_describe_value(name, field.type, value, offset, size))
+        node = _describe_value(name, field.type, value, offset, size)
+        if _is_expression_array(field.type):
+            # Keep the declared definition and the actual count apart. An array whose size wasn't recorded
+            # (e.g. a structure created from values) has a resolved count of ``None``, so its empty list is a
+            # placeholder and must not be read as a proven zero.
+            declared = _declared_count(field.type.__num_entries__)
+            if size is None or value is None:
+                resolved = None
+            elif isinstance(value, WcharArray):
+                # A surrogate pair is a single character that takes up two entries of a wchar array
+                resolved = _wchar_count(value)
+            else:
+                resolved = len(value)
+            node["count"] = {"declared": declared, "resolved": resolved}
+        nodes.append(node)
 
         if offset is not None:
             offset = None if size is None else offset + size
 
     return nodes
+
+
+def _is_expression_array(type_: type[BaseType]) -> bool:
+    """Return whether a type is a dynamic, non-null-terminated array whose count is an expression."""
+    return issubclass(type_, BaseArray) and not type_.__null_terminated__ and not isinstance(type_.__num_entries__, int)
+
+
+def _declared_count(declared: int | Expression | None) -> int | str | None:
+    """Return the array size from the definition as a plain value, for describing a field."""
+    if isinstance(declared, Expression):
+        return declared.expression
+    return declared
 
 
 def _describe_value(

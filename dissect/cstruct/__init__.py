@@ -12,6 +12,7 @@ from dissect.cstruct.exception import (
     ParserError,
     ReadError,
     ResolveError,
+    StructureReadError,
     UnknownIdentifierError,
     WriteError,
 )
@@ -19,6 +20,7 @@ from dissect.cstruct.expression import Expression
 from dissect.cstruct.types import (
     LEB128,
     Array,
+    ArrayCount,
     BaseType,
     Char,
     CharArray,
@@ -29,6 +31,7 @@ from dissect.cstruct.types import (
     MetaType,
     Packed,
     Pointer,
+    RecordEvidence,
     Structure,
     Union,
     Void,
@@ -62,6 +65,7 @@ from dissect.cstruct.util import (
 __all__ = [
     "LEB128",
     "Array",
+    "ArrayCount",
     "BaseType",
     "BitBuffer",
     "Char",
@@ -82,8 +86,10 @@ __all__ = [
     "ParserError",
     "Pointer",
     "ReadError",
+    "RecordEvidence",
     "ResolveError",
     "Structure",
+    "StructureReadError",
     "Union",
     "UnknownIdentifierError",
     "Void",

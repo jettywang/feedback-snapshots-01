@@ -8,13 +8,14 @@ from dissect.cstruct.types.int import Int
 from dissect.cstruct.types.leb128 import LEB128
 from dissect.cstruct.types.packed import Packed
 from dissect.cstruct.types.pointer import Pointer
-from dissect.cstruct.types.structure import Field, Structure, Union
+from dissect.cstruct.types.structure import ArrayCount, Field, RecordEvidence, Structure, Union
 from dissect.cstruct.types.void import Void, VoidArray
 from dissect.cstruct.types.wchar import Wchar, WcharArray
 
 __all__ = [
     "LEB128",
     "Array",
+    "ArrayCount",
     "BaseArray",
     "BaseType",
     "Char",
@@ -26,6 +27,7 @@ __all__ = [
     "MetaType",
     "Packed",
     "Pointer",
+    "RecordEvidence",
     "Structure",
     "Union",
     "Void",

@@ -317,6 +317,34 @@ assert example.magic == 1337
 assert example.data == b"arbitrary length data"
 ```
 
+### Array count evidence
+A dynamic array gets its length from constants in the definition and fields that were read before it, e.g. `uint8 items[count + 2]`. An empty list can mean two different things: the expression really evaluated to zero, or the length was never determined. The declared definition and the actual read are kept separately, so forensic output never mistakes a placeholder empty list for a proven zero.
+
+While reading a record, each dynamic array gets an `ArrayCount` with the `declared` size from the definition and the `resolved` number of entries that were actually read. A resolved `0` is a proven empty list; an unresolved `None` (e.g. a structure created from values, or a field that wasn't reached) is a placeholder.
+
+`dumpstruct(output="dict")` reports this for every expression array as a `count` node, so an unresolved list is distinguishable from a real zero:
+
+```python
+from dissect.cstruct import cstruct, dumpstruct
+
+c = cstruct().load("""
+struct record {
+    uint16 id;
+    uint8  count;
+    uint8  items[count];
+    uint16 tail;
+};
+""")
+
+zero = dumpstruct(c.record(b"\x01\x00\x00\x34\x12"), output="dict")["fields"][2]
+assert zero["count"] == {"declared": "count", "resolved": 0}  # a proven zero
+
+placeholder = dumpstruct(c.record(id=1, count=0), output="dict")["fields"][2]
+assert placeholder["count"] == {"declared": "count", "resolved": None}  # not determined
+```
+
+`read_evidence()` reads consecutive records until EOF and returns each record with its byte range and the count evidence of its dynamic arrays, including nested ones (keyed by field path, e.g. `body.items`). Reading a single record directly, e.g. `c.record(fh)`, is unchanged. If a record can't be fully read, a `StructureReadError` is raised with the records read before the failure (`evidence`), the failing field path (`stage`), the confirmed and pending top-level fields, and the count evidence of the failing record (unresolved arrays stay unresolved).
+
 ### Converting to dicts and JSON
 `asdict()` returns the field values of a structure or union as a dict, like `dataclasses.asdict()`. The method `_asdict()` does the same, like `namedtuple`. Nested structures and unions become dicts and arrays become lists. Other values are returned as they are, so enum members stay enum members and pointers are not dereferenced.
 
