@@ -382,3 +382,140 @@ def test_wchar_truncated(cs: cstruct, compiled: bool) -> None:
 
     with pytest.raises(EOFError, match=r"^Read 1 bytes, but expected 2$"):
         cs.test(b"\x00\xd8\x00")
+
+
+WCHAR_RECORD = """
+struct record {
+    wchar fixed[8];
+    wchar name[];
+    uint32 tail;
+};
+"""
+
+
+@pytest.mark.parametrize(("endian", "encoding"), [("<", "utf-16-le"), (">", "utf-16-be")])
+@pytest.mark.parametrize(
+    ("fixed_text", "name_text", "fixed_chars"),
+    [
+        # Common characters: the number of characters equals the number of wchar entries,
+        # so only the terminator of the second name adds bytes to the display cursor.
+        ("Hello", "World", 8),
+        # A supplementary-plane character takes two wchar entries but is a single character in the value.
+        ("ab\U0001F600", "Näme\U0001F600!", 7),
+    ],
+    ids=["common", "supplementary"],
+)
+def test_wchar_fixed_and_null_terminated_boundaries(
+    cs: cstruct,
+    compiled: bool,
+    endian: str,
+    encoding: str,
+    fixed_text: str,
+    name_text: str,
+    fixed_chars: int,
+) -> None:
+    """Test the boundary of a fixed-length name, a null-terminated name and the field after them.
+
+    The same record holds both name representations. The fixed-length name consumes its full number
+    of ``wchar`` entries, padding included. The null-terminated name consumes its characters plus one
+    aligned double-null terminator. The trailing field starts after both.
+    """
+    cs.load(WCHAR_RECORD, compiled=compiled)
+    cs.endian = endian
+
+    tail = 0x11223344
+    byteorder = "little" if endian == "<" else "big"
+    terminator = b"\x00\x00"
+
+    fixed_bytes = fixed_text.encode(encoding, "surrogatepass")
+    fixed_units = len(fixed_bytes) // 2
+    assert fixed_units < 8
+
+    fixed_src = fixed_bytes + b"\x00" * (16 - len(fixed_bytes))
+    name_bytes = name_text.encode(encoding, "surrogatepass")
+    name_units = len(name_bytes) // 2
+    name_src = name_bytes + terminator
+    tail_src = tail.to_bytes(4, byteorder)
+    source = fixed_src + name_src + tail_src
+
+    fh = io.BytesIO(source)
+    obj = cs.record(fh)
+
+    expected_fixed = fixed_text + "\x00" * (8 - fixed_units)
+    assert obj.fixed == expected_fixed
+    assert obj.name == name_text
+    assert obj.tail == tail
+
+    # The parsed fields are byte-exact, and reading consumes the whole record and nothing more.
+    assert bytes(obj) == source
+    assert fh.tell() == len(source)
+    assert fh.read() == b""
+
+    # Re-read the source at the recorded boundaries: the fixed name consumes exactly eight entries,
+    # the terminated name consumes its text plus the terminator, and the tail starts after both.
+    fh = io.BytesIO(source)
+    assert cs.wchar[8](fh) == expected_fixed
+    assert fh.tell() == 16
+    assert cs.wchar[None](fh) == name_text
+    assert fh.tell() == 16 + len(name_src)
+    assert fh.read() == tail_src
+
+    # The terminator is a separate, aligned double null after the name, not part of the decoded value.
+    assert source[16 + len(name_bytes) : 16 + len(name_src)] == terminator
+    assert source[16 : 16 + len(name_src)] == name_src
+
+    # Sizes describe the source span: the fixed field has its static size, the terminated field
+    # includes the terminator in its dynamic size.
+    assert obj.__sizes__ == {"fixed": 16, "name": len(name_src), "tail": 4}
+    assert obj.__dynamic_sizes__ == {"name": len(name_src)}
+
+    # A supplementary-plane character takes two wchar entries but displays as a single character.
+    assert name_units == len(name_text) + sum(1 for char in name_text if ord(char) > 0xFFFF)
+    assert fixed_units == len(fixed_text) + sum(1 for char in fixed_text if ord(char) > 0xFFFF)
+    assert len(obj.fixed) == fixed_chars
+    assert len(obj.fixed.encode(encoding, "surrogatepass")) == 16
+    if fixed_units < 8:
+        # The display contains the padding NULs of the fixed-length field, but the value's
+        # character count is smaller than its wchar entry count for supplementary characters.
+        assert source[len(fixed_bytes) : 16] == b"\x00" * (16 - len(fixed_bytes))
+
+
+def test_wchar_full_fixed_name_is_not_terminated(cs: cstruct, compiled: bool) -> None:
+    """Test that a full fixed-length name has no terminator, unlike a null-terminated name of equal text."""
+    cdef = """
+    struct record {
+        wchar fixed[4];
+        wchar name[];
+        uint32 tail;
+    };
+    """
+    cs.load(cdef, compiled=compiled)
+    cs.endian = "<"
+
+    text = "abcd"
+    fixed_src = text.encode("utf-16-le")
+    name_src = text.encode("utf-16-le") + b"\x00\x00"
+    tail_src = (0x11223344).to_bytes(4, "little")
+    source = fixed_src + name_src + tail_src
+
+    fh = io.BytesIO(source)
+    obj = cs.record(fh)
+
+    assert obj.fixed == text
+    assert obj.name == text
+    assert obj.tail == 0x11223344
+
+    # The values are equal, but their source spans are not: the fixed field stops after its entries,
+    # while the terminated field includes another double-null terminator.
+    assert len(obj.fixed.encode("utf-16-le")) == 8
+    assert len(obj.name.encode("utf-16-le")) == 8
+    assert obj.__sizes__ == {"fixed": 8, "name": 10, "tail": 4}
+    assert obj.__dynamic_sizes__ == {"name": 10}
+    assert fh.tell() == len(source)
+
+    fh = io.BytesIO(source)
+    assert cs.wchar[4](fh) == text
+    assert fh.tell() == 8
+    assert cs.wchar[None](fh) == text
+    assert fh.tell() == 8 + len(name_src)
+    assert fh.read() == tail_src

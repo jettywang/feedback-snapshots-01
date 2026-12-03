@@ -448,6 +448,14 @@ def dumpstruct(
     For an array, ``name`` includes the dimensions as written in the definition and ``type`` is the element type,
     e.g. ``uint8 matrix[2][3];`` has ``name`` ``matrix[2][3]`` and ``type`` ``uint8``.
 
+    ``offset`` and ``size`` describe the source span of a field, in bytes, so they are the right reference for
+    the bytes of the hexdump. ``display`` is a human-readable rendering of the value, and its character count
+    can be smaller than the field: a ``wchar`` value holds UTF-16 code units, in which a supplementary-plane
+    character is a single character but takes two entries. A ``wchar`` name with a fixed length also includes
+    its NUL padding, and a null-terminated one includes its terminator, while ``display`` shows neither padding
+    nor terminator. Use ``offset`` and ``size`` to locate a field in the source data, and ``display`` only to
+    read its value.
+
     Args:
         obj: :class:`~dissect.cstruct.types.structure.Structure` to dump.
         data: Bytes to parse the :class:`~dissect.cstruct.types.structure.Structure` on,

@@ -1048,6 +1048,36 @@ def test_dumpstruct_union_nested_struct(cs: cstruct, compiled: bool) -> None:
     ]
 
 
+def _hexdump_regions(colored_output: str) -> list[bytes]:
+    """Extract the bytes of every background-colored region from all hexdump lines.
+
+    A region can continue on the next hexdump line, in which case the same color is repeated there.
+    """
+    backgrounds = [
+        dump.COLOR_BG_RED,
+        dump.COLOR_BG_GREEN,
+        dump.COLOR_BG_YELLOW,
+        dump.COLOR_BG_BLUE,
+        dump.COLOR_BG_PURPLE,
+        dump.COLOR_BG_CYAN,
+        dump.COLOR_BG_WHITE,
+    ]
+    pattern = re.compile(
+        r"(" + "|".join(re.escape(bg) for bg in backgrounds) + r")((?:[0-9a-f]{2}\s*)+)" + re.escape(dump.COLOR_CLEAR)
+    )
+    regions: list[tuple[str, bytes]] = []
+    for line in colored_output.split("\n"):
+        if not re.match(r"^\d{8}  ", line):
+            continue
+        for color, hexbytes in pattern.findall(line):
+            data = bytes.fromhex("".join(hexbytes.split()))
+            if regions and regions[-1][0] == color:
+                regions[-1] = (color, regions[-1][1] + data)
+            else:
+                regions.append((color, data))
+    return [data for _, data in regions]
+
+
 def _palette_regions(colored_output: str) -> list[list[str]]:
     """Extract the hex bytes of each background-colored region from the first hexdump line."""
     backgrounds = [
@@ -1063,3 +1093,154 @@ def _palette_regions(colored_output: str) -> list[list[str]]:
         r"(?:" + "|".join(re.escape(bg) for bg in backgrounds) + r")((?:[0-9a-f]{2}\s*)+)" + re.escape(dump.COLOR_CLEAR)
     )
     return [hexbytes.split() for hexbytes in pattern.findall(colored_output.split("\n")[1])]
+
+
+WCHAR_SOURCE_SPAN = """
+struct record {
+    wchar fixed[8];
+    wchar name[];
+    uint32 tail;
+};
+"""
+
+
+def _wchar_extent(value: str, encoding: str) -> tuple[int, int]:
+    """Return the character count and ``wchar`` entry count of a string value."""
+    return len(value), len(value.encode(encoding, "surrogatepass")) // 2
+
+
+@pytest.mark.parametrize(("endian", "encoding"), [("<", "utf-16-le"), (">", "utf-16-be")])
+@pytest.mark.parametrize(
+    ("fixed_text", "name_text", "fixed_value", "name_value"),
+    [
+        ("Hello", "World", "Hello\x00\x00\x00", "World"),
+        # A supplementary-plane character is one character but takes two wchar entries.
+        ("ab\U0001F600", "Näme\U0001F600!", "ab\U0001F600\x00\x00\x00\x00", "Näme\U0001F600!"),
+    ],
+    ids=["common", "supplementary"],
+)
+def test_dumpstruct_wchar_source_span_and_display_selection(
+    cs: cstruct,
+    compiled: bool,
+    endian: str,
+    encoding: str,
+    fixed_text: str,
+    name_text: str,
+    fixed_value: str,
+    name_value: str,
+) -> None:
+    """Test the source span of a fixed and a null-terminated wchar name against their display extents.
+
+    Both name representations appear in one record. The fixed-length name occupies its entries,
+    including NUL padding; the null-terminated name occupies its text plus an aligned double-null
+    terminator. A display value is counted in characters, while the field occupies bytes, so a cursor
+    advanced by ``len(display)`` stops before the following field when supplementary-plane characters
+    are present. The dump nodes and the hexdump palette must follow the source span instead.
+    """
+    cs.load(WCHAR_SOURCE_SPAN, compiled=compiled)
+    cs.endian = endian
+
+    tail = 0x11223344
+    byteorder = "little" if endian == "<" else "big"
+    tail_src = tail.to_bytes(4, byteorder)
+    # The fixed name is padded to its static size of 8 entries, so the padding is part of its span.
+    fixed_src = fixed_text.encode(encoding, "surrogatepass").ljust(16, b"\x00")
+    name_src = name_text.encode(encoding, "surrogatepass") + b"\x00\x00"
+    source = fixed_src + name_src + tail_src
+
+    obj = cs.record(source)
+    result = dumpstruct(obj, output="dict")
+
+    assert result["bytes"] == source.hex()
+    assert obj.fixed == fixed_value
+    assert obj.name == name_value
+    assert obj.tail == tail
+
+    fixed_node, name_node, tail_node = result["fields"]
+
+    # Source positions, not display widths, define the selection of each field.
+    assert (fixed_node["offset"], fixed_node["size"], fixed_node["display"]) == (
+        0,
+        16,
+        repr(fixed_value),
+    )
+    assert (name_node["offset"], name_node["size"], name_node["display"]) == (
+        16,
+        len(name_src),
+        repr(name_value),
+    )
+    assert (tail_node["offset"], tail_node["size"], tail_node["display"]) == (
+        16 + len(name_src),
+        4,
+        hex(tail),
+    )
+
+    # Each node's span selects exactly the bytes that were read into its value.
+    assert source[fixed_node["offset"] : fixed_node["offset"] + fixed_node["size"]] == fixed_src
+    assert source[name_node["offset"] : name_node["offset"] + name_node["size"]] == name_src
+    assert source[tail_node["offset"] : tail_node["offset"] + tail_node["size"]] == tail_src
+
+    # The fixed name occupies its full number of entries. The null-terminated name's recorded size
+    # includes the terminator, while its value only holds the preceding entries.
+    fixed_chars, fixed_units = _wchar_extent(fixed_value, encoding)
+    name_chars, name_value_units = _wchar_extent(name_value, encoding)
+    assert fixed_units == 8
+    assert name_node["size"] == 2 * name_value_units + 2
+    assert source[16 + 2 * name_value_units : 16 + len(name_src)] == b"\x00\x00"
+
+    # A cursor advanced by display characters only stops before the end of the terminated name, so
+    # the bytes at that cursor are not the tail. This is the stage where the misalignment appears.
+    display_cursor = 2 * (fixed_chars + name_chars)
+    assert display_cursor < tail_node["offset"]
+    assert source[display_cursor : display_cursor + 4] != tail_src
+
+    # A cursor that counts wchar entries but ignores the terminator also stops short of the tail.
+    entry_cursor = 2 * (fixed_units + name_value_units)
+    assert entry_cursor < tail_node["offset"]
+    assert source[entry_cursor : entry_cursor + 4] != tail_src
+
+    # The hexdump palette selects the exact source bytes: fixed name, terminated name with its
+    # terminator, and the tail.
+    colored = dumpstruct(obj, color=True, output="string")
+    assert _hexdump_regions(colored) == [fixed_src, name_src, tail_src]
+
+
+def test_dumpstruct_wchar_full_fixed_name_has_no_terminator(cs: cstruct, compiled: bool) -> None:
+    """Test that a full fixed-length name stops at its entries, unlike the terminated name after it."""
+    cdef = """
+    struct record {
+        wchar fixed[4];
+        wchar name[];
+        uint32 tail;
+    };
+    """
+    cs.load(cdef, compiled=compiled)
+    cs.endian = "<"
+
+    text = "abcd"
+    fixed_src = text.encode("utf-16-le")
+    name_src = text.encode("utf-16-le") + b"\x00\x00"
+    tail_src = (0x11223344).to_bytes(4, "little")
+    source = fixed_src + name_src + tail_src
+
+    result = dumpstruct(cs.record, source, output="dict")
+    fixed_node, name_node, tail_node = result["fields"]
+
+    assert fixed_node["offset"] == 0
+    assert fixed_node["size"] == 8
+    assert name_node["offset"] == 8
+    assert name_node["size"] == 10
+    assert tail_node["offset"] == 18
+    assert result["bytes"] == source.hex()
+
+    assert source[fixed_node["offset"] : fixed_node["offset"] + fixed_node["size"]] == fixed_src
+    assert source[name_node["offset"] : name_node["offset"] + name_node["size"]] == name_src
+    assert source[tail_node["offset"] : tail_node["offset"] + tail_node["size"]] == tail_src
+
+    assert _hexdump_regions(dumpstruct(cs.record, source, color=True, output="string")) == [
+        fixed_src,
+        name_src,
+        tail_src,
+    ]
+
+
