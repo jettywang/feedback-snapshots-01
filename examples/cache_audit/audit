@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+# Copyright 2026, the TUF contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+"""Offline target cache migration demo and audit report.
+
+Builds a small signed repository in memory, writes both the legacy
+path-preserving cache layout and the current URL-encoded layout to temporary
+directories, then uses the real ``Updater`` cache lookup and download entry
+points through an offline fetcher.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import tempfile
+
+from _audit import (  # noqa: PLC2701 - local module in example directory
+    audit_target_cache,
+    build_demo_scenario,
+    render_markdown,
+)
+
+
+def main() -> None:
+    """Run the offline demo and print the audit report."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--keep",
+        action="store_true",
+        help="Keep the temporary cache directories after the run",
+    )
+    args = parser.parse_args()
+
+    base_dir = tempfile.mkdtemp(prefix="tuf-cache-audit-")
+    scenario = build_demo_scenario(base_dir)
+    report = audit_target_cache(
+        scenario.updater,
+        scenario.target_paths,
+        scenario.legacy_dir,
+        scenario.current_dir,
+    )
+    print(render_markdown(report, scenario))
+
+    if args.keep:
+        print(f"\nCaches kept in {base_dir}")
+    else:
+        import shutil
+
+        shutil.rmtree(base_dir)
+
+
+if __name__ == "__main__":
+    main()
