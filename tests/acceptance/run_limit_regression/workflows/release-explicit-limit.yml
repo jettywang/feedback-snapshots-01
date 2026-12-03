@@ -1,0 +1,15 @@
+# Small release workflow #1: the submitter explicitly writes the runtime limit.
+# This is the configuration which satisfies the release rule
+# ("authors must state the run limit themselves").
+name: release-run-limit
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the release script
+        run: ./scripts/release.sh

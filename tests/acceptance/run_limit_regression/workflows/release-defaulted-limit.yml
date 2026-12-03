@@ -1,0 +1,16 @@
+# Small release workflow #2: the submitter does NOT write the runtime limit.
+# Against release_run_limits.schema.json (and the shipped
+# github-workflows-require-timeout rule), `check-jsonschema --fill-defaults`
+# assigns timeout-minutes: 360 from the sole default in the standard-job
+# oneOf branch while validating, so the filled instance matches workflow #1.
+name: release-run-limit
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the release script
+        run: ./scripts/release.sh

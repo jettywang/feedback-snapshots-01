@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://check-jsonschema-feedback.invalid/58389/release-run-limits.schema.json",
+  "title": "Release workflow run-limit policy (regression fixture)",
+  "description": "Small self-contained schema mirroring the composition shape of the shipped 'github-workflows-require-timeout' rule: a jobs map whose values are either a standard job (oneOf branch 0) which MUST declare runs-on and timeout-minutes and which is the ONLY branch carrying a default for the runtime limit, or a reusable workflow call (oneOf branch 1) which only requires 'uses' and has no runtime-limit default.",
+  "type": "object",
+  "required": ["name", "jobs"],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "on": {},
+    "jobs": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "runs-on": {
+                "type": "string"
+              },
+              "timeout-minutes": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1440,
+                "default": 360,
+                "description": "Job runtime limit in minutes. The release rule requires the submitter to write this explicitly; the default is only assigned by check-jsonschema --fill-defaults."
+              }
+            },
+            "required": ["runs-on", "timeout-minutes"],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "uses": {
+                "type": "string"
+              }
+            },
+            "required": ["uses"],
+            "additionalProperties": true
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}
