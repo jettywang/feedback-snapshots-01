@@ -135,13 +135,39 @@ similarly cached.
 The following options control caching behaviors.
 
 .. list-table:: Caching Options
-   :widths: 15 30
+   :widths: 20 30
    :header-rows: 1
 
    * - Option
      - Description
    * - ``--no-cache``
      - Disable caching.
+   * - ``--schema-fallback-mode {fallback,strict}``
+     - How a failed download of the schema or a reference is handled.
+       ``fallback`` (the default) reuses a previously cached copy of the whole
+       schema generation; ``strict`` requires the current version and fails if
+       it cannot be downloaded.
+
+Fallback and atomic updates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A schema and the references it uses are loaded as one unit. Downloads are
+staged in memory and written to the cache only after the main schema and all
+of its references have been fetched and parsed. If a download fails partway
+through, nothing from that attempt is cached, so a partially updated
+generation never becomes the approved copy.
+
+With ``--schema-fallback-mode fallback``, a temporary failure switches the
+whole load to the previously approved copy: the main schema *and* every
+reference are then taken from that same cached generation. A newly downloaded
+main document is never combined with an older reference (or the reverse).
+
+With ``--schema-fallback-mode strict``, a failed download is an error and the
+existing cached copy is left as it was. A strict failure never marks an
+approved copy as unusable, and other runs may continue to read it.
+
+The same cache directory can be shared by jobs using either mode. The choice
+is made per invocation.
 
 "format" Validation Options
 ---------------------------

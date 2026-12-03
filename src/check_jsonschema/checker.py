@@ -8,12 +8,13 @@ import jsonschema
 import referencing.exceptions
 
 from . import format_errors
+from .cachedownloader import FailedDownloadError
 from .formats import FormatOptions
 from .instance_loader import InstanceLoader
 from .parsers import ParseError
 from .regex_variants import RegexImplementation
 from .reporter import Reporter
-from .result import CheckResult
+from .result import CheckResult, ReferenceProvenance, ValidationProvenance
 from .schema_loader import SchemaLoaderBase, SchemaParseError, UnsupportedUrlScheme
 
 
@@ -59,6 +60,11 @@ class SchemaChecker:
             )
         except SchemaParseError as e:
             self._fail("Error: schemafile could not be parsed as JSON", e)
+        except FailedDownloadError as e:
+            self._fail(
+                "Error: schemafile or one of its references could not be downloaded",
+                e,
+            )
         except jsonschema.SchemaError as e:
             self._fail("Error: schemafile was not valid\n", e)
         except UnsupportedUrlScheme as e:
@@ -68,11 +74,16 @@ class SchemaChecker:
 
     def _build_result(self) -> CheckResult:
         result = CheckResult()
+        provenance = None
         for path, data in self._instance_loader.iter_files():
             if isinstance(data, ParseError):
                 result.record_parse_error(path, data)
             else:
                 validator = self.get_validator(path, data)
+                if provenance is None:
+                    provenance = self._schema_provenance()
+                if provenance is not None:
+                    result.record_provenance(path, provenance)
                 passing = True
                 for err in validator.iter_errors(data):
                     result.record_validation_error(path, err)
@@ -80,6 +91,27 @@ class SchemaChecker:
                 if passing:
                     result.record_validation_success(path)
         return result
+
+    def _schema_provenance(self) -> ValidationProvenance | None:
+        loaded = getattr(self._schema_loader, "loaded_schema", None)
+        if loaded is None:
+            return None
+        return ValidationProvenance(
+            schema_uri=loaded.source.uri,
+            schema_content=loaded.source.content,
+            dialect=loaded.dialect,
+            schema_origin=loaded.source.origin,
+            references={
+                uri: ReferenceProvenance(
+                    content=source.content,
+                    origin=source.origin,
+                    dialect=source.dialect,
+                )
+                for uri, source in loaded.references.items()
+            },
+            cache_policy=loaded.cache_policy,
+            fallback_used=loaded.fallback_used,
+        )
 
     def _run(self) -> None:
         try:

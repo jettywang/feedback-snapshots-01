@@ -10,6 +10,14 @@ Unreleased
 
 .. vendor-insert-here
 
+- Add ``--schema-fallback-mode {fallback,strict}``. A schema and its remote
+  references are now loaded as one transaction. If a download fails and
+  fallback is allowed, the whole generation is read from the previously
+  approved cached copy, so new and old documents are never mixed. In strict
+  mode a failure is reported without disturbing the approved copy. Updates to
+  the cache are written only after every document in the generation has been
+  fetched and parsed.
+
 0.40.0
 ------
 

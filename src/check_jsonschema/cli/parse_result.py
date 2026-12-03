@@ -8,6 +8,7 @@ import jsonschema
 
 from ..formats import FormatOptions
 from ..regex_variants import RegexImplementation, RegexVariantName
+from ..cachedownloader import CachePolicy
 from ..transforms import Transform
 
 
@@ -26,6 +27,7 @@ class ParseResult:
         self.instancefiles: tuple[t.BinaryIO, ...] = ()
         # cache controls
         self.disable_cache: bool = False
+        self.schema_fallback_mode: t.Literal["fallback", "strict"] = "fallback"
         self.cache_filename: str | None = None
         # filetype detection (JSON, YAML, TOML, etc)
         self.default_filetype: str = "json"
@@ -92,6 +94,12 @@ class ParseResult:
                 "--validator-class can only be used with --schemafile for schema loading"
             )
         self.validator_class = validator_class
+
+    @property
+    def cache_policy(self) -> CachePolicy:
+        if self.schema_fallback_mode == "strict":
+            return CachePolicy.REQUIRE_CURRENT
+        return CachePolicy.ALLOW_APPROVED_FALLBACK
 
     @property
     def format_opts(self) -> FormatOptions:

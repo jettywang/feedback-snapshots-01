@@ -148,6 +148,23 @@ times to the ``Last-Modified`` header present in the headers on an HTTP GET
 request. If the local last modified time is older than the header, the rest of
 the request will be streamed and written to replace the file.
 
+What happens if a download fails?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The behavior is chosen per invocation with ``--schema-fallback-mode``.
+
+With ``fallback`` (the default), a failed download of the schema or one of its
+references reuses the previously approved cached copy. The whole schema
+generation -- main document and references -- is then read from that copy, so
+old and new content is never mixed.
+
+With ``strict``, a failed download is an error. The existing cached copy is
+left untouched, and a strict failure never prevents other runs from reading it.
+
+Updates to the cache are atomic: a new generation is written only after the
+main schema and all references have been downloaded and parsed, so a partial
+download never replaces the approved copy.
+
 How do I clear the cache?
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 

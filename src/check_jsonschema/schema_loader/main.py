@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import pathlib
 import typing as t
 import urllib.error
@@ -10,13 +11,20 @@ import jsonschema
 from referencing import Registry
 
 from ..builtin_schemas import get_builtin_schema
+from ..cachedownloader import (
+    CacheDownloader,
+    CachePolicy,
+    CacheTransaction,
+    FetchFunction,
+)
 from ..formats import FormatOptions, format_checker_for_regex_impl, make_format_checker
 from ..parsers import ParserSet
 from ..regex_variants import RegexImplementation
 from ..utils import is_url_ish
 from .errors import UnsupportedUrlScheme
 from .readers import HttpSchemaReader, LocalSchemaReader, StdinSchemaReader
-from .resolver import make_reference_registry
+from .resolver import load_references, make_reference_registry
+from .result import LoadedSchema, LoadedSource
 
 
 def _extend_with_default(
@@ -71,6 +79,9 @@ class SchemaLoaderBase:
     ) -> jsonschema.protocols.Validator:
         raise NotImplementedError
 
+    def get_loaded_schema(self) -> LoadedSchema:
+        raise NotImplementedError
+
 
 class SchemaLoader(SchemaLoaderBase):
     validator_class: type[jsonschema.protocols.Validator] | None = None
@@ -84,12 +95,16 @@ class SchemaLoader(SchemaLoaderBase):
         base_uri: str | None = None,
         validator_class: type[jsonschema.protocols.Validator] | None = None,
         disable_cache: bool = True,
+        cache_policy: CachePolicy = CachePolicy.ALLOW_APPROVED_FALLBACK,
+        fetcher: FetchFunction | None = None,
     ) -> None:
         # record input parameters (these are not to be modified)
         self.schemafile = schemafile
         self.disable_cache = disable_cache
         self.base_uri = base_uri
         self.validator_class = validator_class
+        self.cache_policy = cache_policy
+        self._fetcher = fetcher
 
         # if the schema location is a URL, which may include a file:// URL, parse it
         self.url_info = None
@@ -103,6 +118,21 @@ class SchemaLoader(SchemaLoaderBase):
         self._reader: (
             LocalSchemaReader | HttpSchemaReader | StdinSchemaReader | None
         ) = None
+
+        # one load transaction covers the main schema and all of its references
+        self._transaction: CacheTransaction | None = None
+        self._loaded_schema: LoadedSchema | None = None
+
+    @property
+    def transaction(self) -> CacheTransaction:
+        if self._transaction is None:
+            self._transaction = CacheTransaction(
+                CacheDownloader("schemas", disable_cache=self.disable_cache),
+                CacheDownloader("refs", disable_cache=self.disable_cache),
+                self.cache_policy,
+                fetcher=self._fetcher,
+            )
+        return self._transaction
 
     @property
     def reader(self) -> LocalSchemaReader | HttpSchemaReader | StdinSchemaReader:
@@ -120,7 +150,7 @@ class SchemaLoader(SchemaLoaderBase):
             return LocalSchemaReader(self.schemafile)
 
         if self.url_info.scheme in ("http", "https"):
-            return HttpSchemaReader(self.schemafile, self.disable_cache)
+            return HttpSchemaReader(self.schemafile, self.transaction)
         else:
             raise UnsupportedUrlScheme(
                 "check-jsonschema only supports http, https, and local files. "
@@ -135,6 +165,45 @@ class SchemaLoader(SchemaLoaderBase):
         if self.base_uri is not None:
             data["$id"] = self.base_uri
         return data
+
+    def get_loaded_schema(self) -> LoadedSchema:
+        """Load the main schema and references, and describe what was used."""
+        schema = self.get_schema()
+        retrieval_uri = self.get_schema_retrieval_uri()
+
+        if isinstance(self.reader, HttpSchemaReader):
+            reader = self.reader
+            references = load_references(
+                self._parsers,
+                retrieval_uri,
+                schema,
+                self.transaction,
+                reset_source=reader.reset,
+            )
+            # if a fallback forced a restart, re-read the main schema from the
+            # approved generation rather than combining old and new documents
+            if self.transaction.fallback_used:
+                reader.reset()
+            schema = self.get_schema()
+            self.transaction.commit()
+        else:
+            references = {}
+
+        source = self.reader.read_source()
+        return LoadedSchema(
+            schema=schema,
+            dialect=_dialect_of_schema(schema),
+            source=source,
+            references=references,
+            cache_policy=self.cache_policy.value,
+            fallback_used=self.transaction.fallback_used,
+        )
+
+    @property
+    def loaded_schema(self) -> LoadedSchema:
+        if self._loaded_schema is None:
+            self._loaded_schema = self.get_loaded_schema()
+        return self._loaded_schema
 
     def get_validator(
         self,
@@ -153,8 +222,9 @@ class SchemaLoader(SchemaLoaderBase):
         regex_impl: RegexImplementation,
         fill_defaults: bool,
     ) -> jsonschema.protocols.Validator:
+        loaded = self.loaded_schema
+        schema = loaded.schema
         retrieval_uri = self.get_schema_retrieval_uri()
-        schema = self.get_schema()
         schema_dialect = _dialect_of_schema(schema)
 
         # format checker (which may be None)
@@ -163,7 +233,7 @@ class SchemaLoader(SchemaLoaderBase):
         # reference resolution
         # with support for YAML, TOML, and other formats from the parsers
         reference_registry = make_reference_registry(
-            self._parsers, retrieval_uri, schema, self.disable_cache
+            self._parsers, retrieval_uri, schema, self.transaction
         )
 
         if self.validator_class is None:
@@ -250,7 +320,16 @@ class BuiltinSchemaLoader(SchemaLoader):
     def __init__(self, schema_name: str, *, base_uri: str | None = None) -> None:
         self.schema_name = schema_name
         self.base_uri = base_uri
+        self.schemafile = f"builtin:{schema_name}"
+        self.disable_cache = True
+        self.validator_class = None
+        self.cache_policy = CachePolicy.ALLOW_APPROVED_FALLBACK
+        self._fetcher = None
+        self.url_info = None
         self._parsers = ParserSet()
+        self._reader = None
+        self._loaded_schema: LoadedSchema | None = None
+        self._transaction: CacheTransaction | None = None
 
     def get_schema_retrieval_uri(self) -> str | None:
         return None
@@ -261,6 +340,23 @@ class BuiltinSchemaLoader(SchemaLoader):
             data["$id"] = self.base_uri
         return data
 
+    def get_loaded_schema(self) -> LoadedSchema:
+        schema = self.get_schema()
+        content = json.dumps(schema, sort_keys=True).encode()
+        return LoadedSchema(
+            schema=schema,
+            dialect=_dialect_of_schema(schema),
+            source=LoadedSource(
+                uri=f"builtin:{self.schema_name}",
+                content=content,
+                origin="builtin",
+                dialect=_dialect_of_schema(schema),
+            ),
+            references={},
+            cache_policy=CachePolicy.ALLOW_APPROVED_FALLBACK.value,
+            fallback_used=False,
+        )
+
 
 class MetaSchemaLoader(SchemaLoaderBase):
     def __init__(self, *, base_uri: str | None = None) -> None:
@@ -269,6 +365,9 @@ class MetaSchemaLoader(SchemaLoaderBase):
                 "'--base-uri' was used with '--metaschema'. "
                 "This combination is not supported."
             )
+
+    def get_loaded_schema(self) -> LoadedSchema:
+        raise NotImplementedError("metaschema mode loads per-instance schemas")
 
     def get_validator(
         self,

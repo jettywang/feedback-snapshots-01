@@ -126,6 +126,17 @@ The '--disable-formats' flag supports the following formats:
     help="Disable schema caching. Always download remote schemas.",
 )
 @click.option(
+    "--schema-fallback-mode",
+    help=(
+        "How to behave when a remote schema or reference cannot be downloaded. "
+        "'fallback' uses a previously approved cached copy for the whole schema "
+        "generation; 'strict' requires the current version and fails otherwise."
+    ),
+    default="fallback",
+    show_default=True,
+    type=click.Choice(("fallback", "strict")),
+)
+@click.option(
     "--cache-filename", help="Deprecated. This option no longer has any effect."
 )
 @click.option(
@@ -240,6 +251,7 @@ def main(
     base_uri: str | None,
     check_metaschema: bool,
     no_cache: bool,
+    schema_fallback_mode: t.Literal["fallback", "strict"],
     cache_filename: str | None,
     disable_formats: tuple[list[str], ...],
     format_regex: t.Literal["python", "nonunicode", "default"] | None,
@@ -274,6 +286,7 @@ def main(
         args.disable_formats = normalized_disable_formats
 
     args.disable_cache = no_cache
+    args.schema_fallback_mode = schema_fallback_mode
     args.default_filetype = default_filetype
     args.force_filetype = force_filetype
     args.fill_defaults = fill_defaults
@@ -307,6 +320,7 @@ def build_schema_loader(args: ParseResult) -> SchemaLoaderBase:
             disable_cache=args.disable_cache,
             base_uri=args.base_uri,
             validator_class=args.validator_class,
+            cache_policy=args.cache_policy,
         )
     else:
         raise NotImplementedError("no valid schema option provided")

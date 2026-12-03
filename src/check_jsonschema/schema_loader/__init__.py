@@ -1,5 +1,6 @@
 from .errors import SchemaParseError, UnsupportedUrlScheme
 from .main import BuiltinSchemaLoader, MetaSchemaLoader, SchemaLoader, SchemaLoaderBase
+from .result import LoadedSchema, LoadedSource
 
 __all__ = (
     "SchemaParseError",
@@ -8,4 +9,6 @@ __all__ = (
     "MetaSchemaLoader",
     "SchemaLoader",
     "SchemaLoaderBase",
+    "LoadedSchema",
+    "LoadedSource",
 )
