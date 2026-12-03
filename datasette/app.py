@@ -2501,6 +2501,13 @@ ORDER BY allowed.parent, allowed.child
     async def _databases_data(self, request):
         return {"databases": await self._connected_databases_for_actor(request.actor)}
 
+    async def _summary_data(self, request):
+        from datasette.summary import build_summary, summary_as_dict
+
+        database = request.args.get("database") or None
+        summary = await build_summary(self, request.actor, database=database)
+        return {"summary": summary_as_dict(summary)}
+
     def _versions(self):
         conn = sqlite3.connect(":memory:")
         self._prepare_connection(conn, "_memory")
@@ -3043,6 +3050,15 @@ ORDER BY allowed.parent, allowed.child
                 needs_request=True,
             ),
             r"/-/databases(\.(?P<format>json))?$",
+        )
+        add_route(
+            JsonDataView.as_view(
+                self,
+                "summary.json",
+                self._summary_data,
+                needs_request=True,
+            ),
+            r"/-/summary(\.(?P<format>json))?$",
         )
         add_route(
             JsonDataView.as_view(

@@ -9,6 +9,7 @@ Changelog
 Unreleased
 ----------
 
+- New ``/-/summary`` introspection endpoint reports row-count totals for the tables the current actor is allowed to view, using the same ``view-table`` scope check as the table viewers. Admin-only tables never contribute to a public total, each participating table records whether its count came from the shared table-count cache or a live ``COUNT(*)``, and building the summary is read-only.
 - Arbitrary SQL queries can now use ``explain`` and ``explain query plan`` with ``insert``, ``update``, ``delete`` and ``replace`` statements.
 - Renaming a table using the :ref:`alter table API <TableAlterView>` or the alter table dialog now updates the foreign keys in other tables that reference it on every build of SQLite 3.26.0 or later. Previously those foreign keys were left pointing at the old name on builds where ``PRAGMA legacy_alter_table`` is on by default, including the SQLite that ships with macOS.
 

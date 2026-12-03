@@ -136,6 +136,44 @@ Shows currently attached databases that the current actor is allowed to view, ba
         ]
     }
 
+.. _JsonDataView_summary:
+
+/-/summary
+----------
+
+Shows a row-count summary of the tables the current actor is allowed to view, using the same ``view-table`` permission check as the table viewers. A table the actor cannot open never contributes to a total, so an admin-only table is absent from the public response rather than being counted. Add ``?database=name`` to limit the summary to one database.
+
+Each table records where its number came from: ``cache`` for a count served from the shared table-count cache (immutable databases and ``--inspect`` data) or ``live`` for a capped ``COUNT(*)`` run against a mutable database. Tables whose count could not be resolved are marked ``unavailable`` with ``count: null``, and in that case the rollup ``row_total`` is also ``null`` instead of silently under-counting.
+
+.. code-block:: json
+
+    {
+        "ok": true,
+        "summary": {
+            "actor": {"id": "anonymous"},
+            "row_total": 3,
+            "sources": [
+                {
+                    "database": "data",
+                    "table": "public_notes",
+                    "count": 3,
+                    "truncated": false,
+                    "source": "cache",
+                    "private": false,
+                    "columns": ["id", "label"]
+                }
+            ],
+            "databases": [
+                {
+                    "name": "data",
+                    "private": false,
+                    "row_total": 3,
+                    "tables": []
+                }
+            ]
+        }
+    }
+
 .. _JsonDataView_actions:
 
 /-/actions
