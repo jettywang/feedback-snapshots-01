@@ -489,6 +489,26 @@ class cstruct:
         """
         return self.resolve(name).read(stream)
 
+    def managed_capture(self, name: str, source: Any, **kwargs: Any) -> Any:
+        """Capture one collection through the optional managed-read entry.
+
+        This pins the material read from ``source`` into a stable, re-readable
+        :class:`~dissect.cstruct.managed.CapturedRecord` that binds the batch
+        check, dynamic parsing and audit output to the same completed input.
+        The regular :meth:`read` entry is unchanged.
+
+        Args:
+            name: Type name to decode the collection with.
+            source: ``bytes``, ``memoryview``, ``bytearray`` or a file-like stream.
+            **kwargs: Passed to :meth:`~dissect.cstruct.managed.ManagedReader.capture`.
+
+        Returns:
+            A :class:`~dissect.cstruct.managed.CapturedRecord`.
+        """
+        from dissect.cstruct.managed import ManagedReader
+
+        return ManagedReader(self.resolve(name), cs=self).capture(source, **kwargs)
+
     def resolve(self, name: type[BaseType] | str) -> type[BaseType]:
         """Resolve a type name to get the actual type object.
 
