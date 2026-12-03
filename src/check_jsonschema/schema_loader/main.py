@@ -47,17 +47,109 @@ def _extend_with_default(
     )
 
 
+def _find_additional_properties(
+    instance: dict[str, t.Any],
+    schema: dict[str, t.Any],
+    regex_impl: RegexImplementation,
+) -> t.Iterator[str]:
+    properties = schema.get("properties", {})
+    pattern_properties = schema.get("patternProperties", {})
+    for property_name in instance:
+        if property_name in properties:
+            continue
+        if any(
+            regex_impl.pattern_matches(pattern, property_name)
+            for pattern in pattern_properties
+        ):
+            continue
+        yield property_name
+
+
+def _extras_msg(extras: list[str]) -> tuple[str, str]:
+    verb = "was" if len(extras) == 1 else "were"
+    return ", ".join(repr(extra) for extra in extras), verb
+
+
+def _additional_properties_keyword(
+    regex_impl: RegexImplementation,
+) -> t.Callable[..., t.Iterator[jsonschema.ValidationError]]:
+    def additional_properties(
+        validator: jsonschema.Validator,
+        aP: t.Any,
+        instance: dict[str, t.Any],
+        schema: dict[str, t.Any],
+    ) -> t.Iterator[jsonschema.ValidationError]:
+        if not validator.is_type(instance, "object"):
+            return
+
+        extras = set(_find_additional_properties(instance, schema, regex_impl))
+
+        if validator.is_type(aP, "object"):
+            for extra in extras:
+                yield from validator.descend(instance[extra], aP, path=extra)
+        elif not aP and extras:
+            if "patternProperties" in schema:
+                verb = "does" if len(extras) == 1 else "do"
+                joined = ", ".join(repr(each) for each in sorted(extras))
+                patterns = ", ".join(
+                    repr(each) for each in sorted(schema["patternProperties"])
+                )
+                error = f"{joined} {verb} not match any of the regexes: {patterns}"
+                yield jsonschema.ValidationError(error)
+            else:
+                error = "Additional properties are not allowed (%s %s unexpected)"
+                yield jsonschema.ValidationError(
+                    error % _extras_msg(sorted(extras, key=str))
+                )
+
+    return additional_properties
+
+
 def _extend_with_pattern_implementation(
     validator_class: type[jsonschema.protocols.Validator],
     regex_impl: RegexImplementation,
 ) -> type[jsonschema.Validator]:
-    return jsonschema.validators.extend(
+    if getattr(validator_class, "_regex_impl", None) is regex_impl:
+        return validator_class
+
+    cached = regex_impl._extended_classes.get(validator_class)
+    if cached is not None:
+        return cached
+
+    # `jsonschema`'s `evolve()` reselects the validator class from the
+    # subschema's `$schema` (via `validator_for`) whenever a referenced schema
+    # declares a dialect. That reselection silently drops the regex-variant
+    # overrides for the referenced schema, so reference targets would fall back
+    # to the builtin (Python) behavior regardless of the selected variant.
+    # Re-apply the overrides to the newly selected class so that both the
+    # dialect and the regex variant are preserved.
+    def evolve(self: t.Any, **changes: t.Any) -> t.Any:
+        schema = changes.setdefault("schema", self.schema)
+        new_class = jsonschema.validators.validator_for(
+            schema, default=self.__class__
+        )
+        new_class = _extend_with_pattern_implementation(new_class, regex_impl)
+        kwargs = {
+            field.alias: getattr(self, field.name)
+            for field in self.__class__.__attrs_attrs__
+            if field.init
+        }
+        kwargs.update(changes)
+        return new_class(**kwargs)
+
+    extended = jsonschema.validators.extend(
         validator_class,
         {
             "pattern": regex_impl.pattern_keyword,
             "patternProperties": regex_impl.patternProperties_keyword,
+            "additionalProperties": _additional_properties_keyword(regex_impl),
         },
     )
+    # mark the class so that repeated extension calls are no-ops
+    extended._regex_impl = regex_impl  # type: ignore[attr-defined]
+    extended.evolve = evolve  # type: ignore[method-assign]
+    regex_impl._extended_classes[validator_class] = extended
+    return extended
 
 
 class SchemaLoaderBase:

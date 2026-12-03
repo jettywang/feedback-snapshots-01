@@ -1,9 +1,12 @@
+import json
 import os
 import pathlib
 
 import pytest
 import responses
 
+from check_jsonschema.formats import FormatOptions
+from check_jsonschema.regex_variants import RegexImplementation, RegexVariantName
 from check_jsonschema.schema_loader import SchemaLoader, SchemaParseError
 from check_jsonschema.schema_loader.readers import HttpSchemaReader, LocalSchemaReader
 
@@ -140,3 +143,89 @@ a: {b
     sl = SchemaLoader(str(f))
     with pytest.raises(SchemaParseError):
         sl.get_schema()
+
+
+def _validator_for_variant(tmp_path, main_schema, instance, variant_name):
+    (tmp_path / "main.json").write_text(json.dumps(main_schema))
+    regex_impl = RegexImplementation(RegexVariantName(variant_name))
+    loader = SchemaLoader(str(tmp_path / "main.json"))
+    return loader.get_validator(
+        "instance.json",
+        instance,
+        FormatOptions(regex_impl=regex_impl),
+        regex_impl,
+        False,
+    )
+
+
+@pytest.mark.parametrize("variant_name", ["default", "python"])
+def test_pattern_in_referred_schema_keeps_selected_regex_variant(
+    tmp_path, variant_name
+):
+    """
+    A $ref target declaring its own $schema must not drop the regex overrides.
+
+    jsonschema reselects the validator class from the subschema's dialect when
+    evolving; if that reselection discarded the variant overrides, every
+    referenced pattern would be evaluated in the wrong dialect.
+    """
+    sub_schema = {
+        "$schema": "http://json-schema.org/draft-07/schema",
+        "type": "object",
+        "properties": {"tier": {"type": "string", "pattern": r"\bfoo\b"}},
+        "required": ["tier"],
+    }
+    main_schema = {
+        "$schema": "http://json-schema.org/draft-07/schema",
+        "type": "object",
+        "properties": {"service": {"$ref": "./sub.json"}},
+        "required": ["service"],
+    }
+    (tmp_path / "sub.json").write_text(json.dumps(sub_schema))
+    instance = {"service": {"tier": "éfoo"}}
+
+    validator = _validator_for_variant(tmp_path, main_schema, instance, variant_name)
+    paths = [err.json_path for err in validator.iter_errors(instance)]
+
+    if variant_name == "default":
+        # ECMAScript word boundary: 'éfoo' matches
+        assert paths == []
+    else:
+        # Python word boundary: 'éfoo' does not match
+        assert paths == ["$.service.tier"]
+
+
+@pytest.mark.parametrize("variant_name", ["default", "python"])
+def test_route_key_audit_uses_selected_regex_variant(tmp_path, variant_name):
+    """
+    The additionalProperties audit of route keys must use the selected dialect.
+
+    ``patternProperties`` is judged through the regex implementation, but the
+    extra-key audit used to call jsonschema's own helper, which always uses
+    Python's ``re``.  The two sites here share the same pattern string but must
+    still decide independently.
+    """
+    route_schema = {
+        "$schema": "http://json-schema.org/draft-07/schema",
+        "type": "object",
+        "patternProperties": {r"\bfoo\b": {"type": "string"}},
+        "additionalProperties": False,
+    }
+    main_schema = {
+        "$schema": "http://json-schema.org/draft-07/schema",
+        "type": "object",
+        "properties": {"routes": {"$ref": "./route_policy.json"}},
+        "required": ["routes"],
+    }
+    (tmp_path / "route_policy.json").write_text(json.dumps(route_schema))
+    instance = {"routes": {"éfoo": "on"}}
+
+    validator = _validator_for_variant(tmp_path, main_schema, instance, variant_name)
+    paths = [err.json_path for err in validator.iter_errors(instance)]
+
+    if variant_name == "default":
+        # ECMAScript word boundary accepts the key, so it is not an extra
+        assert paths == []
+    else:
+        # Python word boundary rejects it, so the audit reports the key
+        assert paths == ["$.routes"]

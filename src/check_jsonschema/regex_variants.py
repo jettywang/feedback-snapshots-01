@@ -22,6 +22,9 @@ class RegexImplementation:
 
     def __init__(self, variant: RegexVariantName) -> None:
         self.variant = variant
+        # per-instance cache of validator classes extended with this variant,
+        # populated lazily by the schema loader
+        self._extended_classes: dict[t.Any, t.Any] = {}
 
         if self.variant == RegexVariantName.default:
             self._concrete = _RegressImplementation()
@@ -31,12 +34,15 @@ class RegexImplementation:
             self._concrete = _PythonImplementation()
 
         self.check_format = self._concrete.check_format
+        self.pattern_matches = self._concrete.pattern_matches
         self.pattern_keyword = self._concrete.pattern_keyword
         self.patternProperties_keyword = self._concrete.patternProperties_keyword
 
 
 class _ConcreteImplementation(t.Protocol):
     def check_format(self, instance: t.Any) -> bool: ...
+
+    def pattern_matches(self, pattern: str, instance: str) -> bool: ...
 
     def pattern_keyword(
         self, validator: t.Any, pattern: str, instance: str, schema: t.Any
@@ -63,6 +69,13 @@ class _RegressImplementation:
         except regress.RegressError:
             return False
         return True
+
+    def pattern_matches(self, pattern: str, instance: str) -> bool:
+        try:
+            regress_pattern = self._compile_pattern(pattern)
+        except regress.RegressError:
+            return False
+        return regress_pattern.find(instance) is not None
 
     def pattern_keyword(
         self, validator: t.Any, pattern: str, instance: str, schema: t.Any
@@ -110,6 +123,12 @@ class _PythonImplementation:
         except re.error:
             return False
         return True
+
+    def pattern_matches(self, pattern: str, instance: str) -> bool:
+        try:
+            return re.search(pattern, instance) is not None
+        except re.error:
+            return False
 
     def pattern_keyword(
         self, validator: t.Any, pattern: str, instance: str, schema: t.Any

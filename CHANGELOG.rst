@@ -10,6 +10,12 @@ Unreleased
 
 .. vendor-insert-here
 
+- ``--regex-variant`` now applies consistently to all validation sites,
+  including referenced schemas and the ``additionalProperties`` audit over
+  ``patternProperties``. Previously, a referenced schema which declared its own
+  ``$schema`` and the additional-property audit always used Python regex rules,
+  so a selected variant could be silently ignored.
+
 0.40.0
 ------
 
