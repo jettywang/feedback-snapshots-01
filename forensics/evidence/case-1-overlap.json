@@ -1,0 +1,873 @@
+{
+  "case_id": "CASE-1-OVERLAP",
+  "title_zh": "重叠规则：配置拒绝 vs 新插件同名标签允许",
+  "narrative": "值班日志 DUTY-LOG-20261204-039 记录的访问拒绝目标表",
+  "executed_at_utc": "2026-12-03T19:22:14.161313+00:00",
+  "question_id": "FB-20261130-SEC-JW-039",
+  "duty_log_ref": {
+    "log_id": "DUTY-LOG-20261204-039",
+    "recorded_at": "2026-12-04T02:17:00+08:00",
+    "event_label": "访问拒绝",
+    "raw_message": "GET /duty/triage_overlap.json -> 403 Forbidden: You do not have permission to view this table",
+    "target": {
+      "database": "duty",
+      "table": "triage_overlap",
+      "action": "view-table",
+      "resource_path": "/duty/triage_overlap.json"
+    }
+  },
+  "actor": {
+    "id": "officer.lin",
+    "name": "林知岗",
+    "role": "duty-officer"
+  },
+  "action": "view-table",
+  "resource": {
+    "parent": "duty",
+    "child": "triage_overlap"
+  },
+  "local_table_rows": [
+    {
+      "case_id": "DUTY-20261204-001",
+      "logged_at": "2026-12-04T02:17:00+08:00",
+      "shift": "night",
+      "source_system": "duty-log",
+      "summary": "值班员 officer.lin 请求打开 triage_overlap 的重叠授权调查记录",
+      "recorded_decision": "访问拒绝"
+    },
+    {
+      "case_id": "DUTY-20261204-002",
+      "logged_at": "2026-12-04T02:31:00+08:00",
+      "shift": "night",
+      "source_system": "duty-log",
+      "summary": "复核当日配置收窄与新插件上线后的口径冲突",
+      "recorded_decision": "访问拒绝"
+    },
+    {
+      "case_id": "DUTY-20261204-003",
+      "logged_at": "2026-12-04T03:02:00+08:00",
+      "shift": "night",
+      "source_system": "triage",
+      "summary": "保留的第三条调查记录（规则聚合对照数据）",
+      "recorded_decision": "待诊断"
+    }
+  ],
+  "provenance_hook_inventory": [
+    {
+      "hookimpl_forward_index": 0,
+      "plugin_name": "datasette.default_permissions",
+      "function": "actor_restrictions_sql",
+      "is_async": true,
+      "hook_error": null,
+      "returned_permission_sql_count": 0,
+      "permission_sqls": []
+    },
+    {
+      "hookimpl_forward_index": 1,
+      "plugin_name": "datasette.default_permissions",
+      "function": "config_permissions_sql",
+      "is_async": true,
+      "hook_error": null,
+      "returned_permission_sql_count": 1,
+      "permission_sqls": [
+        {
+          "provenance_candidate_id": "P02-1",
+          "true_source": "datasette.default_permissions",
+          "hookimpl_plugin_name": "datasette.default_permissions",
+          "hookimpl_function": "config_permissions_sql",
+          "hookimpl_forward_index": 1,
+          "origin_kind": "config",
+          "sql": "SELECT :cfg_0_parent AS parent, :cfg_0_child AS child, :cfg_0_allow AS allow, :cfg_0_reason AS reason",
+          "params": {
+            "cfg_0_parent": "duty",
+            "cfg_0_child": "triage_overlap",
+            "cfg_0_allow": 0,
+            "cfg_0_reason": "config deny permissions for view-table on duty/triage_overlap"
+          },
+          "restriction_sql": null,
+          "raw_rule_rows": [
+            {
+              "parent": "duty",
+              "child": "triage_overlap",
+              "allow": 0,
+              "reason": "config deny permissions for view-table on duty/triage_overlap"
+            }
+          ],
+          "content_fingerprints": [
+            "row:aeda023408cc27be"
+          ],
+          "execution_error": null,
+          "matched_rows_for_target": [
+            {
+              "parent": "duty",
+              "child": "triage_overlap",
+              "allow": 0,
+              "reason": "config deny permissions for view-table on duty/triage_overlap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hookimpl_forward_index": 2,
+      "plugin_name": "datasette.default_permissions",
+      "function": "default_action_permissions_sql",
+      "is_async": true,
+      "hook_error": null,
+      "returned_permission_sql_count": 1,
+      "permission_sqls": [
+        {
+          "provenance_candidate_id": "P03-1",
+          "true_source": "datasette.default_permissions",
+          "hookimpl_plugin_name": "datasette.default_permissions",
+          "hookimpl_function": "default_action_permissions_sql",
+          "hookimpl_forward_index": 2,
+          "origin_kind": "default",
+          "sql": "SELECT NULL AS parent, NULL AS child, 1 AS allow, :reason_1 AS reason",
+          "params": {
+            "reason_1": "default allow for view-table"
+          },
+          "restriction_sql": null,
+          "raw_rule_rows": [
+            {
+              "parent": null,
+              "child": null,
+              "allow": 1,
+              "reason": "default allow for view-table"
+            }
+          ],
+          "content_fingerprints": [
+            "row:f2bac1d40ee58848"
+          ],
+          "execution_error": null,
+          "matched_rows_for_target": [
+            {
+              "parent": null,
+              "child": null,
+              "allow": 1,
+              "reason": "default allow for view-table"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hookimpl_forward_index": 3,
+      "plugin_name": "datasette.default_permissions",
+      "function": "default_allow_sql_check",
+      "is_async": true,
+      "hook_error": null,
+      "returned_permission_sql_count": 0,
+      "permission_sqls": []
+    },
+    {
+      "hookimpl_forward_index": 4,
+      "plugin_name": "datasette.default_permissions",
+      "function": "default_query_permissions_sql",
+      "is_async": true,
+      "hook_error": null,
+      "returned_permission_sql_count": 0,
+      "permission_sqls": []
+    },
+    {
+      "hookimpl_forward_index": 5,
+      "plugin_name": "datasette.default_permissions",
+      "function": "root_user_permissions_sql",
+      "is_async": true,
+      "hook_error": null,
+      "returned_permission_sql_count": 0,
+      "permission_sqls": []
+    },
+    {
+      "hookimpl_forward_index": 6,
+      "plugin_name": "datasette.default_permissions.sqlite_statistics",
+      "function": "permission_resources_sql",
+      "is_async": false,
+      "hook_error": null,
+      "returned_permission_sql_count": 1,
+      "permission_sqls": [
+        {
+          "provenance_candidate_id": "P07-1",
+          "true_source": "datasette.default_permissions.sqlite_statistics",
+          "hookimpl_plugin_name": "datasette.default_permissions.sqlite_statistics",
+          "hookimpl_function": "permission_resources_sql",
+          "hookimpl_forward_index": 6,
+          "origin_kind": "builtin-statistics",
+          "sql": "\n            SELECT database_name AS parent, value AS child, 0 AS allow,\n                'SQLite statistics tables are denied by default' AS reason\n            FROM catalog_databases\n            CROSS JOIN json_each(:sqlite_statistics_names)\n        ",
+          "params": {
+            "sqlite_statistics_names": "[\"sqlite_stat1\", \"sqlite_stat2\", \"sqlite_stat3\", \"sqlite_stat4\"]"
+          },
+          "restriction_sql": null,
+          "raw_rule_rows": [
+            {
+              "parent": "duty",
+              "child": "sqlite_stat1",
+              "allow": 0,
+              "reason": "SQLite statistics tables are denied by default"
+            },
+            {
+              "parent": "duty",
+              "child": "sqlite_stat2",
+              "allow": 0,
+              "reason": "SQLite statistics tables are denied by default"
+            },
+            {
+              "parent": "duty",
+              "child": "sqlite_stat3",
+              "allow": 0,
+              "reason": "SQLite statistics tables are denied by default"
+            },
+            {
+              "parent": "duty",
+              "child": "sqlite_stat4",
+              "allow": 0,
+              "reason": "SQLite statistics tables are denied by default"
+            }
+          ],
+          "content_fingerprints": [
+            "row:cefdbba51961898a",
+            "row:3c2afae606f308f6",
+            "row:1ac49ef09d3a8d59",
+            "row:7acf1a0f41ce5838"
+          ],
+          "execution_error": null,
+          "matched_rows_for_target": []
+        }
+      ]
+    },
+    {
+      "hookimpl_forward_index": 7,
+      "plugin_name": "duty-new-policy",
+      "function": "permission_resources_sql",
+      "is_async": false,
+      "hook_error": null,
+      "returned_permission_sql_count": 1,
+      "permission_sqls": [
+        {
+          "provenance_candidate_id": "P08-1",
+          "true_source": "duty-new-policy",
+          "hookimpl_plugin_name": "duty-new-policy",
+          "hookimpl_function": "permission_resources_sql",
+          "hookimpl_forward_index": 7,
+          "origin_kind": "plugin",
+          "sql": "SELECT :rule_parent AS parent, :rule_child AS child, 1 AS allow, :rule_reason AS reason",
+          "params": {
+            "rule_parent": "duty",
+            "rule_child": "triage_overlap",
+            "rule_reason": "config deny permissions for view-table on duty/triage_overlap"
+          },
+          "restriction_sql": null,
+          "raw_rule_rows": [
+            {
+              "parent": "duty",
+              "child": "triage_overlap",
+              "allow": 1,
+              "reason": "config deny permissions for view-table on duty/triage_overlap"
+            }
+          ],
+          "content_fingerprints": [
+            "row:950ec03b67a95391"
+          ],
+          "execution_error": null,
+          "matched_rows_for_target": [
+            {
+              "parent": "duty",
+              "child": "triage_overlap",
+              "allow": 1,
+              "reason": "config deny permissions for view-table on duty/triage_overlap"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "provenance_screened_rows": [
+    {
+      "provenance_candidate_id": "P02-1",
+      "true_source": "datasette.default_permissions",
+      "origin_kind": "config",
+      "row": {
+        "parent": "duty",
+        "child": "triage_overlap",
+        "allow": 0,
+        "reason": "config deny permissions for view-table on duty/triage_overlap"
+      },
+      "fingerprint": "row:aeda023408cc27be",
+      "depth": 2,
+      "scope": "resource",
+      "effect": "deny"
+    },
+    {
+      "provenance_candidate_id": "P08-1",
+      "true_source": "duty-new-policy",
+      "origin_kind": "plugin",
+      "row": {
+        "parent": "duty",
+        "child": "triage_overlap",
+        "allow": 1,
+        "reason": "config deny permissions for view-table on duty/triage_overlap"
+      },
+      "fingerprint": "row:950ec03b67a95391",
+      "depth": 2,
+      "scope": "resource",
+      "effect": "allow"
+    },
+    {
+      "provenance_candidate_id": "P03-1",
+      "true_source": "datasette.default_permissions",
+      "origin_kind": "default",
+      "row": {
+        "parent": null,
+        "child": null,
+        "allow": 1,
+        "reason": "default allow for view-table"
+      },
+      "fingerprint": "row:f2bac1d40ee58848",
+      "depth": 0,
+      "scope": "global",
+      "effect": "allow"
+    }
+  ],
+  "merged_candidates": [
+    {
+      "merged_candidate_id": "M01",
+      "source_as_gathered": "duty-new-policy",
+      "sql": "SELECT :rule_parent AS parent, :rule_child AS child, 1 AS allow, :rule_reason AS reason",
+      "params": {
+        "rule_parent": "duty",
+        "rule_child": "triage_overlap",
+        "rule_reason": "config deny permissions for view-table on duty/triage_overlap",
+        "action": "view-table",
+        "actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+        "actor_id": "officer.lin"
+      },
+      "restriction_sql": null,
+      "raw_rule_rows": [
+        {
+          "parent": "duty",
+          "child": "triage_overlap",
+          "allow": 1,
+          "reason": "config deny permissions for view-table on duty/triage_overlap"
+        }
+      ],
+      "content_fingerprints": [
+        "row:950ec03b67a95391"
+      ],
+      "raw_execution_error": null,
+      "matched_rows_for_target": [
+        {
+          "parent": "duty",
+          "child": "triage_overlap",
+          "allow": 1,
+          "reason": "config deny permissions for view-table on duty/triage_overlap"
+        }
+      ]
+    },
+    {
+      "merged_candidate_id": "M02",
+      "source_as_gathered": "datasette.default_permissions",
+      "sql": "\n            SELECT database_name AS parent, value AS child, 0 AS allow,\n                'SQLite statistics tables are denied by default' AS reason\n            FROM catalog_databases\n            CROSS JOIN json_each(:sqlite_statistics_names)\n        ",
+      "params": {
+        "sqlite_statistics_names": "[\"sqlite_stat1\", \"sqlite_stat2\", \"sqlite_stat3\", \"sqlite_stat4\"]",
+        "action": "view-table",
+        "actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+        "actor_id": "officer.lin"
+      },
+      "restriction_sql": null,
+      "raw_rule_rows": [
+        {
+          "parent": "duty",
+          "child": "sqlite_stat1",
+          "allow": 0,
+          "reason": "SQLite statistics tables are denied by default"
+        },
+        {
+          "parent": "duty",
+          "child": "sqlite_stat2",
+          "allow": 0,
+          "reason": "SQLite statistics tables are denied by default"
+        },
+        {
+          "parent": "duty",
+          "child": "sqlite_stat3",
+          "allow": 0,
+          "reason": "SQLite statistics tables are denied by default"
+        },
+        {
+          "parent": "duty",
+          "child": "sqlite_stat4",
+          "allow": 0,
+          "reason": "SQLite statistics tables are denied by default"
+        }
+      ],
+      "content_fingerprints": [
+        "row:cefdbba51961898a",
+        "row:3c2afae606f308f6",
+        "row:1ac49ef09d3a8d59",
+        "row:7acf1a0f41ce5838"
+      ],
+      "raw_execution_error": null,
+      "matched_rows_for_target": []
+    },
+    {
+      "merged_candidate_id": "M03",
+      "source_as_gathered": "datasette.default_permissions",
+      "sql": "SELECT NULL AS parent, NULL AS child, 1 AS allow, :reason_2 AS reason",
+      "params": {
+        "reason_2": "default allow for view-table",
+        "action": "view-table",
+        "actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+        "actor_id": "officer.lin"
+      },
+      "restriction_sql": null,
+      "raw_rule_rows": [
+        {
+          "parent": null,
+          "child": null,
+          "allow": 1,
+          "reason": "default allow for view-table"
+        }
+      ],
+      "content_fingerprints": [
+        "row:f2bac1d40ee58848"
+      ],
+      "raw_execution_error": null,
+      "matched_rows_for_target": [
+        {
+          "parent": null,
+          "child": null,
+          "allow": 1,
+          "reason": "default allow for view-table"
+        }
+      ]
+    },
+    {
+      "merged_candidate_id": "M04",
+      "source_as_gathered": "datasette.default_permissions.sqlite_statistics",
+      "sql": "SELECT :cfg_0_parent AS parent, :cfg_0_child AS child, :cfg_0_allow AS allow, :cfg_0_reason AS reason",
+      "params": {
+        "cfg_0_parent": "duty",
+        "cfg_0_child": "triage_overlap",
+        "cfg_0_allow": 0,
+        "cfg_0_reason": "config deny permissions for view-table on duty/triage_overlap",
+        "action": "view-table",
+        "actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+        "actor_id": "officer.lin"
+      },
+      "restriction_sql": null,
+      "raw_rule_rows": [
+        {
+          "parent": "duty",
+          "child": "triage_overlap",
+          "allow": 0,
+          "reason": "config deny permissions for view-table on duty/triage_overlap"
+        }
+      ],
+      "content_fingerprints": [
+        "row:aeda023408cc27be"
+      ],
+      "raw_execution_error": null,
+      "matched_rows_for_target": [
+        {
+          "parent": "duty",
+          "child": "triage_overlap",
+          "allow": 0,
+          "reason": "config deny permissions for view-table on duty/triage_overlap"
+        }
+      ]
+    }
+  ],
+  "production_winner_ranking": {
+    "union_sql": "SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'duty-new-policy' AS source_plugin FROM (\n                SELECT :_ds_a10_0_rule_parent AS parent, :_ds_a10_0_rule_child AS child, 1 AS allow, :_ds_a10_0_rule_reason AS reason\n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions' AS source_plugin FROM (\n                \n            SELECT database_name AS parent, value AS child, 0 AS allow,\n                'SQLite statistics tables are denied by default' AS reason\n            FROM catalog_databases\n            CROSS JOIN json_each(:_ds_a10_1_sqlite_statistics_names)\n        \n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions' AS source_plugin FROM (\n                SELECT NULL AS parent, NULL AS child, 1 AS allow, :_ds_a10_2_reason_3 AS reason\n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions.sqlite_statistics' AS source_plugin FROM (\n                SELECT :_ds_a10_3_cfg_0_parent AS parent, :_ds_a10_3_cfg_0_child AS child, :_ds_a10_3_cfg_0_allow AS allow, :_ds_a10_3_cfg_0_reason AS reason\n            )",
+    "winner_probe_sql": "\n        WITH a0_rules AS (\n        SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'duty-new-policy' AS source_plugin FROM (\n                SELECT :_ds_a10_0_rule_parent AS parent, :_ds_a10_0_rule_child AS child, 1 AS allow, :_ds_a10_0_rule_reason AS reason\n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions' AS source_plugin FROM (\n                \n            SELECT database_name AS parent, value AS child, 0 AS allow,\n                'SQLite statistics tables are denied by default' AS reason\n            FROM catalog_databases\n            CROSS JOIN json_each(:_ds_a10_1_sqlite_statistics_names)\n        \n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions' AS source_plugin FROM (\n                SELECT NULL AS parent, NULL AS child, 1 AS allow, :_ds_a10_2_reason_3 AS reason\n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions.sqlite_statistics' AS source_plugin FROM (\n                SELECT :_ds_a10_3_cfg_0_parent AS parent, :_ds_a10_3_cfg_0_child AS child, :_ds_a10_3_cfg_0_allow AS allow, :_ds_a10_3_cfg_0_reason AS reason\n            )\n        )\n        SELECT parent, child, allow, reason, source_plugin,\n               CASE\n                 WHEN child IS NOT NULL THEN 2\n                 WHEN parent IS NOT NULL THEN 1\n                 ELSE 0\n               END AS depth\n        FROM a0_rules\n        WHERE (parent IS NULL OR parent = :_check_parent)\n          AND (child IS NULL OR child = :_check_child)\n        ORDER BY\n          depth DESC,\n          CASE WHEN allow = 0 THEN 0 ELSE 1 END,\n          source_plugin\n    ",
+    "params": {
+      "action": "view-table",
+      "actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "actor_id": "officer.lin",
+      "_ds_a10_0_rule_parent": "duty",
+      "_ds_a10_0_rule_child": "triage_overlap",
+      "_ds_a10_0_rule_reason": "config deny permissions for view-table on duty/triage_overlap",
+      "_ds_a10_0_action": "view-table",
+      "_ds_a10_0_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_0_actor_id": "officer.lin",
+      "_ds_a10_1_sqlite_statistics_names": "[\"sqlite_stat1\", \"sqlite_stat2\", \"sqlite_stat3\", \"sqlite_stat4\"]",
+      "_ds_a10_1_action": "view-table",
+      "_ds_a10_1_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_1_actor_id": "officer.lin",
+      "_ds_a10_2_reason_3": "default allow for view-table",
+      "_ds_a10_2_action": "view-table",
+      "_ds_a10_2_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_2_actor_id": "officer.lin",
+      "_ds_a10_3_cfg_0_parent": "duty",
+      "_ds_a10_3_cfg_0_child": "triage_overlap",
+      "_ds_a10_3_cfg_0_allow": 0,
+      "_ds_a10_3_cfg_0_reason": "config deny permissions for view-table on duty/triage_overlap",
+      "_ds_a10_3_action": "view-table",
+      "_ds_a10_3_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_3_actor_id": "officer.lin",
+      "_check_parent": "duty",
+      "_check_child": "triage_overlap"
+    },
+    "restriction_sqls": [],
+    "ranking": [
+      {
+        "parent": "duty",
+        "child": "triage_overlap",
+        "allow": 0,
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "source_plugin": "datasette.default_permissions.sqlite_statistics",
+        "depth": 2
+      },
+      {
+        "parent": "duty",
+        "child": "triage_overlap",
+        "allow": 1,
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "source_plugin": "duty-new-policy",
+        "depth": 2
+      },
+      {
+        "parent": null,
+        "child": null,
+        "allow": 1,
+        "reason": "default allow for view-table",
+        "source_plugin": "datasette.default_permissions",
+        "depth": 0
+      }
+    ],
+    "production_winner_row": {
+      "parent": "duty",
+      "child": "triage_overlap",
+      "allow": 0,
+      "reason": "config deny permissions for view-table on duty/triage_overlap",
+      "source_plugin": "datasette.default_permissions.sqlite_statistics",
+      "depth": 2
+    }
+  },
+  "aggregation_returned": {
+    "sql": "WITH\nbase AS (\n  \n            SELECT database_name AS parent, table_name AS child\n            FROM catalog_tables\n            UNION ALL\n            SELECT database_name AS parent, view_name AS child\n            FROM catalog_views\n        \n),\nall_rules AS (\n  SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'duty-new-policy' AS source_plugin FROM (\n                SELECT :_ds_a10_0_rule_parent AS parent, :_ds_a10_0_rule_child AS child, 1 AS allow, :_ds_a10_0_rule_reason AS reason\n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions' AS source_plugin FROM (\n                \n            SELECT database_name AS parent, value AS child, 0 AS allow,\n                'SQLite statistics tables are denied by default' AS reason\n            FROM catalog_databases\n            CROSS JOIN json_each(:_ds_a10_1_sqlite_statistics_names)\n        \n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions' AS source_plugin FROM (\n                SELECT NULL AS parent, NULL AS child, 1 AS allow, :_ds_a10_2_reason_4 AS reason\n            ) UNION ALL SELECT parent, child COLLATE NOCASE AS child, allow, reason, 'datasette.default_permissions.sqlite_statistics' AS source_plugin FROM (\n                SELECT :_ds_a10_3_cfg_0_parent AS parent, :_ds_a10_3_cfg_0_child AS child, :_ds_a10_3_cfg_0_allow AS allow, :_ds_a10_3_cfg_0_reason AS reason\n            )\n),\nchild_agg AS (\n  SELECT parent, child,\n         MAX(CASE WHEN allow = 0 THEN 1 ELSE 0 END) AS any_deny,\n         MAX(CASE WHEN allow = 1 THEN 1 ELSE 0 END) AS any_allow,\n         json_group_array(CASE WHEN allow = 0 THEN source_plugin || ': ' || reason END) AS deny_reasons,\n         json_group_array(CASE WHEN allow = 1 THEN source_plugin || ': ' || reason END) AS allow_reasons\n  FROM all_rules WHERE parent IS NOT NULL AND child IS NOT NULL\n  GROUP BY parent, child\n),\nparent_agg AS (\n  SELECT parent,\n         MAX(CASE WHEN allow = 0 THEN 1 ELSE 0 END) AS any_deny,\n         MAX(CASE WHEN allow = 1 THEN 1 ELSE 0 END) AS any_allow,\n         json_group_array(CASE WHEN allow = 0 THEN source_plugin || ': ' || reason END) AS deny_reasons,\n         json_group_array(CASE WHEN allow = 1 THEN source_plugin || ': ' || reason END) AS allow_reasons\n  FROM all_rules WHERE parent IS NOT NULL AND child IS NULL\n  GROUP BY parent\n),\nglobal_agg AS (\n  SELECT \n         MAX(CASE WHEN allow = 0 THEN 1 ELSE 0 END) AS any_deny,\n         MAX(CASE WHEN allow = 1 THEN 1 ELSE 0 END) AS any_allow,\n         json_group_array(CASE WHEN allow = 0 THEN source_plugin || ': ' || reason END) AS deny_reasons,\n         json_group_array(CASE WHEN allow = 1 THEN source_plugin || ': ' || reason END) AS allow_reasons\n  FROM all_rules WHERE parent IS NULL AND child IS NULL\n),\ndecisions AS (\n  SELECT\n    b.parent, b.child,\n    -- Cascading permission logic: child -> parent -> global, DENY beats ALLOW at each level\n    -- Priority order:\n    --   1. Child-level deny  2. Child-level allow\n    --   3. Parent-level deny 4. Parent-level allow\n    --   5. Global-level deny 6. Global-level allow\n    --   7. Default deny (no rules match)\n    CASE\n      WHEN ca.any_deny = 1 THEN 0\n      WHEN ca.any_allow = 1 THEN 1\n      WHEN pa.any_deny = 1 THEN 0\n      WHEN pa.any_allow = 1 THEN 1\n      WHEN ga.any_deny = 1 THEN 0\n      WHEN ga.any_allow = 1 THEN 1\n      ELSE 0\n    END AS is_allowed,\n    CASE\n      WHEN ca.any_deny = 1 THEN ca.deny_reasons\n      WHEN ca.any_allow = 1 THEN ca.allow_reasons\n      WHEN pa.any_deny = 1 THEN pa.deny_reasons\n      WHEN pa.any_allow = 1 THEN pa.allow_reasons\n      WHEN ga.any_deny = 1 THEN ga.deny_reasons\n      WHEN ga.any_allow = 1 THEN ga.allow_reasons\n      ELSE '[]'\n    END AS reason\n  FROM base b\n  LEFT JOIN child_agg ca ON ca.parent = b.parent AND ca.child = b.child\n  LEFT JOIN parent_agg pa ON pa.parent = b.parent\n  CROSS JOIN global_agg ga\n)\nSELECT parent, child, reason\nFROM decisions\nWHERE is_allowed = 1\n  AND parent = :filter_parent\nORDER BY parent, child",
+    "params": {
+      "action": "view-table",
+      "actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "actor_id": "officer.lin",
+      "_ds_a10_0_rule_parent": "duty",
+      "_ds_a10_0_rule_child": "triage_overlap",
+      "_ds_a10_0_rule_reason": "config deny permissions for view-table on duty/triage_overlap",
+      "_ds_a10_0_action": "view-table",
+      "_ds_a10_0_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_0_actor_id": "officer.lin",
+      "_ds_a10_1_sqlite_statistics_names": "[\"sqlite_stat1\", \"sqlite_stat2\", \"sqlite_stat3\", \"sqlite_stat4\"]",
+      "_ds_a10_1_action": "view-table",
+      "_ds_a10_1_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_1_actor_id": "officer.lin",
+      "_ds_a10_2_reason_4": "default allow for view-table",
+      "_ds_a10_2_action": "view-table",
+      "_ds_a10_2_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_2_actor_id": "officer.lin",
+      "_ds_a10_3_cfg_0_parent": "duty",
+      "_ds_a10_3_cfg_0_child": "triage_overlap",
+      "_ds_a10_3_cfg_0_allow": 0,
+      "_ds_a10_3_cfg_0_reason": "config deny permissions for view-table on duty/triage_overlap",
+      "_ds_a10_3_action": "view-table",
+      "_ds_a10_3_actor": "{\"id\": \"officer.lin\", \"name\": \"\\u6797\\u77e5\\u5c97\", \"role\": \"duty-officer\"}",
+      "_ds_a10_3_actor_id": "officer.lin",
+      "filter_parent": "duty"
+    },
+    "returned_rows": [
+      {
+        "parent": "duty",
+        "child": "default_only",
+        "reason": "[\"datasette.default_permissions: default allow for view-table\"]"
+      }
+    ],
+    "allowed_resources_api": [
+      {
+        "parent": "duty",
+        "child": "default_only",
+        "reasons": [
+          "datasette.default_permissions: default allow for view-table"
+        ]
+      }
+    ]
+  },
+  "datasette_verdict": {
+    "allowed": false,
+    "ensure_permission": "Forbidden raised: view-table"
+  },
+  "datasette_explanation": {
+    "action": "view-table",
+    "rule_allowed": false,
+    "restriction_allowed": true,
+    "winning_scope": "resource",
+    "matched_rules": [
+      {
+        "scope": "resource",
+        "effect": "deny",
+        "source": "datasette.default_permissions.sqlite_statistics",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "decisive": true,
+        "ignored_because": null,
+        "provenance_candidate_id": "P02-1"
+      },
+      {
+        "scope": "resource",
+        "effect": "allow",
+        "source": "duty-new-policy",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "decisive": false,
+        "ignored_because": "A deny rule matched at the same scope",
+        "provenance_candidate_id": "P08-1"
+      },
+      {
+        "scope": "global",
+        "effect": "allow",
+        "source": "datasette.default_permissions",
+        "reason": "default allow for view-table",
+        "decisive": false,
+        "ignored_because": "A more specific rule matched",
+        "provenance_candidate_id": "P03-1"
+      }
+    ],
+    "restrictions": [],
+    "required_actions": [],
+    "allowed": false,
+    "summary": "Denied by a resource-level rule. Deny rules take precedence over allow rules at the same scope."
+  },
+  "reconciliation": {
+    "candidate_reconciliation": [
+      {
+        "merged_candidate_id": "M01",
+        "source_as_gathered": "duty-new-policy",
+        "true_provenance_candidate_id": "P08-1",
+        "true_source": "duty-new-policy",
+        "origin_kind": "plugin",
+        "source_label_accurate": true
+      },
+      {
+        "merged_candidate_id": "M02",
+        "source_as_gathered": "datasette.default_permissions",
+        "true_provenance_candidate_id": "P07-1",
+        "true_source": "datasette.default_permissions.sqlite_statistics",
+        "origin_kind": "builtin-statistics",
+        "source_label_accurate": false
+      },
+      {
+        "merged_candidate_id": "M03",
+        "source_as_gathered": "datasette.default_permissions",
+        "true_provenance_candidate_id": "P03-1",
+        "true_source": "datasette.default_permissions",
+        "origin_kind": "default",
+        "source_label_accurate": true
+      },
+      {
+        "merged_candidate_id": "M04",
+        "source_as_gathered": "datasette.default_permissions.sqlite_statistics",
+        "true_provenance_candidate_id": "P02-1",
+        "true_source": "datasette.default_permissions",
+        "origin_kind": "config",
+        "source_label_accurate": false
+      }
+    ],
+    "source_label_shift_detected": true,
+    "production_winner_provenance": {
+      "provenance_candidate_id": "P02-1",
+      "true_source": "datasette.default_permissions",
+      "origin_kind": "config",
+      "row": {
+        "parent": "duty",
+        "child": "triage_overlap",
+        "allow": 0,
+        "reason": "config deny permissions for view-table on duty/triage_overlap"
+      },
+      "fingerprint": "row:aeda023408cc27be",
+      "depth": 2,
+      "scope": "resource",
+      "effect": "deny"
+    },
+    "provenance_ranking": [
+      {
+        "provenance_candidate_id": "P02-1",
+        "true_source": "datasette.default_permissions",
+        "origin_kind": "config",
+        "scope": "resource",
+        "effect": "deny",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "fingerprint": "row:aeda023408cc27be"
+      },
+      {
+        "provenance_candidate_id": "P08-1",
+        "true_source": "duty-new-policy",
+        "origin_kind": "plugin",
+        "scope": "resource",
+        "effect": "allow",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "fingerprint": "row:950ec03b67a95391"
+      },
+      {
+        "provenance_candidate_id": "P03-1",
+        "true_source": "datasette.default_permissions",
+        "origin_kind": "default",
+        "scope": "global",
+        "effect": "allow",
+        "reason": "default allow for view-table",
+        "fingerprint": "row:f2bac1d40ee58848"
+      }
+    ],
+    "provenance_winner": {
+      "provenance_candidate_id": "P02-1",
+      "true_source": "datasette.default_permissions",
+      "origin_kind": "config",
+      "row": {
+        "parent": "duty",
+        "child": "triage_overlap",
+        "allow": 0,
+        "reason": "config deny permissions for view-table on duty/triage_overlap"
+      },
+      "fingerprint": "row:aeda023408cc27be",
+      "depth": 2,
+      "scope": "resource",
+      "effect": "deny"
+    },
+    "explanation_links": [
+      {
+        "source_shown_by_diagnostic": "datasette.default_permissions.sqlite_statistics",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "effect": "deny",
+        "scope": "resource",
+        "decisive": true,
+        "ignored_because": null,
+        "provenance_candidate_id": "P02-1"
+      },
+      {
+        "source_shown_by_diagnostic": "duty-new-policy",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "effect": "allow",
+        "scope": "resource",
+        "decisive": false,
+        "ignored_because": "A deny rule matched at the same scope",
+        "provenance_candidate_id": "P08-1"
+      },
+      {
+        "source_shown_by_diagnostic": "datasette.default_permissions",
+        "reason": "default allow for view-table",
+        "effect": "allow",
+        "scope": "global",
+        "decisive": false,
+        "ignored_because": "A more specific rule matched",
+        "provenance_candidate_id": "P03-1"
+      }
+    ]
+  },
+  "http_replay": {
+    "method": "GET",
+    "path": "/duty/triage_overlap.json",
+    "actor_id": "officer.lin",
+    "actor_transport": "signed ds_actor cookie via DatasetteClient (real ASGI stack)",
+    "status_code": 403,
+    "content_type": "application/json; charset=utf-8",
+    "json_body": {
+      "ok": false,
+      "error": "You do not have permission to view this table",
+      "errors": [
+        "You do not have permission to view this table"
+      ],
+      "status": 403
+    },
+    "text_head": "{\"ok\": false, \"error\": \"You do not have permission to view this table\", \"errors\": [\"You do not have permission to view this table\"], \"status\": 403}"
+  },
+  "permission_check_log_tail": [
+    {
+      "when": "2026-12-03T19:22:14.156345+00:00",
+      "actor_id": "officer.lin",
+      "action": "view-table",
+      "parent": "duty",
+      "child": "triage_overlap",
+      "result": false
+    },
+    {
+      "when": "2026-12-03T19:22:14.156763+00:00",
+      "actor_id": "officer.lin",
+      "action": "view-table",
+      "parent": "duty",
+      "child": "triage_overlap",
+      "result": false
+    },
+    {
+      "when": "2026-12-03T19:22:14.161106+00:00",
+      "actor_id": "officer.lin",
+      "action": "view-table",
+      "parent": "duty",
+      "child": "triage_overlap",
+      "result": false
+    }
+  ],
+  "final_explanation": {
+    "statement_zh": "对资源 duty/triage_overlap、演员 actor_id=officer.lin 的 view-table 授权，沿 Datasette 规则聚合（作用域深度 child>parent>global，同级 deny 优先于 allow，再按 source 稳定排序）反查实际选中的规则行：候选 P02-1，真实来源 datasette.default_permissions（origin=config），resource 级，effect=deny，显示理由标签 \"config deny permissions for view-table on duty/triage_overlap\"，行指纹 row:aeda023408cc27be。Datasette.allowed=False，ensure_permission=Forbidden raised: view-table，实际 HTTP GET /duty/triage_overlap.json → 403。Datasette 诊断摘要：Denied by a resource-level rule. Deny rules take precedence over allow rules at the same scope. 同名显示标签但未被选中的理由行：P08-1（真实来源 duty-new-policy，allow 于 resource 级，未选中原因：A deny rule matched at the same scope）。最终说明只引用上述被选中的候选行，不引用任何未选中的同名理由。",
+    "selected_provenance_candidate_id": "P02-1",
+    "selected_rule": {
+      "provenance_candidate_id": "P02-1",
+      "true_source": "datasette.default_permissions",
+      "origin_kind": "config",
+      "scope": "resource",
+      "effect": "deny",
+      "reason": "config deny permissions for view-table on duty/triage_overlap",
+      "fingerprint": "row:aeda023408cc27be"
+    },
+    "cited_candidate_ids": [
+      "P02-1"
+    ],
+    "same_label_collisions": [
+      {
+        "label": "config deny permissions for view-table on duty/triage_overlap",
+        "rules": [
+          {
+            "provenance_candidate_id": "P02-1",
+            "true_source": "datasette.default_permissions",
+            "origin_kind": "config",
+            "scope": "resource",
+            "effect": "deny",
+            "fingerprint": "row:aeda023408cc27be"
+          },
+          {
+            "provenance_candidate_id": "P08-1",
+            "true_source": "duty-new-policy",
+            "origin_kind": "plugin",
+            "scope": "resource",
+            "effect": "allow",
+            "fingerprint": "row:950ec03b67a95391"
+          }
+        ]
+      }
+    ],
+    "unselected_same_label_audit": [
+      {
+        "label": "config deny permissions for view-table on duty/triage_overlap",
+        "provenance_candidate_id": "P08-1",
+        "true_source": "duty-new-policy",
+        "effect": "allow",
+        "scope": "resource",
+        "diagnostic_decisive": false,
+        "ignored_because": "A deny rule matched at the same scope",
+        "correctly_excluded": true
+      }
+    ],
+    "decisive_provenance_ids": [
+      "P02-1"
+    ],
+    "datasette_summary": "Denied by a resource-level rule. Deny rules take precedence over allow rules at the same scope.",
+    "integrity_checks": {
+      "production_winner_resolved_to_provenance": true,
+      "merged_and_provenance_winner_content_agree": true,
+      "selected_origin_matches_case_expectation": true,
+      "selected_is_decisive_in_datasette_explanation": true,
+      "explanation_allowed_matches_verdict": true,
+      "http_status_and_verdict_agree": true,
+      "ensure_permission_outcome_matches": true,
+      "cited_ids_all_decisive": true,
+      "same_label_unselected_rows_marked_ignored": true,
+      "no_unselected_same_label_cited": true,
+      "source_label_shift_reconciled": true
+    },
+    "integrity_ok": true
+  }
+}

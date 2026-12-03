@@ -1,0 +1,144 @@
+{
+  "question_id": "FB-20261130-SEC-JW-039",
+  "job_id": "58417",
+  "generated_at_utc": "2026-12-03T19:22:14.172303+00:00",
+  "seed_git_sha": "bb5f37467925ad58ea13fba9b88b2b14ee639a8e",
+  "datasette_version": "1.0a44",
+  "python_version": "3.12.11",
+  "database_file": "forensics/data/duty.db",
+  "config_file": "forensics/config/datasette.yaml",
+  "plugin_file": "forensics/plugins/duty_policy_plugin.py",
+  "actor": {
+    "id": "officer.lin",
+    "name": "林知岗",
+    "role": "duty-officer"
+  },
+  "attribution_audit": {
+    "pluggy_version": "1.7.0",
+    "hookimpl_forward_order": [
+      {
+        "index": 0,
+        "plugin_name": "datasette.default_permissions",
+        "function": "actor_restrictions_sql",
+        "is_async": true,
+        "permission_sql_count": 0
+      },
+      {
+        "index": 1,
+        "plugin_name": "datasette.default_permissions",
+        "function": "config_permissions_sql",
+        "is_async": true,
+        "permission_sql_count": 1
+      },
+      {
+        "index": 2,
+        "plugin_name": "datasette.default_permissions",
+        "function": "default_action_permissions_sql",
+        "is_async": true,
+        "permission_sql_count": 1
+      },
+      {
+        "index": 3,
+        "plugin_name": "datasette.default_permissions",
+        "function": "default_allow_sql_check",
+        "is_async": true,
+        "permission_sql_count": 0
+      },
+      {
+        "index": 4,
+        "plugin_name": "datasette.default_permissions",
+        "function": "default_query_permissions_sql",
+        "is_async": true,
+        "permission_sql_count": 0
+      },
+      {
+        "index": 5,
+        "plugin_name": "datasette.default_permissions",
+        "function": "root_user_permissions_sql",
+        "is_async": true,
+        "permission_sql_count": 0
+      },
+      {
+        "index": 6,
+        "plugin_name": "datasette.default_permissions.sqlite_statistics",
+        "function": "permission_resources_sql",
+        "is_async": false,
+        "permission_sql_count": 1
+      },
+      {
+        "index": 7,
+        "plugin_name": "duty-new-policy",
+        "function": "permission_resources_sql",
+        "is_async": false,
+        "permission_sql_count": 1
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "CASE-1-OVERLAP",
+      "table": "triage_overlap",
+      "verdict_allowed": false,
+      "http_status": 403,
+      "selected": {
+        "provenance_candidate_id": "P02-1",
+        "true_source": "datasette.default_permissions",
+        "origin_kind": "config",
+        "scope": "resource",
+        "effect": "deny",
+        "reason": "config deny permissions for view-table on duty/triage_overlap",
+        "fingerprint": "row:aeda023408cc27be"
+      },
+      "same_label_collision_count": 1,
+      "source_label_shift_detected": true,
+      "integrity_ok": true,
+      "integrity_checks": {
+        "production_winner_resolved_to_provenance": true,
+        "merged_and_provenance_winner_content_agree": true,
+        "selected_origin_matches_case_expectation": true,
+        "selected_is_decisive_in_datasette_explanation": true,
+        "explanation_allowed_matches_verdict": true,
+        "http_status_and_verdict_agree": true,
+        "ensure_permission_outcome_matches": true,
+        "cited_ids_all_decisive": true,
+        "same_label_unselected_rows_marked_ignored": true,
+        "no_unselected_same_label_cited": true,
+        "source_label_shift_reconciled": true
+      },
+      "evidence_file": "forensics/evidence/case-1-overlap.json"
+    },
+    {
+      "case_id": "CASE-2-DEFAULT",
+      "table": "default_only",
+      "verdict_allowed": true,
+      "http_status": 200,
+      "selected": {
+        "provenance_candidate_id": "P03-1",
+        "true_source": "datasette.default_permissions",
+        "origin_kind": "default",
+        "scope": "global",
+        "effect": "allow",
+        "reason": "default allow for view-table",
+        "fingerprint": "row:f2bac1d40ee58848"
+      },
+      "same_label_collision_count": 0,
+      "source_label_shift_detected": true,
+      "integrity_ok": true,
+      "integrity_checks": {
+        "production_winner_resolved_to_provenance": true,
+        "merged_and_provenance_winner_content_agree": true,
+        "selected_origin_matches_case_expectation": true,
+        "selected_is_decisive_in_datasette_explanation": true,
+        "explanation_allowed_matches_verdict": true,
+        "http_status_and_verdict_agree": true,
+        "ensure_permission_outcome_matches": true,
+        "cited_ids_all_decisive": true,
+        "same_label_unselected_rows_marked_ignored": true,
+        "no_unselected_same_label_cited": true,
+        "source_label_shift_reconciled": true
+      },
+      "evidence_file": "forensics/evidence/case-2-default.json"
+    }
+  ],
+  "all_integrity_checks_passed": true
+}

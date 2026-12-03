@@ -1,0 +1,27 @@
+{
+  "log_id": "DUTY-LOG-20261204-039",
+  "question_id": "FB-20261130-SEC-JW-039",
+  "recorded_at": "2026-12-04T02:17:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "shift": "夜班",
+  "logger": "值班系统 duty-console",
+  "operator": {
+    "id": "officer.lin",
+    "name": "林知岗",
+    "role": "duty-officer"
+  },
+  "event_type": "access_denied",
+  "event_label": "访问拒绝",
+  "target": {
+    "database": "duty",
+    "table": "triage_overlap",
+    "action": "view-table",
+    "resource_path": "/duty/triage_overlap.json"
+  },
+  "raw_message": "GET /duty/triage_overlap.json -> 403 Forbidden: You do not have permission to view this table",
+  "context_notes": [
+    "当日 01:50 上线新插件 duty-new-policy（permission_resources_sql 钩子）",
+    "当日 02:05 变更 datasette.yaml：duty/triage_overlap 的 view-table 收窄为 id=duty-admin",
+    "插件与配置在诊断界面可能显示相同的理由文本标签"
+  ]
+}

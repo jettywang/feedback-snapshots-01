@@ -1,0 +1,14 @@
+# Forensic replay configuration for FB-20261130-SEC-JW-039 / job 58417.
+#
+# This is the "配置" participant. The runner loads this file with PyYAML and
+# passes the mapping to Datasette(config=...), so the built-in
+# config_permissions_sql hook (datasette/default_permissions/config.py) runs
+# through the exact same permission_resources_sql -> UNION ALL -> cascade
+# aggregation path as a production `datasette serve --config datasette.yaml`.
+databases:
+  duty:
+    tables:
+      triage_overlap:
+        permissions:
+          view-table:
+            id: duty-admin
