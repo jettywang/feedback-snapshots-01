@@ -116,9 +116,11 @@ class DatabaseView(View):
 
         metadata = await datasette.get_database_metadata(database)
 
-        # Get all tables/views this actor can see in bulk with private flag
+        # Get all tables/views the actor can discover in bulk with private flag.
+        # Catalog listings share the discover-table criterion (which also
+        # requires view-table); direct table access is enforced separately.
         allowed_tables_page = await datasette.allowed_resources(
-            "view-table",
+            "discover-table",
             request.actor,
             parent=database,
             include_is_private=True,
@@ -737,9 +739,11 @@ class QueryView(View):
         db = await datasette.resolve_database(request)
         database = db.name
 
-        # Get all tables/views this actor can see in bulk with private flag
+        # Get all tables/views the actor can discover in bulk with private flag.
+        # Catalog listings share the discover-table criterion (which also
+        # requires view-table); direct table access is enforced separately.
         allowed_tables_page = await datasette.allowed_resources(
-            "view-table",
+            "discover-table",
             request.actor,
             parent=database,
             include_is_private=True,

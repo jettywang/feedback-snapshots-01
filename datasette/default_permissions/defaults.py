@@ -69,6 +69,43 @@ async def default_action_permissions_sql(
 
 
 @hookimpl(specname="permission_resources_sql")
+async def default_discovery_permissions_sql(
+    datasette: Datasette,
+    actor: dict | None,
+    action: str,
+) -> PermissionSQL | None:
+    """
+    Default catalog discovery policy for ``discover-table``.
+
+    Discovery (whether a table or view shows up in the homepage catalog, name
+    search and the paginated resource list) is a separate grant from
+    ``view-table`` direct access. When no explicit ``discover-table`` rules
+    are configured this hook contributes a global allow, so ordinary catalogs
+    keep their historical behavior: the ``discover-table`` action also
+    requires ``view-table`` (see ``Action.also_requires``), which is what
+    enforces the actual access decision.
+
+    Unlike the other built-in view defaults this is not suppressed by
+    ``--default-deny``: under default-deny the required ``view-table``
+    decision already denies everything that was not explicitly granted, so
+    the discovery switch only needs to allow resources through when an
+    operator has not narrowed discovery separately. Explicit
+    ``permissions: {discover-table: ...}`` rules at root, database or table
+    scope override this default through the normal cascade.
+    """
+    if action == "discover-table":
+        return PermissionSQL.allow(
+            reason=(
+                "default discovery for discover-table; catalog visibility "
+                "follows the view-table access decision unless an explicit "
+                "discover-table rule narrows it"
+            )
+        )
+
+    return None
+
+
+@hookimpl(specname="permission_resources_sql")
 async def default_query_permissions_sql(
     datasette: Datasette,
     actor: dict | None,

@@ -25,6 +25,9 @@ from .defaults import (
     default_action_permissions_sql as default_action_permissions_sql,
 )
 from .defaults import (
+    default_discovery_permissions_sql as default_discovery_permissions_sql,
+)
+from .defaults import (
     # Avoid "datasette.default_permissions" does not explicitly export attribute
     default_allow_sql_check as default_allow_sql_check,
 )

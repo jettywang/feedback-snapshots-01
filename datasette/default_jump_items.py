@@ -8,8 +8,11 @@ def jump_items_sql(datasette, actor, request):
         database_sql, database_params = await datasette.allowed_resources_sql(
             action="view-database", actor=actor
         )
+        # Name search shares the catalog discovery criterion with the
+        # homepage: link-only archives stay out of jump results even when
+        # the actor could open them by direct URL.
         table_sql, table_params = await datasette.allowed_resources_sql(
-            action="view-table", actor=actor
+            action="discover-table", actor=actor
         )
         query_sql, query_params = await datasette.allowed_resources_sql(
             action="view-query", actor=actor

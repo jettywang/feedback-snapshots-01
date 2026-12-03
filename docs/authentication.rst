@@ -1393,6 +1393,35 @@ The same rules apply to individual permission checks and table listings, includi
 
     ``table`` is the name of the table (string)
 
+.. _actions_discover_table:
+
+discover-table
+--------------
+
+Actor is allowed to *discover* a table (or view): for it to appear in the homepage catalog (including search results and the ``?page=`` pagination totals), in the ``/-/jump`` name search, on database pages and in the paginated ``allowed_resources("discover-table", ...)`` resource list (the cursor-based list behind ``/-/allowed.json?action=discover-table``).
+
+Discovery is a separate grant from :ref:`view-table <actions_view_table>` direct access. A table can be openable at its direct URL by a collaborator who has the link while remaining hidden from the shared catalog, search and counts. The ``discover-table`` action also requires ``view-table``, so discovery can never reveal a resource the actor cannot access.
+
+When no explicit ``discover-table`` rules are configured, Datasette contributes a default global allow for discovery, so existing directories keep their previous behavior: catalog visibility follows the ``view-table`` decision and no new configuration is needed. To make an archive link-only, add an explicit discovery rule at root, database or table scope using the same ``permissions:`` blocks as other actions. For example, this archive is opened by the ``collaborator`` identity at its direct URL but is never listed in catalogs or search:
+
+.. code-block:: yaml
+
+    databases:
+      archives:
+        tables:
+          case_files:
+            permissions:
+              view-table:
+                id: collaborator
+              discover-table: false
+
+A discovery allow-list works the same way: ``discover-table: {id: catalog_reader}`` lists the table only for ``catalog_reader`` (other actors receive a deny at the same table scope), while the separate ``view-table`` rule continues to govern direct access. Rule evaluation uses the real database and table identity, including SQLite's ASCII case folding for table names, and the winning approval (the rule that granted or denied discovery) is visible in the ``reason`` values returned by ``allowed_resources(..., include_reasons=True)`` and in the ``/-/check`` explanation for ``discover-table``.
+
+``resource`` - ``datasette.resources.TableResource(database, table)``
+    ``database`` is the name of the database (string)
+
+    ``table`` is the name of the table (string)
+
 .. _actions_view_query:
 
 view-query

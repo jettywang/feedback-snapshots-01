@@ -97,8 +97,15 @@ async def build_catalog(
     if database not in allowed_databases:
         database = None
 
+    # The catalog uses the discovery grant (discover-table), not the raw
+    # view-table access grant: an archive may be openable by a collaborator
+    # who has the direct URL while still being excluded from the shared
+    # catalog, search and pagination. discover-table also requires
+    # view-table, and when no explicit discovery rules exist its default
+    # policy allows everything, so ordinary directories keep their old
+    # behavior without extra configuration.
     table_sql, table_params = await datasette.allowed_resources_sql(
-        action="view-table", actor=actor, include_is_private=True
+        action="discover-table", actor=actor, include_is_private=True
     )
     params = dict(table_params)
     params.update(

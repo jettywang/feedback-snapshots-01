@@ -466,6 +466,7 @@ class AllowedResourcesView(BaseView):
                 "view-instance",
                 "view-database",
                 "view-table",
+                "discover-table",
                 "view-query",
                 "execute-sql",
                 "insert-row",

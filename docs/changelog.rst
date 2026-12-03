@@ -9,6 +9,7 @@ Changelog
 Unreleased
 ----------
 
+- The homepage catalog, name search (``/-/jump``), database page table lists and the cursor-paginated ``allowed_resources()`` resource list now share a dedicated ``discover-table`` permission, separate from the ``view-table`` rule that governs direct table access. This lets an archive be opened by a collaborator who has the direct URL while staying out of the shared directory, search results and entry totals; configure ``permissions: {discover-table: ...}`` at root, database or table scope (for example ``discover-table: false`` on a link-only archive). When no explicit discovery rules are configured, discovery defaults to following ``view-table``, so existing directories need no new configuration. The winning discovery rule is shown by ``/-/allowed`` (with ``include_reasons``/``permissions-debug``) and the ``/-/check`` explanation.
 - Arbitrary SQL queries can now use ``explain`` and ``explain query plan`` with ``insert``, ``update``, ``delete`` and ``replace`` statements.
 - Renaming a table using the :ref:`alter table API <TableAlterView>` or the alter table dialog now updates the foreign keys in other tables that reference it on every build of SQLite 3.26.0 or later. Previously those foreign keys were left pointing at the old name on builds where ``PRAGMA legacy_alter_table`` is on by default, including the SQLite that ships with macOS.
 

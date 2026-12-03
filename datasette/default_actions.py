@@ -82,6 +82,16 @@ def register_actions():
             resource_class=TableResource,
         ),
         Action(
+            name="discover-table",
+            abbr="dc",
+            description=(
+                "Have a table or view listed in catalogs, name search and "
+                "resource lists (discovery is separate from view-table access)"
+            ),
+            resource_class=TableResource,
+            also_requires="view-table",
+        ),
+        Action(
             name="insert-row",
             abbr="ir",
             description="Insert rows",

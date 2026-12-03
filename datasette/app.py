@@ -1843,7 +1843,7 @@ class Datasette:
         sql, params = await build_allowed_resources_sql(
             self, actor, action, parent=parent, include_is_private=include_is_private
         )
-        if action == "view-table":
+        if action in ("view-table", "discover-table"):
             sql, params = await self._apply_derived_table_permissions_to_sql(
                 sql,
                 params,

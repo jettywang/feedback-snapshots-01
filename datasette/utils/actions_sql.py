@@ -110,7 +110,7 @@ async def build_allowed_resources_sql(
             actor,
             action_obj.also_requires,
             parent=parent,
-            include_is_private=False,
+            include_is_private=include_is_private,
         )
 
         # Each action's rules have their own parameter names. The reserved
@@ -131,7 +131,11 @@ required_allowed AS (
 SELECT m.parent, m.child, m.reason"""
 
         if include_is_private:
-            combined_sql += ", m.is_private"
+            # The private flag describes access (the required action, e.g.
+            # view-table): whether the actor can reach the resource while
+            # anonymous cannot. The main action's own anonymous decision is
+            # a separate grant (e.g. discovery) and must not replace it.
+            combined_sql += ", r.is_private AS is_private"
 
         combined_sql += """
 FROM main_allowed m
