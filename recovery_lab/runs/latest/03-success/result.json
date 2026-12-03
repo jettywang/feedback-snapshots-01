@@ -1,0 +1,389 @@
+{
+  "dir": "03-success",
+  "title_zh": "场景 C：完整成功",
+  "fault": "无故障",
+  "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+  "request_id": "SR-e9db1ff86f904f96",
+  "attempt1": {
+    "outcome": "completed"
+  },
+  "diagnosis_at_interruption": {
+    "request_id": "SR-e9db1ff86f904f96",
+    "decision_code": "BUNDLE_COMPLETE",
+    "decision": "完整成功：bundle 已保存",
+    "recommended_action": "bundle 已完整保存：运行独立验证；无需重试，直接交付并归档证据。",
+    "evidence": [
+      {
+        "check": "原制品存在且 SHA-256 与请求绑定一致",
+        "ok": true,
+        "detail": "5dcc16a5ac5ea926093c…"
+      },
+      {
+        "check": "客户端事件台账",
+        "ok": true,
+        "detail": "request_opened → artifact_hashed → signature_confirmed → timestamp_confirmed → log_submit_started → log_receipt_confirmed → receipt_consumed → bundle_saved"
+      },
+      {
+        "check": "签名生成已确认（持久化签名材料且验签通过）",
+        "ok": true,
+        "detail": "SIG-2a3400f3864542a9"
+      },
+      {
+        "check": "签名服务台账有对应签发记录",
+        "ok": true,
+        "detail": "1 条"
+      },
+      {
+        "check": "时间服务已确认（TSA 令牌已持久化）",
+        "ok": true,
+        "detail": "tsa-token.json"
+      },
+      {
+        "check": "日志提交意图已记录",
+        "ok": true,
+        "detail": "log_submit_started"
+      },
+      {
+        "check": "出现“受理未知/回执丢失”事件",
+        "ok": false,
+        "detail": "无"
+      },
+      {
+        "check": "日志服务台账中可查到该请求的条目回执",
+        "ok": true,
+        "detail": "uuid=179eb5c02cf0417d… log_index=0"
+      },
+      {
+        "check": "完整 bundle 已原子落盘且台账有 bundle_saved",
+        "ok": true,
+        "detail": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58369/workspace/recovery_lab/runs/latest/03-success/out/app-1.2.3.bin.lab-bundle.json"
+      }
+    ],
+    "journal_kinds": [
+      "request_opened",
+      "artifact_hashed",
+      "signature_confirmed",
+      "timestamp_confirmed",
+      "log_submit_started",
+      "log_receipt_confirmed",
+      "receipt_consumed",
+      "bundle_saved"
+    ]
+  },
+  "resume": {
+    "bundle_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58369/workspace/recovery_lab/runs/latest/03-success/out/app-1.2.3.bin.lab-bundle.json",
+    "bundle_sha256": "2fa099f3cc5fbbfb0b39119b6587871d306f8149fecedd8405215a5c92dfca4c",
+    "verify": {
+      "ok": true,
+      "bundle_sha256": "2fa099f3cc5fbbfb0b39119b6587871d306f8149fecedd8405215a5c92dfca4c",
+      "checks": [
+        {
+          "name": "原制品 SHA-256 与请求绑定一致",
+          "ok": true,
+          "detail": "artifact=app-1.2.3.bin digest=5dcc16a5ac5ea926…"
+        },
+        {
+          "name": "bundle 文件哈希与台账 bundle_saved 一致",
+          "ok": true,
+          "detail": "sha256=2fa099f3cc5fbbfb…"
+        },
+        {
+          "name": "bundle 内 messageDigest 等于制品摘要",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "bundle 携带的请求关联正确",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "签名/证书链密码学验证",
+          "ok": true,
+          "detail": "叶子证书由 Lab Root CA 签发: 通过; 叶子证书在有效期内: 通过; 制品 SHA-256 摘要上的 ECDSA 签名: 通过"
+        },
+        {
+          "name": "bundle 签名与持久化签名材料一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rekor 回执（Merkle/Checkpoint/SET）",
+          "ok": true,
+          "detail": "Merkle 包含证明重建根哈希: 通过; Checkpoint 签名与根哈希一致: 通过; Signed Entry Timestamp (SET) 签名: 通过; SET 规范化载荷与回执字段一致: 通过"
+        },
+        {
+          "name": "日志条目绑定同一制品/签名/证书",
+          "ok": true,
+          "detail": "uuid=179eb5c02cf0417d… index=0"
+        },
+        {
+          "name": "bundle 内嵌回执与已消费回执一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "TSA 时间令牌验证",
+          "ok": true,
+          "detail": "TSA imprint 与签名 SHA-256 一致: 通过; TSA 对 TSTInfo 的签名: 通过; TSA 证书与本地 TSA 身份一致: 通过"
+        },
+        {
+          "name": "bundle 内嵌时间戳与 TSA 令牌一致",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    }
+  },
+  "repeat_call": {
+    "bundle_sha256_equal": true,
+    "verify_ok": true,
+    "consumed_receipt": {
+      "entry_key": "320384bf871fb01d4d102fa96b2bc5054dda5520371b2ff3276a4991490bdf03",
+      "entry_uuid": "179eb5c02cf0417db55d0d13f9f3f0d6770deed83e2743f0b0c0dc451269a175",
+      "kind": "receipt_consumed",
+      "log_index": 0,
+      "perf": 707348.911414916,
+      "receipt_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58369/workspace/recovery_lab/runs/latest/03-success/client/requests/SR-e9db1ff86f904f96/rekor-receipt.json",
+      "request_id": "SR-e9db1ff86f904f96",
+      "seq": 7,
+      "service": "rekor",
+      "source": "submit",
+      "ts": "2026-12-03T16:30:07.425520+00:00"
+    }
+  },
+  "counts": {
+    "after_attempt1": {
+      "signer_signature_records": 1,
+      "rekor_entry_records": 1,
+      "tsa_token_records": 1,
+      "client_events": 8
+    },
+    "after_resume": {
+      "signer_signature_records": 1,
+      "rekor_entry_records": 1,
+      "tsa_token_records": 1,
+      "client_events": 13
+    },
+    "after_repeat": {
+      "signer_signature_records": 1,
+      "rekor_entry_records": 1,
+      "tsa_token_records": 1,
+      "client_events": 18
+    }
+  },
+  "timeline": [
+    {
+      "order": 1,
+      "ts": "2026-12-03T16:30:07.422594+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "request_opened",
+      "label": "打开签发请求并绑定原制品",
+      "brief": "request_id=SR-e9db1ff86f904f96 artifact=app-1.2.3.bin sha256=5dcc16a5ac5ea926093ce47b…"
+    },
+    {
+      "order": 2,
+      "ts": "2026-12-03T16:30:07.422754+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "artifact_hashed",
+      "label": "计算原制品 SHA-256 身份",
+      "brief": "sha256=5dcc16a5ac5ea926093ce47b72b23ff9…"
+    },
+    {
+      "order": 3,
+      "ts": "2026-12-03T16:30:07.423016+00:00",
+      "source": "signer",
+      "source_label": "签名服务台账",
+      "kind": "signature_issued",
+      "label": "签名服务：签发签名+叶子证书",
+      "brief": "signature_id=SIG-2a3400f3864542a9 request=SR-e9db1ff86f904f96"
+    },
+    {
+      "order": 4,
+      "ts": "2026-12-03T16:30:07.423561+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "signature_confirmed",
+      "label": "签名生成：客户端确认签名材料",
+      "brief": "signature_id=SIG-2a3400f3864542a9 request=SR-e9db1ff86f904f96"
+    },
+    {
+      "order": 5,
+      "ts": "2026-12-03T16:30:07.423703+00:00",
+      "source": "tsa",
+      "source_label": "时间服务台账",
+      "kind": "timestamp_issued",
+      "label": "TSA 替身：签发时间令牌",
+      "brief": "token_id=TSA-0d303581a42548a3 imprint=510bc99903810b12f848a1bd…"
+    },
+    {
+      "order": 6,
+      "ts": "2026-12-03T16:30:07.424200+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "timestamp_confirmed",
+      "label": "时间服务：取得并持久化 TSA 令牌",
+      "brief": "token_id=TSA-0d303581a42548a3 imprint=510bc99903810b12f848a1bd…"
+    },
+    {
+      "order": 7,
+      "ts": "2026-12-03T16:30:07.424394+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_submit_started",
+      "label": "透明日志：提交 hashedrekord 请求",
+      "brief": "entry_key=320384bf871fb01d4d102fa9…"
+    },
+    {
+      "order": 8,
+      "ts": "2026-12-03T16:30:07.424574+00:00",
+      "source": "rekor",
+      "source_label": "透明日志台账",
+      "kind": "entry_committed",
+      "label": "Rekor 替身：条目 durable 受理",
+      "brief": "uuid=179eb5c02cf0417db55d… log_index=0 entry_key=320384bf871fb01d4d10…"
+    },
+    {
+      "order": 9,
+      "ts": "2026-12-03T16:30:07.425430+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_receipt_confirmed",
+      "label": "日志回执核对通过并落盘",
+      "brief": "uuid=179eb5c02cf0417db55d… index=0 source=submit"
+    },
+    {
+      "order": 10,
+      "ts": "2026-12-03T16:30:07.425520+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "receipt_consumed",
+      "label": "登记：该请求消费了此回执",
+      "brief": "uuid=179eb5c02cf0417db55d… index=0 source=submit"
+    },
+    {
+      "order": 11,
+      "ts": "2026-12-03T16:30:07.426541+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "bundle_saved",
+      "label": "完整 bundle 原子落盘",
+      "brief": "bundle=app-1.2.3.bin.lab-bundle.json sha256=2fa099f3cc5fbbfb0b39119b…"
+    },
+    {
+      "order": 12,
+      "ts": "2026-12-03T16:30:07.429715+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "recovery_resume_started",
+      "label": "── 值班恢复：新管线（模拟新进程）接手同一请求 ──",
+      "brief": "request_id=SR-e9db1ff86f904f96 值班人依据诊断用同一 request_id 重试（新管线对象，磁盘证据共享）"
+    },
+    {
+      "order": 13,
+      "ts": "2026-12-03T16:30:07.430087+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "signature_reused",
+      "label": "复用已持久化的签名材料",
+      "brief": "signature_id=SIG-2a3400f3864542a9 source=durable_signing_material"
+    },
+    {
+      "order": 14,
+      "ts": "2026-12-03T16:30:07.430417+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "timestamp_reused",
+      "label": "复用已持久化的 TSA 令牌",
+      "brief": "token_id=TSA-0d303581a42548a3"
+    },
+    {
+      "order": 15,
+      "ts": "2026-12-03T16:30:07.430745+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_receipt_reused",
+      "label": "重复调用：复用已消费回执",
+      "brief": "uuid=179eb5c02cf0417db55d…"
+    },
+    {
+      "order": 16,
+      "ts": "2026-12-03T16:30:07.431817+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "bundle_saved",
+      "label": "完整 bundle 原子落盘",
+      "brief": "bundle=app-1.2.3.bin.lab-bundle.json sha256=2fa099f3cc5fbbfb0b39119b…"
+    },
+    {
+      "order": 17,
+      "ts": "2026-12-03T16:30:07.435452+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "repeat_call_started",
+      "label": "── 重复调用：验证回执识别与幂等 ──",
+      "brief": "request_id=SR-e9db1ff86f904f96 同一请求再次调用，应命中已消费回执且不增加服务记录"
+    },
+    {
+      "order": 18,
+      "ts": "2026-12-03T16:30:07.435864+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "signature_reused",
+      "label": "复用已持久化的签名材料",
+      "brief": "signature_id=SIG-2a3400f3864542a9 source=durable_signing_material"
+    },
+    {
+      "order": 19,
+      "ts": "2026-12-03T16:30:07.436181+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "timestamp_reused",
+      "label": "复用已持久化的 TSA 令牌",
+      "brief": "token_id=TSA-0d303581a42548a3"
+    },
+    {
+      "order": 20,
+      "ts": "2026-12-03T16:30:07.436528+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_receipt_reused",
+      "label": "重复调用：复用已消费回执",
+      "brief": "uuid=179eb5c02cf0417db55d…"
+    },
+    {
+      "order": 21,
+      "ts": "2026-12-03T16:30:07.437581+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "bundle_saved",
+      "label": "完整 bundle 原子落盘",
+      "brief": "bundle=app-1.2.3.bin.lab-bundle.json sha256=2fa099f3cc5fbbfb0b39119b…"
+    }
+  ],
+  "assertions": [
+    {
+      "name": "恢复后 bundle 独立验证全部通过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重复调用后 bundle 验证仍全部通过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "重复调用产出同一 bundle（哈希一致）",
+      "ok": true,
+      "detail": "2fa099f3cc5fbbfb vs 2fa099f3cc5fbbfb"
+    },
+    {
+      "name": "恢复后诊断为 BUNDLE_COMPLETE",
+      "ok": true,
+      "detail": "BUNDLE_COMPLETE"
+    }
+  ],
+  "conclusion_zh": "**恢复判断：`BUNDLE_COMPLETE`（完整成功）。** 四个台账按 请求绑定 → 签名确认 → 时间戳 → 日志受理/回执消费 → bundle_saved 顺序闭合；独立验证全部通过。重复调用命中已消费回执，bundle 哈希不变、各服务记录数不增加。"
+}

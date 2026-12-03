@@ -1,0 +1,9 @@
+{
+  "schema": "recovery-lab/signing-request/v1",
+  "request_id": "SR-4bd986393e164fb0",
+  "artifact_name": "app-1.2.3.bin",
+  "artifact_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58369/workspace/recovery_lab/runs/latest/02-receipt-lost/artifact/app-1.2.3.bin",
+  "artifact_size": 96,
+  "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+  "created_at": "2026-12-03T16:30:07.399146+00:00"
+}

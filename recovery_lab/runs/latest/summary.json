@@ -1,0 +1,139 @@
+{
+  "generated_at": "2026-12-03T16:30:07.460822+00:00",
+  "python": "3.12.11",
+  "cryptography": "50.0.2",
+  "out_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58369/workspace/recovery_lab/runs/latest",
+  "all_assertions_passed": true,
+  "all_bundle_verifications_passed": true,
+  "scenarios": [
+    {
+      "folder": "01-stop-before-sign",
+      "title": "场景 A：签名前停止",
+      "fault": "before_sign（签名生成前注入进程停止）",
+      "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+      "attempt1": {
+        "outcome": "interrupted",
+        "error_type": "SimulatedCrash",
+        "error": "[injected-stop@before_sign] 请求 SR-8bcb3f0795fc4729 已绑定制品 5dcc16a5ac5e，但尚未调用签名服务",
+        "fault_point": "before_sign"
+      },
+      "decision_at_interruption": "RESTART_FROM_SIGN",
+      "resume_verify_ok": true,
+      "counts": {
+        "after_attempt1": {
+          "signer_signature_records": 0,
+          "rekor_entry_records": 0,
+          "tsa_token_records": 0,
+          "client_events": 3
+        },
+        "after_resume": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 10
+        },
+        "after_repeat": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 15
+        }
+      },
+      "assertions_all_ok": true
+    },
+    {
+      "folder": "02-receipt-lost",
+      "title": "场景 B：日志受理后丢回执",
+      "fault": "log_receipt_lost（Rekor durable 提交后丢弃回执）",
+      "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+      "attempt1": {
+        "outcome": "interrupted",
+        "error_type": "ReceiptResponseLost",
+        "error": "[receipt-lost@rekor] 服务端已提交(b59fedf6a3574a068b44a13f5a3aeacf950447c86d4b45aea36ed392fef90fee)，客户端未收到回执 （替身按故障计划在提交确认返回前丢回执）",
+        "fault_point": "rekor"
+      },
+      "decision_at_interruption": "RECOVER_LOG_RECEIPT",
+      "resume_verify_ok": true,
+      "counts": {
+        "after_attempt1": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 6
+        },
+        "after_resume": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 12
+        },
+        "after_repeat": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 17
+        }
+      },
+      "assertions_all_ok": true
+    },
+    {
+      "folder": "03-success",
+      "title": "场景 C：完整成功",
+      "fault": "无故障",
+      "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+      "attempt1": {
+        "outcome": "completed"
+      },
+      "decision_at_interruption": "BUNDLE_COMPLETE",
+      "resume_verify_ok": true,
+      "counts": {
+        "after_attempt1": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 8
+        },
+        "after_resume": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 13
+        },
+        "after_repeat": {
+          "signer_signature_records": 1,
+          "rekor_entry_records": 1,
+          "tsa_token_records": 1,
+          "client_events": 18
+        }
+      },
+      "assertions_all_ok": true
+    },
+    {
+      "folder": "04-naive-retry-contrast",
+      "title": "反例对照：丢回执后换新请求重签（错误恢复）",
+      "fault": "R1 日志受理后丢回执；随后用新 request_id=R2 重新签名提交",
+      "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+      "attempt1": {
+        "outcome": "interrupted",
+        "error_type": "ReceiptResponseLost",
+        "error": "ReceiptResponseLost: [receipt-lost@rekor] 服务端已提交(3c20eedf6eaa4e26bd3faa90e5ed6ffc80ebbe6c3ada4a1399044308ce562478)，客户端未收到回执 （替身按故障计划在提交确认返回前丢回执）"
+      },
+      "decision_at_interruption": "RECOVER_LOG_RECEIPT",
+      "resume_verify_ok": true,
+      "counts": {
+        "after_attempt1": {
+          "signer_signature_records": 2,
+          "rekor_entry_records": 2,
+          "tsa_token_records": 2
+        },
+        "after_naive_retry": {
+          "signer_signature_records": 2,
+          "rekor_entry_records": 2,
+          "tsa_token_records": 2,
+          "rekor_entries_for_same_artifact": 2
+        }
+      },
+      "assertions_all_ok": true
+    }
+  ]
+}

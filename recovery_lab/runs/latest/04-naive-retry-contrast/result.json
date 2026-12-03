@@ -1,0 +1,371 @@
+{
+  "dir": "04-naive-retry-contrast",
+  "title_zh": "反例对照：丢回执后换新请求重签（错误恢复）",
+  "fault": "R1 日志受理后丢回执；随后用新 request_id=R2 重新签名提交",
+  "artifact_sha256": "5dcc16a5ac5ea926093ce47b72b23ff9d6af1d2ce107d3aa4d28b61eb5f7e62f",
+  "request_id": "SR-9a185011728e4bd0",
+  "r2_request_id": "SR-11b9013e546242dc",
+  "attempt1": {
+    "outcome": "interrupted",
+    "error_type": "ReceiptResponseLost",
+    "error": "ReceiptResponseLost: [receipt-lost@rekor] 服务端已提交(3c20eedf6eaa4e26bd3faa90e5ed6ffc80ebbe6c3ada4a1399044308ce562478)，客户端未收到回执 （替身按故障计划在提交确认返回前丢回执）"
+  },
+  "diagnosis_at_interruption": {
+    "request_id": "SR-9a185011728e4bd0",
+    "decision_code": "RECOVER_LOG_RECEIPT",
+    "decision": "日志受理后丢回执：取回既有回执并重建 bundle",
+    "recommended_action": "日志已受理但客户端丢回执：用同一请求的签名/证书材料调用 Rekor retrieve（或重放提交以收 409+Location）取回同一 UUID 回执，核对 inclusion proof/SET 后重建 bundle；禁止换新密钥重新签名导致重复日志条目。",
+    "evidence": [
+      {
+        "check": "原制品存在且 SHA-256 与请求绑定一致",
+        "ok": true,
+        "detail": "5dcc16a5ac5ea926093c…"
+      },
+      {
+        "check": "客户端事件台账",
+        "ok": true,
+        "detail": "request_opened → artifact_hashed → signature_confirmed → timestamp_confirmed → log_submit_started → log_commit_unknown"
+      },
+      {
+        "check": "签名生成已确认（持久化签名材料且验签通过）",
+        "ok": true,
+        "detail": "SIG-6cafdcd91a6f49d2"
+      },
+      {
+        "check": "签名服务台账有对应签发记录",
+        "ok": true,
+        "detail": "1 条"
+      },
+      {
+        "check": "时间服务已确认（TSA 令牌已持久化）",
+        "ok": true,
+        "detail": "tsa-token.json"
+      },
+      {
+        "check": "日志提交意图已记录",
+        "ok": true,
+        "detail": "log_submit_started"
+      },
+      {
+        "check": "出现“受理未知/回执丢失”事件",
+        "ok": true,
+        "detail": "log_commit_unknown"
+      },
+      {
+        "check": "日志服务台账中可查到该请求的条目回执",
+        "ok": true,
+        "detail": "uuid=3c20eedf6eaa4e26… log_index=0"
+      },
+      {
+        "check": "完整 bundle 已原子落盘且台账有 bundle_saved",
+        "ok": false,
+        "detail": "无 bundle_saved"
+      }
+    ],
+    "journal_kinds": [
+      "request_opened",
+      "artifact_hashed",
+      "signature_confirmed",
+      "timestamp_confirmed",
+      "log_submit_started",
+      "log_commit_unknown"
+    ]
+  },
+  "resume": {
+    "bundle_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58369/workspace/recovery_lab/runs/latest/04-naive-retry-contrast/out/app-1.2.3.bin.lab-bundle.json",
+    "bundle_sha256": "51fd738aa812194559a24fb4c20977bfd09608002fc88e670f940ff998dc14e3",
+    "verify": {
+      "ok": true,
+      "bundle_sha256": "51fd738aa812194559a24fb4c20977bfd09608002fc88e670f940ff998dc14e3",
+      "checks": [
+        {
+          "name": "原制品 SHA-256 与请求绑定一致",
+          "ok": true,
+          "detail": "artifact=app-1.2.3.bin digest=5dcc16a5ac5ea926…"
+        },
+        {
+          "name": "bundle 文件哈希与台账 bundle_saved 一致",
+          "ok": true,
+          "detail": "sha256=51fd738aa8121945…"
+        },
+        {
+          "name": "bundle 内 messageDigest 等于制品摘要",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "bundle 携带的请求关联正确",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "签名/证书链密码学验证",
+          "ok": true,
+          "detail": "叶子证书由 Lab Root CA 签发: 通过; 叶子证书在有效期内: 通过; 制品 SHA-256 摘要上的 ECDSA 签名: 通过"
+        },
+        {
+          "name": "bundle 签名与持久化签名材料一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rekor 回执（Merkle/Checkpoint/SET）",
+          "ok": true,
+          "detail": "Merkle 包含证明重建根哈希: 通过; Checkpoint 签名与根哈希一致: 通过; Signed Entry Timestamp (SET) 签名: 通过; SET 规范化载荷与回执字段一致: 通过"
+        },
+        {
+          "name": "日志条目绑定同一制品/签名/证书",
+          "ok": true,
+          "detail": "uuid=d75aeb50b1bb40b2… index=1"
+        },
+        {
+          "name": "bundle 内嵌回执与已消费回执一致",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "TSA 时间令牌验证",
+          "ok": true,
+          "detail": "TSA imprint 与签名 SHA-256 一致: 通过; TSA 对 TSTInfo 的签名: 通过; TSA 证书与本地 TSA 身份一致: 通过"
+        },
+        {
+          "name": "bundle 内嵌时间戳与 TSA 令牌一致",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    }
+  },
+  "repeat_call": {
+    "bundle_sha256_equal": false,
+    "verify_ok": true,
+    "note": "R2 是全新请求，不消费 R1 回执"
+  },
+  "counts": {
+    "after_attempt1": {
+      "signer_signature_records": 2,
+      "rekor_entry_records": 2,
+      "tsa_token_records": 2
+    },
+    "after_naive_retry": {
+      "signer_signature_records": 2,
+      "rekor_entry_records": 2,
+      "tsa_token_records": 2,
+      "rekor_entries_for_same_artifact": 2
+    }
+  },
+  "timeline": [
+    {
+      "order": 1,
+      "ts": "2026-12-03T16:30:07.446743+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "request_opened",
+      "label": "打开签发请求并绑定原制品",
+      "brief": "request_id=SR-9a185011728e4bd0 artifact=app-1.2.3.bin sha256=5dcc16a5ac5ea926093ce47b…"
+    },
+    {
+      "order": 2,
+      "ts": "2026-12-03T16:30:07.446899+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "artifact_hashed",
+      "label": "计算原制品 SHA-256 身份",
+      "brief": "sha256=5dcc16a5ac5ea926093ce47b72b23ff9…"
+    },
+    {
+      "order": 3,
+      "ts": "2026-12-03T16:30:07.447143+00:00",
+      "source": "signer",
+      "source_label": "签名服务台账",
+      "kind": "signature_issued",
+      "label": "签名服务：签发签名+叶子证书",
+      "brief": "signature_id=SIG-6cafdcd91a6f49d2 request=SR-9a185011728e4bd0"
+    },
+    {
+      "order": 4,
+      "ts": "2026-12-03T16:30:07.447687+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "signature_confirmed",
+      "label": "签名生成：客户端确认签名材料",
+      "brief": "signature_id=SIG-6cafdcd91a6f49d2 request=SR-9a185011728e4bd0"
+    },
+    {
+      "order": 5,
+      "ts": "2026-12-03T16:30:07.447836+00:00",
+      "source": "tsa",
+      "source_label": "时间服务台账",
+      "kind": "timestamp_issued",
+      "label": "TSA 替身：签发时间令牌",
+      "brief": "token_id=TSA-d4a7496cba3a4f45 imprint=323550839501e5c491d07e4c…"
+    },
+    {
+      "order": 6,
+      "ts": "2026-12-03T16:30:07.448390+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "timestamp_confirmed",
+      "label": "时间服务：取得并持久化 TSA 令牌",
+      "brief": "token_id=TSA-d4a7496cba3a4f45 imprint=323550839501e5c491d07e4c…"
+    },
+    {
+      "order": 7,
+      "ts": "2026-12-03T16:30:07.448612+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_submit_started",
+      "label": "透明日志：提交 hashedrekord 请求",
+      "brief": "entry_key=d98009cbf5bc9465dfa06405…"
+    },
+    {
+      "order": 8,
+      "ts": "2026-12-03T16:30:07.448809+00:00",
+      "source": "rekor",
+      "source_label": "透明日志台账",
+      "kind": "entry_committed",
+      "label": "Rekor 替身：条目 durable 受理",
+      "brief": "uuid=3c20eedf6eaa4e26bd3f… log_index=0 entry_key=d98009cbf5bc9465dfa0…"
+    },
+    {
+      "order": 9,
+      "ts": "2026-12-03T16:30:07.449067+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_commit_unknown",
+      "label": "★ 日志已提交但回执丢失/受理未知",
+      "brief": "commit_ref=3c20eedf6eaa4e26bd3faa90e5ed6ffc80ebbe6c3ada4a1399044308ce562478 [receipt-lost@rekor] 服务端已提交(3c20eedf6eaa4e26bd3faa90e5ed6ffc80ebbe6c3ada4a1399044308ce562478)，客户端未收到回执 （替身按故障计划在提交确认返回前丢回执）"
+    },
+    {
+      "order": 10,
+      "ts": "2026-12-03T16:30:07.451408+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "request_opened",
+      "label": "打开签发请求并绑定原制品",
+      "brief": "request_id=SR-11b9013e546242dc artifact=app-1.2.3.bin sha256=5dcc16a5ac5ea926093ce47b…"
+    },
+    {
+      "order": 11,
+      "ts": "2026-12-03T16:30:07.451495+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "artifact_hashed",
+      "label": "计算原制品 SHA-256 身份",
+      "brief": "sha256=5dcc16a5ac5ea926093ce47b72b23ff9…"
+    },
+    {
+      "order": 12,
+      "ts": "2026-12-03T16:30:07.451577+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "repeat_call_started",
+      "label": "── 重复调用：验证回执识别与幂等 ──",
+      "brief": "request_id=SR-11b9013e546242dc 反例：新请求 R2 重新签名提交（而非恢复 R1 回执）"
+    },
+    {
+      "order": 13,
+      "ts": "2026-12-03T16:30:07.451870+00:00",
+      "source": "signer",
+      "source_label": "签名服务台账",
+      "kind": "signature_issued",
+      "label": "签名服务：签发签名+叶子证书",
+      "brief": "signature_id=SIG-367637e90e504f01 request=SR-11b9013e546242dc"
+    },
+    {
+      "order": 14,
+      "ts": "2026-12-03T16:30:07.452328+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "signature_confirmed",
+      "label": "签名生成：客户端确认签名材料",
+      "brief": "signature_id=SIG-367637e90e504f01 request=SR-11b9013e546242dc"
+    },
+    {
+      "order": 15,
+      "ts": "2026-12-03T16:30:07.452482+00:00",
+      "source": "tsa",
+      "source_label": "时间服务台账",
+      "kind": "timestamp_issued",
+      "label": "TSA 替身：签发时间令牌",
+      "brief": "token_id=TSA-c2819534ee504055 imprint=db10688a7006a5ba68f6f67d…"
+    },
+    {
+      "order": 16,
+      "ts": "2026-12-03T16:30:07.452937+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "timestamp_confirmed",
+      "label": "时间服务：取得并持久化 TSA 令牌",
+      "brief": "token_id=TSA-c2819534ee504055 imprint=db10688a7006a5ba68f6f67d…"
+    },
+    {
+      "order": 17,
+      "ts": "2026-12-03T16:30:07.453123+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_submit_started",
+      "label": "透明日志：提交 hashedrekord 请求",
+      "brief": "entry_key=f13c45b8a10296549919b3dd…"
+    },
+    {
+      "order": 18,
+      "ts": "2026-12-03T16:30:07.453316+00:00",
+      "source": "rekor",
+      "source_label": "透明日志台账",
+      "kind": "entry_committed",
+      "label": "Rekor 替身：条目 durable 受理",
+      "brief": "uuid=d75aeb50b1bb40b29a16… log_index=1 entry_key=f13c45b8a10296549919…"
+    },
+    {
+      "order": 19,
+      "ts": "2026-12-03T16:30:07.454231+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "log_receipt_confirmed",
+      "label": "日志回执核对通过并落盘",
+      "brief": "uuid=d75aeb50b1bb40b29a16… index=1 source=submit"
+    },
+    {
+      "order": 20,
+      "ts": "2026-12-03T16:30:07.454343+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "receipt_consumed",
+      "label": "登记：该请求消费了此回执",
+      "brief": "uuid=d75aeb50b1bb40b29a16… index=1 source=submit"
+    },
+    {
+      "order": 21,
+      "ts": "2026-12-03T16:30:07.455271+00:00",
+      "source": "client",
+      "source_label": "客户端证据台账",
+      "kind": "bundle_saved",
+      "label": "完整 bundle 原子落盘",
+      "brief": "bundle=app-1.2.3.bin.lab-bundle.json sha256=51fd738aa812194559a24fb4…"
+    }
+  ],
+  "assertions": [
+    {
+      "name": "R1 中断诊断为 RECOVER_LOG_RECEIPT",
+      "ok": true,
+      "detail": "RECOVER_LOG_RECEIPT"
+    },
+    {
+      "name": "R2 新请求自身的 bundle 验证通过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "同一制品在日志中产生 2 个不同条目（错误重签的代价）",
+      "ok": true,
+      "detail": "entries=2"
+    },
+    {
+      "name": "两个条目的 UUID/材料指纹不同",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "conclusion_zh": "**反例结论：** 同一制品、同一事故里出现了两个互不相干的日志条目：R1（SR-9a185011728…）的条目已受理但没有 bundle 引用，成为孤儿；R2（SR-11b9013e546…）用新密钥新签名生成了第二个条目。这证明“签名前停止”与“日志受理后丢回执”不能用同一种重试结论：前者可直接重来，后者必须先按制品身份+请求关联取回既有回执。"
+}

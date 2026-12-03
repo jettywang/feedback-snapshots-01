@@ -1,0 +1,4 @@
+lab-release artifact
+name=app-1.2.3
+build=20261204-demo
+purpose=sigstore-signing-recovery-drill
