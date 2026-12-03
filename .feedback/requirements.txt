@@ -5,3 +5,8 @@ pygments==2.21.0
 pytest==9.2.0
 securesystemslib==1.6.0
 urllib3==2.8.0
+# Crypto backend for the local signing material in
+# tests/test_timestamp_renewal.py (pins match requirements/pinned.txt).
+cffi==2.1.1
+cryptography==50.0.2
+pycparser==3.12
