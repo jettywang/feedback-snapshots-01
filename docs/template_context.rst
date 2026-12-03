@@ -990,10 +990,13 @@ The permissions playground at ``/-/permissions``, which lists recent permission 
     True if the actor has the ``permissions-debug`` permission, in which case links to the other permission debugging tools are shown
 
 ``permission_checks`` - ``list``
-    Recent permission checks, most recent first. Each has ``when``, ``actor``, ``action``, ``parent``, ``child`` and ``result`` attributes. ``result`` is None if no rule had an opinion
+    Recent permission checks, most recent first. Each has ``when``, ``actor``, ``action``, ``parent``, ``child`` and ``result`` attributes, plus ``cache_phase``, ``identity_scope``, ``restriction_fingerprint`` and ``request_id``. ``result`` is None if no rule had an opinion
 
 ``permissions`` - ``list[dict]``
     Every registered action, each with ``name``, ``abbr``, ``description``, ``takes_parent`` and ``takes_child`` keys
+
+``request_audits`` - ``list``
+    The most recent requests, most recent first, as ``RequestAudit`` objects with ``request_id``, ``credential``, ``method``, ``path``, ``status``, ``actor_id``, ``identity_scope``, ``token``, ``used_default_actor``, ``token_error``, ``cache_phases()`` and ``checks``. Checks in ``checks`` are the same ``PermissionCheck`` records as in ``permission_checks``
 
 ``select_templates`` - ``list[str]``
     The template names Datasette considered, with an asterisk next to the one that was used

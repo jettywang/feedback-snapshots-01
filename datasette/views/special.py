@@ -338,7 +338,12 @@ class PermissionsDebugContext(Context):
 
     permission_checks: list = field(
         metadata={
-            "help": "Recent permission checks, most recent first. Each has ``when``, ``actor``, ``action``, ``parent``, ``child`` and ``result`` attributes. ``result`` is None if no rule had an opinion"
+            "help": "Recent permission checks, most recent first. Each has ``when``, ``actor``, ``action``, ``parent``, ``child`` and ``result`` attributes, plus ``cache_phase``, ``identity_scope``, ``restriction_fingerprint`` and ``request_id``. ``result`` is None if no rule had an opinion"
+        }
+    )
+    request_audits: list = field(
+        metadata={
+            "help": "The most recent requests, most recent first, as ``RequestAudit`` objects with ``request_id``, ``credential``, ``method``, ``path``, ``status``, ``actor_id``, ``identity_scope``, ``token``, ``used_default_actor``, ``token_error``, ``cache_phases()`` and ``checks``. Checks in ``checks`` are the same ``PermissionCheck`` records as in ``permission_checks``"
         }
     )
     filter: str = field(
@@ -366,6 +371,23 @@ class PermissionsDebugView(BaseView):
     async def get(self, request):
         await self.ds.ensure_permission(action="view-instance", actor=request.actor)
         await self.ds.ensure_permission(action="permissions-debug", actor=request.actor)
+        if request.url_vars.get("format") == "json":
+            audits = list(reversed(self.ds._request_audits))
+            # The audit for this very request has not produced a response
+            # status yet - exclude it so every record can be corroborated
+            audits = [audit for audit in audits if audit.status is not None]
+            credential = request.args.get("credential")
+            if credential:
+                audits = [
+                    audit for audit in audits if audit.credential == credential
+                ]
+            return Response.json(
+                {
+                    "ok": True,
+                    "unstable": UNSTABLE_API_MESSAGE,
+                    "request_audits": [audit.as_dict() for audit in audits],
+                }
+            )
         filter_ = request.args.get("filter") or "all"
         permission_checks = list(reversed(self.ds._permission_checks))
         if filter_ == "exclude-yours":
@@ -387,6 +409,7 @@ class PermissionsDebugView(BaseView):
                 # A list, so checks performed while the template renders
                 # do not change it
                 permission_checks=permission_checks,
+                request_audits=list(reversed(self.ds._request_audits)),
                 filter=filter_,
                 has_debug_permission=True,
                 permissions=[

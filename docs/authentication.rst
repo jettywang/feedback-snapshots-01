@@ -1224,7 +1224,7 @@ Which raw rules did Datasette and its plugins contribute?
     Use :ref:`PermissionRulesView` to inspect the rules before they are resolved into decisions.
 
 Which checks has this Datasette instance performed recently?
-    Use ``/-/permissions`` to view recent permission activity.
+    Use ``/-/permissions`` to view recent permission activity. The page lists each request with the credential it presented (``cookie``, ``token``, ``cookie+token`` or ``anonymous``), its final status, the actor it adopted and the restriction scope that actor supplied, so a Cookie request and a program token request for the same account can be compared side by side. Each recorded check also shows whether it was resolved fresh, served from the request's cache or bypassed with ``SkipPermissions``. ``/-/permissions.json`` returns the same request audits as JSON.
 
 These tools are designed to help administrators and plugin authors understand and confirm the effective permissions configuration.
 

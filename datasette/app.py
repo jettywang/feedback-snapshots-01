@@ -204,6 +204,35 @@ class PermissionCheck:
     parent: str | None
     child: str | None
     result: bool
+    # Which part of the cache participated: "fresh", "hit" or "bypass".
+    # Fresh checks were resolved in this request, hits reused an entry that
+    # a previous check in the same request stored, and bypasses skipped the
+    # cache because SkipPermissions was active.
+    cache_phase: str = "fresh"
+    # The restriction scope the identity actually supplied for this check,
+    # as returned by datasette.permissions.restriction_scope().
+    identity_scope: str = "unrestricted"
+    # Digest of the actor's _r block, so an audit can prove that two entries
+    # with the same actor ID were or were not the same accepted restriction.
+    restriction_fingerprint: str | None = None
+    # ID of the request that produced this check. Grouping checks by this
+    # value keeps two adjacent requests (for example a Cookie request and a
+    # program token request) side by side without mixing their evidence.
+    request_id: str | None = None
+
+    def as_dict(self) -> dict:
+        return {
+            "when": self.when,
+            "actor": self.actor,
+            "action": self.action,
+            "parent": self.parent,
+            "child": self.child,
+            "result": self.result,
+            "cache_phase": self.cache_phase,
+            "identity_scope": self.identity_scope,
+            "restriction_fingerprint": self.restriction_fingerprint,
+            "request_id": self.request_id,
+        }
 
 
 # https://github.com/simonw/datasette/issues/283#issuecomment-781591015
@@ -375,12 +404,25 @@ ResourcesSQL = collections.namedtuple("ResourcesSQL", ("sql", "params"))
 
 
 def _permission_cache_key(actor, action, parent, child):
-    # Key on the full serialized actor so actors differing in any field
-    # (e.g. token restrictions) never share cache entries
-    actor_key = (
-        json.dumps(actor, sort_keys=True, default=repr) if actor is not None else None
+    # The key pins the full actor identity and the restriction scope it
+    # supplied, so actors differing in any field (e.g. token restrictions)
+    # and requests for the same actor ID with different accepted
+    # restrictions never share cache entries.
+    from datasette.permissions import (
+        PermissionCacheKey,
+        actor_cache_key,
+        restriction_fingerprint,
+        restriction_scope,
     )
-    return (actor_key, action.name, parent, action.normalize_child(child))
+
+    return PermissionCacheKey(
+        actor_key=actor_cache_key(actor),
+        action=action.name,
+        parent=parent,
+        child=action.normalize_child(child),
+        restriction_fingerprint=restriction_fingerprint(actor),
+        scope=restriction_scope(actor),
+    )
 
 
 async def favicon(request, send):
@@ -705,6 +747,10 @@ class Datasette:
         environment.filters["key_value_display"] = key_value_display
         self._register_renderers()
         self._permission_checks = collections.deque(maxlen=200)
+        # Audit records for the most recent requests, so Cookie and program
+        # token requests can be compared side by side. Each record groups the
+        # permission checks performed while serving that request.
+        self._request_audits = collections.deque(maxlen=100)
         self._root_token = secrets.token_hex(32)
         self.root_enabled = False
         self.default_deny = default_deny
@@ -2224,13 +2270,16 @@ ORDER BY allowed.parent, allowed.child
         cache = None if skip else _permission_check_cache.get()
 
         final = {}
+        cache_phase = {}
         to_check = []
         for name in expanded:
             if cache is not None:
                 key = _permission_cache_key(actor, self.actions[name], parent, child)
                 if key in cache:
                     final[name] = cache[key]
+                    cache_phase[name] = "hit"
                     continue
+            cache_phase[name] = "bypass" if skip else "fresh"
             to_check.append(name)
 
         raw = {}
@@ -2287,19 +2336,37 @@ ORDER BY allowed.parent, allowed.child
                 ] = final[name]
 
         # Log every check (including cache hits) for the debug page,
-        # dependencies before the actions that required them
+        # dependencies before the actions that required them. The cache
+        # phase and identity scope are recorded too, so a request can be
+        # audited against the scope its credential actually supplied.
+        from datasette.permissions import (
+            _permission_audit,
+            _permission_request_id,
+            restriction_fingerprint,
+            restriction_scope,
+        )
+
         when = datetime.datetime.now(datetime.UTC).isoformat()
+        actor_scope = restriction_scope(actor)
+        actor_fingerprint = restriction_fingerprint(actor)
+        request_id = _permission_request_id.get()
+        audit = _permission_audit.get()
         for name in reversed(expanded):
-            self._permission_checks.append(
-                PermissionCheck(
-                    when=when,
-                    actor=actor,
-                    action=name,
-                    parent=parent,
-                    child=child,
-                    result=final[name],
-                )
+            check = PermissionCheck(
+                when=when,
+                actor=actor,
+                action=name,
+                parent=parent,
+                child=child,
+                result=final[name],
+                cache_phase=cache_phase[name],
+                identity_scope=actor_scope,
+                restriction_fingerprint=actor_fingerprint,
+                request_id=request_id,
             )
+            self._permission_checks.append(check)
+            if audit is not None:
+                audit.checks.append(check)
 
         return {name: final[name] for name in requested}
 
@@ -3090,7 +3157,7 @@ ORDER BY allowed.parent, allowed.child
         )
         add_route(
             PermissionsDebugView.as_view(self),
-            r"/-/permissions$",
+            r"/-/permissions(\.(?P<format>json))?$",
         )
         add_route(
             AllowedResourcesView.as_view(self),
@@ -3425,34 +3492,75 @@ class DatasetteRouter:
         # Give each request a fresh permission check cache, so repeated
         # datasette.allowed() checks within the request are memoized but
         # results never persist beyond it
-        from datasette.permissions import _permission_check_cache
+        from datasette.permissions import (
+            RequestAudit,
+            _permission_audit,
+            _permission_check_cache,
+            _permission_credential,
+            _permission_request_id,
+            credential_kind,
+        )
 
-        cache_token = _permission_check_cache.set({})
-        # Each database is asked whether its schema has changed at most
-        # once per request - see Database._get_schema_cache()
-        schema_checks_token = _schema_checks.set({})
-        try:
-            return await self.route_path(scope, receive, send, path)
-        finally:
-            _schema_checks.reset(schema_checks_token)
-            _permission_check_cache.reset(cache_token)
-
-    async def route_path(self, scope, receive, send, path):
-        # Strip off base_url if present before routing
+        request_id = secrets.token_hex(8)
+        headers = {
+            key.decode("latin-1").lower(): value.decode("latin-1")
+            for key, value in scope.get("headers") or []
+        }
+        # Static assets do not perform permission checks, so they do not
+        # displace the request audits an administrator is comparing.
         base_url = self.ds.setting("base_url")
         if base_url != "/" and path.startswith(base_url):
             path = "/" + path[len(base_url) :]
             scope = dict(scope, route_path=path)
+        match, view = resolve_routes(self.routes, path)
+        is_static = view is favicon or getattr(view, "_datasette_static", False)
+        audit = None
+        if not is_static:
+            audit = RequestAudit(
+                request_id=request_id,
+                credential=credential_kind(headers),
+                method=scope.get("method"),
+                path=path,
+            )
+            self.ds._request_audits.append(audit)
+
+        cache_token = _permission_check_cache.set({})
+        request_id_token = _permission_request_id.set(request_id)
+        credential_token = _permission_credential.set(
+            audit.credential if audit is not None else credential_kind(headers)
+        )
+        # Each database is asked whether its schema has changed at most
+        # once per request - see Database._get_schema_cache()
+        schema_checks_token = _schema_checks.set({})
+
+        audit_token = _permission_audit.set(audit)
+        try:
+            return await self.route_path(
+                scope, receive, send, path, audit, resolved=(match, view)
+            )
+        finally:
+            _permission_audit.reset(audit_token)
+            _schema_checks.reset(schema_checks_token)
+            _permission_credential.reset(credential_token)
+            _permission_request_id.reset(request_id_token)
+            _permission_check_cache.reset(cache_token)
+
+    async def route_path(
+        self, scope, receive, send, path, audit=None, resolved=None
+    ):
+        # Strip off base_url if present before routing
         request = Request(
             scope,
             receive,
             max_post_body_bytes=self.ds.setting("max_post_body_bytes"),
         )
-        match, view = resolve_routes(self.routes, path)
+        match, view = resolved or resolve_routes(self.routes, path)
         is_static = view is favicon or getattr(view, "_datasette_static", False)
         original_send = send
 
         async def send(message):
+            if message["type"] == "http.response.start" and audit is not None:
+                audit.status = message["status"]
             if message["type"] == "http.response.start" and not (
                 is_static and message["status"] in (200, 304)
             ):
@@ -3528,10 +3636,15 @@ class DatasetteRouter:
                 # Don't break — we must await all coroutines to avoid
                 # "coroutine was never awaited" warnings
         if token_error is not None:
+            if audit is not None:
+                audit.token_error = str(token_error)
             return await self.handle_401(request, send, token_error)
         scope_modifications["actor"] = actor or default_actor
         scope = dict(scope, **scope_modifications)
         request.scope = scope
+        if audit is not None:
+            audit.used_default_actor = bool(actor is None and default_actor)
+            audit.set_actor(scope.get("actor"))
 
         if match is None:
             return await self.handle_404(request, send)

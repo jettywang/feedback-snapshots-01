@@ -10,6 +10,7 @@ Unreleased
 ----------
 
 - Arbitrary SQL queries can now use ``explain`` and ``explain query plan`` with ``insert``, ``update``, ``delete`` and ``replace`` statements.
+- The per-request permission cache is now an explicit, auditable contract. Cache keys pin the full actor identity *and* the ``_r`` restriction scope that identity supplied, along with the action and normalized resource, so two requests for the same account with different accepted token restrictions never reuse each other's verdicts. Every recorded permission check now includes the ``cache_phase`` it participated in (``fresh``, ``hit`` or ``bypass``), the ``identity_scope`` actually used and a ``restriction_fingerprint``. The ``/-/permissions`` page lists recent requests side by side with their credential type, final status and adopted actor, and ``/-/permissions.json`` exposes the same request audits as JSON, so a Cookie request and a program token request can be corroborated against their responses and cache usage.
 - Renaming a table using the :ref:`alter table API <TableAlterView>` or the alter table dialog now updates the foreign keys in other tables that reference it on every build of SQLite 3.26.0 or later. Previously those foreign keys were left pointing at the old name on builds where ``PRAGMA legacy_alter_table`` is on by default, including the SQLite that ships with macOS.
 
 .. _v1_0_a44:

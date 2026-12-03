@@ -1,4 +1,6 @@
 import contextvars
+import hashlib
+import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, NamedTuple
@@ -15,10 +17,225 @@ _skip_permission_checks = contextvars.ContextVar(
 # Request-scoped cache of permission check results. The ASGI router sets
 # this to a fresh dict at the start of each request, so cached verdicts
 # never outlive a request or leak between actors. Keys are
-# (actor_json, action, parent, child) tuples, values are booleans.
+# PermissionCacheKey tuples (see below) which pin the exact actor identity,
+# the restriction scope that identity supplied, the action and the
+# normalized resource. Values are booleans.
 _permission_check_cache: contextvars.ContextVar[dict | None] = contextvars.ContextVar(
     "permission_check_cache", default=None
 )
+
+# Identity of the request currently being served, used to group permission
+# checks into a request audit. The router sets these for each request.
+_permission_request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "permission_request_id", default=None
+)
+_permission_credential: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "permission_credential", default=None
+)
+
+# The RequestAudit for the request currently being served, or None.
+_permission_audit: contextvars.ContextVar["RequestAudit | None"] = (
+    contextvars.ContextVar("permission_audit", default=None)
+)
+
+
+def credential_kind(headers) -> str:
+    """Classify the credentials a request presented.
+
+    Returns ``"cookie"`` for a ``ds_actor`` cookie, ``"token"`` for a
+    ``Bearer`` Authorization header, ``"cookie+token"`` for both,
+    ``"other-authorization"`` for a non-Bearer Authorization header and
+    ``"anonymous"`` when no credential was presented. The classification is
+    derived only from the request itself, so it cannot be influenced by an
+    earlier request's actor.
+    """
+    authorization = headers.get("authorization") or ""
+    # Match the cookie name exactly: a value that happens to contain the
+    # string "ds_actor" is not an authentication cookie.
+    cookie_names = {
+        part.split("=", 1)[0].strip()
+        for part in (headers.get("cookie") or "").split(";")
+        if part.strip()
+    }
+    has_cookie = "ds_actor" in cookie_names
+    if authorization.lower().startswith("bearer "):
+        return "cookie+token" if has_cookie else "token"
+    if authorization:
+        return "cookie+other-authorization" if has_cookie else "other-authorization"
+    return "cookie" if has_cookie else "anonymous"
+
+
+class RequestAudit:
+    """One request's permission activity, for audit and debugging.
+
+    ``checks`` holds the ``PermissionCheck`` records Datasette logged while
+    serving the request. Each record names the cache phase it participated in
+    and the scope the request identity actually supplied, so the final
+    response and the cache's contribution can be corroborated.
+    """
+
+    def __init__(self, request_id, credential, method, path):
+        self.request_id = request_id
+        self.credential = credential
+        self.method = method
+        self.path = path
+        self.status = None
+        self.checks = []
+        # Identity the request actually adopted after authentication ran.
+        # These stay None when the request was not authenticated, so an
+        # audit cannot mistake an earlier request's actor for this one's.
+        self.actor_id = None
+        self.identity_scope = None
+        self.token = None
+        self.used_default_actor = False
+        # Set when a route returns a 401 after recognizing but rejecting a
+        # presented token, so an audit can tell that apart from a denial.
+        self.token_error = None
+
+    def set_actor(self, actor: dict | None) -> None:
+        "Record the actor this request actually adopted for its checks."
+        from datasette.permissions import restriction_scope
+
+        if isinstance(actor, dict):
+            self.actor_id = actor.get("id")
+            self.identity_scope = restriction_scope(actor)
+            self.token = actor.get("token")
+        else:
+            self.actor_id = None
+            self.identity_scope = None
+            self.token = None
+
+    def as_dict(self) -> dict:
+        return {
+            "request_id": self.request_id,
+            "credential": self.credential,
+            "method": self.method,
+            "path": self.path,
+            "status": self.status,
+            "actor_id": self.actor_id,
+            "identity_scope": self.identity_scope,
+            "token": self.token,
+            "used_default_actor": self.used_default_actor,
+            "token_error": self.token_error,
+            "cache_phases": self.cache_phases(),
+            "checks": [check.as_dict() for check in self.checks],
+        }
+
+    def cache_phases(self) -> dict:
+        "Count the cache phase of every check performed for this request."
+        phases = {"fresh": 0, "hit": 0, "bypass": 0}
+        for check in self.checks:
+            phases[check.cache_phase] = phases.get(check.cache_phase, 0) + 1
+        return phases
+
+
+class PermissionCacheKey(NamedTuple):
+    """The auditable contract for a permission cache entry.
+
+    Every field must identify something that can change a verdict. A cache
+    entry is only reusable for a request that reproduces all of these values
+    exactly:
+
+    ``actor_key``
+        A stable digest of the complete actor dictionary, including every
+        field that permission plugins receive, such as ``token`` and
+        ``token_expires``.
+    ``action``
+        The canonical action name (full name, never an abbreviation).
+    ``parent``
+        The normalized resource parent, or None for global actions.
+    ``child``
+        The normalized resource child, or None.
+    ``restriction_fingerprint``
+        A digest of the actor's ``_r`` restriction block alone, so two
+        requests for the same actor ID with different accepted restrictions
+        can never share an entry.
+    ``scope``
+        The restriction scope the identity actually supplies, for example
+        ``"unrestricted"``, ``"all:vi"`` or ``"resource:data/users:vt"``.
+        This is recorded so an audit can compare it with what the request
+        was granted.
+
+    The first four fields keep the historical ``(actor_key, action, parent,
+    child)`` positions so code and tests that index into a cache key keep
+    working. The last two fields make the identity contract explicit.
+    """
+
+    actor_key: str | None
+    action: str
+    parent: str | None
+    child: str | None
+    restriction_fingerprint: str | None
+    scope: str
+
+    def as_dict(self) -> dict:
+        return {
+            "actor_key": self.actor_key,
+            "action": self.action,
+            "parent": self.parent,
+            "child": self.child,
+            "restriction_fingerprint": self.restriction_fingerprint,
+            "scope": self.scope,
+        }
+
+
+def _canonical_json(value) -> str:
+    return json.dumps(value, sort_keys=True, default=repr, separators=(",", ":"))
+
+
+def _digest(value) -> str:
+    return hashlib.sha256(_canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def actor_cache_key(actor: dict | None) -> str | None:
+    """Digest of the full actor dictionary, or None for anonymous requests."""
+    if actor is None:
+        return None
+    return _digest(actor)
+
+
+def restriction_fingerprint(actor: dict | None) -> str | None:
+    """Digest of the actor's ``_r`` restrictions, or None without them."""
+    if actor is None or "_r" not in actor:
+        return None
+    return _digest(actor["_r"])
+
+
+def restriction_scope(actor: dict | None) -> str:
+    """Describe the restriction scope the actor actually supplies.
+
+    The string is intentionally compact and stable so it can be logged and
+    compared: ``unrestricted`` for actors without a ``_r`` block, otherwise
+    ``all:<actions>``, ``database:<db>=<actions>`` and
+    ``resource:<db>/<table>=<actions>`` segments joined by ``;``. Actions are
+    kept exactly as they appear in the actor, because that is what the
+    permission layer was given. For example, a token restricted to the
+    ``view-table`` abbreviation on ``data``/``t`` becomes
+    ``resource:data/t=vt``.
+    """
+    if actor is None:
+        return "anonymous"
+    if "_r" not in actor:
+        return "unrestricted"
+    restrictions = actor["_r"]
+    if not isinstance(restrictions, dict):
+        return "invalid:" + _digest(restrictions)[:12]
+
+    parts = []
+
+    def describe_actions(actions):
+        if not isinstance(actions, list):
+            return "invalid:" + _digest(actions)[:12]
+        return ",".join(str(action) for action in actions)
+
+    if restrictions.get("a"):
+        parts.append("all:" + describe_actions(restrictions["a"]))
+    for database, actions in (restrictions.get("d") or {}).items():
+        parts.append(f"database:{database}={describe_actions(actions)}")
+    for database, tables in (restrictions.get("r") or {}).items():
+        for table, actions in (tables or {}).items():
+            parts.append(f"resource:{database}/{table}={describe_actions(actions)}")
+    return ";".join(parts) if parts else "empty"
 
 
 class SkipPermissions:

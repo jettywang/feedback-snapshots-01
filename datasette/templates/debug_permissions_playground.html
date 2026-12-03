@@ -110,6 +110,87 @@ debugPost.addEventListener('submit', function(ev) {
 });
 </script>
 
+<h2>Request audit</h2>
+
+<p>
+    Each request is listed separately so a Cookie request and a program token
+    request can be compared side by side. Every check shows the cache phase it
+    participated in (<code>fresh</code>, <code>hit</code> or <code>bypass</code>)
+    and the restriction scope the request identity actually supplied. Compare
+    that with the final response status to corroborate what the request was
+    granted.
+</p>
+
+{% if request_audits %}
+<table class="rows-and-columns request-audit-table" id="request-audit-table">
+    <thead>
+        <tr>
+            <th>Request</th>
+            <th>Credential</th>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Status</th>
+            <th>Actor</th>
+            <th>Identity scope</th>
+            <th>Token</th>
+            <th>Token error</th>
+            <th>Cache phases</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for audit in request_audits %}
+            {% set phases = audit.cache_phases() %}
+            <tr>
+                <td><code>{{ audit.request_id }}</code></td>
+                <td><code>{{ audit.credential }}</code></td>
+                <td><code>{{ audit.method }}</code></td>
+                <td><code>{{ audit.path }}</code></td>
+                <td>{{ audit.status if audit.status is not none else '—' }}</td>
+                <td>{% if audit.actor_id %}<code>{{ audit.actor_id }}</code>{% if audit.used_default_actor %} <small>(default)</small>{% endif %}{% else %}<span class="check-actor-anon">anonymous</span>{% endif %}</td>
+                <td><code>{{ audit.identity_scope or '—' }}</code></td>
+                <td>{{ audit.token or '—' }}</td>
+                <td>{% if audit.token_error %}<code>{{ audit.token_error }}</code>{% else %}—{% endif %}</td>
+                <td><code>fresh {{ phases.fresh }}, hit {{ phases.hit }}, bypass {{ phases.bypass }}</code></td>
+            </tr>
+            {% if audit.checks %}
+            <tr>
+                <td colspan="10">
+                    <table class="rows-and-columns">
+                        <thead>
+                            <tr>
+                                <th>Action</th>
+                                <th>Parent</th>
+                                <th>Child</th>
+                                <th>Result</th>
+                                <th>Cache phase</th>
+                                <th>Identity scope</th>
+                                <th>Restriction fingerprint</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for check in audit.checks %}
+                            <tr>
+                                <td><code>{{ check.action }}</code></td>
+                                <td>{{ check.parent or '—' }}</td>
+                                <td>{{ check.child or '—' }}</td>
+                                <td>{% if check.result %}<span class="check-result check-result-true">Allowed</span>{% elif check.result is none %}<span class="check-result check-result-no-opinion">No opinion</span>{% else %}<span class="check-result check-result-false">Denied</span>{% endif %}</td>
+                                <td><code>{{ check.cache_phase }}</code></td>
+                                <td><code>{{ check.identity_scope }}</code></td>
+                                <td><code>{{ check.restriction_fingerprint or '—' }}</code></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+            {% endif %}
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="no-results">No request audits have been recorded yet.</p>
+{% endif %}
+
 <h2>Recent permission checks</h2>
 
 <p>

@@ -617,6 +617,10 @@ The method returns ``True`` if the permission is granted, ``False`` if denied.
 
 Results are cached for the duration of the current request, so checking the same ``(actor, action, resource)`` combination twice within one request only does the underlying permission resolution work once.
 
+The cache key pins everything that can change a verdict: the full actor identity, the action's canonical name, the normalized resource, and the actor's ``_r`` restriction block, both as a fingerprint and as a human-readable scope such as ``resource:data/users=vt``. Two requests that share an actor ID but present different accepted restrictions therefore never reuse each other's entries. A cache entry is never reused across requests, and ``SkipPermissions`` checks are never cached.
+
+Every check Datasette performs is recorded on the permissions debug page at ``/-/permissions``, along with the ``cache_phase`` it participated in - ``fresh`` when it was resolved for this request, ``hit`` when it was served from an entry stored earlier in the same request, and ``bypass`` when permission checks were skipped - and the ``identity_scope`` the request identity actually supplied. The most recent requests are also listed side by side with their credential type (``cookie``, ``token``, ``cookie+token`` or ``anonymous``), final status and the actor they adopted, so a Cookie request and a program token request can be compared and corroborated. ``/-/permissions.json`` returns the same audit records as JSON, optionally filtered with ``?credential=cookie`` or ``?credential=token``.
+
 .. _datasette_allowed_many:
 
 await .allowed_many(\*, actions, resource, actor=None)
