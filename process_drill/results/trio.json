@@ -1,0 +1,249 @@
+{
+  "backend": "trio",
+  "child": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58386/workspace/.venv/bin/python",
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58386/workspace/process_drill/child.py"
+  ],
+  "scenarios": [
+    {
+      "scenario": "run_process(check=False)",
+      "returncode": 3,
+      "stdout_complete": true,
+      "stderr_complete": true,
+      "stdout_bytes": 24,
+      "stderr_bytes": 4101,
+      "whole_archive_confirmable": true,
+      "elapsed_ms": 15.577,
+      "status": "ok",
+      "events": [
+        {
+          "t": 708565.527022,
+          "event": "scenario_start",
+          "index": 1
+        },
+        {
+          "t": 708565.542597,
+          "event": "run_process_returned"
+        }
+      ]
+    },
+    {
+      "raised": "CalledProcessError",
+      "returncode": 3,
+      "stdout_complete": true,
+      "stderr_complete": true,
+      "stderr_bytes": 4101,
+      "scenario": "run_process(check=True)",
+      "elapsed_ms": 14.269,
+      "status": "ok",
+      "events": [
+        {
+          "t": 708565.542611,
+          "event": "scenario_start",
+          "index": 2
+        },
+        {
+          "t": 708565.556878,
+          "event": "checked_path_resolved"
+        }
+      ]
+    },
+    {
+      "scenario": "open_process, drained correctly",
+      "returncode": 3,
+      "stdout_complete": true,
+      "stderr_complete": true,
+      "stdout_bytes": 24,
+      "stderr_bytes": 4101,
+      "whole_archive_confirmable": true,
+      "elapsed_ms": 14.403,
+      "status": "ok",
+      "events": [
+        {
+          "t": 708565.556886,
+          "event": "scenario_start",
+          "index": 3
+        },
+        {
+          "t": 708565.569525,
+          "event": "stdout_chunk",
+          "chunk": 24,
+          "bytes_so_far": 24
+        },
+        {
+          "t": 708565.569541,
+          "event": "stderr_chunk",
+          "chunk": 2048,
+          "bytes_so_far": 2048
+        },
+        {
+          "t": 708565.5696,
+          "event": "stderr_chunk",
+          "chunk": 2048,
+          "bytes_so_far": 4096
+        },
+        {
+          "t": 708565.569627,
+          "event": "stderr_chunk",
+          "chunk": 5,
+          "bytes_so_far": 4101
+        },
+        {
+          "t": 708565.571093,
+          "event": "stdout_eof",
+          "bytes_so_far": 24
+        },
+        {
+          "t": 708565.571122,
+          "event": "stderr_eof",
+          "bytes_so_far": 4101
+        },
+        {
+          "t": 708565.571155,
+          "event": "process_exit",
+          "returncode": 3,
+          "returncode_at_exit": 3
+        },
+        {
+          "t": 708565.571183,
+          "event": "both_streams_eof",
+          "stdout_eof_seen": true,
+          "stderr_eof_seen": true
+        }
+      ]
+    },
+    {
+      "scenario": "open_process, exit-code-only anti-pattern",
+      "returncode": 3,
+      "archived_stdout_bytes": 0,
+      "archived_stderr_bytes": 2048,
+      "claimed_complete": true,
+      "stdout_matches_full_record": false,
+      "stderr_matches_full_record": false,
+      "unread_stderr_bytes_discarded": 2053,
+      "anti_pattern_detected": true,
+      "elapsed_ms": 14.354,
+      "status": "ok",
+      "events": [
+        {
+          "t": 708565.571309,
+          "event": "scenario_start",
+          "index": 4
+        },
+        {
+          "t": 708565.583873,
+          "event": "stderr_chunk",
+          "chunk": 2048,
+          "bytes_so_far": 2048
+        },
+        {
+          "t": 708565.583878,
+          "event": "stderr_stop_requested",
+          "bytes_so_far": 2048
+        },
+        {
+          "t": 708565.585549,
+          "event": "process_exit",
+          "returncode": 3
+        },
+        {
+          "t": 708565.585552,
+          "event": "archive_snapshot_on_exit_code_only",
+          "stdout_eof_seen": false,
+          "stderr_eof_seen": false
+        }
+      ]
+    },
+    {
+      "scenario": "open_process, cancel after half warning + cleanup",
+      "pid": 55865,
+      "caught_exception": "Cancelled",
+      "returncode_after_cleanup": 3,
+      "stderr_bytes_recovered": 2048,
+      "half_warning_is_partial": true,
+      "missing_bytes_vs_full_warning": 2053,
+      "kill_path_taken": false,
+      "whole_archive_confirmable": false,
+      "elapsed_ms": 13.911,
+      "status": "ok",
+      "events": [
+        {
+          "t": 708565.585681,
+          "event": "scenario_start",
+          "index": 5
+        },
+        {
+          "t": 708565.597828,
+          "event": "stderr_chunk",
+          "chunk": 2048,
+          "bytes_so_far": 2048
+        },
+        {
+          "t": 708565.597834,
+          "event": "stderr_stop_requested",
+          "bytes_so_far": 2048
+        },
+        {
+          "t": 708565.597837,
+          "event": "half_warning_in_hand",
+          "stderr_bytes": 2048
+        },
+        {
+          "t": 708565.598111,
+          "event": "cancellation_caught"
+        },
+        {
+          "t": 708565.599459,
+          "event": "controlled_cleanup_done",
+          "returncode": 3,
+          "kill_path_taken": false
+        }
+      ]
+    },
+    {
+      "scenario": "open_process, forced kill on SIGTERM-immune child",
+      "pid": 55866,
+      "caught_exception": "Cancelled",
+      "returncode_before_cleanup": null,
+      "returncode_after_cleanup": -9,
+      "negative_signal_code": true,
+      "escalated_to_kill": true,
+      "whole_archive_confirmable": false,
+      "elapsed_ms": 218.559,
+      "status": "ok",
+      "events": [
+        {
+          "t": 708565.599613,
+          "event": "scenario_start",
+          "index": 6
+        },
+        {
+          "t": 708565.615101,
+          "event": "long_child_ready",
+          "line": "READY"
+        },
+        {
+          "t": 708565.61525,
+          "event": "cancellation_caught"
+        },
+        {
+          "t": 708565.615274,
+          "event": "terminate_sent",
+          "signal": "SIGTERM"
+        },
+        {
+          "t": 708565.817384,
+          "event": "kill_sent",
+          "signal": "SIGKILL"
+        },
+        {
+          "t": 708565.817977,
+          "event": "controlled_cleanup_done",
+          "returncode_before": null,
+          "returncode": -9,
+          "escalated_to_kill": true
+        }
+      ]
+    }
+  ]
+}
