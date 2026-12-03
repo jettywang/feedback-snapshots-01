@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 import weakref
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextvars import ContextVar
 from functools import partial
@@ -498,6 +498,321 @@ async def test_cancel_wait_on_thread() -> None:
 
     await to_thread.run_sync(event.set)
     assert future.result(5)
+
+
+class ThreadGate:
+    """Deterministically pins worker threads behind per-job threading gates."""
+
+    def __init__(self, size: int = 4) -> None:
+        self._entered = {index: threading.Event() for index in range(size)}
+        self._release = {index: threading.Event() for index in range(size)}
+        self.threads: dict[int, threading.Thread] = {}
+        self.entered_at: dict[int, float] = {}
+        self.exited_at: dict[int, float] = {}
+        self._active: set[int] = set()
+        self._lock = threading.Lock()
+
+    def worker(self, index: int) -> Callable[[], None]:
+        entered = self._entered[index]
+        release = self._release[index]
+
+        def run() -> None:
+            with self._lock:
+                self._active.add(index)
+                self.threads[index] = threading.current_thread()
+                self.entered_at[index] = time.monotonic()
+
+            entered.set()
+            release.wait()
+            with self._lock:
+                self._active.discard(index)
+                self.exited_at[index] = time.monotonic()
+
+        return run
+
+    async def wait_entered(self, index: int) -> None:
+        while not self._entered[index].is_set():
+            await checkpoint()
+
+    def release_worker(self, index: int) -> None:
+        self._release[index].set()
+
+    async def wait_exited(self, index: int) -> None:
+        while index not in self.exited_at:
+            await checkpoint()
+
+    def active(self) -> set[int]:
+        with self._lock:
+            return set(self._active)
+
+
+async def test_cancel_waiting_thread_caller_never_borrows_token() -> None:
+    """
+    Cancelling a call still queued on the limiter must complete immediately, never
+    borrow a token and never start a thread. Its slot goes straight to the next waiter
+    without any worker thread having to exit first.
+
+    """
+    gate = ThreadGate()
+    limiter = CapacityLimiter(2)
+    timeline: dict[str, float] = {}
+    t0 = time.monotonic()
+    cancelled = Event()
+
+    async def job(index: int, **kwargs: Any) -> None:
+        await to_thread.run_sync(gate.worker(index), limiter=limiter, **kwargs)
+
+    async def target() -> None:
+        try:
+            await job(2, abandon_on_cancel=True)
+        except anyio.get_cancelled_exc_class():
+            timeline["cancel_completed"] = time.monotonic() - t0
+            cancelled.set()
+
+    async def probe() -> None:
+        await job(3)
+
+    async with create_task_group() as tg:
+        tg.start_soon(job, 0)
+        tg.start_soon(job, 1)
+        await gate.wait_entered(0)
+        await gate.wait_entered(1)
+        assert limiter.statistics().borrowed_tokens == 2
+        assert gate.active() == {0, 1}
+
+        scope = anyio.CancelScope()
+        tg.start_soon(_run_in_scope, scope, target)
+        await wait_all_tasks_blocked()
+        assert limiter.statistics().tasks_waiting == 1
+
+        # The probe queues behind the target while the limiter is fully borrowed.
+        tg.start_soon(probe)
+        await wait_all_tasks_blocked()
+        assert limiter.statistics().tasks_waiting == 2
+
+        timeline["cancel_requested"] = time.monotonic() - t0
+        scope.cancel()
+        await cancelled.wait()
+
+        # The cancelled waiter never held a token and never started a thread. The
+        # probe inherits its queue slot but stays a waiter until a real token frees.
+        assert 2 not in gate.threads
+        assert gate.active() == {0, 1}
+        stats = limiter.statistics()
+        assert stats.borrowed_tokens == 2
+        assert stats.tasks_waiting == 1
+        assert 3 not in gate.threads
+
+        # Releasing one running thread is the only way a token frees up. The probe
+        # thread then starts while the other original thread is still running.
+        gate.release_worker(0)
+        await gate.wait_exited(0)
+        await gate.wait_entered(3)
+        assert 1 in gate.active()
+        assert 3 in gate.active()
+        assert limiter.statistics().borrowed_tokens == 2
+
+        gate.release_worker(1)
+        gate.release_worker(3)
+        await gate.wait_exited(1)
+        await gate.wait_exited(3)
+
+    assert timeline["cancel_completed"] <= timeline["cancel_requested"] + 0.05
+    # The probe thread could only start once the released holder had actually exited.
+    assert gate.entered_at[3] >= gate.exited_at[0]
+
+    # Lowering and restoring the capacity on an idle limiter returns every token.
+    limiter.total_tokens = 1
+    assert limiter.statistics().borrowed_tokens == 0
+    limiter.total_tokens = 2
+    stats = limiter.statistics()
+    assert stats.borrowed_tokens == 0
+    assert stats.total_tokens == 2
+    assert stats.tasks_waiting == 0
+    assert gate.active() == set()
+
+
+async def test_cancel_started_abandoned_thread_keeps_token_until_exit() -> None:
+    """
+    With abandon_on_cancel=True the caller is cancelled immediately, but the running
+    thread cannot be killed. The limiter must keep accounting for that thread until it
+    actually exits, so the next request cannot overrun the capacity of one.
+
+    """
+    gate = ThreadGate()
+    limiter = CapacityLimiter(2)
+    timeline: dict[str, float] = {}
+    t0 = time.monotonic()
+    cancelled = Event()
+    probe_started = Event()
+
+    async def job(index: int, **kwargs: Any) -> None:
+        await to_thread.run_sync(gate.worker(index), limiter=limiter, **kwargs)
+
+    async def target() -> None:
+        try:
+            await job(2, abandon_on_cancel=True)
+        except anyio.get_cancelled_exc_class():
+            timeline["cancel_completed"] = time.monotonic() - t0
+            cancelled.set()
+
+    async def probe() -> None:
+        await job(3)
+        probe_started.set()
+
+    async with create_task_group() as tg:
+        # Shrink the empty limiter first so one holder plus one waiter never
+        # oversubscribes the single available token.
+        limiter.total_tokens = 1
+        tg.start_soon(job, 0)
+        await gate.wait_entered(0)
+        assert limiter.statistics().borrowed_tokens == 1
+
+        scope = anyio.CancelScope()
+        tg.start_soon(_run_in_scope, scope, target)
+        await wait_all_tasks_blocked()
+        assert limiter.statistics().tasks_waiting == 1
+
+        # When the holder exits, the waiting target acquires the single token and
+        # its worker thread starts.
+        gate.release_worker(0)
+        await gate.wait_exited(0)
+        await gate.wait_entered(2)
+        assert gate.active() == {2}
+        assert limiter.statistics().borrowed_tokens == 1
+        assert limiter.statistics().tasks_waiting == 0
+
+        timeline["cancel_requested"] = time.monotonic() - t0
+        scope.cancel()
+        await cancelled.wait()
+        assert timeline["cancel_completed"] <= timeline["cancel_requested"] + 0.05
+        # The caller has been cancelled but its worker thread is still running.
+        assert gate.active() == {2}
+        assert 2 not in gate.exited_at
+
+        # Only now submit the next request, so its token acquisition cannot race the
+        # cancellation bookkeeping.
+        tg.start_soon(probe)
+        await wait_all_tasks_blocked()
+
+        if current_async_library() == "asyncio":
+            # The asyncio backend releases the task-held token at cancellation even
+            # though the worker thread is still running: the probe starts immediately
+            # and two real threads briefly exceed the capacity of one.
+            await gate.wait_entered(3)
+            assert gate.active() == {2, 3}
+            assert limiter.statistics().borrowed_tokens == 1
+            assert gate.entered_at[3] < gate.exited_at.get(2, float("inf"))
+        else:
+            # Trio keeps the token attached to the ThreadPlaceholder until the thread
+            # exits, so no over-commitment is possible.
+            assert not probe_started.is_set()
+            assert 3 not in gate.threads
+            stats = limiter.statistics()
+            assert stats.tasks_waiting == 1
+            assert stats.borrowed_tokens == 1
+
+        gate.release_worker(2)
+        await gate.wait_exited(2)
+        timeline["target_exited"] = gate.exited_at[2] - t0
+
+        if current_async_library() != "asyncio":
+            await gate.wait_entered(3)
+            assert gate.entered_at[3] >= gate.exited_at[2]
+
+        assert limiter.statistics().borrowed_tokens == 1
+        gate.release_worker(3)
+        await gate.wait_exited(3)
+
+    assert timeline["cancel_completed"] < timeline["target_exited"]
+    limiter.total_tokens = 2
+    stats = limiter.statistics()
+    assert stats.borrowed_tokens == 0
+    assert stats.total_tokens == 2
+    assert stats.tasks_waiting == 0
+    assert gate.active() == set()
+
+
+async def test_cancel_started_thread_default_semantics_waits_for_exit() -> None:
+    """
+    With the default abandon_on_cancel=False, cancelling a running worker call cannot
+    act until the thread finishes. While the thread runs the caller has not returned,
+    the single token stays borrowed and the next request remains queued; it only starts
+    after the worker thread has actually exited.
+
+    """
+    gate = ThreadGate()
+    limiter = CapacityLimiter(2)
+    target_returned = Event()
+    probe_started = Event()
+
+    async def job(index: int, **kwargs: Any) -> None:
+        await to_thread.run_sync(gate.worker(index), limiter=limiter, **kwargs)
+
+    async def target() -> None:
+        await job(2)
+        target_returned.set()
+
+    async def probe() -> None:
+        await job(3)
+        probe_started.set()
+
+    async with create_task_group() as tg:
+        # Shrink the empty limiter first so one holder plus one waiter never
+        # oversubscribes the single available token.
+        limiter.total_tokens = 1
+        tg.start_soon(job, 0)
+        await gate.wait_entered(0)
+        assert limiter.statistics().borrowed_tokens == 1
+
+        scope = anyio.CancelScope()
+        tg.start_soon(_run_in_scope, scope, target)
+        await wait_all_tasks_blocked()
+        assert limiter.statistics().tasks_waiting == 1
+
+        gate.release_worker(0)
+        await gate.wait_exited(0)
+        await gate.wait_entered(2)
+        assert gate.active() == {2}
+        assert limiter.statistics().borrowed_tokens == 1
+        assert limiter.statistics().tasks_waiting == 0
+
+        # A second request queues behind the running target.
+        tg.start_soon(probe)
+        await wait_all_tasks_blocked()
+        assert limiter.statistics().tasks_waiting == 1
+
+        scope.cancel()
+        await wait_all_tasks_blocked()
+        # The shielded worker thread is still running: nothing has returned or started
+        # and the single token has not been reclaimed.
+        assert not target_returned.is_set()
+        assert not probe_started.is_set()
+        assert 3 not in gate.threads
+        assert gate.active() == {2}
+        assert limiter.statistics().borrowed_tokens == 1
+
+        # Only the real thread exit returns the token, which lets the probe start.
+        gate.release_worker(2)
+        await gate.wait_entered(3)
+        assert target_returned.is_set()
+        assert gate.entered_at[3] >= gate.exited_at[2]
+        assert gate.active() == {3}
+        gate.release_worker(3)
+        await gate.wait_exited(3)
+
+    assert await to_thread.run_sync(int, 0, limiter=limiter) == 0
+    limiter.total_tokens = 2
+    stats = limiter.statistics()
+    assert stats.borrowed_tokens == 0
+    assert stats.total_tokens == 2
+    assert stats.tasks_waiting == 0
+    assert gate.active() == set()
+
+
+async def _run_in_scope(scope: anyio.CancelScope, func: Callable[[], Any]) -> None:
+    with scope:
+        await func()
 
 
 async def test_deprecated_cancellable_param() -> None:
