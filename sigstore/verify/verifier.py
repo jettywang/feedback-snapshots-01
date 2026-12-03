@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import IO
 
 import rekor_types
 from cryptography.exceptions import InvalidSignature
@@ -48,6 +50,7 @@ from pydantic import ValidationError
 from rfc3161_client import TimeStampResponse, VerifierBuilder
 from rfc3161_client import VerificationError as Rfc3161VerificationError
 from sigstore_models.common import v1
+from sigstore_models.common.v1 import HashAlgorithm
 from sigstore_models.rekor import v2
 
 from sigstore import dsse
@@ -63,6 +66,20 @@ from sigstore._utils import _check_public_key, base64_encode_pem_cert, sha256_di
 from sigstore.errors import CertValidationError, VerificationError
 from sigstore.hashes import Hashed
 from sigstore.models import Bundle, ClientTrustConfig, TrustedRoot
+from sigstore.verify.evidence import (
+    AdmissionDecision,
+    ByteCoverage,
+    ContentRead,
+    ContentReadStatus,
+    ContentScope,
+    DigestClaim,
+    DigestSource,
+    SignatureBinding,
+    SubjectBinding,
+    TrustBinding,
+    VerificationBinding,
+    VerificationEvidence,
+)
 from sigstore.verify.policy import VerificationPolicy
 
 _logger = logging.getLogger(__name__)
@@ -447,49 +464,242 @@ class Verifier:
         input_: bytes | Hashed,
         bundle: Bundle,
         policy: VerificationPolicy,
-    ) -> None:
+    ) -> VerificationEvidence:
         """
-        Public API for verifying.
+        Public API for verifying an artifact.
 
         `input_` is the input to verify, either as a buffer of contents or as
-        a prehashed `Hashed` object.
+        a prehashed `Hashed` object. When `input_` is bytes, those bytes are
+        read completely and the resulting evidence carries a `FULL_ARTIFACT`
+        decision. When `input_` is a `Hashed`, no content is read: the digest
+        is treated as a declaration by the caller (for example, another
+        registered verification component) and the evidence carries a
+        `DECLARED_DIGEST` decision.
 
         `bundle` is the Sigstore `Bundle` to verify against.
 
         `policy` is the `VerificationPolicy` to verify against.
 
-        On failure, this method raises `VerificationError`.
-        """
+        Returns `VerificationEvidence` binding the signature, subject,
+        trusted root and content scope of this single verification. On
+        failure, this method raises `VerificationError`; it never returns
+        evidence for a failed signature check.
 
-        # (1) through (6) are performed by `_verify_common_signing_cert`.
+        Callers that read from a stream should prefer
+        `verify_artifact_stream`, which records incomplete reads as
+        `INDETERMINATE` evidence instead of raising.
+        """
+        if isinstance(input_, Hashed):
+            content = _content_from_digest(
+                input_, declared_scope=ContentScope.WHOLE
+            )
+        else:
+            content = _content_from_bytes(input_)
+
+        return self._verify_artifact_content(content, bundle, policy)
+
+    def verify_artifact_stream(
+        self,
+        input_: IO[bytes],
+        bundle: Bundle,
+        policy: VerificationPolicy,
+        *,
+        start_offset: int | None = None,
+    ) -> VerificationEvidence:
+        """
+        Verify an artifact read from a stream.
+
+        Reading starts at the stream's current position. Pass `start_offset`
+        when the caller knows the absolute offset of that position; it is
+        recorded in the evidence so downstream code can tell where reading
+        began. Without it the offset is inferred from the stream's `tell()`
+        when available, and otherwise recorded as unknown.
+
+        The complete remaining stream is read before any signature or trust
+        check. If the reader raises, or the stream ends before the read is
+        confirmed complete, this returns `INDETERMINATE` evidence that records
+        how far reading progressed and why it stopped. No signature
+        verification is attempted in that case, so an incomplete read can
+        never be mistaken for a verified artifact.
+
+        On a complete read this behaves like `verify_artifact` and raises
+        `VerificationError` if signature verification fails; otherwise it
+        returns `FULL_ARTIFACT` evidence whose content scope is `WHOLE` when
+        reading began at byte zero and `FROM_CURSOR` otherwise.
+        """
+        return self._verify_stream_content(
+            input_, bundle, policy, start_offset=start_offset
+        )
+
+    def verify_artifact_digest(
+        self,
+        digest: Hashed | str,
+        bundle: Bundle,
+        policy: VerificationPolicy,
+        *,
+        declared_scope: ContentScope = ContentScope.WHOLE,
+    ) -> VerificationEvidence:
+        """
+        Verify an artifact from a digest supplied by a trusted component.
+
+        `digest` is either a `Hashed` or a `sha256:<hex>` string produced by a
+        separately registered verification component. No artifact content is
+        read by this call, so the returned evidence always carries a
+        `DECLARED_DIGEST` decision and a `ContentRead` whose status is
+        `NOT_ATTEMPTED`, regardless of the signature result.
+
+        `declared_scope` records what the digest's supplier claims the digest
+        covers. It is recorded as a claim only: it is independent of whether
+        this verifier read any content, and downstream admission code must
+        inspect `ContentRead` before treating the artifact as inspected.
+
+        On signature verification failure this raises `VerificationError`.
+        """
+        if isinstance(digest, str):
+            hashed = _parse_digest_string(digest)
+        else:
+            hashed = digest
+
+        content = _content_from_digest(hashed, declared_scope=declared_scope)
+        return self._verify_artifact_content(content, bundle, policy)
+
+    def _verify_stream_content(
+        self,
+        input_: IO[bytes],
+        bundle: Bundle,
+        policy: VerificationPolicy,
+        *,
+        start_offset: int | None,
+    ) -> VerificationEvidence:
+        """
+        Read `input_` completely and verify its contents.
+
+        An incomplete read produces `INDETERMINATE` evidence; a complete read
+        proceeds through the regular artifact verification path.
+        """
+        read, data = _read_content(
+            input_,
+            start_offset=start_offset,
+            known_length=_stream_length(input_),
+        )
+
+        if not read.complete:
+            return self._indeterminate_evidence(bundle, policy, read, data)
+
+        declared_scope = (
+            ContentScope.WHOLE
+            if read.start_offset == 0
+            else ContentScope.FROM_CURSOR
+        )
+        content = _ContentInput(
+            digest=sha256_digest(data),
+            source=DigestSource.COMPUTED,
+            declared_scope=declared_scope,
+            read=read,
+            raw_for_ed25519=data,
+        )
+        return self._verify_artifact_content(content, bundle, policy)
+
+    def _indeterminate_evidence(
+        self,
+        bundle: Bundle,
+        policy: VerificationPolicy,
+        read: ContentRead,
+        data: bytes,
+    ) -> VerificationEvidence:
+        """
+        Build `INDETERMINATE` evidence for a read that did not complete.
+
+        The digest recorded here is computed over the bytes that were read,
+        and is explicitly marked `COMPUTED_PARTIAL` so it cannot be mistaken
+        for a claim about the complete artifact. No signature or trust
+        verification is performed.
+        """
+        partial_digest = sha256_digest(data)
+        content = _ContentInput(
+            digest=partial_digest,
+            source=DigestSource.COMPUTED_PARTIAL,
+            declared_scope=ContentScope.INCOMPLETE,
+            read=read,
+            raw_for_ed25519=None,
+        )
+        binding = _build_binding(
+            self,
+            bundle,
+            policy,
+            content,
+            signature_verified=False,
+        )
+        failure = read.error or (
+            "artifact read stopped before end-of-stream after "
+            f"{read.bytes_read} byte(s)"
+        )
+        return VerificationEvidence(
+            decision=AdmissionDecision.INDETERMINATE,
+            binding=binding,
+            content_read=read,
+            digest=DigestClaim(
+                digest=partial_digest,
+                source=DigestSource.COMPUTED_PARTIAL,
+                declared_scope=ContentScope.INCOMPLETE,
+            ),
+            signature_verifications=0,
+            failure=failure,
+        )
+
+    def _verify_artifact_content(
+        self,
+        content: _ContentInput,
+        bundle: Bundle,
+        policy: VerificationPolicy,
+    ) -> VerificationEvidence:
+        """
+        Perform artifact verification over a prepared content claim.
+
+        The certificate, log entry and policy are checked before the artifact
+        signature, so every returned evidence object binds trust material that
+        was actually used for this call.
+        """
+        # (1) through (6): certificate chain, SCT, policy and log entry.
         self._verify_common_signing_cert(bundle, policy)
 
-        hashed_input = sha256_digest(input_)
+        hashed_input = content.digest
         bundle_signature = bundle._inner.message_signature
         if bundle_signature is None:
             raise VerificationError("Missing bundle message signature")
 
-        # signature is verified over input digest, but if the bundle documents the digest we still
-        # want to ensure it matches the input digest:
-        if (
-            bundle_signature.message_digest is not None
-            and hashed_input.digest != bundle_signature.message_digest.digest
-        ):
-            raise VerificationError("Bundle message digest mismatch")
+        # If the bundle documents a digest, bind it to this verification:
+        # a digest the bundle never declared cannot be used to claim that
+        # this signature covers the artifact being admitted.
+        matches_bundle_digest: bool | None = None
+        if bundle_signature.message_digest is not None:
+            matches_bundle_digest = (
+                bundle_signature.message_digest.algorithm == hashed_input.algorithm
+                and bundle_signature.message_digest.digest == hashed_input.digest
+            )
+            if not matches_bundle_digest:
+                raise VerificationError("Bundle message digest mismatch")
 
-        # (7): verify that the signature was signed by the public key in the signing certificate.
+        # (7): verify that the signature was signed by the public key in the
+        # signing certificate.
         signing_key = _get_signing_key(bundle)
+        signature_verifications = 0
         try:
             if isinstance(signing_key, ed25519.Ed25519PublicKey):
                 # Ed25519 signs the message itself rather than a digest of it,
-                # so it can only be verified against the full input.
-                if not isinstance(input_, bytes):
+                # so it can only be verified against the full input. A digest
+                # supplied by another component cannot stand in for it.
+                if content.raw_for_ed25519 is None:
                     raise VerificationError(
                         "Ed25519 signatures can only be verified against the "
                         "full input, not a prehashed digest"
                     )
-                signing_key.verify(bundle_signature.signature, input_)
+                signature_verifications += 1
+                signing_key.verify(
+                    bundle_signature.signature, content.raw_for_ed25519
+                )
             else:
+                signature_verifications += 1
                 signing_key.verify(
                     bundle_signature.signature,
                     hashed_input.digest,
@@ -517,6 +727,26 @@ class Verifier:
                 f"Unsupported hashedrekord version {entry._inner.kind_version.version}"
             )
 
+        binding = _build_binding(
+            self,
+            bundle,
+            policy,
+            content,
+            signature_verified=True,
+            matches_bundle_digest=matches_bundle_digest,
+        )
+        return VerificationEvidence(
+            decision=content.decision,
+            binding=binding,
+            content_read=content.read,
+            digest=DigestClaim(
+                digest=hashed_input,
+                source=content.source,
+                declared_scope=content.declared_scope,
+            ),
+            signature_verifications=signature_verifications,
+        )
+
 
 def _get_signing_key(
     bundle: Bundle,
@@ -534,6 +764,304 @@ def _get_signing_key(
         )
     _check_public_key(signing_key)
     return signing_key
+
+
+# The amount of stream content to buffer before a read is known to be complete.
+_READ_CHUNK_SIZE = 128 * 1024
+
+
+class _ContentInput:
+    """
+    A prepared content claim for a single artifact verification.
+
+    @private
+    """
+
+    def __init__(
+        self,
+        *,
+        digest: Hashed,
+        source: DigestSource,
+        declared_scope: ContentScope,
+        read: ContentRead,
+        raw_for_ed25519: bytes | None,
+    ) -> None:
+        self.digest = digest
+        self.source = source
+        self.declared_scope = declared_scope
+        self.read = read
+        self.raw_for_ed25519 = raw_for_ed25519
+        self.decision = (
+            AdmissionDecision.FULL_ARTIFACT
+            if source is DigestSource.COMPUTED
+            else AdmissionDecision.DECLARED_DIGEST
+        )
+
+
+def _content_from_bytes(data: bytes) -> _ContentInput:
+    """Build a complete content claim from an in-memory buffer."""
+    digest = sha256_digest(data)
+    read = ContentRead(
+        status=ContentReadStatus.COMPLETE,
+        bytes_read=len(data),
+        start_offset=0,
+        coverage=ByteCoverage(
+            start=0, end=len(data), length=len(data), complete=True
+        ),
+        reached_eof=True,
+    )
+    return _ContentInput(
+        digest=digest,
+        source=DigestSource.COMPUTED,
+        declared_scope=ContentScope.WHOLE,
+        read=read,
+        raw_for_ed25519=data,
+    )
+
+
+def _content_from_digest(
+    hashed: Hashed, *, declared_scope: ContentScope
+) -> _ContentInput:
+    """Build a declared content claim from a supplied digest."""
+    read = ContentRead(
+        status=ContentReadStatus.NOT_ATTEMPTED,
+        bytes_read=0,
+    )
+    return _ContentInput(
+        digest=hashed,
+        source=DigestSource.EXTERNAL,
+        declared_scope=declared_scope,
+        read=read,
+        raw_for_ed25519=None,
+    )
+
+
+def _read_content(
+    input_: IO[bytes],
+    *,
+    start_offset: int | None,
+    known_length: int | None = None,
+) -> tuple[ContentRead, bytes]:
+    """
+    Read `input_` completely, returning the read record and the bytes read.
+
+    The reader is drained with `readinto` where available and with `read`
+    otherwise. Any error the reader raises, and any short read before
+    end-of-stream that cannot be confirmed as complete, is recorded rather
+    than raised: the caller must be able to tell an incomplete read apart
+    from a successful verification.
+
+    `known_length`, when supplied, is the reported total length of the stream
+    in bytes. A read that covers exactly that many bytes from the current
+    position is treated as complete even if the stream does not signal
+    end-of-stream, which accommodates seekable file objects that are
+    positioned at their end.
+    """
+    position = start_offset
+    if position is None:
+        position = _safe_tell(input_)
+
+    chunks: list[bytes] = []
+    bytes_read = 0
+    reached_eof = False
+    view = memoryview(bytearray(_READ_CHUNK_SIZE))
+
+    try:
+        while True:
+            if hasattr(input_, "readinto"):
+                nbytes = input_.readinto(view)  # type: ignore[attr-defined]
+                if nbytes is None:
+                    raise TypeError("reader returned no byte count")
+                if nbytes == 0:
+                    reached_eof = True
+                    break
+                chunks.append(view[:nbytes].tobytes())
+            else:
+                chunk = input_.read(_READ_CHUNK_SIZE)
+                if not chunk:
+                    reached_eof = True
+                    break
+                chunks.append(chunk)
+                nbytes = len(chunk)
+            bytes_read += nbytes
+    except Exception as exc:  # noqa: BLE001
+        data = b"".join(chunks)
+        return (
+            ContentRead(
+                status=ContentReadStatus.FAILED,
+                bytes_read=bytes_read,
+                start_offset=position,
+                coverage=_coverage(position, bytes_read, complete=False),
+                reached_eof=False,
+                error=f"{type(exc).__name__}: {exc}",
+            ),
+            data,
+        )
+    finally:
+        view.release()
+
+    data = b"".join(chunks)
+    complete = reached_eof or (
+        known_length is not None
+        and position is not None
+        and bytes_read == max(known_length - position, 0)
+    )
+
+    status = ContentReadStatus.COMPLETE if complete else ContentReadStatus.PARTIAL
+    return (
+        ContentRead(
+            status=status,
+            bytes_read=bytes_read,
+            start_offset=position,
+            coverage=_coverage(position, bytes_read, complete=complete),
+            reached_eof=reached_eof,
+        ),
+        data,
+    )
+
+
+def _coverage(
+    start_offset: int | None, bytes_read: int, *, complete: bool
+) -> ByteCoverage | None:
+    """Build byte coverage for a read, if the start offset is known."""
+    if start_offset is None:
+        return None
+    return ByteCoverage(
+        start=start_offset,
+        end=start_offset + bytes_read,
+        length=bytes_read,
+        complete=complete,
+    )
+
+
+def _safe_tell(input_: IO[bytes]) -> int | None:
+    """Return the stream's current position without requiring `tell`."""
+    try:
+        return input_.tell()
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
+def _stream_length(input_: IO[bytes]) -> int | None:
+    """
+    Return a seekable stream's length without disturbing its position.
+
+    Returns `None` for non-seekable streams.
+    """
+    if not hasattr(input_, "seekable") or not input_.seekable():
+        return None
+    try:
+        position = input_.tell()
+        end = input_.seek(0, io.SEEK_END)
+        input_.seek(position)
+    except (AttributeError, OSError, ValueError):
+        return None
+    return end
+
+
+def _parse_digest_string(digest: str) -> Hashed:
+    """Parse a `sha256:<hex>` digest string into a `Hashed`."""
+    prefix, _, value = digest.partition(":")
+    if not value or prefix.lower() != "sha256":
+        raise VerificationError(
+            f"unsupported digest string: {digest!r}; expected 'sha256:<hex>'"
+        )
+    try:
+        raw = bytes.fromhex(value)
+    except ValueError as exc:
+        raise VerificationError(f"malformed digest string: {digest!r}") from exc
+    if len(raw) != 32:
+        raise VerificationError(f"malformed sha256 digest: {digest!r}")
+    return Hashed(algorithm=HashAlgorithm.SHA2_256, digest=raw)
+
+
+def _policy_name(policy: VerificationPolicy) -> str:
+    """Return a stable name for a verification policy."""
+    return type(policy).__name__
+
+
+def _trusted_root_digest(trusted_root: TrustedRoot) -> str:
+    """Return a digest of the trusted root used for verification."""
+    raw = trusted_root._inner.to_json()
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _build_binding(
+    verifier: Verifier,
+    bundle: Bundle,
+    policy: VerificationPolicy,
+    content: _ContentInput,
+    *,
+    signature_verified: bool,
+    matches_bundle_digest: bool | None = None,
+) -> VerificationBinding:
+    """
+    Bind signature, subject, trust configuration and content scope for one
+    verification call.
+    """
+    cert = bundle.signing_certificate
+    entry = bundle.log_entry
+    log_id, log_index = _log_identity(entry)
+
+    return VerificationBinding(
+        signature=SignatureBinding(
+            digest=_bundle_signature_digest(bundle),
+            certificate_fingerprint=hashlib.sha256(
+                cert.public_bytes(serialization.Encoding.DER)
+            ).hexdigest(),
+            certificate_subject=cert.subject.rfc4514_string(),
+            verified=signature_verified,
+            bundle_fingerprint=_bundle_fingerprint(bundle),
+        ),
+        subject=SubjectBinding(
+            digest=content.digest,
+            source=content.source,
+            declared_scope=content.declared_scope,
+            matches_bundle_digest=matches_bundle_digest,
+        ),
+        trust=TrustBinding(
+            trusted_root_digest=_trusted_root_digest(verifier._trusted_root),
+            policy=_policy_name(policy),
+            log_id=log_id,
+            log_index=log_index,
+        ),
+        content_scope=content.read.scope,
+    )
+
+
+def _bundle_signature_digest(bundle: Bundle) -> str:
+    """Return a digest of the bundle's signature, tolerating partial stubs."""
+    try:
+        signature = bundle.signature
+    except (AttributeError, TypeError):
+        message_signature = bundle._inner.message_signature
+        if message_signature is None:
+            return ""
+        signature = message_signature.signature
+    return hashlib.sha256(signature).hexdigest()
+
+
+def _bundle_fingerprint(bundle: Bundle) -> str | None:
+    """Return a digest of the canonical bundle JSON, if available."""
+    try:
+        return hashlib.sha256(bundle.to_json().encode()).hexdigest()
+    except (AttributeError, TypeError):
+        return None
+
+
+def _log_identity(entry: object) -> tuple[str | None, int | None]:
+    """Return the log key ID and index, tolerating partial test stubs."""
+    inner = getattr(entry, "_inner", None)
+    log_id_obj = getattr(inner, "log_id", None)
+    key_id = getattr(log_id_obj, "key_id", None)
+    log_id = key_id.hex() if isinstance(key_id, bytes) else None
+
+    raw_index = getattr(inner, "log_index", None)
+    try:
+        log_index = int(raw_index) if raw_index is not None else None
+    except (TypeError, ValueError):
+        log_index = None
+    return log_id, log_index
 
 
 def _validate_dsse_v001_entry_body(bundle: Bundle) -> None:

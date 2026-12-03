@@ -8,6 +8,19 @@ All versions prior to 0.9.0 are untracked.
 
 ## [Unreleased]
 
+### Changed
+
+* `Verifier.verify_artifact` now returns `VerificationEvidence` instead of
+  `None`. The evidence binds the signature, subject digest, trusted root and
+  content scope of that single verification. Two explicit entry points were
+  added: `Verifier.verify_artifact_stream` reads artifact content and reports
+  incomplete reads as `INDETERMINATE` evidence without verifying a signature,
+  while `Verifier.verify_artifact_digest` verifies a digest supplied by a
+  separately registered component and records that no content was read.
+  `ContentRead` and `DigestClaim` are recorded independently so a successful
+  signature check over a declared digest is never reported as proof that the
+  full artifact was verified.
+
 ## [4.6.0]
 
 ### Added

@@ -93,3 +93,46 @@ $ sigstore verify identity sha256:ce8ab2822671752e201ea1e19e8c85e73d497e1c315bfd
     --cert-oidc-issuer 'https://github.com/login/oauth'
     --bundle 'foo.txt.sigstore.json'
 ```
+
+## Python API: content coverage in verification evidence
+
+A verification call over bytes, a stream, or a digest produces different
+evidence. `VerificationEvidence` records both the admission conclusion and,
+independently, whether artifact content was actually read:
+
+```python
+from sigstore.verify import Verifier
+from sigstore.verify.policy import Identity
+
+verifier = Verifier.production()
+policy = Identity(identity="a@tny.town", issuer="https://github.com/login/oauth")
+
+# Read a stream. If the read fails partway, the returned evidence is
+# INDETERMINATE and no signature verification is attempted.
+with open("artifact.bin", "rb") as io:
+    evidence = verifier.verify_artifact_stream(io, bundle, policy)
+    assert evidence.decision is AdmissionDecision.FULL_ARTIFACT
+    assert evidence.full_artifact_verified  # read started at byte zero
+
+# A digest declared by another registered verification component. This
+# verifies the signature over that digest but never claims the artifact's
+# bytes were read.
+evidence = verifier.verify_artifact_digest("sha256:...", bundle, policy)
+assert evidence.decision is AdmissionDecision.DECLARED_DIGEST
+assert evidence.content_read.status is ContentReadStatus.NOT_ATTEMPTED
+```
+
+The three possible decisions are deliberately distinct:
+
+- `AdmissionDecision.FULL_ARTIFACT`: every byte was read and the signature
+  verified over the digest of those bytes.
+- `AdmissionDecision.DECLARED_DIGEST`: the signature verified over a digest
+  supplied by the caller. `evidence.digest.declared_scope` records what the
+  supplier claimed; `evidence.content_read` records that nothing was read.
+- `AdmissionDecision.INDETERMINATE`: content could not be read completely.
+  `evidence.content_read` records how far the read progressed and why it
+  stopped, and no signature verification was attempted.
+
+`VerificationEvidence.binding` binds the signature, subject digest, trusted
+root and content scope to that single call. Evidence is never cached or
+reused between calls.

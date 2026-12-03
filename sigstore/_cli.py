@@ -1246,11 +1246,7 @@ def _verify_common(
             )
         return stmt
     else:
-        verifier.verify_artifact(
-            input_=hashed,
-            bundle=bundle,
-            policy=policy_,
-        )
+        verifier.verify_artifact_digest(hashed, bundle=bundle, policy=policy_)
         return None
 
 

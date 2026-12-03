@@ -17,7 +17,6 @@ API for verifying artifact signatures.
 
 Example:
 ```python
-import base64
 from pathlib import Path
 
 from sigstore.models import Bundle
@@ -31,7 +30,7 @@ input_ = Path("foo.txt").read_bytes()
 bundle = Bundle.from_json(Path("foo.txt.sigstore.json").read_bytes())
 
 verifier = Verifier.production()
-result = verifier.verify(
+evidence = verifier.verify_artifact(
     input_,
     bundle,
     Identity(
@@ -39,15 +38,45 @@ result = verifier.verify(
         issuer="https://accounts.google.com",
     ),
 )
-print(result)
+
+# `evidence.decision` distinguishes a complete-artifact decision from a
+# digest-only declaration and from an indeterminate read.
+print(evidence.decision, evidence.content_read.status)
 ```
 """
 
-from sigstore.verify import policy, verifier
+from sigstore.verify import evidence, policy, verifier
+from sigstore.verify.evidence import (
+    AdmissionDecision,
+    ByteCoverage,
+    ContentRead,
+    ContentReadStatus,
+    ContentScope,
+    DigestClaim,
+    DigestSource,
+    SignatureBinding,
+    SubjectBinding,
+    TrustBinding,
+    VerificationBinding,
+    VerificationEvidence,
+)
 from sigstore.verify.verifier import Verifier
 
 __all__ = [
+    "AdmissionDecision",
+    "ByteCoverage",
+    "ContentRead",
+    "ContentReadStatus",
+    "ContentScope",
+    "DigestClaim",
+    "DigestSource",
+    "SignatureBinding",
+    "SubjectBinding",
+    "TrustBinding",
+    "VerificationBinding",
+    "VerificationEvidence",
     "Verifier",
+    "evidence",
     "policy",
     "verifier",
 ]
