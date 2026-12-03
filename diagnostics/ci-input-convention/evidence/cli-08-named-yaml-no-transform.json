@@ -1,0 +1,21 @@
+{
+  "status": "fail",
+  "errors": [
+    {
+      "filename": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+      "path": "$",
+      "message": "{'jobs': [{'${{ each target in parameters.releaseTargets }}': [{'job': 'SecurityGate', 'steps': [{'bash': 'echo \"auditing release target ${{ target }}\"\\nnpm audit --audit-level=high\\n', 'displayName': 'Dependency security audit'}]}]}]} is not valid under any of the given schemas",
+      "has_sub_errors": true,
+      "best_match": {
+        "path": "$",
+        "message": "{'jobs': [{'${{ each target in parameters.releaseTargets }}': [{'job': 'SecurityGate', 'steps': [{'bash': 'echo \"auditing release target ${{ target }}\"\\nnpm audit --audit-level=high\\n', 'displayName': 'Dependency security audit'}]}]}]} is not of type 'string'"
+      },
+      "best_deep_match": {
+        "path": "$.jobs[0]",
+        "message": "Additional properties are not allowed ('${{ each target in parameters.releaseTargets }}' was unexpected)"
+      },
+      "num_sub_errors": 17
+    }
+  ],
+  "parse_errors": []
+}

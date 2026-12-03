@@ -1,0 +1,11 @@
+# FB-58399 group record A (pivotal): release security gate.
+# The "${{ each ... }}" key wraps the job list; the approved
+# azure-pipelines transform must unnest it before schema validation.
+jobs:
+  - ${{ each target in parameters.releaseTargets }}:
+        - job: SecurityGate
+          steps:
+            - bash: |
+                echo "auditing release target ${{ target }}"
+                npm audit --audit-level=high
+              displayName: Dependency security audit

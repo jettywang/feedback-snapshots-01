@@ -1,0 +1,46 @@
+{
+  "route": "R1-extless-auto",
+  "label": "extensionless file / auto-detect defaults",
+  "source": "file",
+  "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+  "byte_length": 475,
+  "content_sha256": "ae946091608247acc8613e72b1a820d3eb34133ecd0b0252e931ed9da06924d4",
+  "options": {
+    "default_filetype": "json",
+    "force_filetype": null,
+    "data_transform": "azure-pipelines",
+    "schema": "vendor.azure-pipelines"
+  },
+  "stages": {
+    "format_selection": {
+      "status": "selected",
+      "raw_extract": "record",
+      "extension_map_tag": null,
+      "detected_tag_without_force": "json",
+      "forced_tag": null,
+      "selected_parser_tag": "json",
+      "selection_basis": "default_filetype(json)",
+      "error": null
+    },
+    "parse": {
+      "status": "parse_error",
+      "error_type": "FailedFileLoadError",
+      "message": "Failed to parse /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "cause_type": "JSONDecodeError"
+    },
+    "transform": {
+      "status": "not_run",
+      "requested": "azure-pipelines",
+      "reason": "parse_failed"
+    },
+    "validator_input": {
+      "status": "absent",
+      "reason": "parse_failed"
+    },
+    "validation": {
+      "status": "not_run",
+      "reason": "parse_failed"
+    }
+  },
+  "overall": "parse_error"
+}

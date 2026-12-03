@@ -1,0 +1,10 @@
+# FB-58399 group record B: conditional step tree with expression keys
+# (shape taken from the repo's own lang-server positive fixture).
+steps:
+- ${{ if succeeded() }}:
+  - task: npmAuthenticate@0
+    inputs:
+      ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+        workingFile: .npmrc
+      ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
+        workingFile: .other_npmrc

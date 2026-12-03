@@ -1,0 +1,10 @@
+{
+  "status": "fail",
+  "errors": [],
+  "parse_errors": [
+    {
+      "filename": "-",
+      "message": "Failed to parse -"
+    }
+  ]
+}

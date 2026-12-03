@@ -1,0 +1,256 @@
+{
+  "route": "R2-explicit-force",
+  "label": "explicit --force-filetype yaml override",
+  "source": "file",
+  "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+  "byte_length": 475,
+  "content_sha256": "ae946091608247acc8613e72b1a820d3eb34133ecd0b0252e931ed9da06924d4",
+  "options": {
+    "default_filetype": "json",
+    "force_filetype": "yaml",
+    "data_transform": "azure-pipelines",
+    "schema": "vendor.azure-pipelines"
+  },
+  "stages": {
+    "format_selection": {
+      "status": "selected",
+      "raw_extract": "record",
+      "extension_map_tag": null,
+      "detected_tag_without_force": "json",
+      "forced_tag": "yaml",
+      "selected_parser_tag": "yaml",
+      "selection_basis": "explicit_force_filetype",
+      "error": null
+    },
+    "parse": {
+      "status": "parsed",
+      "parser_tag": "yaml"
+    },
+    "transform": {
+      "requested": "azure-pipelines",
+      "implementation": "Transform",
+      "callback": "azure_main",
+      "ran": true,
+      "shape_before_fingerprint": "726c59f070ebbe47",
+      "shape_before": {
+        "kind": "object",
+        "key_count": 1,
+        "keys": [
+          "jobs"
+        ],
+        "fields": {
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "${{ each target in parameters.releaseTargets }}"
+                ],
+                "fields": {
+                  "${{ each target in parameters.releaseTargets }}": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "job",
+                          "steps"
+                        ],
+                        "fields": {
+                          "job": {
+                            "kind": "string",
+                            "length": 12
+                          },
+                          "steps": {
+                            "kind": "array",
+                            "length": 1,
+                            "items": [
+                              {
+                                "kind": "object",
+                                "key_count": 2,
+                                "keys": [
+                                  "bash",
+                                  "displayName"
+                                ],
+                                "fields": {
+                                  "bash": {
+                                    "kind": "depth-limit"
+                                  },
+                                  "displayName": {
+                                    "kind": "depth-limit"
+                                  }
+                                },
+                                "truncated": false
+                              }
+                            ],
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      },
+      "status": "transformed",
+      "shape_after_fingerprint": "0ffc26c4f5c81248",
+      "shape_changed": true,
+      "structural_changes": [
+        {
+          "path": "$.jobs[0]",
+          "change": "keys_added",
+          "keys": [
+            "job",
+            "steps"
+          ]
+        },
+        {
+          "path": "$.jobs[0]",
+          "change": "keys_removed",
+          "keys": [
+            "${{ each target in parameters.releaseTargets }}"
+          ]
+        }
+      ],
+      "shape_after": {
+        "kind": "object",
+        "key_count": 1,
+        "keys": [
+          "jobs"
+        ],
+        "fields": {
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 2,
+                "keys": [
+                  "job",
+                  "steps"
+                ],
+                "fields": {
+                  "job": {
+                    "kind": "string",
+                    "length": 12
+                  },
+                  "steps": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "bash",
+                          "displayName"
+                        ],
+                        "fields": {
+                          "bash": {
+                            "kind": "string",
+                            "length": 74
+                          },
+                          "displayName": {
+                            "kind": "string",
+                            "length": 25
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      }
+    },
+    "validator_input": {
+      "status": "present",
+      "fingerprint": "0ffc26c4f5c81248",
+      "shape": {
+        "kind": "object",
+        "key_count": 1,
+        "keys": [
+          "jobs"
+        ],
+        "fields": {
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 2,
+                "keys": [
+                  "job",
+                  "steps"
+                ],
+                "fields": {
+                  "job": {
+                    "kind": "string",
+                    "length": 12
+                  },
+                  "steps": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "bash",
+                          "displayName"
+                        ],
+                        "fields": {
+                          "bash": {
+                            "kind": "string",
+                            "length": 74
+                          },
+                          "displayName": {
+                            "kind": "string",
+                            "length": 25
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      },
+      "note": "This is the object passed to validator.iter_errors; pre-transform shape is in stages.transform.shape_before."
+    },
+    "validation": {
+      "status": "valid",
+      "error_count": 0
+    }
+  },
+  "overall": "valid"
+}

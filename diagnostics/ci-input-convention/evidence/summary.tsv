@@ -1,0 +1,15 @@
+route	exit	cli	parseErr	valErr	probe	parser	basis	transform	reshaped	validate
+01-extless-auto	1	fail	1	0	parse_error	json	default_filetype(json)	azure-pipelines	None	not_run
+02-extless-default-yaml	0	ok	0	0	valid	yaml	default_filetype(yaml)	azure-pipelines	True	valid
+03-explicit-force-yaml	0	ok	0	0	valid	yaml	explicit_force_filetype	azure-pipelines	True	valid
+04-named-yaml-hook	0	ok	0	0	valid	yaml	extension_map	azure-pipelines	True	valid
+05-stdin-ci-convention	0	ok	0	0	valid	yaml	default_filetype(yaml)	azure-pipelines	True	valid
+06-stdin-stock-json	1	fail	1	0	parse_error	json	default_filetype(json)	azure-pipelines	None	not_run
+07-stdin-yaml-no-transform	1	fail	0	1	validation_failed	yaml	default_filetype(yaml)	identity_default	False	invalid
+08-named-yaml-no-transform	1	fail	0	1	validation_failed	yaml	extension_map	identity_default	False	invalid
+09-group-extless-corrected	0	ok	0	0	-	-	-	-	-	-
+10-group-extless-stock	1	fail	3	0	-	-	-	-	-	-
+11-group-explicit-force	0	ok	0	0	-	-	-	-	-	-
+12-stdin-group-plain-build	0	ok	0	0	valid	yaml	default_filetype(yaml)	azure-pipelines	False	valid
+12-stdin-group-security-gate-each	0	ok	0	0	valid	yaml	default_filetype(yaml)	azure-pipelines	True	valid
+12-stdin-group-steps-if-expression	0	ok	0	0	valid	yaml	default_filetype(yaml)	azure-pipelines	True	valid

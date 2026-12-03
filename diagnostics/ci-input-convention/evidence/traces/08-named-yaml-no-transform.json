@@ -1,0 +1,356 @@
+{
+  "route": "R2c-named-no-transform",
+  "label": "named yaml / no transform",
+  "source": "file",
+  "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+  "byte_length": 475,
+  "content_sha256": "ae946091608247acc8613e72b1a820d3eb34133ecd0b0252e931ed9da06924d4",
+  "options": {
+    "default_filetype": "json",
+    "force_filetype": null,
+    "data_transform": null,
+    "schema": "vendor.azure-pipelines"
+  },
+  "stages": {
+    "format_selection": {
+      "status": "selected",
+      "raw_extract": "yaml",
+      "extension_map_tag": "yaml",
+      "detected_tag_without_force": "yaml",
+      "forced_tag": null,
+      "selected_parser_tag": "yaml",
+      "selection_basis": "extension_map",
+      "error": null
+    },
+    "parse": {
+      "status": "parsed",
+      "parser_tag": "yaml"
+    },
+    "transform": {
+      "requested": "identity_default",
+      "implementation": "Transform",
+      "callback": "identity",
+      "ran": true,
+      "shape_before_fingerprint": "726c59f070ebbe47",
+      "shape_before": {
+        "kind": "object",
+        "key_count": 1,
+        "keys": [
+          "jobs"
+        ],
+        "fields": {
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "${{ each target in parameters.releaseTargets }}"
+                ],
+                "fields": {
+                  "${{ each target in parameters.releaseTargets }}": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "job",
+                          "steps"
+                        ],
+                        "fields": {
+                          "job": {
+                            "kind": "string",
+                            "length": 12
+                          },
+                          "steps": {
+                            "kind": "array",
+                            "length": 1,
+                            "items": [
+                              {
+                                "kind": "object",
+                                "key_count": 2,
+                                "keys": [
+                                  "bash",
+                                  "displayName"
+                                ],
+                                "fields": {
+                                  "bash": {
+                                    "kind": "depth-limit"
+                                  },
+                                  "displayName": {
+                                    "kind": "depth-limit"
+                                  }
+                                },
+                                "truncated": false
+                              }
+                            ],
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      },
+      "status": "transformed",
+      "shape_after_fingerprint": "726c59f070ebbe47",
+      "shape_changed": false,
+      "structural_changes": [],
+      "shape_after": {
+        "kind": "object",
+        "key_count": 1,
+        "keys": [
+          "jobs"
+        ],
+        "fields": {
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "${{ each target in parameters.releaseTargets }}"
+                ],
+                "fields": {
+                  "${{ each target in parameters.releaseTargets }}": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "job",
+                          "steps"
+                        ],
+                        "fields": {
+                          "job": {
+                            "kind": "string",
+                            "length": 12
+                          },
+                          "steps": {
+                            "kind": "array",
+                            "length": 1,
+                            "items": [
+                              {
+                                "kind": "object",
+                                "key_count": 2,
+                                "keys": [
+                                  "bash",
+                                  "displayName"
+                                ],
+                                "fields": {
+                                  "bash": {
+                                    "kind": "depth-limit"
+                                  },
+                                  "displayName": {
+                                    "kind": "depth-limit"
+                                  }
+                                },
+                                "truncated": false
+                              }
+                            ],
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      }
+    },
+    "validator_input": {
+      "status": "present",
+      "fingerprint": "726c59f070ebbe47",
+      "shape": {
+        "kind": "object",
+        "key_count": 1,
+        "keys": [
+          "jobs"
+        ],
+        "fields": {
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "${{ each target in parameters.releaseTargets }}"
+                ],
+                "fields": {
+                  "${{ each target in parameters.releaseTargets }}": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "job",
+                          "steps"
+                        ],
+                        "fields": {
+                          "job": {
+                            "kind": "string",
+                            "length": 12
+                          },
+                          "steps": {
+                            "kind": "array",
+                            "length": 1,
+                            "items": [
+                              {
+                                "kind": "object",
+                                "key_count": 2,
+                                "keys": [
+                                  "bash",
+                                  "displayName"
+                                ],
+                                "fields": {
+                                  "bash": {
+                                    "kind": "depth-limit"
+                                  },
+                                  "displayName": {
+                                    "kind": "depth-limit"
+                                  }
+                                },
+                                "truncated": false
+                              }
+                            ],
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      },
+      "note": "This is the object passed to validator.iter_errors; pre-transform shape is in stages.transform.shape_before."
+    },
+    "validation": {
+      "status": "invalid",
+      "top_level_error_count": 1,
+      "first_top_level": {
+        "path": "$",
+        "keyword": "oneOf"
+      },
+      "best_deep_match": {
+        "path": "$.jobs[0]",
+        "keyword": "additionalProperties"
+      },
+      "error_locators": [
+        {
+          "path": "$",
+          "keyword": "oneOf"
+        },
+        {
+          "path": "$",
+          "keyword": "anyOf"
+        },
+        {
+          "path": "$",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "required"
+        },
+        {
+          "path": "$",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "required"
+        },
+        {
+          "path": "$.jobs[0]",
+          "keyword": "anyOf"
+        },
+        {
+          "path": "$.jobs[0]",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$.jobs[0]",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$.jobs[0]",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "required"
+        },
+        {
+          "path": "$",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "required"
+        },
+        {
+          "path": "$",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "required"
+        },
+        {
+          "path": "$",
+          "keyword": "additionalProperties"
+        },
+        {
+          "path": "$",
+          "keyword": "required"
+        },
+        {
+          "path": "$",
+          "keyword": "type"
+        }
+      ]
+    }
+  },
+  "overall": "validation_failed"
+}

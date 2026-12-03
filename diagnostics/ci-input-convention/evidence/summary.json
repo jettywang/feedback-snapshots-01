@@ -1,0 +1,760 @@
+{
+  "routes": [
+    {
+      "cli_id": "01-extless-auto",
+      "cli_exit": 1,
+      "cli_status": "fail",
+      "cli_parse_errors": 1,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "trace": {
+        "route": "R1-extless-auto",
+        "label": "extensionless file / auto-detect defaults",
+        "source": "file",
+        "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "json",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "parse_error",
+        "selected_parser": "json",
+        "selection_basis": "default_filetype(json)",
+        "raw_extract": "record",
+        "parse_status": "parse_error",
+        "parse_error_type": "FailedFileLoadError",
+        "transform_requested": "azure-pipelines",
+        "transform_callback": null,
+        "transform_status": "not_run",
+        "shape_changed": null,
+        "reshape": [],
+        "validator_shape_fingerprint": null,
+        "validation_status": "not_run",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "02-extless-default-yaml",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --default-filetype yaml /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "trace": {
+        "route": "R1b-extless-approved",
+        "label": "extensionless file / default yaml convention",
+        "source": "file",
+        "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "yaml",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "default_filetype(yaml)",
+        "raw_extract": "record",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": true,
+        "reshape": [
+          "$.jobs[0]:keys_added ['job', 'steps']",
+          "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+        ],
+        "validator_shape_fingerprint": "0ffc26c4f5c81248",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "03-explicit-force-yaml",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --force-filetype yaml /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "trace": {
+        "route": "R2-explicit-force",
+        "label": "explicit --force-filetype yaml override",
+        "source": "file",
+        "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "json",
+          "force_filetype": "yaml",
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "explicit_force_filetype",
+        "raw_extract": "record",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": true,
+        "reshape": [
+          "$.jobs[0]:keys_added ['job', 'steps']",
+          "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+        ],
+        "validator_shape_fingerprint": "0ffc26c4f5c81248",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "04-named-yaml-hook",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+      "trace": {
+        "route": "R2b-named-yaml",
+        "label": "azure-pipelines.yaml hook convention",
+        "source": "file",
+        "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "json",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "extension_map",
+        "raw_extract": "yaml",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": true,
+        "reshape": [
+          "$.jobs[0]:keys_added ['job', 'steps']",
+          "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+        ],
+        "validator_shape_fingerprint": "0ffc26c4f5c81248",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "05-stdin-ci-convention",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --default-filetype yaml -",
+      "trace": {
+        "route": "R3-stdin-approved",
+        "label": "stdin / CI yaml+transform convention",
+        "source": "stdin",
+        "input_name": "-",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "yaml",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "default_filetype(yaml)",
+        "raw_extract": "-",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": true,
+        "reshape": [
+          "$.jobs[0]:keys_added ['job', 'steps']",
+          "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+        ],
+        "validator_shape_fingerprint": "0ffc26c4f5c81248",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "06-stdin-stock-json",
+      "cli_exit": 1,
+      "cli_status": "fail",
+      "cli_parse_errors": 1,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines -",
+      "trace": {
+        "route": "R3a-stdin-stock",
+        "label": "stdin / stock json default",
+        "source": "stdin",
+        "input_name": "-",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "json",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "parse_error",
+        "selected_parser": "json",
+        "selection_basis": "default_filetype(json)",
+        "raw_extract": "-",
+        "parse_status": "parse_error",
+        "parse_error_type": "FailedFileLoadError",
+        "transform_requested": "azure-pipelines",
+        "transform_callback": null,
+        "transform_status": "not_run",
+        "shape_changed": null,
+        "reshape": [],
+        "validator_shape_fingerprint": null,
+        "validation_status": "not_run",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "07-stdin-yaml-no-transform",
+      "cli_exit": 1,
+      "cli_status": "fail",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 1,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --default-filetype yaml -",
+      "trace": {
+        "route": "R3b-stdin-no-transform",
+        "label": "stdin / yaml only, identity transform",
+        "source": "stdin",
+        "input_name": "-",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "yaml",
+          "force_filetype": null,
+          "data_transform": null,
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "validation_failed",
+        "selected_parser": "yaml",
+        "selection_basis": "default_filetype(yaml)",
+        "raw_extract": "-",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "identity_default",
+        "transform_callback": "identity",
+        "transform_status": "transformed",
+        "shape_changed": false,
+        "reshape": [],
+        "validator_shape_fingerprint": "726c59f070ebbe47",
+        "validation_status": "invalid",
+        "validation_best_deep": {
+          "path": "$.jobs[0]",
+          "keyword": "additionalProperties"
+        }
+      }
+    },
+    {
+      "cli_id": "08-named-yaml-no-transform",
+      "cli_exit": 1,
+      "cli_status": "fail",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 1,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+      "trace": {
+        "route": "R2c-named-no-transform",
+        "label": "named yaml / no transform",
+        "source": "file",
+        "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "json",
+          "force_filetype": null,
+          "data_transform": null,
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "validation_failed",
+        "selected_parser": "yaml",
+        "selection_basis": "extension_map",
+        "raw_extract": "yaml",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "identity_default",
+        "transform_callback": "identity",
+        "transform_status": "transformed",
+        "shape_changed": false,
+        "reshape": [],
+        "validator_shape_fingerprint": "726c59f070ebbe47",
+        "validation_status": "invalid",
+        "validation_best_deep": {
+          "path": "$.jobs[0]",
+          "keyword": "additionalProperties"
+        }
+      }
+    },
+    {
+      "cli_id": "09-group-extless-corrected",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --default-filetype yaml /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/steps-if.record /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/plain-build.record"
+    },
+    {
+      "cli_id": "10-group-extless-stock",
+      "cli_exit": 1,
+      "cli_status": "fail",
+      "cli_parse_errors": 3,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/steps-if.record /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/plain-build.record"
+    },
+    {
+      "cli_id": "11-group-explicit-force",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --force-filetype yaml /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/steps-if.record /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/plain-build.record"
+    },
+    {
+      "cli_id": "12-stdin-group-plain-build",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --default-filetype yaml -",
+      "trace": {
+        "route": "R3-group-plain-build",
+        "label": "stdin group plain-build",
+        "source": "stdin",
+        "input_name": "-",
+        "content_sha256": "497ba60c3fe4ee42",
+        "options": {
+          "default_filetype": "yaml",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "default_filetype(yaml)",
+        "raw_extract": "-",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": false,
+        "reshape": [],
+        "validator_shape_fingerprint": "7b7bd4ba2678c951",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "12-stdin-group-security-gate-each",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --default-filetype yaml -",
+      "trace": {
+        "route": "R3-group-security-gate-each",
+        "label": "stdin group security-gate-each",
+        "source": "stdin",
+        "input_name": "-",
+        "content_sha256": "ae946091608247ac",
+        "options": {
+          "default_filetype": "yaml",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "default_filetype(yaml)",
+        "raw_extract": "-",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": true,
+        "reshape": [
+          "$.jobs[0]:keys_added ['job', 'steps']",
+          "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+        ],
+        "validator_shape_fingerprint": "0ffc26c4f5c81248",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    },
+    {
+      "cli_id": "12-stdin-group-steps-if-expression",
+      "cli_exit": 0,
+      "cli_status": "ok",
+      "cli_parse_errors": 0,
+      "cli_validation_errors": 0,
+      "cli_argv": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/.venv/bin/check-jsonschema -o json --builtin-schema vendor.azure-pipelines --regex-variant nonunicode --data-transform azure-pipelines --default-filetype yaml -",
+      "trace": {
+        "route": "R3-group-steps-if-expression",
+        "label": "stdin group steps-if-expression",
+        "source": "stdin",
+        "input_name": "-",
+        "content_sha256": "eb81bec9852d9689",
+        "options": {
+          "default_filetype": "yaml",
+          "force_filetype": null,
+          "data_transform": "azure-pipelines",
+          "schema": "vendor.azure-pipelines"
+        },
+        "probe_overall": "valid",
+        "selected_parser": "yaml",
+        "selection_basis": "default_filetype(yaml)",
+        "raw_extract": "-",
+        "parse_status": "parsed",
+        "parse_error_type": null,
+        "transform_requested": "azure-pipelines",
+        "transform_callback": "azure_main",
+        "transform_status": "transformed",
+        "shape_changed": true,
+        "reshape": [
+          "$.steps[0]:keys_added ['task', 'inputs']",
+          "$.steps[0]:keys_removed ['${{ if succeeded() }}']"
+        ],
+        "validator_shape_fingerprint": "616b8a94cb06687a",
+        "validation_status": "valid",
+        "validation_best_deep": null
+      }
+    }
+  ],
+  "traces": [
+    {
+      "route": "R1-extless-auto",
+      "label": "extensionless file / auto-detect defaults",
+      "source": "file",
+      "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "json",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "parse_error",
+      "selected_parser": "json",
+      "selection_basis": "default_filetype(json)",
+      "raw_extract": "record",
+      "parse_status": "parse_error",
+      "parse_error_type": "FailedFileLoadError",
+      "transform_requested": "azure-pipelines",
+      "transform_callback": null,
+      "transform_status": "not_run",
+      "shape_changed": null,
+      "reshape": [],
+      "validator_shape_fingerprint": null,
+      "validation_status": "not_run",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R1b-extless-approved",
+      "label": "extensionless file / default yaml convention",
+      "source": "file",
+      "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "yaml",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "raw_extract": "record",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": true,
+      "reshape": [
+        "$.jobs[0]:keys_added ['job', 'steps']",
+        "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+      ],
+      "validator_shape_fingerprint": "0ffc26c4f5c81248",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R2-explicit-force",
+      "label": "explicit --force-filetype yaml override",
+      "source": "file",
+      "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "json",
+        "force_filetype": "yaml",
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "explicit_force_filetype",
+      "raw_extract": "record",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": true,
+      "reshape": [
+        "$.jobs[0]:keys_added ['job', 'steps']",
+        "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+      ],
+      "validator_shape_fingerprint": "0ffc26c4f5c81248",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R2b-named-yaml",
+      "label": "azure-pipelines.yaml hook convention",
+      "source": "file",
+      "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "json",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "extension_map",
+      "raw_extract": "yaml",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": true,
+      "reshape": [
+        "$.jobs[0]:keys_added ['job', 'steps']",
+        "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+      ],
+      "validator_shape_fingerprint": "0ffc26c4f5c81248",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R3-stdin-approved",
+      "label": "stdin / CI yaml+transform convention",
+      "source": "stdin",
+      "input_name": "-",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "yaml",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "raw_extract": "-",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": true,
+      "reshape": [
+        "$.jobs[0]:keys_added ['job', 'steps']",
+        "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+      ],
+      "validator_shape_fingerprint": "0ffc26c4f5c81248",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R3a-stdin-stock",
+      "label": "stdin / stock json default",
+      "source": "stdin",
+      "input_name": "-",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "json",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "parse_error",
+      "selected_parser": "json",
+      "selection_basis": "default_filetype(json)",
+      "raw_extract": "-",
+      "parse_status": "parse_error",
+      "parse_error_type": "FailedFileLoadError",
+      "transform_requested": "azure-pipelines",
+      "transform_callback": null,
+      "transform_status": "not_run",
+      "shape_changed": null,
+      "reshape": [],
+      "validator_shape_fingerprint": null,
+      "validation_status": "not_run",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R3b-stdin-no-transform",
+      "label": "stdin / yaml only, identity transform",
+      "source": "stdin",
+      "input_name": "-",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "yaml",
+        "force_filetype": null,
+        "data_transform": null,
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "validation_failed",
+      "selected_parser": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "raw_extract": "-",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "identity_default",
+      "transform_callback": "identity",
+      "transform_status": "transformed",
+      "shape_changed": false,
+      "reshape": [],
+      "validator_shape_fingerprint": "726c59f070ebbe47",
+      "validation_status": "invalid",
+      "validation_best_deep": {
+        "path": "$.jobs[0]",
+        "keyword": "additionalProperties"
+      }
+    },
+    {
+      "route": "R2c-named-no-transform",
+      "label": "named yaml / no transform",
+      "source": "file",
+      "input_name": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.yaml",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "json",
+        "force_filetype": null,
+        "data_transform": null,
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "validation_failed",
+      "selected_parser": "yaml",
+      "selection_basis": "extension_map",
+      "raw_extract": "yaml",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "identity_default",
+      "transform_callback": "identity",
+      "transform_status": "transformed",
+      "shape_changed": false,
+      "reshape": [],
+      "validator_shape_fingerprint": "726c59f070ebbe47",
+      "validation_status": "invalid",
+      "validation_best_deep": {
+        "path": "$.jobs[0]",
+        "keyword": "additionalProperties"
+      }
+    },
+    {
+      "route": "R3-group-plain-build",
+      "label": "stdin group plain-build",
+      "source": "stdin",
+      "input_name": "-",
+      "content_sha256": "497ba60c3fe4ee42",
+      "options": {
+        "default_filetype": "yaml",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "raw_extract": "-",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": false,
+      "reshape": [],
+      "validator_shape_fingerprint": "7b7bd4ba2678c951",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R3-group-security-gate-each",
+      "label": "stdin group security-gate-each",
+      "source": "stdin",
+      "input_name": "-",
+      "content_sha256": "ae946091608247ac",
+      "options": {
+        "default_filetype": "yaml",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "raw_extract": "-",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": true,
+      "reshape": [
+        "$.jobs[0]:keys_added ['job', 'steps']",
+        "$.jobs[0]:keys_removed ['${{ each target in parameters.releaseTargets }}']"
+      ],
+      "validator_shape_fingerprint": "0ffc26c4f5c81248",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    },
+    {
+      "route": "R3-group-steps-if-expression",
+      "label": "stdin group steps-if-expression",
+      "source": "stdin",
+      "input_name": "-",
+      "content_sha256": "eb81bec9852d9689",
+      "options": {
+        "default_filetype": "yaml",
+        "force_filetype": null,
+        "data_transform": "azure-pipelines",
+        "schema": "vendor.azure-pipelines"
+      },
+      "probe_overall": "valid",
+      "selected_parser": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "raw_extract": "-",
+      "parse_status": "parsed",
+      "parse_error_type": null,
+      "transform_requested": "azure-pipelines",
+      "transform_callback": "azure_main",
+      "transform_status": "transformed",
+      "shape_changed": true,
+      "reshape": [
+        "$.steps[0]:keys_added ['task', 'inputs']",
+        "$.steps[0]:keys_removed ['${{ if succeeded() }}']"
+      ],
+      "validator_shape_fingerprint": "616b8a94cb06687a",
+      "validation_status": "valid",
+      "validation_best_deep": null
+    }
+  ]
+}

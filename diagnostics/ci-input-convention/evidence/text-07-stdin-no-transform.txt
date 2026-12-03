@@ -1,0 +1,10 @@
+Schema validation errors were encountered.
+  -::$: {'jobs': [{'${{ each target in parameters.releaseTargets }}': [{'job': 'SecurityGate', 'steps': [{'bash': 'echo "auditing release target ${{ target }}"\nnpm audit --audit-level=high\n', 'displayName': 'Dependency security audit'}]}]}]} is not valid under any of the given schemas
+  Underlying errors caused this.
+
+  Best Match:
+    $: {'jobs': [{'${{ each target in parameters.releaseTargets }}': [{'job': 'SecurityGate', 'steps': [{'bash': 'echo "auditing release target ${{ target }}"\nnpm audit --audit-level=high\n', 'displayName': 'Dependency security audit'}]}]}]} is not of type 'string'
+  Best Deep Match:
+    $.jobs[0]: Additional properties are not allowed ('${{ each target in parameters.releaseTargets }}' was unexpected)
+
+  16 other errors were produced. Use '--verbose' to see all errors.

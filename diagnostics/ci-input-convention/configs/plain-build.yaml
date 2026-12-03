@@ -1,0 +1,15 @@
+# FB-58399 group record C: plain pipeline without compile-time expressions.
+trigger:
+  branches:
+    include: [main]
+pool:
+  vmImage: ubuntu-22.04
+jobs:
+  - job: BuildAndTest
+    steps:
+      - checkout: self
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '20.x'
+      - bash: npm ci && npm test
+        displayName: Build and test

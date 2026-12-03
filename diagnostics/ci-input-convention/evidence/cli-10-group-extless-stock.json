@@ -1,0 +1,18 @@
+{
+  "status": "fail",
+  "errors": [],
+  "parse_errors": [
+    {
+      "filename": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record",
+      "message": "Failed to parse /Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/security-gate.record"
+    },
+    {
+      "filename": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/steps-if.record",
+      "message": "Failed to parse /Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/steps-if.record"
+    },
+    {
+      "filename": "/Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/plain-build.record",
+      "message": "Failed to parse /Users/apple/Documents/\u7528\u6237\u53cd\u9988\u9879\u76ee/run-control/launch-20261204-0000/jobs/58399/workspace/diagnostics/ci-input-convention/records/plain-build.record"
+    }
+  ]
+}

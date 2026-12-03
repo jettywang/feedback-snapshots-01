@@ -1,0 +1,495 @@
+{
+  "route": "R3-group-plain-build",
+  "label": "stdin group plain-build",
+  "source": "stdin",
+  "input_name": "-",
+  "byte_length": 349,
+  "content_sha256": "497ba60c3fe4ee427cb5691cb1883915f3934efb881c1d901925beb6f6e4df90",
+  "options": {
+    "default_filetype": "yaml",
+    "force_filetype": null,
+    "data_transform": "azure-pipelines",
+    "schema": "vendor.azure-pipelines"
+  },
+  "stages": {
+    "format_selection": {
+      "status": "selected",
+      "raw_extract": "-",
+      "extension_map_tag": null,
+      "detected_tag_without_force": "yaml",
+      "forced_tag": null,
+      "selected_parser_tag": "yaml",
+      "selection_basis": "default_filetype(yaml)",
+      "error": null
+    },
+    "parse": {
+      "status": "parsed",
+      "parser_tag": "yaml"
+    },
+    "transform": {
+      "requested": "azure-pipelines",
+      "implementation": "Transform",
+      "callback": "azure_main",
+      "ran": true,
+      "shape_before_fingerprint": "7b7bd4ba2678c951",
+      "shape_before": {
+        "kind": "object",
+        "key_count": 3,
+        "keys": [
+          "trigger",
+          "pool",
+          "jobs"
+        ],
+        "fields": {
+          "trigger": {
+            "kind": "object",
+            "key_count": 1,
+            "keys": [
+              "branches"
+            ],
+            "fields": {
+              "branches": {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "include"
+                ],
+                "fields": {
+                  "include": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "string",
+                        "length": 4
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            },
+            "truncated": false
+          },
+          "pool": {
+            "kind": "object",
+            "key_count": 1,
+            "keys": [
+              "vmImage"
+            ],
+            "fields": {
+              "vmImage": {
+                "kind": "string",
+                "length": 12
+              }
+            },
+            "truncated": false
+          },
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 2,
+                "keys": [
+                  "job",
+                  "steps"
+                ],
+                "fields": {
+                  "job": {
+                    "kind": "string",
+                    "length": 12
+                  },
+                  "steps": {
+                    "kind": "array",
+                    "length": 3,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 1,
+                        "keys": [
+                          "checkout"
+                        ],
+                        "fields": {
+                          "checkout": {
+                            "kind": "string",
+                            "length": 4
+                          }
+                        },
+                        "truncated": false
+                      },
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "task",
+                          "inputs"
+                        ],
+                        "fields": {
+                          "task": {
+                            "kind": "string",
+                            "length": 10
+                          },
+                          "inputs": {
+                            "kind": "object",
+                            "key_count": 1,
+                            "keys": [
+                              "versionSpec"
+                            ],
+                            "fields": {
+                              "versionSpec": {
+                                "kind": "string",
+                                "length": 4
+                              }
+                            },
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      },
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "bash",
+                          "displayName"
+                        ],
+                        "fields": {
+                          "bash": {
+                            "kind": "string",
+                            "length": 18
+                          },
+                          "displayName": {
+                            "kind": "string",
+                            "length": 14
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      },
+      "status": "transformed",
+      "shape_after_fingerprint": "7b7bd4ba2678c951",
+      "shape_changed": false,
+      "structural_changes": [],
+      "shape_after": {
+        "kind": "object",
+        "key_count": 3,
+        "keys": [
+          "trigger",
+          "pool",
+          "jobs"
+        ],
+        "fields": {
+          "trigger": {
+            "kind": "object",
+            "key_count": 1,
+            "keys": [
+              "branches"
+            ],
+            "fields": {
+              "branches": {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "include"
+                ],
+                "fields": {
+                  "include": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "string",
+                        "length": 4
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            },
+            "truncated": false
+          },
+          "pool": {
+            "kind": "object",
+            "key_count": 1,
+            "keys": [
+              "vmImage"
+            ],
+            "fields": {
+              "vmImage": {
+                "kind": "string",
+                "length": 12
+              }
+            },
+            "truncated": false
+          },
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 2,
+                "keys": [
+                  "job",
+                  "steps"
+                ],
+                "fields": {
+                  "job": {
+                    "kind": "string",
+                    "length": 12
+                  },
+                  "steps": {
+                    "kind": "array",
+                    "length": 3,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 1,
+                        "keys": [
+                          "checkout"
+                        ],
+                        "fields": {
+                          "checkout": {
+                            "kind": "string",
+                            "length": 4
+                          }
+                        },
+                        "truncated": false
+                      },
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "task",
+                          "inputs"
+                        ],
+                        "fields": {
+                          "task": {
+                            "kind": "string",
+                            "length": 10
+                          },
+                          "inputs": {
+                            "kind": "object",
+                            "key_count": 1,
+                            "keys": [
+                              "versionSpec"
+                            ],
+                            "fields": {
+                              "versionSpec": {
+                                "kind": "string",
+                                "length": 4
+                              }
+                            },
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      },
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "bash",
+                          "displayName"
+                        ],
+                        "fields": {
+                          "bash": {
+                            "kind": "string",
+                            "length": 18
+                          },
+                          "displayName": {
+                            "kind": "string",
+                            "length": 14
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      }
+    },
+    "validator_input": {
+      "status": "present",
+      "fingerprint": "7b7bd4ba2678c951",
+      "shape": {
+        "kind": "object",
+        "key_count": 3,
+        "keys": [
+          "trigger",
+          "pool",
+          "jobs"
+        ],
+        "fields": {
+          "trigger": {
+            "kind": "object",
+            "key_count": 1,
+            "keys": [
+              "branches"
+            ],
+            "fields": {
+              "branches": {
+                "kind": "object",
+                "key_count": 1,
+                "keys": [
+                  "include"
+                ],
+                "fields": {
+                  "include": {
+                    "kind": "array",
+                    "length": 1,
+                    "items": [
+                      {
+                        "kind": "string",
+                        "length": 4
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            },
+            "truncated": false
+          },
+          "pool": {
+            "kind": "object",
+            "key_count": 1,
+            "keys": [
+              "vmImage"
+            ],
+            "fields": {
+              "vmImage": {
+                "kind": "string",
+                "length": 12
+              }
+            },
+            "truncated": false
+          },
+          "jobs": {
+            "kind": "array",
+            "length": 1,
+            "items": [
+              {
+                "kind": "object",
+                "key_count": 2,
+                "keys": [
+                  "job",
+                  "steps"
+                ],
+                "fields": {
+                  "job": {
+                    "kind": "string",
+                    "length": 12
+                  },
+                  "steps": {
+                    "kind": "array",
+                    "length": 3,
+                    "items": [
+                      {
+                        "kind": "object",
+                        "key_count": 1,
+                        "keys": [
+                          "checkout"
+                        ],
+                        "fields": {
+                          "checkout": {
+                            "kind": "string",
+                            "length": 4
+                          }
+                        },
+                        "truncated": false
+                      },
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "task",
+                          "inputs"
+                        ],
+                        "fields": {
+                          "task": {
+                            "kind": "string",
+                            "length": 10
+                          },
+                          "inputs": {
+                            "kind": "object",
+                            "key_count": 1,
+                            "keys": [
+                              "versionSpec"
+                            ],
+                            "fields": {
+                              "versionSpec": {
+                                "kind": "string",
+                                "length": 4
+                              }
+                            },
+                            "truncated": false
+                          }
+                        },
+                        "truncated": false
+                      },
+                      {
+                        "kind": "object",
+                        "key_count": 2,
+                        "keys": [
+                          "bash",
+                          "displayName"
+                        ],
+                        "fields": {
+                          "bash": {
+                            "kind": "string",
+                            "length": 18
+                          },
+                          "displayName": {
+                            "kind": "string",
+                            "length": 14
+                          }
+                        },
+                        "truncated": false
+                      }
+                    ],
+                    "truncated": false
+                  }
+                },
+                "truncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        "truncated": false
+      },
+      "note": "This is the object passed to validator.iter_errors; pre-transform shape is in stages.transform.shape_before."
+    },
+    "validation": {
+      "status": "valid",
+      "error_count": 0
+    }
+  },
+  "overall": "valid"
+}
