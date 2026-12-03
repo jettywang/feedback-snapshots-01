@@ -1,0 +1,33 @@
+{
+  "result_id": "BR-20261204015038-f36e",
+  "ts_utc": "2026-12-03T17:50:38.329Z",
+  "ts_local": "2026-12-04T01:50:38+08:00",
+  "project": "order-svc",
+  "project_label": "订单服务项目（走项目显式声明的本地模式）",
+  "scope": "project-explicit",
+  "mode_id": "order-standard",
+  "mode_version": "1.4.0",
+  "mode_sha256": "4ead741c74444545d46bbb203371c1dd9e2d70ecc80e8ef18ced0e6eeda15e8d",
+  "schema_path_repo": "drills/mode-release/modes/local/order-standard.mode.json",
+  "instance_path_repo": "drills/mode-release/projects/order-svc/formal/order-formal.config.json",
+  "instance_sha256": "372b39948331e7c6ad60bf0b7fdfa6392904560e2f4a389ce8725f58faa2874b",
+  "cli_argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "-o",
+    "json",
+    "--schemafile",
+    "drills/mode-release/modes/local/order-standard.mode.json",
+    "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+  ],
+  "cli_returncode": 0,
+  "cli_duration_s": 0.136,
+  "receipt": "receipts/032-pipeline-order-svc.json",
+  "validation_status": "pass",
+  "errors": [],
+  "parse_errors": [],
+  "business_decision": "PROCEED",
+  "fallback_reason": null,
+  "business_message": "[2026-12-04T01:50:38+08:00] 业务流水线 project=order-svc scope=project-explicit mode=order-standard@1.4.0 instance=drills/mode-release/projects/order-svc/formal/order-formal.config.json -> 校验pass 业务决定=PROCEED"
+}

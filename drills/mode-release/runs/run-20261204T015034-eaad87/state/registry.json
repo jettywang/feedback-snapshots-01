@@ -1,0 +1,177 @@
+{
+  "run_id": "run-20261204T015034-eaad87",
+  "created_at_utc": "2026-12-03T17:50:34.036Z",
+  "created_at_local": "2026-12-04T01:50:34+08:00",
+  "kit_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/drills/mode-release",
+  "cli_prefix": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema"
+  ],
+  "active_pointer": {
+    "mode_id": "release-candidate",
+    "path_kit": "modes/release-candidate/candidate.mode.json",
+    "updated_at_utc": "2026-12-03T17:50:37.496Z",
+    "updated_at_local": "2026-12-04T01:50:37+08:00",
+    "updated_by": "oncall-drill-lead",
+    "mode_sha256": "cb4bc92ed28a971e151dabc825d683f663b57776a01de83bf2067baf90f78acc",
+    "note": "drill 演练的全局活跃指针（生产中对应仓库 release/active-pointer.json）"
+  },
+  "projects": {
+    "platform": {
+      "label": "平台业务线（走全局活跃指针）",
+      "declaration_path_repo": null
+    },
+    "order-svc": {
+      "label": "订单服务项目（走项目显式声明的本地模式）",
+      "declaration_path_repo": "drills/mode-release/projects/order-svc/mode-declaration.json"
+    }
+  },
+  "modes": {
+    "prod-baseline": {
+      "role": "active-baseline",
+      "label": "现役模式（旧流水线全局规则 v1.0.0）",
+      "path_kit": "modes/prod-baseline/baseline.mode.json",
+      "path_repo": "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+      "sha256": "d4278487ab1d8c3e110202f422a4ad649637dae70ebb1bf924951c9966ef3ab8",
+      "x_mode_id": "prod-baseline",
+      "x_mode_version": "1.0.0",
+      "x_mode_scope": "global",
+      "status": "enabled",
+      "milestones": {
+        "active_at": {
+          "ts_utc": "2026-12-03T17:50:34.036Z",
+          "ts_local": "2026-12-04T01:50:34+08:00",
+          "note": "演练开始时现役模式已在旧流水线上服役（模拟生产指针）"
+        },
+        "verified_at": {
+          "ts_utc": "2026-12-03T17:50:35.595Z",
+          "ts_local": "2026-12-04T01:50:35+08:00",
+          "result_id": "BR-20261204015035-4423",
+          "mode_id_used": "prod-baseline",
+          "scope": "global-active",
+          "evidence": [
+            "business-results/BR-20261204015035-4423.json",
+            "receipts/012-pipeline-platform.json"
+          ],
+          "note": "演练开始时旧流水线用现役模式对平台正式配置完成的首次核验"
+        },
+        "activated_at": {
+          "ts_utc": "2026-12-03T17:50:37.229Z",
+          "ts_local": "2026-12-04T01:50:37+08:00",
+          "actor": "oncall-drill-rollback",
+          "evidence": [
+            "state/active-pointer.json"
+          ],
+          "note": "指针原子切换完成：这是‘模式已经启用’的时刻"
+        }
+      }
+    },
+    "release-candidate": {
+      "role": "release-candidate",
+      "label": "发布候选模式 v2.0.0-rc1",
+      "path_kit": "modes/release-candidate/candidate.mode.json",
+      "path_repo": "drills/mode-release/modes/release-candidate/candidate.mode.json",
+      "sha256": "cb4bc92ed28a971e151dabc825d683f663b57776a01de83bf2067baf90f78acc",
+      "x_mode_id": "release-candidate",
+      "x_mode_version": "2.0.0-rc1",
+      "x_mode_scope": "global",
+      "status": "enabled",
+      "milestones": {
+        "reviewable_at": {
+          "ts_utc": "2026-12-03T17:50:36.426Z",
+          "ts_local": "2026-12-04T01:50:36+08:00",
+          "evidence": [
+            "016-meta-engine-release-candidate.json",
+            "017-meta-bundle-release-candidate.json"
+          ],
+          "note": "两道元模式均通过，候选包进入评审队列——这是‘可被评审’的时刻"
+        },
+        "approved_at": {
+          "ts_utc": "2026-12-03T17:50:37.230Z",
+          "ts_local": "2026-12-04T01:50:37+08:00",
+          "approval_id": "APR-release-candidate-20261204015037-aa03",
+          "reviewer": "oncall-drill-lead",
+          "evidence": [
+            "approvals/release-candidate.approval.json"
+          ],
+          "note": "评审批准：这是‘批准启用’的时刻"
+        },
+        "activated_at": {
+          "ts_utc": "2026-12-03T17:50:37.496Z",
+          "ts_local": "2026-12-04T01:50:37+08:00",
+          "actor": "oncall-drill-lead",
+          "evidence": [
+            "state/active-pointer.json"
+          ],
+          "note": "指针原子切换完成：这是‘模式已经启用’的时刻"
+        },
+        "verified_at": {
+          "ts_utc": "2026-12-03T17:50:37.633Z",
+          "ts_local": "2026-12-04T01:50:37+08:00",
+          "result_id": "BR-20261204015037-2992",
+          "mode_id_used": "release-candidate",
+          "scope": "global-active",
+          "evidence": [
+            "business-results/BR-20261204015037-2992.json",
+            "receipts/027-pipeline-platform.json"
+          ],
+          "note": "候选启用后首次对平台正式配置完成真实 CLI 核验——这是‘实际核验实例’的时刻"
+        }
+      },
+      "meta_gates": {
+        "passed": true,
+        "engine_receipt": "016-meta-engine-release-candidate.json",
+        "bundle_receipt": "017-meta-bundle-release-candidate.json",
+        "checked_at_utc": "2026-12-03T17:50:36.426Z"
+      }
+    },
+    "order-standard": {
+      "role": "project-local",
+      "label": "order-svc 显式选用的本地模式 v1.4.0",
+      "path_kit": "modes/local/order-standard.mode.json",
+      "path_repo": "drills/mode-release/modes/local/order-standard.mode.json",
+      "sha256": "4ead741c74444545d46bbb203371c1dd9e2d70ecc80e8ef18ced0e6eeda15e8d",
+      "x_mode_id": "order-standard",
+      "x_mode_version": "1.4.0",
+      "x_mode_scope": "project",
+      "status": "project-local-present",
+      "milestones": {
+        "project_verified_at": {
+          "ts_utc": "2026-12-03T17:50:38.329Z",
+          "ts_local": "2026-12-04T01:50:38+08:00",
+          "result_id": "BR-20261204015038-f36e",
+          "mode_id_used": "order-standard",
+          "scope": "project-explicit",
+          "evidence": [
+            "business-results/BR-20261204015038-f36e.json",
+            "receipts/032-pipeline-order-svc.json"
+          ],
+          "note": "项目按 mode-declaration.json 显式选用该本地模式，管线对正式文件完成真实核验"
+        }
+      }
+    },
+    "order-strict": {
+      "role": "comparison-local",
+      "label": "order-svc 对照本地模式 v2.0.0-draft",
+      "path_kit": "modes/local/order-strict.mode.json",
+      "path_repo": "drills/mode-release/modes/local/order-strict.mode.json",
+      "sha256": "53b93061432a0d57b33762698c6140ebfa0299316f8129cd2acdfee07beb7cb2",
+      "x_mode_id": "order-strict",
+      "x_mode_version": "2.0.0-draft",
+      "x_mode_scope": "project",
+      "status": "project-local-present",
+      "milestones": {}
+    },
+    "faulty-switch": {
+      "role": "fault-target",
+      "label": "故障靶（损坏的切换模式包）",
+      "path_kit": "modes/fault/faulty-switch.mode.json",
+      "path_repo": "drills/mode-release/modes/fault/faulty-switch.mode.json",
+      "sha256": "32386b68afc2e36804d1327a14770cb9274b0b74b7b49b7c3a8e75cb679bb5d8",
+      "x_mode_id": "faulty-switch",
+      "x_mode_version": "0.0.9-broken",
+      "x_mode_scope": "global",
+      "status": "fault-target",
+      "milestones": {}
+    }
+  }
+}

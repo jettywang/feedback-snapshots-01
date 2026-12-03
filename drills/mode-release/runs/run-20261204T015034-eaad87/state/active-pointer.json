@@ -1,0 +1,9 @@
+{
+  "mode_id": "release-candidate",
+  "path_kit": "modes/release-candidate/candidate.mode.json",
+  "updated_at_utc": "2026-12-03T17:50:37.496Z",
+  "updated_at_local": "2026-12-04T01:50:37+08:00",
+  "updated_by": "oncall-drill-lead",
+  "mode_sha256": "cb4bc92ed28a971e151dabc825d683f663b57776a01de83bf2067baf90f78acc",
+  "note": "drill 演练的全局活跃指针（生产中对应仓库 release/active-pointer.json）"
+}

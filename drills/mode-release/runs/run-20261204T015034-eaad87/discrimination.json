@@ -1,0 +1,120 @@
+{
+  "conclusion": {
+    "instance_path_repo": "drills/mode-release/projects/order-svc/formal/order-formal.config.json",
+    "instance_sha256": "372b39948331e7c6ad60bf0b7fdfa6392904560e2f4a389ce8725f58faa2874b",
+    "same_instance_used": true,
+    "verdicts_differ": true,
+    "forensic_rule": "两条命令的输入是同一文件（sha256 相同）；结果差异只能来自 --schemafile 指向的模式。出现 `Additional properties are not allowed ('owner' was unexpected)` 与退出码 1 的那条，其 argv 指向 order-strict（闭集未登记 owner）；出现 `ok -- validation done` 与退出码 0 的那条指向 order-standard（登记了 owner）。值班人据此从真实命令行结果辨认处理正式文件的模式。"
+  },
+  "verdicts": [
+    {
+      "mode_id": "order-standard",
+      "mode_version": "1.4.0",
+      "mode_path_repo": "drills/mode-release/modes/local/order-standard.mode.json",
+      "mode_sha256": "4ead741c74444545d46bbb203371c1dd9e2d70ecc80e8ef18ced0e6eeda15e8d",
+      "rule_fingerprint": {
+        "allows_owner_field": true,
+        "additional_properties_false": true,
+        "registered_properties": [
+          "env",
+          "image",
+          "log_level",
+          "owner",
+          "replicas",
+          "service",
+          "team"
+        ],
+        "required": [
+          "service",
+          "env",
+          "replicas",
+          "image"
+        ]
+      },
+      "cli": {
+        "text_argv": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+          "--color",
+          "never",
+          "--schemafile",
+          "drills/mode-release/modes/local/order-standard.mode.json",
+          "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+        ],
+        "text_exit_code": 0,
+        "text_output": "ok -- validation done",
+        "text_receipt": "028-identify-order-standard-text.json",
+        "json_argv": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+          "--color",
+          "never",
+          "-o",
+          "json",
+          "--schemafile",
+          "drills/mode-release/modes/local/order-standard.mode.json",
+          "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+        ],
+        "json_exit_code": 0,
+        "json_receipt": "029-identify-order-standard-json.json",
+        "errors": []
+      },
+      "verdict_on_formal_file": "pass"
+    },
+    {
+      "mode_id": "order-strict",
+      "mode_version": "2.0.0-draft",
+      "mode_path_repo": "drills/mode-release/modes/local/order-strict.mode.json",
+      "mode_sha256": "53b93061432a0d57b33762698c6140ebfa0299316f8129cd2acdfee07beb7cb2",
+      "rule_fingerprint": {
+        "allows_owner_field": false,
+        "additional_properties_false": true,
+        "registered_properties": [
+          "env",
+          "image",
+          "log_level",
+          "replicas",
+          "service"
+        ],
+        "required": [
+          "service",
+          "env",
+          "replicas",
+          "image"
+        ]
+      },
+      "cli": {
+        "text_argv": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+          "--color",
+          "never",
+          "--schemafile",
+          "drills/mode-release/modes/local/order-strict.mode.json",
+          "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+        ],
+        "text_exit_code": 1,
+        "text_output": "Schema validation errors were encountered.\n  drills/mode-release/projects/order-svc/formal/order-formal.config.json::$: Additional properties are not allowed ('owner' was unexpected)",
+        "text_receipt": "030-identify-order-strict-text.json",
+        "json_argv": [
+          "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+          "--color",
+          "never",
+          "-o",
+          "json",
+          "--schemafile",
+          "drills/mode-release/modes/local/order-strict.mode.json",
+          "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+        ],
+        "json_exit_code": 1,
+        "json_receipt": "031-identify-order-strict-json.json",
+        "errors": [
+          {
+            "filename": "drills/mode-release/projects/order-svc/formal/order-formal.config.json",
+            "path": "$",
+            "message": "Additional properties are not allowed ('owner' was unexpected)",
+            "has_sub_errors": false
+          }
+        ]
+      },
+      "verdict_on_formal_file": "fail"
+    }
+  ]
+}

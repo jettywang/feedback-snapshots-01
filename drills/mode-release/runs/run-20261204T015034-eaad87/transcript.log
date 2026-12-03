@@ -1,0 +1,290 @@
+
+[2026-12-04T01:50:34+08:00] cli#1 meta-engine-prod-baseline
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/prod-baseline/baseline.mode.json
+(exit=0, 0.217s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:34+08:00] cli#2 meta-bundle-prod-baseline
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/prod-baseline/baseline.mode.json
+(exit=0, 0.134s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:34+08:00] cli#3 meta-engine-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.13s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:34+08:00] cli#4 meta-bundle-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.138s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:34+08:00] cli#5 meta-engine-order-standard
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/local/order-standard.mode.json
+(exit=0, 0.131s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:34+08:00] cli#6 meta-bundle-order-standard
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/local/order-standard.mode.json
+(exit=0, 0.132s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:34+08:00] cli#7 meta-engine-order-strict
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/local/order-strict.mode.json
+(exit=0, 0.132s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:35+08:00] cli#8 meta-bundle-order-strict
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/local/order-strict.mode.json
+(exit=0, 0.134s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:35+08:00] cli#9 meta-engine-faulty-switch
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/fault/faulty-switch.mode.json
+(exit=1, 0.13s)
+--- stdout ---
+Several files failed to parse.
+  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json
+    JSONDecodeError: Expecting value: line 16 column 1 (char 623)
+
+
+[2026-12-04T01:50:35+08:00] cli#10 meta-bundle-faulty-switch
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/fault/faulty-switch.mode.json
+(exit=1, 0.13s)
+--- stdout ---
+Several files failed to parse.
+  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json
+    JSONDecodeError: Expecting value: line 16 column 1 (char 623)
+
+
+[2026-12-04T01:50:35+08:00] cli#11 preflight-pointer-prod-baseline
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/prod-baseline/baseline.mode.json
+(exit=0, 0.135s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:35+08:00] cli#12 pipeline-platform
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/prod-baseline/baseline.mode.json drills/mode-release/fixtures/platform-formal.config.json
+(exit=0, 0.136s)
+--- stdout ---
+{
+  "status": "ok",
+  "errors": []
+}
+
+
+[2026-12-04T01:50:35+08:00] cli#13 pipeline-order-svc
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/local/order-standard.mode.json drills/mode-release/projects/order-svc/formal/order-formal.config.json
+(exit=0, 0.136s)
+--- stdout ---
+{
+  "status": "ok",
+  "errors": []
+}
+
+
+[2026-12-04T01:50:35+08:00] cli#14 triage-bad-config-text
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/modes/prod-baseline/baseline.mode.json drills/mode-release/fixtures/bad-config.json
+(exit=1, 0.141s)
+--- stdout ---
+Schema validation errors were encountered.
+  drills/mode-release/fixtures/bad-config.json::$: 'image' is a required property
+  drills/mode-release/fixtures/bad-config.json::$.replicas: 0 is less than the minimum of 1
+  drills/mode-release/fixtures/bad-config.json::$.log_level: 'verbose' is not one of ['debug', 'info', 'warn', 'error']
+
+
+[2026-12-04T01:50:36+08:00] cli#15 triage-bad-config-json
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/prod-baseline/baseline.mode.json drills/mode-release/fixtures/bad-config.json
+(exit=1, 0.139s)
+--- stdout ---
+{
+  "status": "fail",
+  "errors": [
+    {
+      "filename": "drills/mode-release/fixtures/bad-config.json",
+      "path": "$",
+      "message": "'image' is a required property",
+      "has_sub_errors": false
+    },
+    {
+      "filename": "drills/mode-release/fixtures/bad-config.json",
+      "path": "$.replicas",
+      "message": "0 is less than the minimum of 1",
+      "has_sub_errors": false
+    },
+    {
+      "filename": "drills/mode-release/fixtures/bad-config.json",
+      "path": "$.log_level",
+      "message": "'verbose' is not one of ['debug', 'info', 'warn', 'error']",
+      "has_sub_errors": false
+    }
+  ],
+  "parse_errors": []
+}
+
+
+[2026-12-04T01:50:36+08:00] cli#16 meta-engine-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.133s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:36+08:00] cli#17 meta-bundle-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.134s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:36+08:00] cli#18 meta-engine-faulty-switch
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/fault/faulty-switch.mode.json
+(exit=1, 0.13s)
+--- stdout ---
+Several files failed to parse.
+  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json
+    JSONDecodeError: Expecting value: line 16 column 1 (char 623)
+
+
+[2026-12-04T01:50:36+08:00] cli#19 meta-bundle-faulty-switch
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/fault/faulty-switch.mode.json
+(exit=1, 0.129s)
+--- stdout ---
+Several files failed to parse.
+  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json
+    JSONDecodeError: Expecting value: line 16 column 1 (char 623)
+
+
+[2026-12-04T01:50:36+08:00] cli#20 preflight-pointer-faulty-switch
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/fault/faulty-switch.mode.json
+(exit=1, 0.13s)
+--- stdout ---
+Several files failed to parse.
+  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json
+    JSONDecodeError: Expecting value: line 16 column 1 (char 623)
+
+
+[2026-12-04T01:50:36+08:00] cli#21 pipeline-platform
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/prod-baseline/baseline.mode.json drills/mode-release/fixtures/platform-formal.config.json
+(exit=0, 0.135s)
+--- stdout ---
+{
+  "status": "ok",
+  "errors": []
+}
+
+
+[2026-12-04T01:50:36+08:00] cli#22 meta-engine-prod-baseline
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/prod-baseline/baseline.mode.json
+(exit=0, 0.133s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:37+08:00] cli#23 meta-bundle-prod-baseline
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/prod-baseline/baseline.mode.json
+(exit=0, 0.134s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:37+08:00] cli#24 meta-engine-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.13s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:37+08:00] cli#25 meta-bundle-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/meta/mode-bundle.meta.json drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.133s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:37+08:00] cli#26 preflight-pointer-release-candidate
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --check-metaschema drills/mode-release/modes/release-candidate/candidate.mode.json
+(exit=0, 0.135s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:37+08:00] cli#27 pipeline-platform
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/release-candidate/candidate.mode.json drills/mode-release/fixtures/platform-formal.config.json
+(exit=0, 0.137s)
+--- stdout ---
+{
+  "status": "ok",
+  "errors": []
+}
+
+
+[2026-12-04T01:50:37+08:00] cli#28 identify-order-standard-text
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/modes/local/order-standard.mode.json drills/mode-release/projects/order-svc/formal/order-formal.config.json
+(exit=0, 0.134s)
+--- stdout ---
+ok -- validation done
+
+
+[2026-12-04T01:50:37+08:00] cli#29 identify-order-standard-json
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/local/order-standard.mode.json drills/mode-release/projects/order-svc/formal/order-formal.config.json
+(exit=0, 0.136s)
+--- stdout ---
+{
+  "status": "ok",
+  "errors": []
+}
+
+
+[2026-12-04T01:50:38+08:00] cli#30 identify-order-strict-text
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never --schemafile drills/mode-release/modes/local/order-strict.mode.json drills/mode-release/projects/order-svc/formal/order-formal.config.json
+(exit=1, 0.138s)
+--- stdout ---
+Schema validation errors were encountered.
+  drills/mode-release/projects/order-svc/formal/order-formal.config.json::$: Additional properties are not allowed ('owner' was unexpected)
+
+
+[2026-12-04T01:50:38+08:00] cli#31 identify-order-strict-json
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/local/order-strict.mode.json drills/mode-release/projects/order-svc/formal/order-formal.config.json
+(exit=1, 0.141s)
+--- stdout ---
+{
+  "status": "fail",
+  "errors": [
+    {
+      "filename": "drills/mode-release/projects/order-svc/formal/order-formal.config.json",
+      "path": "$",
+      "message": "Additional properties are not allowed ('owner' was unexpected)",
+      "has_sub_errors": false
+    }
+  ],
+  "parse_errors": []
+}
+
+
+[2026-12-04T01:50:38+08:00] cli#32 pipeline-order-svc
+$ '/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema' --color never -o json --schemafile drills/mode-release/modes/local/order-standard.mode.json drills/mode-release/projects/order-svc/formal/order-formal.config.json
+(exit=0, 0.136s)
+--- stdout ---
+{
+  "status": "ok",
+  "errors": []
+}
+

@@ -1,0 +1,36 @@
+{
+  "state_class": "config-failed",
+  "state_label": "配置没过（业务实例未通过现役模式）",
+  "mode_id": "prod-baseline",
+  "mode_path_repo": "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+  "instance_path_repo": "drills/mode-release/fixtures/bad-config.json",
+  "instance_sha256": "3eed589a6abdac1c8db81f58b56b550de8240b399680883328844ca07d254f19",
+  "exit_code_text": 1,
+  "text_output": "Schema validation errors were encountered.\n  drills/mode-release/fixtures/bad-config.json::$: 'image' is a required property\n  drills/mode-release/fixtures/bad-config.json::$.replicas: 0 is less than the minimum of 1\n  drills/mode-release/fixtures/bad-config.json::$.log_level: 'verbose' is not one of ['debug', 'info', 'warn', 'error']",
+  "exit_code_json": 1,
+  "errors": [
+    {
+      "filename": "drills/mode-release/fixtures/bad-config.json",
+      "path": "$",
+      "message": "'image' is a required property",
+      "has_sub_errors": false
+    },
+    {
+      "filename": "drills/mode-release/fixtures/bad-config.json",
+      "path": "$.replicas",
+      "message": "0 is less than the minimum of 1",
+      "has_sub_errors": false
+    },
+    {
+      "filename": "drills/mode-release/fixtures/bad-config.json",
+      "path": "$.log_level",
+      "message": "'verbose' is not one of ['debug', 'info', 'warn', 'error']",
+      "has_sub_errors": false
+    }
+  ],
+  "receipts": [
+    "014-triage-bad-config-text.json",
+    "015-triage-bad-config-json.json"
+  ],
+  "lesson": "退出码 1 与 Schema 报错描述的是‘这份配置不合法’，不是‘模式待审核’或‘模式启用失败’；模式本身元校验通过且仍在指针上。"
+}

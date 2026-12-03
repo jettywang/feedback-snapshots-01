@@ -1,0 +1,29 @@
+{
+  "generated_at_utc": "2026-12-03T17:50:36.426Z",
+  "queue": [
+    {
+      "mode_id": "release-candidate",
+      "version": "2.0.0-rc1",
+      "status": "pending_review",
+      "reviewable_at_utc": "2026-12-03T17:50:36.426Z",
+      "gates": {
+        "mode_id": "release-candidate",
+        "mode_path_repo": "drills/mode-release/modes/release-candidate/candidate.mode.json",
+        "mode_sha256": "cb4bc92ed28a971e151dabc825d683f663b57776a01de83bf2067baf90f78acc",
+        "engine_metaschema": {
+          "passed": true,
+          "returncode": 0,
+          "receipt": "016-meta-engine-release-candidate.json",
+          "output": "ok -- validation done"
+        },
+        "bundle_meta": {
+          "passed": true,
+          "returncode": 0,
+          "receipt": "017-meta-bundle-release-candidate.json",
+          "output": "ok -- validation done"
+        },
+        "passed": true
+      }
+    }
+  ]
+}

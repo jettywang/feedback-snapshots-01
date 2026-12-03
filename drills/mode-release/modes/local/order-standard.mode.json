@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drill.local/drills/mode-release/modes/local/order-standard.mode.json",
+  "title": "order-svc 项目显式选用的本地模式（标准闭集 v1.4.0）",
+  "description": "由 projects/order-svc/mode-declaration.json 显式声明，仅在 order-svc 项目作用域内优先于全局指针。闭集属性表包含 owner，因此演练中的同一正常正式配置可以通过。",
+  "x-mode-id": "order-standard",
+  "x-mode-version": "1.4.0",
+  "x-mode-owner": "team-order",
+  "x-mode-scope": "project",
+  "x-mode-role": "project-local",
+  "x-mode-declared-by": "projects/order-svc/mode-declaration.json",
+  "type": "object",
+  "required": ["service", "env", "replicas", "image"],
+  "properties": {
+    "service": {"type": "string", "minLength": 1},
+    "env": {"type": "string", "enum": ["dev", "staging", "prod"]},
+    "replicas": {"type": "integer", "minimum": 1},
+    "image": {"type": "string", "minLength": 1},
+    "log_level": {"type": "string", "enum": ["debug", "info", "warn", "error"]},
+    "owner": {"type": "string", "minLength": 1},
+    "team": {"type": "string"}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drill.local/drills/mode-release/modes/local/order-strict.mode.json",
+  "title": "order-svc 本地对照模式（严格闭集草稿 v2.0.0-draft）",
+  "description": "另一份结构合法、同样通过元模式的项目本地模式，但属性闭集不登记 owner 字段。对同一份含 owner 的正常正式配置会给出拒绝结论。它没有被任何项目声明选用，仅用于值班辨认演练：必须凭真实 CLI 结果与命令行定位实际处理正式文件的模式。",
+  "x-mode-id": "order-strict",
+  "x-mode-version": "2.0.0-draft",
+  "x-mode-owner": "team-order-strict-draft",
+  "x-mode-scope": "project",
+  "x-mode-role": "comparison-local",
+  "type": "object",
+  "required": ["service", "env", "replicas", "image"],
+  "properties": {
+    "service": {"type": "string", "minLength": 1},
+    "env": {"type": "string", "enum": ["dev", "staging", "prod"]},
+    "replicas": {"type": "integer", "minimum": 1},
+    "image": {"type": "string", "minLength": 1},
+    "log_level": {"type": "string", "enum": ["debug", "info", "warn", "error"]}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": ["env"],
+        "properties": {"env": {"const": "prod"}}
+      },
+      "then": {
+        "properties": {"replicas": {"minimum": 2}}
+      }
+    }
+  ]
+}

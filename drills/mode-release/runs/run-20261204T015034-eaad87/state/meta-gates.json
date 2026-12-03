@@ -1,0 +1,92 @@
+{
+  "prod-baseline": {
+    "mode_id": "prod-baseline",
+    "mode_path_repo": "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+    "mode_sha256": "d4278487ab1d8c3e110202f422a4ad649637dae70ebb1bf924951c9966ef3ab8",
+    "engine_metaschema": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "001-meta-engine-prod-baseline.json",
+      "output": "ok -- validation done"
+    },
+    "bundle_meta": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "002-meta-bundle-prod-baseline.json",
+      "output": "ok -- validation done"
+    },
+    "passed": true
+  },
+  "release-candidate": {
+    "mode_id": "release-candidate",
+    "mode_path_repo": "drills/mode-release/modes/release-candidate/candidate.mode.json",
+    "mode_sha256": "cb4bc92ed28a971e151dabc825d683f663b57776a01de83bf2067baf90f78acc",
+    "engine_metaschema": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "003-meta-engine-release-candidate.json",
+      "output": "ok -- validation done"
+    },
+    "bundle_meta": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "004-meta-bundle-release-candidate.json",
+      "output": "ok -- validation done"
+    },
+    "passed": true
+  },
+  "order-standard": {
+    "mode_id": "order-standard",
+    "mode_path_repo": "drills/mode-release/modes/local/order-standard.mode.json",
+    "mode_sha256": "4ead741c74444545d46bbb203371c1dd9e2d70ecc80e8ef18ced0e6eeda15e8d",
+    "engine_metaschema": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "005-meta-engine-order-standard.json",
+      "output": "ok -- validation done"
+    },
+    "bundle_meta": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "006-meta-bundle-order-standard.json",
+      "output": "ok -- validation done"
+    },
+    "passed": true
+  },
+  "order-strict": {
+    "mode_id": "order-strict",
+    "mode_path_repo": "drills/mode-release/modes/local/order-strict.mode.json",
+    "mode_sha256": "53b93061432a0d57b33762698c6140ebfa0299316f8129cd2acdfee07beb7cb2",
+    "engine_metaschema": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "007-meta-engine-order-strict.json",
+      "output": "ok -- validation done"
+    },
+    "bundle_meta": {
+      "passed": true,
+      "returncode": 0,
+      "receipt": "008-meta-bundle-order-strict.json",
+      "output": "ok -- validation done"
+    },
+    "passed": true
+  },
+  "faulty-switch": {
+    "mode_id": "faulty-switch",
+    "mode_path_repo": "drills/mode-release/modes/fault/faulty-switch.mode.json",
+    "mode_sha256": "32386b68afc2e36804d1327a14770cb9274b0b74b7b49b7c3a8e75cb679bb5d8",
+    "engine_metaschema": {
+      "passed": false,
+      "returncode": 1,
+      "receipt": "009-meta-engine-faulty-switch.json",
+      "output": "Several files failed to parse.\n  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json\n    JSONDecodeError: Expecting value: line 16 column 1 (char 623)"
+    },
+    "bundle_meta": {
+      "passed": false,
+      "returncode": 1,
+      "receipt": "010-meta-bundle-faulty-switch.json",
+      "output": "Several files failed to parse.\n  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json\n    JSONDecodeError: Expecting value: line 16 column 1 (char 623)"
+    },
+    "passed": false
+  }
+}

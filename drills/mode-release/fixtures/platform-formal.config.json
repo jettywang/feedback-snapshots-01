@@ -1,0 +1,8 @@
+{
+  "service": "platform-gateway",
+  "env": "prod",
+  "replicas": 4,
+  "image": "registry.drill.local/platform-gateway:2026.12.04-01",
+  "log_level": "info",
+  "owner": "team-platform"
+}

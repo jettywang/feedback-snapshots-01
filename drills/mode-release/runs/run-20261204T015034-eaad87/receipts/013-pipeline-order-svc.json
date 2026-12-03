@@ -1,0 +1,22 @@
+{
+  "seq": 13,
+  "label": "pipeline-order-svc",
+  "ts_utc": "2026-12-03T17:50:35.734Z",
+  "ts_local": "2026-12-04T01:50:35+08:00",
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "-o",
+    "json",
+    "--schemafile",
+    "drills/mode-release/modes/local/order-standard.mode.json",
+    "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+  ],
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace",
+  "returncode": 0,
+  "stdout": "{\n  \"status\": \"ok\",\n  \"errors\": []\n}\n",
+  "stderr": "",
+  "duration_s": 0.136,
+  "receipt_file": "013-pipeline-order-svc.json"
+}

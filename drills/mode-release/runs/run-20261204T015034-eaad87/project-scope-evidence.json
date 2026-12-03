@@ -1,0 +1,53 @@
+{
+  "project": "order-svc",
+  "evidence_kind": "project-explicit-mode-selection",
+  "generated_at_utc": "2026-12-03T17:50:38.469Z",
+  "declaration": {
+    "path_repo": "drills/mode-release/projects/order-svc/mode-declaration.json",
+    "sha256": "e51a35306d7f348f8ff0e359862fd29fdd9e85af9af358141362492e416b313d",
+    "content": {
+      "declaration_id": "order-svc-mode-decl-20261204-01",
+      "project": "order-svc",
+      "declared_by": "team-order",
+      "declared_at": "2026-12-04T00:30:00+08:00",
+      "policy": "项目显式声明的本地校验模式在本项目流水线内优先于全局活跃指针；声明文件与实际 CLI 回执共同构成选用证据。",
+      "mode_id": "order-standard",
+      "mode_version": "1.4.0",
+      "mode": "../../modes/local/order-standard.mode.json",
+      "change_ref": "order-svc-change-20261128-07",
+      "evidence_note": "值班核对时：先读本声明拿到相对路径，再看 project-scope-evidence.json 中管线实际 argv 的 --schemafile 与该文件 sha256 是否一致。"
+    }
+  },
+  "declared_mode": {
+    "mode_id": "order-standard",
+    "mode_version": "1.4.0",
+    "resolved_path_repo": "drills/mode-release/modes/local/order-standard.mode.json",
+    "sha256": "4ead741c74444545d46bbb203371c1dd9e2d70ecc80e8ef18ced0e6eeda15e8d"
+  },
+  "pipeline_actual_run": {
+    "result_id": "BR-20261204015038-f36e",
+    "scope": "project-explicit",
+    "mode_id_used": "order-standard",
+    "mode_sha256_used": "4ead741c74444545d46bbb203371c1dd9e2d70ecc80e8ef18ced0e6eeda15e8d",
+    "argv": [
+      "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+      "--color",
+      "never",
+      "-o",
+      "json",
+      "--schemafile",
+      "drills/mode-release/modes/local/order-standard.mode.json",
+      "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+    ],
+    "exit_code": 0,
+    "validation_status": "pass",
+    "business_decision": "PROCEED",
+    "business_result_file": "business-results/BR-20261204015038-f36e.json",
+    "receipt": "receipts/032-pipeline-order-svc.json"
+  },
+  "cross_check": {
+    "declaration_matches_pipeline_schema": true,
+    "declaration_mode_id_matches": true
+  },
+  "note": "声明文件（人选的意图）与管线回执（实际执行）是两份独立证据，sha256 与 mode_id 交叉一致才可认定项目显式选用的模式真正处理了正式文件。"
+}

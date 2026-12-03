@@ -1,0 +1,34 @@
+{
+  "drill": "switch-failure-fallback",
+  "generated_at_utc": "2026-12-03T17:50:36.689Z",
+  "gate_reject_attempt": {
+    "attempted_mode": "faulty-switch",
+    "blocked": true,
+    "reason": "切换到 faulty-switch 失败：元模式门禁未通过（engine=False, bundle=False）；指针未改动",
+    "pointer_unchanged_after_gate_reject": true
+  },
+  "bad_pointer_pipeline": {
+    "result_id": "BR-20261204015036-a3e0",
+    "scope": "fallback-last-known-good",
+    "resolved_mode": "prod-baseline",
+    "validation_status": "pass",
+    "business_decision": "PROCEED",
+    "fallback_reason": "指针模式 faulty-switch 不可用（exists=True, metaschema_rc=1）",
+    "business_result_file": "business-results/BR-20261204015036-a3e0.json",
+    "receipt": "receipts/021-pipeline-platform.json"
+  },
+  "fallback_assertion_passed": true,
+  "rollback": {
+    "previous_mode": "faulty-switch",
+    "new_pointer": {
+      "mode_id": "prod-baseline",
+      "path_kit": "modes/prod-baseline/baseline.mode.json",
+      "updated_at_utc": "2026-12-03T17:50:37.229Z",
+      "updated_at_local": "2026-12-04T01:50:37+08:00",
+      "updated_by": "oncall-drill-rollback",
+      "mode_sha256": "d4278487ab1d8c3e110202f422a4ad649637dae70ebb1bf924951c9966ef3ab8",
+      "note": "drill 演练的全局活跃指针（生产中对应仓库 release/active-pointer.json）"
+    }
+  },
+  "conclusion": "切换失败被门禁拦截且指针未变；即使坏指针落盘，旧流水线也回退到 prod-baseline 并继续产出 PROCEED 业务结果；随后指针已回滚。"
+}

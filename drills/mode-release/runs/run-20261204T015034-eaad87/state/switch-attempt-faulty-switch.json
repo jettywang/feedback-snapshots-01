@@ -1,0 +1,31 @@
+{
+  "attempt_at_utc": "2026-12-03T17:50:36.688Z",
+  "target_mode_id": "faulty-switch",
+  "actor": "oncall-drill",
+  "result": "blocked-by-gate",
+  "pointer_before": {
+    "mode_id": "prod-baseline",
+    "path_kit": "modes/prod-baseline/baseline.mode.json",
+    "updated_at_utc": "2026-12-03T17:50:34.036Z",
+    "updated_by": "drill-init",
+    "note": "演练内模拟仓库 release/active-pointer.json"
+  },
+  "gates": {
+    "mode_id": "faulty-switch",
+    "mode_path_repo": "drills/mode-release/modes/fault/faulty-switch.mode.json",
+    "mode_sha256": "32386b68afc2e36804d1327a14770cb9274b0b74b7b49b7c3a8e75cb679bb5d8",
+    "engine_metaschema": {
+      "passed": false,
+      "returncode": 1,
+      "receipt": "018-meta-engine-faulty-switch.json",
+      "output": "Several files failed to parse.\n  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json\n    JSONDecodeError: Expecting value: line 16 column 1 (char 623)"
+    },
+    "bundle_meta": {
+      "passed": false,
+      "returncode": 1,
+      "receipt": "019-meta-bundle-faulty-switch.json",
+      "output": "Several files failed to parse.\n  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json\n    JSONDecodeError: Expecting value: line 16 column 1 (char 623)"
+    },
+    "passed": false
+  }
+}

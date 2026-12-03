@@ -1,0 +1,19 @@
+{
+  "seq": 7,
+  "label": "meta-engine-order-strict",
+  "ts_utc": "2026-12-03T17:50:34.928Z",
+  "ts_local": "2026-12-04T01:50:34+08:00",
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "--check-metaschema",
+    "drills/mode-release/modes/local/order-strict.mode.json"
+  ],
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace",
+  "returncode": 0,
+  "stdout": "ok -- validation done\n",
+  "stderr": "",
+  "duration_s": 0.132,
+  "receipt_file": "007-meta-engine-order-strict.json"
+}

@@ -1,0 +1,12 @@
+{
+  "declaration_id": "order-svc-mode-decl-20261204-01",
+  "project": "order-svc",
+  "declared_by": "team-order",
+  "declared_at": "2026-12-04T00:30:00+08:00",
+  "policy": "项目显式声明的本地校验模式在本项目流水线内优先于全局活跃指针；声明文件与实际 CLI 回执共同构成选用证据。",
+  "mode_id": "order-standard",
+  "mode_version": "1.4.0",
+  "mode": "../../modes/local/order-standard.mode.json",
+  "change_ref": "order-svc-change-20261128-07",
+  "evidence_note": "值班核对时：先读本声明拿到相对路径，再看 project-scope-evidence.json 中管线实际 argv 的 --schemafile 与该文件 sha256 是否一致。"
+}

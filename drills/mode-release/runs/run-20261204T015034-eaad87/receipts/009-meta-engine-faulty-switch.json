@@ -1,0 +1,19 @@
+{
+  "seq": 9,
+  "label": "meta-engine-faulty-switch",
+  "ts_utc": "2026-12-03T17:50:35.196Z",
+  "ts_local": "2026-12-04T01:50:35+08:00",
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "--check-metaschema",
+    "drills/mode-release/modes/fault/faulty-switch.mode.json"
+  ],
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace",
+  "returncode": 1,
+  "stdout": "Several files failed to parse.\n  Failed to parse drills/mode-release/modes/fault/faulty-switch.mode.json\n    JSONDecodeError: Expecting value: line 16 column 1 (char 623)\n",
+  "stderr": "",
+  "duration_s": 0.13,
+  "receipt_file": "009-meta-engine-faulty-switch.json"
+}

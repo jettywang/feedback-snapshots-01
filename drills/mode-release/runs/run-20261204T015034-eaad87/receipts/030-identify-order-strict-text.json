@@ -1,0 +1,20 @@
+{
+  "seq": 30,
+  "label": "identify-order-strict-text",
+  "ts_utc": "2026-12-03T17:50:38.046Z",
+  "ts_local": "2026-12-04T01:50:38+08:00",
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "--schemafile",
+    "drills/mode-release/modes/local/order-strict.mode.json",
+    "drills/mode-release/projects/order-svc/formal/order-formal.config.json"
+  ],
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace",
+  "returncode": 1,
+  "stdout": "Schema validation errors were encountered.\n  drills/mode-release/projects/order-svc/formal/order-formal.config.json::$: Additional properties are not allowed ('owner' was unexpected)\n",
+  "stderr": "",
+  "duration_s": 0.138,
+  "receipt_file": "030-identify-order-strict-text.json"
+}

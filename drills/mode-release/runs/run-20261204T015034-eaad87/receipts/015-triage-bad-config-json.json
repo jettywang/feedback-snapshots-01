@@ -1,0 +1,22 @@
+{
+  "seq": 15,
+  "label": "triage-bad-config-json",
+  "ts_utc": "2026-12-03T17:50:36.017Z",
+  "ts_local": "2026-12-04T01:50:36+08:00",
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "-o",
+    "json",
+    "--schemafile",
+    "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+    "drills/mode-release/fixtures/bad-config.json"
+  ],
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace",
+  "returncode": 1,
+  "stdout": "{\n  \"status\": \"fail\",\n  \"errors\": [\n    {\n      \"filename\": \"drills/mode-release/fixtures/bad-config.json\",\n      \"path\": \"$\",\n      \"message\": \"'image' is a required property\",\n      \"has_sub_errors\": false\n    },\n    {\n      \"filename\": \"drills/mode-release/fixtures/bad-config.json\",\n      \"path\": \"$.replicas\",\n      \"message\": \"0 is less than the minimum of 1\",\n      \"has_sub_errors\": false\n    },\n    {\n      \"filename\": \"drills/mode-release/fixtures/bad-config.json\",\n      \"path\": \"$.log_level\",\n      \"message\": \"'verbose' is not one of ['debug', 'info', 'warn', 'error']\",\n      \"has_sub_errors\": false\n    }\n  ],\n  \"parse_errors\": []\n}\n",
+  "stderr": "",
+  "duration_s": 0.139,
+  "receipt_file": "015-triage-bad-config-json.json"
+}

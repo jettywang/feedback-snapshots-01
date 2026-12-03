@@ -1,0 +1,17 @@
+{
+  "approval_id": "APR-release-candidate-20261204015037-aa03",
+  "mode_id": "release-candidate",
+  "mode_version": "2.0.0-rc1",
+  "mode_sha256": "cb4bc92ed28a971e151dabc825d683f663b57776a01de83bf2067baf90f78acc",
+  "reviewer": "oncall-drill-lead",
+  "approved_at_utc": "2026-12-03T17:50:37.230Z",
+  "approved_at_local": "2026-12-04T01:50:37+08:00",
+  "decision": "approved-for-activation",
+  "scope": "global",
+  "review_note": "演练评审：元模式与对照证据齐全，批准进入切换演练",
+  "gate_evidence": {
+    "engine_metaschema_receipt": "016-meta-engine-release-candidate.json",
+    "bundle_meta_receipt": "017-meta-bundle-release-candidate.json"
+  },
+  "condition": "批准只代表允许切换启用；启用后仍需以真实实例核验回执作为生效证据"
+}

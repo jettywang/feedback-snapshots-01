@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drill.local/drills/mode-release/meta/mode-bundle.meta.json",
+  "title": "校验模式发布元模式（模式包治理闸门）",
+  "description": "值班发布流程用的元模式：每一份送审的校验模式本身是一个 JSON Schema，同时必须携带可追责的发布元数据。通过本元模式只代表模式包具备评审资格，不代表它可以处理正式实例。",
+  "type": "object",
+  "required": [
+    "$schema",
+    "x-mode-id",
+    "x-mode-version",
+    "x-mode-owner",
+    "x-mode-scope",
+    "x-mode-role"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "模式自身遵循的 JSON Schema 元模式，例如 draft 2020-12。"
+    },
+    "$id": {"type": "string"},
+    "title": {"type": "string", "minLength": 1},
+    "description": {"type": "string"},
+    "x-mode-id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "description": "模式的稳定标识，台账与回执以此为准。"
+    },
+    "x-mode-version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+    },
+    "x-mode-owner": {"type": "string", "minLength": 1},
+    "x-mode-scope": {
+      "type": "string",
+      "enum": ["global", "project"],
+      "description": "global=可被全局指针启用；project=仅能由项目声明显式选用。"
+    },
+    "x-mode-role": {
+      "type": "string",
+      "enum": [
+        "active-baseline",
+        "release-candidate",
+        "project-local",
+        "comparison-local",
+        "fault-target"
+      ]
+    },
+    "x-mode-declared-by": {"type": "string"}
+  },
+  "additionalProperties": true
+}

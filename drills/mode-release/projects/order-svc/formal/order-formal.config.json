@@ -1,0 +1,8 @@
+{
+  "service": "order-api",
+  "env": "prod",
+  "replicas": 2,
+  "image": "registry.drill.local/order-api:2026.12.04-01",
+  "log_level": "info",
+  "owner": "team-order"
+}

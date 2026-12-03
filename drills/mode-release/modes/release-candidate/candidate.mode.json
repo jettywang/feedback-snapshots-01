@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drill.local/drills/mode-release/modes/release-candidate/candidate.mode.json",
+  "title": "发布候选校验模式：平台服务配置收紧规则 v2.0.0-rc1",
+  "description": "团队先送进仓库的候选模式：通过 JSON Schema 元模式与发布元模式两道预检后进入待审核；经评审批准、切换启用并实际核验实例后，才成为全局现役规则。候选通过元模式不等于可以出正式实例结果。",
+  "x-mode-id": "release-candidate",
+  "x-mode-version": "2.0.0-rc1",
+  "x-mode-owner": "platform-oncall",
+  "x-mode-scope": "global",
+  "x-mode-role": "release-candidate",
+  "type": "object",
+  "required": ["service", "env", "replicas", "image", "owner"],
+  "properties": {
+    "service": {"type": "string", "minLength": 1},
+    "env": {"type": "string", "enum": ["dev", "staging", "prod"]},
+    "replicas": {"type": "integer", "minimum": 1},
+    "image": {"type": "string", "minLength": 1},
+    "log_level": {"type": "string", "enum": ["debug", "info", "warn", "error"]},
+    "owner": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": ["env"],
+        "properties": {"env": {"const": "prod"}}
+      },
+      "then": {
+        "properties": {"replicas": {"minimum": 2}}
+      }
+    }
+  ]
+}

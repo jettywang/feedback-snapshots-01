@@ -1,0 +1,20 @@
+{
+  "seq": 14,
+  "label": "triage-bad-config-text",
+  "ts_utc": "2026-12-03T17:50:35.876Z",
+  "ts_local": "2026-12-04T01:50:35+08:00",
+  "argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "--schemafile",
+    "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+    "drills/mode-release/fixtures/bad-config.json"
+  ],
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace",
+  "returncode": 1,
+  "stdout": "Schema validation errors were encountered.\n  drills/mode-release/fixtures/bad-config.json::$: 'image' is a required property\n  drills/mode-release/fixtures/bad-config.json::$.replicas: 0 is less than the minimum of 1\n  drills/mode-release/fixtures/bad-config.json::$.log_level: 'verbose' is not one of ['debug', 'info', 'warn', 'error']\n",
+  "stderr": "",
+  "duration_s": 0.141,
+  "receipt_file": "014-triage-bad-config-text.json"
+}

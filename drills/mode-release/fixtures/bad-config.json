@@ -1,0 +1,6 @@
+{
+  "service": "order-api",
+  "env": "prod",
+  "replicas": 0,
+  "log_level": "verbose"
+}

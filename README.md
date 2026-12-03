@@ -44,6 +44,23 @@ Then run, as in
 
     check-jsonschema --schemafile schema.json instance.json
 
+## Release Drills
+
+The repository includes a self-contained, runnable release-process drill for
+validation "modes" (JSON Schema rule packs) under
+[`drills/mode-release/`](drills/mode-release/README.md). It exercises the real
+CLI (`--check-metaschema`, `--schemafile`, `-o json`, exit codes) to walk a
+mode through meta-mode gate → pending review → approval → activation →
+instance verification, keeps an active baseline, a meta-passing candidate, and
+a project-declared local mode together, and proves fallback business output
+when a switch fails. Run it with:
+
+    ./drills/mode-release/run-drill.sh
+
+The on-call runbook (Chinese) documents how to distinguish a failed config
+check, a mode pending review, and an enabled mode from actual command-line
+output and archived receipts.
+
 ## Project Information
 
 - [Documentation][docs]

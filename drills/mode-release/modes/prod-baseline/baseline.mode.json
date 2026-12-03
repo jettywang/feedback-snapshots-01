@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drill.local/drills/mode-release/modes/prod-baseline/baseline.mode.json",
+  "title": "现役校验模式：平台服务配置基线规则（旧流水线全局指针）",
+  "description": "演练开始时已在旧业务流水线上服役的模式 v1.0.0。规则宽松、允许扩展字段；切换失败时流水线回退到本模式继续产出业务结果。",
+  "x-mode-id": "prod-baseline",
+  "x-mode-version": "1.0.0",
+  "x-mode-owner": "platform-oncall",
+  "x-mode-scope": "global",
+  "x-mode-role": "active-baseline",
+  "type": "object",
+  "required": ["service", "env", "replicas", "image"],
+  "properties": {
+    "service": {"type": "string", "minLength": 1},
+    "env": {"type": "string", "enum": ["dev", "staging", "prod"]},
+    "replicas": {"type": "integer", "minimum": 1},
+    "image": {"type": "string", "minLength": 1},
+    "log_level": {"type": "string", "enum": ["debug", "info", "warn", "error"]},
+    "owner": {"type": "string"}
+  }
+}

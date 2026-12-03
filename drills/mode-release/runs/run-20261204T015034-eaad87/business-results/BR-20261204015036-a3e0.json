@@ -1,0 +1,33 @@
+{
+  "result_id": "BR-20261204015036-a3e0",
+  "ts_utc": "2026-12-03T17:50:36.822Z",
+  "ts_local": "2026-12-04T01:50:36+08:00",
+  "project": "platform",
+  "project_label": "平台业务线（走全局活跃指针）",
+  "scope": "fallback-last-known-good",
+  "mode_id": "prod-baseline",
+  "mode_version": "1.0.0",
+  "mode_sha256": "d4278487ab1d8c3e110202f422a4ad649637dae70ebb1bf924951c9966ef3ab8",
+  "schema_path_repo": "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+  "instance_path_repo": "drills/mode-release/fixtures/platform-formal.config.json",
+  "instance_sha256": "5cbe9eaf3ba01f5cdb9fa577e0e64a882e0a1810691136a2648873968a983262",
+  "cli_argv": [
+    "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58393/workspace/.venv/bin/check-jsonschema",
+    "--color",
+    "never",
+    "-o",
+    "json",
+    "--schemafile",
+    "drills/mode-release/modes/prod-baseline/baseline.mode.json",
+    "drills/mode-release/fixtures/platform-formal.config.json"
+  ],
+  "cli_returncode": 0,
+  "cli_duration_s": 0.135,
+  "receipt": "receipts/021-pipeline-platform.json",
+  "validation_status": "pass",
+  "errors": [],
+  "parse_errors": [],
+  "business_decision": "PROCEED",
+  "fallback_reason": "指针模式 faulty-switch 不可用（exists=True, metaschema_rc=1）",
+  "business_message": "[2026-12-04T01:50:36+08:00] 业务流水线 project=platform scope=fallback-last-known-good mode=prod-baseline@1.0.0 instance=drills/mode-release/fixtures/platform-formal.config.json -> 校验pass 业务决定=PROCEED"
+}

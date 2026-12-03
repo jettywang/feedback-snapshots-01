@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drill.local/drills/mode-release/modes/fault/faulty-switch.mode.json",
+  "title": "故障靶：损坏的切换模式包（JSON 被截断）",
+  "description": "演练切换失败用的靶标：文件在写入时被截断，无法解析为 JSON Schema，元模式门禁必然拒绝。切换器不得移动全局指针；即使坏指针落盘，旧流水线也必须回退到 prod-baseline 并继续产出业务结果。",
+  "x-mode-id": "faulty-switch",
+  "x-mode-version": "0.0.9-broken",
+  "x-mode-owner": "drill-chaos",
+  "x-mode-scope": "global",
+  "x-mode-role": "fault-target",
+  "type": "object",
+  "required": ["service"],
+  "properties": {
+    "service": {"type": "string"},
+    "replicas": {"type": "integer", "minimum": 
