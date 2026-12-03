@@ -126,6 +126,59 @@ def test_leb128_write_negatives(cs: cstruct) -> None:
         bytes(cs.uleb128(-2))
 
 
+@pytest.mark.parametrize("type_name", ["uleb128", "ileb128"])
+def test_leb128_non_shortest_two_materials(cs: cstruct, type_name: str) -> None:
+    """Explain a variable-length reading across its original and normalized materials.
+
+    The same numeric value may be produced by two device definitions (signed and unsigned). A valid but
+    non-shortest LEB128 representation is still read back correctly; re-serializing it yields the shortest
+    (canonical) form, which shifts where the successor field starts. Both materials keep the same value and
+    successor field, and the normalized copy must be byte-identical to the canonical representation.
+    """
+    value = 2
+    # Non-shortest, but locally legal, representation of ``2``: the canonical form is the single byte b"\x02".
+    non_shortest = b"\x82\x00"
+    canonical = b"\x02"
+    marker = b"OK\x00"
+
+    assert cs.resolve(type_name)(non_shortest) == value
+    assert bytes(cs.resolve(type_name)(value)) == canonical
+
+    cs.load(
+        f"""
+        struct record {{
+            {type_name} reading;
+            char       marker[];
+        }};
+        """
+    )
+
+    # Original evidence keeps the non-shortest representation; the standardized artifact stores the shortest one.
+    original = non_shortest + marker
+    standardized = canonical + marker
+
+    original_obj = cs.record(io.BytesIO(original))
+    standardized_obj = cs.record(io.BytesIO(standardized))
+
+    # The ordinary numeric result and the successor field are identical in both materials.
+    assert original_obj.reading == value
+    assert standardized_obj.reading == value
+    assert original_obj.marker == b"OK"
+    assert standardized_obj.marker == b"OK"
+
+    # Where the successor field starts differs: the original reading is longer than the normalized one.
+    original_next = original_obj.__dynamic_sizes__["reading"]
+    standardized_next = standardized_obj.__dynamic_sizes__["reading"]
+    assert original[original_next:] == marker
+    assert standardized[standardized_next:] == marker
+    assert (original_next, standardized_next) == (len(non_shortest), len(canonical))
+    assert original_next > standardized_next
+
+    # Re-serializing the original produces the standardized artifact, with the successor field shifted accordingly.
+    assert bytes(original_obj) == standardized
+    assert bytes(standardized_obj) == standardized
+
+
 def test_leb128_default(cs: cstruct) -> None:
     assert cs.uleb128.__default__() == 0
     assert cs.ileb128.__default__() == 0
