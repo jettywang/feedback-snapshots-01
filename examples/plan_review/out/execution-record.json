@@ -1,0 +1,284 @@
+{
+  "platform": "macos",
+  "calls": [
+    {
+      "seq": 0,
+      "step_id": "platform:before_all",
+      "phase": "before_all",
+      "runner": "shell",
+      "scope": "platform",
+      "group": "macos",
+      "target": null,
+      "anchor_target": "cp312-macosx_x86_64",
+      "shared": true,
+      "command": "echo '[shared before_all] prepare platform tooling once'",
+      "argv": null,
+      "env": {
+        "MACOSX_DEPLOYMENT_TARGET": "10.9",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review"
+      },
+      "source": {
+        "kind": "config",
+        "label": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project/pyproject.toml [tool.cibuildwheel] before-all",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project/pyproject.toml",
+        "line": 31,
+        "env_var": null,
+        "option": "before-all",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 1,
+      "step_id": "target:cp312-macosx_x86_64:before_build",
+      "phase": "before_build",
+      "runner": "shell",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_x86_64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "echo '[default before_build] target=$CIBUILDWHEEL_BUILD_IDENTIFIER'",
+      "argv": null,
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_x86_64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review"
+      },
+      "source": {
+        "kind": "config",
+        "label": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project/pyproject.toml [tool.cibuildwheel] before-build",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project/pyproject.toml",
+        "line": 35,
+        "env_var": null,
+        "option": "before-build",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 2,
+      "step_id": "target:cp312-macosx_x86_64:build_wheel",
+      "phase": "build_wheel",
+      "runner": "argv",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_x86_64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "python -m build /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project --wheel --outdir=<tmp>/cp312-macosx_x86_64/built_wheel",
+      "argv": [
+        "python",
+        "-m",
+        "build",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project",
+        "--wheel",
+        "--outdir=<tmp>/cp312-macosx_x86_64/built_wheel"
+      ],
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_x86_64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review"
+      },
+      "source": {
+        "kind": "core",
+        "label": "cibuildwheel macos build loop (cibuildwheel.platforms.macos.build)",
+        "path": null,
+        "line": null,
+        "env_var": null,
+        "option": "build-frontend",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 3,
+      "step_id": "target:cp312-macosx_x86_64:repair",
+      "phase": "repair",
+      "runner": "shell",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_x86_64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "delocate-wheel --require-archs {delocate_archs} -w {dest_dir} -v {wheel}",
+      "argv": null,
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_x86_64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review"
+      },
+      "source": {
+        "kind": "default-platform",
+        "label": "cibuildwheel platform defaults (/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml) [tool.cibuildwheel.macos] repair-wheel-command",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml",
+        "line": null,
+        "env_var": null,
+        "option": "repair-wheel-command",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 4,
+      "step_id": "target:cp312-macosx_x86_64:audit",
+      "phase": "audit",
+      "runner": "shell",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_x86_64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "abi3audit --strict --report {abi3_wheel}",
+      "argv": null,
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_x86_64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review"
+      },
+      "source": {
+        "kind": "default",
+        "label": "cibuildwheel built-in defaults (/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml) [tool.cibuildwheel] audit-command",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml",
+        "line": null,
+        "env_var": null,
+        "option": "audit-command",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 5,
+      "step_id": "target:cp312-macosx_arm64:before_build",
+      "phase": "before_build",
+      "runner": "shell",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_arm64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "echo '[override before_build] arm64 approved target step'",
+      "argv": null,
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_arm64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review",
+        "PLAN_REVIEW_TARGET": "arm64-override-env"
+      },
+      "source": {
+        "kind": "override",
+        "label": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project/pyproject.toml [tool.cibuildwheel.overrides[0]] select='cp312-macosx_arm64' before-build",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project/pyproject.toml",
+        "line": 46,
+        "env_var": null,
+        "option": "before-build",
+        "override_index": 0,
+        "override_select": "cp312-macosx_arm64"
+      }
+    },
+    {
+      "seq": 6,
+      "step_id": "target:cp312-macosx_arm64:build_wheel",
+      "phase": "build_wheel",
+      "runner": "argv",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_arm64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "python -m build /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project --wheel --outdir=<tmp>/cp312-macosx_arm64/built_wheel",
+      "argv": [
+        "python",
+        "-m",
+        "build",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/examples/plan_review/fixture_project",
+        "--wheel",
+        "--outdir=<tmp>/cp312-macosx_arm64/built_wheel"
+      ],
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_arm64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review",
+        "PLAN_REVIEW_TARGET": "arm64-override-env"
+      },
+      "source": {
+        "kind": "core",
+        "label": "cibuildwheel macos build loop (cibuildwheel.platforms.macos.build)",
+        "path": null,
+        "line": null,
+        "env_var": null,
+        "option": "build-frontend",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 7,
+      "step_id": "target:cp312-macosx_arm64:repair",
+      "phase": "repair",
+      "runner": "shell",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_arm64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "delocate-wheel --require-archs {delocate_archs} -w {dest_dir} -v {wheel}",
+      "argv": null,
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_arm64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review",
+        "PLAN_REVIEW_TARGET": "arm64-override-env"
+      },
+      "source": {
+        "kind": "default-platform",
+        "label": "cibuildwheel platform defaults (/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml) [tool.cibuildwheel.macos] repair-wheel-command",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml",
+        "line": null,
+        "env_var": null,
+        "option": "repair-wheel-command",
+        "override_index": null,
+        "override_select": null
+      }
+    },
+    {
+      "seq": 8,
+      "step_id": "target:cp312-macosx_arm64:audit",
+      "phase": "audit",
+      "runner": "shell",
+      "scope": "target",
+      "group": "macos",
+      "target": "cp312-macosx_arm64",
+      "anchor_target": null,
+      "shared": false,
+      "command": "abi3audit --strict --report {abi3_wheel}",
+      "argv": null,
+      "env": {
+        "CIBUILDWHEEL_BUILD_IDENTIFIER": "cp312-macosx_arm64",
+        "PLAN_REVIEW_ENV_LAYER": "from-cibw-env",
+        "PLAN_REVIEW_PROJECT": "shared-project-env",
+        "PLAN_REVIEW_STAGE": "approval-review",
+        "PLAN_REVIEW_TARGET": "arm64-override-env"
+      },
+      "source": {
+        "kind": "default",
+        "label": "cibuildwheel built-in defaults (/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml) [tool.cibuildwheel] audit-command",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58400/workspace/cibuildwheel/resources/defaults.toml",
+        "line": null,
+        "env_var": null,
+        "option": "audit-command",
+        "override_index": null,
+        "override_select": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# Review-scenario fixture for the cibuildwheel pre-build plan review.
+#
+# This project is consumed by examples/plan_review/run_review.py, which builds
+# the review plan with cibuildwheel's real Options/selector machinery and then
+# drives a local stub executor over the two architecture targets. No wheel is
+# built and no shell command is spawned by the stub.
+
+[project]
+name = "plan-review-demo"
+version = "0.1.0"
+description = "Fixture for the per-target approved-step review scenario."
+requires-python = ">=3.9"
+
+[tool.cibuildwheel]
+# Two architectures under review for CPython 3.12: Intel x86_64 and Apple arm64.
+build = "cp312-macosx_*"
+
+# Reviewable exclusion source: the universal2 target matches this skip rule.
+skip = ["*universal2*"]
+
+# Architectures enumerated by the macOS platform module. universal2 is present
+# here so the skip rule above is the deciding exclusion source.
+archs = ["x86_64", "arm64", "universal2"]
+
+# Project-wide environment options; both selected targets inherit these.
+environment = { PLAN_REVIEW_PROJECT = "shared-project-env", PLAN_REVIEW_STAGE = "approval-review" }
+
+# Platform-level one-time preparation. On macOS cibuildwheel runs before_all
+# exactly once per platform invocation, before the per-target loop, resolving
+# it from the first selected target's options (platforms/macos.py: build()).
+before-all = "echo '[shared before_all] prepare platform tooling once'"
+
+# Default per-target hook. The x86_64 target keeps this command; the arm64
+# target replaces it via the override below.
+before-build = "echo '[default before_build] target=$CIBUILDWHEEL_BUILD_IDENTIFIER'"
+
+# Target-specific override: only the arm64 architecture target matches.
+[[tool.cibuildwheel.overrides]]
+select = "cp312-macosx_arm64"
+
+# Append the target environment instead of replacing the project table.
+inherit = { environment = "append" }
+
+# Execution-step override for the arm64 target (plain replacement, inherit
+# defaults to "none" for before-build).
+before-build = "echo '[override before_build] arm64 approved target step'"
+environment = { PLAN_REVIEW_TARGET = "arm64-override-env" }

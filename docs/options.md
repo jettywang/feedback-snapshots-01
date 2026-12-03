@@ -76,6 +76,8 @@ When setting the options, you can use shell-style globbing syntax, as per [fnmat
 The list of supported and currently selected build identifiers can also be retrieved by passing the `--print-build-identifiers` flag to cibuildwheel.
 The format is `python_tag-platform_tag`, with tags similar to those in [PEP 425](https://www.python.org/dev/peps/pep-0425/#details).
 
+For a pre-build approval review, pass `--print-plan` to emit a JSON plan instead of building. The plan resolves the same options and selectors as a real run: it lists the selected targets in execution order, every hook each target would run (including the platform-level one-time `before-all` preparation), the configuration source chain for each value (built-in defaults, `[tool.cibuildwheel]` and platform tables, matching `overrides`, and environment variables), the environment variables with their sources, and every excluded candidate with the build/skip/enable/architecture rule that excluded it. See [Build plan review](plan-review.md) for the reviewer workflow and the local stub executor used to verify call sequences.
+
 Windows arm64 platform support is experimental.
 
 See the [cibuildwheel 2 documentation](https://cibuildwheel.pypa.io/en/2.x/) for past end-of-life versions of Python.

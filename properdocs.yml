@@ -28,6 +28,7 @@ nav:
     - cpp_standards.md
   - Reference:
     - options.md
+    - plan-review.md
     - configuration.md
     - platforms.md
     - working-examples.md

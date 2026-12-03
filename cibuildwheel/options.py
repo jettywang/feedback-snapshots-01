@@ -106,6 +106,7 @@ class CommandLineArguments:
     debug_traceback: bool
     enable: list[str]
     clean_cache: bool
+    print_plan: bool = False
 
     @classmethod
     def defaults(cls) -> Self:
@@ -121,6 +122,7 @@ class CommandLineArguments:
             debug_traceback=False,
             enable=[],
             clean_cache=False,
+            print_plan=False,
         )
 
 
@@ -214,6 +216,47 @@ class Override:
     select_pattern: str
     options: dict[str, SettingValue]
     inherit: dict[str, InheritRule]
+
+
+@dataclasses.dataclass(frozen=True)
+class TraceLayer:
+    """
+    One level of the option resolution cascade.
+
+    ``layer`` identifies the source kind (built-in default, platform default,
+    project config table, platform config table, matching override, or
+    environment variable). The remaining fields carry the raw value and the
+    inheritance rule that level contributed, plus override/env coordinates so
+    a review report can cite the exact rule.
+    """
+
+    layer: str
+    value: SettingValue | None
+    inherit: InheritRule
+    env_var: str | None = None
+    override_index: int | None = None
+    override_select: str | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class TracedOption:
+    """
+    The resolved value of one option together with every cascade layer that
+    was considered. ``effective_index`` points at the last layer that
+    contributed to the resolved value (the decisive source for plain
+    replacement semantics).
+    """
+
+    name: str
+    value: str
+    layers: tuple[TraceLayer, ...]
+    effective_index: int | None = None
+
+    @property
+    def effective_layer(self) -> TraceLayer | None:
+        if self.effective_index is None:
+            return None
+        return self.layers[self.effective_index]
 
 
 MANYLINUX_OPTIONS = {f"manylinux-{build_platform}-image" for build_platform in MANYLINUX_ARCHS}
@@ -436,6 +479,40 @@ def _apply_inherit_rule(
             assert_never(rule)
 
 
+def _effective_cascade_layer(
+    layers: Sequence[TraceLayer],
+    *,
+    ignore_empty: bool,
+    option_format: OptionFormat | None,
+) -> int | None:
+    """
+    Replay the cascade the way :func:`_resolve_cascade` does and return the
+    index of the last layer that incorporated a value. For plain ``none``
+    replacement semantics this is exactly the source of the final value; for
+    append/prepend merges it is the most recent contributing layer.
+    """
+    result: str | None = None
+    effective_index: int | None = None
+
+    for index, layer in enumerate(layers):
+        value = layer.value
+        if value is None:
+            continue
+        if ignore_empty and not value and value is not False:
+            continue
+
+        value_string = _stringify_setting(value, option_format=option_format)
+        if result is None:
+            result = value_string
+        else:
+            result = _apply_inherit_rule(
+                result, value_string, rule=layer.inherit, option_format=option_format
+            )
+        effective_index = index
+
+    return effective_index
+
+
 def _stringify_setting(
     setting: SettingValue,
     option_format: OptionFormat | None,
@@ -527,6 +604,7 @@ class OptionsReader:
         self.platform = platform
         self.env = env
         self.disallow = disallow or {}
+        self.config_file_path = config_file_path
 
         # Open defaults.toml, loading both global and platform sections
         self.default_options, self.default_platform_options = self._load_file(resources.DEFAULTS)
@@ -714,7 +792,33 @@ class OptionsReader:
         inside the table (must match table['sep']). Empty variables will not
         override if ignore_empty is True.
         """
+        try:
+            return self.trace_get(
+                name,
+                env_plat=env_plat,
+                option_format=option_format,
+                ignore_empty=ignore_empty,
+                default_env_rule=default_env_rule,
+            ).value
+        except OptionFormat.MergeNotSupported:
+            msg = f"Option {name!r} does not support inheritance"
+            raise OptionsReaderError(msg) from None
 
+    def trace_get(
+        self,
+        name: str,
+        *,
+        env_plat: bool = True,
+        option_format: OptionFormat | None = None,
+        ignore_empty: bool = False,
+        default_env_rule: InheritRule = InheritRule.NONE,
+    ) -> TracedOption:
+        """
+        Resolve ``name`` with the same cascade as :meth:`get`, but return a
+        :class:`TracedOption` describing every layer that participated and
+        which layer supplied the decisive value. Used by the pre-build review
+        plan to attach reviewable sources to every resolved step.
+        """
         if name not in self.default_options and name not in self.default_platform_options:
             msg = f"{name!r} must be in cibuildwheel/resources/defaults.toml file to be accessed."
             raise OptionsReaderError(msg)
@@ -723,47 +827,81 @@ class OptionsReader:
         envvar = f"CIBW_{name.upper().replace('-', '_')}"
         plat_envvar = f"{envvar}_{self.platform.upper()}"
 
-        # get the option from the default, then the config file, then finally the environment.
-        # platform-specific options are preferred, if they're allowed.
+        layers = self._cascade_layers(
+            name,
+            envvar=envvar,
+            plat_envvar=plat_envvar,
+            env_plat=env_plat,
+            default_env_rule=default_env_rule,
+        )
+
         try:
-            return _resolve_cascade(
-                (
-                    self.default_options.get(name),
-                    InheritRule.NONE,
-                ),
-                (
-                    self.default_platform_options.get(name),
-                    InheritRule.NONE,
-                ),
-                (
-                    self.config_options.get(name),
-                    self.config_options_inherit.get(name, InheritRule.NONE),
-                ),
-                (
-                    self.config_platform_options.get(name),
-                    self.config_platform_options_inherit.get(name, InheritRule.NONE),
-                ),
-                *[
-                    (
-                        o.options.get(name),
-                        o.inherit.get(name, InheritRule.NONE),
-                    )
-                    for o in self.active_config_overrides
-                ],
-                (
-                    self.env.get(envvar),
-                    self.env_inherit.get(name, default_env_rule),
-                ),
-                (
-                    self.env.get(plat_envvar) if env_plat else None,
-                    self.env_platform_inherit.get(name, default_env_rule),
-                ),
+            value = _resolve_cascade(
+                *[(layer.value, layer.inherit) for layer in layers],
                 ignore_empty=ignore_empty,
                 option_format=option_format,
             )
         except OptionFormat.MergeNotSupported:
             msg = f"Option {name!r} does not support inheritance"
             raise OptionsReaderError(msg) from None
+
+        effective_index = _effective_cascade_layer(
+            layers, ignore_empty=ignore_empty, option_format=option_format
+        )
+
+        return TracedOption(name=name, value=value, layers=tuple(layers), effective_index=effective_index)
+
+    def _cascade_layers(
+        self,
+        name: str,
+        *,
+        envvar: str,
+        plat_envvar: str,
+        env_plat: bool,
+        default_env_rule: InheritRule,
+    ) -> list[TraceLayer]:
+        # get the option from the default, then the config file, then finally the environment.
+        # platform-specific options are preferred, if they're allowed.
+        return [
+            TraceLayer("default", self.default_options.get(name), InheritRule.NONE),
+            TraceLayer(
+                "default-platform",
+                self.default_platform_options.get(name),
+                InheritRule.NONE,
+            ),
+            TraceLayer(
+                "config",
+                self.config_options.get(name),
+                self.config_options_inherit.get(name, InheritRule.NONE),
+            ),
+            TraceLayer(
+                "config-platform",
+                self.config_platform_options.get(name),
+                self.config_platform_options_inherit.get(name, InheritRule.NONE),
+            ),
+            *[
+                TraceLayer(
+                    "override",
+                    override.options.get(name),
+                    override.inherit.get(name, InheritRule.NONE),
+                    override_index=index,
+                    override_select=override.select_pattern,
+                )
+                for index, override in enumerate(self.active_config_overrides)
+            ],
+            TraceLayer(
+                "env",
+                self.env.get(envvar),
+                self.env_inherit.get(name, default_env_rule),
+                env_var=envvar,
+            ),
+            TraceLayer(
+                "env-platform",
+                self.env.get(plat_envvar) if env_plat else None,
+                self.env_platform_inherit.get(name, default_env_rule),
+                env_var=plat_envvar if env_plat else None,
+            ),
+        ]
 
 
 class Options:

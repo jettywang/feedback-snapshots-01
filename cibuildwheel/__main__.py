@@ -8,6 +8,7 @@ __lazy_modules__ = {
     "cibuildwheel.ci",
     "cibuildwheel.logger",
     "cibuildwheel.options",
+    "cibuildwheel.plan",
     "cibuildwheel.platforms",
     "cibuildwheel.selector",
     "cibuildwheel.typing",
@@ -47,6 +48,7 @@ from cibuildwheel.architecture import Architecture, allowed_architectures_check
 from cibuildwheel.ci import CIProvider, detect_ci_provider, fix_ansi_codes_for_github_actions
 from cibuildwheel.logger import log
 from cibuildwheel.options import CommandLineArguments, Options, compute_options
+from cibuildwheel.plan import plan_from_options
 from cibuildwheel.platforms import ALL_PLATFORM_MODULES, get_build_identifiers, native_platform
 from cibuildwheel.selector import BuildSelector, EnableGroup, selector_matches
 from cibuildwheel.typing import PLATFORMS, PlatformName
@@ -199,6 +201,18 @@ def main_inner(global_options: GlobalOptions) -> None:
         "--print-build-identifiers",
         action="store_true",
         help="Print the build identifiers matched by the current invocation and exit.",
+    )
+
+    parser.add_argument(
+        "--print-plan",
+        action="store_true",
+        help="""
+            Print the per-target review plan as JSON and exit without building.
+            The plan lists the selected targets, every resolved hook (including
+            the platform-level one-time before_all preparation), and the
+            configuration source chain (defaults, config sections, overrides,
+            environment variables) plus excluded targets and their reasons.
+        """,
     )
 
     parser.add_argument(
@@ -367,6 +381,11 @@ def build_in_directory(args: CommandLineArguments) -> None:
     if args.print_build_identifiers:
         for identifier in identifiers:
             print(identifier)
+        sys.exit(0)
+
+    if args.print_plan:
+        review_plan = plan_from_options(options, selected_identifiers=identifiers)
+        print(review_plan.to_json())
         sys.exit(0)
 
     # Add CIBUILDWHEEL environment variable
