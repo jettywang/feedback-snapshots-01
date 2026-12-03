@@ -19,6 +19,22 @@ AnyIO provides a simple mechanism for you to receive the signals you're interest
 .. note:: Windows does not natively support signals so do not rely on this in a cross
    platform application.
 
+Restoring the previous handler
+------------------------------
+
+While the receiver context manager is open, it temporarily takes over the listed signals.
+When the block exits normally -- or when entering the context manager fails after some
+signals have already been registered -- the handler that was registered before the
+receiver is restored: on asyncio this is the previous
+:meth:`~asyncio.loop.add_signal_handler` registration (callback and arguments), and on
+Trio the previous Python signal handler installed via :func:`signal.signal`. If no
+handler was registered before, the signal returns to its default disposition.
+
+This lets a long-running host process keep its own maintenance signal handler across
+short-lived receiver scopes, including nested or restarted receivers for the same
+signal. Signal handlers remain process-global and can only be installed in the main
+thread.
+
 Handling KeyboardInterrupt and SystemExit
 -----------------------------------------
 

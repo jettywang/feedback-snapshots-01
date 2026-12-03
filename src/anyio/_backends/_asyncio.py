@@ -2215,17 +2215,67 @@ class _SignalReceiver:
         self._loop = get_running_loop()
         self._signal_queue: deque[Signals] = deque()
         self._future: asyncio.Future = asyncio.Future()
-        self._handled_signals: set[Signals] = set()
+        # For every signal successfully taken over, the registration that was
+        # in place before this receiver (the host's own
+        # ``loop.add_signal_handler`` call), or ``None`` when there was none.
+        self._previous_handlers: dict[
+            Signals, tuple[Callable[..., Any], tuple[Any, ...]] | None
+        ] = {}
+        self._handlers_restored = False
 
     def _deliver(self, signum: Signals) -> None:
         self._signal_queue.append(signum)
         if not self._future.done():
             self._future.set_result(None)
 
+    def _capture_previous_handler(
+        self, sig: Signals
+    ) -> tuple[Callable[..., Any], tuple[Any, ...]] | None:
+        # The event loop dispatches signals through its private per-signal
+        # registry.  Snapshot the host's callback and arguments so the
+        # original registration can be reinstalled instead of being
+        # discarded by ``remove_signal_handler()``.
+        signal_handlers = getattr(self._loop, "_signal_handlers", None)
+        handle = signal_handlers.get(sig) if isinstance(signal_handlers, dict) else None
+        callback = getattr(handle, "_callback", None) if handle is not None else None
+        if callback is None:
+            return None
+
+        return callback, tuple(getattr(handle, "_args", ()))
+
+    def _restore_previous_handlers(self) -> None:
+        if self._handlers_restored:
+            return
+
+        self._handlers_restored = True
+        restoration_errors: list[Exception] = []
+        for sig, previous_handler in self._previous_handlers.items():
+            try:
+                if previous_handler is None:
+                    self._loop.remove_signal_handler(sig)
+                else:
+                    callback, args = previous_handler
+                    # Re-register through the same public API the host used.
+                    self._loop.add_signal_handler(sig, callback, *args)
+            except Exception as exc:  # keep restoring the remaining signals
+                restoration_errors.append(exc)
+
+        if restoration_errors:
+            raise restoration_errors[0]
+
     def __enter__(self) -> Self:
-        for sig in set(self._signals):
-            self._loop.add_signal_handler(sig, self._deliver, sig)
-            self._handled_signals.add(sig)
+        self._previous_handlers = {}
+        self._handlers_restored = False
+        try:
+            for sig in set(self._signals):
+                previous_handler = self._capture_previous_handler(sig)
+                self._loop.add_signal_handler(sig, self._deliver, sig)
+                self._previous_handlers[sig] = previous_handler
+        except BaseException:
+            # ``__exit__`` is not called when ``__enter__`` raises, so roll
+            # back the signals already registered here.
+            self._restore_previous_handlers()
+            raise
 
         return self
 
@@ -2235,8 +2285,7 @@ class _SignalReceiver:
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        for sig in self._handled_signals:
-            self._loop.remove_signal_handler(sig)
+        self._restore_previous_handlers()
 
     def __aiter__(self) -> _SignalReceiver:
         return self

@@ -1,0 +1,374 @@
+{
+  "meta": {
+    "generated_at": "2026-12-04T01:27:09+0800",
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "anyio_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58387/workspace/src/anyio/__init__.py",
+    "duration_seconds": 0.27
+  },
+  "summary": {
+    "ok": false,
+    "passed": 8,
+    "total_checks": 13
+  },
+  "backend_capability_matrix": [
+    {
+      "backend": "asyncio (real event loop, POSIX)",
+      "registration_mechanism": "loop.add_signal_handler -> loop._signal_handlers",
+      "restore_mode": "restore the host's exact loop registration (callback + args)",
+      "supported": false,
+      "evidence_scenarios": [
+        "normal_exit",
+        "early_exit",
+        "restart",
+        "partial_failure"
+      ]
+    },
+    {
+      "backend": "trio (real, POSIX)",
+      "registration_mechanism": "trio.open_signal_receiver -> signal.signal",
+      "restore_mode": "trio saves and restores the previous Python signal handler",
+      "supported": true,
+      "evidence_scenarios": [
+        "trio_host"
+      ]
+    },
+    {
+      "backend": "Windows",
+      "registration_mechanism": "native signal delivery unavailable for this API",
+      "restore_mode": "not applicable: tests/test_signals.py skips on win32",
+      "supported": true,
+      "evidence_scenarios": [
+        "platform probe (sys.platform)"
+      ]
+    },
+    {
+      "backend": "minimal registration double (no restore contract)",
+      "registration_mechanism": "single-slot replacement registry",
+      "restore_mode": "none: previous registration is discarded on takeover/removal",
+      "supported": false,
+      "evidence_scenarios": [
+        "backend_matrix_unsupported_double"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "normal_exit",
+      "pid": null,
+      "ok": false,
+      "backend": "isolated_process",
+      "checks": [
+        {
+          "name": "isolated_child_process",
+          "ok": false,
+          "detail": "child exited with returncode=-30 (negative means killed by signal 30); output tail: "
+        }
+      ],
+      "timeline": []
+    },
+    {
+      "scenario": "early_exit",
+      "pid": null,
+      "ok": false,
+      "backend": "isolated_process",
+      "checks": [
+        {
+          "name": "isolated_child_process",
+          "ok": false,
+          "detail": "child exited with returncode=-30 (negative means killed by signal 30); output tail: "
+        }
+      ],
+      "timeline": []
+    },
+    {
+      "scenario": "restart",
+      "pid": null,
+      "ok": false,
+      "backend": "isolated_process",
+      "checks": [
+        {
+          "name": "isolated_child_process",
+          "ok": false,
+          "detail": "child exited with returncode=-30 (negative means killed by signal 30); output tail: "
+        }
+      ],
+      "timeline": []
+    },
+    {
+      "scenario": "trio_host",
+      "pid": 63158,
+      "ok": true,
+      "checks": [
+        {
+          "name": "trio_receiver_got_event",
+          "ok": true,
+          "detail": "trio receiver yielded <Signals.SIGUSR1: 30>"
+        },
+        {
+          "name": "trio_restored_host_raw_handler",
+          "ok": true,
+          "detail": "__main__.child_trio_host.<locals>.host_raw_handler"
+        },
+        {
+          "name": "trio_host_receives_control_after_exit",
+          "ok": true,
+          "detail": "host raw handler calls=1"
+        }
+      ],
+      "timeline": [
+        {
+          "seq": 1,
+          "kind": "registration",
+          "phase": "host_raw_registered",
+          "registration": {
+            "signal": "SIGUSR1",
+            "signal_number": 30,
+            "loop_registry": null,
+            "os_handler": "__main__.child_trio_host.<locals>.host_raw_handler"
+          }
+        },
+        {
+          "seq": 2,
+          "kind": "registration",
+          "phase": "trio_receiver_entered",
+          "registration": {
+            "signal": "SIGUSR1",
+            "signal_number": 30,
+            "loop_registry": null,
+            "os_handler": "trio._signals.open_signal_receiver.<locals>.handler"
+          }
+        },
+        {
+          "seq": 3,
+          "kind": "delivery",
+          "phase": "trio_guard_active",
+          "delivery": {
+            "who": "receiver",
+            "signal": "SIGUSR1",
+            "pid": 63158
+          }
+        },
+        {
+          "seq": 4,
+          "kind": "registration",
+          "phase": "trio_receiver_exited",
+          "registration": {
+            "signal": "SIGUSR1",
+            "signal_number": 30,
+            "loop_registry": null,
+            "os_handler": "__main__.child_trio_host.<locals>.host_raw_handler"
+          }
+        },
+        {
+          "seq": 5,
+          "kind": "delivery",
+          "phase": "trio_host_path_after_exit",
+          "delivery": {
+            "who": "host",
+            "signal": "SIGUSR1",
+            "pid": 63158
+          }
+        }
+      ],
+      "backend": "trio"
+    },
+    {
+      "scenario": "partial_failure",
+      "pid": 63153,
+      "ok": false,
+      "checks": [
+        {
+          "name": "partial_failure_propagates",
+          "ok": true,
+          "detail": "RuntimeError: registration double: refusing add_signal_handler for signal 31"
+        },
+        {
+          "name": "no_receiver_registration_survives_partial_failure",
+          "ok": true,
+          "detail": "receiver._deliver still registered for signals []"
+        },
+        {
+          "name": "host_registrations_restored_after_partial_failure",
+          "ok": false,
+          "detail": "[{\"signal\": 30, \"registration\": {\"handle_type\": \"DoubleHandle\", \"callback\": \"anyio._backends._asyncio._SignalReceiver._deliver\", \"args\": [30], \"cancelled\": false}}, {\"signal\": 31, \"registration\": {\"handle_type\": \"DoubleHandle\", \"callback\": \"__main__._partial_failure_async.<locals>.host_second\", \"args\": [], \"cancelled\": false}}]"
+        },
+        {
+          "name": "host_receives_replayed_events_after_rollback",
+          "ok": false,
+          "detail": "host delivery log=['SIGUSR2']"
+        }
+      ],
+      "timeline": [
+        {
+          "seq": 1,
+          "kind": "registration",
+          "phase": "host_preexisting",
+          "registration": {
+            "registry": [
+              {
+                "signal": 30,
+                "registration": {
+                  "handle_type": "DoubleHandle",
+                  "callback": "__main__._partial_failure_async.<locals>.host_first",
+                  "args": [],
+                  "cancelled": false
+                }
+              },
+              {
+                "signal": 31,
+                "registration": {
+                  "handle_type": "DoubleHandle",
+                  "callback": "__main__._partial_failure_async.<locals>.host_second",
+                  "args": [],
+                  "cancelled": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "seq": 2,
+          "kind": "registration",
+          "phase": "after_failed_enter",
+          "registration": {
+            "calls": [
+              {
+                "op": "add",
+                "signal": 30,
+                "callback": "__main__._partial_failure_async.<locals>.host_first",
+                "args": []
+              },
+              {
+                "op": "add",
+                "signal": 31,
+                "callback": "__main__._partial_failure_async.<locals>.host_second",
+                "args": []
+              },
+              {
+                "op": "add",
+                "signal": 30,
+                "callback": "anyio._backends._asyncio._SignalReceiver._deliver",
+                "args": [
+                  30
+                ]
+              },
+              {
+                "op": "add",
+                "signal": 31,
+                "callback": "anyio._backends._asyncio._SignalReceiver._deliver",
+                "args": [
+                  31
+                ]
+              }
+            ],
+            "registry": [
+              {
+                "signal": 30,
+                "registration": {
+                  "handle_type": "DoubleHandle",
+                  "callback": "anyio._backends._asyncio._SignalReceiver._deliver",
+                  "args": [
+                    30
+                  ],
+                  "cancelled": false
+                }
+              },
+              {
+                "signal": 31,
+                "registration": {
+                  "handle_type": "DoubleHandle",
+                  "callback": "__main__._partial_failure_async.<locals>.host_second",
+                  "args": [],
+                  "cancelled": false
+                }
+              }
+            ]
+          }
+        },
+        {
+          "seq": 3,
+          "kind": "delivery",
+          "phase": "after_partial_failure_rollback",
+          "delivery": {
+            "who": "host",
+            "signal": "SIGUSR1",
+            "pid": 63153
+          }
+        },
+        {
+          "seq": 4,
+          "kind": "delivery",
+          "phase": "after_partial_failure_rollback",
+          "delivery": {
+            "who": "host",
+            "signal": "SIGUSR2",
+            "pid": 63153
+          }
+        }
+      ],
+      "backend": "asyncio_registration_double"
+    },
+    {
+      "scenario": "backend_matrix_unsupported_double",
+      "pid": 63153,
+      "ok": true,
+      "checks": [
+        {
+          "name": "unsupported_backend_receiver_takes_over",
+          "ok": true,
+          "detail": "dispatch reached __main__.LegacyTakeoverReceiver._deliver; receiver log=[30]"
+        },
+        {
+          "name": "unsupported_mode_has_no_host_restore",
+          "ok": true,
+          "detail": "post-exit dispatch=no_registered_handler; host calls=[]"
+        },
+        {
+          "name": "capability_conclusion_recorded",
+          "ok": true,
+          "detail": "this registry double has no prior-handler snapshot/restore contract; the loss is reproducible by re-running this audit"
+        }
+      ],
+      "timeline": [
+        {
+          "seq": 1,
+          "kind": "registration",
+          "phase": "host_registered_on_unsupported_registry",
+          "registration": {
+            "current_callback": "__main__.run_unsupported_backend_scenario.<locals>.host_maintenance"
+          }
+        },
+        {
+          "seq": 2,
+          "kind": "delivery",
+          "phase": "legacy_takeover_active",
+          "delivery": {
+            "who": "receiver",
+            "signal": "SIGUSR1",
+            "pid": 63153
+          }
+        },
+        {
+          "seq": 3,
+          "kind": "registration",
+          "phase": "legacy_receiver_exited",
+          "registration": {
+            "current_registry": {}
+          }
+        },
+        {
+          "seq": 4,
+          "kind": "delivery",
+          "phase": "post_exit_replay_attempt",
+          "delivery": {
+            "who": "host",
+            "signal": "SIGUSR1",
+            "pid": 63153
+          }
+        }
+      ],
+      "backend": "minimal_registration_double"
+    }
+  ]
+}
