@@ -1,0 +1,32 @@
+# 合成工作流：发布复核样例（非真实仓库配置）
+# - release-build / release-sign 通过 merge key 复用 .shared-release
+# - release-notify 另带一个合法的 !reference 标签
+stages:
+  - release
+  - notify
+
+.shared-release: &shared-release
+  image: registry.example.com/ci/release:1.4
+  stage: release
+  before_script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  rules:
+    - if: $CI_COMMIT_TAG
+
+release-build:
+  <<: *shared-release
+  script:
+    - make build
+
+release-sign:
+  <<: *shared-release
+  dependencies:
+    - release-build
+  script:
+    - make sign
+
+release-notify:
+  stage: notify
+  script:
+    - !reference [.shared-release, before_script]
+    - ./notify.sh "$CI_COMMIT_TAG"
