@@ -60,6 +60,7 @@ dev = [
 
 [project.scripts]
 cstruct-stubgen = "dissect.cstruct.tools.stubgen:main"
+cstruct-audit = "dissect.cstruct.tools.audit:main"
 
 [tool.ruff]
 line-length = 120

@@ -1,0 +1,141 @@
+==============================================================================
+设备类型说明离线核对报告  cstruct-audit (format v1)
+==============================================================================
+核对结论: MISMATCH —— 类型说明与批准定义不一致,需安全审核处置
+
+[说明文件 / 部署包带的类型说明]
+  路径          : /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/packages/swapped_device/device_types.pyi
+  SHA-256       : 6aa0db16443ab8239a8f7eb46a225adb652f6930f895055b6dbf3611a7e08b66
+  生成容器类    : _cs
+  别名声明数    : 5
+  类型类数      : 6
+
+[批准设备定义 / 原定义文本]
+  目录          : /Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/definitions/approved
+  目录内容指纹  : 68b8a7ce8c0b10fdf6cd2c3099ebafa17aebed633929ea7a1a277a5f04a4d9c0
+  加载顺序      : sensor/sensor.cs -> link/frame.cs -> device/device.cs
+  - device/device.cs  sha256:7e6e968710712f2a
+      声明: struct DevicePacket@L8, typedef device_packet_t@L15
+  - link/frame.cs  sha256:57626c07ef41b996
+      声明: struct FrameHeader@L5, struct Frame@L11, typedef frame_t@L17, typedef frame_header_t@L18
+  - sensor/sensor.cs  sha256:85eb0e9389aa6b57
+      声明: enum SensorKind@L8, struct SensorReading@L14, struct SensorPayload@L20, typedef sensor_payload_t@L26, typedef sensor_value_t@L27
+
+[核对摘要]
+  核对外层结构  : DevicePacket
+  传递布局摘要  : 643a9c68d9fed9c839ba5394d60e0976c42752a527020de145b591d3d2dc5b20
+  闭包类型数    : 6
+  引用边数      : 5
+  发现问题数    : 6
+
+[别名与真实目标 / 实际引用]
+  device_packet_t          -> DevicePacket         (定义于 device/device.cs:15)
+  frame_header_t           -> FrameHeader          (定义于 link/frame.cs:18)
+  frame_t                  -> Frame                (定义于 link/frame.cs:17)
+  sensor_payload_t         -> SensorPayload        (定义于 sensor/sensor.cs:26)
+  sensor_value_t           -> uint16               (定义于 sensor/sensor.cs:27)
+  别名使用 frame_t              @ device/device.cs:10 字段 frame | frame_t frame;          /* 别名 frame_t -> Frame（定义于 link/frame.cs） */
+
+[实际引用图 / 从外层结构出发的传递依赖]
+└─ DevicePacket [struct] (device/device.cs:8)  别名: device_packet_t
+   · sequence: uint32
+   · frame: Frame
+   · address: uint8[6]
+   · label: CharArray[8]
+   └─ Frame [struct] (link/frame.cs:11)  别名: frame_t
+      · header: FrameHeader
+      · payload: SensorPayload
+      · crc: uint16
+      ├─ FrameHeader [struct] (link/frame.cs:5)  别名: frame_header_t
+      │  · sync: uint16
+      │  · version: uint8
+      │  · flags: uint8
+      └─ SensorPayload [struct] (sensor/sensor.cs:20)  别名: sensor_payload_t
+         · kind: SensorKind
+         · reading: SensorReading
+         · sample_count: uint16
+         ├─ SensorKind [enum] (sensor/sensor.cs:8)
+         └─ SensorReading [struct] (sensor/sensor.cs:14)
+            · value: uint16
+            · calibration: int16
+            · quality: uint8
+
+[核对发现 / 可定位到具体定义]
+  1. [MISMATCH] field-type-changed
+     字段 SensorPayload.sample_count 的真实类型布局不一致: 随包说明 _cs.uint32(终结类型 uint32) vs 批准定义 uint16(终结类型 uint16)
+     归属定义: sensor/sensor.cs:23
+     影响链  : DevicePacket → frame:Frame → payload:SensorPayload
+     批准应为: uint16
+     说明实际: _cs.uint32
+  2. [MISMATCH] field-count-changed
+     结构 SensorReading 字段数量变化: 随包说明 4 个,批准定义 3 个(真实布局已变)
+     归属定义: sensor/sensor.cs:14
+     影响链  : DevicePacket → frame:Frame → payload:SensorPayload → reading:SensorReading
+     批准应为: ["value", "calibration", "quality"]
+     说明实际: ["value", "calibration", "quality", "unit"]
+  3. [MISMATCH] field-type-changed
+     字段 SensorReading.value 的真实类型布局不一致: 随包说明 _cs.uint32(终结类型 uint32) vs 批准定义 uint16(终结类型 uint16)
+     归属定义: sensor/sensor.cs:15
+     影响链  : DevicePacket → frame:Frame → payload:SensorPayload → reading:SensorReading
+     批准应为: uint16
+     说明实际: _cs.uint32
+  4. [MISMATCH] field-added-in-description
+     结构 SensorReading 多出字段 'unit'(批准定义中无此字段)
+     归属定义: sensor/sensor.cs:14
+     影响链  : DevicePacket → frame:Frame → payload:SensorPayload → reading:SensorReading
+     批准应为: None
+     说明实际: _cs.uint8
+  5. [MISMATCH] alias-target-changed
+     别名 'sensor_value_t' 的真实目标不一致: 说明指向 'uint32',批准定义指向 'uint16'
+     归属定义: sensor/sensor.cs:27
+     批准应为: uint16
+     说明实际: uint32
+  6. [MISMATCH] generated-text-differs
+     使用保留的 stubgen 生成入口按批准类型对象重生成的说明与随包文本不一致(详见 text_check.diff)
+     归属定义: -
+     批准应为: None
+     说明实际: 34 diff lines
+
+[现有生成入口一致性]
+  生成核心    : dissect.cstruct.tools.stubgen.generate_cstruct_stub
+  容器类      : _cs
+  与随包 .pyi : 不一致 (34 diff lines)
+  --- unified diff (批准重生成 vs 随包说明) ---
+    --- approved-regenerated.pyi
+    +++ device_types.pyi
+    @@ -12,25 +12,26 @@
+             KIND_ACCEL = ...
+     
+         class SensorReading(__cs__.Structure):
+    -        value: _cs.uint16
+    +        value: _cs.uint32
+             calibration: _cs.int16
+             quality: _cs.uint8
+    +        unit: _cs.uint8
+             @overload
+    -        def __init__(self, /, value: _cs.uint16 | None = ..., calibration: _cs.int16 | None = ..., quality: _cs.uint8 | None = ...): ...
+    +        def __init__(self, /, value: _cs.uint32 | None = ..., calibration: _cs.int16 | None = ..., quality: _cs.uint8 | None = ..., unit: _cs.uint8 | None = ...): ...
+             @overload
+             def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
+     
+         class SensorPayload(__cs__.Structure):
+             kind: _cs.SensorKind
+             reading: _cs.SensorReading
+    -        sample_count: _cs.uint16
+    +        sample_count: _cs.uint32
+             @overload
+    -        def __init__(self, /, kind: _cs.SensorKind | None = ..., reading: _cs.SensorReading | None = ..., sample_count: _cs.uint16 | None = ...): ...
+    +        def __init__(self, /, kind: _cs.SensorKind | None = ..., reading: _cs.SensorReading | None = ..., sample_count: _cs.uint32 | None = ...): ...
+             @overload
+             def __init__(self, fh: bytes | memoryview | bytearray | BinaryIO, /): ...
+     
+         sensor_payload_t: TypeAlias = SensorPayload
+    -    sensor_value_t: TypeAlias = _cs.uint16
+    +    sensor_value_t: TypeAlias = _cs.uint32
+         class FrameHeader(__cs__.Structure):
+             sync: _cs.uint16
+             version: _cs.uint8
+
+提示: JSON 完整证据可用 `cstruct-audit verify ... --format json` 导出;
+      本工具只解析 .pyi(AST) 与 .cs(cstruct 类型对象),不导入或执行部署包代码.
+==============================================================================

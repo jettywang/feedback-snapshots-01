@@ -1,0 +1,135 @@
+{
+  "format_version": 1,
+  "scenarios": [
+    {
+      "slug": "01-package-a-match-approved",
+      "title": "部署包A说明 vs 批准定义(应 MATCH)",
+      "expected_rc": 0,
+      "actual_rc": 0,
+      "verdict": "MATCH",
+      "findings": [],
+      "reports": {
+        "text": "examples/device_audit/reports/01-package-a-match-approved.txt",
+        "json": "examples/device_audit/reports/01-package-a-match-approved.json"
+      },
+      "approved_fingerprint": "68b8a7ce8c0b10fdf6cd2c3099ebafa17aebed633929ea7a1a277a5f04a4d9c0",
+      "layout_digest": "643a9c68d9fed9c839ba5394d60e0976c42752a527020de145b591d3d2dc5b20"
+    },
+    {
+      "slug": "02-package-a-match-relocated",
+      "title": "批准定义整体挪目录后复查(应仍 MATCH)",
+      "expected_rc": 0,
+      "actual_rc": 0,
+      "verdict": "MATCH",
+      "findings": [],
+      "reports": {
+        "text": "examples/device_audit/reports/02-package-a-match-relocated.txt",
+        "json": "examples/device_audit/reports/02-package-a-match-relocated.json"
+      },
+      "approved_fingerprint": "68b8a7ce8c0b10fdf6cd2c3099ebafa17aebed633929ea7a1a277a5f04a4d9c0",
+      "layout_digest": "643a9c68d9fed9c839ba5394d60e0976c42752a527020de145b591d3d2dc5b20"
+    },
+    {
+      "slug": "03-package-b-mismatch-indirect-layout",
+      "title": "同名外层,仅间接依赖布局变更(应 MISMATCH 并定位具体定义)",
+      "expected_rc": 2,
+      "actual_rc": 2,
+      "verdict": "MISMATCH",
+      "findings": [
+        {
+          "code": "field-type-changed",
+          "type_name": "SensorPayload",
+          "field": "sample_count",
+          "source": {
+            "file": "sensor/sensor.cs",
+            "line": 23,
+            "kind": "field",
+            "name": "sample_count"
+          },
+          "impact_path": "DevicePacket → frame:Frame → payload:SensorPayload",
+          "message": "字段 SensorPayload.sample_count 的真实类型布局不一致: 随包说明 _cs.uint32(终结类型 uint32) vs 批准定义 uint16(终结类型 uint16)"
+        },
+        {
+          "code": "field-count-changed",
+          "type_name": "SensorReading",
+          "field": null,
+          "source": {
+            "file": "sensor/sensor.cs",
+            "line": 14,
+            "kind": "struct",
+            "name": "SensorReading"
+          },
+          "impact_path": "DevicePacket → frame:Frame → payload:SensorPayload → reading:SensorReading",
+          "message": "结构 SensorReading 字段数量变化: 随包说明 4 个,批准定义 3 个(真实布局已变)"
+        },
+        {
+          "code": "field-type-changed",
+          "type_name": "SensorReading",
+          "field": "value",
+          "source": {
+            "file": "sensor/sensor.cs",
+            "line": 15,
+            "kind": "field",
+            "name": "value"
+          },
+          "impact_path": "DevicePacket → frame:Frame → payload:SensorPayload → reading:SensorReading",
+          "message": "字段 SensorReading.value 的真实类型布局不一致: 随包说明 _cs.uint32(终结类型 uint32) vs 批准定义 uint16(终结类型 uint16)"
+        },
+        {
+          "code": "field-added-in-description",
+          "type_name": "SensorReading",
+          "field": "unit",
+          "source": {
+            "file": "sensor/sensor.cs",
+            "line": 14,
+            "kind": "struct",
+            "name": "SensorReading"
+          },
+          "impact_path": "DevicePacket → frame:Frame → payload:SensorPayload → reading:SensorReading",
+          "message": "结构 SensorReading 多出字段 'unit'(批准定义中无此字段)"
+        },
+        {
+          "code": "alias-target-changed",
+          "type_name": "sensor_value_t",
+          "field": null,
+          "source": {
+            "file": "sensor/sensor.cs",
+            "line": 27,
+            "kind": "typedef",
+            "name": "sensor_value_t"
+          },
+          "impact_path": null,
+          "message": "别名 'sensor_value_t' 的真实目标不一致: 说明指向 'uint32',批准定义指向 'uint16'"
+        },
+        {
+          "code": "generated-text-differs",
+          "type_name": null,
+          "field": null,
+          "source": null,
+          "impact_path": null,
+          "message": "使用保留的 stubgen 生成入口按批准类型对象重生成的说明与随包文本不一致(详见 text_check.diff)"
+        }
+      ],
+      "reports": {
+        "text": "examples/device_audit/reports/03-package-b-mismatch-indirect-layout.txt",
+        "json": "examples/device_audit/reports/03-package-b-mismatch-indirect-layout.json"
+      },
+      "approved_fingerprint": "68b8a7ce8c0b10fdf6cd2c3099ebafa17aebed633929ea7a1a277a5f04a4d9c0",
+      "layout_digest": "643a9c68d9fed9c839ba5394d60e0976c42752a527020de145b591d3d2dc5b20"
+    },
+    {
+      "slug": "04-package-b-match-reapproved",
+      "title": "换依赖经变更控制重新批准后(应 MATCH)",
+      "expected_rc": 0,
+      "actual_rc": 0,
+      "verdict": "MATCH",
+      "findings": [],
+      "reports": {
+        "text": "examples/device_audit/reports/04-package-b-match-reapproved.txt",
+        "json": "examples/device_audit/reports/04-package-b-match-reapproved.json"
+      },
+      "approved_fingerprint": "c6a505d6f3c643ada936323d2615580bd0619f57a8e45eb4be0458af12472f2f",
+      "layout_digest": "3d9cfcfc244c57e9681f9b50277820c888d9a055b96540b61dbac85f547783e9"
+    }
+  ]
+}

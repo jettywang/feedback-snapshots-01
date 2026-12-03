@@ -1,0 +1,905 @@
+{
+  "format_version": 1,
+  "command": "verify",
+  "verdict": "MATCH",
+  "outers": [
+    "DevicePacket"
+  ],
+  "description": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/packages/swapped_device/device_types.pyi",
+    "sha256": "6aa0db16443ab8239a8f7eb46a225adb652f6930f895055b6dbf3611a7e08b66",
+    "container_names": [
+      "_cs"
+    ],
+    "instance_alias": "cs",
+    "aliases": {
+      "sensor_payload_t": {
+        "line": 33,
+        "target": {
+          "module": null,
+          "name": "SensorPayload",
+          "wrapper": null,
+          "args": [],
+          "raw": "SensorPayload"
+        }
+      },
+      "sensor_value_t": {
+        "line": 34,
+        "target": {
+          "module": "_cs",
+          "name": "uint32",
+          "wrapper": null,
+          "args": [],
+          "raw": "_cs.uint32"
+        }
+      },
+      "frame_t": {
+        "line": 53,
+        "target": {
+          "module": null,
+          "name": "Frame",
+          "wrapper": null,
+          "args": [],
+          "raw": "Frame"
+        }
+      },
+      "frame_header_t": {
+        "line": 54,
+        "target": {
+          "module": null,
+          "name": "FrameHeader",
+          "wrapper": null,
+          "args": [],
+          "raw": "FrameHeader"
+        }
+      },
+      "device_packet_t": {
+        "line": 65,
+        "target": {
+          "module": null,
+          "name": "DevicePacket",
+          "wrapper": null,
+          "args": [],
+          "raw": "DevicePacket"
+        }
+      }
+    },
+    "classes": [
+      {
+        "name": "SensorKind",
+        "kind": "enum",
+        "base": "Enum",
+        "line": 9,
+        "fields": [],
+        "enum_members": [
+          "KIND_TEMPERATURE",
+          "KIND_PRESSURE",
+          "KIND_ACCEL"
+        ]
+      },
+      {
+        "name": "SensorReading",
+        "kind": "struct",
+        "base": "Structure",
+        "line": 14,
+        "fields": [
+          {
+            "name": "value",
+            "line": 15,
+            "ref": {
+              "module": "_cs",
+              "name": "uint32",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint32"
+            }
+          },
+          {
+            "name": "calibration",
+            "line": 16,
+            "ref": {
+              "module": "_cs",
+              "name": "int16",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.int16"
+            }
+          },
+          {
+            "name": "quality",
+            "line": 17,
+            "ref": {
+              "module": "_cs",
+              "name": "uint8",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint8"
+            }
+          },
+          {
+            "name": "unit",
+            "line": 18,
+            "ref": {
+              "module": "_cs",
+              "name": "uint8",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint8"
+            }
+          }
+        ],
+        "enum_members": []
+      },
+      {
+        "name": "SensorPayload",
+        "kind": "struct",
+        "base": "Structure",
+        "line": 24,
+        "fields": [
+          {
+            "name": "kind",
+            "line": 25,
+            "ref": {
+              "module": "_cs",
+              "name": "SensorKind",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.SensorKind"
+            }
+          },
+          {
+            "name": "reading",
+            "line": 26,
+            "ref": {
+              "module": "_cs",
+              "name": "SensorReading",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.SensorReading"
+            }
+          },
+          {
+            "name": "sample_count",
+            "line": 27,
+            "ref": {
+              "module": "_cs",
+              "name": "uint32",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint32"
+            }
+          }
+        ],
+        "enum_members": []
+      },
+      {
+        "name": "FrameHeader",
+        "kind": "struct",
+        "base": "Structure",
+        "line": 35,
+        "fields": [
+          {
+            "name": "sync",
+            "line": 36,
+            "ref": {
+              "module": "_cs",
+              "name": "uint16",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint16"
+            }
+          },
+          {
+            "name": "version",
+            "line": 37,
+            "ref": {
+              "module": "_cs",
+              "name": "uint8",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint8"
+            }
+          },
+          {
+            "name": "flags",
+            "line": 38,
+            "ref": {
+              "module": "_cs",
+              "name": "uint8",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint8"
+            }
+          }
+        ],
+        "enum_members": []
+      },
+      {
+        "name": "Frame",
+        "kind": "struct",
+        "base": "Structure",
+        "line": 44,
+        "fields": [
+          {
+            "name": "header",
+            "line": 45,
+            "ref": {
+              "module": "_cs",
+              "name": "FrameHeader",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.FrameHeader"
+            }
+          },
+          {
+            "name": "payload",
+            "line": 46,
+            "ref": {
+              "module": "_cs",
+              "name": "SensorPayload",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.SensorPayload"
+            }
+          },
+          {
+            "name": "crc",
+            "line": 47,
+            "ref": {
+              "module": "_cs",
+              "name": "uint16",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint16"
+            }
+          }
+        ],
+        "enum_members": []
+      },
+      {
+        "name": "DevicePacket",
+        "kind": "struct",
+        "base": "Structure",
+        "line": 55,
+        "fields": [
+          {
+            "name": "sequence",
+            "line": 56,
+            "ref": {
+              "module": "_cs",
+              "name": "uint32",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.uint32"
+            }
+          },
+          {
+            "name": "frame",
+            "line": 57,
+            "ref": {
+              "module": "_cs",
+              "name": "Frame",
+              "wrapper": null,
+              "args": [],
+              "raw": "_cs.Frame"
+            }
+          },
+          {
+            "name": "address",
+            "line": 58,
+            "ref": {
+              "module": "__cs__",
+              "name": "Array",
+              "wrapper": "Array",
+              "args": [
+                {
+                  "module": "_cs",
+                  "name": "uint8",
+                  "wrapper": null,
+                  "args": [],
+                  "raw": "_cs.uint8"
+                }
+              ],
+              "raw": "__cs__.Array[_cs.uint8]"
+            }
+          },
+          {
+            "name": "label",
+            "line": 59,
+            "ref": {
+              "module": "__cs__",
+              "name": "CharArray",
+              "wrapper": null,
+              "args": [],
+              "raw": "__cs__.CharArray"
+            }
+          }
+        ],
+        "enum_members": []
+      }
+    ]
+  },
+  "approved": {
+    "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/.work/reapproved",
+    "content_fingerprint": "c6a505d6f3c643ada936323d2615580bd0619f57a8e45eb4be0458af12472f2f",
+    "load_order": [
+      "sensor/sensor.cs",
+      "link/frame.cs",
+      "device/device.cs"
+    ],
+    "files": [
+      {
+        "logical_path": "device/device.cs",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/.work/reapproved/device/device.cs",
+        "sha256": "7e6e968710712f2aed4538b388d91688176da72c4b7d6ded5da9935c39c06ab4",
+        "declarations": [
+          {
+            "kind": "struct",
+            "name": "DevicePacket",
+            "line": 8,
+            "end_line": 13
+          },
+          {
+            "kind": "typedef",
+            "name": "device_packet_t",
+            "line": 15,
+            "end_line": 15
+          }
+        ]
+      },
+      {
+        "logical_path": "link/frame.cs",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/.work/reapproved/link/frame.cs",
+        "sha256": "57626c07ef41b99668e4fe2967eb1175727168b4bb7116eba272f4eeef170896",
+        "declarations": [
+          {
+            "kind": "struct",
+            "name": "FrameHeader",
+            "line": 5,
+            "end_line": 9
+          },
+          {
+            "kind": "struct",
+            "name": "Frame",
+            "line": 11,
+            "end_line": 15
+          },
+          {
+            "kind": "typedef",
+            "name": "frame_t",
+            "line": 17,
+            "end_line": 17
+          },
+          {
+            "kind": "typedef",
+            "name": "frame_header_t",
+            "line": 18,
+            "end_line": 18
+          }
+        ]
+      },
+      {
+        "logical_path": "sensor/sensor.cs",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261204-0000/jobs/58412/workspace/examples/device_audit/.work/reapproved/sensor/sensor.cs",
+        "sha256": "72eae853661a066accf86392825a561aa48376b378cb7cd9b66a2221fc72ae95",
+        "declarations": [
+          {
+            "kind": "enum",
+            "name": "SensorKind",
+            "line": 13,
+            "end_line": 17
+          },
+          {
+            "kind": "struct",
+            "name": "SensorReading",
+            "line": 19,
+            "end_line": 24
+          },
+          {
+            "kind": "struct",
+            "name": "SensorPayload",
+            "line": 26,
+            "end_line": 30
+          },
+          {
+            "kind": "typedef",
+            "name": "sensor_payload_t",
+            "line": 32,
+            "end_line": 32
+          },
+          {
+            "kind": "typedef",
+            "name": "sensor_value_t",
+            "line": 33,
+            "end_line": 33
+          }
+        ]
+      }
+    ],
+    "aliases": [
+      {
+        "name": "device_packet_t",
+        "target": "DevicePacket",
+        "source": {
+          "file": "device/device.cs",
+          "line": 15,
+          "kind": "typedef",
+          "name": "device_packet_t"
+        }
+      },
+      {
+        "name": "frame_header_t",
+        "target": "FrameHeader",
+        "source": {
+          "file": "link/frame.cs",
+          "line": 18,
+          "kind": "typedef",
+          "name": "frame_header_t"
+        }
+      },
+      {
+        "name": "frame_t",
+        "target": "Frame",
+        "source": {
+          "file": "link/frame.cs",
+          "line": 17,
+          "kind": "typedef",
+          "name": "frame_t"
+        }
+      },
+      {
+        "name": "sensor_payload_t",
+        "target": "SensorPayload",
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 32,
+          "kind": "typedef",
+          "name": "sensor_payload_t"
+        }
+      },
+      {
+        "name": "sensor_value_t",
+        "target": "uint32",
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 33,
+          "kind": "typedef",
+          "name": "sensor_value_t"
+        }
+      }
+    ],
+    "alias_usages": {
+      "frame_t": [
+        {
+          "file": "device/device.cs",
+          "line": 10,
+          "field": "frame",
+          "context": "frame_t frame;          /* 别名 frame_t -> Frame（定义于 link/frame.cs） */"
+        }
+      ]
+    },
+    "conflicts": []
+  },
+  "graph": {
+    "roots": [
+      "DevicePacket"
+    ],
+    "layout_digest": "3d9cfcfc244c57e9681f9b50277820c888d9a055b96540b61dbac85f547783e9",
+    "types": [
+      {
+        "name": "DevicePacket",
+        "kind": "struct",
+        "source": {
+          "file": "device/device.cs",
+          "line": 8,
+          "kind": "struct",
+          "name": "DevicePacket"
+        },
+        "aliases": [
+          "device_packet_t"
+        ],
+        "size": 37,
+        "digest": "94fd064fb9fe3a577727b441689201a828bc30068b03c80d927edd3af4ee2a24",
+        "fields": [
+          {
+            "name": "sequence",
+            "signature": "uint32",
+            "projection": "uint32",
+            "wrappers": [],
+            "terminal": "uint32",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 4,
+            "source": null
+          },
+          {
+            "name": "frame",
+            "signature": "Frame",
+            "projection": "Frame",
+            "wrappers": [],
+            "terminal": "Frame",
+            "terminal_kind": "struct",
+            "bits": null,
+            "size": 19,
+            "source": {
+              "file": "link/frame.cs",
+              "line": 11,
+              "kind": "struct",
+              "name": "Frame"
+            }
+          },
+          {
+            "name": "address",
+            "signature": "uint8[6]",
+            "projection": "Array(uint8)",
+            "wrappers": [
+              "array"
+            ],
+            "terminal": "uint8",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 6,
+            "source": null
+          },
+          {
+            "name": "label",
+            "signature": "CharArray[8]",
+            "projection": "CharArray",
+            "wrappers": [
+              "chararray"
+            ],
+            "terminal": "char[8]",
+            "terminal_kind": "chararray",
+            "bits": null,
+            "size": 8,
+            "source": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "name": "Frame",
+        "kind": "struct",
+        "source": {
+          "file": "link/frame.cs",
+          "line": 11,
+          "kind": "struct",
+          "name": "Frame"
+        },
+        "aliases": [
+          "frame_t"
+        ],
+        "size": 19,
+        "digest": "85798c115b693b7f4f798159900c04cdcd555139857d1036936c65b1fd2076a4",
+        "fields": [
+          {
+            "name": "header",
+            "signature": "FrameHeader",
+            "projection": "FrameHeader",
+            "wrappers": [],
+            "terminal": "FrameHeader",
+            "terminal_kind": "struct",
+            "bits": null,
+            "size": 4,
+            "source": {
+              "file": "link/frame.cs",
+              "line": 5,
+              "kind": "struct",
+              "name": "FrameHeader"
+            }
+          },
+          {
+            "name": "payload",
+            "signature": "SensorPayload",
+            "projection": "SensorPayload",
+            "wrappers": [],
+            "terminal": "SensorPayload",
+            "terminal_kind": "struct",
+            "bits": null,
+            "size": 13,
+            "source": {
+              "file": "sensor/sensor.cs",
+              "line": 26,
+              "kind": "struct",
+              "name": "SensorPayload"
+            }
+          },
+          {
+            "name": "crc",
+            "signature": "uint16",
+            "projection": "uint16",
+            "wrappers": [],
+            "terminal": "uint16",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 2,
+            "source": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "name": "FrameHeader",
+        "kind": "struct",
+        "source": {
+          "file": "link/frame.cs",
+          "line": 5,
+          "kind": "struct",
+          "name": "FrameHeader"
+        },
+        "aliases": [
+          "frame_header_t"
+        ],
+        "size": 4,
+        "digest": "b15c6e4c770251e7feed25b8bc0eae022316f4d3e9a18665262b7ac3d94fc120",
+        "fields": [
+          {
+            "name": "sync",
+            "signature": "uint16",
+            "projection": "uint16",
+            "wrappers": [],
+            "terminal": "uint16",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 2,
+            "source": null
+          },
+          {
+            "name": "version",
+            "signature": "uint8",
+            "projection": "uint8",
+            "wrappers": [],
+            "terminal": "uint8",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 1,
+            "source": null
+          },
+          {
+            "name": "flags",
+            "signature": "uint8",
+            "projection": "uint8",
+            "wrappers": [],
+            "terminal": "uint8",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 1,
+            "source": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "name": "SensorPayload",
+        "kind": "struct",
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 26,
+          "kind": "struct",
+          "name": "SensorPayload"
+        },
+        "aliases": [
+          "sensor_payload_t"
+        ],
+        "size": 13,
+        "digest": "ed4120bf086155a7e9121384b0d3483db1f2eb81bc87a439019c0710ef0895b2",
+        "fields": [
+          {
+            "name": "kind",
+            "signature": "SensorKind",
+            "projection": "SensorKind",
+            "wrappers": [],
+            "terminal": "SensorKind",
+            "terminal_kind": "enum",
+            "bits": null,
+            "size": 1,
+            "source": {
+              "file": "sensor/sensor.cs",
+              "line": 13,
+              "kind": "enum",
+              "name": "SensorKind"
+            }
+          },
+          {
+            "name": "reading",
+            "signature": "SensorReading",
+            "projection": "SensorReading",
+            "wrappers": [],
+            "terminal": "SensorReading",
+            "terminal_kind": "struct",
+            "bits": null,
+            "size": 8,
+            "source": {
+              "file": "sensor/sensor.cs",
+              "line": 19,
+              "kind": "struct",
+              "name": "SensorReading"
+            }
+          },
+          {
+            "name": "sample_count",
+            "signature": "uint32",
+            "projection": "uint32",
+            "wrappers": [],
+            "terminal": "uint32",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 4,
+            "source": null
+          }
+        ],
+        "members": []
+      },
+      {
+        "name": "SensorKind",
+        "kind": "enum",
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 13,
+          "kind": "enum",
+          "name": "SensorKind"
+        },
+        "aliases": [],
+        "size": 1,
+        "digest": "b38d19aec9ddc255db5e557860ec770cfe56ec47e8010a034a4a91f0f45174c6",
+        "fields": [],
+        "members": [
+          {
+            "name": "KIND_TEMPERATURE",
+            "value": 1
+          },
+          {
+            "name": "KIND_PRESSURE",
+            "value": 2
+          },
+          {
+            "name": "KIND_ACCEL",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "name": "SensorReading",
+        "kind": "struct",
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 19,
+          "kind": "struct",
+          "name": "SensorReading"
+        },
+        "aliases": [],
+        "size": 8,
+        "digest": "1a15c8978b22fa5002aa6848dcedd26cd3f616adf47488e64b03da0a527804a9",
+        "fields": [
+          {
+            "name": "value",
+            "signature": "uint32",
+            "projection": "uint32",
+            "wrappers": [],
+            "terminal": "uint32",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 4,
+            "source": null
+          },
+          {
+            "name": "calibration",
+            "signature": "int16",
+            "projection": "int16",
+            "wrappers": [],
+            "terminal": "int16",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 2,
+            "source": null
+          },
+          {
+            "name": "quality",
+            "signature": "uint8",
+            "projection": "uint8",
+            "wrappers": [],
+            "terminal": "uint8",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 1,
+            "source": null
+          },
+          {
+            "name": "unit",
+            "signature": "uint8",
+            "projection": "uint8",
+            "wrappers": [],
+            "terminal": "uint8",
+            "terminal_kind": "primitive",
+            "bits": null,
+            "size": 1,
+            "source": null
+          }
+        ],
+        "members": []
+      }
+    ],
+    "edges": [
+      {
+        "owner": "DevicePacket",
+        "field": "frame",
+        "target": "Frame",
+        "target_kind": "struct",
+        "wrappers": [],
+        "source": {
+          "file": "link/frame.cs",
+          "line": 11,
+          "kind": "struct",
+          "name": "Frame"
+        },
+        "alias_spelling": null
+      },
+      {
+        "owner": "Frame",
+        "field": "header",
+        "target": "FrameHeader",
+        "target_kind": "struct",
+        "wrappers": [],
+        "source": {
+          "file": "link/frame.cs",
+          "line": 5,
+          "kind": "struct",
+          "name": "FrameHeader"
+        },
+        "alias_spelling": null
+      },
+      {
+        "owner": "Frame",
+        "field": "payload",
+        "target": "SensorPayload",
+        "target_kind": "struct",
+        "wrappers": [],
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 26,
+          "kind": "struct",
+          "name": "SensorPayload"
+        },
+        "alias_spelling": null
+      },
+      {
+        "owner": "SensorPayload",
+        "field": "kind",
+        "target": "SensorKind",
+        "target_kind": "enum",
+        "wrappers": [],
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 13,
+          "kind": "enum",
+          "name": "SensorKind"
+        },
+        "alias_spelling": null
+      },
+      {
+        "owner": "SensorPayload",
+        "field": "reading",
+        "target": "SensorReading",
+        "target_kind": "struct",
+        "wrappers": [],
+        "source": {
+          "file": "sensor/sensor.cs",
+          "line": 19,
+          "kind": "struct",
+          "name": "SensorReading"
+        },
+        "alias_spelling": null
+      }
+    ]
+  },
+  "findings": [],
+  "text_check": {
+    "checked": true,
+    "generator": "dissect.cstruct.tools.stubgen.generate_cstruct_stub",
+    "container": "_cs",
+    "identical": true,
+    "diff": "",
+    "diff_lines": 0,
+    "diff_stat": "0 diff lines"
+  }
+}
