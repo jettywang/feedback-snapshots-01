@@ -96,6 +96,7 @@ def _hexdump(
     prefix: str = "",
     pretty: bool | None = False,
     autoskip: bool = False,
+    width: int = 16,
 ) -> Iterator[str]:
     """Hexdump some data.
 
@@ -106,7 +107,12 @@ def _hexdump(
         prefix: Optional prefix.
         pretty: Use pretty colors, mutual exclusive with palette.
         autoskip: A single '*' replaces NUL-lines in the output.
+        width: Number of bytes per line. The classic hexdump width is 16; other widths only change the
+            presentation, the printed addresses stay absolute and the byte ranges are unaffected.
     """
+    if width < 1:
+        raise ValueError(f"Invalid hexdump width: {width!r} (must be a positive number of bytes per line)")
+
     if palette:
         palette = palette[::-1]
 
@@ -118,13 +124,14 @@ def _hexdump(
     active = None
     in_null_run = False
     in_collapsed_null_run = False
-    last_offset = len(data) - 16
+    last_offset = len(data) - width
+    midpoint = width // 2
 
-    for i in range(0, len(data), 16):
+    for i in range(0, len(data), width):
         values = ""
         chars = []
 
-        for j in range(16):
+        for j in range(width):
             if remaining <= 0 and palette:
                 remaining, active = palette.pop()
                 while remaining == 0:
@@ -164,14 +171,14 @@ def _hexdump(
                     if palette is not None:
                         values += COLOR_CLEAR
 
-                if j == 15 and palette is not None:
+                if j == width - 1 and palette is not None:
                     values += COLOR_CLEAR
 
             values += " "
-            if j == 7:
+            if j == midpoint - 1:
                 values += " "
 
-        if autoskip and 0 < i < last_offset and data[i : i + 16] == b"\x00" * 16:
+        if autoskip and 0 < i < last_offset and data[i : i + width] == b"\x00" * width:
             if in_null_run:
                 if not in_collapsed_null_run:
                     yield "*"
@@ -185,7 +192,7 @@ def _hexdump(
             in_collapsed_null_run = False
 
         chars = "".join(chars)
-        yield f"{prefix}{offset + i:08x}  {values:48s}  {chars}"
+        yield f"{prefix}{offset + i:08x}  {values}  {chars}"
 
 
 def hexdump(
@@ -197,6 +204,7 @@ def hexdump(
     output: Literal["print", "generator", "string"] = "print",
     pretty: bool | None = None,
     autoskip: bool = False,
+    width: int = 16,
 ) -> Iterator[str] | str | None:
     """Hexdump some data.
 
@@ -211,6 +219,8 @@ def hexdump(
         output: Output format, can be 'print', 'generator' or 'string'.
         pretty: Use pretty colors for improved human readability.
         autoskip: A single '*' replaces NUL-lines in the output.
+        width: Number of bytes per line, defaults to the classic 16. Changing the width only changes
+            the visual line wrapping; the printed addresses are the absolute ``offset`` of each line.
     """
     # Enable pretty colors by default if ...
     if (
@@ -221,7 +231,15 @@ def hexdump(
     ):
         pretty = True
 
-    generator = _hexdump(data, palette=palette, offset=offset, prefix=prefix, pretty=pretty, autoskip=autoskip)
+    generator = _hexdump(
+        data,
+        palette=palette,
+        offset=offset,
+        prefix=prefix,
+        pretty=pretty,
+        autoskip=autoskip,
+        width=width,
+    )
     if output == "print":
         print("\n".join(generator))
         return None
@@ -423,6 +441,7 @@ def dumpstruct(
     color: bool = True,
     autoskip: bool = False,
     output: Literal["print", "string", "dict", "json"] = "print",
+    width: int = 16,
 ) -> str | dict[str, Any] | None:
     """Dump a structure or parsed structure instance.
 
@@ -456,6 +475,9 @@ def dumpstruct(
         color: Colorize the hexdump and structure output.
         autoskip: A single '*' replaces NUL-lines in the output.
         output: Output format, can be ``print``, ``string``, ``dict`` or ``json``.
+        width: Number of bytes per hexdump line, defaults to the classic 16. This only changes the
+            presentation width; the field ``offset``/``size`` coordinates are always relative to the
+            dumped data and are independent of the line width.
 
     Returns:
         Formatted string when ``output="string"``, a dict when ``output="dict"``,
@@ -504,9 +526,17 @@ def dumpstruct(
 
     if output == "print":
         print()
-        hexdump(data, palette=palette, offset=offset, autoskip=autoskip)
+        hexdump(data, palette=palette, offset=offset, autoskip=autoskip, width=width)
         print()
         print(out)
         return None
 
-    return f"\n{hexdump(data, palette=palette, offset=offset, output='string', autoskip=autoskip)}\n\n{out}"
+    rendered_hexdump = hexdump(
+        data,
+        palette=palette,
+        offset=offset,
+        output="string",
+        autoskip=autoskip,
+        width=width,
+    )
+    return f"\n{rendered_hexdump}\n\n{out}"
