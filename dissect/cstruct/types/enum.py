@@ -23,6 +23,19 @@ _S = TypeVar("_S")
 class EnumMetaType(EnumMeta, MetaType):
     __type__: type[BaseType]
 
+    def candidate_names(cls, value: int | Enum) -> tuple[str, ...]:
+        """Return every member name defined for ``value`` in this enum, in definition order.
+
+        A value may have several legal names because duplicate members are kept as their own member instead of
+        becoming an alias. Returns an empty tuple when the value isn't declared by this enum.
+
+        Args:
+            value: The value to look up, either a plain integer or an enum member.
+        """
+        if isinstance(value, Enum):
+            value = value.value
+        return tuple(member.name for member in cls.__members__.values() if member.value == value)
+
     @overload
     def __call__(cls, value: cstruct, name: str, type_: type[BaseType], *args, **kwargs) -> type[Enum]: ...
 
@@ -239,3 +252,20 @@ class Enum(BaseType, IntEnum, metaclass=EnumMetaType):
         new_member._name_ = None
         new_member._value_ = value
         return new_member
+
+    def forensic_record(self) -> dict[str, Any]:
+        """Return a forensic record of this member, pinned to the definition used when it was read.
+
+        The record keeps the raw integer value together with every name that is a legal candidate for it in the
+        enum that produced this member, so the value can be reviewed later even if the display names change. An
+        undeclared value carries an empty list of candidate names. The display name and equality behaviour are
+        left untouched; this method only adds the export metadata.
+
+        Returns:
+            A dict with the enum ``definition`` (its type name), the raw ``value`` and the ``candidate_names``.
+        """
+        return {
+            "definition": self.__class__.__name__,
+            "value": self.value,
+            "candidate_names": list(self.__class__.candidate_names(self.value)),
+        }

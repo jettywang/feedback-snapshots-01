@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Enum.candidate_names()` returns every member name defined for a value, including duplicate members that are kept as their own member, and `Enum.forensic_record()` returns the definition name, raw value and candidate names of an enum member for forensic exports. The record is pinned to the definition used when the member was read, so later report generation keeps the aliases and undeclared values as they were at read time; equality and text display are unchanged.
 - Declarative syntax for structures and unions in `dissect.cstruct.declarative`, using classes with type annotations.
 - `asdict()` returns the field values of a structure or union as a dict, with nested structures as dicts and arrays as lists. `asjson()` returns them as a JSON string, with bytes as base64 and enum members as numbers. `JSONEncoder` encodes structures as part of other data with `json.dumps()`.
 - `sizeof` and `offsetof` in expressions accept a type name like the type of a field, e.g. `sizeof(struct header *[4])`. An argument that isn't a type name raises an `ExpressionParserError` when the expression is created.

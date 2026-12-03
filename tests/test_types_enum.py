@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from dissect.cstruct.cstruct import cstruct
 from dissect.cstruct.exception import DefinitionError
 from tests.util import verify_compiled
 
 if TYPE_CHECKING:
-    from dissect.cstruct.cstruct import cstruct
     from dissect.cstruct.types.enum import Enum
 
 
@@ -516,3 +516,124 @@ def test_enum_int_type_array(cs: cstruct, compiled: bool) -> None:
     assert obj.b == [cs.Test.C, cs.Test(9)]
     assert obj.c == 3
     assert bytes(obj) == buf
+
+
+def test_enum_candidate_names(cs: cstruct) -> None:
+    """All names of a value, including duplicate members, are reviewable candidates in definition order."""
+    AliasEnum = cs._make_enum("Test", cs.uint8, {"A": 1, "B": 2, "C": 2})
+
+    assert AliasEnum.candidate_names(1) == ("A",)
+    assert AliasEnum.candidate_names(2) == ("B", "C")
+    assert AliasEnum.candidate_names(AliasEnum.C) == ("B", "C")
+    assert AliasEnum.candidate_names(99) == ()
+
+
+def test_enum_forensic_record_known_and_unknown(cs: cstruct) -> None:
+    """A forensic record pins the definition, raw value and every legal candidate name."""
+    AliasEnum = cs._make_enum("Test", cs.uint8, {"A": 1, "B": 2, "C": 2})
+
+    assert AliasEnum(b"\x02").forensic_record() == {
+        "definition": "Test",
+        "value": 2,
+        "candidate_names": ["B", "C"],
+    }
+    assert AliasEnum(99).forensic_record() == {
+        "definition": "Test",
+        "value": 99,
+        "candidate_names": [],
+    }
+
+
+def test_enum_forensic_record_preserves_display_and_equality(cs: cstruct) -> None:
+    """Adding the forensic record leaves ordinary comparison and text display untouched."""
+    AliasEnum = cs._make_enum("Test", cs.uint8, {"A": 1, "B": 2, "C": 2})
+    member = AliasEnum(b"\x02")
+
+    assert member == 2
+    assert member == AliasEnum.B
+    assert str(member) == "Test.C"
+    assert repr(member) == "<Test.C: 2>"
+
+
+def test_enum_forensic_record_pinned_to_read_time_definition(cs: cstruct) -> None:
+    """A member keeps the definition that decoded it, including its aliases, when reports come later."""
+    cdef = """
+    enum HardwareStatus : uint8 {
+        OFFLINE = 0,
+        ONLINE = 1,
+        ACTIVE = 1,
+        STANDBY = 2
+    };
+
+    struct status_record {
+        HardwareStatus status;
+    };
+    """
+    cs.load(cdef)
+
+    new_cs = cstruct(
+        """
+        enum HardwareStatus : uint8 {
+            OFFLINE = 0,
+            ONLINE = 1,
+            ACTIVE = 1,
+            STANDBY = 2,
+            RESERVED = 3
+        };
+
+        struct status_record {
+            HardwareStatus status;
+        };
+        """
+    )
+
+    record = b"\x01"
+
+    # The same processing process reads one record with both definitions and holds on to the decoded objects
+    first = cs.status_record(record).status
+    second = new_cs.status_record(record).status
+    third = new_cs.status_record(b"\x03").status
+
+    # The first report is generated only after the third read, from the objects kept in memory
+    assert first.forensic_record() == {
+        "definition": "HardwareStatus",
+        "value": 1,
+        "candidate_names": ["ONLINE", "ACTIVE"],
+    }
+    assert second.forensic_record()["candidate_names"] == ["ONLINE", "ACTIVE"]
+    assert third.forensic_record() == {
+        "definition": "HardwareStatus",
+        "value": 3,
+        "candidate_names": ["RESERVED"],
+    }
+
+    # The reserved number is undeclared in the old definition, so it has no candidate name there
+    assert cs.HardwareStatus(b"\x03").forensic_record()["candidate_names"] == []
+
+    # Members of the two definition versions never compare equal, even for the same value
+    assert first != second
+    assert first == 1 and second == 1
+    assert str(first) == str(second) == "HardwareStatus.ACTIVE"
+
+
+def test_enum_forensic_record_compiled(cs: cstruct, compiled: bool) -> None:
+    """Forensic records work for members decoded by compiled structures as well."""
+    cdef = """
+    enum Test : uint16 {
+        A = 1,
+        B = 2,
+        C = 2
+    };
+
+    struct test {
+        Test a;
+    };
+    """
+    cs.load(cdef, compiled=compiled)
+
+    obj = cs.test(b"\x02\x00")
+    assert obj.a.forensic_record() == {
+        "definition": "Test",
+        "value": 2,
+        "candidate_names": ["B", "C"],
+    }
