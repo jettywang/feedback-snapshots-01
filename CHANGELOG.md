@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `read_evidence()` on structure and union types to read consecutive records until EOF, returning each record as a `RecordEvidence` with the half-open byte range `(start, end)` it occupied in the source stream. The range is determined from the real input, including nested data whose length is given by an earlier field. Reading a single record directly (e.g. `MyRecord(fh)`) is unchanged.
+- `StructureReadError`, raised by `read_evidence()` when a record can't be fully read. It carries the offset where the record started (`start`), the offset where reading stopped (`offset`), the path of fields being read (`stage`, including inside nested structures), the offset where the failing field started (`field_offset`) and the records read before the failure (`evidence`). The original error is its `__cause__`.
 - Declarative syntax for structures and unions in `dissect.cstruct.declarative`, using classes with type annotations.
 - `asdict()` returns the field values of a structure or union as a dict, with nested structures as dicts and arrays as lists. `asjson()` returns them as a JSON string, with bytes as base64 and enum members as numbers. `JSONEncoder` encodes structures as part of other data with `json.dumps()`.
 - `sizeof` and `offsetof` in expressions accept a type name like the type of a field, e.g. `sizeof(struct header *[4])`. An argument that isn't a type name raises an `ExpressionParserError` when the expression is created.

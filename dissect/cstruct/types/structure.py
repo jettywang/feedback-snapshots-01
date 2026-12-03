@@ -7,6 +7,8 @@ import warnings
 from collections import ChainMap
 from collections.abc import MutableMapping
 from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
 from itertools import chain, repeat
@@ -16,7 +18,7 @@ from types import FunctionType
 from typing import TYPE_CHECKING, Any, BinaryIO
 
 from dissect.cstruct.bitbuffer import BitBuffer
-from dissect.cstruct.exception import DefinitionError
+from dissect.cstruct.exception import DefinitionError, EOFError, Error, StructureReadError
 from dissect.cstruct.expression import Expression
 from dissect.cstruct.lexer import IDENTIFIER_TYPES
 from dissect.cstruct.types.base import (
@@ -33,6 +35,7 @@ from dissect.cstruct.types.int import Int
 from dissect.cstruct.types.packed import Packed
 from dissect.cstruct.types.pointer import Pointer
 from dissect.cstruct.types.void import Void
+from dissect.cstruct.util import normalize_endianness
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -40,7 +43,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Self
 
-    from dissect.cstruct.cstruct import Endianness
+    from dissect.cstruct.cstruct import AllowedEndianness, Endianness
 
 
 class Field:
@@ -57,6 +60,97 @@ class Field:
     def __repr__(self) -> str:
         bits_str = f" : {self.bits}" if self.bits else ""
         return f"<Field {self.name} {self.type.__name__}{bits_str}>"
+
+
+@dataclass(slots=True)
+class ReadFrame:
+    """A field that is being read as part of a traced structure read.
+
+    Args:
+        field: The name of the field.
+        start: The offset in the stream where the field started.
+    """
+
+    field: str
+    start: int
+
+
+class ReadTrace:
+    """Tracks the fields and offsets of a structure read, including reads of nested structures.
+
+    A trace is only active during a forensic read, such as :meth:`StructureMetaType.read_evidence`. Interpreted
+    structure reads consult :data:`_current_read_trace`, so that reads of nested structures extend the same trace
+    without changing the regular read path. Each field that is read pushes a :class:`ReadFrame`, which is popped
+    again once the field is fully read. Frames that remain when an error is raised describe exactly where reading
+    stopped, from the outermost structure to the failing field.
+    """
+
+    def __init__(self) -> None:
+        self.frames: list[ReadFrame] = []
+
+    def enter(self, field: str, start: int) -> None:
+        self.frames.append(ReadFrame(field, start))
+
+    def leave(self) -> None:
+        self.frames.pop()
+
+    @property
+    def stage(self) -> tuple[str, ...]:
+        """The names of the fields being read, from the outermost structure to the current field."""
+        return tuple(frame.field for frame in self.frames)
+
+    @property
+    def field_offset(self) -> int | None:
+        """The offset where the current (innermost) field started, if any."""
+        return self.frames[-1].start if self.frames else None
+
+
+_current_read_trace: ContextVar[ReadTrace | None] = ContextVar("current_read_trace", default=None)
+
+
+def _current_trace() -> ReadTrace | None:
+    """Return the read trace of the current forensic read, if any."""
+    return _current_read_trace.get()
+
+
+def _read_field_value(
+    field_type: type[BaseType], stream: BinaryIO, result: dict[str, Any], endian: Endianness, trace: ReadTrace | None
+) -> Any:
+    """Read the value of a field, routing nested structures and unions through the traced, interpreted reader."""
+    if trace is not None and isinstance(field_type, StructureMetaType):
+        # A compiled structure or union would use its own generated reader, which doesn't extend the trace
+        if isinstance(field_type, UnionMetaType):
+            return UnionMetaType._read(field_type, stream, context=result, endian=endian)
+        return StructureMetaType._read(field_type, stream, context=result, endian=endian)
+    return field_type._read(stream, context=result, endian=endian)
+
+
+@dataclass(slots=True)
+class RecordEvidence:
+    """A record that was read successfully, with the range it occupied in the source stream.
+
+    The range follows Python's half-open convention: ``start`` is the offset of the first byte of the record and
+    ``end`` the offset just past its last byte, so ``end - start`` is the number of bytes the record consumed.
+
+    Args:
+        value: The parsed record.
+        start: The offset of the first byte of the record in the stream.
+        end: The offset just past the last byte of the record in the stream.
+    """
+
+    value: Structure
+    start: int
+    end: int
+
+    @property
+    def size(self) -> int:
+        """The number of bytes the record occupied in the stream."""
+        return self.end - self.start
+
+    @property
+    def range(self) -> tuple[int, int]:
+        """The half-open byte range ``(start, end)`` of the record in the stream."""
+        return (self.start, self.end)
 
 
 class StructureMetaType(MetaType):
@@ -263,6 +357,7 @@ class StructureMetaType(MetaType):
     def _read(cls, stream: BinaryIO, *, context: dict[str, Any] | None = None, endian: Endianness) -> Self:  # type: ignore
         bit_buffer = None
         struct_start = stream.tell()
+        trace = _current_trace()
 
         result = {}
         sizes = {}
@@ -283,22 +378,30 @@ class StructureMetaType(MetaType):
                 if bit_buffer is None:
                     bit_buffer = BitBuffer(stream, endian=endian)
 
+                if trace is not None:
+                    trace.enter(field._name, stream.tell())
                 if isinstance(field.type, EnumMetaType):
                     value = field.type(bit_buffer.read(field.type.__type__, field.bits))
                 else:
                     value = bit_buffer.read(field.type, field.bits)
 
                 result[field._name] = value
+                if trace is not None:
+                    trace.leave()
                 continue
 
             if bit_buffer is not None:
                 bit_buffer.reset()
 
-            value = field.type._read(stream, context=result, endian=endian)
+            if trace is not None:
+                trace.enter(field._name, stream.tell())
+            value = _read_field_value(field.type, stream, result, endian, trace)
 
             result[field._name] = value
             if field.type.__dynamic__:
                 sizes[field._name] = stream.tell() - offset
+            if trace is not None:
+                trace.leave()
 
         if cls.__align__:
             # Align the stream
@@ -313,6 +416,71 @@ class StructureMetaType(MetaType):
             obj = type.__call__(cls, **result)
         obj.__dynamic_sizes__ = sizes
         return obj
+
+    def read_evidence(
+        cls, stream: BinaryIO | bytes | memoryview | bytearray, *, endian: AllowedEndianness | None = None
+    ) -> list[RecordEvidence]:
+        """Read consecutive records from a stream until EOF, keeping each record's range as forensic evidence.
+
+        This is the forensic counterpart of reading an array of records: every record that is read successfully
+        is returned together with the half-open byte range ``(start, end)`` it occupied in the source stream, so
+        an investigator can jump straight to its position in the original file. The range is determined from the
+        real input, including the bytes of nested data whose length is given by an earlier field.
+
+        Reading a single record directly, e.g. ``MyRecord(fh)`` or ``MyRecord.read(fh)``, is unchanged. That path
+        is also used here for every individual record. If a record can't be fully read, a
+        :class:`~dissect.cstruct.exception.StructureReadError` is raised with the offset where the record started,
+        the offset where reading stopped and the path of fields (the read "stage") that was being read, including
+        inside nested structures. The records read before the failure remain available on the exception as
+        ``evidence``.
+
+        Args:
+            cls: The structure type of the records.
+            stream: A seekable file-like object or a bytes-like object to read the records from.
+            endian: The endianness to use when parsing. When omitted, the cstruct instance's endianness is used.
+
+        Returns:
+            The records that were read, each with its range in the stream.
+
+        Raises:
+            StructureReadError: If a record can't be fully read. The original error is its ``__cause__``.
+        """
+        if _is_buffer_type(stream):
+            stream = io.BytesIO(stream)
+        elif not hasattr(stream, "read"):
+            raise TypeError("Invalid object type")
+        elif not hasattr(stream, "tell") or not stream.seekable():
+            # The evidence ranges are offsets in the source stream, which require a seekable stream
+            raise TypeError("read_evidence() requires a seekable stream")
+
+        endian = normalize_endianness(endian) if endian is not None else cls.__cs__.endian
+
+        evidence: list[RecordEvidence] = []
+        trace = ReadTrace()
+        token = _current_read_trace.set(trace)
+        try:
+            # Always use the interpreted reader so that nested structures extend the same trace
+            reader = UnionMetaType._read if isinstance(cls, UnionMetaType) else StructureMetaType._read
+            while True:
+                start = stream.tell()
+                try:
+                    record = reader(cls, stream, context=None, endian=endian)
+                except Error as e:
+                    # A clean end of the stream before a new record starts is not an error
+                    if isinstance(e, EOFError) and stream.tell() == start:
+                        return evidence
+                    raise StructureReadError(
+                        f"Failed to read {cls.__name__} record at offset {start}: {e}",
+                        start=start,
+                        offset=stream.tell(),
+                        stage=trace.stage,
+                        field_offset=trace.field_offset,
+                        evidence=evidence,
+                    ) from e
+
+                evidence.append(RecordEvidence(record, start, stream.tell()))
+        finally:
+            _current_read_trace.reset(token)
 
     def _read_0(cls, stream: BinaryIO, *, context: dict[str, Any] | None = None, endian: Endianness) -> list[Self]:  # type: ignore
         result = []
@@ -661,12 +829,17 @@ class UnionMetaType(StructureMetaType):
     ) -> tuple[dict[str, Any], dict[str, int]]:
         result = {}
         sizes = {}
+        trace = _current_trace()
 
         if cls.__size__ is None:
             offset = stream.tell()
             buf = stream
+            # A dynamic union reads straight from the source stream, so trace offsets are already absolute
+            trace_base = 0
         else:
             offset = 0
+            # A static union reads from a copy of its bytes, whose offsets start at zero
+            trace_base = stream.tell()
             buf = io.BytesIO(stream.read(cls.__size__))
 
         for field in cls.__fields__:
@@ -677,11 +850,15 @@ class UnionMetaType(StructureMetaType):
                 start = field.offset
 
             buf.seek(offset + start)
-            value = field_type._read(buf, context=result, endian=endian)
+            if trace is not None:
+                trace.enter(field._name, trace_base + offset + start)
+            value = _read_field_value(field_type, buf, result, endian, trace)
 
             result[field._name] = value
             if field.type.__dynamic__:
                 sizes[field._name] = buf.tell() - start
+            if trace is not None:
+                trace.leave()
 
         return result, sizes
 
@@ -694,8 +871,16 @@ class UnionMetaType(StructureMetaType):
             buf = stream.read(size)
         elif _uses_generated_init(cls):
             # Fast path for static unions
+            union_start = stream.tell()
             buf = stream.read(cls.__size__)
-            result, sizes = cls._read_fields(io.BytesIO(buf), endian=endian)
+            # Read the fields from the source stream while a trace can still record absolute offsets,
+            # instead of from the zero-based copy of the union bytes
+            if _current_trace() is not None:
+                stream.seek(union_start)
+                field_stream = stream
+            else:
+                field_stream = io.BytesIO(buf)
+            result, sizes = cls._read_fields(field_stream, endian=endian)
 
             obj: Union = object.__new__(cls)
             obj.__dict__.update(result)

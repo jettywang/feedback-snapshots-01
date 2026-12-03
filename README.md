@@ -317,6 +317,51 @@ assert example.magic == 1337
 assert example.data == b"arbitrary length data"
 ```
 
+### Record ranges for forensics
+An archive often holds multiple records back to back, including records whose length depends on an earlier field (e.g. a count followed by that many nested entries). `read_evidence()` reads consecutive records until the end of the stream and returns each record together with the half-open byte range `(start, end)` it occupied in the source stream. This lets an investigator jump straight to the position of a record in the original file, even when the records have different, dynamically determined lengths.
+
+```python
+import io
+
+from dissect.cstruct import cstruct
+
+record_def = """
+struct payload {
+    uint16 count;
+    uint8  items[count];
+};
+
+struct record {
+    uint32  id;
+    payload body;
+};
+"""
+
+c = cstruct().load(record_def)
+
+data = c.uint32.dumps(1) + c.uint16.dumps(2) + b"\x10\x20"  # a 8-byte record
+data += c.uint32.dumps(2) + c.uint16.dumps(3) + b"\x30\x40\x50"  # a 9-byte record
+
+for evidence in c.record.read_evidence(io.BytesIO(data)):
+    print(evidence.range, evidence.size, evidence.value)
+# (0, 8) 8 <record id=0x1 body=<payload count=0x2 items=[16, 32]>>
+# (8, 17) 9 <record id=0x2 body=<payload count=0x3 items=[48, 64, 80]>>
+```
+
+Reading a single record directly, e.g. `c.record(fh)`, is unchanged and is the path used for every individual record. If a record can't be fully read, `read_evidence()` raises a `StructureReadError` that carries the offset where the record started (`start`), the offset where reading stopped (`offset`), the path of fields being read (`stage`, including inside nested structures) and the offset where that field started (`field_offset`). The records read before the failure stay available on the exception as `evidence`, so the successfully parsed records and their ranges are never lost.
+
+```python
+from dissect.cstruct import StructureReadError
+
+try:
+    c.record.read_evidence(io.BytesIO(truncated_data))
+except StructureReadError as e:
+    print(e.start, e.offset, e.stage, e.field_offset)
+    # 8 16 ('body', 'items') 14
+    print([item.range for item in e.evidence])
+    # [(0, 8)]
+```
+
 ### Converting to dicts and JSON
 `asdict()` returns the field values of a structure or union as a dict, like `dataclasses.asdict()`. The method `_asdict()` does the same, like `namedtuple`. Nested structures and unions become dicts and arrays become lists. Other values are returned as they are, so enum members stay enum members and pointers are not dereferenced.
 
