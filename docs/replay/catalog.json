@@ -1,0 +1,116 @@
+{
+  "catalog_id": "target-admission-fixture-v1",
+  "description": "目标准入重放使用的固定候选目录。全部工件为合成夹具，不对应任何真实发布；文件名严格遵循 PEP 425，marker 遵循 PEP 508，许可为虚构包的声明样例。",
+  "package_family": "depdemo",
+  "license_register_note": "每个候选携带包级许可声明；许可清单由 admission.py 在每个重放格子中按实际获选工件生成。",
+  "artifacts": [
+    {
+      "id": "A01", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": "python_version >= \"3.11\" and sys_platform == \"linux\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A02", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_17_x86_64.whl",
+      "kind": "wheel", "marker": "python_version >= \"3.11\" and sys_platform == \"linux\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A03", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": "python_version >= \"3.9\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A04", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_34_x86_64.whl",
+      "kind": "wheel", "marker": "sys_platform == \"linux\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A05", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-musllinux_1_2_x86_64.whl",
+      "kind": "wheel", "marker": "sys_platform == \"linux\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A06", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-win_amd64.whl",
+      "kind": "wheel", "marker": "sys_platform == \"win32\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A07", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-macosx_13_0_arm64.whl",
+      "kind": "wheel", "marker": "sys_platform == \"darwin\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A08", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_28_aarch64.whl",
+      "kind": "wheel", "marker": "platform_machine == \"x86_64\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A09", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": "python_version == \"3.12\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A10", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311t-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": null,
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A11", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-abi3t-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": null,
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A12", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-pp311-pypy311_pp73-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": null,
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A13", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-py3-none-any.whl",
+      "kind": "wheel", "marker": "python_version >= \"3.9\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A14", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-py311-none-any.whl",
+      "kind": "wheel", "marker": "python_version == \"3.11\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A15", "package": "depdemo", "version": "1.0.0",
+      "filename": "depdemo-1.0.0-py3-none-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": "python_version >= \"3.9\" and sys_platform == \"linux\"",
+      "license": {"spdx": "Apache-2.0", "name": "Apache License 2.0", "license_file": "LICENSES/Apache-2.0.txt"}
+    },
+    {
+      "id": "A16", "package": "depdemo", "version": "1.1.0",
+      "filename": "depdemo-1.1.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+      "kind": "wheel", "marker": "platform_release >= \"5.4\"",
+      "license": {"spdx": "MIT", "name": "MIT License", "license_file": "LICENSES/MIT.txt"}
+    },
+    {
+      "id": "A17", "package": "depdemo", "version": "2.0.0",
+      "filename": "depdemo-2.0.0-py3-none-any.whl",
+      "kind": "wheel", "marker": "sys_platform == \"win32\"",
+      "license": {"spdx": "BSD-3-Clause", "name": "BSD 3-Clause License", "license_file": "LICENSES/BSD-3-Clause.txt"}
+    },
+    {
+      "id": "A18", "package": "depdemo", "version": "2.1.0",
+      "filename": "depdemo-2.1.0-py3-none-any.whl",
+      "kind": "wheel", "marker": "platform_release >= \"5.4\"",
+      "license": {"spdx": "MIT", "name": "MIT License", "license_file": "LICENSES/MIT.txt"}
+    }
+  ]
+}

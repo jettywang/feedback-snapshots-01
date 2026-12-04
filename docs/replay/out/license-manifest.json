@@ -1,0 +1,513 @@
+{
+  "manifest_id": "target-admission-license-manifest-v1",
+  "generated_at": "2026-12-04T19:30:53.408538+00:00",
+  "meaning": "admission_allowlist/degraded_allowlist 是审批许可清单（谁获准部署）；license_manifest 是获选工件的开源许可清单（SPDX + 许可文件位置）；catalog_license_register 是全部候选的许可登记，含未获选项。",
+  "cells": [
+    {
+      "cell_id": "T-FULL-linux-x64-py311@H1",
+      "target_id": "T-FULL-linux-x64-py311",
+      "host_id": "H1",
+      "admission_allowlist": [
+        "depdemo-1.0.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+        "depdemo-1.0.0-cp311-cp311-manylinux_2_17_x86_64.whl",
+        "depdemo-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+        "depdemo-1.0.0-py3-none-any.whl",
+        "depdemo-1.0.0-py3-none-manylinux_2_28_x86_64.whl",
+        "depdemo-1.0.0-py311-none-any.whl"
+      ],
+      "degraded_allowlist": [],
+      "license_manifest": [
+        {
+          "filename": "depdemo-1.0.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            1,
+            29
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            2,
+            18
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            2,
+            29
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py3-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py3-none-manylinux_2_28_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            0,
+            0,
+            29
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py311-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            0,
+            1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        }
+      ],
+      "license_summary_by_spdx": {
+        "Apache-2.0": 6
+      }
+    },
+    {
+      "cell_id": "T-FULL-linux-x64-py311@H2",
+      "target_id": "T-FULL-linux-x64-py311",
+      "host_id": "H2",
+      "admission_allowlist": [
+        "depdemo-1.0.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+        "depdemo-1.0.0-cp311-cp311-manylinux_2_17_x86_64.whl",
+        "depdemo-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+        "depdemo-1.0.0-py3-none-any.whl",
+        "depdemo-1.0.0-py3-none-manylinux_2_28_x86_64.whl",
+        "depdemo-1.0.0-py311-none-any.whl"
+      ],
+      "degraded_allowlist": [],
+      "license_manifest": [
+        {
+          "filename": "depdemo-1.0.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            1,
+            29
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            2,
+            18
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            2,
+            29
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py3-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py3-none-manylinux_2_28_x86_64.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            0,
+            0,
+            29
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py311-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "ALLOW",
+          "library_rank": [
+            3,
+            11,
+            0,
+            1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        }
+      ],
+      "license_summary_by_spdx": {
+        "Apache-2.0": 6
+      }
+    },
+    {
+      "cell_id": "T-MISSING-PLATFORM-linux-x64-py311@H1",
+      "target_id": "T-MISSING-PLATFORM-linux-x64-py311",
+      "host_id": "H1",
+      "admission_allowlist": [],
+      "degraded_allowlist": [
+        "depdemo-1.0.0-py3-none-any.whl",
+        "depdemo-1.0.0-py311-none-any.whl"
+      ],
+      "license_manifest": [
+        {
+          "filename": "depdemo-1.0.0-py3-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "DEGRADED_ALLOW",
+          "library_rank": [
+            3,
+            0,
+            0,
+            -1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py311-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "DEGRADED_ALLOW",
+          "library_rank": [
+            3,
+            11,
+            0,
+            -1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        }
+      ],
+      "license_summary_by_spdx": {
+        "Apache-2.0": 2
+      }
+    },
+    {
+      "cell_id": "T-MISSING-PLATFORM-linux-x64-py311@H2",
+      "target_id": "T-MISSING-PLATFORM-linux-x64-py311",
+      "host_id": "H2",
+      "admission_allowlist": [],
+      "degraded_allowlist": [
+        "depdemo-1.0.0-py3-none-any.whl",
+        "depdemo-1.0.0-py311-none-any.whl"
+      ],
+      "license_manifest": [
+        {
+          "filename": "depdemo-1.0.0-py3-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "DEGRADED_ALLOW",
+          "library_rank": [
+            3,
+            0,
+            0,
+            -1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        },
+        {
+          "filename": "depdemo-1.0.0-py311-none-any.whl",
+          "package": "depdemo",
+          "version": "1.0.0",
+          "admission_class": "DEGRADED_ALLOW",
+          "library_rank": [
+            3,
+            11,
+            0,
+            -1
+          ],
+          "marker_verdict": "PASS",
+          "spdx": "Apache-2.0",
+          "license_name": "Apache License 2.0",
+          "license_file": "LICENSES/Apache-2.0.txt"
+        }
+      ],
+      "license_summary_by_spdx": {
+        "Apache-2.0": 2
+      }
+    }
+  ],
+  "catalog_license_register": [
+    {
+      "id": "A01",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version >= \"3.11\" and sys_platform == \"linux\""
+    },
+    {
+      "id": "A02",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_17_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version >= \"3.11\" and sys_platform == \"linux\""
+    },
+    {
+      "id": "A03",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-abi3-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version >= \"3.9\""
+    },
+    {
+      "id": "A04",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_34_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "sys_platform == \"linux\""
+    },
+    {
+      "id": "A05",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-musllinux_1_2_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "sys_platform == \"linux\""
+    },
+    {
+      "id": "A06",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-win_amd64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "sys_platform == \"win32\""
+    },
+    {
+      "id": "A07",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-macosx_13_0_arm64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "sys_platform == \"darwin\""
+    },
+    {
+      "id": "A08",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311-manylinux_2_28_aarch64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "platform_machine == \"x86_64\""
+    },
+    {
+      "id": "A09",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version == \"3.12\""
+    },
+    {
+      "id": "A10",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-cp311t-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": null
+    },
+    {
+      "id": "A11",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-cp311-abi3t-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": null
+    },
+    {
+      "id": "A12",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-pp311-pypy311_pp73-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": null
+    },
+    {
+      "id": "A13",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-py3-none-any.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version >= \"3.9\""
+    },
+    {
+      "id": "A14",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-py311-none-any.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version == \"3.11\""
+    },
+    {
+      "id": "A15",
+      "package": "depdemo",
+      "version": "1.0.0",
+      "filename": "depdemo-1.0.0-py3-none-manylinux_2_28_x86_64.whl",
+      "spdx": "Apache-2.0",
+      "license_name": "Apache License 2.0",
+      "license_file": "LICENSES/Apache-2.0.txt",
+      "marker": "python_version >= \"3.9\" and sys_platform == \"linux\""
+    },
+    {
+      "id": "A16",
+      "package": "depdemo",
+      "version": "1.1.0",
+      "filename": "depdemo-1.1.0-cp311-cp311-manylinux_2_28_x86_64.whl",
+      "spdx": "MIT",
+      "license_name": "MIT License",
+      "license_file": "LICENSES/MIT.txt",
+      "marker": "platform_release >= \"5.4\""
+    },
+    {
+      "id": "A17",
+      "package": "depdemo",
+      "version": "2.0.0",
+      "filename": "depdemo-2.0.0-py3-none-any.whl",
+      "spdx": "BSD-3-Clause",
+      "license_name": "BSD 3-Clause License",
+      "license_file": "LICENSES/BSD-3-Clause.txt",
+      "marker": "sys_platform == \"win32\""
+    },
+    {
+      "id": "A18",
+      "package": "depdemo",
+      "version": "2.1.0",
+      "filename": "depdemo-2.1.0-py3-none-any.whl",
+      "spdx": "MIT",
+      "license_name": "MIT License",
+      "license_file": "LICENSES/MIT.txt",
+      "marker": "platform_release >= \"5.4\""
+    }
+  ]
+}
