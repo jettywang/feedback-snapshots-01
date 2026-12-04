@@ -12,6 +12,7 @@ require_relative "client_metadata"
 require_relative "hooks"
 require_relative "client"
 require_relative "tracking_event_details"
+require_relative "tracking_association"
 require_relative "provider"
 
 module OpenFeature

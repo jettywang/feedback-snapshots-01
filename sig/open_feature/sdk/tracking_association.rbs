@@ -1,0 +1,28 @@
+module OpenFeature
+  module SDK
+    class TrackingAssociation
+      TRACKED: Symbol
+      ANALYTICS_UNAVAILABLE: Symbol
+      IDENTITY_UNAVAILABLE: Symbol
+
+      SOURCE_FLAG_FIELD: String
+      SOURCE_REASON_FIELD: String
+
+      attr_reader targeting_key: String?
+      attr_reader flag_key: String?
+      attr_reader reason: String?
+
+      def self.capture: (evaluation_details: EvaluationDetails?, ?evaluation_context: EvaluationContext?) -> TrackingAssociation
+
+      def initialize: (targeting_key: String?, flag_key: String?, reason: String?) -> void
+
+      def identity_available?: () -> bool
+
+      def track: (Client client, String tracking_event_name, ?tracking_event_details: TrackingEventDetails?) -> Symbol
+
+      private
+
+      def build_details: (TrackingEventDetails? details) -> TrackingEventDetails
+    end
+  end
+end

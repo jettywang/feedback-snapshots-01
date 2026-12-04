@@ -37,6 +37,13 @@ module OpenFeature
         @configuration.provider_state(resolve_provider)
       end
 
+      # Whether the resolved provider implements tracking. When false,
+      # #track is a no-op (spec 6.1.4), letting callers distinguish
+      # "analytics not sent" from an unavailable identity source.
+      def tracking_supported?
+        resolve_provider.respond_to?(:track)
+      end
+
       def add_handler(event_type, handler = nil, &block)
         actual_handler = handler || block
         @configuration.add_client_handler(self, event_type, actual_handler)

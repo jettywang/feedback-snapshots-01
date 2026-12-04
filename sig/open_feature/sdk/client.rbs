@@ -16,6 +16,8 @@ module OpenFeature
 
       def provider_status: () -> String
 
+      def tracking_supported?: () -> bool
+
       def add_handler: (String event_type, ?_ToProc? handler) ?{ (Hash[Symbol, untyped]) -> void } -> void
       def remove_handler: (String event_type, ?_ToProc? handler) ?{ (Hash[Symbol, untyped]) -> void } -> void
 
