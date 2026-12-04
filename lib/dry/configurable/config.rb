@@ -78,6 +78,31 @@ module Dry
         _values[name] = setting.constructor.(value)
       end
 
+      # Stage a set of new values without touching the live config.
+      #
+      # Every value runs through its setting's constructor (recursively for nested configs) on a
+      # deep copy of the current config. The returned {Proposal} exposes the fully-constructed
+      # candidate for review; the live config remains unchanged until {Proposal#commit}. If any
+      # constructor fails, an {UpdateError} is raised carrying the failing `field` and the
+      # `:prepare` stage, and the live config keeps its previously approved values.
+      #
+      # @param values [Hash, #to_hash] A hash with the values to stage
+      #
+      # @return [Proposal]
+      #
+      # @raise [UpdateError] if a setting name is unknown or a constructor fails
+      #
+      # @api public
+      def prepare(values)
+        raise FrozenConfigError, "Cannot modify frozen config" if frozen?
+
+        hash = values.to_hash
+        candidate = dup
+        candidate._apply_update!(hash, stage: :prepare)
+
+        Proposal.new(hash, candidate)
+      end
+
       # Update config with new values
       #
       # @param values [Hash, #to_hash] A hash with new values
@@ -98,6 +123,77 @@ module Dry
           end
         end
         self
+      end
+
+      # Applies a fully-constructed candidate config produced by {#prepare}. Only values present
+      # in the candidate are copied, preserving any settings the proposal did not touch.
+      #
+      # @api private
+      def _import_prepared!(candidate)
+        raise FrozenConfigError, "Cannot modify frozen config" if frozen?
+
+        candidate._settings.each do |setting|
+          name = setting.name
+          next unless candidate._configured.include?(name)
+
+          if candidate[name].is_a?(self.class)
+            self[name]._import_prepared!(candidate[name])
+          else
+            _configured.add(name)
+            value = candidate[name]
+            _values[name] = _settings[name].cloneable? ? value.dup : value
+          end
+        end
+        self
+      end
+
+      # Recursively writes the given values through each setting's constructor, mirroring
+      # {#update} but translating any failure into an {UpdateError} tagged with the current stage
+      # and a dotted field path. Never partially mutates a config on failure because callers run
+      # this against a deep copy.
+      #
+      # @api private
+      def _apply_update!(values, stage:, path: EMPTY_ARRAY)
+        values.each do |key, value|
+          name = key.to_sym
+          field_path = path + [name]
+
+          unless _settings.key?(name)
+            raise UpdateError.new(
+              "+#{name}+ is not a setting name",
+              field: field_path.join(".").to_sym,
+              stage: stage
+            )
+          end
+
+          if self[name].is_a?(self.class)
+            unless value.respond_to?(:to_hash)
+              raise UpdateError.new(
+                "#{value.inspect} is not a valid setting value",
+                field: field_path.join(".").to_sym,
+                stage: stage
+              )
+            end
+
+            self[name]._apply_update!(value.to_hash, stage: stage, path: field_path)
+          else
+            _assign_prepared!(name, value, field_path, stage)
+          end
+        end
+      end
+
+      # @api private
+      def _assign_prepared!(name, value, field_path, stage)
+        self[name] = value
+      rescue UpdateError
+        raise
+      rescue StandardError => e
+        raise UpdateError.new(
+          e.message,
+          field: field_path.join(".").to_sym,
+          stage: stage,
+          cause: e
+        )
       end
 
       # Returns true if the value for the given key has been set on this config.

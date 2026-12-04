@@ -9,6 +9,8 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
+- Added `Config#prepare`, which stages a set of new values by running every constructor on a deep copy and returns a `Dry::Configurable::Proposal`. The proposal's `#candidate` can be reviewed before `Proposal#commit`, which re-verifies the full set and applies it atomically. Failures raise `Dry::Configurable::UpdateError` carrying the failing `field` (a dotted path for nested settings) and `stage` (`:prepare` or `:commit`), leaving the previously approved config values readable and unchanged.
+
 ### Changed
 
 ### Deprecated
