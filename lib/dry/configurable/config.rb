@@ -100,6 +100,35 @@ module Dry
         self
       end
 
+      # Apply a batch of values temporarily, restoring the prior state if the block raises.
+      #
+      # On success the block's return value is passed through and the new values are kept.
+      # On failure the original error is re-raised and every value touched by the block is
+      # rolled back. Rollback is lazy-preserving: a setting whose default had never been
+      # evaluated before the block is removed again rather than being left materialized, so
+      # its default keeps its original, unevaluated semantics.
+      #
+      # @param values [Hash, #to_hash] A hash with new values, same shape as {#update}
+      #
+      # @return [Object] the block's return value
+      #
+      # @raise [StandardError] re-raises any error raised by the block after restoring state
+      #
+      # @api public
+      def temporary_update(values, &block)
+        raise ArgumentError, "a block is required" unless block
+
+        snapshot = _capture_snapshot(values)
+
+        begin
+          update(values)
+          block.call
+        rescue StandardError
+          _restore_snapshot(snapshot)
+          raise
+        end
+      end
+
       # Returns true if the value for the given key has been set on this config.
       #
       # For simple values, this returns true if the value has been explicitly assigned.
@@ -223,6 +252,62 @@ module Dry
       end
 
       private
+
+      # Builds a per-key record of the state that may change during a temporary update.
+      #
+      # Each entry records whether the value had already been materialized (`:present`) and
+      # whether it was marked configured. For a present scalar, the original value reference is
+      # kept. For a present nested config, the snapshot descends into the nested keys that the
+      # temporary update is about to touch.
+      def _capture_snapshot(values, target = self, record = {})
+        values.each do |key, value|
+          name = key.to_sym
+          setting = target._settings[name]
+          next unless setting
+
+          entry = {configured: target._configured.include?(name)}
+
+          if target._values.key?(name)
+            current = target._values[name]
+
+            if current.is_a?(self.class) && value.respond_to?(:to_hash)
+              entry[:present] = true
+              entry[:nested] = _capture_snapshot(value.to_hash, current, {})
+            else
+              entry[:present] = true
+              entry[:value] = current
+            end
+          else
+            entry[:present] = false
+          end
+
+          record[name] = entry
+        end
+        record
+      end
+
+      # Reverses a snapshot captured by {#_capture_snapshot}.
+      #
+      # A key absent before the temporary update is deleted, which returns its default to the
+      # unevaluated state instead of pinning a freshly constructed default object. A key that
+      # existed is restored to its original value, descending back into nested configs. The
+      # configured bookkeeping is reverted to whatever it was before the temporary update.
+      def _restore_snapshot(record, target = self)
+        record.each do |name, entry|
+          if entry[:present]
+            if entry.key?(:nested)
+              _restore_snapshot(entry[:nested], target._values[name])
+            else
+              target._values[name] = entry[:value]
+            end
+          else
+            target._values.delete(name)
+          end
+
+          target._configured.delete(name) unless entry[:configured]
+          target._configured.add(name) if entry[:configured]
+        end
+      end
 
       def to_data_attrs
         _values.each_with_object({}) do |(name, value), hsh|
