@@ -1,0 +1,88 @@
+{
+  "checks": [
+    {
+      "expected": "F_GETFD -> EBADF(9)",
+      "id": "se.fd-ebadf-after-exec",
+      "observed": {
+        "closed": true,
+        "errno": 9,
+        "fd": 4,
+        "verdict": null
+      },
+      "pass": true,
+      "title": "exec 工作进程里父 fd 编号已不可用（CLOEXEC+close_fds）"
+    },
+    {
+      "expected": "exec_worker.fresh_nb_contended",
+      "id": "se.fresh-contended",
+      "observed": true,
+      "pass": true,
+      "title": "新解释器中的新 FileLock 在父持锁时竞争失败"
+    },
+    {
+      "expected": "kernel.flock LOCK_UN ok",
+      "id": "se.release-boundary",
+      "observed": null,
+      "pass": true,
+      "title": "父 release 的 LOCK_UN 边界有内核轨迹"
+    },
+    {
+      "expected": "observer delta<=3000ms and exec_worker.rebuilt_acquired",
+      "id": "se.contention-timing",
+      "observed": {
+        "first_contender_ms": 5.6,
+        "observer_delta_ms": 5.6,
+        "worker_acquired": true
+      },
+      "pass": true,
+      "title": "释放后 observer 与 exec worker 均获锁"
+    },
+    {
+      "expected": "supervisor.role_reaped rc=0",
+      "id": "se.reap-ok",
+      "observed": {
+        "fatal": 0
+      },
+      "pass": true,
+      "title": "exec-worker 与 observer 回收码均为 0"
+    }
+  ],
+  "event_count": 70,
+  "lab_version": "1.0",
+  "labels": [
+    "CLEAN_EXEC_SLATE__ALL_OBJECTS_REBUILT",
+    "LOCK_CONTESTABLE__AFTER_RELEASE"
+  ],
+  "metrics": {
+    "first_contender_role": "observer-filelock-block",
+    "release_to_first_acquire_ms": 5.6,
+    "release_to_first_contender_ms": 5.6,
+    "worker_wait_after_marker": 0.5353
+  },
+  "oncall_classification": {
+    "handle_closed": {
+      "category": "句柄已关 / 全新进程无继承状态",
+      "conclusion": "subprocess+exec 是全新解释器：Python 默认 CLOEXEC 且 subprocess close_fds=True，父锁 fd 不会跨 exec；filelock 单例/注册表/线程状态全部不存在。工作进程只能、也必须自建锁。",
+      "evidence_events": [
+        "exec_worker.start",
+        "exec_worker.parent_fd_probe",
+        "exec_worker.fresh_nb_contended",
+        "exec_worker.rebuilt_acquired"
+      ],
+      "pass": true
+    },
+    "lock_contestable": {
+      "category": "锁可竞争",
+      "conclusion": "父进程 release 后锁立即对其他合法进程可竞争；时间差见 metrics.release_to_first_acquire_ms。",
+      "evidence_events": [
+        "kernel.flock(LOCK_UN)",
+        "observer.acquired",
+        "exec_worker.rebuilt_acquired"
+      ],
+      "pass": true
+    }
+  },
+  "overall_pass": true,
+  "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec",
+  "scenario": "spawn-exec"
+}

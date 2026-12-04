@@ -1,0 +1,1 @@
+{"closed": true, "errno": 9, "error": "OSError: Bad file descriptor", "event": "child.old_fd_probe", "fd": 4, "mono": 798422.433978041, "parent_lock_inode": 628993446, "phase": "before-child-opens-anything", "pid": 92733, "ppid": 92670, "role": "fork-child-fl", "seq": 0, "wall": 1796406481.478614}

@@ -1,0 +1,89 @@
+
+=== capability: PASS ===
+  run_dir : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability
+  timeline: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability/timeline.txt
+  verdict : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability/verdict.json
+  [PASS] cap.python: 解释器可运行且 filelock 可导入
+  [PASS] cap.fork: 本机提供 os.fork 与 register_at_fork
+  [PASS] cap.flock: 运行目录上 fcntl.flock 可用
+  [PASS] cap.cloexec: os.open 默认带 FD_CLOEXEC（exec 隔离基础）
+  [PASS] cap.fork-control: os.fork 父子控制轨迹完成
+  [PASS] cap.subprocess-atfork-probe: subprocess fork-exec 的 at-fork 回调已实测记录
+  metric subprocess_atfork_hooks_fired = False
+
+=== fork-filelock: PASS ===
+  run_dir : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock
+  timeline: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/timeline.txt
+  verdict : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/verdict.json
+  [PASS] ff.bootstrap-raw-fd: filelock 钩子运行前，引导钩子看到继承 fd 仍存活
+  [PASS] ff.hook-closed-fd: filelock after-fork 钩子关闭子进程继承的锁 fd（EBADF）
+  [PASS] ff.object-reset: 继承的 FileLock 对象被重置为无状态外壳（必须新建实例）
+  [PASS] ff.reuse-guard: 子进程复用旧实例被明确拒绝并提示 construct a new instance
+  [PASS] ff.fresh-contended: 子进程新建实例在父持锁期间 NB 获取失败（锁仍在父手中）
+  [PASS] ff.parent-kernel-unlock: 父进程 release 的内核边界=flock(LOCK_UN) 成功返回
+  [PASS] ff.third-party-after-release: 父释放后，其他合法进程在毫秒级拿到锁
+  [PASS] ff.child-rebuilt-new-instance: 子进程用新建 FileLock 在释放后成功获锁
+  [PASS] ff.no-role-fatal: 所有角色进程无致命异常、回收码为 0
+  metric parent_unlock_mono = 798424.036
+  metric first_external_acquire_mono = 798424.0453
+  metric release_to_first_acquire_ms = 9.3
+  metric release_to_first_contender_ms = 9.3
+  metric first_contender_role = observer-raw-poll
+  metric child_rebuilt_wait_seconds = 0.265
+
+=== spawn-exec: PASS ===
+  run_dir : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec
+  timeline: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec/timeline.txt
+  verdict : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec/verdict.json
+  [PASS] se.fd-ebadf-after-exec: exec 工作进程里父 fd 编号已不可用（CLOEXEC+close_fds）
+  [PASS] se.fresh-contended: 新解释器中的新 FileLock 在父持锁时竞争失败
+  [PASS] se.release-boundary: 父 release 的 LOCK_UN 边界有内核轨迹
+  [PASS] se.contention-timing: 释放后 observer 与 exec worker 均获锁
+  [PASS] se.reap-ok: exec-worker 与 observer 回收码均为 0
+  metric release_to_first_acquire_ms = 5.6
+  metric release_to_first_contender_ms = 5.6
+  metric first_contender_role = observer-filelock-block
+  metric worker_wait_after_marker = 0.5353
+
+=== raw-fork-exit: PASS ===
+  run_dir : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit
+  timeline: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit/timeline.txt
+  verdict : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit/verdict.json
+  [PASS] raw.parent-held: 裸 flock 父角色成功持锁
+  [PASS] raw.fork-inherits-description: fork 子进程在 filelock 体系之外继承到同一 fd（无钩子关闭）
+  [PASS] raw.exit-no-unlock: 父进程按实验设计 os._exit，未做 LOCK_UN/close
+  [PASS] raw.lock-survives-parent-exit: 父退出后、子释放前，第三方轮询持续 EWOULDBLOCK——锁随继承的 open description 存活
+  [PASS] raw.child-finished: 子进程完成释放并写 finished 标记
+  [PASS] raw.third-party-timing: 释放边界后其他合法进程获锁（含 filelock 客户端与裸 flock 客户端互通）
+  [PASS] raw.reap-ok: observer 与 raw-parent 角色回收正常、无致命异常
+  metric release_boundary_mono = 798434.1143
+  metric first_external_acquire_ms = 9.2
+  metric mode = exit
+
+=== raw-fork-unlock: PASS ===
+  run_dir : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock
+  timeline: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/timeline.txt
+  verdict : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/verdict.json
+  [PASS] raw.parent-held: 裸 flock 父角色成功持锁
+  [PASS] raw.fork-inherits-description: fork 子进程在 filelock 体系之外继承到同一 fd（无钩子关闭）
+  [PASS] raw.unlock-boundary: 父进程显式 LOCK_UN+close 是真正释放边界
+  [PASS] raw.child-dup-survives: 父关闭后子进程的 dup fd 编号仍可访问（同一 open description）
+  [PASS] raw.third-party-timing: 释放边界后其他合法进程获锁（含 filelock 客户端与裸 flock 客户端互通）
+  [PASS] raw.reap-ok: observer 与 raw-parent 角色回收正常、无致命异常
+  metric release_boundary_mono = 798437.8284
+  metric first_external_acquire_ms = 26.1
+  metric mode = unlock
+
+=== soft-marker: PASS ===
+  run_dir : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker
+  timeline: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker/timeline.txt
+  verdict : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker/verdict.json
+  [PASS] soft.marker-held: SoftFileLock 以标记文件存在性持锁（含 PID 记录）
+  [PASS] soft.contended: 持标记期间 soft observer NB 轮询持续失败
+  [PASS] soft.release-unlinks-marker: SoftFileLock 释放=删除标记文件（kernel.unlink 轨迹）
+  [PASS] soft.observer-acquires: 标记删除后其他 SoftFileLock 进程经 O_EXCL 创建获锁
+  [PASS] soft.reap-ok: soft observer 回收码 0、无致命异常
+  metric release_to_first_acquire_ms = 44.6
+
+run_root: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670
+summary : /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/run-summary.json

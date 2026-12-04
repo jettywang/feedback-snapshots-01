@@ -1,0 +1,11 @@
+# filelock fork-inheritance lab — scenario: capability
+# run_dir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability
+# columns: order  T+seconds(monotonic)  pid/ppid  role  event  details
+001 T+  0.000  92670/92659  orchestrator             run.start                              lab_version=1.0 options={"child_hold": 0.6, "child_release_delay": 1.5, "hold": 2.0, "interval": 0.05, "manual_... scenario=capability
+002 T+  0.020  92670/92659  orchestrator             capability.report                      df_last_line=/dev/disk3s5 1942700360  961795696 924577064    51% 17184668 4622885320    0%   /System... fcntl_module=True filelock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/src... filelock_repo
+003 T+  0.021  92673/92670  atfork-bootstrap         atfork.bootstrap_child                 registered_before_filelock=True
+004 T+  0.123  92670/92659  orchestrator             capability.fork_control                child_pid=92673 wait_status=0
+005 T+  0.162  92679/92670  noop                     role.start                             role_kind=noop
+006 T+  0.218  92679/92670  noop                     role.end                               rc=0
+007 T+  0.266  92670/92659  orchestrator             capability.subprocess_atfork_probe     atfork_hooks_fired_under_subprocess=False rc=0
+008 T+  0.266  92670/92659  orchestrator             run.scenario_finished                  

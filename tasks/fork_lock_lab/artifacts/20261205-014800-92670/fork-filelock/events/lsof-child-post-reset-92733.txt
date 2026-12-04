@@ -1,0 +1,14 @@
+COMMAND     PID  USER   FD   TYPE             DEVICE SIZE/OFF                NODE NAME
+python3.1 92733 apple  cwd    DIR               1,14      736           628064890 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace
+python3.1 92733 apple  txt    REG               1,14    49968            98546405 /Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12
+python3.1 92733 apple  txt    REG               1,14  2374000 1152921500312573276 /usr/lib/dyld
+python3.1 92733 apple  txt    REG               1,14 18037904            98548366 /Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/libpython3.12.dylib
+python3.1 92733 apple    0r   CHR                3,2      0t0                 336 /dev/null
+python3.1 92733 apple    1   PIPE 0x71d2fdd58b87688c    16384                     ->0x2b57694b3e63dc0d
+python3.1 92733 apple    2   PIPE 0x71d2fdd58b87688c    16384                     ->0x2b57694b3e63dc0d
+python3.1 92733 apple    3w   REG               1,14     1653           628993445 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/events/orchestrator-92670.jsonl
+python3.1 92733 apple    4w   REG               1,14      871           628993535 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/events/fork-child-fl-92733.jsonl
+python3.1 92733 apple    5w   REG               1,14        0           628993464 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/events/stdout-raw-poll.log
+python3.1 92733 apple    6w   REG               1,14        0           628993465 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/events/stdout-filelock-block.log
+python3.1 92733 apple    7   PIPE 0x47723f3363a8e748    16384                     ->0x3cf904af460ef641
+python3.1 92733 apple    9   PIPE 0x86bd92be348c4902    16384                     ->0xb9b60d7eb7cb4cad

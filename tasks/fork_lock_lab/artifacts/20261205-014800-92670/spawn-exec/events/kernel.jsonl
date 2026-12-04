@@ -1,0 +1,6 @@
+{"event": "kernel.unlink", "mono": 798426.257726833, "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec/.filelock-probe-c04103358312e8cd096ee4e2bea8e56c", "pid": 92670, "via": "os.unlink"}
+{"event": "kernel.unlink", "mono": 798426.257885083, "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec/.filelock-probe-c04103358312e8cd096ee4e2bea8e56c", "pid": 92670, "via": "pathlib.Path.unlink"}
+{"duration": 1.0459101758897305e-05, "event": "kernel.flock", "fd": 4, "mono": 798426.258044791, "ok": true, "op": 6, "op_names": ["LOCK_EX", "LOCK_NB"], "pid": 92670}
+{"duration": 2.958928234875202e-06, "event": "kernel.flock", "fd": 4, "mono": 798426.258290666, "ok": true, "op": 6, "op_names": ["LOCK_EX", "LOCK_NB"], "pid": 92670}
+{"duration": 1.1124997399747372e-05, "event": "kernel.flock", "fd": 4, "mono": 798428.268731625, "ok": true, "op": 8, "op_names": ["LOCK_UN"], "pid": 92670}
+{"event": "kernel.close", "fd": 4, "mono": 798428.268888375, "pid": 92670}

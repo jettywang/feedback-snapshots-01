@@ -1,0 +1,3 @@
+{"duration": 1.1499971151351929e-05, "event": "kernel.flock", "fd": 4, "mono": 798430.5612635, "ok": true, "op": 2, "op_names": ["LOCK_EX"], "pid": 93363}
+{"duration": 9.958050213754177e-06, "event": "kernel.flock", "fd": 4, "mono": 798434.114297, "ok": true, "op": 8, "op_names": ["LOCK_UN"], "pid": 93368}
+{"event": "kernel.close", "fd": 4, "mono": 798434.114402791, "pid": 93368}

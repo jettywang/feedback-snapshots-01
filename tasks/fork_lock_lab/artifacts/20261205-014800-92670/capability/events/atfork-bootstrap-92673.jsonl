@@ -1,0 +1,1 @@
+{"event": "atfork.bootstrap_child", "mono": 798421.786057958, "pid": 92673, "ppid": 92670, "registered_before_filelock": true, "role": "atfork-bootstrap", "wall": 1796406480.830682}

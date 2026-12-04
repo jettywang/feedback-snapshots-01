@@ -1,0 +1,57 @@
+# filelock fork-inheritance lab — scenario: soft-marker
+# run_dir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker
+# columns: order  T+seconds(monotonic)  pid/ppid  role  event  details
+001 T+  0.000  92670/92659  orchestrator             run.start                              lab_version=1.0 options={"child_hold": 0.6, "child_release_delay": 1.5, "hold": 2.0, "interval": 0.05, "manual_... scenario=soft-marker
+002 T+  0.008  92670/92659  orchestrator             parent.soft_acquired                   lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... marker_exists=True recorded_pid=92670
+003 T+  0.058  93495/92670  observer-soft-poll       role.start                             filelock=0.1.dev972+g3f769018d hold_seconds=0.25 interval=0.05 kind=soft lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... python=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0
+004 T+  0.062  93495/92670  observer-soft-poll       observer.attempt                       attempt=1 backend=SoftFileLock result=contended
+005 T+  0.123  93495/92670  observer-soft-poll       observer.attempt                       attempt=2 backend=SoftFileLock result=contended
+006 T+  0.175  93495/92670  observer-soft-poll       observer.attempt                       attempt=3 backend=SoftFileLock result=contended
+007 T+  0.230  93495/92670  observer-soft-poll       observer.attempt                       attempt=4 backend=SoftFileLock result=contended
+008 T+  0.292  93495/92670  observer-soft-poll       observer.attempt                       attempt=5 backend=SoftFileLock result=contended
+009 T+  0.346  93495/92670  observer-soft-poll       observer.attempt                       attempt=6 backend=SoftFileLock result=contended
+010 T+  0.403  93495/92670  observer-soft-poll       observer.attempt                       attempt=7 backend=SoftFileLock result=contended
+011 T+  0.457  93495/92670  observer-soft-poll       observer.attempt                       attempt=8 backend=SoftFileLock result=contended
+012 T+  0.513  93495/92670  observer-soft-poll       observer.attempt                       attempt=9 backend=SoftFileLock result=contended
+013 T+  0.570  93495/92670  observer-soft-poll       observer.attempt                       attempt=10 backend=SoftFileLock result=contended
+014 T+  0.624  93495/92670  observer-soft-poll       observer.attempt                       attempt=11 backend=SoftFileLock result=contended
+015 T+  0.683  93495/92670  observer-soft-poll       observer.attempt                       attempt=12 backend=SoftFileLock result=contended
+016 T+  0.744  93495/92670  observer-soft-poll       observer.attempt                       attempt=13 backend=SoftFileLock result=contended
+017 T+  0.794  93495/92670  observer-soft-poll       observer.attempt                       attempt=14 backend=SoftFileLock result=contended
+018 T+  0.847  93495/92670  observer-soft-poll       observer.attempt                       attempt=15 backend=SoftFileLock result=contended
+019 T+  0.907  93495/92670  observer-soft-poll       observer.attempt                       attempt=16 backend=SoftFileLock result=contended
+020 T+  0.965  93495/92670  observer-soft-poll       observer.attempt                       attempt=17 backend=SoftFileLock result=contended
+021 T+  1.021  93495/92670  observer-soft-poll       observer.attempt                       attempt=18 backend=SoftFileLock result=contended
+022 T+  1.078  93495/92670  observer-soft-poll       observer.attempt                       attempt=19 backend=SoftFileLock result=contended
+023 T+  1.133  93495/92670  observer-soft-poll       observer.attempt                       attempt=20 backend=SoftFileLock result=contended
+024 T+  1.193  93495/92670  observer-soft-poll       observer.attempt                       attempt=21 backend=SoftFileLock result=contended
+025 T+  1.244  93495/92670  observer-soft-poll       observer.attempt                       attempt=22 backend=SoftFileLock result=contended
+026 T+  1.296  93495/92670  observer-soft-poll       observer.attempt                       attempt=23 backend=SoftFileLock result=contended
+027 T+  1.356  93495/92670  observer-soft-poll       observer.attempt                       attempt=24 backend=SoftFileLock result=contended
+028 T+  1.414  93495/92670  observer-soft-poll       observer.attempt                       attempt=25 backend=SoftFileLock result=contended
+029 T+  1.466  93495/92670  observer-soft-poll       observer.attempt                       attempt=26 backend=SoftFileLock result=contended
+030 T+  1.525  93495/92670  observer-soft-poll       observer.attempt                       attempt=27 backend=SoftFileLock result=contended
+031 T+  1.583  93495/92670  observer-soft-poll       observer.attempt                       attempt=28 backend=SoftFileLock result=contended
+032 T+  1.634  93495/92670  observer-soft-poll       observer.attempt                       attempt=29 backend=SoftFileLock result=contended
+033 T+  1.687  93495/92670  observer-soft-poll       observer.attempt                       attempt=30 backend=SoftFileLock result=contended
+034 T+  1.739  93495/92670  observer-soft-poll       observer.attempt                       attempt=31 backend=SoftFileLock result=contended
+035 T+  1.791  93495/92670  observer-soft-poll       observer.attempt                       attempt=32 backend=SoftFileLock result=contended
+036 T+  1.846  93495/92670  observer-soft-poll       observer.attempt                       attempt=33 backend=SoftFileLock result=contended
+037 T+  1.900  93495/92670  observer-soft-poll       observer.attempt                       attempt=34 backend=SoftFileLock result=contended
+038 T+  1.957  93495/92670  observer-soft-poll       observer.attempt                       attempt=35 backend=SoftFileLock result=contended
+039 T+  2.017  93495/92670  observer-soft-poll       observer.attempt                       attempt=36 backend=SoftFileLock result=contended
+040 T+  2.078  93495/92670  observer-soft-poll       observer.attempt                       attempt=37 backend=SoftFileLock result=contended
+041 T+  2.138  93495/92670  observer-soft-poll       observer.attempt                       attempt=38 backend=SoftFileLock result=contended
+042 T+  2.193  93495/92670  observer-soft-poll       observer.attempt                       attempt=39 backend=SoftFileLock result=contended
+043 T+  2.248  93495/92670  observer-soft-poll       observer.attempt                       attempt=40 backend=SoftFileLock result=contended
+044 T+  2.309  93495/92670  observer-soft-poll       observer.attempt                       attempt=41 backend=SoftFileLock result=contended
+045 T+  2.367  93495/92670  observer-soft-poll       observer.attempt                       attempt=42 backend=SoftFileLock result=contended
+046 T+  2.380  92670/92659  orchestrator             parent.soft_release_begin              action=SoftFileLock.release->unlink marker
+047 T+  2.380  92670/0                               kernel.unlink                          path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... via=os.unlink
+048 T+  2.380  92670/0                               kernel.unlink                          path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... via=pathlib.Path.unlink
+049 T+  2.380  92670/92659  orchestrator             parent.soft_released                   marker_exists_after_release=False
+050 T+  2.425  93495/92670  observer-soft-poll       observer.acquired                      attempt=43 creator_pid=93495 lock_counter=1 method=SoftFileLock-nonblocking
+051 T+  2.686  93495/92670  observer-soft-poll       observer.released                      backend=SoftFileLock
+052 T+  2.686  93495/92670  observer-soft-poll       role.end                               rc=0
+053 T+  2.735  93495/92659  orchestrator             supervisor.role_reaped                 rc=0 tag=soft-poll
+054 T+  3.743  92670/92659  orchestrator             run.scenario_finished                  

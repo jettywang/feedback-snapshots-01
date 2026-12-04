@@ -1,0 +1,2 @@
+{"event": "atfork.bootstrap_child", "mono": 798430.563096458, "pid": 93368, "ppid": 93363, "registered_before_filelock": true, "role": "atfork-bootstrap", "wall": 1796406489.6079512}
+{"event": "atfork.bootstrap_child", "fd_cloexec": true, "fstat_dev": 16777230, "fstat_ino": 628995833, "fstat_nlink": 1, "getfd_flags": 1, "mono": 798430.563096458, "pid": 93368, "ppid": 93363, "raw_fd_alive_before_filelock_hook": true, "registered_before_filelock": true, "role": "atfork-bootstrap", "wall": 1796406489.6079512, "watch_fd": 4}

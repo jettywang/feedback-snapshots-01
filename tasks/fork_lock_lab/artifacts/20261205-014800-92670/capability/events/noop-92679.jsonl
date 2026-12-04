@@ -1,0 +1,2 @@
+{"event": "role.start", "mono": 798421.927042, "pid": 92679, "ppid": 92670, "role": "noop", "role_kind": "noop", "seq": 0, "wall": 1796406480.971665}
+{"event": "role.end", "mono": 798421.983272375, "pid": 92679, "ppid": 92670, "rc": 0, "role": "noop", "seq": 1, "wall": 1796406481.0278971}

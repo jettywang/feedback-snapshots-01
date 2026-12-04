@@ -1,0 +1,54 @@
+{
+  "lab_version": "1.0",
+  "run_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670",
+  "scenarios": [
+    {
+      "scenario": "capability",
+      "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability",
+      "pass": true,
+      "fatal": null,
+      "timeline": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability/timeline.txt",
+      "verdict": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability/verdict.json"
+    },
+    {
+      "scenario": "fork-filelock",
+      "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock",
+      "pass": true,
+      "fatal": null,
+      "timeline": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/timeline.txt",
+      "verdict": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/verdict.json"
+    },
+    {
+      "scenario": "spawn-exec",
+      "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec",
+      "pass": true,
+      "fatal": null,
+      "timeline": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec/timeline.txt",
+      "verdict": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec/verdict.json"
+    },
+    {
+      "scenario": "raw-fork-exit",
+      "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit",
+      "pass": true,
+      "fatal": null,
+      "timeline": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit/timeline.txt",
+      "verdict": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit/verdict.json"
+    },
+    {
+      "scenario": "raw-fork-unlock",
+      "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock",
+      "pass": true,
+      "fatal": null,
+      "timeline": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/timeline.txt",
+      "verdict": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/verdict.json"
+    },
+    {
+      "scenario": "soft-marker",
+      "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker",
+      "pass": true,
+      "fatal": null,
+      "timeline": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker/timeline.txt",
+      "verdict": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker/verdict.json"
+    }
+  ]
+}

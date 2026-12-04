@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "expected": "raw_parent.lock_acquired fd",
+      "id": "raw.parent-held",
+      "observed": 4,
+      "pass": true,
+      "title": "裸 flock 父角色成功持锁"
+    },
+    {
+      "expected": "bootstrap alive + child F_GETFD ok",
+      "id": "raw.fork-inherits-description",
+      "observed": {
+        "bootstrap": 1,
+        "child_closed": false
+      },
+      "pass": true,
+      "title": "fork 子进程在 filelock 体系之外继承到同一 fd（无钩子关闭）"
+    },
+    {
+      "expected": "os_exit_imminent present; no LOCK_UN from parent pid",
+      "id": "raw.exit-no-unlock",
+      "observed": {
+        "exit_event": true,
+        "parent_unlock_count": 0
+      },
+      "pass": true,
+      "title": "父进程按实验设计 os._exit，未做 LOCK_UN/close"
+    },
+    {
+      "expected": ">=2 contended attempts after parent exit",
+      "id": "raw.lock-survives-parent-exit",
+      "observed": {
+        "contended_attempts_after_exit": 27
+      },
+      "pass": true,
+      "title": "父退出后、子释放前，第三方轮询持续 EWOULDBLOCK——锁随继承的 open description 存活"
+    },
+    {
+      "expected": "raw-child-finished marker",
+      "id": "raw.child-finished",
+      "observed": true,
+      "pass": true,
+      "title": "子进程完成释放并写 finished 标记"
+    },
+    {
+      "expected": "release->acquire <=2000ms",
+      "id": "raw.third-party-timing",
+      "observed": {
+        "delta_ms": 9.2,
+        "method": "FileLock-blocking",
+        "winner": "observer-filelock-block"
+      },
+      "pass": true,
+      "title": "释放边界后其他合法进程获锁（含 filelock 客户端与裸 flock 客户端互通）"
+    },
+    {
+      "expected": "rc=0; no role.fatal",
+      "id": "raw.reap-ok",
+      "observed": {
+        "fatal": 0
+      },
+      "pass": true,
+      "title": "observer 与 raw-parent 角色回收正常、无致命异常"
+    }
+  ],
+  "event_count": 101,
+  "lab_version": "1.0",
+  "labels": [
+    "LOCK_SURVIVES_PARENT_EXIT_VIA_INHERITED_OPEN_DESCRIPTION"
+  ],
+  "metrics": {
+    "first_external_acquire_ms": 9.2,
+    "mode": "exit",
+    "release_boundary_mono": 798434.1143
+  },
+  "oncall_classification": {
+    "handle_closed": {
+      "category": "句柄层级（裸 fd 与 filelock 托管 fd 的差异）",
+      "conclusion": "裸 fd 不经 filelock 的 fork 登记，子进程原样继承；而 filelock 托管的 fd 会被 after-fork 钩子关闭。值班排查时先分清锁句柄是哪一层对象。",
+      "evidence_events": [
+        "atfork.bootstrap_child",
+        "raw_child.inherited_fd_probe"
+      ],
+      "pass": true
+    },
+    "lock_contestable": {
+      "category": "锁可竞争 / 释放时机",
+      "conclusion": "父进程退出只关闭它自己的 fd 引用；fork 子进程仍持有指向同一 open file description 的 dup fd，flock 锁因此不释放，其他进程继续竞争失败，直到子进程 LOCK_UN/close 或退出。",
+      "evidence_events": [
+        "raw_parent.lock_acquired",
+        "kernel.flock",
+        "observer.attempt",
+        "observer.acquired"
+      ],
+      "pass": true
+    }
+  },
+  "overall_pass": true,
+  "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-exit",
+  "scenario": "raw-fork-exit"
+}

@@ -1,0 +1,5 @@
+{"duration": 1.1750031262636185e-05, "event": "kernel.flock", "fd": 4, "mono": 798435.820551583, "ok": true, "op": 2, "op_names": ["LOCK_EX"], "pid": 93456}
+{"duration": 2.6000081561505795e-05, "event": "kernel.flock", "fd": 4, "mono": 798437.828382875, "ok": true, "op": 8, "op_names": ["LOCK_UN"], "pid": 93456}
+{"event": "kernel.close", "fd": 4, "mono": 798437.828570791, "pid": 93456}
+{"duration": 8.916016668081284e-06, "event": "kernel.flock", "fd": 4, "mono": 798437.8401905, "ok": true, "op": 8, "op_names": ["LOCK_UN"], "pid": 93457}
+{"event": "kernel.close", "fd": 4, "mono": 798437.840299791, "pid": 93457}

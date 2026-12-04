@@ -1,0 +1,73 @@
+# filelock fork-inheritance lab — scenario: spawn-exec
+# run_dir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/spawn-exec
+# columns: order  T+seconds(monotonic)  pid/ppid  role  event  details
+001 T+  0.000  92670/92659  orchestrator             run.start                              lab_version=1.0 options={"child_hold": 0.6, "child_release_delay": 1.5, "hold": 2.0, "interval": 0.05, "manual_... scenario=spawn-exec
+002 T+  0.000  92670/0                               kernel.unlink                          path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... via=os.unlink
+003 T+  0.001  92670/0                               kernel.unlink                          path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... via=pathlib.Path.unlink
+004 T+  0.001  92670/0                               kernel.flock                           duration=1.0459101758897305e-05 fd=4 ok=True op=6 op_names=["LOCK_EX", "LOCK_NB"]
+005 T+  0.001  92670/0                               kernel.flock                           duration=2.958928234875202e-06 fd=4 ok=True op=6 op_names=["LOCK_EX", "LOCK_NB"]
+006 T+  0.001  92670/92659  orchestrator             parent.lock_acquired                   creator_pid=92670 fd=4 inode=628994399 lock_counter=1 spawn_mode=subprocess-fork-exec
+007 T+  0.035  92670/92659  orchestrator             parent.lsof_held                       lsof_artifact=lsof-parent-held-92670.txt lsof_available=True lsof_lines=12 lsof_lock_lines=["python3.1 92670 apple    4u   REG               1,14        0           628994399 /Us... lsof_rc=0
+008 T+  0.085  92988/92670  observer-raw-poll        role.start                             filelock=0.1.dev972+g3f769018d hold_seconds=0.25 interval=0.05 kind=raw lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... python=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-00
+009 T+  0.085  92988/92670  observer-raw-poll        observer.attempt                       attempt=1 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+010 T+  0.087  92989/92670  observer-filelock-block  role.start                             filelock=0.1.dev972+g3f769018d hold_seconds=0.25 interval=0.05 kind=block-native lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... python=/Users/apple/Documents/用户反馈项目/run-control/launch-20
+011 T+  0.093  92990/92670  exec-worker              exec_worker.start                      filelock=0.1.dev972+g3f769018d lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... parent_fd=4 python=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/.ve..
+012 T+  0.093  92990/92670  exec-worker              exec_worker.parent_fd_probe            closed=True errno=9 error=OSError: Bad file descriptor fd=4 tag=fd-number-inherited-across-exec
+013 T+  0.128  92990/92670  exec-worker              exec_worker.lsof_start                 lsof_artifact=lsof-exec-worker-start-92990.txt lsof_available=True lsof_lines=11 lsof_lock_lines=[] lsof_rc=0
+014 T+  0.129  92990/92670  exec-worker              exec_worker.fresh_nb_contended         elapsed_seconds=0.0003
+015 T+  0.140  92988/92670  observer-raw-poll        observer.attempt                       attempt=2 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+016 T+  0.197  92988/92670  observer-raw-poll        observer.attempt                       attempt=3 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+017 T+  0.249  92988/92670  observer-raw-poll        observer.attempt                       attempt=4 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+018 T+  0.304  92988/92670  observer-raw-poll        observer.attempt                       attempt=5 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+019 T+  0.364  92988/92670  observer-raw-poll        observer.attempt                       attempt=6 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+020 T+  0.419  92988/92670  observer-raw-poll        observer.attempt                       attempt=7 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+021 T+  0.475  92988/92670  observer-raw-poll        observer.attempt                       attempt=8 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+022 T+  0.535  92988/92670  observer-raw-poll        observer.attempt                       attempt=9 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+023 T+  0.595  92988/92670  observer-raw-poll        observer.attempt                       attempt=10 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+024 T+  0.656  92988/92670  observer-raw-poll        observer.attempt                       attempt=11 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+025 T+  0.712  92988/92670  observer-raw-poll        observer.attempt                       attempt=12 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+026 T+  0.766  92988/92670  observer-raw-poll        observer.attempt                       attempt=13 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+027 T+  0.822  92988/92670  observer-raw-poll        observer.attempt                       attempt=14 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+028 T+  0.874  92988/92670  observer-raw-poll        observer.attempt                       attempt=15 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+029 T+  0.926  92988/92670  observer-raw-poll        observer.attempt                       attempt=16 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+030 T+  0.983  92988/92670  observer-raw-poll        observer.attempt                       attempt=17 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+031 T+  1.042  92988/92670  observer-raw-poll        observer.attempt                       attempt=18 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+032 T+  1.097  92988/92670  observer-raw-poll        observer.attempt                       attempt=19 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+033 T+  1.147  92988/92670  observer-raw-poll        observer.attempt                       attempt=20 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+034 T+  1.208  92988/92670  observer-raw-poll        observer.attempt                       attempt=21 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+035 T+  1.262  92988/92670  observer-raw-poll        observer.attempt                       attempt=22 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+036 T+  1.318  92988/92670  observer-raw-poll        observer.attempt                       attempt=23 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+037 T+  1.377  92988/92670  observer-raw-poll        observer.attempt                       attempt=24 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+038 T+  1.437  92988/92670  observer-raw-poll        observer.attempt                       attempt=25 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+039 T+  1.496  92988/92670  observer-raw-poll        observer.attempt                       attempt=26 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+040 T+  1.556  92988/92670  observer-raw-poll        observer.attempt                       attempt=27 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+041 T+  1.613  92988/92670  observer-raw-poll        observer.attempt                       attempt=28 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+042 T+  1.672  92988/92670  observer-raw-poll        observer.attempt                       attempt=29 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+043 T+  1.727  92988/92670  observer-raw-poll        observer.attempt                       attempt=30 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+044 T+  1.782  92988/92670  observer-raw-poll        observer.attempt                       attempt=31 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+045 T+  1.839  92988/92670  observer-raw-poll        observer.attempt                       attempt=32 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+046 T+  1.891  92988/92670  observer-raw-poll        observer.attempt                       attempt=33 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+047 T+  1.945  92988/92670  observer-raw-poll        observer.attempt                       attempt=34 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+048 T+  2.003  92988/92670  observer-raw-poll        observer.attempt                       attempt=35 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+049 T+  2.011  92670/92659  orchestrator             parent.release_begin                   hold_seconds=2.0 trigger=timer
+050 T+  2.011  92670/0                               kernel.flock                           duration=1.1124997399747372e-05 fd=4 ok=True op=8 op_names=["LOCK_UN"]
+051 T+  2.012  92670/0                               kernel.close                           fd=4
+052 T+  2.012  92670/92659  orchestrator             parent.lock_released                   ctx_fd=None is_locked=False
+053 T+  2.017  92990/92670  exec-worker              exec_worker.await_release_marker       elapsed_seconds=1.888 found=True
+054 T+  2.017  92989/92670  observer-filelock-block  observer.acquired                      lock_counter=1 method=FileLock-blocking wait_seconds=1.9303
+055 T+  2.056  92988/92670  observer-raw-poll        observer.attempt                       attempt=36 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+056 T+  2.111  92988/92670  observer-raw-poll        observer.attempt                       attempt=37 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+057 T+  2.171  92988/92670  observer-raw-poll        observer.attempt                       attempt=38 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+058 T+  2.231  92988/92670  observer-raw-poll        observer.attempt                       attempt=39 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+059 T+  2.276  92989/92670  observer-filelock-block  observer.released                      method=FileLock-release
+060 T+  2.276  92989/92670  observer-filelock-block  role.end                               rc=0
+061 T+  2.288  92988/92670  observer-raw-poll        observer.acquired                      attempt=40 fd=4 method=raw-flock-nb
+062 T+  2.547  92988/92670  observer-raw-poll        observer.released                      method=raw-flock-un
+063 T+  2.547  92988/92670  observer-raw-poll        role.end                               rc=0
+064 T+  2.552  92990/92670  exec-worker              exec_worker.rebuilt_acquired           creator_pid=92990 lock_counter=1 wait_after_marker_seconds=0.5353
+065 T+  2.554  92988/92659  orchestrator             supervisor.role_reaped                 rc=0 tag=raw-poll
+066 T+  2.554  92989/92659  orchestrator             supervisor.role_reaped                 rc=0 tag=filelock-block
+067 T+  2.586  92990/92670  exec-worker              exec_worker.lsof_held                  lsof_artifact=lsof-exec-worker-held-92990.txt lsof_available=True lsof_lines=12 lsof_lock_lines=["python3.1 92990 apple    4u   REG               1,14        0           628994399 /Us... lsof_rc=0
+068 T+  3.196  92990/92670  exec-worker              exec_worker.released                   
+069 T+  3.247  92990/92659  orchestrator             supervisor.role_reaped                 rc=0 tag=exec-worker
+070 T+  4.253  92670/92659  orchestrator             run.scenario_finished                  

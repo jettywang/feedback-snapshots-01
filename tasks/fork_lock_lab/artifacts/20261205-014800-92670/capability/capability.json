@@ -1,0 +1,22 @@
+{
+  "df_last_line": "/dev/disk3s5 1942700360  961795696 924577064    51% 17184668 4622885320    0%   /System/Volumes/Data",
+  "fcntl_module": true,
+  "filelock_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/src/filelock/__init__.py",
+  "filelock_reports_fcntl": true,
+  "filelock_version": "0.1.dev972+g3f769018d",
+  "flock_on_run_dir": "supported",
+  "fork_control_wait_status": 0,
+  "lab_version": "1.0",
+  "lsof": true,
+  "macos_version": "26.5.2",
+  "os_fork": true,
+  "os_open_default_cloexec": true,
+  "os_register_at_fork": true,
+  "platform_machine": "arm64",
+  "platform_release": "25.5.0",
+  "python_implementation": "cpython",
+  "python_version": "3.12.11",
+  "subprocess_atfork_hooks_fired": false,
+  "sys_platform": "darwin",
+  "tmpdir": "/tmp/claude-501"
+}

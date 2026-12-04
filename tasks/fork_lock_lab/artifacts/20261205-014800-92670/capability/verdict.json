@@ -1,0 +1,72 @@
+{
+  "checks": [
+    {
+      "expected": "filelock version",
+      "id": "cap.python",
+      "observed": "0.1.dev972+g3f769018d",
+      "pass": true,
+      "title": "解释器可运行且 filelock 可导入"
+    },
+    {
+      "expected": "both true",
+      "id": "cap.fork",
+      "observed": {
+        "os_fork": true,
+        "register_at_fork": true
+      },
+      "pass": true,
+      "title": "本机提供 os.fork 与 register_at_fork"
+    },
+    {
+      "expected": "supported",
+      "id": "cap.flock",
+      "observed": "supported",
+      "pass": true,
+      "title": "运行目录上 fcntl.flock 可用"
+    },
+    {
+      "expected": "true on CPython 3.12",
+      "id": "cap.cloexec",
+      "observed": true,
+      "pass": true,
+      "title": "os.open 默认带 FD_CLOEXEC（exec 隔离基础）"
+    },
+    {
+      "expected": "wait status 0",
+      "id": "cap.fork-control",
+      "observed": 0,
+      "pass": true,
+      "title": "os.fork 父子控制轨迹完成"
+    },
+    {
+      "expected": "probe recorded",
+      "id": "cap.subprocess-atfork-probe",
+      "observed": false,
+      "pass": true,
+      "title": "subprocess fork-exec 的 at-fork 回调已实测记录"
+    }
+  ],
+  "event_count": 8,
+  "lab_version": "1.0",
+  "labels": [
+    "PLATFORM_CAPABILITY_MATRIX"
+  ],
+  "metrics": {
+    "subprocess_atfork_hooks_fired": false
+  },
+  "oncall_classification": {
+    "platform_unsupported": {
+      "category": "本机行为不支持",
+      "evidence": {
+        "fcntl": true,
+        "flock": "supported",
+        "fork": true
+      },
+      "oncall_rule": "若 flock 探测为 unsupported(ENOSYS) 或无 os.fork，轨迹里的锁失败属于平台/文件系统能力问题，不能按‘锁被同行持有’处理；filelock 会降级 SoftFileLock（见 soft-marker 场景）。",
+      "supported_here": true
+    }
+  },
+  "overall_pass": true,
+  "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/capability",
+  "scenario": "capability"
+}

@@ -1,0 +1,7 @@
+{"child_release_delay": 1.5, "event": "role.start", "hold_seconds": 2.0, "lock_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/raw-lockfile", "mode": "unlock", "mono": 798435.820219125, "pid": 93456, "ppid": 92670, "role": "raw-exit-parent", "role_kind": "raw-parent", "seq": 0, "wait_timeout": 12.0, "wall": 1796406494.865215}
+{"event": "raw_parent.lock_acquired", "fd": 4, "inode": 628996323, "mode": "unlock", "mono": 798435.820898416, "pid": 93456, "ppid": 92670, "role": "raw-exit-parent", "seq": 1, "wall": 1796406494.8658938}
+{"child_pid": 93457, "event": "raw_parent.forked_child", "mono": 798435.821932375, "pid": 93456, "ppid": 92670, "role": "raw-exit-parent", "seq": 2, "wall": 1796406494.86693}
+{"action": "flock-LOCK_UN+close", "event": "raw_parent.release_begin", "mono": 798437.828318041, "pid": 93456, "ppid": 92670, "role": "raw-exit-parent", "seq": 3, "wall": 1796406496.873368}
+{"elapsed_seconds": 2.0064, "event": "raw_parent.released", "mono": 798437.828648916, "pid": 93456, "ppid": 92670, "role": "raw-exit-parent", "seq": 4, "wall": 1796406496.873698}
+{"child_pid": 93457, "event": "raw_parent.child_reaped", "mono": 798437.840784208, "pid": 93456, "ppid": 92670, "role": "raw-exit-parent", "seq": 5, "wait_status": 0, "wall": 1796406496.885834}
+{"event": "role.end", "mono": 798437.841033666, "pid": 93456, "ppid": 92670, "rc": 0, "role": "raw-exit-parent", "seq": 6, "wall": 1796406496.8860831}

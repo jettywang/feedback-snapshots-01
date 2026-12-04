@@ -1,0 +1,73 @@
+{
+  "checks": [
+    {
+      "expected": "marker exists + recorded pid",
+      "id": "soft.marker-held",
+      "observed": {
+        "marker": true,
+        "pid": 92670
+      },
+      "pass": true,
+      "title": "SoftFileLock 以标记文件存在性持锁（含 PID 记录）"
+    },
+    {
+      "expected": ">=1 contended attempt",
+      "id": "soft.contended",
+      "observed": 42,
+      "pass": true,
+      "title": "持标记期间 soft observer NB 轮询持续失败"
+    },
+    {
+      "expected": "marker gone + kernel.unlink",
+      "id": "soft.release-unlinks-marker",
+      "observed": {
+        "marker_after": false,
+        "unlink_events": 2
+      },
+      "pass": true,
+      "title": "SoftFileLock 释放=删除标记文件（kernel.unlink 轨迹）"
+    },
+    {
+      "expected": "release->acquire <=3000ms",
+      "id": "soft.observer-acquires",
+      "observed": {
+        "delta_ms": 44.6
+      },
+      "pass": true,
+      "title": "标记删除后其他 SoftFileLock 进程经 O_EXCL 创建获锁"
+    },
+    {
+      "expected": "rc=0",
+      "id": "soft.reap-ok",
+      "observed": {
+        "fatal": 0
+      },
+      "pass": true,
+      "title": "soft observer 回收码 0、无致命异常"
+    }
+  ],
+  "event_count": 54,
+  "lab_version": "1.0",
+  "labels": [
+    "SOFT_MARKER_FALLBACK__RELEASE_IS_UNLINK"
+  ],
+  "metrics": {
+    "release_to_first_acquire_ms": 44.6
+  },
+  "oncall_classification": {
+    "platform_unsupported": {
+      "category": "本机行为不支持时的降级路径",
+      "conclusion": "当文件系统不支持 flock（ENOSYS，如部分网络/特殊挂载）或平台无 fcntl 时，filelock 自动降级为 SoftFileLock 存在性标记：互斥靠 O_CREAT|O_EXCL，释放靠 unlink。轨迹签名是 marker/unlink 而非 flock EWOULDBLOCK；判读时不要把两类锁的失败混为一谈。",
+      "evidence_events": [
+        "parent.soft_acquired",
+        "observer.attempt",
+        "parent.soft_released",
+        "kernel.unlink"
+      ],
+      "pass": true
+    }
+  },
+  "overall_pass": true,
+  "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/soft-marker",
+  "scenario": "soft-marker"
+}

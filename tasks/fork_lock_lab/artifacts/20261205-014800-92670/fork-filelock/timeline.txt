@@ -1,0 +1,90 @@
+# filelock fork-inheritance lab — scenario: fork-filelock
+# run_dir: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock
+# columns: order  T+seconds(monotonic)  pid/ppid  role  event  details
+001 T+  0.000  92670/92659  orchestrator             run.start                              lab_version=1.0 options={"child_hold": 0.6, "child_release_delay": 1.5, "hold": 2.0, "interval": 0.05, "manual_... scenario=fork-filelock
+002 T+  0.001  92670/0                               kernel.flock                           duration=5.332985892891884e-06 fd=4 ok=True op=6 op_names=["LOCK_EX", "LOCK_NB"]
+003 T+  0.001  92670/92659  orchestrator             parent.on_acquired_fd                  fd=4
+004 T+  0.001  92670/92659  orchestrator             parent.lock_acquired                   creator_pid=92670 fd=4 filelock_version=0.1.dev972+g3f769018d inode=628993446 lock_counter=1
+005 T+  0.037  92670/92659  orchestrator             parent.lsof_held                       lsof_artifact=lsof-parent-held-92670.txt lsof_available=True lsof_lines=12 lsof_lock_lines=["python3.1 92670 apple    4u   REG               1,14        0           628993446 /Us... lsof_rc=0
+006 T+  0.089  92711/92670  observer-raw-poll        role.start                             filelock=0.1.dev972+g3f769018d hold_seconds=0.25 interval=0.05 kind=raw lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... python=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-00
+007 T+  0.089  92711/92670  observer-raw-poll        observer.attempt                       attempt=1 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+008 T+  0.096  92712/92670  observer-filelock-block  role.start                             filelock=0.1.dev972+g3f769018d hold_seconds=0.25 interval=0.05 kind=block-native lock_path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tas... python=/Users/apple/Documents/用户反馈项目/run-control/launch-20
+009 T+  0.140  92711/92670  observer-raw-poll        observer.attempt                       attempt=2 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+010 T+  0.200  92711/92670  observer-raw-poll        observer.attempt                       attempt=3 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+011 T+  0.255  92711/92670  observer-raw-poll        observer.attempt                       attempt=4 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+012 T+  0.311  92711/92670  observer-raw-poll        observer.attempt                       attempt=5 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+013 T+  0.365  92711/92670  observer-raw-poll        observer.attempt                       attempt=6 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+014 T+  0.399  92670/92659  orchestrator             parent.fork_dispatched                 child_pid=92733
+015 T+  0.400  92733/92670  atfork-bootstrap         atfork.bootstrap_child                 registered_before_filelock=True
+016 T+  0.400  92733/92670  atfork-bootstrap         atfork.bootstrap_child                 fd_cloexec=True fstat_dev=16777230 fstat_ino=628993446 fstat_nlink=1 getfd_flags=1 raw_fd_alive_before_filelock_hook=True registered_before_filelock=True watch_fd=4
+017 T+  0.401  92733/0                               kernel.close                           fd=4
+018 T+  0.401  92733/92670  fork-child-fl            child.old_fd_probe                     closed=True errno=9 error=OSError: Bad file descriptor fd=4 parent_lock_inode=628993446 phase=before-child-opens-anything
+019 T+  0.402  92733/92670  fork-child-fl            child.start                            early_fd_probe_closed=True early_fd_probe_errno=9 inherited_object_id=4351218880 parent_fd_number=4
+020 T+  0.402  92733/92670  fork-child-fl            child.old_fd_number_after_local_open   closed=False fd=4 fd_cloexec=True fstat_dev=16777230 fstat_ino=628993535 getfd_flags=1 tag=fd-number-may-have-been-reused-by-this-tracer
+021 T+  0.402  92733/92670  fork-child-fl            child.inherited_object_after_hooks     creator_pid=-1 ctx_fd=None is_locked=False lock_counter=0 singleton=False thread_local=True
+022 T+  0.421  92711/92670  observer-raw-poll        observer.attempt                       attempt=7 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+023 T+  0.434  92733/92670  fork-child-fl            child.lsof_post_reset                  lsof_artifact=lsof-child-post-reset-92733.txt lsof_available=True lsof_lines=14 lsof_lock_lines=[] lsof_rc=0
+024 T+  0.434  92733/92670  fork-child-fl            child.reuse_inherited_raised           error_type=RuntimeError expected=True message=UnixFileLock on /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/584...
+025 T+  0.435  92733/0                               kernel.flock                           duration=1.595797948539257e-05 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+026 T+  0.435  92733/92670  fork-child-fl            child.fresh_nb_contended               elapsed_seconds=0.0005
+027 T+  0.435  92733/0                               kernel.flock                           duration=4.207948222756386e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+028 T+  0.436  92733/92670  fork-child-fl            child.raw_nb_probe                     errno=35 error=BlockingIOError: Resource temporarily unavailable probe_fd=7 result=contended tag=independent-open-in-child
+029 T+  0.480  92711/92670  observer-raw-poll        observer.attempt                       attempt=8 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+030 T+  0.538  92711/92670  observer-raw-poll        observer.attempt                       attempt=9 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+031 T+  0.592  92711/92670  observer-raw-poll        observer.attempt                       attempt=10 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+032 T+  0.650  92711/92670  observer-raw-poll        observer.attempt                       attempt=11 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+033 T+  0.710  92711/92670  observer-raw-poll        observer.attempt                       attempt=12 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+034 T+  0.770  92711/92670  observer-raw-poll        observer.attempt                       attempt=13 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+035 T+  0.826  92711/92670  observer-raw-poll        observer.attempt                       attempt=14 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+036 T+  0.880  92711/92670  observer-raw-poll        observer.attempt                       attempt=15 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+037 T+  0.941  92711/92670  observer-raw-poll        observer.attempt                       attempt=16 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+038 T+  0.991  92711/92670  observer-raw-poll        observer.attempt                       attempt=17 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+039 T+  1.049  92711/92670  observer-raw-poll        observer.attempt                       attempt=18 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+040 T+  1.100  92711/92670  observer-raw-poll        observer.attempt                       attempt=19 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+041 T+  1.155  92711/92670  observer-raw-poll        observer.attempt                       attempt=20 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+042 T+  1.210  92711/92670  observer-raw-poll        observer.attempt                       attempt=21 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+043 T+  1.271  92711/92670  observer-raw-poll        observer.attempt                       attempt=22 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+044 T+  1.324  92711/92670  observer-raw-poll        observer.attempt                       attempt=23 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+045 T+  1.385  92711/92670  observer-raw-poll        observer.attempt                       attempt=24 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+046 T+  1.445  92711/92670  observer-raw-poll        observer.attempt                       attempt=25 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+047 T+  1.497  92711/92670  observer-raw-poll        observer.attempt                       attempt=26 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+048 T+  1.551  92711/92670  observer-raw-poll        observer.attempt                       attempt=27 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+049 T+  1.611  92711/92670  observer-raw-poll        observer.attempt                       attempt=28 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+050 T+  1.662  92711/92670  observer-raw-poll        observer.attempt                       attempt=29 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+051 T+  1.722  92711/92670  observer-raw-poll        observer.attempt                       attempt=30 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+052 T+  1.781  92711/92670  observer-raw-poll        observer.attempt                       attempt=31 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+053 T+  1.833  92711/92670  observer-raw-poll        observer.attempt                       attempt=32 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+054 T+  1.893  92711/92670  observer-raw-poll        observer.attempt                       attempt=33 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+055 T+  1.953  92711/92670  observer-raw-poll        observer.attempt                       attempt=34 errno=35 error=BlockingIOError:Resource temporarily unavailable result=contended
+056 T+  2.003  92670/92659  orchestrator             parent.release_begin                   hold_seconds=2.0 trigger=timer
+057 T+  2.003  92670/0                               kernel.flock                           duration=1.708301715552807e-05 fd=4 ok=True op=8 op_names=["LOCK_UN"]
+058 T+  2.003  92670/0                               kernel.close                           fd=4
+059 T+  2.003  92670/92659  orchestrator             parent.lock_released                   ctx_fd=None is_locked=False lock_counter=0
+060 T+  2.012  92711/92670  observer-raw-poll        observer.acquired                      attempt=35 fd=4 method=raw-flock-nb
+061 T+  2.021  92733/92670  fork-child-fl            child.await_release_marker             elapsed_seconds=1.5857 found=True
+062 T+  2.021  92733/0                               kernel.flock                           duration=6.583984941244125e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+063 T+  2.043  92733/0                               kernel.flock                           duration=6.375019438564777e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+064 T+  2.064  92733/0                               kernel.flock                           duration=4.207948222756386e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+065 T+  2.085  92733/0                               kernel.flock                           duration=5.041016265749931e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+066 T+  2.107  92733/0                               kernel.flock                           duration=5.749985575675964e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+067 T+  2.129  92733/0                               kernel.flock                           duration=2.6208930648863316e-05 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+068 T+  2.151  92733/0                               kernel.flock                           duration=7.958034984767437e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+069 T+  2.174  92733/0                               kernel.flock                           duration=9.582960046827793e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+070 T+  2.196  92733/0                               kernel.flock                           duration=6.541959010064602e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+071 T+  2.218  92733/0                               kernel.flock                           duration=8.750008419156075e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+072 T+  2.240  92733/0                               kernel.flock                           duration=8.25000461190939e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+073 T+  2.263  92733/0                               kernel.flock                           duration=9.541050530970097e-06 errno=35 error_type=BlockingIOError fd=7 ok=False op=6 op_names=["LOCK_EX", "LOCK_NB"] strerror=Resource temporarily unavailable
+074 T+  2.272  92711/92670  observer-raw-poll        observer.released                      method=raw-flock-un
+075 T+  2.272  92711/92670  observer-raw-poll        role.end                               rc=0
+076 T+  2.286  92733/0                               kernel.flock                           duration=5.66698145121336e-06 fd=7 ok=True op=6 op_names=["LOCK_EX", "LOCK_NB"]
+077 T+  2.286  92733/92670  fork-child-fl            child.rebuilt_acquired                 creator_pid=92733 lock_counter=1 new_object_id=4351016112 wait_after_marker_seconds=0.265
+078 T+  2.300  92711/92659  orchestrator             supervisor.role_reaped                 rc=0 tag=raw-poll
+079 T+  2.321  92733/92670  fork-child-fl            child.lsof_rebuilt_held                lsof_artifact=lsof-child-rebuilt-held-92733.txt lsof_available=True lsof_lines=15 lsof_lock_lines=["python3.1 92733 apple    7u   REG               1,14        0           628993446 /Us... lsof_rc=0
+080 T+  2.923  92733/0                               kernel.flock                           duration=9.207986295223236e-06 fd=7 ok=True op=8 op_names=["LOCK_UN"]
+081 T+  2.923  92733/92670  fork-child-fl            child.rebuilt_released                 
+082 T+  2.944  92712/92670  observer-filelock-block  observer.acquired                      lock_counter=1 method=FileLock-blocking wait_seconds=2.8481
+083 T+  3.199  92712/92670  observer-filelock-block  observer.released                      method=FileLock-release
+084 T+  3.199  92712/92670  observer-filelock-block  role.end                               rc=0
+085 T+  3.211  92712/92659  orchestrator             supervisor.role_reaped                 rc=0 tag=filelock-block
+086 T+  3.211  92670/92659  orchestrator             parent.fork_child_reaped               child_pid=92733 wait_status=0
+087 T+  4.221  92670/92659  orchestrator             run.scenario_finished                  

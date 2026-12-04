@@ -1,0 +1,137 @@
+{
+  "checks": [
+    {
+      "expected": "bootstrap raw_fd_alive=true",
+      "id": "ff.bootstrap-raw-fd",
+      "observed": 1,
+      "pass": true,
+      "title": "filelock 钩子运行前，引导钩子看到继承 fd 仍存活"
+    },
+    {
+      "expected": "closed=true errno=9(EBADF)",
+      "id": "ff.hook-closed-fd",
+      "observed": {
+        "closed": true,
+        "errno": 9,
+        "error": "OSError: Bad file descriptor",
+        "fd": 4
+      },
+      "pass": true,
+      "title": "filelock after-fork 钩子关闭子进程继承的锁 fd（EBADF）"
+    },
+    {
+      "expected": "creator_pid=-1,is_locked=false,counter=0,ctx_fd=null",
+      "id": "ff.object-reset",
+      "observed": {
+        "creator_pid": -1,
+        "ctx_fd": null,
+        "is_locked": false,
+        "lock_counter": 0
+      },
+      "pass": true,
+      "title": "继承的 FileLock 对象被重置为无状态外壳（必须新建实例）"
+    },
+    {
+      "expected": "RuntimeError: ... inherited across fork; construct a new instance",
+      "id": "ff.reuse-guard",
+      "observed": {
+        "error_type": "RuntimeError",
+        "message": "UnixFileLock on /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock/lockfile was inherited across fork; construct a new instance"
+      },
+      "pass": true,
+      "title": "子进程复用旧实例被明确拒绝并提示 construct a new instance"
+    },
+    {
+      "expected": "child.fresh_nb_contended + raw NB contended",
+      "id": "ff.fresh-contended",
+      "observed": {
+        "fresh_nb": true,
+        "raw_errno": 35,
+        "raw_result": "contended"
+      },
+      "pass": true,
+      "title": "子进程新建实例在父持锁期间 NB 获取失败（锁仍在父手中）"
+    },
+    {
+      "expected": "kernel.flock LOCK_UN ok",
+      "id": "ff.parent-kernel-unlock",
+      "observed": {
+        "mono": 798424.036,
+        "pid": 92670
+      },
+      "pass": true,
+      "title": "父进程 release 的内核边界=flock(LOCK_UN) 成功返回"
+    },
+    {
+      "expected": "release->first observer acquire <=3000ms",
+      "id": "ff.third-party-after-release",
+      "observed": {
+        "delta_ms": 9.3,
+        "observer": "observer-raw-poll"
+      },
+      "pass": true,
+      "title": "父释放后，其他合法进程在毫秒级拿到锁"
+    },
+    {
+      "expected": "child.rebuilt_acquired creator_pid=child pid",
+      "id": "ff.child-rebuilt-new-instance",
+      "observed": {
+        "creator_pid": 92733,
+        "pid": 92733,
+        "wait_after_marker_seconds": 0.265
+      },
+      "pass": true,
+      "title": "子进程用新建 FileLock 在释放后成功获锁"
+    },
+    {
+      "expected": "no role.fatal; reaped rc=0",
+      "id": "ff.no-role-fatal",
+      "observed": {
+        "fatal": 0
+      },
+      "pass": true,
+      "title": "所有角色进程无致命异常、回收码为 0"
+    }
+  ],
+  "event_count": 87,
+  "lab_version": "1.0",
+  "labels": [
+    "HANDLE_CLOSED_IN_FORK_CHILD__REBUILD_OBJECT",
+    "LOCK_CONTESTABLE__AFTER_PARENT_FLOCK_UN",
+    "NATIVE_FLOCK_OPERATIONAL"
+  ],
+  "metrics": {
+    "child_rebuilt_wait_seconds": 0.265,
+    "first_contender_role": "observer-raw-poll",
+    "first_external_acquire_mono": 798424.0453,
+    "parent_unlock_mono": 798424.036,
+    "release_to_first_acquire_ms": 9.3,
+    "release_to_first_contender_ms": 9.3
+  },
+  "oncall_classification": {
+    "handle_closed": {
+      "category": "句柄已关 / 对象必须重建",
+      "conclusion": "fork 后 filelock 的 after-fork 钩子已关闭继承 fd 并把旧 FileLock 重置为 -1 PID 外壳；旧实例再 acquire 会抛 RuntimeError。值班处置：子进程必须 new FileLock(path) 自行 acquire，不能复用父进程的锁对象/计数器。",
+      "evidence_events": [
+        "atfork.bootstrap_child",
+        "child.old_fd_probe",
+        "child.inherited_object_after_hooks",
+        "child.reuse_inherited_raised"
+      ],
+      "pass": true
+    },
+    "lock_contestable": {
+      "category": "锁可竞争（内核锁随 open file description）",
+      "conclusion": "父进程真正释放点是 flock(LOCK_UN) 返回（其后才 close）；该时刻之后独立进程的新 open 争抢成功。子进程旧 fd 关闭只影响子进程引用，不等于父锁释放。",
+      "evidence_events": [
+        "parent.release_begin",
+        "kernel.flock(LOCK_UN)",
+        "observer.acquired"
+      ],
+      "pass": true
+    }
+  },
+  "overall_pass": true,
+  "run_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/fork-filelock",
+  "scenario": "fork-filelock"
+}

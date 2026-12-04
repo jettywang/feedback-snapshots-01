@@ -1,0 +1,13 @@
+COMMAND     PID  USER   FD   TYPE             DEVICE SIZE/OFF                NODE NAME
+python3.1 93457 apple  cwd    DIR               1,14      736           628064890 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace
+python3.1 93457 apple  txt    REG               1,14    49968            98546405 /Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/bin/python3.12
+python3.1 93457 apple  txt    REG               1,14  2374000 1152921500312573276 /usr/lib/dyld
+python3.1 93457 apple  txt    REG               1,14 18037904            98548366 /Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/libpython3.12.dylib
+python3.1 93457 apple    0r   CHR                3,2      0t0                 336 /dev/null
+python3.1 93457 apple    1w   REG               1,14        0           628996321 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/events/stdout-raw-parent.log
+python3.1 93457 apple    2w   REG               1,14        0           628996321 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/events/stdout-raw-parent.log
+python3.1 93457 apple    3w   REG               1,14      832           628996322 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/events/raw-exit-parent-93456.jsonl
+python3.1 93457 apple    4u   REG               1,14        0           628996323 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/raw-lockfile
+python3.1 93457 apple    5w   REG               1,14      479           628996329 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58469/workspace/tasks/fork_lock_lab/artifacts/20261205-014800-92670/raw-fork-unlock/events/raw-child-93457.jsonl
+python3.1 93457 apple    6   PIPE 0x360a3a853d2344d3    16384                     ->0x259983183f4c924b
+python3.1 93457 apple    8   PIPE 0xbc9a2a10fa313b2d    16384                     ->0xa5069d8014e096f7
