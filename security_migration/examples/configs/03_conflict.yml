@@ -1,0 +1,23 @@
+# 场景三 · 冲突
+# 旧键与新子节都被显式写出，但值不一致；两侧还可能各自持有批准
+# （旧治理批准保守值，新安全评审批准加固值）。
+# 适配器运行时按默认策略回退到旧键值，保证未升级服务拿到正确值；
+# 冲突进入发布门禁，不允许把未和解的冲突带入新发布。
+tls_min_version: "TLSv1.2"
+tls_ciphers:
+  - "ECDHE-ECDSA-AES256-GCM-SHA384"
+  - "ECDHE-RSA-AES256-GCM-SHA384"
+  - "ECDHE-RSA-AES128-GCM-SHA256"
+hsts_enabled: true
+session_timeout_seconds: 1200
+
+security:
+  tls:
+    min_version: "TLSv1.3"
+    ciphers:
+      - "TLS_AES_256_GCM_SHA384"
+      - "TLS_CHACHA20_POLY1305_SHA256"
+  hsts:
+    enabled: false
+  session:
+    timeout_seconds: 900

@@ -1,0 +1,10 @@
+# 场景四 · 回退
+# 新子节发布后决定回退：配置撤回 security 子节，重新只写旧扁平键；
+# 旧键里承载的是此前在新键上获批的加固值（与 02 的新键值一致）。
+# 批准台账不变，适配器应把新键登记的批准沿“键族血缘”保持到旧键读取结果上。
+tls_min_version: "TLSv1.3"
+tls_ciphers:
+  - "TLS_AES_256_GCM_SHA384"
+  - "TLS_CHACHA20_POLY1305_SHA256"
+hsts_enabled: true
+session_timeout_seconds: 900

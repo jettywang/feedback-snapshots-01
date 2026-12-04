@@ -1,0 +1,221 @@
+============================================================================================
+安全配置迁移接入 · 三份小配置真实读取 + 回退批准保持演练
+Ruby 4.0.7 | 包: security_migration 0.1.0
+配置目录: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58442/workspace/security_migration/examples/configs
+批准台账: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58442/workspace/security_migration/examples/approvals/security-approvals.json
+============================================================================================
+
+--------------------------------------------------------------------------------------------
+# 三份配置之一：旧键（服务未升级）
+文件: examples/configs/01_legacy_only.yml
+发布门禁 new_release_ready? = true（冲突数 0）
+    - security.tls.min_version  [TLS 最低协议版本]
+        迁移状态 : 仅旧键
+        生效值   : "TLSv1.2"
+        采用来源 : 旧键 key=tls_min_version explicit=true
+        审批状态 : approved -> APR-OLD-TLS-001（legacy-governance@example，来源登记一致）
+          *候选 旧键     tls_min_version                    explicit=true  value="TLSv1.2"                                                    批准=APR-OLD-TLS-001
+           候选 默认值    security.tls.min_version           explicit=false value="TLSv1.2"                                                    批准=-
+    - security.tls.ciphers  [允许的 TLS 加密套件]
+        迁移状态 : 仅旧键
+        生效值   : ["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"]
+        采用来源 : 旧键 key=tls_ciphers explicit=true
+        审批状态 : approved -> APR-OLD-CIPHER-001（legacy-governance@example，来源登记一致）
+          *候选 旧键     tls_ciphers                        explicit=true  value=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 批准=APR-OLD-CIPHER-001
+           候选 默认值    security.tls.ciphers               explicit=false value=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 批准=-
+    - security.hsts.enabled  [HSTS 严格传输安全]
+        迁移状态 : 仅旧键
+        生效值   : true
+        采用来源 : 旧键 key=hsts_enabled explicit=true
+        审批状态 : approved -> APR-OLD-HSTS-001（legacy-governance@example，来源登记一致）
+          *候选 旧键     hsts_enabled                       explicit=true  value=true                                                         批准=APR-OLD-HSTS-001
+           候选 默认值    security.hsts.enabled              explicit=false value=false                                                        批准=-
+    - security.session.timeout_seconds  [会话超时（秒）]
+        迁移状态 : 仅旧键
+        生效值   : 1200
+        采用来源 : 旧键 key=session_timeout_seconds explicit=true
+        审批状态 : approved -> APR-OLD-SESS-001（legacy-governance@example，来源登记一致）
+          *候选 旧键     session_timeout_seconds            explicit=true  value=1200                                                         批准=APR-OLD-SESS-001
+           候选 默认值    security.session.timeout_seconds   explicit=false value=1800                                                         批准=-
+
+--------------------------------------------------------------------------------------------
+# 三份配置之二：同值双写（过渡期双写）
+文件: examples/configs/02_dual_write.yml
+发布门禁 new_release_ready? = true（冲突数 0）
+    - security.tls.min_version  [TLS 最低协议版本]
+        迁移状态 : 双写一致
+        生效值   : "TLSv1.3"
+        采用来源 : 新子节键 key=security.tls.min_version explicit=true
+        审批状态 : approved -> APR-NEW-TLS-002（security-review@example，来源登记一致）
+          *候选 新子节键   security.tls.min_version           explicit=true  value="TLSv1.3"                                                    批准=APR-NEW-TLS-002
+           候选 旧键     tls_min_version                    explicit=true  value="TLSv1.3"                                                    批准=APR-NEW-TLS-002(继承)
+           候选 默认值    security.tls.min_version           explicit=false value="TLSv1.2"                                                    批准=-
+    - security.tls.ciphers  [允许的 TLS 加密套件]
+        迁移状态 : 双写一致
+        生效值   : ["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]
+        采用来源 : 新子节键 key=security.tls.ciphers explicit=true
+        审批状态 : approved -> APR-NEW-CIPHER-002（security-review@example，来源登记一致）
+          *候选 新子节键   security.tls.ciphers               explicit=true  value=["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]   批准=APR-NEW-CIPHER-002
+           候选 旧键     tls_ciphers                        explicit=true  value=["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]   批准=APR-NEW-CIPHER-002(继承)
+           候选 默认值    security.tls.ciphers               explicit=false value=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 批准=-
+    - security.hsts.enabled  [HSTS 严格传输安全]
+        迁移状态 : 双写一致
+        生效值   : true
+        采用来源 : 新子节键 key=security.hsts.enabled explicit=true
+        审批状态 : approved -> APR-NEW-HSTS-002（security-review@example，来源登记一致）
+          *候选 新子节键   security.hsts.enabled              explicit=true  value=true                                                         批准=APR-NEW-HSTS-002
+           候选 旧键     hsts_enabled                       explicit=true  value=true                                                         批准=APR-OLD-HSTS-001
+           候选 默认值    security.hsts.enabled              explicit=false value=false                                                        批准=-
+    - security.session.timeout_seconds  [会话超时（秒）]
+        迁移状态 : 双写一致
+        生效值   : 900
+        采用来源 : 新子节键 key=security.session.timeout_seconds explicit=true
+        审批状态 : approved -> APR-NEW-SESS-002（security-review@example，来源登记一致）
+          *候选 新子节键   security.session.timeout_seconds   explicit=true  value=900                                                          批准=APR-NEW-SESS-002
+           候选 旧键     session_timeout_seconds            explicit=true  value=900                                                          批准=APR-NEW-SESS-002(继承)
+           候选 默认值    security.session.timeout_seconds   explicit=false value=1800                                                         批准=-
+
+--------------------------------------------------------------------------------------------
+# 三份配置之三：冲突（新旧各自显式声明）
+文件: examples/configs/03_conflict.yml
+发布门禁 new_release_ready? = false（冲突数 4）
+    - security.tls.min_version  [TLS 最低协议版本]
+        迁移状态 : 冲突·回退旧键
+        生效值   : "TLSv1.2"
+        采用来源 : 旧键 key=tls_min_version explicit=true
+        审批状态 : approved -> APR-OLD-TLS-001（legacy-governance@example，来源登记一致）
+           候选 新子节键   security.tls.min_version           explicit=true  value="TLSv1.3"                                                    批准=APR-NEW-TLS-002
+          *候选 旧键     tls_min_version                    explicit=true  value="TLSv1.2"                                                    批准=APR-OLD-TLS-001
+           候选 默认值    security.tls.min_version           explicit=false value="TLSv1.2"                                                    批准=-
+        ! 冲突明细: 新键 security.tls.min_version="TLSv1.3"
+                  旧键 tls_min_version="TLSv1.2"
+                  策略=legacy 动作=fallback_to_legacy 采用=tls_min_version
+                  新侧批准=APR-NEW-TLS-002 | 旧侧批准=APR-OLD-TLS-001
+        ! 告警: 键冲突 security.tls.min_version: 新键 security.tls.min_version="TLSv1.3" 与旧键 tls_min_version="TLSv1.2" 不一致；按策略 :legacy 回退采用 tls_min_version 的值。
+    - security.tls.ciphers  [允许的 TLS 加密套件]
+        迁移状态 : 冲突·回退旧键
+        生效值   : ["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"]
+        采用来源 : 旧键 key=tls_ciphers explicit=true
+        审批状态 : approved -> APR-OLD-CIPHER-001（legacy-governance@example，来源登记一致）
+           候选 新子节键   security.tls.ciphers               explicit=true  value=["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]   批准=APR-NEW-CIPHER-002
+          *候选 旧键     tls_ciphers                        explicit=true  value=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 批准=APR-OLD-CIPHER-001
+           候选 默认值    security.tls.ciphers               explicit=false value=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 批准=-
+        ! 冲突明细: 新键 security.tls.ciphers=["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]
+                  旧键 tls_ciphers=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"]
+                  策略=legacy 动作=fallback_to_legacy 采用=tls_ciphers
+                  新侧批准=APR-NEW-CIPHER-002 | 旧侧批准=APR-OLD-CIPHER-001
+        ! 告警: 键冲突 security.tls.ciphers: 新键 security.tls.ciphers=["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"] 与旧键 tls_ciphers=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 不一致；按策略 :legacy 回退采用 tls_ciphers 的值。
+    - security.hsts.enabled  [HSTS 严格传输安全]
+        迁移状态 : 冲突·回退旧键
+        生效值   : true
+        采用来源 : 旧键 key=hsts_enabled explicit=true
+        审批状态 : approved -> APR-OLD-HSTS-001（legacy-governance@example，来源登记一致）
+           候选 新子节键   security.hsts.enabled              explicit=true  value=false                                                        批准=APR-NEW-HSTS-003
+          *候选 旧键     hsts_enabled                       explicit=true  value=true                                                         批准=APR-OLD-HSTS-001
+           候选 默认值    security.hsts.enabled              explicit=false value=false                                                        批准=-
+        ! 冲突明细: 新键 security.hsts.enabled=false
+                  旧键 hsts_enabled=true
+                  策略=legacy 动作=fallback_to_legacy 采用=hsts_enabled
+                  新侧批准=APR-NEW-HSTS-003 | 旧侧批准=APR-OLD-HSTS-001
+        ! 告警: 键冲突 security.hsts.enabled: 新键 security.hsts.enabled=false 与旧键 hsts_enabled=true 不一致；按策略 :legacy 回退采用 hsts_enabled 的值。
+    - security.session.timeout_seconds  [会话超时（秒）]
+        迁移状态 : 冲突·回退旧键
+        生效值   : 1200
+        采用来源 : 旧键 key=session_timeout_seconds explicit=true
+        审批状态 : approved -> APR-OLD-SESS-001（legacy-governance@example，来源登记一致）
+           候选 新子节键   security.session.timeout_seconds   explicit=true  value=900                                                          批准=APR-NEW-SESS-002
+          *候选 旧键     session_timeout_seconds            explicit=true  value=1200                                                         批准=APR-OLD-SESS-001
+           候选 默认值    security.session.timeout_seconds   explicit=false value=1800                                                         批准=-
+        ! 冲突明细: 新键 security.session.timeout_seconds=900
+                  旧键 session_timeout_seconds=1200
+                  策略=legacy 动作=fallback_to_legacy 采用=session_timeout_seconds
+                  新侧批准=APR-NEW-SESS-002 | 旧侧批准=APR-OLD-SESS-001
+        ! 告警: 键冲突 security.session.timeout_seconds: 新键 security.session.timeout_seconds=900 与旧键 session_timeout_seconds=1200 不一致；按策略 :legacy 回退采用 session_timeout_seconds 的值。
+    [门禁阻断] security.tls.min_version: 键冲突 security.tls.min_version: 新键 security.tls.min_version="TLSv1.3" 与旧键 tls_min_version="TLSv1.2" 不一致；按策略 :legacy 回退采用 tls_min_version 的值。
+               新侧批准=APR-NEW-TLS-002 旧侧批准=APR-OLD-TLS-001
+    [门禁阻断] security.tls.ciphers: 键冲突 security.tls.ciphers: 新键 security.tls.ciphers=["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"] 与旧键 tls_ciphers=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"] 不一致；按策略 :legacy 回退采用 tls_ciphers 的值。
+               新侧批准=APR-NEW-CIPHER-002 旧侧批准=APR-OLD-CIPHER-001
+    [门禁阻断] security.hsts.enabled: 键冲突 security.hsts.enabled: 新键 security.hsts.enabled=false 与旧键 hsts_enabled=true 不一致；按策略 :legacy 回退采用 hsts_enabled 的值。
+               新侧批准=APR-NEW-HSTS-003 旧侧批准=APR-OLD-HSTS-001
+    [门禁阻断] security.session.timeout_seconds: 键冲突 security.session.timeout_seconds: 新键 security.session.timeout_seconds=900 与旧键 session_timeout_seconds=1200 不一致；按策略 :legacy 回退采用 session_timeout_seconds 的值。
+               新侧批准=APR-NEW-SESS-002 旧侧批准=APR-OLD-SESS-001
+
+--------------------------------------------------------------------------------------------
+反例对照 · 旧键显式等于新默认（以 01_legacy_only 为例）
+  security.tls.min_version
+    旧键值="TLSv1.2"  新侧参与比较的值="TLSv1.2"（新键是否真的写出=false, 否则该值来自默认）
+    朴素按值读法 : 按值合并误判: 两处等值 => 双写/迁移完成
+    来源感知读法 : 接入层: state=legacy_only, 新键显式存在=false
+  security.tls.ciphers
+    旧键值=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"]  新侧参与比较的值=["ECDHE-ECDSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES128-GCM-SHA256"]（新键是否真的写出=false, 否则该值来自默认）
+    朴素按值读法 : 按值合并误判: 两处等值 => 双写/迁移完成
+    来源感知读法 : 接入层: state=legacy_only, 新键显式存在=false
+  security.hsts.enabled
+    旧键值=true  新侧参与比较的值=false（新键是否真的写出=false, 否则该值来自默认）
+    朴素按值读法 : 按值合并: 不一致
+    来源感知读法 : 接入层: state=legacy_only, 新键显式存在=false
+  security.session.timeout_seconds
+    旧键值=1200  新侧参与比较的值=1800（新键是否真的写出=false, 否则该值来自默认）
+    朴素按值读法 : 按值合并: 不一致
+    来源感知读法 : 接入层: state=legacy_only, 新键显式存在=false
+
+--------------------------------------------------------------------------------------------
+回退演练 · 02（新子节双写并获批） -> 04（撤回新子节、回退旧键），批准台账不变
+  设置项                                    | 02 新键读取的批准                     | 04 回退旧键读取的批准                                  
+  ------------------------------------------------------------------------------------------------------------------------
+  security.tls.min_version               | security.tls.min_version -> APR-NEW-TLS-002 | tls_min_version -> APR-NEW-TLS-002（继承自 security.tls.min_version）
+  security.tls.ciphers                   | security.tls.ciphers -> APR-NEW-CIPHER-002 | tls_ciphers -> APR-NEW-CIPHER-002（继承自 security.tls.ciphers）
+  security.hsts.enabled                  | security.hsts.enabled -> APR-NEW-HSTS-002 | hsts_enabled -> APR-OLD-HSTS-001（旧键直接登记）      
+  security.session.timeout_seconds       | security.session.timeout_seconds -> APR-NEW-SESS-002 | session_timeout_seconds -> APR-NEW-SESS-002（继承自 security.session.timeout_seconds）
+
+  关键保持证据（TLS 最低版本）:
+    02: 读取来源 security.tls.min_version，批准 APR-NEW-TLS-002（登记来源 security.tls.min_version）
+    04: 读取来源 tls_min_version，批准 APR-NEW-TLS-002，carried=true，原登记来源=security.tls.min_version
+    => 回退后旧键 tls_min_version=TLSv1.3 仍由同一批准 APR-NEW-TLS-002 覆盖，批准源未丢失。
+
+--------------------------------------------------------------------------------------------
+Dry::Configurable 接入 · 把解析结果写入真实的 security 新子节（仅用公开 DSL/config API）
+  [01_legacy_only] config.security.tls.min_version="TLSv1.2" hsts.enabled=true session.timeout_seconds=1200 tls.ciphers=3 项
+  [02_dual_write] config.security.tls.min_version="TLSv1.3" hsts.enabled=true session.timeout_seconds=900 tls.ciphers=2 项
+  [03_conflict] config.security.tls.min_version="TLSv1.2" hsts.enabled=true session.timeout_seconds=1200 tls.ciphers=3 项
+  [04_rollback] config.security.tls.min_version="TLSv1.3" hsts.enabled=true session.timeout_seconds=900 tls.ciphers=2 项
+  冲突场景写入新子节的是回退值: security.tls.min_version="TLSv1.2"（不是新键的 "TLSv1.3"）
+  未应用配置的新宿主默认值: security.tls.min_version="TLSv1.2" configured?(min_version)=false
+
+============================================================================================
+内置断言（验收口径）
+============================================================================================
+  [PASS] 01 旧键场景: 四项均为 legacy_only
+  [PASS] 01 TLS 生效值取自旧键 TLSv1.2
+  [PASS] 01 新键未显式写出（不能因等于默认而确认）
+  [PASS] 01 存在 explicit=false 的默认候选
+  [PASS] 01 旧键值命中旧治理批准 APR-OLD-TLS-001
+  [PASS] 01 发布门禁放行（无冲突）
+  [PASS] 反例对照: 朴素按值合并会把 01 的 TLS 误判为双写
+  [PASS] 反例对照: 来源感知接入层不承认 01 存在双写
+  [PASS] 02 双写场景: 四项均为 dual_write_consistent
+  [PASS] 02 TLS 两处显式同值 TLSv1.3 且采用新键来源
+  [PASS] 02 新键值命中新批准 APR-NEW-TLS-002（非继承）
+  [PASS] 02 发布门禁放行
+  [PASS] 03 冲突场景: 四项均检测到冲突并回退旧键
+  [PASS] 03 TLS 冲突: 运行时生效旧值 TLSv1.2（旧服务拿对值）
+  [PASS] 03 TLS 冲突两侧各自获批: APR-OLD-TLS-001 vs APR-NEW-TLS-002
+  [PASS] 03 HSTS 冲突新侧 false 命中例外批准 APR-NEW-HSTS-003
+  [PASS] 03 发布门禁关闭且给出 4 条阻断（冲突不带入新发布）
+  [PASS] 03 :raise 策略会抛出 ConflictError 并携带冲突
+  [PASS] 04 回退场景: 四项均只有旧键来源
+  [PASS] 04 TLS 回退值为已批准加固值 TLSv1.3
+  [PASS] 04 新键批准 APR-NEW-TLS-002 经键族继承保持到旧键读取（同一批准 ID）
+  [PASS] 04 套件与超时同样继承新批准（APR-NEW-CIPHER-002 / APR-NEW-SESS-002）
+  [PASS] 04 HSTS 旧键存在直接登记的旧批准时优先精确匹配 APR-OLD-HSTS-001
+  [PASS] 04 回退后发布门禁放行
+  [PASS] 空配置: 全部决策为 default_only 且审批状态为 default_unapproved
+  [PASS] 空配置: 默认值继续保留旧程序模式（TLSv1.2 / HSTS off / 1800）
+  [PASS] Dry 桥接: 01 旧键结果写入新子节且读取一致
+  [PASS] Dry 桥接: 02 新子节读取加固值 TLSv1.3/900
+  [PASS] Dry 桥接: 03 冲突写入新子节的是回退旧值而非新键冲突值
+  [PASS] Dry 契约: 应用后标量设置 configured? 为 true，全新宿主默认读取为 false
+
+============================================================================================
+断言结果: 30 通过, 0 失败
+全部验收断言通过。

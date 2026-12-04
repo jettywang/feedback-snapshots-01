@@ -1,0 +1,20 @@
+# 场景二 · 同值双写
+# 服务已升级、处于过渡期：旧扁平键与新 security 子节同时显式写出，
+# 且每一项的两处值完全相同（真正的双写，不是其中一侧取默认值）。
+tls_min_version: "TLSv1.3"
+tls_ciphers:
+  - "TLS_AES_256_GCM_SHA384"
+  - "TLS_CHACHA20_POLY1305_SHA256"
+hsts_enabled: true
+session_timeout_seconds: 900
+
+security:
+  tls:
+    min_version: "TLSv1.3"
+    ciphers:
+      - "TLS_AES_256_GCM_SHA384"
+      - "TLS_CHACHA20_POLY1305_SHA256"
+  hsts:
+    enabled: true
+  session:
+    timeout_seconds: 900

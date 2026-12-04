@@ -1,0 +1,123 @@
+{
+  "ledger_version": 1,
+  "description": "安全配置批准台账。每条批准绑定 canonical 键、批准时实际登记的来源键(registered_key)以及值指纹；不按裸值批准，默认值不在台账内。",
+  "approvals": [
+    {
+      "approval_id": "APR-OLD-TLS-001",
+      "canonical_key": "security.tls.min_version",
+      "registered_key": "tls_min_version",
+      "origin": "legacy_key",
+      "value": "TLSv1.2",
+      "approver": "legacy-governance@example",
+      "approved_at": "2026-11-20T10:00:00+08:00",
+      "status": "granted",
+      "scope": "未升级服务·旧键治理基线"
+    },
+    {
+      "approval_id": "APR-OLD-CIPHER-001",
+      "canonical_key": "security.tls.ciphers",
+      "registered_key": "tls_ciphers",
+      "origin": "legacy_key",
+      "value": [
+        "ECDHE-ECDSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES256-GCM-SHA384",
+        "ECDHE-RSA-AES128-GCM-SHA256"
+      ],
+      "approver": "legacy-governance@example",
+      "approved_at": "2026-11-20T10:05:00+08:00",
+      "status": "granted",
+      "scope": "未升级服务·旧键治理基线"
+    },
+    {
+      "approval_id": "APR-OLD-HSTS-001",
+      "canonical_key": "security.hsts.enabled",
+      "registered_key": "hsts_enabled",
+      "origin": "legacy_key",
+      "value": true,
+      "approver": "legacy-governance@example",
+      "approved_at": "2026-11-20T10:10:00+08:00",
+      "status": "granted",
+      "scope": "未升级服务·旧键治理基线"
+    },
+    {
+      "approval_id": "APR-OLD-SESS-001",
+      "canonical_key": "security.session.timeout_seconds",
+      "registered_key": "session_timeout_seconds",
+      "origin": "legacy_key",
+      "value": 1200,
+      "approver": "legacy-governance@example",
+      "approved_at": "2026-11-20T10:15:00+08:00",
+      "status": "granted",
+      "scope": "未升级服务·旧键治理基线"
+    },
+    {
+      "approval_id": "APR-NEW-TLS-002",
+      "canonical_key": "security.tls.min_version",
+      "registered_key": "security.tls.min_version",
+      "origin": "new_key",
+      "value": "TLSv1.3",
+      "approver": "security-review@example",
+      "approved_at": "2026-11-28T15:30:00+08:00",
+      "status": "granted",
+      "scope": "已升级服务·新子节加固基线"
+    },
+    {
+      "approval_id": "APR-NEW-CIPHER-002",
+      "canonical_key": "security.tls.ciphers",
+      "registered_key": "security.tls.ciphers",
+      "origin": "new_key",
+      "value": [
+        "TLS_AES_256_GCM_SHA384",
+        "TLS_CHACHA20_POLY1305_SHA256"
+      ],
+      "approver": "security-review@example",
+      "approved_at": "2026-11-28T15:35:00+08:00",
+      "status": "granted",
+      "scope": "已升级服务·新子节加固基线"
+    },
+    {
+      "approval_id": "APR-NEW-HSTS-002",
+      "canonical_key": "security.hsts.enabled",
+      "registered_key": "security.hsts.enabled",
+      "origin": "new_key",
+      "value": true,
+      "approver": "security-review@example",
+      "approved_at": "2026-11-28T15:40:00+08:00",
+      "status": "granted",
+      "scope": "已升级服务·新子节加固基线"
+    },
+    {
+      "approval_id": "APR-NEW-HSTS-003",
+      "canonical_key": "security.hsts.enabled",
+      "registered_key": "security.hsts.enabled",
+      "origin": "new_key",
+      "value": false,
+      "approver": "security-review@example",
+      "approved_at": "2026-11-29T09:00:00+08:00",
+      "status": "granted",
+      "scope": "冲突场景：某服务 HSTS 延后启用的例外批准"
+    },
+    {
+      "approval_id": "APR-NEW-SESS-002",
+      "canonical_key": "security.session.timeout_seconds",
+      "registered_key": "security.session.timeout_seconds",
+      "origin": "new_key",
+      "approver": "security-review@example",
+      "approved_at": "2026-11-28T15:45:00+08:00",
+      "status": "granted",
+      "scope": "已升级服务·新子节加固基线",
+      "value": 900
+    },
+    {
+      "approval_id": "APR-REVOKED-TLS-000",
+      "canonical_key": "security.tls.min_version",
+      "registered_key": "tls_min_version",
+      "origin": "legacy_key",
+      "value": "TLSv1.0",
+      "approver": "legacy-governance@example",
+      "approved_at": "2026-09-01T09:00:00+08:00",
+      "status": "revoked",
+      "scope": "已废止的旧批准（TLSv1.0 禁用）"
+    }
+  ]
+}

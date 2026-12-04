@@ -1,0 +1,11 @@
+# 场景一 · 旧键
+# 服务尚未升级：配置里只有迁移前的扁平安全键，新的 security 子节不存在。
+# 注意 tls_min_version 的显式值 "TLSv1.2" 恰好等于新子节映射的默认值；
+# 但本文件从未写过 security.tls.min_version，因此它不是“双写”。
+tls_min_version: "TLSv1.2"
+tls_ciphers:
+  - "ECDHE-ECDSA-AES256-GCM-SHA384"
+  - "ECDHE-RSA-AES256-GCM-SHA384"
+  - "ECDHE-RSA-AES128-GCM-SHA256"
+hsts_enabled: true
+session_timeout_seconds: 1200
