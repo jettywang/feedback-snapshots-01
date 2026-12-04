@@ -15,6 +15,18 @@ __lazy_modules__ = ["importlib", f"{__spec__.parent}._lock"]
 
 from importlib import import_module
 
+from ._diagnostics import (
+    DiagnosticComparison,
+    GenerationEvidence,
+    GenerationReadIssue,
+    HeartbeatEvidence,
+    LocalHoldEvidence,
+    LockDiagnosticReport,
+    ParticipantDiagnosis,
+    ParticipantTransition,
+    compare_diagnostics,
+    diagnose_read_write_lock,
+)
 from ._lock import SoftReadWriteLock
 
 
@@ -28,5 +40,15 @@ def __getattr__(name: str) -> type[AsyncAcquireSoftReadWriteReturnProxy | AsyncS
 __all__ = [
     "AsyncAcquireSoftReadWriteReturnProxy",
     "AsyncSoftReadWriteLock",
+    "DiagnosticComparison",
+    "GenerationEvidence",
+    "GenerationReadIssue",
+    "HeartbeatEvidence",
+    "LocalHoldEvidence",
+    "LockDiagnosticReport",
+    "ParticipantDiagnosis",
+    "ParticipantTransition",
     "SoftReadWriteLock",
+    "compare_diagnostics",
+    "diagnose_read_write_lock",
 ]

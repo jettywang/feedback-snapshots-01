@@ -14,6 +14,7 @@ __spec__ = cast("ModuleSpec", __spec__)
 __lazy_modules__ = [
     "filelock._async_lock",
     "functools",
+    f"{__spec__.parent}._diagnostics",
     f"{__spec__.parent}._generations",
     f"{__spec__.parent}._heartbeat",
     f"{__spec__.parent}._participant",
@@ -26,6 +27,7 @@ import os
 import threading
 import time
 from contextlib import contextmanager, suppress
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, ClassVar, Final
 from weakref import WeakValueDictionary
@@ -53,6 +55,7 @@ from filelock._core import (
     timeout_behavior,
 )
 
+from ._diagnostics import LocalHoldEvidence, LockDiagnosticReport, diagnose_read_write_lock
 from ._generations import GenerationLog
 from ._heartbeat import lease_clock, validate_intervals
 from ._hold import HoldLifecycle, Locks, Losses
@@ -249,6 +252,53 @@ class SoftReadWriteLock(HoldLifecycle, ReadWriteBackend, ForkResettable, ForkCla
         :raises ValueError: the cached instance uses different timeout or blocking settings
         """
         return cls(lock_file, timeout, blocking=blocking)
+
+    def diagnose(
+        self,
+        *,
+        now: float | None = None,
+        clock: Callable[[], float] | None = None,
+    ) -> LockDiagnosticReport:
+        """
+        Read-only diagnosis of this lock's generation ledger and holder markers.
+
+        The scan only lists and reads protocol files and stats holder records. It never acquires
+        the lock, runs the stale sweep, publishes a generation or writes a heartbeat, so a scheduled
+        inventory can call it against stalled or abandoned holders. The report carries participant
+        roles, the observed generation, the heartbeat evidence behind every marker and the scope
+        (``complete`` or ``partial``) of its conclusions. When this instance currently holds a lock,
+        the report additionally annotates that local hold.
+
+        :param now: wall-clock seconds used for marker modification-time ages, defaulting to
+            :func:`time.time`
+        :param clock: observation clock reported as ``observed_at``, defaulting to
+            :func:`time.monotonic`; pass a fixed clock in controlled scenarios
+        :returns: the diagnostic report for :attr:`lock_file`
+
+        .. versionadded:: 3.34.0
+
+        """
+        report = diagnose_read_write_lock(
+            self.lock_file,
+            root=f"{canonical(self.lock_file)}.rw",
+            now=now,
+            clock=clock,
+            stale_threshold=self.stale_threshold,
+        )
+        with self._locks.internal:
+            hold = self._hold
+            local_hold: LocalHoldEvidence | None = (
+                None
+                if hold is None
+                else LocalHoldEvidence(
+                    token=hold.participant.token,
+                    mode=hold.mode,
+                    generation=hold.participant.generation,
+                    heartbeat_thread_alive=hold.heartbeat_thread.is_alive(),
+                    last_refresh_age_seconds=lease_clock() - hold.last_refresh,
+                )
+            )
+        return replace(report, local_hold=local_hold)
 
     @classmethod
     @override

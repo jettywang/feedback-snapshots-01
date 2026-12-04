@@ -15,9 +15,12 @@ a build without ``fcntl``. The shared ``acquire`` / ``release`` / ``timeout`` in
     :show-inheritance:
     :exclude-members: AcquireReturnProxy, AsyncAcquireReadWriteReturnProxy, AsyncAcquireReturnProxy,
                       AsyncAcquireSoftReadWriteReturnProxy, BaseFileLock, BaseAsyncFileLock, AsyncReadWriteLock,
-                      AsyncSoftReadWriteLock, FileLockContext, ReadWriteLock, SoftReadWriteLock, StrictSoftFileLock,
-                      CloseErrorPolicy, CompromiseReason, ContextErrorPolicy, OwnerMode, StrictSoftFileClaimState,
-                      AcquireWait, InFlight, LeaseClaim, LeaseHeartbeat, StrictRelease, __version__
+                      AsyncSoftReadWriteLock, DiagnosticComparison, FileLockContext, GenerationEvidence,
+                      GenerationReadIssue, HeartbeatEvidence, LocalHoldEvidence, LockDiagnosticReport,
+                      ParticipantDiagnosis, ParticipantTransition, ReadWriteLock, SoftReadWriteLock,
+                      StrictSoftFileLock, CloseErrorPolicy, CompromiseReason, ContextErrorPolicy, OwnerMode,
+                      StrictSoftFileClaimState, AcquireWait, InFlight, LeaseClaim, LeaseHeartbeat, StrictRelease,
+                      compare_diagnostics, diagnose_read_write_lock, __version__
 
 .. autodata:: filelock.__version__
     :no-value:
@@ -75,7 +78,7 @@ a build without ``fcntl``. The shared ``acquire`` / ``release`` / ``timeout`` in
         Whether acquisition waits when another holder owns the lock.
 
 .. autoclass:: filelock.SoftReadWriteLock
-    :members: get_lock, generation, compromise, read_lock, acquire_read, release, write_lock, acquire_write, close
+    :members: get_lock, generation, compromise, read_lock, acquire_read, release, write_lock, acquire_write, close, diagnose
 
     .. py:attribute:: lock_file
 
@@ -100,6 +103,41 @@ a build without ``fcntl``. The shared ``acquire`` / ``release`` / ``timeout`` in
     .. py:attribute:: poll_interval
 
         Seconds between acquisition attempts under contention.
+
+Read-write lock diagnostics
+---------------------------
+
+The read-only diagnostic inspects a ``<lock_file>.rw`` tree without acquiring the lock,
+running the sweep, publishing generations or writing heartbeats. See
+:ref:`how-to:Inspect membership without touching the lock` for the on-call workflow.
+
+.. autofunction:: filelock.diagnose_read_write_lock
+
+.. autofunction:: filelock.compare_diagnostics
+
+.. autoclass:: filelock.LockDiagnosticReport
+    :members:
+
+.. autoclass:: filelock.ParticipantDiagnosis
+    :members:
+
+.. autoclass:: filelock.HeartbeatEvidence
+    :members:
+
+.. autoclass:: filelock.GenerationEvidence
+    :members:
+
+.. autoclass:: filelock.DiagnosticComparison
+    :members:
+
+.. autoclass:: filelock.ParticipantTransition
+    :members:
+
+.. autoclass:: filelock.GenerationReadIssue
+    :members:
+
+.. autoclass:: filelock.LocalHoldEvidence
+    :members:
 
 .. autoclass:: filelock.StrictSoftFileLock
     :members: claims, lock_path_occupant, release_with_timeout, force_break

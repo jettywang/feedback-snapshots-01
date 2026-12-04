@@ -735,6 +735,40 @@ A waiter also recreates a missing ``gen/`` directory when it retries publication
 generation 1. A waiter may enter at a later generation. Reset the high-water mark of any resource you fence with
 ``generation``.
 
+Inspect membership without touching the lock
+--------------------------------------------
+
+A scheduled inventory can distinguish current members from markers left by finished work and from entries the ledger
+cannot attribute yet. :meth:`SoftReadWriteLock.diagnose <filelock.SoftReadWriteLock.diagnose>` and the path-level
+:func:`~filelock.diagnose_read_write_lock` are strictly read-only: they list and read the generation log and holder
+markers and stat the marker files, but never acquire the lock, run the sweep, publish a generation or rewrite a
+heartbeat.
+
+.. code-block:: python
+
+    from filelock import SoftReadWriteLock, compare_diagnostics, diagnose_read_write_lock
+
+    # From a lock instance (adds the in-process hold to the report):
+    report = SoftReadWriteLock("/shared/nfs/data.lock").diagnose()
+    print(report.render())
+
+    # Or inventory any lock directory from an independent process:
+    first = diagnose_read_write_lock("/shared/nfs/data.lock", now=fixed_wall_clock, clock=fixed_clock)
+    # ... time passes and a live reader refreshes its holder record ...
+    second = diagnose_read_write_lock("/shared/nfs/data.lock", now=fixed_wall_clock, clock=fixed_clock)
+    review = compare_diagnostics(first, second)
+    print(review.summary)
+
+Each :class:`~filelock.LockDiagnosticReport` lists every participant with its role (``reader``, ``writer`` or
+``unknown``), the generation observed, the heartbeat basis (record fields, nonce and digest, marker ``mtime`` age
+against the declared lease) and the conclusion scope. ``scope="complete"`` means the latest generation was read and
+every token is classified as a ``confirmed-member`` or a ``leftover-marker`` whose token is absent from that
+generation. ``scope="partial"`` means the member list could not be read completely; marker file information is still
+shown but every token stays ``pending-review`` until a later complete observation.
+:func:`~filelock.compare_diagnostics` reports which previously pending tokens became confirmed members or confirmed
+leftover markers after the log became readable again, and which holder digests changed between observations (proof
+of a heartbeat refresh). The diagnostic never removes a marker; reclaiming stale markers remains the sweep's job.
+
 .. warning::
 
    ``SoftReadWriteLock`` and ``ReadWriteLock`` are singletons by default. A second construction for the same path
