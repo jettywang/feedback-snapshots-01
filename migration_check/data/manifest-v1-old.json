@@ -1,0 +1,96 @@
+{
+  "schema": "dep-logic-migration-manifest/1",
+  "manifest_id": "manifest-v1-old",
+  "stage": "before-switch",
+  "description": "切换前旧清单：旧 ABI 构建件、当前 ABI 构建件与通用 wheel，共 7 个合成发行件。",
+  "release": {
+    "name": "kestrel_runtime",
+    "version": "2.4.1"
+  },
+  "artifacts": [
+    {
+      "artifact_id": "ART-KR241-CP310-OLDABI",
+      "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+      "kind": "old-abi",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["cp310"],
+        "abi": ["cp310"],
+        "platform": ["manylinux_2_17_x86_64"]
+      },
+      "note": "旧 CPython 3.10 ABI 通道构建件（旧 ABI）"
+    },
+    {
+      "artifact_id": "ART-KR241-CP311-ML217",
+      "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+      "kind": "implementation-abi",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["cp311"],
+        "abi": ["cp311"],
+        "platform": ["manylinux_2_17_x86_64"]
+      },
+      "note": "CPython 3.11 标准 ABI、glibc 2.17 基线构建件"
+    },
+    {
+      "artifact_id": "ART-KR241-CP312-ML217",
+      "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+      "kind": "implementation-abi",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["cp312"],
+        "abi": ["cp312"],
+        "platform": ["manylinux_2_17_x86_64"]
+      },
+      "note": "CPython 3.12 标准 ABI、manylinux_2_17（manylinux2014）基线构建件"
+    },
+    {
+      "artifact_id": "ART-KR241-PY3-ML217",
+      "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+      "kind": "generic-platform",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["py3"],
+        "abi": ["none"],
+        "platform": ["manylinux_2_17_x86_64"]
+      },
+      "note": "py3-none 通用标签 + 平台标签的通用 wheel（无实现 ABI）"
+    },
+    {
+      "artifact_id": "ART-KR241-PY3-ANY",
+      "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+      "kind": "universal",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["py3"],
+        "abi": ["none"],
+        "platform": ["any"]
+      },
+      "note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选"
+    },
+    {
+      "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+      "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+      "kind": "implementation-abi",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["cp312"],
+        "abi": ["cp312"],
+        "platform": ["macosx_14_0_arm64"]
+      },
+      "note": "macOS 14+ arm64（Apple Silicon）构建件"
+    },
+    {
+      "artifact_id": "ART-KR241-CP312-WINAMD64",
+      "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+      "kind": "implementation-abi",
+      "build_side": "old-builder",
+      "tags": {
+        "python": ["cp312"],
+        "abi": ["cp312"],
+        "platform": ["win_amd64"]
+      },
+      "note": "Windows x86_64 构建件"
+    }
+  ]
+}

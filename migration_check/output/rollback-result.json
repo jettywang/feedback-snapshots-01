@@ -1,0 +1,2024 @@
+{
+  "schema": "dep-logic-rollback-result/1",
+  "recompute_command": ".venv/bin/python migration_check/replay.py rollback",
+  "inputs": {
+    "targets_catalog": "migration_check/data/targets-v1-old.json",
+    "manifest": "migration_check/data/manifest-v1-old.json",
+    "patch_ledger": "migration_check/data/patch-coverage.json"
+  },
+  "selection_rule": "对每个目标用 dep-logic 计算 wheel 兼容评分 (python_major, python_minor, abi_kind, platform_score)；评分最高者采用，同分按 artifact_id 升序确定性兜底；补丁覆盖以 patch-coverage.json 中 verified_artifact_ids 精确匹配。",
+  "release": {
+    "name": "kestrel_runtime",
+    "version": "2.4.1"
+  },
+  "groups": {
+    "restored_coverage": [
+      {
+        "target_id": "T2-linux-x64-cp312-glibc228",
+        "rollback_artifact_id": "ART-KR241-CP312-ML217",
+        "rollback_filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "rollback_coverage": "patched",
+        "rollback_patch_id": "KR-PATCH-241-01",
+        "after_artifact_id": "ART-KR241-CP312-ML228-NEW",
+        "after_filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_28_x86_64.whl",
+        "after_coverage": "unpatched"
+      }
+    ],
+    "still_uncovered_after_rollback": [
+      {
+        "target_id": "T3-linux-x64-cp310-legacyabi",
+        "rollback_artifact_id": "ART-KR241-CP310-OLDABI",
+        "rollback_filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+        "rollback_coverage": "unpatched",
+        "rollback_patch_id": null,
+        "after_artifact_id": "ART-KR241-CP310-OLDABI",
+        "after_filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+        "after_coverage": "unpatched"
+      }
+    ],
+    "continuously_covered": [
+      {
+        "target_id": "T1-linux-x64-cp312-label",
+        "rollback_artifact_id": "ART-KR241-CP312-ML217",
+        "rollback_filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "rollback_coverage": "patched",
+        "rollback_patch_id": "KR-PATCH-241-01",
+        "after_artifact_id": "ART-KR241-CP312-ML217",
+        "after_filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "after_coverage": "patched"
+      },
+      {
+        "target_id": "T4-linux-x64-cp311-abi-scope",
+        "rollback_artifact_id": "ART-KR241-CP311-ML217",
+        "rollback_filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+        "rollback_coverage": "patched",
+        "rollback_patch_id": "KR-PATCH-241-01",
+        "after_artifact_id": "ART-KR241-CP311-ML217",
+        "after_filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+        "after_coverage": "patched"
+      },
+      {
+        "target_id": "T5-macos-arm64-cp312",
+        "rollback_artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+        "rollback_filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+        "rollback_coverage": "patched",
+        "rollback_patch_id": "KR-PATCH-241-01",
+        "after_artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+        "after_filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+        "after_coverage": "patched"
+      },
+      {
+        "target_id": "T6-windows-amd64-cp312",
+        "rollback_artifact_id": "ART-KR241-CP312-WINAMD64",
+        "rollback_filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+        "rollback_coverage": "patched",
+        "rollback_patch_id": "KR-PATCH-241-01",
+        "after_artifact_id": "ART-KR241-CP312-WINAMD64",
+        "after_filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+        "after_coverage": "patched"
+      }
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "T1-linux-x64-cp312-label",
+      "display_name": "Linux x86_64 / CPython 3.12 · manylinux2014 兼容基线（旧文案）",
+      "change_class": "display-name-only",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "env_str": "(==3.12.*, manylinux_2_17_x86_64, cpython)",
+      "selected": {
+        "artifact_id": "ART-KR241-CP312-ML217",
+        "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "kind": "implementation-abi",
+        "build_side": "old-builder",
+        "fingerprint": "475c56fe65228a5fb8ca80e586c8b63fe875e54e16e5516d07ce26ed7aaa7dbf",
+        "score": [
+          3,
+          12,
+          2,
+          18
+        ],
+        "basis": {
+          "parsed_tags": {
+            "python": [
+              "cp312"
+            ],
+            "abi": [
+              "cp312"
+            ],
+            "platform": [
+              "manylinux_2_17_x86_64"
+            ]
+          },
+          "score": [
+            3,
+            12,
+            2,
+            18
+          ],
+          "python_basis": {
+            "python_tag": "cp312",
+            "abi_tag": "cp312",
+            "major": 3,
+            "minor": 12,
+            "abi_kind": 2,
+            "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+          },
+          "platform_basis": {
+            "matched_tag": "manylinux_2_17_x86_64",
+            "priority_position": 1,
+            "compatible_sequence_length": 18,
+            "platform_score": 18,
+            "target_platform_profile": "manylinux_2_17_x86_64"
+          },
+          "python_abi_combos": [
+            {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "python_score": [
+                3,
+                12,
+                2
+              ]
+            }
+          ],
+          "platform_tag_evaluations": [
+            {
+              "platform_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "sequence_length": 18,
+              "platform_score": 18
+            }
+          ]
+        },
+        "coverage": {
+          "status": "patched",
+          "patch_id": "KR-PATCH-241-01"
+        },
+        "manifest_note": "CPython 3.12 标准 ABI、manylinux_2_17（manylinux2014）基线构建件",
+        "rank": 1
+      },
+      "ranked_candidates": [
+        {
+          "artifact_id": "ART-KR241-CP312-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "kind": "implementation-abi",
+          "build_side": "old-builder",
+          "fingerprint": "475c56fe65228a5fb8ca80e586c8b63fe875e54e16e5516d07ce26ed7aaa7dbf",
+          "score": [
+            3,
+            12,
+            2,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp312"
+              ],
+              "abi": [
+                "cp312"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              12,
+              2,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "major": 3,
+              "minor": 12,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp312",
+                "abi_tag": "cp312",
+                "python_score": [
+                  3,
+                  12,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "patched",
+            "patch_id": "KR-PATCH-241-01"
+          },
+          "manifest_note": "CPython 3.12 标准 ABI、manylinux_2_17（manylinux2014）基线构建件",
+          "rank": 1
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ML217",
+          "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+          "kind": "generic-platform",
+          "build_side": "old-builder",
+          "fingerprint": "f01f6bebf57144b7233b2b9ad4d07d2b64257501bd0e78b102a6445a93757660",
+          "score": [
+            3,
+            0,
+            0,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none 通用标签 + 平台标签的通用 wheel（无实现 ABI）",
+          "rank": 2
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ANY",
+          "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+          "kind": "universal",
+          "build_side": "old-builder",
+          "fingerprint": "9e724cb1c7fb9589f1a9266fdacb32d85151cda9553a546bd15d2c97cbee9636",
+          "score": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "any"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              1
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "any",
+              "priority_position": 18,
+              "compatible_sequence_length": 18,
+              "platform_score": 1,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "any",
+                "priority_position": 18,
+                "sequence_length": 18,
+                "platform_score": 1
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选",
+          "rank": 3
+        }
+      ],
+      "excluded": [
+        {
+          "artifact_id": "ART-KR241-CP310-OLDABI",
+          "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp310/cp310 对应 ==3.10.*，目标 requires_python===3.12.*"
+        },
+        {
+          "artifact_id": "ART-KR241-CP311-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp311/cp311 对应 ==3.11.*，目标 requires_python===3.12.*"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+          "reason": "平台标签 ['macosx_14_0_arm64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-WINAMD64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+          "reason": "平台标签 ['win_amd64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        }
+      ]
+    },
+    {
+      "target_id": "T2-linux-x64-cp312-glibc228",
+      "display_name": "Linux x86_64 / CPython 3.12 · glibc 2.17 基线",
+      "change_class": "platform-baseline-bump",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "env_str": "(==3.12.*, manylinux_2_17_x86_64, cpython)",
+      "selected": {
+        "artifact_id": "ART-KR241-CP312-ML217",
+        "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+        "kind": "implementation-abi",
+        "build_side": "old-builder",
+        "fingerprint": "475c56fe65228a5fb8ca80e586c8b63fe875e54e16e5516d07ce26ed7aaa7dbf",
+        "score": [
+          3,
+          12,
+          2,
+          18
+        ],
+        "basis": {
+          "parsed_tags": {
+            "python": [
+              "cp312"
+            ],
+            "abi": [
+              "cp312"
+            ],
+            "platform": [
+              "manylinux_2_17_x86_64"
+            ]
+          },
+          "score": [
+            3,
+            12,
+            2,
+            18
+          ],
+          "python_basis": {
+            "python_tag": "cp312",
+            "abi_tag": "cp312",
+            "major": 3,
+            "minor": 12,
+            "abi_kind": 2,
+            "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+          },
+          "platform_basis": {
+            "matched_tag": "manylinux_2_17_x86_64",
+            "priority_position": 1,
+            "compatible_sequence_length": 18,
+            "platform_score": 18,
+            "target_platform_profile": "manylinux_2_17_x86_64"
+          },
+          "python_abi_combos": [
+            {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "python_score": [
+                3,
+                12,
+                2
+              ]
+            }
+          ],
+          "platform_tag_evaluations": [
+            {
+              "platform_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "sequence_length": 18,
+              "platform_score": 18
+            }
+          ]
+        },
+        "coverage": {
+          "status": "patched",
+          "patch_id": "KR-PATCH-241-01"
+        },
+        "manifest_note": "CPython 3.12 标准 ABI、manylinux_2_17（manylinux2014）基线构建件",
+        "rank": 1
+      },
+      "ranked_candidates": [
+        {
+          "artifact_id": "ART-KR241-CP312-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "kind": "implementation-abi",
+          "build_side": "old-builder",
+          "fingerprint": "475c56fe65228a5fb8ca80e586c8b63fe875e54e16e5516d07ce26ed7aaa7dbf",
+          "score": [
+            3,
+            12,
+            2,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp312"
+              ],
+              "abi": [
+                "cp312"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              12,
+              2,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "major": 3,
+              "minor": 12,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp312",
+                "abi_tag": "cp312",
+                "python_score": [
+                  3,
+                  12,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "patched",
+            "patch_id": "KR-PATCH-241-01"
+          },
+          "manifest_note": "CPython 3.12 标准 ABI、manylinux_2_17（manylinux2014）基线构建件",
+          "rank": 1
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ML217",
+          "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+          "kind": "generic-platform",
+          "build_side": "old-builder",
+          "fingerprint": "f01f6bebf57144b7233b2b9ad4d07d2b64257501bd0e78b102a6445a93757660",
+          "score": [
+            3,
+            0,
+            0,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none 通用标签 + 平台标签的通用 wheel（无实现 ABI）",
+          "rank": 2
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ANY",
+          "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+          "kind": "universal",
+          "build_side": "old-builder",
+          "fingerprint": "9e724cb1c7fb9589f1a9266fdacb32d85151cda9553a546bd15d2c97cbee9636",
+          "score": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "any"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              1
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "any",
+              "priority_position": 18,
+              "compatible_sequence_length": 18,
+              "platform_score": 1,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "any",
+                "priority_position": 18,
+                "sequence_length": 18,
+                "platform_score": 1
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选",
+          "rank": 3
+        }
+      ],
+      "excluded": [
+        {
+          "artifact_id": "ART-KR241-CP310-OLDABI",
+          "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp310/cp310 对应 ==3.10.*，目标 requires_python===3.12.*"
+        },
+        {
+          "artifact_id": "ART-KR241-CP311-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp311/cp311 对应 ==3.11.*，目标 requires_python===3.12.*"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+          "reason": "平台标签 ['macosx_14_0_arm64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-WINAMD64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+          "reason": "平台标签 ['win_amd64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        }
+      ]
+    },
+    {
+      "target_id": "T3-linux-x64-cp310-legacyabi",
+      "display_name": "Linux x86_64 / CPython 3.10 · 旧 ABI 通道",
+      "change_class": "unchanged-legacy",
+      "spec": {
+        "requires_python": "==3.10.*",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "env_str": "(==3.10.*, manylinux_2_17_x86_64, cpython)",
+      "selected": {
+        "artifact_id": "ART-KR241-CP310-OLDABI",
+        "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+        "kind": "old-abi",
+        "build_side": "old-builder",
+        "fingerprint": "8f5418f629508e810e56af52109c2a5c614be738bbe6787c278d53b3467fab71",
+        "score": [
+          3,
+          10,
+          2,
+          18
+        ],
+        "basis": {
+          "parsed_tags": {
+            "python": [
+              "cp310"
+            ],
+            "abi": [
+              "cp310"
+            ],
+            "platform": [
+              "manylinux_2_17_x86_64"
+            ]
+          },
+          "score": [
+            3,
+            10,
+            2,
+            18
+          ],
+          "python_basis": {
+            "python_tag": "cp310",
+            "abi_tag": "cp310",
+            "major": 3,
+            "minor": 10,
+            "abi_kind": 2,
+            "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+          },
+          "platform_basis": {
+            "matched_tag": "manylinux_2_17_x86_64",
+            "priority_position": 1,
+            "compatible_sequence_length": 18,
+            "platform_score": 18,
+            "target_platform_profile": "manylinux_2_17_x86_64"
+          },
+          "python_abi_combos": [
+            {
+              "python_tag": "cp310",
+              "abi_tag": "cp310",
+              "python_score": [
+                3,
+                10,
+                2
+              ]
+            }
+          ],
+          "platform_tag_evaluations": [
+            {
+              "platform_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "sequence_length": 18,
+              "platform_score": 18
+            }
+          ]
+        },
+        "coverage": {
+          "status": "unpatched",
+          "patch_id": null
+        },
+        "manifest_note": "旧 CPython 3.10 ABI 通道构建件（旧 ABI）",
+        "rank": 1
+      },
+      "ranked_candidates": [
+        {
+          "artifact_id": "ART-KR241-CP310-OLDABI",
+          "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+          "kind": "old-abi",
+          "build_side": "old-builder",
+          "fingerprint": "8f5418f629508e810e56af52109c2a5c614be738bbe6787c278d53b3467fab71",
+          "score": [
+            3,
+            10,
+            2,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp310"
+              ],
+              "abi": [
+                "cp310"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              10,
+              2,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "cp310",
+              "abi_tag": "cp310",
+              "major": 3,
+              "minor": 10,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp310",
+                "abi_tag": "cp310",
+                "python_score": [
+                  3,
+                  10,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "旧 CPython 3.10 ABI 通道构建件（旧 ABI）",
+          "rank": 1
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ML217",
+          "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+          "kind": "generic-platform",
+          "build_side": "old-builder",
+          "fingerprint": "f01f6bebf57144b7233b2b9ad4d07d2b64257501bd0e78b102a6445a93757660",
+          "score": [
+            3,
+            0,
+            0,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none 通用标签 + 平台标签的通用 wheel（无实现 ABI）",
+          "rank": 2
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ANY",
+          "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+          "kind": "universal",
+          "build_side": "old-builder",
+          "fingerprint": "9e724cb1c7fb9589f1a9266fdacb32d85151cda9553a546bd15d2c97cbee9636",
+          "score": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "any"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              1
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "any",
+              "priority_position": 18,
+              "compatible_sequence_length": 18,
+              "platform_score": 1,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "any",
+                "priority_position": 18,
+                "sequence_length": 18,
+                "platform_score": 1
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选",
+          "rank": 3
+        }
+      ],
+      "excluded": [
+        {
+          "artifact_id": "ART-KR241-CP311-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp311/cp311 对应 ==3.11.*，目标 requires_python===3.10.*"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp312/cp312 对应 ==3.12.*，目标 requires_python===3.10.*"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+          "reason": "平台标签 ['macosx_14_0_arm64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-WINAMD64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+          "reason": "平台标签 ['win_amd64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        }
+      ]
+    },
+    {
+      "target_id": "T4-linux-x64-cp311-abi-scope",
+      "display_name": "Linux x86_64 / CPython 3.10–3.11 宽限范围（含旧 ABI）",
+      "change_class": "abi-scope-narrow",
+      "spec": {
+        "requires_python": ">=3.10,<3.12",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "env_str": "(>=3.10,<3.12, manylinux_2_17_x86_64, cpython)",
+      "selected": {
+        "artifact_id": "ART-KR241-CP311-ML217",
+        "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+        "kind": "implementation-abi",
+        "build_side": "old-builder",
+        "fingerprint": "8f33920c778c3d26bec230718aba0136d58d4ada0a546da50758d6dfd513b14d",
+        "score": [
+          3,
+          11,
+          2,
+          18
+        ],
+        "basis": {
+          "parsed_tags": {
+            "python": [
+              "cp311"
+            ],
+            "abi": [
+              "cp311"
+            ],
+            "platform": [
+              "manylinux_2_17_x86_64"
+            ]
+          },
+          "score": [
+            3,
+            11,
+            2,
+            18
+          ],
+          "python_basis": {
+            "python_tag": "cp311",
+            "abi_tag": "cp311",
+            "major": 3,
+            "minor": 11,
+            "abi_kind": 2,
+            "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+          },
+          "platform_basis": {
+            "matched_tag": "manylinux_2_17_x86_64",
+            "priority_position": 1,
+            "compatible_sequence_length": 18,
+            "platform_score": 18,
+            "target_platform_profile": "manylinux_2_17_x86_64"
+          },
+          "python_abi_combos": [
+            {
+              "python_tag": "cp311",
+              "abi_tag": "cp311",
+              "python_score": [
+                3,
+                11,
+                2
+              ]
+            }
+          ],
+          "platform_tag_evaluations": [
+            {
+              "platform_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "sequence_length": 18,
+              "platform_score": 18
+            }
+          ]
+        },
+        "coverage": {
+          "status": "patched",
+          "patch_id": "KR-PATCH-241-01"
+        },
+        "manifest_note": "CPython 3.11 标准 ABI、glibc 2.17 基线构建件",
+        "rank": 1
+      },
+      "ranked_candidates": [
+        {
+          "artifact_id": "ART-KR241-CP311-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "kind": "implementation-abi",
+          "build_side": "old-builder",
+          "fingerprint": "8f33920c778c3d26bec230718aba0136d58d4ada0a546da50758d6dfd513b14d",
+          "score": [
+            3,
+            11,
+            2,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp311"
+              ],
+              "abi": [
+                "cp311"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              11,
+              2,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "cp311",
+              "abi_tag": "cp311",
+              "major": 3,
+              "minor": 11,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp311",
+                "abi_tag": "cp311",
+                "python_score": [
+                  3,
+                  11,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "patched",
+            "patch_id": "KR-PATCH-241-01"
+          },
+          "manifest_note": "CPython 3.11 标准 ABI、glibc 2.17 基线构建件",
+          "rank": 1
+        },
+        {
+          "artifact_id": "ART-KR241-CP310-OLDABI",
+          "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+          "kind": "old-abi",
+          "build_side": "old-builder",
+          "fingerprint": "8f5418f629508e810e56af52109c2a5c614be738bbe6787c278d53b3467fab71",
+          "score": [
+            3,
+            10,
+            2,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp310"
+              ],
+              "abi": [
+                "cp310"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              10,
+              2,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "cp310",
+              "abi_tag": "cp310",
+              "major": 3,
+              "minor": 10,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp310",
+                "abi_tag": "cp310",
+                "python_score": [
+                  3,
+                  10,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "旧 CPython 3.10 ABI 通道构建件（旧 ABI）",
+          "rank": 2
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ML217",
+          "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+          "kind": "generic-platform",
+          "build_side": "old-builder",
+          "fingerprint": "f01f6bebf57144b7233b2b9ad4d07d2b64257501bd0e78b102a6445a93757660",
+          "score": [
+            3,
+            0,
+            0,
+            18
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "manylinux_2_17_x86_64"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              18
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "manylinux_2_17_x86_64",
+              "priority_position": 1,
+              "compatible_sequence_length": 18,
+              "platform_score": 18,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "manylinux_2_17_x86_64",
+                "priority_position": 1,
+                "sequence_length": 18,
+                "platform_score": 18
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none 通用标签 + 平台标签的通用 wheel（无实现 ABI）",
+          "rank": 3
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ANY",
+          "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+          "kind": "universal",
+          "build_side": "old-builder",
+          "fingerprint": "9e724cb1c7fb9589f1a9266fdacb32d85151cda9553a546bd15d2c97cbee9636",
+          "score": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "any"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              1
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "any",
+              "priority_position": 18,
+              "compatible_sequence_length": 18,
+              "platform_score": 1,
+              "target_platform_profile": "manylinux_2_17_x86_64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "any",
+                "priority_position": 18,
+                "sequence_length": 18,
+                "platform_score": 1
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选",
+          "rank": 4
+        }
+      ],
+      "excluded": [
+        {
+          "artifact_id": "ART-KR241-CP312-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "reason": "Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp312/cp312 对应 ==3.12.*，目标 requires_python=>=3.10,<3.12"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+          "reason": "平台标签 ['macosx_14_0_arm64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-WINAMD64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+          "reason": "平台标签 ['win_amd64'] 不在目标平台 manylinux_2_17_x86_64 的兼容标签序列内（序列共 18 项，按优先级从高到低）"
+        }
+      ]
+    },
+    {
+      "target_id": "T5-macos-arm64-cp312",
+      "display_name": "macOS arm64 / CPython 3.12 · macosx_14_0",
+      "change_class": "unchanged",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "macos_14_0_arm64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "env_str": "(==3.12.*, macos_14_0_arm64, cpython)",
+      "selected": {
+        "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+        "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+        "kind": "implementation-abi",
+        "build_side": "old-builder",
+        "fingerprint": "cb09ed481078cffb11c08af35b407f93b9d93a88de1f489e3380c2dd575badfd",
+        "score": [
+          3,
+          12,
+          2,
+          22
+        ],
+        "basis": {
+          "parsed_tags": {
+            "python": [
+              "cp312"
+            ],
+            "abi": [
+              "cp312"
+            ],
+            "platform": [
+              "macosx_14_0_arm64"
+            ]
+          },
+          "score": [
+            3,
+            12,
+            2,
+            22
+          ],
+          "python_basis": {
+            "python_tag": "cp312",
+            "abi_tag": "cp312",
+            "major": 3,
+            "minor": 12,
+            "abi_kind": 2,
+            "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+          },
+          "platform_basis": {
+            "matched_tag": "macosx_14_0_arm64",
+            "priority_position": 1,
+            "compatible_sequence_length": 22,
+            "platform_score": 22,
+            "target_platform_profile": "macos_14_0_arm64"
+          },
+          "python_abi_combos": [
+            {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "python_score": [
+                3,
+                12,
+                2
+              ]
+            }
+          ],
+          "platform_tag_evaluations": [
+            {
+              "platform_tag": "macosx_14_0_arm64",
+              "priority_position": 1,
+              "sequence_length": 22,
+              "platform_score": 22
+            }
+          ]
+        },
+        "coverage": {
+          "status": "patched",
+          "patch_id": "KR-PATCH-241-01"
+        },
+        "manifest_note": "macOS 14+ arm64（Apple Silicon）构建件",
+        "rank": 1
+      },
+      "ranked_candidates": [
+        {
+          "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+          "kind": "implementation-abi",
+          "build_side": "old-builder",
+          "fingerprint": "cb09ed481078cffb11c08af35b407f93b9d93a88de1f489e3380c2dd575badfd",
+          "score": [
+            3,
+            12,
+            2,
+            22
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp312"
+              ],
+              "abi": [
+                "cp312"
+              ],
+              "platform": [
+                "macosx_14_0_arm64"
+              ]
+            },
+            "score": [
+              3,
+              12,
+              2,
+              22
+            ],
+            "python_basis": {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "major": 3,
+              "minor": 12,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "macosx_14_0_arm64",
+              "priority_position": 1,
+              "compatible_sequence_length": 22,
+              "platform_score": 22,
+              "target_platform_profile": "macos_14_0_arm64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp312",
+                "abi_tag": "cp312",
+                "python_score": [
+                  3,
+                  12,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "macosx_14_0_arm64",
+                "priority_position": 1,
+                "sequence_length": 22,
+                "platform_score": 22
+              }
+            ]
+          },
+          "coverage": {
+            "status": "patched",
+            "patch_id": "KR-PATCH-241-01"
+          },
+          "manifest_note": "macOS 14+ arm64（Apple Silicon）构建件",
+          "rank": 1
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ANY",
+          "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+          "kind": "universal",
+          "build_side": "old-builder",
+          "fingerprint": "9e724cb1c7fb9589f1a9266fdacb32d85151cda9553a546bd15d2c97cbee9636",
+          "score": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "any"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              1
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "any",
+              "priority_position": 22,
+              "compatible_sequence_length": 22,
+              "platform_score": 1,
+              "target_platform_profile": "macos_14_0_arm64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "any",
+                "priority_position": 22,
+                "sequence_length": 22,
+                "platform_score": 1
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选",
+          "rank": 2
+        }
+      ],
+      "excluded": [
+        {
+          "artifact_id": "ART-KR241-CP310-OLDABI",
+          "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 macos_14_0_arm64 的兼容标签序列内（序列共 22 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP311-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 macos_14_0_arm64 的兼容标签序列内（序列共 22 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 macos_14_0_arm64 的兼容标签序列内（序列共 22 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ML217",
+          "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 macos_14_0_arm64 的兼容标签序列内（序列共 22 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-WINAMD64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+          "reason": "平台标签 ['win_amd64'] 不在目标平台 macos_14_0_arm64 的兼容标签序列内（序列共 22 项，按优先级从高到低）"
+        }
+      ]
+    },
+    {
+      "target_id": "T6-windows-amd64-cp312",
+      "display_name": "Windows x86_64 / CPython 3.12 · win_amd64",
+      "change_class": "unchanged",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "windows_amd64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "env_str": "(==3.12.*, windows_amd64, cpython)",
+      "selected": {
+        "artifact_id": "ART-KR241-CP312-WINAMD64",
+        "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+        "kind": "implementation-abi",
+        "build_side": "old-builder",
+        "fingerprint": "e9c278b13e031c9fc1555d14624e21d89665f404c2de2c80ac17dcc2498fb46f",
+        "score": [
+          3,
+          12,
+          2,
+          2
+        ],
+        "basis": {
+          "parsed_tags": {
+            "python": [
+              "cp312"
+            ],
+            "abi": [
+              "cp312"
+            ],
+            "platform": [
+              "win_amd64"
+            ]
+          },
+          "score": [
+            3,
+            12,
+            2,
+            2
+          ],
+          "python_basis": {
+            "python_tag": "cp312",
+            "abi_tag": "cp312",
+            "major": 3,
+            "minor": 12,
+            "abi_kind": 2,
+            "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+          },
+          "platform_basis": {
+            "matched_tag": "win_amd64",
+            "priority_position": 1,
+            "compatible_sequence_length": 2,
+            "platform_score": 2,
+            "target_platform_profile": "windows_amd64"
+          },
+          "python_abi_combos": [
+            {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "python_score": [
+                3,
+                12,
+                2
+              ]
+            }
+          ],
+          "platform_tag_evaluations": [
+            {
+              "platform_tag": "win_amd64",
+              "priority_position": 1,
+              "sequence_length": 2,
+              "platform_score": 2
+            }
+          ]
+        },
+        "coverage": {
+          "status": "patched",
+          "patch_id": "KR-PATCH-241-01"
+        },
+        "manifest_note": "Windows x86_64 构建件",
+        "rank": 1
+      },
+      "ranked_candidates": [
+        {
+          "artifact_id": "ART-KR241-CP312-WINAMD64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl",
+          "kind": "implementation-abi",
+          "build_side": "old-builder",
+          "fingerprint": "e9c278b13e031c9fc1555d14624e21d89665f404c2de2c80ac17dcc2498fb46f",
+          "score": [
+            3,
+            12,
+            2,
+            2
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "cp312"
+              ],
+              "abi": [
+                "cp312"
+              ],
+              "platform": [
+                "win_amd64"
+              ]
+            },
+            "score": [
+              3,
+              12,
+              2,
+              2
+            ],
+            "python_basis": {
+              "python_tag": "cp312",
+              "abi_tag": "cp312",
+              "major": 3,
+              "minor": 12,
+              "abi_kind": 2,
+              "abi_kind_label": "实现专属 ABI（cp/pp/pt）"
+            },
+            "platform_basis": {
+              "matched_tag": "win_amd64",
+              "priority_position": 1,
+              "compatible_sequence_length": 2,
+              "platform_score": 2,
+              "target_platform_profile": "windows_amd64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "cp312",
+                "abi_tag": "cp312",
+                "python_score": [
+                  3,
+                  12,
+                  2
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "win_amd64",
+                "priority_position": 1,
+                "sequence_length": 2,
+                "platform_score": 2
+              }
+            ]
+          },
+          "coverage": {
+            "status": "patched",
+            "patch_id": "KR-PATCH-241-01"
+          },
+          "manifest_note": "Windows x86_64 构建件",
+          "rank": 1
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ANY",
+          "filename": "kestrel_runtime-2.4.1-py3-none-any.whl",
+          "kind": "universal",
+          "build_side": "old-builder",
+          "fingerprint": "9e724cb1c7fb9589f1a9266fdacb32d85151cda9553a546bd15d2c97cbee9636",
+          "score": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "basis": {
+            "parsed_tags": {
+              "python": [
+                "py3"
+              ],
+              "abi": [
+                "none"
+              ],
+              "platform": [
+                "any"
+              ]
+            },
+            "score": [
+              3,
+              0,
+              0,
+              1
+            ],
+            "python_basis": {
+              "python_tag": "py3",
+              "abi_tag": "none",
+              "major": 3,
+              "minor": 0,
+              "abi_kind": 0,
+              "abi_kind_label": "py 标签/none ABI（通用）"
+            },
+            "platform_basis": {
+              "matched_tag": "any",
+              "priority_position": 2,
+              "compatible_sequence_length": 2,
+              "platform_score": 1,
+              "target_platform_profile": "windows_amd64"
+            },
+            "python_abi_combos": [
+              {
+                "python_tag": "py3",
+                "abi_tag": "none",
+                "python_score": [
+                  3,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "platform_tag_evaluations": [
+              {
+                "platform_tag": "any",
+                "priority_position": 2,
+                "sequence_length": 2,
+                "platform_score": 1
+              }
+            ]
+          },
+          "coverage": {
+            "status": "unpatched",
+            "patch_id": null
+          },
+          "manifest_note": "py3-none-any 纯 Python 通用 wheel，所有目标的兜底候选",
+          "rank": 2
+        }
+      ],
+      "excluded": [
+        {
+          "artifact_id": "ART-KR241-CP310-OLDABI",
+          "filename": "kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 windows_amd64 的兼容标签序列内（序列共 2 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP311-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 windows_amd64 的兼容标签序列内（序列共 2 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-ML217",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 windows_amd64 的兼容标签序列内（序列共 2 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-PY3-ML217",
+          "filename": "kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl",
+          "reason": "平台标签 ['manylinux_2_17_x86_64'] 不在目标平台 windows_amd64 的兼容标签序列内（序列共 2 项，按优先级从高到低）"
+        },
+        {
+          "artifact_id": "ART-KR241-CP312-MACOS-ARM64",
+          "filename": "kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl",
+          "reason": "平台标签 ['macosx_14_0_arm64'] 不在目标平台 windows_amd64 的兼容标签序列内（序列共 2 项，按优先级从高到低）"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "C01-manifest-integrity",
+      "title": "两版清单可被 dep-logic 解析、标签登记一致且 v2 为 v1 超集",
+      "ok": true,
+      "detail": "9/7 个发行件文件名标签与登记一致，v2 包含 v1 全部 7 件"
+    },
+    {
+      "check_id": "C02-T1-display-only-keeps-artifact",
+      "title": "T1 只改显示名：目标 spec 不变，切换前/并行/提交后/回退均采用同一原构建件",
+      "ok": true,
+      "detail": "spec_changed=False, display_name_changed=True; 四阶段采用 artifact_id=['ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML217']"
+    },
+    {
+      "check_id": "C03-T2-switches-to-higher-priority-unverified-wheel",
+      "title": "T2 提交后改用优先级更高但未核对的 manylinux_2_28 新 wheel",
+      "ok": true,
+      "detail": "切换前/并行采用 ART-KR241-CP312-ML217(score [3,12,2,18], patched)；并行期新件因平台标签不在 manylinux_2_17 序列被排除；提交后新件 ART-KR241-CP312-ML228-NEW score=[3, 12, 2, 29]（平台第 1/29 位）压过旧件 score=[3, 12, 2, 18]（平台第 12/29 位），且不在补丁台账"
+    },
+    {
+      "check_id": "C04-T4-old-abi-exits-support-scope",
+      "title": "旧 cp310 ABI 从 T4 的支持范围退出（区间收窄），T4 实际仍采用 cp311 构建件",
+      "ok": true,
+      "detail": "旧目录候选含 ART-KR241-CP310-OLDABI（before 第 2/4、parallel 第 2/4）；新目录排除原因：Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp310/cp310 对应 ==3.10.*，目标 requires_python===3.11.*；T4 四阶段采用 ['ART-KR241-CP311-ML217', 'ART-KR241-CP311-ML217', 'ART-KR241-CP311-ML217', 'ART-KR241-CP311-ML217']"
+    },
+    {
+      "check_id": "C05-T3-still-uncovered-after-rollback",
+      "title": "T3 回退后仍采用未登记补丁的旧 ABI 件（需人工复核，不能随回退自动恢复覆盖）",
+      "ok": true,
+      "detail": "回退采用 ART-KR241-CP310-OLDABI / kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl，coverage=unpatched；提交后同为该件"
+    },
+    {
+      "check_id": "C06-rollback-recomputes-old-baseline",
+      "title": "回退结果可由旧清单复算：与切换前矩阵逐目标同文件、同评分",
+      "ok": true,
+      "detail": "不一致目标: 无；6/6 目标回退选件与 before 完全一致"
+    },
+    {
+      "check_id": "C07-rollback-review-groups",
+      "title": "回退后分组可分别复核：已恢复覆盖={T2}，仍未覆盖={T3}，持续覆盖={T1,T4,T5,T6}",
+      "ok": true,
+      "detail": "restored=['T2-linux-x64-cp312-glibc228']; still_uncovered=['T3-linux-x64-cp310-legacyabi']; continuously_covered=['T1-linux-x64-cp312-label', 'T4-linux-x64-cp311-abi-scope', 'T5-macos-arm64-cp312', 'T6-windows-amd64-cp312']"
+    },
+    {
+      "check_id": "C08-future-cp313-wheel-never-selected",
+      "title": "CPython 3.13 新构建件在本批 6 个目标下均不被采用（无 py3.13 目标，且不扰动现有选件）",
+      "ok": true,
+      "detail": "全部阶段实际采用过的 artifact_id 集合=['ART-KR241-CP310-OLDABI', 'ART-KR241-CP311-ML217', 'ART-KR241-CP312-MACOS-ARM64', 'ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML228-NEW', 'ART-KR241-CP312-WINAMD64']"
+    },
+    {
+      "check_id": "C09-selection-traceable-to-tag-basis",
+      "title": "每个实际采用结论都带 dep-logic 评分与命中的 python/ABI/平台标签依据",
+      "ok": true,
+      "detail": "全部 24 个目标-阶段选件（含回退 6 个）均有标签依据且评分自洽"
+    },
+    {
+      "check_id": "C10-conclusions-trace-to-adopted-files",
+      "title": "每项结论可追到真正采用过的文件：artifact_id 与 filename 在候选记录中成对闭环",
+      "ok": true,
+      "detail": "24 条采用记录均同时持有独立发行件标识与 wheel 文件名"
+    }
+  ],
+  "all_checks_passed": true
+}

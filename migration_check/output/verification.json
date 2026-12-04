@@ -1,0 +1,66 @@
+{
+  "schema": "dep-logic-migration-verification/1",
+  "all_passed": true,
+  "checks": [
+    {
+      "check_id": "C01-manifest-integrity",
+      "title": "两版清单可被 dep-logic 解析、标签登记一致且 v2 为 v1 超集",
+      "ok": true,
+      "detail": "9/7 个发行件文件名标签与登记一致，v2 包含 v1 全部 7 件"
+    },
+    {
+      "check_id": "C02-T1-display-only-keeps-artifact",
+      "title": "T1 只改显示名：目标 spec 不变，切换前/并行/提交后/回退均采用同一原构建件",
+      "ok": true,
+      "detail": "spec_changed=False, display_name_changed=True; 四阶段采用 artifact_id=['ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML217']"
+    },
+    {
+      "check_id": "C03-T2-switches-to-higher-priority-unverified-wheel",
+      "title": "T2 提交后改用优先级更高但未核对的 manylinux_2_28 新 wheel",
+      "ok": true,
+      "detail": "切换前/并行采用 ART-KR241-CP312-ML217(score [3,12,2,18], patched)；并行期新件因平台标签不在 manylinux_2_17 序列被排除；提交后新件 ART-KR241-CP312-ML228-NEW score=[3, 12, 2, 29]（平台第 1/29 位）压过旧件 score=[3, 12, 2, 18]（平台第 12/29 位），且不在补丁台账"
+    },
+    {
+      "check_id": "C04-T4-old-abi-exits-support-scope",
+      "title": "旧 cp310 ABI 从 T4 的支持范围退出（区间收窄），T4 实际仍采用 cp311 构建件",
+      "ok": true,
+      "detail": "旧目录候选含 ART-KR241-CP310-OLDABI（before 第 2/4、parallel 第 2/4）；新目录排除原因：Python/ABI 不兼容：Python 版本区间无交集：wheel 标签 cp310/cp310 对应 ==3.10.*，目标 requires_python===3.11.*；T4 四阶段采用 ['ART-KR241-CP311-ML217', 'ART-KR241-CP311-ML217', 'ART-KR241-CP311-ML217', 'ART-KR241-CP311-ML217']"
+    },
+    {
+      "check_id": "C05-T3-still-uncovered-after-rollback",
+      "title": "T3 回退后仍采用未登记补丁的旧 ABI 件（需人工复核，不能随回退自动恢复覆盖）",
+      "ok": true,
+      "detail": "回退采用 ART-KR241-CP310-OLDABI / kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl，coverage=unpatched；提交后同为该件"
+    },
+    {
+      "check_id": "C06-rollback-recomputes-old-baseline",
+      "title": "回退结果可由旧清单复算：与切换前矩阵逐目标同文件、同评分",
+      "ok": true,
+      "detail": "不一致目标: 无；6/6 目标回退选件与 before 完全一致"
+    },
+    {
+      "check_id": "C07-rollback-review-groups",
+      "title": "回退后分组可分别复核：已恢复覆盖={T2}，仍未覆盖={T3}，持续覆盖={T1,T4,T5,T6}",
+      "ok": true,
+      "detail": "restored=['T2-linux-x64-cp312-glibc228']; still_uncovered=['T3-linux-x64-cp310-legacyabi']; continuously_covered=['T1-linux-x64-cp312-label', 'T4-linux-x64-cp311-abi-scope', 'T5-macos-arm64-cp312', 'T6-windows-amd64-cp312']"
+    },
+    {
+      "check_id": "C08-future-cp313-wheel-never-selected",
+      "title": "CPython 3.13 新构建件在本批 6 个目标下均不被采用（无 py3.13 目标，且不扰动现有选件）",
+      "ok": true,
+      "detail": "全部阶段实际采用过的 artifact_id 集合=['ART-KR241-CP310-OLDABI', 'ART-KR241-CP311-ML217', 'ART-KR241-CP312-MACOS-ARM64', 'ART-KR241-CP312-ML217', 'ART-KR241-CP312-ML228-NEW', 'ART-KR241-CP312-WINAMD64']"
+    },
+    {
+      "check_id": "C09-selection-traceable-to-tag-basis",
+      "title": "每个实际采用结论都带 dep-logic 评分与命中的 python/ABI/平台标签依据",
+      "ok": true,
+      "detail": "全部 24 个目标-阶段选件（含回退 6 个）均有标签依据且评分自洽"
+    },
+    {
+      "check_id": "C10-conclusions-trace-to-adopted-files",
+      "title": "每项结论可追到真正采用过的文件：artifact_id 与 filename 在候选记录中成对闭环",
+      "ok": true,
+      "detail": "24 条采用记录均同时持有独立发行件标识与 wheel 文件名"
+    }
+  ]
+}

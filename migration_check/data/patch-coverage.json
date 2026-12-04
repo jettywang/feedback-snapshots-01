@@ -1,0 +1,30 @@
+{
+  "schema": "dep-logic-patch-ledger/1",
+  "release": {
+    "name": "kestrel_runtime",
+    "version": "2.4.1"
+  },
+  "patch_set_id": "KR-241-PATCHSET-2026-11",
+  "coverage_rule": "补丁覆盖以独立发行件标识 artifact_id 精确匹配为准；文件名相似、同版本号或标签优先级变化都不构成覆盖延续。只有台账 verified_artifact_ids 中的发行件视为已覆盖。",
+  "patch_sets": [
+    {
+      "patch_id": "KR-PATCH-241-01",
+      "title": "修复运行时资源路径解析与下载回退校验",
+      "status": "verified-on-listed-artifacts",
+      "verified_artifact_ids": [
+        "ART-KR241-CP311-ML217",
+        "ART-KR241-CP312-ML217",
+        "ART-KR241-CP312-MACOS-ARM64",
+        "ART-KR241-CP312-WINAMD64"
+      ],
+      "verification_note": "补丁系列在上述 4 个实际发布构建件上完成安装与回归；其余合成发行件未登记补丁验证。"
+    }
+  ],
+  "artifact_review_notes": {
+    "ART-KR241-CP310-OLDABI": "旧 ABI 构建件：补丁系列未在该件上重放验证，回退选回它之后仍需人工复核补丁。",
+    "ART-KR241-PY3-ML217": "通用平台 wheel：未登记补丁验证；在本剧本中仅作为低优先级候选，从未被采用。",
+    "ART-KR241-PY3-ANY": "纯 Python 通用 wheel：未登记补丁验证；所有目标的兜底候选，评分最低。",
+    "ART-KR241-CP312-ML228-NEW": "新目标高优先级 wheel：新构建端产物，未经补丁核对；T2 提交后会实际采用。",
+    "ART-KR241-CP313-ML228-NEW": "CPython 3.13 新目标构建件：本批目标目录无 py3.13 目标，未被任何目标采用。"
+  }
+}

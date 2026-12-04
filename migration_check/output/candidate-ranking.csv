@@ -1,0 +1,69 @@
+phase,phase_title,target_id,rank,artifact_id,filename,score,python_tag,abi_tag,python_major,python_minor,abi_kind_label,matched_platform_tag,priority_position,sequence_length,platform_score,coverage_status,patch_id
+before,切换前,T1-linux-x64-cp312-label,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+before,切换前,T1-linux-x64-cp312-label,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+before,切换前,T1-linux-x64-cp312-label,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+before,切换前,T2-linux-x64-cp312-glibc228,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+before,切换前,T2-linux-x64-cp312-glibc228,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+before,切换前,T2-linux-x64-cp312-glibc228,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+before,切换前,T3-linux-x64-cp310-legacyabi,1,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+before,切换前,T3-linux-x64-cp310-legacyabi,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+before,切换前,T3-linux-x64-cp310-legacyabi,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+before,切换前,T4-linux-x64-cp311-abi-scope,1,ART-KR241-CP311-ML217,kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl,"(3,11,2,18)",cp311,cp311,3,11,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+before,切换前,T4-linux-x64-cp311-abi-scope,2,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+before,切换前,T4-linux-x64-cp311-abi-scope,3,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+before,切换前,T4-linux-x64-cp311-abi-scope,4,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+before,切换前,T5-macos-arm64-cp312,1,ART-KR241-CP312-MACOS-ARM64,kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl,"(3,12,2,22)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,macosx_14_0_arm64,1,22,22,patched,KR-PATCH-241-01
+before,切换前,T5-macos-arm64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,22,22,1,unpatched,
+before,切换前,T6-windows-amd64-cp312,1,ART-KR241-CP312-WINAMD64,kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl,"(3,12,2,2)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,win_amd64,1,2,2,patched,KR-PATCH-241-01
+before,切换前,T6-windows-amd64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,2,2,1,unpatched,
+parallel,并行期,T1-linux-x64-cp312-label,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+parallel,并行期,T1-linux-x64-cp312-label,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+parallel,并行期,T1-linux-x64-cp312-label,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+parallel,并行期,T2-linux-x64-cp312-glibc228,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+parallel,并行期,T2-linux-x64-cp312-glibc228,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+parallel,并行期,T2-linux-x64-cp312-glibc228,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+parallel,并行期,T3-linux-x64-cp310-legacyabi,1,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+parallel,并行期,T3-linux-x64-cp310-legacyabi,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+parallel,并行期,T3-linux-x64-cp310-legacyabi,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+parallel,并行期,T4-linux-x64-cp311-abi-scope,1,ART-KR241-CP311-ML217,kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl,"(3,11,2,18)",cp311,cp311,3,11,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+parallel,并行期,T4-linux-x64-cp311-abi-scope,2,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+parallel,并行期,T4-linux-x64-cp311-abi-scope,3,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+parallel,并行期,T4-linux-x64-cp311-abi-scope,4,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+parallel,并行期,T5-macos-arm64-cp312,1,ART-KR241-CP312-MACOS-ARM64,kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl,"(3,12,2,22)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,macosx_14_0_arm64,1,22,22,patched,KR-PATCH-241-01
+parallel,并行期,T5-macos-arm64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,22,22,1,unpatched,
+parallel,并行期,T6-windows-amd64-cp312,1,ART-KR241-CP312-WINAMD64,kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl,"(3,12,2,2)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,win_amd64,1,2,2,patched,KR-PATCH-241-01
+parallel,并行期,T6-windows-amd64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,2,2,1,unpatched,
+after,提交之后,T1-linux-x64-cp312-label,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+after,提交之后,T1-linux-x64-cp312-label,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+after,提交之后,T1-linux-x64-cp312-label,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+after,提交之后,T2-linux-x64-cp312-glibc228,1,ART-KR241-CP312-ML228-NEW,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_28_x86_64.whl,"(3,12,2,29)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_28_x86_64,1,29,29,unpatched,
+after,提交之后,T2-linux-x64-cp312-glibc228,2,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,12,29,18,patched,KR-PATCH-241-01
+after,提交之后,T2-linux-x64-cp312-glibc228,3,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,12,29,18,unpatched,
+after,提交之后,T2-linux-x64-cp312-glibc228,4,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,29,29,1,unpatched,
+after,提交之后,T3-linux-x64-cp310-legacyabi,1,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+after,提交之后,T3-linux-x64-cp310-legacyabi,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+after,提交之后,T3-linux-x64-cp310-legacyabi,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+after,提交之后,T4-linux-x64-cp311-abi-scope,1,ART-KR241-CP311-ML217,kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl,"(3,11,2,18)",cp311,cp311,3,11,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+after,提交之后,T4-linux-x64-cp311-abi-scope,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+after,提交之后,T4-linux-x64-cp311-abi-scope,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+after,提交之后,T5-macos-arm64-cp312,1,ART-KR241-CP312-MACOS-ARM64,kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl,"(3,12,2,22)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,macosx_14_0_arm64,1,22,22,patched,KR-PATCH-241-01
+after,提交之后,T5-macos-arm64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,22,22,1,unpatched,
+after,提交之后,T6-windows-amd64-cp312,1,ART-KR241-CP312-WINAMD64,kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl,"(3,12,2,2)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,win_amd64,1,2,2,patched,KR-PATCH-241-01
+after,提交之后,T6-windows-amd64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,2,2,1,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T1-linux-x64-cp312-label,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+rollback,回退复算（旧清单 + 旧目录）,T1-linux-x64-cp312-label,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T1-linux-x64-cp312-label,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T2-linux-x64-cp312-glibc228,1,ART-KR241-CP312-ML217,kestrel_runtime-2.4.1-cp312-cp312-manylinux_2_17_x86_64.whl,"(3,12,2,18)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+rollback,回退复算（旧清单 + 旧目录）,T2-linux-x64-cp312-glibc228,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T2-linux-x64-cp312-glibc228,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T3-linux-x64-cp310-legacyabi,1,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T3-linux-x64-cp310-legacyabi,2,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T3-linux-x64-cp310-legacyabi,3,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T4-linux-x64-cp311-abi-scope,1,ART-KR241-CP311-ML217,kestrel_runtime-2.4.1-cp311-cp311-manylinux_2_17_x86_64.whl,"(3,11,2,18)",cp311,cp311,3,11,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,patched,KR-PATCH-241-01
+rollback,回退复算（旧清单 + 旧目录）,T4-linux-x64-cp311-abi-scope,2,ART-KR241-CP310-OLDABI,kestrel_runtime-2.4.1-cp310-cp310-manylinux_2_17_x86_64.whl,"(3,10,2,18)",cp310,cp310,3,10,实现专属 ABI（cp/pp/pt）,manylinux_2_17_x86_64,1,18,18,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T4-linux-x64-cp311-abi-scope,3,ART-KR241-PY3-ML217,kestrel_runtime-2.4.1-py3-none-manylinux_2_17_x86_64.whl,"(3,0,0,18)",py3,none,3,0,py 标签/none ABI（通用）,manylinux_2_17_x86_64,1,18,18,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T4-linux-x64-cp311-abi-scope,4,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,18,18,1,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T5-macos-arm64-cp312,1,ART-KR241-CP312-MACOS-ARM64,kestrel_runtime-2.4.1-cp312-cp312-macosx_14_0_arm64.whl,"(3,12,2,22)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,macosx_14_0_arm64,1,22,22,patched,KR-PATCH-241-01
+rollback,回退复算（旧清单 + 旧目录）,T5-macos-arm64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,22,22,1,unpatched,
+rollback,回退复算（旧清单 + 旧目录）,T6-windows-amd64-cp312,1,ART-KR241-CP312-WINAMD64,kestrel_runtime-2.4.1-cp312-cp312-win_amd64.whl,"(3,12,2,2)",cp312,cp312,3,12,实现专属 ABI（cp/pp/pt）,win_amd64,1,2,2,patched,KR-PATCH-241-01
+rollback,回退复算（旧清单 + 旧目录）,T6-windows-amd64-cp312,2,ART-KR241-PY3-ANY,kestrel_runtime-2.4.1-py3-none-any.whl,"(3,0,0,1)",py3,none,3,0,py 标签/none ABI（通用）,any,2,2,1,unpatched,

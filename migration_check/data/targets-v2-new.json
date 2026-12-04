@@ -1,0 +1,85 @@
+{
+  "schema": "dep-logic-migration-targets/1",
+  "catalog_id": "targets-v2-new",
+  "catalog_stage": "after-commit-new-rules",
+  "tag_migration": {
+    "migration_id": "TAG-MIG-KR-2026-12",
+    "title": "兼容标签更新（新目录）",
+    "description": "提交后的目标标签目录：T1 仅改显示文案并规范为 PEP 600 名称；T2 平台基线抬到 manylinux_2_28；T4 收窄到 CPython 3.11 标准 ABI 范围，旧 cp310 ABI 退出。"
+  },
+  "selection_rule": "dep_logic.tags.EnvSpec.wheel_compatibility 给出 (python_major, python_minor, abi_kind, platform_score) 评分，打包工具取评分最高者；同分时按 artifact_id 升序确定性兜底。",
+  "targets": [
+    {
+      "target_id": "T1-linux-x64-cp312-label",
+      "display_name": "Linux x86_64 / CPython 3.12 · manylinux_2_17 基线（PEP 600 规范文案）",
+      "change_class": "display-name-only",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "note": "仅显示名由 manylinux2014 旧文案改为 manylinux_2_17 规范文案；EnvSpec 输入与 v1 完全一致，选件不变。"
+    },
+    {
+      "target_id": "T2-linux-x64-cp312-glibc228",
+      "display_name": "Linux x86_64 / CPython 3.12 · glibc 2.28 基线（新目标标签）",
+      "change_class": "platform-baseline-bump",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "manylinux_2_28_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "note": "平台兼容序列从 manylinux_2_28 向下排列；manylinux_2_28 新构建件为序列第 1 位，评分高于仍兼容的 manylinux_2_17 旧件。"
+    },
+    {
+      "target_id": "T3-linux-x64-cp310-legacyabi",
+      "display_name": "Linux x86_64 / CPython 3.10 · 旧 ABI 通道",
+      "change_class": "unchanged-legacy",
+      "spec": {
+        "requires_python": "==3.10.*",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "note": "标签目录未改该目标；旧 cp310 件的 manylinux_2_17 标签仍在新（未变）序列中，选件保持。"
+    },
+    {
+      "target_id": "T4-linux-x64-cp311-abi-scope",
+      "display_name": "Linux x86_64 / CPython 3.11 · 标准 ABI 范围",
+      "change_class": "abi-scope-narrow",
+      "spec": {
+        "requires_python": "==3.11.*",
+        "platform": "manylinux_2_17_x86_64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "note": "python 区间收窄为 ==3.11.* 后，cp310-cp310 旧 ABI 件与目标区间交集为空，退出该目标支持范围；实际采用的 cp311 件不变。"
+    },
+    {
+      "target_id": "T5-macos-arm64-cp312",
+      "display_name": "macOS arm64 / CPython 3.12 · macosx_14_0",
+      "change_class": "unchanged",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "macos_14_0_arm64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "note": "标签目录未改该目标。"
+    },
+    {
+      "target_id": "T6-windows-amd64-cp312",
+      "display_name": "Windows x86_64 / CPython 3.12 · win_amd64",
+      "change_class": "unchanged",
+      "spec": {
+        "requires_python": "==3.12.*",
+        "platform": "windows_amd64",
+        "implementation": "cpython",
+        "gil_disabled": false
+      },
+      "note": "标签目录未改该目标。"
+    }
+  ]
+}
