@@ -28,6 +28,19 @@ from ._records import (
 if TYPE_CHECKING:
     from ._exclusive import MarkerSoftFileLock, SoftFileLock
     from ._lease import CompromiseReason, LeaseClaim, LeaseCompromise, LeaseHeartbeat, SoftFileLease
+    from ._maintenance import (
+        CandidateDecision,
+        CandidateRecord,
+        CandidateStatus,
+        MaintenanceReport,
+        ReconcilePolicy,
+        SoftLockReconciler,
+        load_candidate_records,
+        load_latest_maintenance_report,
+        reclaim_soft_locks,
+        reconcile_and_reclaim_soft_locks,
+        reconcile_soft_locks,
+    )
     from ._read_write import AsyncAcquireSoftReadWriteReturnProxy, AsyncSoftReadWriteLock, SoftReadWriteLock
     from ._strict import (
         StrictRelease,
@@ -57,6 +70,17 @@ _EXPORTS: Final[MappingProxyType[str, str]] = MappingProxyType({
     "link_no_follow": "._strict",
     "pin_directories": "._strict",
     "raise_if_hard_links_unsupported": "._strict",
+    "SoftLockReconciler": "._maintenance",
+    "CandidateRecord": "._maintenance",
+    "CandidateStatus": "._maintenance",
+    "CandidateDecision": "._maintenance",
+    "MaintenanceReport": "._maintenance",
+    "ReconcilePolicy": "._maintenance",
+    "reconcile_soft_locks": "._maintenance",
+    "reclaim_soft_locks": "._maintenance",
+    "reconcile_and_reclaim_soft_locks": "._maintenance",
+    "load_candidate_records": "._maintenance",
+    "load_latest_maintenance_report": "._maintenance",
 })
 
 
@@ -72,15 +96,21 @@ __all__ = [
     "STRICT_SOFT_SENTINEL_RECORD",
     "AsyncAcquireSoftReadWriteReturnProxy",
     "AsyncSoftReadWriteLock",
+    "CandidateDecision",
+    "CandidateRecord",
+    "CandidateStatus",
     "CompromiseReason",
     "LeaseClaim",
     "LeaseCompromise",
     "LeaseHeartbeat",
+    "MaintenanceReport",
     "MarkerSoftFileLock",
     "OwnerMode",
     "OwnerRecord",
+    "ReconcilePolicy",
     "SoftFileLease",
     "SoftFileLock",
+    "SoftLockReconciler",
     "SoftReadWriteLock",
     "StrictRelease",
     "StrictSoftFileClaim",
@@ -88,10 +118,15 @@ __all__ = [
     "StrictSoftFileLock",
     "encode_marker",
     "link_no_follow",
+    "load_candidate_records",
+    "load_latest_maintenance_report",
     "parse_decimal",
     "parse_lock_holder",
     "parse_marker",
     "pin_directories",
     "raise_if_hard_links_unsupported",
     "read_lock_file",
+    "reclaim_soft_locks",
+    "reconcile_and_reclaim_soft_locks",
+    "reconcile_soft_locks",
 ]

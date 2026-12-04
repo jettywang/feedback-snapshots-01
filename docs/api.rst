@@ -17,7 +17,10 @@ a build without ``fcntl``. The shared ``acquire`` / ``release`` / ``timeout`` in
                       AsyncAcquireSoftReadWriteReturnProxy, BaseFileLock, BaseAsyncFileLock, AsyncReadWriteLock,
                       AsyncSoftReadWriteLock, FileLockContext, ReadWriteLock, SoftReadWriteLock, StrictSoftFileLock,
                       CloseErrorPolicy, CompromiseReason, ContextErrorPolicy, OwnerMode, StrictSoftFileClaimState,
-                      AcquireWait, InFlight, LeaseClaim, LeaseHeartbeat, StrictRelease, __version__
+                      AcquireWait, InFlight, LeaseClaim, LeaseHeartbeat, StrictRelease, __version__,
+                      SoftLockReconciler, ReconcilePolicy, CandidateRecord, CandidateStatus, CandidateDecision,
+                      HolderState, MaintenanceReport, reconcile_soft_locks, reclaim_soft_locks,
+                      reconcile_and_reclaim_soft_locks, load_candidate_records, load_latest_maintenance_report
 
 .. autodata:: filelock.__version__
     :no-value:
@@ -103,6 +106,48 @@ a build without ``fcntl``. The shared ``acquire`` / ``release`` / ``timeout`` in
 
 .. autoclass:: filelock.StrictSoftFileLock
     :members: claims, lock_path_occupant, release_with_timeout, force_break
+
+Soft-lock maintenance reconciliation
+=====================================
+
+The duty machine can reconcile directories of leftover marker soft locks and
+reclaim only candidates whose expected generation, holder and age all verify at
+execution time. The reconcile phase writes explicit candidate records to a
+ledger directory; the reclaim phase re-checks each candidate against the live
+path and uses the identity-guarded break, so a marker replaced by a legitimate
+new holder is never removed by path.
+
+.. autoclass:: filelock.SoftLockReconciler
+    :members: reconcile, reclaim, run, now, record_dir
+
+.. autoclass:: filelock.ReconcilePolicy
+    :members:
+
+.. autoclass:: filelock.CandidateRecord
+    :members:
+
+.. autoclass:: filelock.MaintenanceReport
+    :members: counts, reclaimed, active_locks, superseded, unconfirmed, by_status
+
+.. autoclass:: filelock.CandidateStatus
+    :members:
+
+    Ledger statuses: ``pending``, ``planned`` (dry run), ``reclaimed``,
+    ``kept-active``, ``superseded``, ``unconfirmed``, ``already-gone``,
+    ``reclaim-failed`` and ``skipped``.
+
+.. autofunction:: filelock.reconcile_soft_locks
+
+.. autofunction:: filelock.reclaim_soft_locks
+
+.. autofunction:: filelock.reconcile_and_reclaim_soft_locks
+
+.. autofunction:: filelock.load_candidate_records
+
+.. autofunction:: filelock.load_latest_maintenance_report
+
+The same workflow is available as a command line entry point:
+``python -m filelock._soft._maintenance <root>... --record-dir <ledger>``.
 
 .. autoclass:: filelock.AcquireReturnProxy
 
