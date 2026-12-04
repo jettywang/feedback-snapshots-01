@@ -1,0 +1,300 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "id": "phase-sequence",
+      "ok": true,
+      "detail": {
+        "observed": [
+          "1-normal-context-exit",
+          "2-reacquire-same-path",
+          "3-controlled-error",
+          "4-registered-sweep"
+        ],
+        "expected": [
+          "1-normal-context-exit",
+          "2-reacquire-same-path",
+          "3-controlled-error",
+          "4-registered-sweep"
+        ]
+      }
+    },
+    {
+      "id": "resource-identities-captured",
+      "ok": true,
+      "detail": {
+        "old-h1": {
+          "holder_id": 4388715408,
+          "generation_token": "gen-old-h1-e770f028",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+          "fd": 4,
+          "fd_identity": [
+            16777230,
+            628949121
+          ]
+        },
+        "new-h2": {
+          "holder_id": 4376434144,
+          "generation_token": "gen-new-h2-adcaa0ec",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+          "fd": 4,
+          "fd_identity": [
+            16777230,
+            628949121
+          ]
+        },
+        "sibling-h3": {
+          "holder_id": 4390518560,
+          "generation_token": "gen-sibling-h3-3b5f34f7",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock",
+          "fd": 5,
+          "fd_identity": [
+            16777230,
+            628949123
+          ]
+        }
+      }
+    },
+    {
+      "id": "same-path-reacquire-has-new-identity",
+      "ok": true,
+      "detail": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+        "old_holder_id": 4388715408,
+        "new_holder_id": 4376434144,
+        "old_token": "gen-old-h1-e770f028",
+        "new_token": "gen-new-h2-adcaa0ec"
+      }
+    },
+    {
+      "id": "sibling-uses-a-distinct-path",
+      "ok": true,
+      "detail": {
+        "same_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+        "sibling_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock"
+      }
+    },
+    {
+      "id": "old-h1-physical-release-exactly-once-in-context",
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "actors": [
+          "normal-context-exit"
+        ],
+        "seqs": [
+          11
+        ]
+      }
+    },
+    {
+      "id": "new-h2-physical-release-exactly-once-by-ledger",
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "actors": [
+          "handoff-ledger"
+        ],
+        "seqs": [
+          41
+        ]
+      }
+    },
+    {
+      "id": "sibling-h3-physical-release-exactly-once-by-ledger",
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "actors": [
+          "handoff-ledger"
+        ],
+        "seqs": [
+          57
+        ]
+      }
+    },
+    {
+      "id": "old-h1-is-never-cleaned-again",
+      "ok": true,
+      "detail": {
+        "total_backend_release_calls_tagged_old_holder": 1
+      }
+    },
+    {
+      "id": "real-atexit-sweep-visits-all-retained-objects",
+      "ok": true,
+      "detail": {
+        "visited_holder_ids": [
+          4376434144,
+          4388715408,
+          4390518560
+        ],
+        "expected_holder_ids": [
+          4376434144,
+          4388715408,
+          4390518560
+        ]
+      }
+    },
+    {
+      "id": "ledger-marks-old-as-already-released-by-identity",
+      "ok": true,
+      "detail": {
+        "status": "already-released-before-sweep",
+        "disposition": "identity/state check found no live descriptor for this holder; the registered sweep issued no release call"
+      }
+    },
+    {
+      "id": "ledger-confirms-new-and-sibling",
+      "ok": true,
+      "detail": {
+        "new": "confirmed-released",
+        "sibling": "confirmed-released"
+      }
+    },
+    {
+      "id": "controlled-double-is-booked-unconfirmed-for-human",
+      "ok": true,
+      "detail": {
+        "status": "unconfirmed",
+        "error_type": "__main__.ControlledReleaseError",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "human_action_present": true
+      }
+    },
+    {
+      "id": "ledger-has-exactly-one-unconfirmed-item",
+      "ok": true,
+      "detail": {
+        "counts": {
+          "already-released-before-sweep": 1,
+          "confirmed-released": 2,
+          "unconfirmed": 1
+        }
+      }
+    },
+    {
+      "id": "sweep-continues-to-sibling-after-double-error",
+      "ok": true,
+      "detail": {
+        "double_error_seq": 52,
+        "sibling_begin_seq": 54,
+        "sibling_end_seq": 65
+      }
+    },
+    {
+      "id": "os-probe-same-path-free",
+      "ok": true,
+      "detail": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+        "free": true,
+        "probe_fd": 3,
+        "fd_identity": {
+          "fd": 3,
+          "st_dev": 16777230,
+          "st_ino": 628949121,
+          "st_nlink": 1
+        }
+      }
+    },
+    {
+      "id": "os-probe-sibling-path-free",
+      "ok": true,
+      "detail": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock",
+        "free": true,
+        "probe_fd": 3,
+        "fd_identity": {
+          "fd": 3,
+          "st_dev": 16777230,
+          "st_ino": 628949123,
+          "st_nlink": 1
+        }
+      }
+    },
+    {
+      "id": "worker-self-checks-passed",
+      "ok": true,
+      "detail": {
+        "worker_ok": true,
+        "failed": []
+      }
+    },
+    {
+      "id": "worker-stderr-clean",
+      "ok": true,
+      "detail": {
+        "stderr_bytes": 0,
+        "stderr_tail": ""
+      }
+    }
+  ],
+  "probes": {
+    "same-path": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+      "free": true,
+      "probe_fd": 3,
+      "fd_identity": {
+        "fd": 3,
+        "st_dev": 16777230,
+        "st_ino": 628949121,
+        "st_nlink": 1
+      }
+    },
+    "sibling": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock",
+      "free": true,
+      "probe_fd": 3,
+      "fd_identity": {
+        "fd": 3,
+        "st_dev": 16777230,
+        "st_ino": 628949123,
+        "st_nlink": 1
+      }
+    }
+  },
+  "human_followups": [
+    {
+      "key": "failing-double-d1",
+      "label": "受控错误释放替身 D1",
+      "kind": "release-double",
+      "resource": {
+        "key": "failing-double-d1",
+        "label": "受控错误释放替身 D1",
+        "role": "release-double",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/controlled-double.lock",
+        "holder_id": "double:failing-double-d1",
+        "generation_token": "token-double-77931ffa",
+        "pid": 88524,
+        "tid": 8489786752
+      },
+      "before": {
+        "held": true,
+        "double": true,
+        "release_calls": 0,
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "note": "double has no backend confirmation; outcome stays unconfirmed"
+      },
+      "status": "unconfirmed",
+      "error": {
+        "type": "__main__.ControlledReleaseError",
+        "message": "CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)",
+        "code": "CONTROLLED_RELEASE_DOUBLE_FAILURE",
+        "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/experiment.py\", line 462, in _process_target\n    target.release()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/experiment.py\", line 388, in release\n    raise ControlledReleaseError(self.resource_ref, self.release_calls)\nControlledReleaseError: CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)\n"
+      },
+      "human_action": {
+        "severity": "needs-human-confirmation",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "intended_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/controlled-double.lock",
+        "controlled_code": "CONTROLLED_RELEASE_DOUBLE_FAILURE",
+        "instruction": "释放替身报错且未取得后端确认；人工核对该资源的真实持有身份与 OS 锁状态后，再决定手工释放或重启持有进程；本项不得自动标记为已释放。"
+      }
+    }
+  ],
+  "driver": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace"
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "schema": "lock-shutdown-handoff-ledger/1",
+  "generated_at": "2026-12-05T01:47:04",
+  "pid": 88524,
+  "counts": {
+    "already-released-before-sweep": 1,
+    "confirmed-released": 2,
+    "unconfirmed": 1
+  },
+  "entries": [
+    {
+      "key": "old-same-path-h1",
+      "label": "H1 旧对象（已正常释放，验证不被再次清理）",
+      "kind": "real-lock",
+      "resource": {
+        "key": "old-same-path-h1",
+        "label": "同路径第一代持有 H1（上下文正常释放）",
+        "role": "real-lock",
+        "generation_token": "gen-old-h1-e770f028",
+        "pid": 88524,
+        "tid": 8489786752,
+        "path_stat": {
+          "st_dev": 16777230,
+          "st_ino": 628949121,
+          "st_mode": 33152,
+          "st_nlink": 1,
+          "size": 0
+        },
+        "holder_id": 4388715408,
+        "python_id": 4388715408,
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+        "fd": 4,
+        "fd_identity": [
+          16777230,
+          628949121
+        ],
+        "lock_counter": 1,
+        "held": true,
+        "creator_pid": 88524
+      },
+      "before": {
+        "held": false,
+        "holder_id": 4388715408,
+        "fd": null,
+        "fd_identity": null,
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock"
+      },
+      "status": "already-released-before-sweep",
+      "disposition": "identity/state check found no live descriptor for this holder; the registered sweep issued no release call"
+    },
+    {
+      "key": "new-same-path-h2",
+      "label": "H2 同路径新持有（应被本次清理释放）",
+      "kind": "real-lock",
+      "resource": {
+        "key": "new-same-path-h2",
+        "label": "同路径第二代持有 H2（注册清理时处置）",
+        "role": "real-lock",
+        "generation_token": "gen-new-h2-adcaa0ec",
+        "pid": 88524,
+        "tid": 8489786752,
+        "path_stat": {
+          "st_dev": 16777230,
+          "st_ino": 628949121,
+          "st_mode": 33152,
+          "st_nlink": 1,
+          "size": 0
+        },
+        "holder_id": 4376434144,
+        "python_id": 4376434144,
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock",
+        "fd": 4,
+        "fd_identity": [
+          16777230,
+          628949121
+        ],
+        "lock_counter": 1,
+        "held": true,
+        "creator_pid": 88524
+      },
+      "before": {
+        "held": true,
+        "holder_id": 4376434144,
+        "fd": 4,
+        "fd_identity": [
+          16777230,
+          628949121
+        ],
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock"
+      },
+      "after": {
+        "held": false,
+        "holder_id": 4376434144,
+        "fd": null,
+        "fd_identity": null,
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock"
+      },
+      "status": "confirmed-released",
+      "disposition": "release entry returned and the live descriptor/identity is gone"
+    },
+    {
+      "key": "failing-double-d1",
+      "label": "受控错误释放替身 D1",
+      "kind": "release-double",
+      "resource": {
+        "key": "failing-double-d1",
+        "label": "受控错误释放替身 D1",
+        "role": "release-double",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/controlled-double.lock",
+        "holder_id": "double:failing-double-d1",
+        "generation_token": "token-double-77931ffa",
+        "pid": 88524,
+        "tid": 8489786752
+      },
+      "before": {
+        "held": true,
+        "double": true,
+        "release_calls": 0,
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "note": "double has no backend confirmation; outcome stays unconfirmed"
+      },
+      "status": "unconfirmed",
+      "error": {
+        "type": "__main__.ControlledReleaseError",
+        "message": "CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)",
+        "code": "CONTROLLED_RELEASE_DOUBLE_FAILURE",
+        "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/experiment.py\", line 462, in _process_target\n    target.release()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/experiment.py\", line 388, in release\n    raise ControlledReleaseError(self.resource_ref, self.release_calls)\nControlledReleaseError: CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)\n"
+      },
+      "human_action": {
+        "severity": "needs-human-confirmation",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "intended_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/controlled-double.lock",
+        "controlled_code": "CONTROLLED_RELEASE_DOUBLE_FAILURE",
+        "instruction": "释放替身报错且未取得后端确认；人工核对该资源的真实持有身份与 OS 锁状态后，再决定手工释放或重启持有进程；本项不得自动标记为已释放。"
+      }
+    },
+    {
+      "key": "sibling-q-h3",
+      "label": "H3 另一路径仍持有（替身报错后仍须正确处置）",
+      "kind": "real-lock",
+      "resource": {
+        "key": "sibling-q-h3",
+        "label": "另一路径 Q 上仍持有的锁 H3",
+        "role": "real-lock",
+        "generation_token": "gen-sibling-h3-3b5f34f7",
+        "pid": 88524,
+        "tid": 8489786752,
+        "path_stat": {
+          "st_dev": 16777230,
+          "st_ino": 628949123,
+          "st_mode": 33152,
+          "st_nlink": 1,
+          "size": 0
+        },
+        "holder_id": 4390518560,
+        "python_id": 4390518560,
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock",
+        "fd": 5,
+        "fd_identity": [
+          16777230,
+          628949123
+        ],
+        "lock_counter": 1,
+        "held": true,
+        "creator_pid": 88524
+      },
+      "before": {
+        "held": true,
+        "holder_id": 4390518560,
+        "fd": 5,
+        "fd_identity": [
+          16777230,
+          628949123
+        ],
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock"
+      },
+      "after": {
+        "held": false,
+        "holder_id": 4390518560,
+        "fd": null,
+        "fd_identity": null,
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock"
+      },
+      "status": "confirmed-released",
+      "disposition": "release entry returned and the live descriptor/identity is gone"
+    }
+  ],
+  "human_unconfirmed": [
+    {
+      "key": "failing-double-d1",
+      "label": "受控错误释放替身 D1",
+      "kind": "release-double",
+      "resource": {
+        "key": "failing-double-d1",
+        "label": "受控错误释放替身 D1",
+        "role": "release-double",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/controlled-double.lock",
+        "holder_id": "double:failing-double-d1",
+        "generation_token": "token-double-77931ffa",
+        "pid": 88524,
+        "tid": 8489786752
+      },
+      "before": {
+        "held": true,
+        "double": true,
+        "release_calls": 0,
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "note": "double has no backend confirmation; outcome stays unconfirmed"
+      },
+      "status": "unconfirmed",
+      "error": {
+        "type": "__main__.ControlledReleaseError",
+        "message": "CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)",
+        "code": "CONTROLLED_RELEASE_DOUBLE_FAILURE",
+        "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/experiment.py\", line 462, in _process_target\n    target.release()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/experiment.py\", line 388, in release\n    raise ControlledReleaseError(self.resource_ref, self.release_calls)\nControlledReleaseError: CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)\n"
+      },
+      "human_action": {
+        "severity": "needs-human-confirmation",
+        "resource_ref": "double://release-target/controlled-double.lock?id=ctrl-0315db50",
+        "intended_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/controlled-double.lock",
+        "controlled_code": "CONTROLLED_RELEASE_DOUBLE_FAILURE",
+        "instruction": "释放替身报错且未取得后端确认；人工核对该资源的真实持有身份与 OS 锁状态后，再决定手工释放或重启持有进程；本项不得自动标记为已释放。"
+      }
+    }
+  ]
+}

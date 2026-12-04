@@ -1,0 +1,16 @@
+[phase 1] 正常离开上下文：with FileLock('same-path.lock') 取得第一代 H1，离开 with 时由 __exit__ -> release 正常释放
+[resource] H1 key=old-same-path-h1 holder_id=4388715408 token=gen-old-h1-e770f028 fd=4 identity=(16777230, 628949121) path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock
+[phase 1] 上下文已退出：H1 is_locked=False（描述符已清空，实际 flock LOCK_UN + close 见 trace）
+[phase 2] 同一路径 'same-path.lock' 重新取得另一把锁 H2（新对象、新持有身份；H1 对象仍被 ROSTER 保留在 LIVE_LOCKS）
+[resource] H2 key=new-same-path-h2 holder_id=4376434144 token=gen-new-h2-adcaa0ec fd=4 identity=(16777230, 628949121) path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/same-path.lock  <- 与 H1 同路径；holder_id 不同即真实持有身份不同
+[resource] H3 key=sibling-q-h3 holder_id=4390518560 token=gen-sibling-h3-3b5f34f7 fd=5 identity=(16777230, 628949123) path=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58474/workspace/experiments/lock_shutdown_handoff/evidence/locks/sibling-other.lock
+[phase 3] 注册释放替身 D1 resource_ref=double://release-target/controlled-double.lock?id=ctrl-0315db50；其 release() 将抛出 CONTROLLED_RELEASE_DOUBLE_FAILURE（受控、可复现）
+[phase 4] 执行注册式退出清理交接：逐目标凭真实持有状态判断，单项报错隔离并记账，其余对象继续处置
+[ledger] 确认账状态：
+[ledger]   - old-same-path-h1         already-released-before-sweep
+[ledger]   - new-same-path-h2         confirmed-released
+[ledger]   - failing-double-d1        unconfirmed error=__main__.ControlledReleaseError: CONTROLLED_RELEASE_DOUBLE_FAILURE: release double for double://release-target/controlled-double.lock?id=ctrl-0315db50 failed on attempt 1 (injected by the handoff experiment)
+[ledger]   - sibling-q-h3             confirmed-released
+[ledger] 留给人工的未确认项：1 条（见 ledger.json.human_unconfirmed）
+[os-probe] same-path free=True sibling free=True
+[self-check] 进程内全部不变量通过；进程退出时后端自带 atexit 清扫仍会被观测并写入 trace
