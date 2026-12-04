@@ -6,6 +6,7 @@
 ### Added
 
 - Add a warning about deprecation of the gem (via #89) (@solnic)
+- Add `Dry::Container::Prewarm` (and `Dry::Container::Mixin#prewarm` / `#prepare_prewarm`) for staged release replacement: candidates are registered and warmed in a disposable shadow stage using only the formally required keys, every registration and resolution result plus the ordered construction trace is saved on the result, and the live container keeps serving the approved objects when warming fails; a fully successful attempt publishes the warmed graph with one atomic hash swap (@feedback-task-58446)
 
 
 [Compare v0.11.0...master](https://github.com/dry-rb/dry-container/compare/v0.11.0...master)

@@ -175,6 +175,41 @@ module Dry
         config.resolver.call(_container, key, &block)
       end
 
+      # Stage a release replacement and publish it only after every key listed
+      # in `required` has been warmed successfully in a shadow stage.
+      #
+      # The registration block receives a {Dry::Container::Prewarm::StageBuilder}
+      # whose `register` and `resolve` mirror the container API. A failed
+      # attempt returns an aborted {Dry::Container::Prewarm::Result} and leaves
+      # this container serving the previously approved objects; a successful
+      # attempt atomically switches the whole warmed stage over.
+      #
+      # @param [Array<String, Symbol>] required
+      #   Keys formally required by the release; only these are explicitly warmed
+      # @yield [Dry::Container::Prewarm::StageBuilder]
+      #
+      # @return [Dry::Container::Prewarm::Result]
+      #
+      # @api public
+      def prewarm(required:, &registrations)
+        ::Dry::Container::Prewarm.new(self, required: required).run(&registrations)
+      end
+
+      # Stage and warm a release replacement without publishing it.
+      #
+      # The returned successful result stays prepared; call
+      # {Dry::Container::Prewarm::Result#commit!} to perform the atomic cutover.
+      #
+      # @param [Array<String, Symbol>] required
+      # @yield [Dry::Container::Prewarm::StageBuilder]
+      #
+      # @return [Dry::Container::Prewarm::Result]
+      #
+      # @api public
+      def prepare_prewarm(required:, &registrations)
+        ::Dry::Container::Prewarm.new(self, required: required).prepare(&registrations)
+      end
+
       # Resolve an item from the container
       #
       # @param [Mixed] key
