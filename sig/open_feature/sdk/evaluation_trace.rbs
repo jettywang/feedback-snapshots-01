@@ -1,0 +1,45 @@
+module OpenFeature
+  module SDK
+    class EvaluationTrace
+      SOURCE_EXPLICIT_CLIENT: String
+      SOURCE_DOMAIN_BINDING: String
+      SOURCE_DEFAULT_BINDING: String
+      SOURCE_SAFE_DEFAULT: String
+      SOURCE_NO_PROVIDER: String
+      SOURCES: Array[String]
+
+      APPROVAL_NOT_REQUIRED: String
+      APPROVAL_LEGACY: String
+      APPROVED: String
+      DENIED: String
+      APPROVALS: Array[String]
+
+      attr_reader domain: String?
+      attr_reader binding_source: String
+      attr_reader source: String
+      attr_reader fallback_approval: String
+      attr_reader provider: untyped?
+      attr_reader provider_name: String?
+      attr_reader policy: DomainEmergencyPolicy?
+      attr_reader safe_default: bool?
+      attr_reader config_version: Integer
+      attr_reader bound_at: Time?
+      attr_reader binding_updated_at: Time?
+      attr_reader policy_decided_at: Time?
+      attr_reader evaluated_at: Time?
+
+      def initialize: (domain: String?, binding_source: String, source: String, fallback_approval: String, config_version: Integer, ?provider: untyped?, ?provider_name: String?, ?policy: DomainEmergencyPolicy?, ?safe_default: bool?, ?bound_at: Time?, ?binding_updated_at: Time?, ?policy_decided_at: Time?, ?evaluated_at: Time?, ?fallback_used: bool) -> void
+
+      def fallback_used?: () -> bool
+      def safe_default_applied?: () -> bool
+      def explicit_client?: () -> bool
+      def domain_bound?: () -> bool
+      def default_binding?: () -> bool
+      def approval_denied?: () -> bool
+      def approval_approved?: () -> bool
+
+      def to_h: () -> Hash[Symbol, untyped]
+      def audit_hash: () -> Hash[Symbol, untyped]
+    end
+  end
+end

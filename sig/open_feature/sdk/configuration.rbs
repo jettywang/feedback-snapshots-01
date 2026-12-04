@@ -12,6 +12,13 @@ module OpenFeature
 
       def add_hooks: (*Array[untyped] new_hooks) -> void
       def provider: (?domain: String?) -> untyped?
+      def register_domain_emergency_policy: (domain: String, allow_global_fallback: bool, ?safe_default: bool, ?decided_by: String?, ?decided_at: Time?) -> DomainEmergencyPolicy
+      def domain_emergency_policy: (domain: String?) -> DomainEmergencyPolicy?
+      def remove_domain_emergency_policy: (domain: String?) -> DomainEmergencyPolicy?
+      def configuration_version: () -> Integer
+      def configuration_changes: () -> Array[untyped]
+      def emergency_runtime_status: (domain: String?, ?evaluated_at: Time?) -> EvaluationTrace
+      def resolve_evaluation_trace: (?domain: String?, ?explicit_provider: untyped?, ?evaluated_at: Time?) -> EvaluationTrace
       def logger=: (untyped? new_logger) -> void
 
       def add_handler: (String event_type, _ToProc handler) -> void
@@ -41,6 +48,11 @@ module OpenFeature
       def accept_provider_event: (untyped provider, String event_type, Hash[Symbol, untyped]? details, untyped token, ?record_status: bool) -> bool
       def provider_bound?: (untyped provider) -> bool
       def domain_scoped?: (untyped provider) -> bool
+      def normalize_domain: (untyped domain) -> String?
+      def provider_display_name: (untyped? provider) -> String?
+      def record_provider_binding_locked: (untyped domain, untyped provider, ?previous: untyped) -> void
+      def append_configuration_change_locked!: (Symbol kind, String? domain, **untyped detail) -> untyped
+      def emergency_fallback_decision: (binding_source: String, policy: DomainEmergencyPolicy?) -> [String, String, bool, bool?]
       def emits_lifecycle_events?: (untyped provider) -> bool
       def warn_legacy_provider: (untyped provider) -> void
       def running_init_attempt_on_this_thread: (untyped provider) -> untyped

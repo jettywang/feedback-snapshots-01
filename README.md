@@ -298,6 +298,43 @@ end
 legacy_flag_client = OpenFeature::SDK.build_client(domain: "legacy_flags")
 ```
 
+#### Domain emergency kill-switch migration
+
+When an emergency kill-switch moves from the global/default binding to business domains during a transition period, ordinary flags keep using the normal provider precedence (`Client.new(provider:)` explicit binding > `set_provider(..., domain:)` domain binding > default binding). Emergency control additionally records the domain owner's **explicit** fallback decision:
+
+```ruby
+config = OpenFeature::SDK.configuration
+
+# Domain owner decides whether the global provider may still decide the
+# emergency switch while this domain has no binding of its own.
+config.register_domain_emergency_policy(
+  domain: "checkout",
+  allow_global_fallback: false,   # explicit deny: do not follow an unapproved global switch
+  safe_default: true,             # fail closed: engage the emergency shutdown
+  decided_by: "checkout-owner",
+  decided_at: Time.utc(2026, 12, 3)
+)
+
+client = OpenFeature::SDK.build_client(domain: "checkout")
+decision = OpenFeature::SDK::EmergencySwitch.new(client).evaluate
+decision.engaged?          # true from the domain provider, or from the policy safe default
+decision.approval          # NOT_REQUIRED | APPROVED | DENIED | LEGACY
+decision.source            # EXPLICIT_CLIENT | DOMAIN_BINDING | DEFAULT_BINDING | SAFE_DEFAULT | NO_PROVIDER
+decision.trace.to_h        # frozen audit snapshot: source, version, binding/policy switch times
+```
+
+A domain without a registered policy keeps the legacy behavior (the default/global provider decides), so existing applications are unchanged. A denied, unbound domain returns the policy's boolean `safe_default` without consulting the global provider. The policy only gates the emergency entry point (`Client#fetch_emergency_switch_details` / `EmergencySwitch`); ordinary `fetch_*_value` calls are unaffected. Every resolution is captured in an immutable `EvaluationTrace` bound to one configuration version and the exact provider instance, and `Configuration#configuration_changes` records each binding/policy switch with its time.
+
+A runnable end-to-end walkthrough with assertions for the pre-migration, partial and completed stages (three in-memory domains), the missing-binding `DENIED`/safe-default case, the precedence order and unchanged ordinary experiment calls lives at [`examples/domain_emergency_migration.rb`](examples/domain_emergency_migration.rb):
+
+```sh
+ruby -Ilib examples/domain_emergency_migration.rb
+# or, with the offline test bundle:
+.feedback/bundle-env exec ruby -Ilib examples/domain_emergency_migration.rb
+```
+
+The behavior is covered by `spec/open_feature/sdk/domain_emergency_policy_spec.rb`.
+
 ### Eventing
 
 Events allow you to react to state changes in the provider or underlying flag management system, such as flag definition changes, provider readiness, or error conditions.

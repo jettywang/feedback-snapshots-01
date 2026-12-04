@@ -1,0 +1,26 @@
+module OpenFeature
+  module SDK
+    class EmergencyDecision < Struct[untyped]
+      attr_accessor flag_key: String
+      attr_accessor details: EvaluationDetails
+      attr_accessor trace: EvaluationTrace
+
+      def initialize: (?flag_key: String, ?details: EvaluationDetails, ?trace: EvaluationTrace) -> void
+
+      def value: () -> untyped
+      def reason: () -> String?
+      def variant: () -> untyped?
+      def error_code: () -> String?
+      def error_message: () -> String?
+
+      def engaged?: () -> bool
+      def approval: () -> String
+      def source: () -> String
+      def binding_source: () -> String
+      def fallback_used?: () -> bool
+      def safe_default_applied?: () -> bool
+      def trace_hash: () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+    end
+  end
+end

@@ -7,6 +7,8 @@ require_relative "event_dispatcher"
 require_relative "provider_event"
 require_relative "provider_state_registry"
 require_relative "provider/event_emitter"
+require_relative "domain_emergency_policy"
+require_relative "evaluation_trace"
 
 module OpenFeature
   module SDK
@@ -24,9 +26,21 @@ module OpenFeature
       InitAttempt = Struct.new(:state, :error, :done, :thread)
       private_constant :InitAttempt
 
+      # First and last switch time of a provider binding for one domain (nil domain is the default binding).
+      DomainBindingRecord = Struct.new(:domain, :bound_at, :updated_at, keyword_init: true)
+      private_constant :DomainBindingRecord
+
+      # One append-only configuration change; +version+ is the monotonically increasing configuration version.
+      ConfigurationChange = Struct.new(:version, :kind, :domain, :at, :detail, keyword_init: true)
+      private_constant :ConfigurationChange
+
       def initialize
         @hooks = []
         @providers = {}
+        @domain_emergency_policies = {}
+        @domain_binding_records = {}
+        @configuration_changes = []
+        @configuration_version = 0
         @init_attempts = {}.compare_by_identity
         @legacy_warned = Set.new.compare_by_identity
         @provider_mutex = Mutex.new
@@ -44,6 +58,143 @@ module OpenFeature
 
       def provider(domain: nil)
         @providers[domain] || @providers[nil]
+      end
+
+      # Records (or replaces) the domain owner's explicit decision about whether the
+      # emergency kill-switch may fall back to the global/default provider while this
+      # domain has no binding of its own. Re-registering the same domain records a new
+      # decision and a new configuration version, so the switch time stays auditable.
+      #
+      # @param domain [String] the business domain (required)
+      # @param allow_global_fallback [Boolean] the owner's fallback decision
+      # @param safe_default [Boolean] fail-safe emergency value when fallback is denied
+      # @param decided_by [String, nil] who recorded the decision
+      # @param decided_at [Time, nil] decision time (defaults to now)
+      # @return [DomainEmergencyPolicy] the frozen recorded policy
+      def register_domain_emergency_policy(domain:, allow_global_fallback:, safe_default: true,
+        decided_by: nil, decided_at: nil)
+        normalized = normalize_domain(domain)
+        raise ArgumentError, "A domain is required to register an emergency policy" if normalized.nil?
+
+        decision_time = decided_at || Time.now
+
+        @provider_mutex.synchronize do
+          policy = DomainEmergencyPolicy.new(
+            domain: normalized,
+            allow_global_fallback: allow_global_fallback,
+            safe_default: safe_default,
+            decided_by: decided_by,
+            decided_at: decision_time,
+            revision: @configuration_version + 1
+          )
+          @domain_emergency_policies[normalized] = policy
+          append_configuration_change_locked!(
+            :emergency_policy_registered,
+            normalized,
+            allow_global_fallback: policy.allow_global_fallback?,
+            safe_default: policy.safe_default,
+            decided_by: policy.decided_by,
+            decided_at: policy.decided_at
+          )
+          policy
+        end
+      end
+
+      # The explicit emergency policy for a domain, or nil when the domain has never
+      # recorded one. Policy lookup is exact: an unmanaged domain keeps the legacy
+      # global-default behavior instead of inheriting another domain's decision.
+      def domain_emergency_policy(domain:)
+        normalized = normalize_domain(domain)
+        return nil if normalized.nil?
+
+        @provider_mutex.synchronize { @domain_emergency_policies[normalized] }
+      end
+
+      # Removes a domain's explicit emergency decision. The domain then resolves with
+      # the legacy approval state on its next evaluation.
+      def remove_domain_emergency_policy(domain:)
+        normalized = normalize_domain(domain)
+        raise ArgumentError, "A domain is required to remove an emergency policy" if normalized.nil?
+
+        @provider_mutex.synchronize do
+          removed = @domain_emergency_policies.delete(normalized)
+          append_configuration_change_locked!(:emergency_policy_removed, normalized) if removed
+          removed
+        end
+      end
+
+      # Monotonic version of the binding/policy configuration. Every switch appends a
+      # change record and advances the version captured by evaluation traces.
+      def configuration_version
+        @provider_mutex.synchronize { @configuration_version }
+      end
+
+      # Frozen-ish copy of the append-only configuration switch log (newest entry last).
+      # Each record binds a version, change kind, domain and switch time.
+      def configuration_changes
+        @provider_mutex.synchronize { @configuration_changes.dup }
+      end
+
+      # Query the current runtime resolution state for a domain without evaluating a
+      # flag. This is the operator-facing view of {#resolve_evaluation_trace}.
+      def emergency_runtime_status(domain:, evaluated_at: nil)
+        resolve_evaluation_trace(domain: domain, evaluated_at: evaluated_at)
+      end
+
+      # Resolves the binding tier and emergency fallback approval for one evaluation
+      # in a single synchronized snapshot, so the provider source, policy decision
+      # and configuration version always describe the same evaluation version.
+      #
+      # Precedence (highest first): the explicitly supplied client provider, the
+      # domain binding, the default (nil-domain) binding, then no provider. The
+      # domain emergency policy only changes the effective source when the winning
+      # tier is the default binding (or no provider at all).
+      def resolve_evaluation_trace(domain: nil, explicit_provider: nil, evaluated_at: nil)
+        evaluated_at ||= Time.now
+        normalized_domain = normalize_domain(domain)
+
+        @provider_mutex.synchronize do
+          version = @configuration_version
+          policy = normalized_domain ? @domain_emergency_policies[normalized_domain] : nil
+
+          if !explicit_provider.nil?
+            binding_source = EvaluationTrace::SOURCE_EXPLICIT_CLIENT
+            provider = explicit_provider
+            binding_record = nil
+          elsif normalized_domain && @providers.key?(normalized_domain)
+            binding_source = EvaluationTrace::SOURCE_DOMAIN_BINDING
+            provider = @providers[normalized_domain]
+            binding_record = @domain_binding_records[normalized_domain]
+          elsif @providers.key?(nil)
+            binding_source = EvaluationTrace::SOURCE_DEFAULT_BINDING
+            provider = @providers[nil]
+            binding_record = @domain_binding_records[nil]
+          else
+            binding_source = EvaluationTrace::SOURCE_NO_PROVIDER
+            provider = nil
+            binding_record = nil
+          end
+
+          approval, effective_source, fallback_used, safe_default =
+            emergency_fallback_decision(binding_source: binding_source, policy: policy)
+
+          EvaluationTrace.new(
+            domain: normalized_domain,
+            binding_source: binding_source,
+            source: effective_source,
+            fallback_approval: approval,
+            fallback_used: fallback_used,
+            provider: provider,
+            provider_name: provider_display_name(provider),
+            policy: policy,
+            safe_default: safe_default,
+            config_version: version,
+            bound_at: binding_record&.bound_at,
+            binding_updated_at: binding_record&.updated_at,
+            policy_decided_at: policy&.decided_at,
+            evaluated_at: evaluated_at
+          )
+        end
       end
 
       def logger=(new_logger)
@@ -127,6 +278,10 @@ module OpenFeature
         @provider_state_registry.clear
         @provider_mutex.synchronize do
           @providers.clear
+          @domain_emergency_policies.clear
+          @domain_binding_records.clear
+          @configuration_changes.clear
+          @configuration_version = 0
           @init_attempts.each_value { |attempt| abandon_init_attempt(attempt) }
           @init_attempts.clear
           @legacy_warned.clear
@@ -173,6 +328,11 @@ module OpenFeature
           new_providers = @providers.dup
           new_providers[domain] = provider
           @providers = new_providers
+
+          # Record the binding switch time and advance the auditable configuration version,
+          # but only when the bound provider instance actually changes (re-registering the
+          # same instance is not a configuration switch).
+          record_provider_binding_locked(domain, provider, previous: old_provider)
 
           # Spec 1.1.2.3: Only shutdown old provider if it's no longer bound to any domain
           if old_provider && !old_provider.equal?(provider)
@@ -347,6 +507,89 @@ module OpenFeature
 
       def extract_provider_name(provider)
         provider.respond_to?(:metadata) ? provider.metadata.name : provider.class.name
+      end
+
+      # Domains are logical string identifiers; nil/blank means the default (global) binding.
+      def normalize_domain(domain)
+        return nil if domain.nil?
+
+        normalized = domain.to_s.strip
+        normalized.empty? ? nil : normalized
+      end
+
+      def provider_display_name(provider)
+        return nil if provider.nil?
+
+        provider.respond_to?(:metadata) ? provider.metadata&.name : provider.class.name
+      end
+
+      # Records a provider binding switch and appends the matching configuration change.
+      # Caller holds +@provider_mutex+.
+      def record_provider_binding_locked(domain, provider, previous:)
+        return if previous.equal?(provider)
+
+        key = normalize_domain(domain)
+        now = Time.now
+        existing = @domain_binding_records[key]
+        record = if existing
+          DomainBindingRecord.new(domain: key, bound_at: existing.bound_at, updated_at: now)
+        else
+          DomainBindingRecord.new(domain: key, bound_at: now, updated_at: now)
+        end
+        record.freeze
+        @domain_binding_records[key] = record
+
+        append_configuration_change_locked!(
+          previous.nil? ? :provider_bound : :provider_rebound,
+          key,
+          provider_name: provider_display_name(provider)
+        )
+      end
+
+      # Appends one immutable change record and advances the configuration version.
+      # Caller holds +@provider_mutex+.
+      def append_configuration_change_locked!(kind, domain, **detail)
+        @configuration_version += 1
+        detail.freeze
+        change = ConfigurationChange.new(
+          version: @configuration_version,
+          kind: kind,
+          domain: domain,
+          at: Time.now,
+          detail: detail
+        )
+        change.freeze
+        @configuration_changes << change
+        change
+      end
+
+      # Applies the domain owner's emergency fallback convention to the winning binding tier,
+      # returning [approval, effective_source, fallback_used, safe_default].
+      def emergency_fallback_decision(binding_source:, policy:)
+        case binding_source
+        when EvaluationTrace::SOURCE_EXPLICIT_CLIENT, EvaluationTrace::SOURCE_DOMAIN_BINDING
+          [EvaluationTrace::APPROVAL_NOT_REQUIRED, binding_source, false, nil]
+        when EvaluationTrace::SOURCE_DEFAULT_BINDING
+          if policy.nil?
+            # No explicit domain decision: preserve the pre-migration behavior where the
+            # default/global provider alone decides, exactly as old applications expect.
+            [EvaluationTrace::APPROVAL_LEGACY, EvaluationTrace::SOURCE_DEFAULT_BINDING, true, nil]
+          elsif policy.allow_global_fallback?
+            [EvaluationTrace::APPROVED, EvaluationTrace::SOURCE_DEFAULT_BINDING, true, policy.safe_default]
+          else
+            [EvaluationTrace::DENIED, EvaluationTrace::SOURCE_SAFE_DEFAULT, false, policy.safe_default]
+          end
+        when EvaluationTrace::SOURCE_NO_PROVIDER
+          if policy&.denies_global_fallback?
+            [EvaluationTrace::DENIED, EvaluationTrace::SOURCE_SAFE_DEFAULT, false, policy.safe_default]
+          elsif policy&.allow_global_fallback?
+            [EvaluationTrace::APPROVED, EvaluationTrace::SOURCE_NO_PROVIDER, false, policy.safe_default]
+          else
+            [EvaluationTrace::APPROVAL_LEGACY, EvaluationTrace::SOURCE_NO_PROVIDER, false, nil]
+          end
+        else
+          [EvaluationTrace::APPROVAL_LEGACY, binding_source, false, nil]
+        end
       end
 
       def domain_scoped?(provider)

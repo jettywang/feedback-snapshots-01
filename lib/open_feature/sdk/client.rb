@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "emergency_decision"
+
 module OpenFeature
   module SDK
     # TODO: Write documentation
@@ -17,7 +19,14 @@ module OpenFeature
       SUFFIXES = %i[value details].freeze
       EMPTY_HINTS = Hooks::Hints.new.freeze
 
-      attr_reader :metadata
+      attr_reader :metadata, :configuration
+
+      # The provider explicitly supplied when this client was constructed
+      # (+Client.new(provider: ...)+). It is the highest-priority binding tier in the
+      # emergency resolution precedence and is never overridden by domain/default bindings.
+      def explicit_provider
+        @provider
+      end
 
       attr_accessor :hooks, :evaluation_context
 
@@ -35,6 +44,57 @@ module OpenFeature
 
       def provider_status
         @configuration.provider_state(resolve_provider)
+      end
+
+      # Evaluates the domain emergency kill-switch under the domain owner's explicit
+      # fallback policy.
+      #
+      # This entry point is reserved for emergency control; ordinary product experiments
+      # keep using {#fetch_boolean_value} / {#fetch_boolean_details} unchanged. The binding
+      # tier and the fallback approval are resolved once into an immutable
+      # {EvaluationTrace}, and the value is taken from the exact provider instance recorded
+      # in that trace, so a rebinding during the call cannot mix configuration versions.
+      #
+      # When the domain has no own/explicit binding and its policy denies global fallback,
+      # the policy's boolean safe default is returned with +Reason::DEFAULT+ and the global
+      # provider is not consulted. With no policy registered, the legacy default-binding
+      # behavior is preserved.
+      #
+      # @param flag_key [String] the emergency kill-switch flag key
+      # @param default_value [Boolean] value passed to the provider when the flag is
+      #   missing or evaluation fails (the policy safe default is used instead when
+      #   global fallback is denied for an unbound domain)
+      # @param evaluation_context [Hash, EvaluationContext, nil] invocation context
+      # @param evaluated_at [Time, nil] override the trace timestamp (tests/audit replay)
+      # @return [EmergencyDecision] the details plus the auditable resolution trace
+      def fetch_emergency_switch_details(flag_key: EmergencySwitch::DEFAULT_FLAG_KEY,
+        default_value: true, evaluation_context: nil, evaluated_at: nil)
+        validate_default_value_type(:boolean, default_value)
+        trace = @configuration.resolve_evaluation_trace(
+          domain: @metadata.domain,
+          explicit_provider: @provider,
+          evaluated_at: evaluated_at
+        )
+        built_context = build_evaluation_context(evaluation_context)
+
+        details = if trace.safe_default_applied?
+          resolution = Provider::ResolutionDetails.new(
+            value: trace.safe_default,
+            reason: Provider::Reason::DEFAULT
+          )
+          EvaluationDetails.new(flag_key: flag_key, resolution_details: resolution)
+        else
+          provider = trace.provider || Provider::NoOpProvider.new
+          evaluate_flag(
+            provider: provider,
+            type: :boolean,
+            flag_key: flag_key,
+            default_value: default_value,
+            evaluation_context: built_context
+          )
+        end
+
+        EmergencyDecision.new(flag_key: flag_key, details: details, trace: trace)
       end
 
       def add_handler(event_type, handler = nil, &block)

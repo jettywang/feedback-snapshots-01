@@ -18,5 +18,12 @@ module OpenFeature
     def self.set_transaction_context: (EvaluationContext evaluation_context) -> void
     def self.shutdown: () -> void
     def self.provider_metadata: (?domain: String?) -> Provider::ProviderMetadata?
+    def self.register_domain_emergency_policy: (domain: String, allow_global_fallback: bool, ?safe_default: bool, ?decided_by: String?, ?decided_at: Time?) -> DomainEmergencyPolicy
+    def self.domain_emergency_policy: (domain: String?) -> DomainEmergencyPolicy?
+    def self.remove_domain_emergency_policy: (domain: String?) -> DomainEmergencyPolicy?
+    def self.configuration_version: () -> Integer
+    def self.configuration_changes: () -> Array[untyped]
+    def self.emergency_runtime_status: (domain: String?, ?evaluated_at: Time?) -> EvaluationTrace
+    def self.resolve_evaluation_trace: (?domain: String?, ?explicit_provider: untyped?, ?evaluated_at: Time?) -> EvaluationTrace
   end
 end

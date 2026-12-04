@@ -22,6 +22,13 @@ module OpenFeature
       def hooks: () -> Array[untyped]
       def add_hooks: (*Array[untyped] new_hooks) -> void
       def evaluation_context: () -> EvaluationContext?
+      def register_domain_emergency_policy: (domain: String, allow_global_fallback: bool, ?safe_default: bool, ?decided_by: String?, ?decided_at: Time?) -> DomainEmergencyPolicy
+      def domain_emergency_policy: (domain: String?) -> DomainEmergencyPolicy?
+      def remove_domain_emergency_policy: (domain: String?) -> DomainEmergencyPolicy?
+      def configuration_version: () -> Integer
+      def configuration_changes: () -> Array[untyped]
+      def emergency_runtime_status: (domain: String?, ?evaluated_at: Time?) -> EvaluationTrace
+      def resolve_evaluation_trace: (?domain: String?, ?explicit_provider: untyped?, ?evaluated_at: Time?) -> EvaluationTrace
 
       def add_handler: (String event_type, _ToProc handler) -> void
       def remove_handler: (String event_type, _ToProc handler) -> void

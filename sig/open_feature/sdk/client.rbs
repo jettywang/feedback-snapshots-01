@@ -7,6 +7,7 @@ module OpenFeature
       EMPTY_HINTS: Hooks::Hints
 
       attr_reader metadata: ClientMetadata
+      attr_reader configuration: Configuration
       attr_accessor evaluation_context: EvaluationContext?
       attr_accessor hooks: Array[untyped]
 
@@ -14,7 +15,11 @@ module OpenFeature
 
       def add_hooks: (*Array[untyped] new_hooks) -> void
 
+      def explicit_provider: () -> untyped?
+
       def provider_status: () -> String
+
+      def fetch_emergency_switch_details: (?flag_key: String, ?default_value: bool, ?evaluation_context: EvaluationContext?, ?evaluated_at: Time?) -> EmergencyDecision
 
       def add_handler: (String event_type, ?_ToProc? handler) ?{ (Hash[Symbol, untyped]) -> void } -> void
       def remove_handler: (String event_type, ?_ToProc? handler) ?{ (Hash[Symbol, untyped]) -> void } -> void

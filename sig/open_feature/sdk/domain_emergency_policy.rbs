@@ -1,0 +1,24 @@
+module OpenFeature
+  module SDK
+    class DomainEmergencyPolicy
+      attr_reader domain: String
+      attr_reader safe_default: bool
+      attr_reader decided_by: String?
+      attr_reader decided_at: Time?
+      attr_reader revision: Integer?
+
+      def initialize: (domain: String, allow_global_fallback: bool, ?safe_default: bool, ?decided_by: String?, ?decided_at: Time?, ?revision: Integer?) -> void
+
+      def allow_global_fallback?: () -> bool
+      def allow_fallback?: () -> bool
+      def fallback_allowed?: () -> bool
+      def denies_global_fallback?: () -> bool
+      def fallback_denied?: () -> bool
+
+      def to_h: () -> Hash[Symbol, untyped]
+      def ==: (untyped other) -> bool
+      def eql?: (untyped other) -> bool
+      def hash: () -> Integer
+    end
+  end
+end

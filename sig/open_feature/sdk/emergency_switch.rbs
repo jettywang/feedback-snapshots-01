@@ -1,0 +1,17 @@
+module OpenFeature
+  module SDK
+    class EmergencySwitch
+      DEFAULT_FLAG_KEY: String
+
+      attr_reader client: Client
+      attr_reader flag_key: String
+
+      def initialize: (Client client, ?flag_key: String) -> void
+
+      def evaluate: (?evaluation_context: EvaluationContext?, ?evaluated_at: Time?) -> EmergencyDecision
+      def engaged?: (?evaluation_context: EvaluationContext?, ?evaluated_at: Time?) -> bool
+      def runtime_trace: (?evaluated_at: Time?) -> EvaluationTrace
+      def runtime_status: (?evaluated_at: Time?) -> Hash[Symbol, untyped]
+    end
+  end
+end

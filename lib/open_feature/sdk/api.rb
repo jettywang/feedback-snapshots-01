@@ -35,7 +35,10 @@ module OpenFeature
       include Singleton # Satisfies Flag Evaluation API Requirement 1.1.1; Isolated.create_api builds others (1.8.1)
       extend Forwardable
 
-      def_delegators :configuration, :provider, :set_provider, :set_provider_and_wait, :hooks, :add_hooks, :evaluation_context
+      def_delegators :configuration, :provider, :set_provider, :set_provider_and_wait, :hooks, :add_hooks,
+        :evaluation_context, :register_domain_emergency_policy, :domain_emergency_policy,
+        :remove_domain_emergency_policy, :resolve_evaluation_trace, :emergency_runtime_status,
+        :configuration_version, :configuration_changes
 
       attr_reader :configuration
 
