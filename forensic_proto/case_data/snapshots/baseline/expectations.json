@@ -1,0 +1,19 @@
+{
+  "snapshot_id": "baseline",
+  "two_same_named_exceptions": {
+    "exception_key": "Forensic-Demo-Exception",
+    "count": 2,
+    "branches": ["main", "release/2026-q4"],
+    "license_keys_in_order": ["MIT", "Apache-2.0"]
+  },
+  "bare_licenses": [
+    {"license_key": "MIT", "branch": "main", "count": 1},
+    {"license_key": "BSD-3-Clause", "branch": "main", "count": 1}
+  ],
+  "occurrence_count": 4,
+  "with_pair_count": 2,
+  "bare_symbol_count": 2,
+  "matched_approvals": ["APR-001", "APR-002", "APR-003", "APR-004"],
+  "stale_approvals": [],
+  "unapproved_current": []
+}

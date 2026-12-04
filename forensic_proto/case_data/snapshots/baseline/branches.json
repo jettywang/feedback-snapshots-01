@@ -1,0 +1,8 @@
+{
+  "snapshot_id": "baseline",
+  "title": "重新排版后的两个分支当前原文",
+  "branches": {
+    "main": "main/review-sheet.md",
+    "release/2026-q4": "release-2026-q4/review-sheet.md"
+  }
+}

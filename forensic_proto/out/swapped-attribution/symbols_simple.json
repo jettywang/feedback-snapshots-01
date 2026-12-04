@@ -1,0 +1,62 @@
+{
+  "title": "普通符号简表（无位置要求）",
+  "api": "license_expression.Licensing.license_symbols(expression, unique=True, decompose=True)",
+  "note": "与库的普通符号清单行为一致：规范键、分解 WITH、去重、按首次出现排序；不含任何偏移/行号等位置字段。出现记录数来自取证级 occurrence 清单（不去重）。",
+  "symbols": [
+    {
+      "order": 1,
+      "symbol_key": "Apache-2.0",
+      "symbol_type": "license",
+      "aliases": [
+        "Apache-2.0-License",
+        "Apache2"
+      ],
+      "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+      "occurrence_record_count": 2,
+      "branches": [
+        "main",
+        "release/2026-q4"
+      ]
+    },
+    {
+      "order": 2,
+      "symbol_key": "Forensic-Demo-Exception",
+      "symbol_type": "license-exception",
+      "aliases": [
+        "FDE-1.0"
+      ],
+      "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+      "occurrence_record_count": 2,
+      "branches": [
+        "main",
+        "release/2026-q4"
+      ]
+    },
+    {
+      "order": 3,
+      "symbol_key": "MIT",
+      "symbol_type": "license",
+      "aliases": [
+        "MIT-LICENSE"
+      ],
+      "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+      "occurrence_record_count": 1,
+      "branches": [
+        "main"
+      ]
+    },
+    {
+      "order": 4,
+      "symbol_key": "BSD-3-Clause",
+      "symbol_type": "license",
+      "aliases": [
+        "BSD-3-Clause-License"
+      ],
+      "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+      "occurrence_record_count": 1,
+      "branches": [
+        "main"
+      ]
+    }
+  ]
+}

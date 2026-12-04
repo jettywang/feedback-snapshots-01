@@ -1,0 +1,1089 @@
+{
+  "schema": "license-forensic-report/v1",
+  "tool": {
+    "prototype": "forensic_proto",
+    "prototype_version": "1.0.0",
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "generated_at_utc": "2026-12-04T18:00:50+00:00",
+    "license_expression_version": "30.4.4",
+    "workspace_git_head": "1957be77c2529439523747b2772df84a52e697f2",
+    "workspace_git_ref": "HEAD"
+  },
+  "case": {
+    "case_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58477/workspace/forensic_proto/case_data",
+    "case_root_rel": "forensic_proto/case_data",
+    "catalog": "catalog/local-license-index.json",
+    "ledger": "ledger/approvals.json",
+    "ticket": "FB-20261205-WORK-58477"
+  },
+  "snapshot": {
+    "snapshot_id": "swapped-attribution",
+    "title": "仅交换例外归属后的修订快照（main 上 E 改随 Apache-2.0）",
+    "branches": [
+      "main",
+      "release/2026-q4"
+    ]
+  },
+  "catalog_symbols": [
+    {
+      "key": "MIT",
+      "aliases": [
+        "MIT-LICENSE"
+      ],
+      "is_exception": false
+    },
+    {
+      "key": "Apache-2.0",
+      "aliases": [
+        "Apache-2.0-License",
+        "Apache2"
+      ],
+      "is_exception": false
+    },
+    {
+      "key": "Forensic-Demo-Exception",
+      "aliases": [
+        "FDE-1.0"
+      ],
+      "is_exception": true
+    },
+    {
+      "key": "BSD-3-Clause",
+      "aliases": [
+        "BSD-3-Clause-License"
+      ],
+      "is_exception": false
+    }
+  ],
+  "branches_inspected": [
+    {
+      "branch": "main",
+      "file": "snapshots/swapped-attribution/main/review-sheet.md",
+      "sha256": "e1eb7b18ecece3f9bfb5a2ff1468a4a36ae6cc4d08c8198dfd4e45ed123c4172",
+      "expression_line_count": 3
+    },
+    {
+      "branch": "release/2026-q4",
+      "file": "snapshots/swapped-attribution/release-2026-q4/review-sheet.md",
+      "sha256": "ae4807a1235e43a8b46f350154116996f7a2442fa6b62501f270c526ddcb9ddb",
+      "expression_line_count": 1
+    }
+  ],
+  "occurrence_count": 4,
+  "occurrences": [
+    {
+      "occurrence_id": "occ-0001",
+      "kind": "with_pair",
+      "branch": "main",
+      "snapshot": "swapped-attribution",
+      "file": "snapshots/swapped-attribution/main/review-sheet.md",
+      "file_sha256": "e1eb7b18ecece3f9bfb5a2ff1468a4a36ae6cc4d08c8198dfd4e45ed123c4172",
+      "line": 10,
+      "column": 1,
+      "expression_text": "Apache-2.0 WITH Forensic-Demo-Exception",
+      "expression_span": {
+        "start": 270,
+        "end": 308,
+        "length": 39,
+        "convention": "inclusive zero-based offsets: text[start:end+1]"
+      },
+      "expression_slice_verified": true,
+      "pairing": {
+        "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "license_key": "Apache-2.0",
+        "exception_key": "Forensic-Demo-Exception",
+        "canonical_render": "Apache-2.0 WITH Forensic-Demo-Exception"
+      },
+      "components": [
+        {
+          "role": "license",
+          "surface": "Apache-2.0",
+          "span": {
+            "start": 270,
+            "end": 279,
+            "length": 10,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "canonical_key": "Apache-2.0",
+          "is_exception": false,
+          "resolved_by": "known-symbol-key",
+          "token_kind": "TOKEN_SYMBOL",
+          "line": 10,
+          "column": 1,
+          "slice_verified": true,
+          "slice": "Apache-2.0"
+        },
+        {
+          "role": "with_keyword",
+          "surface": "WITH",
+          "span": {
+            "start": 281,
+            "end": 284,
+            "length": 4,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "resolved_by": "keyword:with(case-insensitive)",
+          "token_kind": "TOKEN_WITH",
+          "line": 10,
+          "column": 12,
+          "slice_verified": true,
+          "slice": "WITH"
+        },
+        {
+          "role": "exception",
+          "surface": "Forensic-Demo-Exception",
+          "span": {
+            "start": 286,
+            "end": 308,
+            "length": 23,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "canonical_key": "Forensic-Demo-Exception",
+          "is_exception": true,
+          "resolved_by": "known-symbol-key",
+          "token_kind": "TOKEN_SYMBOL",
+          "line": 10,
+          "column": 17,
+          "slice_verified": true,
+          "slice": "Forensic-Demo-Exception"
+        }
+      ],
+      "ast": {
+        "node_type": "LicenseWithExceptionSymbol",
+        "render": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "strict_parse_ok": true,
+        "canonical_expression_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "readable_expression_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "structure_consistent": true
+      },
+      "evidence_basis": [
+        "词法：Licensing.get_advanced_tokenizer() 底层为 Aho-Corasick Trie，Token.start/end 为闭区间，text[start:end+1] 即原始表面文本",
+        "分组：license_expression.build_token_groups_for_with_subexpression 将连续的 (license, WITH, exception) 三个词法 Token 归为 WITH 配对",
+        "结构：Licensing.parse(strict=True) 生成 LicenseWithExceptionSymbol(license_symbol, exception_symbol)，strict 模式校验右侧必须是 is_exception=True 的例外",
+        "渲染：expression.render('{symbol.key}') 用规范键渲染，别名/大小写/空白/括号归一后配对键稳定",
+        "交叉核对：词法配对序列 ['Apache-2.0 WITH Forensic-Demo-Exception'] / 裸符号序列 [] 与 AST get_literals() 序列一致=True"
+      ]
+    },
+    {
+      "occurrence_id": "occ-0002",
+      "kind": "bare_symbol",
+      "branch": "main",
+      "snapshot": "swapped-attribution",
+      "file": "snapshots/swapped-attribution/main/review-sheet.md",
+      "file_sha256": "e1eb7b18ecece3f9bfb5a2ff1468a4a36ae6cc4d08c8198dfd4e45ed123c4172",
+      "line": 11,
+      "column": 1,
+      "expression_text": "MIT",
+      "expression_span": {
+        "start": 310,
+        "end": 312,
+        "length": 3,
+        "convention": "inclusive zero-based offsets: text[start:end+1]"
+      },
+      "expression_slice_verified": true,
+      "pairing": {
+        "pairing_key": "MIT",
+        "license_key": "MIT",
+        "exception_key": null,
+        "canonical_render": "MIT"
+      },
+      "components": [
+        {
+          "role": "license",
+          "surface": "MIT",
+          "span": {
+            "start": 310,
+            "end": 312,
+            "length": 3,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "canonical_key": "MIT",
+          "is_exception": false,
+          "resolved_by": "known-symbol-key",
+          "token_kind": "TOKEN_SYMBOL",
+          "line": 11,
+          "column": 1,
+          "slice_verified": true,
+          "slice": "MIT"
+        }
+      ],
+      "ast": {
+        "node_type": "LicenseSymbol",
+        "render": "MIT",
+        "strict_parse_ok": true,
+        "canonical_expression_render": "MIT",
+        "readable_expression_render": "MIT",
+        "structure_consistent": true
+      },
+      "evidence_basis": [
+        "词法：Licensing.get_advanced_tokenizer() 底层为 Aho-Corasick Trie，Token.start/end 为闭区间，text[start:end+1] 即原始表面文本",
+        "分组：license_expression.build_token_groups_for_with_subexpression 将连续的 (license, WITH, exception) 三个词法 Token 归为 WITH 配对",
+        "结构：Licensing.parse(strict=True) 生成 LicenseWithExceptionSymbol(license_symbol, exception_symbol)，strict 模式校验右侧必须是 is_exception=True 的例外",
+        "渲染：expression.render('{symbol.key}') 用规范键渲染，别名/大小写/空白/括号归一后配对键稳定",
+        "交叉核对：词法配对序列 [] / 裸符号序列 ['MIT'] 与 AST get_literals() 序列一致=True"
+      ]
+    },
+    {
+      "occurrence_id": "occ-0003",
+      "kind": "bare_symbol",
+      "branch": "main",
+      "snapshot": "swapped-attribution",
+      "file": "snapshots/swapped-attribution/main/review-sheet.md",
+      "file_sha256": "e1eb7b18ecece3f9bfb5a2ff1468a4a36ae6cc4d08c8198dfd4e45ed123c4172",
+      "line": 12,
+      "column": 1,
+      "expression_text": "BSD-3-Clause",
+      "expression_span": {
+        "start": 314,
+        "end": 325,
+        "length": 12,
+        "convention": "inclusive zero-based offsets: text[start:end+1]"
+      },
+      "expression_slice_verified": true,
+      "pairing": {
+        "pairing_key": "BSD-3-Clause",
+        "license_key": "BSD-3-Clause",
+        "exception_key": null,
+        "canonical_render": "BSD-3-Clause"
+      },
+      "components": [
+        {
+          "role": "license",
+          "surface": "BSD-3-Clause",
+          "span": {
+            "start": 314,
+            "end": 325,
+            "length": 12,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "canonical_key": "BSD-3-Clause",
+          "is_exception": false,
+          "resolved_by": "known-symbol-key",
+          "token_kind": "TOKEN_SYMBOL",
+          "line": 12,
+          "column": 1,
+          "slice_verified": true,
+          "slice": "BSD-3-Clause"
+        }
+      ],
+      "ast": {
+        "node_type": "LicenseSymbol",
+        "render": "BSD-3-Clause",
+        "strict_parse_ok": true,
+        "canonical_expression_render": "BSD-3-Clause",
+        "readable_expression_render": "BSD-3-Clause",
+        "structure_consistent": true
+      },
+      "evidence_basis": [
+        "词法：Licensing.get_advanced_tokenizer() 底层为 Aho-Corasick Trie，Token.start/end 为闭区间，text[start:end+1] 即原始表面文本",
+        "分组：license_expression.build_token_groups_for_with_subexpression 将连续的 (license, WITH, exception) 三个词法 Token 归为 WITH 配对",
+        "结构：Licensing.parse(strict=True) 生成 LicenseWithExceptionSymbol(license_symbol, exception_symbol)，strict 模式校验右侧必须是 is_exception=True 的例外",
+        "渲染：expression.render('{symbol.key}') 用规范键渲染，别名/大小写/空白/括号归一后配对键稳定",
+        "交叉核对：词法配对序列 [] / 裸符号序列 ['BSD-3-Clause'] 与 AST get_literals() 序列一致=True"
+      ]
+    },
+    {
+      "occurrence_id": "occ-0004",
+      "kind": "with_pair",
+      "branch": "release/2026-q4",
+      "snapshot": "swapped-attribution",
+      "file": "snapshots/swapped-attribution/release-2026-q4/review-sheet.md",
+      "file_sha256": "ae4807a1235e43a8b46f350154116996f7a2442fa6b62501f270c526ddcb9ddb",
+      "line": 8,
+      "column": 1,
+      "expression_text": "(  Apache-2.0-License   WITH   FDE-1.0  )",
+      "expression_span": {
+        "start": 176,
+        "end": 216,
+        "length": 41,
+        "convention": "inclusive zero-based offsets: text[start:end+1]"
+      },
+      "expression_slice_verified": true,
+      "pairing": {
+        "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "license_key": "Apache-2.0",
+        "exception_key": "Forensic-Demo-Exception",
+        "canonical_render": "Apache-2.0 WITH Forensic-Demo-Exception"
+      },
+      "components": [
+        {
+          "role": "license",
+          "surface": "Apache-2.0-License",
+          "span": {
+            "start": 179,
+            "end": 196,
+            "length": 18,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "canonical_key": "Apache-2.0",
+          "is_exception": false,
+          "resolved_by": "alias:Apache-2.0-License",
+          "token_kind": "TOKEN_SYMBOL",
+          "line": 8,
+          "column": 4,
+          "slice_verified": true,
+          "slice": "Apache-2.0-License"
+        },
+        {
+          "role": "with_keyword",
+          "surface": "WITH",
+          "span": {
+            "start": 200,
+            "end": 203,
+            "length": 4,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "resolved_by": "keyword:with(case-insensitive)",
+          "token_kind": "TOKEN_WITH",
+          "line": 8,
+          "column": 25,
+          "slice_verified": true,
+          "slice": "WITH"
+        },
+        {
+          "role": "exception",
+          "surface": "FDE-1.0",
+          "span": {
+            "start": 207,
+            "end": 213,
+            "length": 7,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "canonical_key": "Forensic-Demo-Exception",
+          "is_exception": true,
+          "resolved_by": "alias:FDE-1.0",
+          "token_kind": "TOKEN_SYMBOL",
+          "line": 8,
+          "column": 32,
+          "slice_verified": true,
+          "slice": "FDE-1.0"
+        }
+      ],
+      "ast": {
+        "node_type": "LicenseWithExceptionSymbol",
+        "render": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "strict_parse_ok": true,
+        "canonical_expression_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "readable_expression_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "structure_consistent": true
+      },
+      "evidence_basis": [
+        "词法：Licensing.get_advanced_tokenizer() 底层为 Aho-Corasick Trie，Token.start/end 为闭区间，text[start:end+1] 即原始表面文本",
+        "分组：license_expression.build_token_groups_for_with_subexpression 将连续的 (license, WITH, exception) 三个词法 Token 归为 WITH 配对",
+        "结构：Licensing.parse(strict=True) 生成 LicenseWithExceptionSymbol(license_symbol, exception_symbol)，strict 模式校验右侧必须是 is_exception=True 的例外",
+        "渲染：expression.render('{symbol.key}') 用规范键渲染，别名/大小写/空白/括号归一后配对键稳定",
+        "交叉核对：词法配对序列 ['Apache-2.0 WITH Forensic-Demo-Exception'] / 裸符号序列 [] 与 AST get_literals() 序列一致=True"
+      ]
+    }
+  ],
+  "pairing_index": [
+    {
+      "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+      "license_key": "Apache-2.0",
+      "exception_key": "Forensic-Demo-Exception",
+      "occurrence_ids": [
+        "occ-0001",
+        "occ-0004"
+      ],
+      "branches": [
+        "main",
+        "release/2026-q4"
+      ]
+    }
+  ],
+  "same_named_exceptions": [
+    {
+      "exception_key": "Forensic-Demo-Exception",
+      "exception_occurrence_ids": [
+        "occ-0001",
+        "occ-0004"
+      ],
+      "pairing_keys": [
+        "Apache-2.0 WITH Forensic-Demo-Exception",
+        "Apache-2.0 WITH Forensic-Demo-Exception"
+      ],
+      "license_keys_in_order": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ],
+      "branches": [
+        "main",
+        "release/2026-q4"
+      ],
+      "count": 2
+    }
+  ],
+  "bare_licenses": [
+    {
+      "occurrence_id": "occ-0002",
+      "license_key": "MIT",
+      "branch": "main",
+      "file": "snapshots/swapped-attribution/main/review-sheet.md",
+      "line": 11,
+      "column": 1,
+      "expression_span": {
+        "start": 310,
+        "end": 312,
+        "length": 3,
+        "convention": "inclusive zero-based offsets: text[start:end+1]"
+      },
+      "surface_text": "MIT"
+    },
+    {
+      "occurrence_id": "occ-0003",
+      "license_key": "BSD-3-Clause",
+      "branch": "main",
+      "file": "snapshots/swapped-attribution/main/review-sheet.md",
+      "line": 12,
+      "column": 1,
+      "expression_span": {
+        "start": 314,
+        "end": 325,
+        "length": 12,
+        "convention": "inclusive zero-based offsets: text[start:end+1]"
+      },
+      "surface_text": "BSD-3-Clause"
+    }
+  ],
+  "symbol_occurrence_counts": {
+    "Apache-2.0": 2,
+    "BSD-3-Clause": 1,
+    "Forensic-Demo-Exception": 2,
+    "MIT": 1
+  },
+  "equivalence_checks": {
+    "source": "equivalence-variants.json",
+    "principle": "别名/大小写/括号/空白只改变表面文本与原文范围；经 license-expression 词法归一与 render('{symbol.key}') 后逻辑配对保持稳定",
+    "pairings": [
+      {
+        "expected_pairing_key": "MIT WITH Forensic-Demo-Exception",
+        "variant_count": 4,
+        "stable": true,
+        "variants": [
+          {
+            "surface": "MIT WITH Forensic-Demo-Exception",
+            "canonical_render": "MIT WITH Forensic-Demo-Exception",
+            "pairing_key": "MIT WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "MIT",
+                "span": {
+                  "start": 0,
+                  "end": 2,
+                  "length": 3,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "span": {
+                  "start": 4,
+                  "end": 7,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "Forensic-Demo-Exception",
+                "span": {
+                  "start": 9,
+                  "end": 31,
+                  "length": 23,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          },
+          {
+            "surface": "mit   with   Forensic-Demo-Exception",
+            "canonical_render": "MIT WITH Forensic-Demo-Exception",
+            "pairing_key": "MIT WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "mit",
+                "span": {
+                  "start": 0,
+                  "end": 2,
+                  "length": 3,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "with",
+                "span": {
+                  "start": 6,
+                  "end": 9,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "Forensic-Demo-Exception",
+                "span": {
+                  "start": 13,
+                  "end": 35,
+                  "length": 23,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          },
+          {
+            "surface": "( MIT-LICENSE  WITH  FDE-1.0 )",
+            "canonical_render": "MIT WITH Forensic-Demo-Exception",
+            "pairing_key": "MIT WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "MIT-LICENSE",
+                "span": {
+                  "start": 2,
+                  "end": 12,
+                  "length": 11,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "span": {
+                  "start": 15,
+                  "end": 18,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "FDE-1.0",
+                "span": {
+                  "start": 21,
+                  "end": 27,
+                  "length": 7,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          },
+          {
+            "surface": "  MIT-LICENSE\tWITH\tFDE-1.0  ",
+            "canonical_render": "MIT WITH Forensic-Demo-Exception",
+            "pairing_key": "MIT WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "MIT-LICENSE",
+                "span": {
+                  "start": 2,
+                  "end": 12,
+                  "length": 11,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "span": {
+                  "start": 14,
+                  "end": 17,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "FDE-1.0",
+                "span": {
+                  "start": 19,
+                  "end": 25,
+                  "length": 7,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "expected_pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "variant_count": 3,
+        "stable": true,
+        "variants": [
+          {
+            "surface": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "canonical_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "Apache-2.0",
+                "span": {
+                  "start": 0,
+                  "end": 9,
+                  "length": 10,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "span": {
+                  "start": 11,
+                  "end": 14,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "Forensic-Demo-Exception",
+                "span": {
+                  "start": 16,
+                  "end": 38,
+                  "length": 23,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          },
+          {
+            "surface": "(  apache-2.0-license   with   fde-1.0  )",
+            "canonical_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "apache-2.0-license",
+                "span": {
+                  "start": 3,
+                  "end": 20,
+                  "length": 18,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "with",
+                "span": {
+                  "start": 24,
+                  "end": 27,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "fde-1.0",
+                "span": {
+                  "start": 31,
+                  "end": 37,
+                  "length": 7,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          },
+          {
+            "surface": "Apache2 WITH FDE-1.0",
+            "canonical_render": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "strict_parse_ok": true,
+            "structure_consistent": true,
+            "span_slice_verified": true,
+            "stable": true,
+            "component_spans": [
+              {
+                "role": "license",
+                "surface": "Apache2",
+                "span": {
+                  "start": 0,
+                  "end": 6,
+                  "length": 7,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "span": {
+                  "start": 8,
+                  "end": 11,
+                  "length": 4,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              },
+              {
+                "role": "exception",
+                "surface": "FDE-1.0",
+                "span": {
+                  "start": 13,
+                  "end": 19,
+                  "length": 7,
+                  "convention": "inclusive zero-based offsets: text[start:end+1]"
+                },
+                "slice_verified": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "all_stable": true
+  },
+  "reconciliation": {
+    "ledger_file": "ledger/approvals.json",
+    "ledger_approval_count": 4,
+    "matched": [
+      {
+        "approval_id": "APR-002",
+        "branch": "main",
+        "component": "plain-util",
+        "recorded_expression": "MIT",
+        "parsed_contract": {
+          "kind": "bare_symbol",
+          "key": "MIT"
+        },
+        "recorded_source": {
+          "file": "snapshots/baseline/main/review-sheet.md",
+          "line": 10,
+          "context": "单独出现的裸许可 MIT，不依附任何 WITH 例外"
+        },
+        "match_basis": "同一分支内，按 license-expression 规范渲染的逻辑配对键匹配；WITH 配对与裸许可按出现类型区分，裸 MIT 不会匹配 WITH 中的 MIT",
+        "occurrence_id": "occ-0002",
+        "current_location": {
+          "file": "snapshots/swapped-attribution/main/review-sheet.md",
+          "branch": "main",
+          "line": 11,
+          "column": 1,
+          "expression_span": {
+            "start": 310,
+            "end": 312,
+            "length": 3,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "surface_text": "MIT",
+          "pairing_key": "MIT"
+        },
+        "approval_locator": {
+          "ledger_file": "ledger/approvals.json",
+          "line": 21,
+          "column": 5,
+          "end_line": 34,
+          "span": {
+            "start": 667,
+            "end": 1059,
+            "length": 393,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          }
+        }
+      },
+      {
+        "approval_id": "APR-003",
+        "branch": "release/2026-q4",
+        "component": "widget-core",
+        "recorded_expression": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "parsed_contract": {
+          "kind": "with_pair",
+          "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception"
+        },
+        "recorded_source": {
+          "file": "snapshots/baseline/release-2026-q4/review-sheet.md",
+          "line": 8,
+          "context": "发布分支上同一例外跟随 Apache-2.0；重排版后使用别名与括号"
+        },
+        "match_basis": "同一分支内，按 license-expression 规范渲染的逻辑配对键匹配；WITH 配对与裸许可按出现类型区分，裸 MIT 不会匹配 WITH 中的 MIT",
+        "occurrence_id": "occ-0004",
+        "current_location": {
+          "file": "snapshots/swapped-attribution/release-2026-q4/review-sheet.md",
+          "branch": "release/2026-q4",
+          "line": 8,
+          "column": 1,
+          "expression_span": {
+            "start": 176,
+            "end": 216,
+            "length": 41,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "surface_text": "(  Apache-2.0-License   WITH   FDE-1.0  )",
+          "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception"
+        },
+        "approval_locator": {
+          "ledger_file": "ledger/approvals.json",
+          "line": 35,
+          "column": 5,
+          "end_line": 48,
+          "span": {
+            "start": 1066,
+            "end": 1523,
+            "length": 458,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          }
+        }
+      },
+      {
+        "approval_id": "APR-004",
+        "branch": "main",
+        "component": "c-parser",
+        "recorded_expression": "BSD-3-Clause",
+        "parsed_contract": {
+          "kind": "bare_symbol",
+          "key": "BSD-3-Clause"
+        },
+        "recorded_source": {
+          "file": "snapshots/baseline/main/review-sheet.md",
+          "line": 11,
+          "context": "独立裸许可 BSD-3-Clause"
+        },
+        "match_basis": "同一分支内，按 license-expression 规范渲染的逻辑配对键匹配；WITH 配对与裸许可按出现类型区分，裸 MIT 不会匹配 WITH 中的 MIT",
+        "occurrence_id": "occ-0003",
+        "current_location": {
+          "file": "snapshots/swapped-attribution/main/review-sheet.md",
+          "branch": "main",
+          "line": 12,
+          "column": 1,
+          "expression_span": {
+            "start": 314,
+            "end": 325,
+            "length": 12,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "surface_text": "BSD-3-Clause",
+          "pairing_key": "BSD-3-Clause"
+        },
+        "approval_locator": {
+          "ledger_file": "ledger/approvals.json",
+          "line": 49,
+          "column": 5,
+          "end_line": 62,
+          "span": {
+            "start": 1530,
+            "end": 1921,
+            "length": 392,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          }
+        }
+      }
+    ],
+    "stale": [
+      {
+        "approval_id": "APR-001",
+        "branch": "main",
+        "component": "widget-core",
+        "decision": "approved",
+        "reviewer": "reviewer-wei",
+        "approved_at": "2026-11-20",
+        "recorded_expression": "MIT WITH Forensic-Demo-Exception",
+        "parsed_contract": {
+          "kind": "with_pair",
+          "pairing_key": "MIT WITH Forensic-Demo-Exception"
+        },
+        "contract_label": "WITH 配对 MIT WITH Forensic-Demo-Exception",
+        "recorded_source": {
+          "file": "snapshots/baseline/main/review-sheet.md",
+          "line": 9,
+          "context": "审查当时 main 分支审查单中的 WITH 例外配对"
+        },
+        "status": "stale_no_matching_current_occurrence",
+        "reason": "旧批准 APR-001 登记的契约（WITH 配对 MIT WITH Forensic-Demo-Exception）在分支 'main' 当前原文中不存在同类型、同规范配对的出现；该批准不再适用",
+        "approval_locator": {
+          "ledger_file": "ledger/approvals.json",
+          "line": 7,
+          "column": 5,
+          "end_line": 20,
+          "end_column": 5,
+          "span": {
+            "start": 238,
+            "end": 660,
+            "length": 423,
+            "convention": "inclusive zero-based offsets: text[start:end+1]"
+          },
+          "record_slice_contains_approval_id": true
+        },
+        "branch_current_occurrences": [
+          {
+            "occurrence_id": "occ-0001",
+            "kind": "with_pair",
+            "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "file": "snapshots/swapped-attribution/main/review-sheet.md",
+            "line": 10,
+            "column": 1
+          },
+          {
+            "occurrence_id": "occ-0002",
+            "kind": "bare_symbol",
+            "pairing_key": "MIT",
+            "file": "snapshots/swapped-attribution/main/review-sheet.md",
+            "line": 11,
+            "column": 1
+          },
+          {
+            "occurrence_id": "occ-0003",
+            "kind": "bare_symbol",
+            "pairing_key": "BSD-3-Clause",
+            "file": "snapshots/swapped-attribution/main/review-sheet.md",
+            "line": 12,
+            "column": 1
+          }
+        ],
+        "same_exception_attribution_candidates": [
+          {
+            "occurrence_id": "occ-0001",
+            "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "branch": "main",
+            "file": "snapshots/swapped-attribution/main/review-sheet.md",
+            "line": 10,
+            "column": 1,
+            "expression_span": {
+              "start": 270,
+              "end": 308,
+              "length": 39,
+              "convention": "inclusive zero-based offsets: text[start:end+1]"
+            },
+            "surface_text": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "interpretation": "同一例外仍在该分支出现，但归属许可已改变"
+          }
+        ]
+      }
+    ],
+    "unapproved_current": [
+      {
+        "occurrence_id": "occ-0001",
+        "kind": "with_pair",
+        "branch": "main",
+        "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "file": "snapshots/swapped-attribution/main/review-sheet.md",
+        "line": 10,
+        "column": 1,
+        "expression_span": {
+          "start": 270,
+          "end": 308,
+          "length": 39,
+          "convention": "inclusive zero-based offsets: text[start:end+1]"
+        },
+        "surface_text": "Apache-2.0 WITH Forensic-Demo-Exception",
+        "note": "当前原文存在该出现，但台账中没有同分支同契约的批准记录"
+      }
+    ],
+    "summary": {
+      "matched_count": 3,
+      "stale_count": 1,
+      "unapproved_current_count": 1,
+      "stale_approval_ids": [
+        "APR-001"
+      ]
+    }
+  },
+  "simple_symbol_table": {
+    "title": "普通符号简表（无位置要求）",
+    "api": "license_expression.Licensing.license_symbols(expression, unique=True, decompose=True)",
+    "note": "与库的普通符号清单行为一致：规范键、分解 WITH、去重、按首次出现排序；不含任何偏移/行号等位置字段。出现记录数来自取证级 occurrence 清单（不去重）。",
+    "symbols": [
+      {
+        "order": 1,
+        "symbol_key": "Apache-2.0",
+        "symbol_type": "license",
+        "aliases": [
+          "Apache-2.0-License",
+          "Apache2"
+        ],
+        "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+        "occurrence_record_count": 2,
+        "branches": [
+          "main",
+          "release/2026-q4"
+        ]
+      },
+      {
+        "order": 2,
+        "symbol_key": "Forensic-Demo-Exception",
+        "symbol_type": "license-exception",
+        "aliases": [
+          "FDE-1.0"
+        ],
+        "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+        "occurrence_record_count": 2,
+        "branches": [
+          "main",
+          "release/2026-q4"
+        ]
+      },
+      {
+        "order": 3,
+        "symbol_key": "MIT",
+        "symbol_type": "license",
+        "aliases": [
+          "MIT-LICENSE"
+        ],
+        "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+        "occurrence_record_count": 1,
+        "branches": [
+          "main"
+        ]
+      },
+      {
+        "order": 4,
+        "symbol_key": "BSD-3-Clause",
+        "symbol_type": "license",
+        "aliases": [
+          "BSD-3-Clause-License"
+        ],
+        "library_api": "Licensing.license_symbols(unique=True, decompose=True)",
+        "occurrence_record_count": 1,
+        "branches": [
+          "main"
+        ]
+      }
+    ]
+  }
+}

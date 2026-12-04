@@ -1,0 +1,90 @@
+==> Python: .venv/bin/python
+license-expression: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58477/workspace/src/license_expression/__init__.py
+==> [1/5] baseline audit (two branches, same exception, bare MIT)
+[audit:baseline] report written: forensic_proto/out/baseline/forensic_report.json
+[audit:baseline] verification written: forensic_proto/out/baseline/verification.json
+[audit:baseline] markdown report: forensic_proto/out/baseline/forensic_report.md
+[audit:baseline] simple symbol table: forensic_proto/out/baseline/symbols_simple.json
+[audit:baseline] simple symbol table: forensic_proto/out/baseline/symbols_simple.csv
+[audit:baseline] simple symbol table: forensic_proto/out/baseline/symbols_simple.md
+[verify] 10/10 checks passed -> ok=True
+  [PASS] report-schema: 报告结构与 schema 版本
+  [PASS] span-reslice-current-original: 所有原文范围按当前文件重新切片均与表面文本一致（引用跳到当前原文位置）
+  [PASS] lex-ast-consistency: 词法 WITH 分组与 license-expression AST/渲染结构一致且 strict 解析通过
+  [PASS] two-same-named-exceptions: 从重读报告核对两个同名例外 Forensic-Demo-Exception（分属两个分支、跟随两项许可）
+  [PASS] bare-license-MIT: 从重读报告核对裸许可 MIT@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] bare-license-BSD-3-Clause: 从重读报告核对裸许可 BSD-3-Clause@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] occurrence-totals: 出现记录总数与类型计数
+  [PASS] equivalence-stability: 别名/括号/空白等价重排的逻辑配对稳定且范围可回切
+  [PASS] approval-reconciliation: 旧批准对账：匹配/失效清单与失效批准台账定位符合场景预期
+  [PASS] simple-symbol-table-parity: 简表与 Licensing.license_symbols 普通符号清单行为一致且无位置字段
+==> [2/5] swapped-attribution audit (exception ownership swapped)
+[audit:swapped-attribution] report written: forensic_proto/out/swapped-attribution/forensic_report.json
+[audit:swapped-attribution] verification written: forensic_proto/out/swapped-attribution/verification.json
+[audit:swapped-attribution] markdown report: forensic_proto/out/swapped-attribution/forensic_report.md
+[audit:swapped-attribution] simple symbol table: forensic_proto/out/swapped-attribution/symbols_simple.json
+[audit:swapped-attribution] simple symbol table: forensic_proto/out/swapped-attribution/symbols_simple.csv
+[audit:swapped-attribution] simple symbol table: forensic_proto/out/swapped-attribution/symbols_simple.md
+[verify] 10/10 checks passed -> ok=True
+  [PASS] report-schema: 报告结构与 schema 版本
+  [PASS] span-reslice-current-original: 所有原文范围按当前文件重新切片均与表面文本一致（引用跳到当前原文位置）
+  [PASS] lex-ast-consistency: 词法 WITH 分组与 license-expression AST/渲染结构一致且 strict 解析通过
+  [PASS] two-same-named-exceptions: 从重读报告核对两个同名例外 Forensic-Demo-Exception（分属两个分支、跟随两项许可）
+  [PASS] bare-license-MIT: 从重读报告核对裸许可 MIT@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] bare-license-BSD-3-Clause: 从重读报告核对裸许可 BSD-3-Clause@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] occurrence-totals: 出现记录总数与类型计数
+  [PASS] equivalence-stability: 别名/括号/空白等价重排的逻辑配对稳定且范围可回切
+  [PASS] approval-reconciliation: 旧批准对账：匹配/失效清单与失效批准台账定位符合场景预期
+  [PASS] simple-symbol-table-parity: 简表与 Licensing.license_symbols 普通符号清单行为一致且无位置字段
+==> [3/5] position-free plain symbol tables (reviewer quick view)
+[symbols] position-free plain symbol table for snapshot baseline:
+   1. MIT                          license          count=2 branches=main
+   2. Forensic-Demo-Exception      license-exception count=2 branches=main,release/2026-q4
+   3. BSD-3-Clause                 license          count=1 branches=main
+   4. Apache-2.0                   license          count=1 branches=release/2026-q4
+[symbols] written: forensic_proto/out/baseline/symbols_simple.json
+[symbols] written: forensic_proto/out/baseline/symbols_simple.csv
+[symbols] written: forensic_proto/out/baseline/symbols_simple.md
+[symbols] position-free plain symbol table for snapshot swapped-attribution:
+   1. Apache-2.0                   license          count=2 branches=main,release/2026-q4
+   2. Forensic-Demo-Exception      license-exception count=2 branches=main,release/2026-q4
+   3. MIT                          license          count=1 branches=main
+   4. BSD-3-Clause                 license          count=1 branches=main
+[symbols] written: forensic_proto/out/swapped-attribution/symbols_simple.json
+[symbols] written: forensic_proto/out/swapped-attribution/symbols_simple.csv
+[symbols] written: forensic_proto/out/swapped-attribution/symbols_simple.md
+==> [4/5] independent write->re-read verification of both reports
+[verify] verification written: forensic_proto/out/baseline/verification.json
+[verify] 10/10 checks passed -> ok=True
+  [PASS] report-schema: 报告结构与 schema 版本
+  [PASS] span-reslice-current-original: 所有原文范围按当前文件重新切片均与表面文本一致（引用跳到当前原文位置）
+  [PASS] lex-ast-consistency: 词法 WITH 分组与 license-expression AST/渲染结构一致且 strict 解析通过
+  [PASS] two-same-named-exceptions: 从重读报告核对两个同名例外 Forensic-Demo-Exception（分属两个分支、跟随两项许可）
+  [PASS] bare-license-MIT: 从重读报告核对裸许可 MIT@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] bare-license-BSD-3-Clause: 从重读报告核对裸许可 BSD-3-Clause@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] occurrence-totals: 出现记录总数与类型计数
+  [PASS] equivalence-stability: 别名/括号/空白等价重排的逻辑配对稳定且范围可回切
+  [PASS] approval-reconciliation: 旧批准对账：匹配/失效清单与失效批准台账定位符合场景预期
+  [PASS] simple-symbol-table-parity: 简表与 Licensing.license_symbols 普通符号清单行为一致且无位置字段
+[verify] verification written: forensic_proto/out/swapped-attribution/verification.json
+[verify] 10/10 checks passed -> ok=True
+  [PASS] report-schema: 报告结构与 schema 版本
+  [PASS] span-reslice-current-original: 所有原文范围按当前文件重新切片均与表面文本一致（引用跳到当前原文位置）
+  [PASS] lex-ast-consistency: 词法 WITH 分组与 license-expression AST/渲染结构一致且 strict 解析通过
+  [PASS] two-same-named-exceptions: 从重读报告核对两个同名例外 Forensic-Demo-Exception（分属两个分支、跟随两项许可）
+  [PASS] bare-license-MIT: 从重读报告核对裸许可 MIT@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] bare-license-BSD-3-Clause: 从重读报告核对裸许可 BSD-3-Clause@main 的独立出现（不与 WITH 内同名许可合并）
+  [PASS] occurrence-totals: 出现记录总数与类型计数
+  [PASS] equivalence-stability: 别名/括号/空白等价重排的逻辑配对稳定且范围可回切
+  [PASS] approval-reconciliation: 旧批准对账：匹配/失效清单与失效批准台账定位符合场景预期
+  [PASS] simple-symbol-table-parity: 简表与 Licensing.license_symbols 普通符号清单行为一致且无位置字段
+==> [5/5] prototype self-tests (pytest)
+..........                                                               [100%]
+10 passed in 0.50s
+==> Done. Key artifacts:
+    forensic_proto/out/baseline/forensic_report.md
+    forensic_proto/out/baseline/forensic_report.json
+    forensic_proto/out/swapped-attribution/forensic_report.md
+    forensic_proto/out/swapped-attribution/forensic_report.json
+    forensic_proto/out/baseline/symbols_simple.md
+    forensic_proto/out/swapped-attribution/verification.json

@@ -1,0 +1,26 @@
+[
+  {
+    "key": "MIT",
+    "aliases": ["MIT-LICENSE"],
+    "is_deprecated": false,
+    "is_exception": false
+  },
+  {
+    "key": "Apache-2.0",
+    "aliases": ["Apache-2.0-License", "Apache2"],
+    "is_deprecated": false,
+    "is_exception": false
+  },
+  {
+    "key": "Forensic-Demo-Exception",
+    "aliases": ["FDE-1.0"],
+    "is_deprecated": false,
+    "is_exception": true
+  },
+  {
+    "key": "BSD-3-Clause",
+    "aliases": ["BSD-3-Clause-License"],
+    "is_deprecated": false,
+    "is_exception": false
+  }
+]

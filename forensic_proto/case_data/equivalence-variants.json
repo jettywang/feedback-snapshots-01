@@ -1,0 +1,22 @@
+{
+  "comment": "等价重排矩阵：别名、大小写、括号、不同空白只改变表面文本与范围，不改变规范配对。",
+  "pairings": [
+    {
+      "pairing_key": "MIT WITH Forensic-Demo-Exception",
+      "variants": [
+        "MIT WITH Forensic-Demo-Exception",
+        "mit   with   Forensic-Demo-Exception",
+        "( MIT-LICENSE  WITH  FDE-1.0 )",
+        "  MIT-LICENSE\tWITH\tFDE-1.0  "
+      ]
+    },
+    {
+      "pairing_key": "Apache-2.0 WITH Forensic-Demo-Exception",
+      "variants": [
+        "Apache-2.0 WITH Forensic-Demo-Exception",
+        "(  apache-2.0-license   with   fde-1.0  )",
+        "Apache2 WITH FDE-1.0"
+      ]
+    }
+  ]
+}

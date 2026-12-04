@@ -1,0 +1,5 @@
+order,symbol_key,symbol_type,aliases,occurrence_record_count,branches
+1,MIT,license,MIT-LICENSE,2,main
+2,Forensic-Demo-Exception,license-exception,FDE-1.0,2,main; release/2026-q4
+3,BSD-3-Clause,license,BSD-3-Clause-License,1,main
+4,Apache-2.0,license,Apache-2.0-License; Apache2,1,release/2026-q4

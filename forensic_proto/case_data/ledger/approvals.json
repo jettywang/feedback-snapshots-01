@@ -1,0 +1,64 @@
+{
+  "ledger_id": "APR-LEDGER-FB-20261205-WORK-58477",
+  "title": "依赖审查单旧批准记录（取证原型台账）",
+  "review_ticket": "FB-20261205-WORK-58477",
+  "note": "每条批准保存审查当时登记的规范表达式与分支/原文位置线索；对账时以 license-expression 重新词法解析并在当前原文中重算范围。",
+  "approvals": [
+    {
+      "approval_id": "APR-001",
+      "branch": "main",
+      "component": "widget-core",
+      "decision": "approved",
+      "reviewer": "reviewer-wei",
+      "approved_at": "2026-11-20",
+      "recorded_expression": "MIT WITH Forensic-Demo-Exception",
+      "recorded_source": {
+        "file": "snapshots/baseline/main/review-sheet.md",
+        "line": 9,
+        "context": "审查当时 main 分支审查单中的 WITH 例外配对"
+      }
+    },
+    {
+      "approval_id": "APR-002",
+      "branch": "main",
+      "component": "plain-util",
+      "decision": "approved",
+      "reviewer": "reviewer-wei",
+      "approved_at": "2026-11-20",
+      "recorded_expression": "MIT",
+      "recorded_source": {
+        "file": "snapshots/baseline/main/review-sheet.md",
+        "line": 10,
+        "context": "单独出现的裸许可 MIT，不依附任何 WITH 例外"
+      }
+    },
+    {
+      "approval_id": "APR-003",
+      "branch": "release/2026-q4",
+      "component": "widget-core",
+      "decision": "approved",
+      "reviewer": "reviewer-an",
+      "approved_at": "2026-11-25",
+      "recorded_expression": "Apache-2.0 WITH Forensic-Demo-Exception",
+      "recorded_source": {
+        "file": "snapshots/baseline/release-2026-q4/review-sheet.md",
+        "line": 8,
+        "context": "发布分支上同一例外跟随 Apache-2.0；重排版后使用别名与括号"
+      }
+    },
+    {
+      "approval_id": "APR-004",
+      "branch": "main",
+      "component": "c-parser",
+      "decision": "approved",
+      "reviewer": "reviewer-wei",
+      "approved_at": "2026-11-20",
+      "recorded_expression": "BSD-3-Clause",
+      "recorded_source": {
+        "file": "snapshots/baseline/main/review-sheet.md",
+        "line": 11,
+        "context": "独立裸许可 BSD-3-Clause"
+      }
+    }
+  ]
+}

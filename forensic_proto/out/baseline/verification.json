@@ -1,0 +1,308 @@
+{
+  "ok": true,
+  "snapshot_id": "baseline",
+  "check_count": 10,
+  "passed_count": 10,
+  "checks": [
+    {
+      "id": "report-schema",
+      "title": "报告结构与 schema 版本",
+      "ok": true,
+      "detail": {
+        "schema": "license-forensic-report/v1",
+        "expected": "license-forensic-report/v1",
+        "occurrence_count": 4
+      }
+    },
+    {
+      "id": "span-reslice-current-original",
+      "title": "所有原文范围按当前文件重新切片均与表面文本一致（引用跳到当前原文位置）",
+      "ok": true,
+      "detail": {
+        "checked_occurrences": 4,
+        "details": [
+          {
+            "occurrence_id": "occ-0001",
+            "file": "snapshots/baseline/main/review-sheet.md",
+            "line": 9,
+            "expression_slice_ok": true,
+            "components": [
+              {
+                "role": "license",
+                "surface": "MIT",
+                "file_line": 9,
+                "file_column": 1,
+                "slice_ok": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "file_line": 9,
+                "file_column": 5,
+                "slice_ok": true
+              },
+              {
+                "role": "exception",
+                "surface": "Forensic-Demo-Exception",
+                "file_line": 9,
+                "file_column": 10,
+                "slice_ok": true
+              }
+            ]
+          },
+          {
+            "occurrence_id": "occ-0002",
+            "file": "snapshots/baseline/main/review-sheet.md",
+            "line": 10,
+            "expression_slice_ok": true,
+            "components": [
+              {
+                "role": "license",
+                "surface": "MIT",
+                "file_line": 10,
+                "file_column": 1,
+                "slice_ok": true
+              }
+            ]
+          },
+          {
+            "occurrence_id": "occ-0003",
+            "file": "snapshots/baseline/main/review-sheet.md",
+            "line": 11,
+            "expression_slice_ok": true,
+            "components": [
+              {
+                "role": "license",
+                "surface": "BSD-3-Clause",
+                "file_line": 11,
+                "file_column": 1,
+                "slice_ok": true
+              }
+            ]
+          },
+          {
+            "occurrence_id": "occ-0004",
+            "file": "snapshots/baseline/release-2026-q4/review-sheet.md",
+            "line": 8,
+            "expression_slice_ok": true,
+            "components": [
+              {
+                "role": "license",
+                "surface": "Apache-2.0-License",
+                "file_line": 8,
+                "file_column": 4,
+                "slice_ok": true
+              },
+              {
+                "role": "with_keyword",
+                "surface": "WITH",
+                "file_line": 8,
+                "file_column": 25,
+                "slice_ok": true
+              },
+              {
+                "role": "exception",
+                "surface": "FDE-1.0",
+                "file_line": 8,
+                "file_column": 32,
+                "slice_ok": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "lex-ast-consistency",
+      "title": "词法 WITH 分组与 license-expression AST/渲染结构一致且 strict 解析通过",
+      "ok": true,
+      "detail": [
+        {
+          "occurrence_id": "occ-0001",
+          "strict_parse_ok": true,
+          "structure_consistent": true,
+          "canonical_render": "MIT WITH Forensic-Demo-Exception"
+        },
+        {
+          "occurrence_id": "occ-0002",
+          "strict_parse_ok": true,
+          "structure_consistent": true,
+          "canonical_render": "MIT"
+        },
+        {
+          "occurrence_id": "occ-0003",
+          "strict_parse_ok": true,
+          "structure_consistent": true,
+          "canonical_render": "BSD-3-Clause"
+        },
+        {
+          "occurrence_id": "occ-0004",
+          "strict_parse_ok": true,
+          "structure_consistent": true,
+          "canonical_render": "Apache-2.0 WITH Forensic-Demo-Exception"
+        }
+      ]
+    },
+    {
+      "id": "two-same-named-exceptions",
+      "title": "从重读报告核对两个同名例外 Forensic-Demo-Exception（分属两个分支、跟随两项许可）",
+      "ok": true,
+      "detail": {
+        "exception_key": "Forensic-Demo-Exception",
+        "count": 2,
+        "expected_count": 2,
+        "records_read_from_report": [
+          {
+            "occurrence_id": "occ-0001",
+            "branch": "main",
+            "file": "snapshots/baseline/main/review-sheet.md",
+            "line": 9,
+            "column": 1,
+            "pairing": "MIT WITH Forensic-Demo-Exception",
+            "expression_span": {
+              "start": 172,
+              "end": 203,
+              "length": 32,
+              "convention": "inclusive zero-based offsets: text[start:end+1]"
+            }
+          },
+          {
+            "occurrence_id": "occ-0004",
+            "branch": "release/2026-q4",
+            "file": "snapshots/baseline/release-2026-q4/review-sheet.md",
+            "line": 8,
+            "column": 1,
+            "pairing": "Apache-2.0 WITH Forensic-Demo-Exception",
+            "expression_span": {
+              "start": 176,
+              "end": 216,
+              "length": 41,
+              "convention": "inclusive zero-based offsets: text[start:end+1]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bare-license-MIT",
+      "title": "从重读报告核对裸许可 MIT@main 的独立出现（不与 WITH 内同名许可合并）",
+      "ok": true,
+      "detail": {
+        "license_key": "MIT",
+        "branch": "main",
+        "expected_count": 1,
+        "actual_count": 1,
+        "records": [
+          {
+            "occurrence_id": "occ-0002",
+            "file": "snapshots/baseline/main/review-sheet.md",
+            "line": 10,
+            "column": 1,
+            "surface_text": "MIT",
+            "expression_span": {
+              "start": 205,
+              "end": 207,
+              "length": 3,
+              "convention": "inclusive zero-based offsets: text[start:end+1]"
+            }
+          }
+        ],
+        "paired_same_key_records_kept_separate": [
+          "occ-0001"
+        ]
+      }
+    },
+    {
+      "id": "bare-license-BSD-3-Clause",
+      "title": "从重读报告核对裸许可 BSD-3-Clause@main 的独立出现（不与 WITH 内同名许可合并）",
+      "ok": true,
+      "detail": {
+        "license_key": "BSD-3-Clause",
+        "branch": "main",
+        "expected_count": 1,
+        "actual_count": 1,
+        "records": [
+          {
+            "occurrence_id": "occ-0003",
+            "file": "snapshots/baseline/main/review-sheet.md",
+            "line": 11,
+            "column": 1,
+            "surface_text": "BSD-3-Clause",
+            "expression_span": {
+              "start": 209,
+              "end": 220,
+              "length": 12,
+              "convention": "inclusive zero-based offsets: text[start:end+1]"
+            }
+          }
+        ],
+        "paired_same_key_records_kept_separate": []
+      }
+    },
+    {
+      "id": "occurrence-totals",
+      "title": "出现记录总数与类型计数",
+      "ok": true,
+      "detail": {
+        "reported": 4,
+        "expected": 4,
+        "with_pair": 2,
+        "bare_symbol": 2
+      }
+    },
+    {
+      "id": "equivalence-stability",
+      "title": "别名/括号/空白等价重排的逻辑配对稳定且范围可回切",
+      "ok": true,
+      "detail": {
+        "all_stable": true,
+        "failed_variants": [],
+        "pairing_count": 2
+      }
+    },
+    {
+      "id": "approval-reconciliation",
+      "title": "旧批准对账：匹配/失效清单与失效批准台账定位符合场景预期",
+      "ok": true,
+      "detail": {
+        "matched": [
+          "APR-001",
+          "APR-002",
+          "APR-003",
+          "APR-004"
+        ],
+        "expected_matched": [
+          "APR-001",
+          "APR-002",
+          "APR-003",
+          "APR-004"
+        ],
+        "stale": [],
+        "expected_stale": [],
+        "stale_locators": [],
+        "unapproved_current": [],
+        "expected_unapproved_current": []
+      }
+    },
+    {
+      "id": "simple-symbol-table-parity",
+      "title": "简表与 Licensing.license_symbols 普通符号清单行为一致且无位置字段",
+      "ok": true,
+      "detail": {
+        "library_order": [
+          "MIT",
+          "Forensic-Demo-Exception",
+          "BSD-3-Clause",
+          "Apache-2.0"
+        ],
+        "report_order": [
+          "MIT",
+          "Forensic-Demo-Exception",
+          "BSD-3-Clause",
+          "Apache-2.0"
+        ],
+        "position_free": true
+      }
+    }
+  ]
+}
