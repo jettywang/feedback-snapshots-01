@@ -47,6 +47,7 @@ Contents
    deploying
    json_api
    sql_queries
+   query_field_migration
    authentication
    performance
    csv_export

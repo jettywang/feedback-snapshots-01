@@ -1,0 +1,102 @@
+{
+  "query": {
+    "database": "crm",
+    "name": "partner-contact-export",
+    "title": "客户联系清单",
+    "sql_sha256": "38510f2507beae0b9341500b7a2b555eda93bd38c503bc19b65dd88aeaa8232a",
+    "is_private": false,
+    "source": "user"
+  },
+  "baseline_version": 1,
+  "enabled_version": 2,
+  "event_id": 0,
+  "artifact": {
+    "path": "query-migration-evidence/exports/partner-02-upgraded.csv",
+    "url": "/crm/partner-contact-export.csv",
+    "status": 200,
+    "content_type": "text/plain; charset=utf-8",
+    "sha256": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe",
+    "byte_count": 117
+  },
+  "manifest": {
+    "identity": {
+      "database": "crm",
+      "name": "partner-contact-export",
+      "title": "客户联系清单",
+      "sql_sha256": "38510f2507beae0b9341500b7a2b555eda93bd38c503bc19b65dd88aeaa8232a",
+      "is_private": false,
+      "source": "user"
+    },
+    "sql": "SELECT id, partner_name AS contact_name, public_email AS contact FROM partner_contacts ORDER BY id",
+    "output_columns": [
+      "id",
+      "contact_name",
+      "contact"
+    ],
+    "rules": [
+      {
+        "output": "id",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "id"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": ""
+      },
+      {
+        "output": "contact_name",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "partner_name"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": ""
+      },
+      {
+        "output": "contact",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "public_email"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": "新公开列策略：合作方 contact 改由已批准的公开联系字段提供"
+      }
+    ],
+    "observed_sources": [
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "id"
+      },
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "partner_name"
+      },
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "public_email"
+      }
+    ],
+    "output": {
+      "path": "query-migration-evidence/exports/partner-02-upgraded.csv",
+      "url": "/crm/partner-contact-export.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe",
+      "byte_count": 117
+    },
+    "authorized_at": "2026-12-04T16:26:57+00:00",
+    "candidate_id": "candidate-partner-public-contact-v2",
+    "reason": "公开列字段规则升级：外发 contact 改由合作方获准的 public_email 提供，输出列名保持 contact",
+    "based_on_baseline_version": 1,
+    "previous_sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180"
+  }
+}

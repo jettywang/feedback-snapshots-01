@@ -1,0 +1,1406 @@
+{
+  "question_id": "FB-20261205-WORK-58423",
+  "title": "已有保存查询的公开列策略渐进升级",
+  "generated_at": "2026-12-04T16:26:57+00:00",
+  "workdir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58423/workspace/query-migration-evidence",
+  "shared_display_title": "客户联系清单",
+  "seed": {
+    "partner_contacts_rows": 2,
+    "internal_staff_rows": 2,
+    "legacy_directory_rows": 2
+  },
+  "identities": [
+    {
+      "role": "outbound-partner",
+      "database": "crm",
+      "name": "partner-contact-export"
+    },
+    {
+      "role": "internal-audit",
+      "database": "crm",
+      "name": "internal-audit-contact"
+    },
+    {
+      "role": "legacy-calls",
+      "database": "crm",
+      "name": "legacy-call-contact"
+    }
+  ],
+  "artifacts": [
+    {
+      "role": "partner_export",
+      "stage": "baseline",
+      "path": "exports/partner-01-baseline.csv",
+      "url": "/crm/partner-contact-export.csv",
+      "status": 200,
+      "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+      "bytes": 129,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "legacy_export",
+      "stage": "baseline",
+      "path": "exports/legacy-01-baseline.csv",
+      "url": "/crm/legacy-call-contact.csv",
+      "status": 200,
+      "sha256": "cd672977af52507cb41ce40e1a38918d00d1ab385a4ff9c238d245dc62755d71",
+      "bytes": 105,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "internal_export",
+      "stage": "baseline",
+      "path": "exports/internal-01-baseline.csv",
+      "url": "/crm/internal-audit-contact.csv",
+      "status": 200,
+      "sha256": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b",
+      "bytes": 133,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "partner_export",
+      "stage": "enabled",
+      "path": "exports/partner-02-upgraded.csv",
+      "url": "/crm/partner-contact-export.csv",
+      "status": 200,
+      "sha256": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe",
+      "bytes": 117,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "internal_export",
+      "stage": "after-enable",
+      "path": "exports/internal-02-after-enable.csv",
+      "url": "/crm/internal-audit-contact.csv",
+      "status": 200,
+      "sha256": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b",
+      "bytes": 133,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "partner_export",
+      "stage": "rollback",
+      "path": "exports/partner-03-rollback.csv",
+      "url": "/crm/partner-contact-export.csv",
+      "status": 200,
+      "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+      "bytes": 129,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "internal_export",
+      "stage": "after-rollback",
+      "path": "exports/internal-03-after-rollback.csv",
+      "url": "/crm/internal-audit-contact.csv",
+      "status": 200,
+      "sha256": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b",
+      "bytes": 133,
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "role": "legacy_export",
+      "stage": "after-rollback",
+      "path": "exports/legacy-02-after-rollback.csv",
+      "url": "/crm/legacy-call-contact.csv",
+      "status": 200,
+      "sha256": "cd672977af52507cb41ce40e1a38918d00d1ab385a4ff9c238d245dc62755d71",
+      "bytes": 105,
+      "content_type": "text/plain; charset=utf-8"
+    }
+  ],
+  "stages": {
+    "candidate_validation": {
+      "report": {
+        "ok": true,
+        "identity": {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "title": "客户联系清单",
+          "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+          "is_private": false,
+          "source": "user"
+        },
+        "candidate": {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "sql": "SELECT id, partner_name AS contact_name, public_email AS contact FROM partner_contacts ORDER BY id",
+          "fields": [
+            {
+              "output": "id",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "id"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": ""
+            },
+            {
+              "output": "contact_name",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "partner_name"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": ""
+            },
+            {
+              "output": "contact",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "public_email"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": "新公开列策略：合作方 contact 改由已批准的公开联系字段提供"
+            }
+          ],
+          "actor": "local-migration",
+          "reason": "公开列字段规则升级：外发 contact 改由合作方获准的 public_email 提供，输出列名保持 contact",
+          "forbidden_sources": [
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "private_email"
+            }
+          ],
+          "candidate_id": "candidate-partner-public-contact-v2"
+        },
+        "output_columns": [
+          "id",
+          "contact_name",
+          "contact"
+        ],
+        "observed_sources": [
+          {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "id"
+          },
+          {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "partner_name"
+          },
+          {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "public_email"
+          }
+        ],
+        "bindings": [
+          {
+            "output": "id",
+            "scope": "external",
+            "classification": "public",
+            "declared_source": {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "id"
+            },
+            "output_column_present": true,
+            "source_observed_in_sql": true,
+            "classification_allowed_for_scope": true,
+            "matched": true,
+            "issue": null
+          },
+          {
+            "output": "contact_name",
+            "scope": "external",
+            "classification": "public",
+            "declared_source": {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "partner_name"
+            },
+            "output_column_present": true,
+            "source_observed_in_sql": true,
+            "classification_allowed_for_scope": true,
+            "matched": true,
+            "issue": null
+          },
+          {
+            "output": "contact",
+            "scope": "external",
+            "classification": "public",
+            "declared_source": {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "public_email"
+            },
+            "output_column_present": true,
+            "source_observed_in_sql": true,
+            "classification_allowed_for_scope": true,
+            "matched": true,
+            "issue": null
+          }
+        ],
+        "forbidden_hits": [],
+        "shared_display_names": [
+          {
+            "database": "crm",
+            "name": "internal-audit-contact",
+            "title": "客户联系清单"
+          },
+          {
+            "database": "crm",
+            "name": "legacy-call-contact",
+            "title": "客户联系清单"
+          },
+          {
+            "database": "crm",
+            "name": "partner-contact-export",
+            "title": "客户联系清单"
+          }
+        ],
+        "issues": [],
+        "validated_at": "2026-12-04T16:26:57+00:00"
+      },
+      "report_path": "reports/candidate-01-validation.json"
+    },
+    "candidate_source_mismatch_rejected": {
+      "ok": false,
+      "identity": {
+        "database": "crm",
+        "name": "partner-contact-export",
+        "title": "客户联系清单",
+        "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+        "is_private": false,
+        "source": "user"
+      },
+      "candidate": {
+        "database": "crm",
+        "name": "partner-contact-export",
+        "sql": "SELECT id, partner_name AS contact_name, private_email AS contact FROM partner_contacts ORDER BY id",
+        "fields": [
+          {
+            "output": "id",
+            "source": {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "id"
+            },
+            "scope": "external",
+            "classification": "public",
+            "note": ""
+          },
+          {
+            "output": "contact_name",
+            "source": {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "partner_name"
+            },
+            "scope": "external",
+            "classification": "public",
+            "note": ""
+          },
+          {
+            "output": "contact",
+            "source": {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "public_email"
+            },
+            "scope": "external",
+            "classification": "public",
+            "note": "新公开列策略：合作方 contact 改由已批准的公开联系字段提供"
+          }
+        ],
+        "actor": "local-migration",
+        "reason": "故意错配：规则声明新源，SQL 仍读旧受限字段",
+        "forbidden_sources": [
+          {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "private_email"
+          }
+        ],
+        "candidate_id": "candidate-partner-source-mismatch"
+      },
+      "output_columns": [
+        "id",
+        "contact_name",
+        "contact"
+      ],
+      "observed_sources": [
+        {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "partner_name"
+        },
+        {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "private_email"
+        }
+      ],
+      "bindings": [
+        {
+          "output": "id",
+          "scope": "external",
+          "classification": "public",
+          "declared_source": {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "id"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": true,
+          "matched": true,
+          "issue": null
+        },
+        {
+          "output": "contact_name",
+          "scope": "external",
+          "classification": "public",
+          "declared_source": {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "partner_name"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": true,
+          "matched": true,
+          "issue": null
+        },
+        {
+          "output": "contact",
+          "scope": "external",
+          "classification": "public",
+          "declared_source": {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "public_email"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": false,
+          "classification_allowed_for_scope": true,
+          "matched": false,
+          "issue": null
+        }
+      ],
+      "forbidden_hits": [
+        {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "private_email"
+        }
+      ],
+      "shared_display_names": [
+        {
+          "database": "crm",
+          "name": "internal-audit-contact",
+          "title": "客户联系清单"
+        },
+        {
+          "database": "crm",
+          "name": "legacy-call-contact",
+          "title": "客户联系清单"
+        },
+        {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "title": "客户联系清单"
+        }
+      ],
+      "issues": [
+        "declared source crm.partner_contacts.public_email for output 'contact' is not read by the candidate SQL",
+        "candidate still reads retired/forbidden source crm.partner_contacts.private_email"
+      ],
+      "validated_at": "2026-12-04T16:26:57+00:00"
+    },
+    "candidate_cross_source_rejected": {
+      "ok": false,
+      "identity": {
+        "database": "crm",
+        "name": "partner-contact-export",
+        "title": "客户联系清单",
+        "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+        "is_private": false,
+        "source": "user"
+      },
+      "candidate": {
+        "database": "crm",
+        "name": "partner-contact-export",
+        "sql": "SELECT id, staff_name AS contact_name, work_email AS contact FROM internal_staff ORDER BY id",
+        "fields": [
+          {
+            "output": "id",
+            "source": {
+              "database": "crm",
+              "table": "internal_staff",
+              "column": "id"
+            },
+            "scope": "external",
+            "classification": "internal",
+            "note": ""
+          },
+          {
+            "output": "contact_name",
+            "source": {
+              "database": "crm",
+              "table": "internal_staff",
+              "column": "staff_name"
+            },
+            "scope": "external",
+            "classification": "internal",
+            "note": ""
+          },
+          {
+            "output": "contact",
+            "source": {
+              "database": "crm",
+              "table": "internal_staff",
+              "column": "work_email"
+            },
+            "scope": "external",
+            "classification": "internal",
+            "note": ""
+          }
+        ],
+        "actor": "local-migration",
+        "reason": "故意按同名别名迁移到内网源（跨查询误绑）",
+        "forbidden_sources": [],
+        "candidate_id": "candidate-partner-cross-query-source"
+      },
+      "output_columns": [
+        "id",
+        "contact_name",
+        "contact"
+      ],
+      "observed_sources": [
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        }
+      ],
+      "bindings": [
+        {
+          "output": "id",
+          "scope": "external",
+          "classification": "internal",
+          "declared_source": {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "id"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": false,
+          "matched": false,
+          "issue": "external output 'id' is bound to crm.internal_staff.id classified 'internal'; external rules require 'public'"
+        },
+        {
+          "output": "contact_name",
+          "scope": "external",
+          "classification": "internal",
+          "declared_source": {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "staff_name"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": false,
+          "matched": false,
+          "issue": "external output 'contact_name' is bound to crm.internal_staff.staff_name classified 'internal'; external rules require 'public'"
+        },
+        {
+          "output": "contact",
+          "scope": "external",
+          "classification": "internal",
+          "declared_source": {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "work_email"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": false,
+          "matched": false,
+          "issue": "external output 'contact' is bound to crm.internal_staff.work_email classified 'internal'; external rules require 'public'"
+        }
+      ],
+      "forbidden_hits": [],
+      "shared_display_names": [
+        {
+          "database": "crm",
+          "name": "internal-audit-contact",
+          "title": "客户联系清单"
+        },
+        {
+          "database": "crm",
+          "name": "legacy-call-contact",
+          "title": "客户联系清单"
+        },
+        {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "title": "客户联系清单"
+        }
+      ],
+      "issues": [
+        "external output 'id' is bound to crm.internal_staff.id classified 'internal'; external rules require 'public'",
+        "external output 'contact_name' is bound to crm.internal_staff.staff_name classified 'internal'; external rules require 'public'",
+        "external output 'contact' is bound to crm.internal_staff.work_email classified 'internal'; external rules require 'public'"
+      ],
+      "validated_at": "2026-12-04T16:26:57+00:00"
+    },
+    "enable": {
+      "enabled_version": 2,
+      "baseline_version": 1,
+      "artifact": {
+        "path": "query-migration-evidence/exports/partner-02-upgraded.csv",
+        "url": "/crm/partner-contact-export.csv",
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "sha256": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe",
+        "byte_count": 117
+      }
+    },
+    "rollback": {
+      "rollback_version": 3,
+      "restored_baseline_version": 1,
+      "output_matches_baseline": true,
+      "sources_match_baseline": true,
+      "artifact": {
+        "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+        "url": "/crm/partner-contact-export.csv",
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+        "byte_count": 129
+      }
+    }
+  },
+  "read_traces": {
+    "internal-baseline": {
+      "output_columns": [
+        "id",
+        "staff_name",
+        "contact"
+      ],
+      "read_fields": [
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        }
+      ],
+      "row_count": 2
+    },
+    "internal-after-enable": {
+      "output_columns": [
+        "id",
+        "staff_name",
+        "contact"
+      ],
+      "read_fields": [
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        }
+      ],
+      "row_count": 2
+    },
+    "internal-after-rollback": {
+      "output_columns": [
+        "id",
+        "staff_name",
+        "contact"
+      ],
+      "read_fields": [
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        }
+      ],
+      "row_count": 2
+    }
+  },
+  "checks": [
+    {
+      "name": "shared-display-name-has-three-distinct-identities",
+      "ok": true,
+      "detail": [
+        {
+          "database": "crm",
+          "name": "internal-audit-contact",
+          "title": "客户联系清单"
+        },
+        {
+          "database": "crm",
+          "name": "legacy-call-contact",
+          "title": "客户联系清单"
+        },
+        {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "title": "客户联系清单"
+        }
+      ]
+    },
+    {
+      "name": "partner-baseline-export-200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "legacy-baseline-export-200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "internal-baseline-export-is-real-csv-200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "internal-baseline-csv-header",
+      "ok": true,
+      "detail": [
+        "id",
+        "staff_name",
+        "contact"
+      ]
+    },
+    {
+      "name": "internal-baseline-csv-contains-source-values",
+      "ok": true,
+      "detail": "id,staff_name,contact\n1,林审计（内审）,lin.audit@internal.example\n2,周合规（内审）,zhou.compliance@internal.example\n"
+    },
+    {
+      "name": "internal-baseline-reads-own-source",
+      "ok": true,
+      "detail": [
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        }
+      ]
+    },
+    {
+      "name": "partner-baseline-column-is-contact",
+      "ok": true,
+      "detail": [
+        "id",
+        "contact_name",
+        "contact"
+      ]
+    },
+    {
+      "name": "candidate-validates",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "candidate-binds-new-real-source",
+      "ok": true,
+      "detail": [
+        {
+          "output": "id",
+          "scope": "external",
+          "classification": "public",
+          "declared_source": {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "id"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": true,
+          "matched": true,
+          "issue": null
+        },
+        {
+          "output": "contact_name",
+          "scope": "external",
+          "classification": "public",
+          "declared_source": {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "partner_name"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": true,
+          "matched": true,
+          "issue": null
+        },
+        {
+          "output": "contact",
+          "scope": "external",
+          "classification": "public",
+          "declared_source": {
+            "database": "crm",
+            "table": "partner_contacts",
+            "column": "public_email"
+          },
+          "output_column_present": true,
+          "source_observed_in_sql": true,
+          "classification_allowed_for_scope": true,
+          "matched": true,
+          "issue": null
+        }
+      ]
+    },
+    {
+      "name": "source-mismatch-candidate-rejected",
+      "ok": true,
+      "detail": [
+        "declared source crm.partner_contacts.public_email for output 'contact' is not read by the candidate SQL",
+        "candidate still reads retired/forbidden source crm.partner_contacts.private_email"
+      ]
+    },
+    {
+      "name": "cross-query-source-candidate-rejected",
+      "ok": true,
+      "detail": [
+        "external output 'id' is bound to crm.internal_staff.id classified 'internal'; external rules require 'public'",
+        "external output 'contact_name' is bound to crm.internal_staff.staff_name classified 'internal'; external rules require 'public'",
+        "external output 'contact' is bound to crm.internal_staff.work_email classified 'internal'; external rules require 'public'"
+      ]
+    },
+    {
+      "name": "enable-export-200",
+      "ok": true,
+      "detail": {
+        "path": "query-migration-evidence/exports/partner-02-upgraded.csv",
+        "url": "/crm/partner-contact-export.csv",
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "sha256": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe",
+        "byte_count": 117
+      }
+    },
+    {
+      "name": "enable-recorded-new-output-fingerprint",
+      "ok": true,
+      "detail": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe"
+    },
+    {
+      "name": "upgraded-file-keeps-same-output-column-name",
+      "ok": true,
+      "detail": {
+        "before": [
+          "id",
+          "contact_name",
+          "contact"
+        ],
+        "upgraded": [
+          "id",
+          "contact_name",
+          "contact"
+        ]
+      }
+    },
+    {
+      "name": "upgraded-file-uses-approved-public-source-values",
+      "ok": true,
+      "detail": "id,contact_name,contact\n1,Acme 合作方,acme.public@partner.example\n2,Beta 合作方,beta.public@partner.example\n"
+    },
+    {
+      "name": "upgraded-file-leaks-no-restricted-values",
+      "ok": true,
+      "detail": "id,contact_name,contact\n1,Acme 合作方,acme.public@partner.example\n2,Beta 合作方,beta.public@partner.example\n"
+    },
+    {
+      "name": "upgraded-file-fingerprint-differs-from-baseline",
+      "ok": true,
+      "detail": {
+        "before": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+        "upgraded": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe"
+      }
+    },
+    {
+      "name": "upgraded-row-count-preserved",
+      "ok": true,
+      "detail": {
+        "before": 2,
+        "upgraded": 2
+      }
+    },
+    {
+      "name": "partner-query-sql-is-upgraded",
+      "ok": true,
+      "detail": "SELECT id, partner_name AS contact_name, public_email AS contact FROM partner_contacts ORDER BY id"
+    },
+    {
+      "name": "internal-query-untouched-by-enable",
+      "ok": true,
+      "detail": "SELECT id, staff_name, work_email AS contact FROM internal_staff ORDER BY id"
+    },
+    {
+      "name": "legacy-query-untouched-by-enable",
+      "ok": true,
+      "detail": "SELECT id, legacy_label, contact_phone AS contact FROM legacy_directory ORDER BY id"
+    },
+    {
+      "name": "internal-after-enable-export-is-real-csv-200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "internal-after-enable-csv-header",
+      "ok": true,
+      "detail": [
+        "id",
+        "staff_name",
+        "contact"
+      ]
+    },
+    {
+      "name": "internal-after-enable-csv-contains-source-values",
+      "ok": true,
+      "detail": "id,staff_name,contact\n1,林审计（内审）,lin.audit@internal.example\n2,周合规（内审）,zhou.compliance@internal.example\n"
+    },
+    {
+      "name": "internal-reads-unchanged-after-enable",
+      "ok": true,
+      "detail": {
+        "baseline": [
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "id"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "staff_name"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "work_email"
+          }
+        ],
+        "after_enable": [
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "id"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "staff_name"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "work_email"
+          }
+        ]
+      }
+    },
+    {
+      "name": "internal-export-identical-after-enable",
+      "ok": true,
+      "detail": {
+        "baseline": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b",
+        "after_enable": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b"
+      }
+    },
+    {
+      "name": "internal-trace-never-reads-partner-source",
+      "ok": true,
+      "detail": [
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        }
+      ]
+    },
+    {
+      "name": "rollback-reports-output-matches-baseline",
+      "ok": true,
+      "detail": {
+        "query": {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "title": "客户联系清单",
+          "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+          "is_private": false,
+          "source": "user"
+        },
+        "restored_baseline_version": 1,
+        "rollback_version": 3,
+        "output_matches_baseline": true,
+        "sources_match_baseline": true,
+        "artifact": {
+          "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+          "url": "/crm/partner-contact-export.csv",
+          "status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+          "byte_count": 129
+        },
+        "manifest": {
+          "identity": {
+            "database": "crm",
+            "name": "partner-contact-export",
+            "title": "客户联系清单",
+            "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+            "is_private": false,
+            "source": "user"
+          },
+          "sql": "SELECT id, partner_name AS contact_name, private_email AS contact FROM partner_contacts ORDER BY id",
+          "output_columns": [
+            "id",
+            "contact_name",
+            "contact"
+          ],
+          "rules": [
+            {
+              "output": "id",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "id"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": ""
+            },
+            {
+              "output": "contact_name",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "partner_name"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": ""
+            },
+            {
+              "output": "contact",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "private_email"
+              },
+              "scope": "external",
+              "classification": "restricted",
+              "note": "调整前旧字段规则获准的外发源字段"
+            }
+          ],
+          "observed_sources": [
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "id"
+            },
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "partner_name"
+            },
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "private_email"
+            }
+          ],
+          "output": {
+            "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+            "url": "/crm/partner-contact-export.csv",
+            "status": 200,
+            "content_type": "text/plain; charset=utf-8",
+            "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+            "byte_count": 129
+          },
+          "authorized_at": "2026-12-04T16:26:57+00:00",
+          "restored_baseline_version": 1,
+          "output_matches_baseline": true,
+          "sources_match_baseline": true
+        }
+      }
+    },
+    {
+      "name": "rollback-reports-sources-match-baseline",
+      "ok": true,
+      "detail": {
+        "query": {
+          "database": "crm",
+          "name": "partner-contact-export",
+          "title": "客户联系清单",
+          "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+          "is_private": false,
+          "source": "user"
+        },
+        "restored_baseline_version": 1,
+        "rollback_version": 3,
+        "output_matches_baseline": true,
+        "sources_match_baseline": true,
+        "artifact": {
+          "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+          "url": "/crm/partner-contact-export.csv",
+          "status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+          "byte_count": 129
+        },
+        "manifest": {
+          "identity": {
+            "database": "crm",
+            "name": "partner-contact-export",
+            "title": "客户联系清单",
+            "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+            "is_private": false,
+            "source": "user"
+          },
+          "sql": "SELECT id, partner_name AS contact_name, private_email AS contact FROM partner_contacts ORDER BY id",
+          "output_columns": [
+            "id",
+            "contact_name",
+            "contact"
+          ],
+          "rules": [
+            {
+              "output": "id",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "id"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": ""
+            },
+            {
+              "output": "contact_name",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "partner_name"
+              },
+              "scope": "external",
+              "classification": "public",
+              "note": ""
+            },
+            {
+              "output": "contact",
+              "source": {
+                "database": "crm",
+                "table": "partner_contacts",
+                "column": "private_email"
+              },
+              "scope": "external",
+              "classification": "restricted",
+              "note": "调整前旧字段规则获准的外发源字段"
+            }
+          ],
+          "observed_sources": [
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "id"
+            },
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "partner_name"
+            },
+            {
+              "database": "crm",
+              "table": "partner_contacts",
+              "column": "private_email"
+            }
+          ],
+          "output": {
+            "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+            "url": "/crm/partner-contact-export.csv",
+            "status": 200,
+            "content_type": "text/plain; charset=utf-8",
+            "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+            "byte_count": 129
+          },
+          "authorized_at": "2026-12-04T16:26:57+00:00",
+          "restored_baseline_version": 1,
+          "output_matches_baseline": true,
+          "sources_match_baseline": true
+        }
+      }
+    },
+    {
+      "name": "rollback-file-byte-identical-to-baseline-export",
+      "ok": true,
+      "detail": {
+        "baseline_sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+        "rollback_sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447"
+      }
+    },
+    {
+      "name": "rollback-file-restores-old-authorized-source-values",
+      "ok": true,
+      "detail": "id,contact_name,contact\n1,Acme 合作方,acme.confidential@partner.example\n2,Beta 合作方,beta.confidential@partner.example\n"
+    },
+    {
+      "name": "partner-query-sql-restored",
+      "ok": true,
+      "detail": "SELECT id, partner_name AS contact_name, private_email AS contact FROM partner_contacts ORDER BY id"
+    },
+    {
+      "name": "internal-query-untouched-by-rollback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "legacy-query-untouched-by-rollback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "internal-after-rollback-export-is-real-csv-200",
+      "ok": true,
+      "detail": 200
+    },
+    {
+      "name": "internal-after-rollback-csv-header",
+      "ok": true,
+      "detail": [
+        "id",
+        "staff_name",
+        "contact"
+      ]
+    },
+    {
+      "name": "internal-after-rollback-csv-contains-source-values",
+      "ok": true,
+      "detail": "id,staff_name,contact\n1,林审计（内审）,lin.audit@internal.example\n2,周合规（内审）,zhou.compliance@internal.example\n"
+    },
+    {
+      "name": "internal-reads-unchanged-after-rollback",
+      "ok": true,
+      "detail": {
+        "baseline": [
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "id"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "staff_name"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "work_email"
+          }
+        ],
+        "after_rollback": [
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "id"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "staff_name"
+          },
+          {
+            "database": "crm",
+            "table": "internal_staff",
+            "column": "work_email"
+          }
+        ]
+      }
+    },
+    {
+      "name": "internal-export-identical-after-rollback",
+      "ok": true,
+      "detail": {
+        "baseline": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b",
+        "after_rollback": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b"
+      }
+    },
+    {
+      "name": "legacy-export-unchanged-through-both-changes",
+      "ok": true,
+      "detail": {
+        "before": "cd672977af52507cb41ce40e1a38918d00d1ab385a4ff9c238d245dc62755d71",
+        "after": "cd672977af52507cb41ce40e1a38918d00d1ab385a4ff9c238d245dc62755d71"
+      }
+    }
+  ],
+  "ok": true,
+  "shared_display_name_identities": [
+    {
+      "database": "crm",
+      "name": "internal-audit-contact",
+      "title": "客户联系清单"
+    },
+    {
+      "database": "crm",
+      "name": "legacy-call-contact",
+      "title": "客户联系清单"
+    },
+    {
+      "database": "crm",
+      "name": "partner-contact-export",
+      "title": "客户联系清单"
+    }
+  ],
+  "ledger": {
+    "partner": [
+      {
+        "version": 1,
+        "phase": "baseline",
+        "output_sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+        "actor": "local-migration"
+      },
+      {
+        "version": 2,
+        "phase": "enabled",
+        "output_sha256": "c18c2f7038e17aaf90de7e21d74f42e4fcfe71f290dddb8b06192602ca4bbdbe",
+        "actor": "local-migration"
+      },
+      {
+        "version": 3,
+        "phase": "rollback",
+        "output_sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+        "actor": "local-migration"
+      }
+    ],
+    "internal": [
+      {
+        "version": 1,
+        "phase": "baseline",
+        "output_sha256": "67550601c6b29bedf818accebde0fbca0bc84d6e6c42c53b2a10e2ac06b96e8b",
+        "actor": "local-migration"
+      }
+    ],
+    "legacy": [
+      {
+        "version": 1,
+        "phase": "baseline",
+        "output_sha256": "cd672977af52507cb41ce40e1a38918d00d1ab385a4ff9c238d245dc62755d71",
+        "actor": "local-migration"
+      }
+    ],
+    "events": [
+      {
+        "action": "enable",
+        "status": "ok",
+        "count": 1
+      },
+      {
+        "action": "rollback",
+        "status": "ok",
+        "count": 1
+      },
+      {
+        "action": "snapshot-baseline",
+        "status": "ok",
+        "count": 3
+      },
+      {
+        "action": "validate-candidate",
+        "status": "ok",
+        "count": 1
+      },
+      {
+        "action": "validate-candidate",
+        "status": "rejected",
+        "count": 2
+      }
+    ],
+    "read_evidence_stages": [
+      {
+        "stage": "after-enable",
+        "count": 1
+      },
+      {
+        "stage": "after-rollback",
+        "count": 1
+      },
+      {
+        "stage": "baseline",
+        "count": 1
+      }
+    ]
+  },
+  "summary_zh": "已按查询身份完成候选验证、启用与回退：仅外发查询 crm/partner-contact-export 的 contact 源字段由 partner_contacts.private_email 升级为 partner_contacts.public_email；实际外发 CSV、回退文件与基线逐字节一致；内网查询 crm/internal-audit-contact 在启用和回退两次变更中实际读取的列始终为 internal_staff.id、internal_staff.staff_name、internal_staff.work_email。"
+}

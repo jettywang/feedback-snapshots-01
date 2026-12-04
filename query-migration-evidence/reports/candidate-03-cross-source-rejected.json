@@ -1,0 +1,148 @@
+{
+  "ok": false,
+  "identity": {
+    "database": "crm",
+    "name": "partner-contact-export",
+    "title": "客户联系清单",
+    "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+    "is_private": false,
+    "source": "user"
+  },
+  "candidate": {
+    "database": "crm",
+    "name": "partner-contact-export",
+    "sql": "SELECT id, staff_name AS contact_name, work_email AS contact FROM internal_staff ORDER BY id",
+    "fields": [
+      {
+        "output": "id",
+        "source": {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "id"
+        },
+        "scope": "external",
+        "classification": "internal",
+        "note": ""
+      },
+      {
+        "output": "contact_name",
+        "source": {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "staff_name"
+        },
+        "scope": "external",
+        "classification": "internal",
+        "note": ""
+      },
+      {
+        "output": "contact",
+        "source": {
+          "database": "crm",
+          "table": "internal_staff",
+          "column": "work_email"
+        },
+        "scope": "external",
+        "classification": "internal",
+        "note": ""
+      }
+    ],
+    "actor": "local-migration",
+    "reason": "故意按同名别名迁移到内网源（跨查询误绑）",
+    "forbidden_sources": [],
+    "candidate_id": "candidate-partner-cross-query-source"
+  },
+  "output_columns": [
+    "id",
+    "contact_name",
+    "contact"
+  ],
+  "observed_sources": [
+    {
+      "database": "crm",
+      "table": "internal_staff",
+      "column": "id"
+    },
+    {
+      "database": "crm",
+      "table": "internal_staff",
+      "column": "staff_name"
+    },
+    {
+      "database": "crm",
+      "table": "internal_staff",
+      "column": "work_email"
+    }
+  ],
+  "bindings": [
+    {
+      "output": "id",
+      "scope": "external",
+      "classification": "internal",
+      "declared_source": {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "id"
+      },
+      "output_column_present": true,
+      "source_observed_in_sql": true,
+      "classification_allowed_for_scope": false,
+      "matched": false,
+      "issue": "external output 'id' is bound to crm.internal_staff.id classified 'internal'; external rules require 'public'"
+    },
+    {
+      "output": "contact_name",
+      "scope": "external",
+      "classification": "internal",
+      "declared_source": {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "staff_name"
+      },
+      "output_column_present": true,
+      "source_observed_in_sql": true,
+      "classification_allowed_for_scope": false,
+      "matched": false,
+      "issue": "external output 'contact_name' is bound to crm.internal_staff.staff_name classified 'internal'; external rules require 'public'"
+    },
+    {
+      "output": "contact",
+      "scope": "external",
+      "classification": "internal",
+      "declared_source": {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "work_email"
+      },
+      "output_column_present": true,
+      "source_observed_in_sql": true,
+      "classification_allowed_for_scope": false,
+      "matched": false,
+      "issue": "external output 'contact' is bound to crm.internal_staff.work_email classified 'internal'; external rules require 'public'"
+    }
+  ],
+  "forbidden_hits": [],
+  "shared_display_names": [
+    {
+      "database": "crm",
+      "name": "internal-audit-contact",
+      "title": "客户联系清单"
+    },
+    {
+      "database": "crm",
+      "name": "legacy-call-contact",
+      "title": "客户联系清单"
+    },
+    {
+      "database": "crm",
+      "name": "partner-contact-export",
+      "title": "客户联系清单"
+    }
+  ],
+  "issues": [
+    "external output 'id' is bound to crm.internal_staff.id classified 'internal'; external rules require 'public'",
+    "external output 'contact_name' is bound to crm.internal_staff.staff_name classified 'internal'; external rules require 'public'",
+    "external output 'contact' is bound to crm.internal_staff.work_email classified 'internal'; external rules require 'public'"
+  ],
+  "validated_at": "2026-12-04T16:26:57+00:00"
+}

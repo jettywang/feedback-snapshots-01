@@ -1,0 +1,102 @@
+{
+  "query": {
+    "database": "crm",
+    "name": "partner-contact-export",
+    "title": "客户联系清单",
+    "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+    "is_private": false,
+    "source": "user"
+  },
+  "restored_baseline_version": 1,
+  "rollback_version": 3,
+  "output_matches_baseline": true,
+  "sources_match_baseline": true,
+  "artifact": {
+    "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+    "url": "/crm/partner-contact-export.csv",
+    "status": 200,
+    "content_type": "text/plain; charset=utf-8",
+    "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+    "byte_count": 129
+  },
+  "manifest": {
+    "identity": {
+      "database": "crm",
+      "name": "partner-contact-export",
+      "title": "客户联系清单",
+      "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+      "is_private": false,
+      "source": "user"
+    },
+    "sql": "SELECT id, partner_name AS contact_name, private_email AS contact FROM partner_contacts ORDER BY id",
+    "output_columns": [
+      "id",
+      "contact_name",
+      "contact"
+    ],
+    "rules": [
+      {
+        "output": "id",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "id"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": ""
+      },
+      {
+        "output": "contact_name",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "partner_name"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": ""
+      },
+      {
+        "output": "contact",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "private_email"
+        },
+        "scope": "external",
+        "classification": "restricted",
+        "note": "调整前旧字段规则获准的外发源字段"
+      }
+    ],
+    "observed_sources": [
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "id"
+      },
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "partner_name"
+      },
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "private_email"
+      }
+    ],
+    "output": {
+      "path": "query-migration-evidence/exports/partner-03-rollback.csv",
+      "url": "/crm/partner-contact-export.csv",
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "271eb729635a8a5b7f72cb9b12defc6b61aee3a3f0901c31d70caefd1e898447",
+      "byte_count": 129
+    },
+    "authorized_at": "2026-12-04T16:26:57+00:00",
+    "restored_baseline_version": 1,
+    "output_matches_baseline": true,
+    "sources_match_baseline": true
+  }
+}

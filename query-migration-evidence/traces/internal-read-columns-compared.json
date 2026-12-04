@@ -1,0 +1,77 @@
+{
+  "internal-baseline": {
+    "output_columns": [
+      "id",
+      "staff_name",
+      "contact"
+    ],
+    "read_fields": [
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "id"
+      },
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "staff_name"
+      },
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "work_email"
+      }
+    ],
+    "row_count": 2
+  },
+  "internal-after-enable": {
+    "output_columns": [
+      "id",
+      "staff_name",
+      "contact"
+    ],
+    "read_fields": [
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "id"
+      },
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "staff_name"
+      },
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "work_email"
+      }
+    ],
+    "row_count": 2
+  },
+  "internal-after-rollback": {
+    "output_columns": [
+      "id",
+      "staff_name",
+      "contact"
+    ],
+    "read_fields": [
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "id"
+      },
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "staff_name"
+      },
+      {
+        "database": "crm",
+        "table": "internal_staff",
+        "column": "work_email"
+      }
+    ],
+    "row_count": 2
+  }
+}

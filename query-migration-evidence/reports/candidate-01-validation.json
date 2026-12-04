@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "identity": {
+    "database": "crm",
+    "name": "partner-contact-export",
+    "title": "客户联系清单",
+    "sql_sha256": "606047cafa678b4c53696072fba31a53456919026a3869aecfdcc6bd0704c180",
+    "is_private": false,
+    "source": "user"
+  },
+  "candidate": {
+    "database": "crm",
+    "name": "partner-contact-export",
+    "sql": "SELECT id, partner_name AS contact_name, public_email AS contact FROM partner_contacts ORDER BY id",
+    "fields": [
+      {
+        "output": "id",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "id"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": ""
+      },
+      {
+        "output": "contact_name",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "partner_name"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": ""
+      },
+      {
+        "output": "contact",
+        "source": {
+          "database": "crm",
+          "table": "partner_contacts",
+          "column": "public_email"
+        },
+        "scope": "external",
+        "classification": "public",
+        "note": "新公开列策略：合作方 contact 改由已批准的公开联系字段提供"
+      }
+    ],
+    "actor": "local-migration",
+    "reason": "公开列字段规则升级：外发 contact 改由合作方获准的 public_email 提供，输出列名保持 contact",
+    "forbidden_sources": [
+      {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "private_email"
+      }
+    ],
+    "candidate_id": "candidate-partner-public-contact-v2"
+  },
+  "output_columns": [
+    "id",
+    "contact_name",
+    "contact"
+  ],
+  "observed_sources": [
+    {
+      "database": "crm",
+      "table": "partner_contacts",
+      "column": "id"
+    },
+    {
+      "database": "crm",
+      "table": "partner_contacts",
+      "column": "partner_name"
+    },
+    {
+      "database": "crm",
+      "table": "partner_contacts",
+      "column": "public_email"
+    }
+  ],
+  "bindings": [
+    {
+      "output": "id",
+      "scope": "external",
+      "classification": "public",
+      "declared_source": {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "id"
+      },
+      "output_column_present": true,
+      "source_observed_in_sql": true,
+      "classification_allowed_for_scope": true,
+      "matched": true,
+      "issue": null
+    },
+    {
+      "output": "contact_name",
+      "scope": "external",
+      "classification": "public",
+      "declared_source": {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "partner_name"
+      },
+      "output_column_present": true,
+      "source_observed_in_sql": true,
+      "classification_allowed_for_scope": true,
+      "matched": true,
+      "issue": null
+    },
+    {
+      "output": "contact",
+      "scope": "external",
+      "classification": "public",
+      "declared_source": {
+        "database": "crm",
+        "table": "partner_contacts",
+        "column": "public_email"
+      },
+      "output_column_present": true,
+      "source_observed_in_sql": true,
+      "classification_allowed_for_scope": true,
+      "matched": true,
+      "issue": null
+    }
+  ],
+  "forbidden_hits": [],
+  "shared_display_names": [
+    {
+      "database": "crm",
+      "name": "internal-audit-contact",
+      "title": "客户联系清单"
+    },
+    {
+      "database": "crm",
+      "name": "legacy-call-contact",
+      "title": "客户联系清单"
+    },
+    {
+      "database": "crm",
+      "name": "partner-contact-export",
+      "title": "客户联系清单"
+    }
+  ],
+  "issues": [],
+  "validated_at": "2026-12-04T16:26:57+00:00"
+}
