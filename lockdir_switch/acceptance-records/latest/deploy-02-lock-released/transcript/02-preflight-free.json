@@ -1,0 +1,152 @@
+{
+  "step": "02-preflight-free",
+  "at": "2026-12-05T03:38:05+08:00",
+  "argv": [
+    "python -m lockdir_switch",
+    "preflight",
+    "--lock-dir",
+    "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+    "--service-account",
+    "apple",
+    "--service-group",
+    "staff",
+    "--dir-mode",
+    "0750",
+    "--file-mode",
+    "0640",
+    "--grace-seconds",
+    "300",
+    "--state-path",
+    "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+    "--json"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"command\": \"preflight\",\n  \"ok\": true,\n  \"config\": {\n    \"lock_dir\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks\",\n    \"service_account\": \"apple\",\n    \"service_group\": \"staff\",\n    \"dir_mode\": \"0750\",\n    \"file_mode\": \"0640\",\n    \"grace_seconds\": 300,\n    \"poll_interval\": 1.0,\n    \"state_path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json\",\n    \"marker_globs\": [\n      \"*.lock\",\n      \"*.lck\"\n    ],\n    \"extra_markers\": [],\n    \"inject_fault\": null,\n    \"allow_active_holders\": false\n  },\n  \"report\": {\n    \"generated_at\": \"2026-12-05T03:38:06+08:00\",\n    \"lock_dir\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks\",\n    \"lock_dir_fact\": {\n      \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks\",\n      \"exists\": true,\n      \"kind\": \"dir\",\n      \"owner\": \"apple\",\n      \"uid\": 501,\n      \"group\": \"wheel\",\n      \"gid\": 0,\n      \"mode_octal\": \"0777\",\n      \"mode_string\": \"drwxrwxrwx\",\n      \"size\": 96,\n      \"listing\": \"drwxrwxrwx@ 3 apple  wheel  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks\",\n      \"acl_text\": null,\n      \"error\": null\n    },\n    \"markers\": [\n      {\n        \"name\": \"jobs.lock\",\n        \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock\",\n        \"fact\": {\n          \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock\",\n          \"exists\": true,\n          \"kind\": \"file\",\n          \"owner\": \"apple\",\n          \"uid\": 501,\n          \"group\": \"wheel\",\n          \"gid\": 0,\n          \"mode_octal\": \"0600\",\n          \"mode_string\": \"-rw-------\",\n          \"size\": 0,\n          \"listing\": \"-rw-------@ 1 apple  wheel  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock\",\n          \"acl_text\": null,\n          \"error\": null\n        },\n        \"hold_state\": \"free\",\n        \"holder_pids\": [],\n        \"holder_detail\": null,\n        \"probe_error\": null\n      }\n    ],\n    \"service_account\": {\n      \"name\": \"apple\",\n      \"exists\": true,\n      \"uid\": 501,\n      \"gid\": 20,\n      \"reason\": null\n    },\n    \"service_group\": {\n      \"name\": \"staff\",\n      \"exists\": true,\n      \"uid\": null,\n      \"gid\": 20,\n      \"reason\": null\n    },\n    \"current_principal\": {\n      \"name\": \"apple\",\n      \"exists\": true,\n      \"uid\": 501,\n      \"gid\": 20,\n      \"reason\": \"staff\"\n    },\n    \"target_dir_mode_octal\": \"0750\",\n    \"target_file_mode_octal\": \"0640\",\n    \"marker_globs\": [\n      \"*.lock\",\n      \"*.lck\"\n    ],\n    \"held_markers\": [],\n    \"holder_pids\": [],\n    \"capability\": {\n      \"is_root\": false,\n      \"chown_owner_possible\": true,\n      \"chown_group_possible\": true,\n      \"chmod_dir_possible\": true,\n      \"chmod_markers_possible\": true,\n      \"apply_attempt_will_reach_syscall\": true\n    },\n    \"impact\": [\n      \"目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks 当前权限 0777（drwxrwxrwx）属主 apple:wheel，其他用户可写；收窄为 apple:staff 0750 后，非服务账号将不能在目录内创建/改名/删除标记文件。\",\n      \"目录所有权需从 apple:wheel 调整为 apple:staff。\",\n      \"标记 jobs.lock（0600 apple:wheel）：属主 apple:wheel → apple:staff，模式 0600 → 0640；当前无持有。\"\n    ],\n    \"notes\": []\n  },\n  \"decision\": {\n    \"verdict\": \"READY_TO_SWITCH\",\n    \"exit_code\": 0,\n    \"can_apply\": true,\n    \"reasons\": [\n      \"无活跃旧锁，目标账号可解析，当前身份具备权限，读回权限尚未达标。\"\n    ],\n    \"next_action\": \"执行 `migrate` 完成收窄（演练可先加 --dry-run 查看计划）。\",\n    \"completion_hint\": \"现在执行可在数秒内完成切换。\",\n    \"grace\": {\n      \"grace_seconds\": 300,\n      \"started_at\": null,\n      \"deadline\": \"2026-12-05T03:43:06+08:00\",\n      \"remaining_seconds\": 300.0,\n      \"expired\": false,\n      \"forecast\": true\n    }\n  }\n}\n",
+  "stderr_tail": "",
+  "json": {
+    "command": "preflight",
+    "ok": true,
+    "config": {
+      "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+      "service_account": "apple",
+      "service_group": "staff",
+      "dir_mode": "0750",
+      "file_mode": "0640",
+      "grace_seconds": 300,
+      "poll_interval": 1.0,
+      "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+      "marker_globs": [
+        "*.lock",
+        "*.lck"
+      ],
+      "extra_markers": [],
+      "inject_fault": null,
+      "allow_active_holders": false
+    },
+    "report": {
+      "generated_at": "2026-12-05T03:38:06+08:00",
+      "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+      "lock_dir_fact": {
+        "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "exists": true,
+        "kind": "dir",
+        "owner": "apple",
+        "uid": 501,
+        "group": "wheel",
+        "gid": 0,
+        "mode_octal": "0777",
+        "mode_string": "drwxrwxrwx",
+        "size": 96,
+        "listing": "drwxrwxrwx@ 3 apple  wheel  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "acl_text": null,
+        "error": null
+      },
+      "markers": [
+        {
+          "name": "jobs.lock",
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+          "fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+            "exists": true,
+            "kind": "file",
+            "owner": "apple",
+            "uid": 501,
+            "group": "wheel",
+            "gid": 0,
+            "mode_octal": "0600",
+            "mode_string": "-rw-------",
+            "size": 0,
+            "listing": "-rw-------@ 1 apple  wheel  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+            "acl_text": null,
+            "error": null
+          },
+          "hold_state": "free",
+          "holder_pids": [],
+          "holder_detail": null,
+          "probe_error": null
+        }
+      ],
+      "service_account": {
+        "name": "apple",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "reason": null
+      },
+      "service_group": {
+        "name": "staff",
+        "exists": true,
+        "uid": null,
+        "gid": 20,
+        "reason": null
+      },
+      "current_principal": {
+        "name": "apple",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "reason": "staff"
+      },
+      "target_dir_mode_octal": "0750",
+      "target_file_mode_octal": "0640",
+      "marker_globs": [
+        "*.lock",
+        "*.lck"
+      ],
+      "held_markers": [],
+      "holder_pids": [],
+      "capability": {
+        "is_root": false,
+        "chown_owner_possible": true,
+        "chown_group_possible": true,
+        "chmod_dir_possible": true,
+        "chmod_markers_possible": true,
+        "apply_attempt_will_reach_syscall": true
+      },
+      "impact": [
+        "目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks 当前权限 0777（drwxrwxrwx）属主 apple:wheel，其他用户可写；收窄为 apple:staff 0750 后，非服务账号将不能在目录内创建/改名/删除标记文件。",
+        "目录所有权需从 apple:wheel 调整为 apple:staff。",
+        "标记 jobs.lock（0600 apple:wheel）：属主 apple:wheel → apple:staff，模式 0600 → 0640；当前无持有。"
+      ],
+      "notes": []
+    },
+    "decision": {
+      "verdict": "READY_TO_SWITCH",
+      "exit_code": 0,
+      "can_apply": true,
+      "reasons": [
+        "无活跃旧锁，目标账号可解析，当前身份具备权限，读回权限尚未达标。"
+      ],
+      "next_action": "执行 `migrate` 完成收窄（演练可先加 --dry-run 查看计划）。",
+      "completion_hint": "现在执行可在数秒内完成切换。",
+      "grace": {
+        "grace_seconds": 300,
+        "started_at": null,
+        "deadline": "2026-12-05T03:43:06+08:00",
+        "remaining_seconds": 300.0,
+        "expired": false,
+        "forecast": true
+      }
+    }
+  }
+}

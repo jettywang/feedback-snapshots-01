@@ -1,0 +1,3 @@
+[2026-12-05T03:38:05+08:00] holder_started {"pid": 67574, "ready_line": "HOLDER_READY pid=67574 lock=/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock"}
+[2026-12-05T03:38:05+08:00] holder_release_signal {"returncode": 0, "output": "HOLDER_RELEASED pid=67574 reason=signal"}
+[2026-12-05T03:38:05+08:00] probe_after_release {"hold_state": "free"}

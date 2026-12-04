@@ -1,0 +1,1345 @@
+{
+  "scenario_id": "deploy-02",
+  "title": "旧锁归还：复检放行并完成权限收窄",
+  "acceptance_goal": "验证持有者优雅释放后，同一套检查判定 READY，migrate 幂等收窄并读回达标",
+  "started_at": "2026-12-05T03:38:05+08:00",
+  "finished_at": "2026-12-05T03:38:07+08:00",
+  "deployment_root": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released",
+  "service_account": "apple",
+  "service_group": "staff",
+  "timeline": [
+    {
+      "at": "2026-12-05T03:38:05+08:00",
+      "event": "holder_started",
+      "detail": {
+        "pid": 67574,
+        "ready_line": "HOLDER_READY pid=67574 lock=/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock"
+      }
+    },
+    {
+      "at": "2026-12-05T03:38:05+08:00",
+      "event": "holder_release_signal",
+      "detail": {
+        "returncode": 0,
+        "output": "HOLDER_RELEASED pid=67574 reason=signal"
+      }
+    },
+    {
+      "at": "2026-12-05T03:38:05+08:00",
+      "event": "probe_after_release",
+      "detail": {
+        "hold_state": "free"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "step": "01-preflight-held",
+      "at": "2026-12-05T03:38:05+08:00",
+      "argv": [
+        "python -m lockdir_switch",
+        "preflight",
+        "--lock-dir",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "--service-account",
+        "apple",
+        "--service-group",
+        "staff",
+        "--dir-mode",
+        "0750",
+        "--file-mode",
+        "0640",
+        "--grace-seconds",
+        "300",
+        "--state-path",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+        "--json"
+      ],
+      "returncode": 2,
+      "stderr_tail": "",
+      "json": {
+        "command": "preflight",
+        "ok": false,
+        "config": {
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "service_account": "apple",
+          "service_group": "staff",
+          "dir_mode": "0750",
+          "file_mode": "0640",
+          "grace_seconds": 300,
+          "poll_interval": 1.0,
+          "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "extra_markers": [],
+          "inject_fault": null,
+          "allow_active_holders": false
+        },
+        "report": {
+          "generated_at": "2026-12-05T03:38:05+08:00",
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "lock_dir_fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "exists": true,
+            "kind": "dir",
+            "owner": "apple",
+            "uid": 501,
+            "group": "wheel",
+            "gid": 0,
+            "mode_octal": "0777",
+            "mode_string": "drwxrwxrwx",
+            "size": 96,
+            "listing": "drwxrwxrwx@ 3 apple  wheel  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "acl_text": null,
+            "error": null
+          },
+          "markers": [
+            {
+              "name": "jobs.lock",
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "fact": {
+                "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "exists": true,
+                "kind": "file",
+                "owner": "apple",
+                "uid": 501,
+                "group": "wheel",
+                "gid": 0,
+                "mode_octal": "0600",
+                "mode_string": "-rw-------",
+                "size": 0,
+                "listing": "-rw-------@ 1 apple  wheel  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "acl_text": null,
+                "error": null
+              },
+              "hold_state": "held",
+              "holder_pids": [
+                67574
+              ],
+              "holder_detail": "COMMAND     PID  USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME\npython3.1 67574 apple    3u   REG   1,13        0 629743059 /private/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "probe_error": null
+            }
+          ],
+          "service_account": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": null
+          },
+          "service_group": {
+            "name": "staff",
+            "exists": true,
+            "uid": null,
+            "gid": 20,
+            "reason": null
+          },
+          "current_principal": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": "staff"
+          },
+          "target_dir_mode_octal": "0750",
+          "target_file_mode_octal": "0640",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "held_markers": [
+            "jobs.lock"
+          ],
+          "holder_pids": [
+            67574
+          ],
+          "capability": {
+            "is_root": false,
+            "chown_owner_possible": true,
+            "chown_group_possible": true,
+            "chmod_dir_possible": true,
+            "chmod_markers_possible": true,
+            "apply_attempt_will_reach_syscall": true
+          },
+          "impact": [
+            "目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks 当前权限 0777（drwxrwxrwx）属主 apple:wheel，其他用户可写；收窄为 apple:staff 0750 后，非服务账号将不能在目录内创建/改名/删除标记文件。",
+            "目录所有权需从 apple:wheel 调整为 apple:staff。",
+            "标记 jobs.lock（0600 apple:wheel）：属主 apple:wheel → apple:staff，模式 0600 → 0640；当前仍被持有（PID 67574），切换前必须等待释放。",
+            "存在活跃旧锁：filelock 的 flock 与已打开的文件描述符在 chown/chmod 后仍有效，但旧身份进程此后将无法新获取锁；请在兼容窗口内等待历史持有者归还。"
+          ],
+          "notes": [
+            "lsof 归因 PID 来自 /usr/sbin/lsof，仅作参考；持有判定以 filelock 非阻塞探测为准。"
+          ]
+        },
+        "decision": {
+          "verdict": "WAIT_HOLDERS",
+          "exit_code": 2,
+          "can_apply": false,
+          "reasons": [
+            "标记 jobs.lock 仍被 filelock 探测为 held（67574）",
+            "兼容窗口 300s（窗口截止 2026-12-05T03:43:05+08:00，剩余约 300s）"
+          ],
+          "next_action": "等待历史持有者归还锁；可执行 `migrate --wait` 自动轮询并在释放后切换，或释放后重跑本命令/`status` 复检。",
+          "completion_hint": "旧锁归还后重跑 migrate，权限收窄本身 1–2 秒完成；当前无法给出确定完成时刻，以窗口截止时间为最晚等待点。",
+          "grace": {
+            "grace_seconds": 300,
+            "started_at": null,
+            "deadline": "2026-12-05T03:43:05+08:00",
+            "remaining_seconds": 300.0,
+            "expired": false,
+            "forecast": true
+          }
+        }
+      }
+    },
+    {
+      "step": "02-preflight-free",
+      "at": "2026-12-05T03:38:05+08:00",
+      "argv": [
+        "python -m lockdir_switch",
+        "preflight",
+        "--lock-dir",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "--service-account",
+        "apple",
+        "--service-group",
+        "staff",
+        "--dir-mode",
+        "0750",
+        "--file-mode",
+        "0640",
+        "--grace-seconds",
+        "300",
+        "--state-path",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+        "--json"
+      ],
+      "returncode": 0,
+      "stderr_tail": "",
+      "json": {
+        "command": "preflight",
+        "ok": true,
+        "config": {
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "service_account": "apple",
+          "service_group": "staff",
+          "dir_mode": "0750",
+          "file_mode": "0640",
+          "grace_seconds": 300,
+          "poll_interval": 1.0,
+          "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "extra_markers": [],
+          "inject_fault": null,
+          "allow_active_holders": false
+        },
+        "report": {
+          "generated_at": "2026-12-05T03:38:06+08:00",
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "lock_dir_fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "exists": true,
+            "kind": "dir",
+            "owner": "apple",
+            "uid": 501,
+            "group": "wheel",
+            "gid": 0,
+            "mode_octal": "0777",
+            "mode_string": "drwxrwxrwx",
+            "size": 96,
+            "listing": "drwxrwxrwx@ 3 apple  wheel  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "acl_text": null,
+            "error": null
+          },
+          "markers": [
+            {
+              "name": "jobs.lock",
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "fact": {
+                "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "exists": true,
+                "kind": "file",
+                "owner": "apple",
+                "uid": 501,
+                "group": "wheel",
+                "gid": 0,
+                "mode_octal": "0600",
+                "mode_string": "-rw-------",
+                "size": 0,
+                "listing": "-rw-------@ 1 apple  wheel  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "acl_text": null,
+                "error": null
+              },
+              "hold_state": "free",
+              "holder_pids": [],
+              "holder_detail": null,
+              "probe_error": null
+            }
+          ],
+          "service_account": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": null
+          },
+          "service_group": {
+            "name": "staff",
+            "exists": true,
+            "uid": null,
+            "gid": 20,
+            "reason": null
+          },
+          "current_principal": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": "staff"
+          },
+          "target_dir_mode_octal": "0750",
+          "target_file_mode_octal": "0640",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "held_markers": [],
+          "holder_pids": [],
+          "capability": {
+            "is_root": false,
+            "chown_owner_possible": true,
+            "chown_group_possible": true,
+            "chmod_dir_possible": true,
+            "chmod_markers_possible": true,
+            "apply_attempt_will_reach_syscall": true
+          },
+          "impact": [
+            "目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks 当前权限 0777（drwxrwxrwx）属主 apple:wheel，其他用户可写；收窄为 apple:staff 0750 后，非服务账号将不能在目录内创建/改名/删除标记文件。",
+            "目录所有权需从 apple:wheel 调整为 apple:staff。",
+            "标记 jobs.lock（0600 apple:wheel）：属主 apple:wheel → apple:staff，模式 0600 → 0640；当前无持有。"
+          ],
+          "notes": []
+        },
+        "decision": {
+          "verdict": "READY_TO_SWITCH",
+          "exit_code": 0,
+          "can_apply": true,
+          "reasons": [
+            "无活跃旧锁，目标账号可解析，当前身份具备权限，读回权限尚未达标。"
+          ],
+          "next_action": "执行 `migrate` 完成收窄（演练可先加 --dry-run 查看计划）。",
+          "completion_hint": "现在执行可在数秒内完成切换。",
+          "grace": {
+            "grace_seconds": 300,
+            "started_at": null,
+            "deadline": "2026-12-05T03:43:06+08:00",
+            "remaining_seconds": 300.0,
+            "expired": false,
+            "forecast": true
+          }
+        }
+      }
+    },
+    {
+      "step": "03-migrate-apply",
+      "at": "2026-12-05T03:38:06+08:00",
+      "argv": [
+        "python -m lockdir_switch",
+        "migrate",
+        "--lock-dir",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "--service-account",
+        "apple",
+        "--service-group",
+        "staff",
+        "--dir-mode",
+        "0750",
+        "--file-mode",
+        "0640",
+        "--grace-seconds",
+        "300",
+        "--state-path",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+        "--json"
+      ],
+      "returncode": 0,
+      "stderr_tail": "",
+      "json": {
+        "command": "migrate",
+        "dry_run": false,
+        "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+        "report": {
+          "generated_at": "2026-12-05T03:38:06+08:00",
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "lock_dir_fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "exists": true,
+            "kind": "dir",
+            "owner": "apple",
+            "uid": 501,
+            "group": "staff",
+            "gid": 20,
+            "mode_octal": "0750",
+            "mode_string": "drwxr-x---",
+            "size": 96,
+            "listing": "drwxr-x---@ 3 apple  staff  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "acl_text": null,
+            "error": null
+          },
+          "markers": [
+            {
+              "name": "jobs.lock",
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "fact": {
+                "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "exists": true,
+                "kind": "file",
+                "owner": "apple",
+                "uid": 501,
+                "group": "staff",
+                "gid": 20,
+                "mode_octal": "0640",
+                "mode_string": "-rw-r-----",
+                "size": 0,
+                "listing": "-rw-r-----@ 1 apple  staff  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "acl_text": null,
+                "error": null
+              },
+              "hold_state": "free",
+              "holder_pids": [],
+              "holder_detail": null,
+              "probe_error": null
+            }
+          ],
+          "service_account": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": null
+          },
+          "service_group": {
+            "name": "staff",
+            "exists": true,
+            "uid": null,
+            "gid": 20,
+            "reason": null
+          },
+          "current_principal": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": "staff"
+          },
+          "target_dir_mode_octal": "0750",
+          "target_file_mode_octal": "0640",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "held_markers": [],
+          "holder_pids": [],
+          "capability": {
+            "is_root": false,
+            "chown_owner_possible": true,
+            "chown_group_possible": true,
+            "chmod_dir_possible": true,
+            "chmod_markers_possible": true,
+            "apply_attempt_will_reach_syscall": true
+          },
+          "impact": [
+            "目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks 当前 0750（apple:staff），目标 apple:staff 0750。",
+            "标记 jobs.lock（0640 apple:staff）：所有权/模式已符合目标；当前无持有。"
+          ],
+          "notes": []
+        },
+        "decision": {
+          "verdict": "SWITCH_COMPLETED",
+          "exit_code": 0,
+          "can_apply": true,
+          "reasons": [
+            "全部目标路径读回属主/属组/模式一致，且无活跃旧锁。"
+          ],
+          "next_action": "切换完成；可用 status 或验收记录归档读回证据。",
+          "completion_hint": "无需进一步操作。",
+          "grace": {
+            "grace_seconds": 300,
+            "started_at": "2026-12-05T03:38:06+08:00",
+            "deadline": "2026-12-05T03:43:06+08:00",
+            "remaining_seconds": 299.3,
+            "expired": false,
+            "forecast": false
+          }
+        },
+        "plan": [
+          {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "kind": "dir",
+            "current_uid": 501,
+            "current_gid": 0,
+            "current_mode": 511,
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode": 488,
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+            "kind": "marker",
+            "current_uid": 501,
+            "current_gid": 0,
+            "current_mode": 384,
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode": 416,
+            "needs_chown": true,
+            "needs_chmod": true
+          }
+        ],
+        "state": {
+          "run_id": "f215eb7f5115",
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+          "created_at": "2026-12-05T03:38:06+08:00",
+          "started_at": "2026-12-05T03:38:06+08:00",
+          "config": {
+            "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "service_account": "apple",
+            "service_group": "staff",
+            "dir_mode": "0750",
+            "file_mode": "0640",
+            "grace_seconds": 300,
+            "poll_interval": 1.0,
+            "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+            "marker_globs": [
+              "*.lock",
+              "*.lck"
+            ],
+            "extra_markers": [],
+            "inject_fault": null,
+            "allow_active_holders": false
+          },
+          "stage": "completed",
+          "updated_at": "2026-12-05T03:38:06+08:00",
+          "grace_seconds": 300,
+          "completed_at": "2026-12-05T03:38:06+08:00",
+          "attempts": [
+            {
+              "command": "migrate",
+              "ok": true,
+              "stage": "completed",
+              "targets": [
+                {
+                  "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+                  "kind": "dir",
+                  "planned": {
+                    "target_uid": 501,
+                    "target_gid": 20,
+                    "target_mode_octal": "0750",
+                    "needs_chown": true,
+                    "needs_chmod": true
+                  },
+                  "actions": [
+                    "chown 501:20",
+                    "chmod 0750"
+                  ],
+                  "ok": true,
+                  "before": {
+                    "uid": 501,
+                    "gid": 0,
+                    "mode_octal": "0777"
+                  },
+                  "after": {
+                    "uid": 501,
+                    "gid": 20,
+                    "mode_octal": "0750"
+                  },
+                  "verified": true
+                },
+                {
+                  "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                  "kind": "marker",
+                  "planned": {
+                    "target_uid": 501,
+                    "target_gid": 20,
+                    "target_mode_octal": "0640",
+                    "needs_chown": true,
+                    "needs_chmod": true
+                  },
+                  "actions": [
+                    "chown 501:20",
+                    "chmod 0640"
+                  ],
+                  "ok": true,
+                  "before": {
+                    "uid": 501,
+                    "gid": 0,
+                    "mode_octal": "0600"
+                  },
+                  "after": {
+                    "uid": 501,
+                    "gid": 20,
+                    "mode_octal": "0640"
+                  },
+                  "verified": true
+                }
+              ],
+              "at": "2026-12-05T03:38:06+08:00"
+            }
+          ],
+          "applied": [
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+              "kind": "dir",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0750",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0750"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0750"
+              },
+              "verified": true
+            },
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "kind": "marker",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0640",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0640"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0600"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0640"
+              },
+              "verified": true
+            }
+          ],
+          "last_error": null
+        },
+        "result": {
+          "completed": true,
+          "targets": [
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+              "kind": "dir",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0750",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0750"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0750"
+              },
+              "verified": true
+            },
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "kind": "marker",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0640",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0640"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0600"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0640"
+              },
+              "verified": true
+            }
+          ],
+          "applied": [
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+              "kind": "dir",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0750",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0750"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0750"
+              },
+              "verified": true
+            },
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "kind": "marker",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0640",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0640"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0600"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0640"
+              },
+              "verified": true
+            }
+          ]
+        },
+        "ok": true
+      }
+    },
+    {
+      "step": "04-status-completed",
+      "at": "2026-12-05T03:38:06+08:00",
+      "argv": [
+        "python -m lockdir_switch",
+        "status",
+        "--lock-dir",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "--service-account",
+        "apple",
+        "--service-group",
+        "staff",
+        "--dir-mode",
+        "0750",
+        "--file-mode",
+        "0640",
+        "--grace-seconds",
+        "300",
+        "--state-path",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+        "--json"
+      ],
+      "returncode": 0,
+      "stderr_tail": "",
+      "json": {
+        "command": "status",
+        "ok": true,
+        "config": {
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "service_account": "apple",
+          "service_group": "staff",
+          "dir_mode": "0750",
+          "file_mode": "0640",
+          "grace_seconds": 300,
+          "poll_interval": 1.0,
+          "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "extra_markers": [],
+          "inject_fault": null,
+          "allow_active_holders": false
+        },
+        "report": {
+          "generated_at": "2026-12-05T03:38:06+08:00",
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "lock_dir_fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "exists": true,
+            "kind": "dir",
+            "owner": "apple",
+            "uid": 501,
+            "group": "staff",
+            "gid": 20,
+            "mode_octal": "0750",
+            "mode_string": "drwxr-x---",
+            "size": 96,
+            "listing": "drwxr-x---@ 3 apple  staff  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "acl_text": null,
+            "error": null
+          },
+          "markers": [
+            {
+              "name": "jobs.lock",
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "fact": {
+                "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "exists": true,
+                "kind": "file",
+                "owner": "apple",
+                "uid": 501,
+                "group": "staff",
+                "gid": 20,
+                "mode_octal": "0640",
+                "mode_string": "-rw-r-----",
+                "size": 0,
+                "listing": "-rw-r-----@ 1 apple  staff  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                "acl_text": null,
+                "error": null
+              },
+              "hold_state": "free",
+              "holder_pids": [],
+              "holder_detail": null,
+              "probe_error": null
+            }
+          ],
+          "service_account": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": null
+          },
+          "service_group": {
+            "name": "staff",
+            "exists": true,
+            "uid": null,
+            "gid": 20,
+            "reason": null
+          },
+          "current_principal": {
+            "name": "apple",
+            "exists": true,
+            "uid": 501,
+            "gid": 20,
+            "reason": "staff"
+          },
+          "target_dir_mode_octal": "0750",
+          "target_file_mode_octal": "0640",
+          "marker_globs": [
+            "*.lock",
+            "*.lck"
+          ],
+          "held_markers": [],
+          "holder_pids": [],
+          "capability": {
+            "is_root": false,
+            "chown_owner_possible": true,
+            "chown_group_possible": true,
+            "chmod_dir_possible": true,
+            "chmod_markers_possible": true,
+            "apply_attempt_will_reach_syscall": true
+          },
+          "impact": [
+            "目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks 当前 0750（apple:staff），目标 apple:staff 0750。",
+            "标记 jobs.lock（0640 apple:staff）：所有权/模式已符合目标；当前无持有。"
+          ],
+          "notes": []
+        },
+        "decision": {
+          "verdict": "SWITCH_COMPLETED",
+          "exit_code": 0,
+          "can_apply": true,
+          "reasons": [
+            "目录与全部标记的属主/属组/模式读回均符合目标，且无活跃锁。"
+          ],
+          "next_action": "切换已完成；值班记录可归档本报告与状态文件。",
+          "completion_hint": "无需进一步操作。",
+          "grace": {
+            "grace_seconds": 300,
+            "started_at": "2026-12-05T03:38:06+08:00",
+            "deadline": "2026-12-05T03:43:06+08:00",
+            "remaining_seconds": 299.1,
+            "expired": false,
+            "forecast": false
+          }
+        },
+        "state": {
+          "run_id": "f215eb7f5115",
+          "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+          "created_at": "2026-12-05T03:38:06+08:00",
+          "started_at": "2026-12-05T03:38:06+08:00",
+          "config": {
+            "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+            "service_account": "apple",
+            "service_group": "staff",
+            "dir_mode": "0750",
+            "file_mode": "0640",
+            "grace_seconds": 300,
+            "poll_interval": 1.0,
+            "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+            "marker_globs": [
+              "*.lock",
+              "*.lck"
+            ],
+            "extra_markers": [],
+            "inject_fault": null,
+            "allow_active_holders": false
+          },
+          "stage": "completed",
+          "updated_at": "2026-12-05T03:38:06+08:00",
+          "grace_seconds": 300,
+          "completed_at": "2026-12-05T03:38:06+08:00",
+          "attempts": [
+            {
+              "command": "migrate",
+              "ok": true,
+              "stage": "completed",
+              "targets": [
+                {
+                  "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+                  "kind": "dir",
+                  "planned": {
+                    "target_uid": 501,
+                    "target_gid": 20,
+                    "target_mode_octal": "0750",
+                    "needs_chown": true,
+                    "needs_chmod": true
+                  },
+                  "actions": [
+                    "chown 501:20",
+                    "chmod 0750"
+                  ],
+                  "ok": true,
+                  "before": {
+                    "uid": 501,
+                    "gid": 0,
+                    "mode_octal": "0777"
+                  },
+                  "after": {
+                    "uid": 501,
+                    "gid": 20,
+                    "mode_octal": "0750"
+                  },
+                  "verified": true
+                },
+                {
+                  "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+                  "kind": "marker",
+                  "planned": {
+                    "target_uid": 501,
+                    "target_gid": 20,
+                    "target_mode_octal": "0640",
+                    "needs_chown": true,
+                    "needs_chmod": true
+                  },
+                  "actions": [
+                    "chown 501:20",
+                    "chmod 0640"
+                  ],
+                  "ok": true,
+                  "before": {
+                    "uid": 501,
+                    "gid": 0,
+                    "mode_octal": "0600"
+                  },
+                  "after": {
+                    "uid": 501,
+                    "gid": 20,
+                    "mode_octal": "0640"
+                  },
+                  "verified": true
+                }
+              ],
+              "at": "2026-12-05T03:38:06+08:00"
+            }
+          ],
+          "applied": [
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+              "kind": "dir",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0750",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0750"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0750"
+              },
+              "verified": true
+            },
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+              "kind": "marker",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0640",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0640"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0600"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0640"
+              },
+              "verified": true
+            }
+          ],
+          "last_error": null
+        }
+      }
+    },
+    {
+      "step": "05-probe-free",
+      "at": "2026-12-05T03:38:06+08:00",
+      "argv": [
+        "python -m lockdir_switch",
+        "probe",
+        "--lock-file",
+        "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+        "--json"
+      ],
+      "returncode": 0,
+      "stderr_tail": "",
+      "json": {
+        "command": "probe",
+        "lock_file": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+        "hold_state": "free",
+        "holder_pids": [],
+        "holder_detail": null,
+        "probe_error": null
+      }
+    }
+  ],
+  "observations": {
+    "held_observation": {
+      "returncode": 2,
+      "verdict": "WAIT_HOLDERS",
+      "markers": [
+        {
+          "name": "jobs.lock",
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+          "fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+            "exists": true,
+            "kind": "file",
+            "owner": "apple",
+            "uid": 501,
+            "group": "wheel",
+            "gid": 0,
+            "mode_octal": "0600",
+            "mode_string": "-rw-------",
+            "size": 0,
+            "listing": "-rw-------@ 1 apple  wheel  0 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+            "acl_text": null,
+            "error": null
+          },
+          "hold_state": "held",
+          "holder_pids": [
+            67574
+          ],
+          "holder_detail": "COMMAND     PID  USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME\npython3.1 67574 apple    3u   REG   1,13        0 629743059 /private/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+          "probe_error": null
+        }
+      ]
+    },
+    "free_preflight_decision": {
+      "verdict": "READY_TO_SWITCH",
+      "exit_code": 0,
+      "can_apply": true,
+      "reasons": [
+        "无活跃旧锁，目标账号可解析，当前身份具备权限，读回权限尚未达标。"
+      ],
+      "next_action": "执行 `migrate` 完成收窄（演练可先加 --dry-run 查看计划）。",
+      "completion_hint": "现在执行可在数秒内完成切换。",
+      "grace": {
+        "grace_seconds": 300,
+        "started_at": null,
+        "deadline": "2026-12-05T03:43:06+08:00",
+        "remaining_seconds": 300.0,
+        "expired": false,
+        "forecast": true
+      }
+    },
+    "migrate_result": {
+      "returncode": 0,
+      "decision": {
+        "verdict": "SWITCH_COMPLETED",
+        "exit_code": 0,
+        "can_apply": true,
+        "reasons": [
+          "全部目标路径读回属主/属组/模式一致，且无活跃旧锁。"
+        ],
+        "next_action": "切换完成；可用 status 或验收记录归档读回证据。",
+        "completion_hint": "无需进一步操作。",
+        "grace": {
+          "grace_seconds": 300,
+          "started_at": "2026-12-05T03:38:06+08:00",
+          "deadline": "2026-12-05T03:43:06+08:00",
+          "remaining_seconds": 299.3,
+          "expired": false,
+          "forecast": false
+        }
+      },
+      "targets": [
+        {
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "kind": "dir",
+          "planned": {
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode_octal": "0750",
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          "actions": [
+            "chown 501:20",
+            "chmod 0750"
+          ],
+          "ok": true,
+          "before": {
+            "uid": 501,
+            "gid": 0,
+            "mode_octal": "0777"
+          },
+          "after": {
+            "uid": 501,
+            "gid": 20,
+            "mode_octal": "0750"
+          },
+          "verified": true
+        },
+        {
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+          "kind": "marker",
+          "planned": {
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode_octal": "0640",
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          "actions": [
+            "chown 501:20",
+            "chmod 0640"
+          ],
+          "ok": true,
+          "before": {
+            "uid": 501,
+            "gid": 0,
+            "mode_octal": "0600"
+          },
+          "after": {
+            "uid": 501,
+            "gid": 20,
+            "mode_octal": "0640"
+          },
+          "verified": true
+        }
+      ]
+    },
+    "readback_final": {
+      "dir": {
+        "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "owner": "apple",
+        "group": "staff",
+        "mode_octal": "0750"
+      },
+      "marker": {
+        "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "owner": "apple",
+        "group": "staff",
+        "mode_octal": "0640"
+      }
+    }
+  },
+  "expectations": [
+    {
+      "name": "释放前预检观察到旧锁 held",
+      "passed": true,
+      "evidence": "WAIT_HOLDERS"
+    },
+    {
+      "name": "旧锁归还：holder 打印 HOLDER_RELEASED 且退出码 0",
+      "passed": true,
+      "evidence": "HOLDER_RELEASED pid=67574 reason=signal"
+    },
+    {
+      "name": "filelock 复检为 free",
+      "passed": true,
+      "evidence": "free"
+    },
+    {
+      "name": "释放后预检结论 READY_TO_SWITCH（退出码 0）",
+      "passed": true,
+      "evidence": "READY_TO_SWITCH"
+    },
+    {
+      "name": "migrate 退出码 0",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "name": "migrate 报告 completed=true",
+      "passed": true,
+      "evidence": "{'completed': True, 'targets': [{'path': '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks', 'kind': 'dir', 'planned': {'target_uid': 501, 'target_gid': 20, 'target_mode_octal': '0750', 'needs_chown': True, 'needs_chmod': True}, 'actions': ['chown 501:20', 'chmod 0750'], 'ok': True, 'before': {'uid': 501, 'gid': 0, 'mode_octal': '0777'}, 'after': {'uid': 501, 'gid': 20, 'mode_octal': '0750'}, 'verified': True}, {'path': '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock', 'kind': 'marker', 'planned': {'target_uid': 501, 'target_gid': 20, 'target_mode_octal': '0640', 'needs_chown': True, 'needs_chmod': True}, 'actions': ['chown 501:20', 'chmod 0640'], 'ok': True, 'before': {'uid': 501, 'gid': 0, 'mode_octal': '0600'}, 'after': {'uid': 501, 'gid': 20, 'mode_octal': '0640'}, 'verified': True}], 'applied': [{'path': '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks', 'kind': 'dir', 'planned': {'target_uid': 501, 'target_gid': 20, 'target_mode_octal': '0750', 'needs_chown': True, 'needs_chmod': True}, 'actions': ['chown 501:20', 'chm"
+    },
+    {
+      "name": "最终结论 SWITCH_COMPLETED",
+      "passed": true,
+      "evidence": "SWITCH_COMPLETED"
+    },
+    {
+      "name": "目录读回为 0750 且属主/组为服务账号",
+      "passed": true,
+      "evidence": {
+        "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "owner": "apple",
+        "group": "staff",
+        "mode_octal": "0750"
+      }
+    },
+    {
+      "name": "标记读回为 0640 且属主/组为服务账号",
+      "passed": true,
+      "evidence": {
+        "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "owner": "apple",
+        "group": "staff",
+        "mode_octal": "0640"
+      }
+    },
+    {
+      "name": "status 显示检查点 completed 且结论 SWITCH_COMPLETED",
+      "passed": true,
+      "evidence": {
+        "stage": "completed",
+        "verdict": "SWITCH_COMPLETED"
+      }
+    },
+    {
+      "name": "probe 子命令确认无持有（退出码 0）",
+      "passed": true,
+      "evidence": {
+        "command": "probe",
+        "lock_file": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+        "hold_state": "free",
+        "holder_pids": [],
+        "holder_detail": null,
+        "probe_error": null
+      }
+    }
+  ],
+  "final_decision": {
+    "verdict": "SWITCH_COMPLETED",
+    "exit_code": 0,
+    "can_apply": true,
+    "reasons": [
+      "目录与全部标记的属主/属组/模式读回均符合目标，且无活跃锁。"
+    ],
+    "next_action": "切换已完成；值班记录可归档本报告与状态文件。",
+    "completion_hint": "无需进一步操作。",
+    "grace": {
+      "grace_seconds": 300,
+      "started_at": "2026-12-05T03:38:06+08:00",
+      "deadline": "2026-12-05T03:43:06+08:00",
+      "remaining_seconds": 299.1,
+      "expired": false,
+      "forecast": false
+    }
+  },
+  "maintainer_next_step": "读回权限已为目标值且无持有：切换完成，归档 record.json 与 state/run.json；生产环境应以 root/服务账号身份执行同一流程。",
+  "passed": true
+}

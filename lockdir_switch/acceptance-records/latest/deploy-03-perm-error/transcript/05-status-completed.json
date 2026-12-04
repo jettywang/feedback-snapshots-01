@@ -1,0 +1,340 @@
+{
+  "step": "05-status-completed",
+  "at": "2026-12-05T03:38:08+08:00",
+  "argv": [
+    "python -m lockdir_switch",
+    "status",
+    "--lock-dir",
+    "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+    "--service-account",
+    "apple",
+    "--service-group",
+    "staff",
+    "--dir-mode",
+    "0750",
+    "--file-mode",
+    "0640",
+    "--grace-seconds",
+    "3600",
+    "--state-path",
+    "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json",
+    "--json"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"command\": \"status\",\n  \"ok\": true,\n  \"config\": {\n    \"lock_dir\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n    \"service_account\": \"apple\",\n    \"service_group\": \"staff\",\n    \"dir_mode\": \"0750\",\n    \"file_mode\": \"0640\",\n    \"grace_seconds\": 3600,\n    \"poll_interval\": 1.0,\n    \"state_path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json\",\n    \"marker_globs\": [\n      \"*.lock\",\n      \"*.lck\"\n    ],\n    \"extra_markers\": [],\n    \"inject_fault\": null,\n    \"allow_active_holders\": false\n  },\n  \"report\": {\n    \"generated_at\": \"2026-12-05T03:38:08+08:00\",\n    \"lock_dir\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n    \"lock_dir_fact\": {\n      \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n      \"exists\": true,\n      \"kind\": \"dir\",\n      \"owner\": \"apple\",\n      \"uid\": 501,\n      \"group\": \"staff\",\n      \"gid\": 20,\n      \"mode_octal\": \"0750\",\n      \"mode_string\": \"drwxr-x---\",\n      \"size\": 96,\n      \"listing\": \"drwxr-x---@ 3 apple  staff  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n      \"acl_text\": null,\n      \"error\": null\n    },\n    \"markers\": [\n      {\n        \"name\": \"jobs.lock\",\n        \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock\",\n        \"fact\": {\n          \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock\",\n          \"exists\": true,\n          \"kind\": \"file\",\n          \"owner\": \"apple\",\n          \"uid\": 501,\n          \"group\": \"staff\",\n          \"gid\": 20,\n          \"mode_octal\": \"0640\",\n          \"mode_string\": \"-rw-r-----\",\n          \"size\": 13,\n          \"listing\": \"-rw-r-----@ 1 apple  staff  13 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock\",\n          \"acl_text\": null,\n          \"error\": null\n        },\n        \"hold_state\": \"free\",\n        \"holder_pids\": [],\n        \"holder_detail\": null,\n        \"probe_error\": null\n      }\n    ],\n    \"service_account\": {\n      \"name\": \"apple\",\n      \"exists\": true,\n      \"uid\": 501,\n      \"gid\": 20,\n      \"reason\": null\n    },\n    \"service_group\": {\n      \"name\": \"staff\",\n      \"exists\": true,\n      \"uid\": null,\n      \"gid\": 20,\n      \"reason\": null\n    },\n    \"current_principal\": {\n      \"name\": \"apple\",\n      \"exists\": true,\n      \"uid\": 501,\n      \"gid\": 20,\n      \"reason\": \"staff\"\n    },\n    \"target_dir_mode_octal\": \"0750\",\n    \"target_file_mode_octal\": \"0640\",\n    \"marker_globs\": [\n      \"*.lock\",\n      \"*.lck\"\n    ],\n    \"held_markers\": [],\n    \"holder_pids\": [],\n    \"capability\": {\n      \"is_root\": false,\n      \"chown_owner_possible\": true,\n      \"chown_group_possible\": true,\n      \"chmod_dir_possible\": true,\n      \"chmod_markers_possible\": true,\n      \"apply_attempt_will_reach_syscall\": true\n    },\n    \"impact\": [\n      \"目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks 当前 0750（apple:staff），目标 apple:staff 0750。\",\n      \"标记 jobs.lock（0640 apple:staff）：所有权/模式已符合目标；当前无持有。\"\n    ],\n    \"notes\": []\n  },\n  \"decision\": {\n    \"verdict\": \"SWITCH_COMPLETED\",\n    \"exit_code\": 0,\n    \"can_apply\": true,\n    \"reasons\": [\n      \"目录与全部标记的属主/属组/模式读回均符合目标，且无活跃锁。\"\n    ],\n    \"next_action\": \"切换已完成；值班记录可归档本报告与状态文件。\",\n    \"completion_hint\": \"无需进一步操作。\",\n    \"grace\": {\n      \"grace_seconds\": 3600,\n      \"started_at\": \"2026-12-05T03:38:07+08:00\",\n      \"deadline\": \"2026-12-05T04:38:07+08:00\",\n      \"remaining_seconds\": 3598.2,\n      \"expired\": false,\n      \"forecast\": false\n    }\n  },\n  \"state\": {\n    \"run_id\": \"ccb2dc1a173e\",\n    \"lock_dir\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n    \"state_path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json\",\n    \"created_at\": \"2026-12-05T03:38:07+08:00\",\n    \"started_at\": \"2026-12-05T03:38:07+08:00\",\n    \"config\": {\n      \"lock_dir\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n      \"service_account\": \"apple\",\n      \"service_group\": \"staff\",\n      \"dir_mode\": \"0750\",\n      \"file_mode\": \"0640\",\n      \"grace_seconds\": 3600,\n      \"poll_interval\": 1.0,\n      \"state_path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json\",\n      \"marker_globs\": [\n        \"*.lock\",\n        \"*.lck\"\n      ],\n      \"extra_markers\": [],\n      \"inject_fault\": null,\n      \"allow_active_holders\": false\n    },\n    \"stage\": \"completed\",\n    \"updated_at\": \"2026-12-05T03:38:08+08:00\",\n    \"grace_seconds\": 3600,\n    \"completed_at\": \"2026-12-05T03:38:08+08:00\",\n    \"attempts\": [\n      {\n        \"command\": \"migrate\",\n        \"ok\": false,\n        \"stage\": \"failed_permission\",\n        \"error\": {\n          \"error_type\": \"PermissionError\",\n          \"error\": \"[Errno 1] Operation not permitted: '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks'\",\n          \"errno\": 1,\n          \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\"\n        },\n        \"targets\": [\n          {\n            \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n            \"kind\": \"dir\",\n            \"planned\": {\n              \"target_uid\": 70,\n              \"target_gid\": 70,\n              \"target_mode_octal\": \"0750\",\n              \"needs_chown\": true,\n              \"needs_chmod\": true\n            },\n            \"actions\": [],\n            \"ok\": false,\n            \"before\": {\n              \"uid\": 501,\n              \"gid\": 0,\n              \"mode_octal\": \"0777\"\n            },\n            \"error_type\": \"PermissionError\",\n            \"error\": \"PermissionError: [Errno 1] Operation not permitted: '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks'\",\n            \"errno\": 1,\n            \"readback\": {\n              \"uid\": 501,\n              \"gid\": 0,\n              \"mode_octal\": \"0777\"\n            }\n          }\n        ],\n        \"at\": \"2026-12-05T03:38:07+08:00\"\n      },\n      {\n        \"command\": \"migrate\",\n        \"ok\": true,\n        \"stage\": \"completed\",\n        \"targets\": [\n          {\n            \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n            \"kind\": \"dir\",\n            \"planned\": {\n              \"target_uid\": 501,\n              \"target_gid\": 20,\n              \"target_mode_octal\": \"0750\",\n              \"needs_chown\": true,\n              \"needs_chmod\": true\n            },\n            \"actions\": [\n              \"chown 501:20\",\n              \"chmod 0750\"\n            ],\n            \"ok\": true,\n            \"before\": {\n              \"uid\": 501,\n              \"gid\": 0,\n              \"mode_octal\": \"0777\"\n            },\n            \"after\": {\n              \"uid\": 501,\n              \"gid\": 20,\n              \"mode_octal\": \"0750\"\n            },\n            \"verified\": true\n          },\n          {\n            \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock\",\n            \"kind\": \"marker\",\n            \"planned\": {\n              \"target_uid\": 501,\n              \"target_gid\": 20,\n              \"target_mode_octal\": \"0640\",\n              \"needs_chown\": true,\n              \"needs_chmod\": true\n            },\n            \"actions\": [\n              \"chown 501:20\",\n              \"chmod 0640\"\n            ],\n            \"ok\": true,\n            \"before\": {\n              \"uid\": 501,\n              \"gid\": 0,\n              \"mode_octal\": \"0644\"\n            },\n            \"after\": {\n              \"uid\": 501,\n              \"gid\": 20,\n              \"mode_octal\": \"0640\"\n            },\n            \"verified\": true\n          }\n        ],\n        \"at\": \"2026-12-05T03:38:08+08:00\"\n      }\n    ],\n    \"applied\": [\n      {\n        \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks\",\n        \"kind\": \"dir\",\n        \"planned\": {\n          \"target_uid\": 501,\n          \"target_gid\": 20,\n          \"target_mode_octal\": \"0750\",\n          \"needs_chown\": true,\n          \"needs_chmod\": true\n        },\n        \"actions\": [\n          \"chown 501:20\",\n          \"chmod 0750\"\n        ],\n        \"ok\": true,\n        \"before\": {\n          \"uid\": 501,\n          \"gid\": 0,\n          \"mode_octal\": \"0777\"\n        },\n        \"after\": {\n          \"uid\": 501,\n          \"gid\": 20,\n          \"mode_octal\": \"0750\"\n        },\n        \"verified\": true\n      },\n      {\n        \"path\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock\",\n        \"kind\": \"marker\",\n        \"planned\": {\n          \"target_uid\": 501,\n          \"target_gid\": 20,\n          \"target_mode_octal\": \"0640\",\n          \"needs_chown\": true,\n          \"needs_chmod\": true\n        },\n        \"actions\": [\n          \"chown 501:20\",\n          \"chmod 0640\"\n        ],\n        \"ok\": true,\n        \"before\": {\n          \"uid\": 501,\n          \"gid\": 0,\n          \"mode_octal\": \"0644\"\n        },\n        \"after\": {\n          \"uid\": 501,\n          \"gid\": 20,\n          \"mode_octal\": \"0640\"\n        },\n        \"verified\": true\n      }\n    ],\n    \"last_error\": null\n  }\n}\n",
+  "stderr_tail": "",
+  "json": {
+    "command": "status",
+    "ok": true,
+    "config": {
+      "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+      "service_account": "apple",
+      "service_group": "staff",
+      "dir_mode": "0750",
+      "file_mode": "0640",
+      "grace_seconds": 3600,
+      "poll_interval": 1.0,
+      "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json",
+      "marker_globs": [
+        "*.lock",
+        "*.lck"
+      ],
+      "extra_markers": [],
+      "inject_fault": null,
+      "allow_active_holders": false
+    },
+    "report": {
+      "generated_at": "2026-12-05T03:38:08+08:00",
+      "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+      "lock_dir_fact": {
+        "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+        "exists": true,
+        "kind": "dir",
+        "owner": "apple",
+        "uid": 501,
+        "group": "staff",
+        "gid": 20,
+        "mode_octal": "0750",
+        "mode_string": "drwxr-x---",
+        "size": 96,
+        "listing": "drwxr-x---@ 3 apple  staff  96 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+        "acl_text": null,
+        "error": null
+      },
+      "markers": [
+        {
+          "name": "jobs.lock",
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock",
+          "fact": {
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock",
+            "exists": true,
+            "kind": "file",
+            "owner": "apple",
+            "uid": 501,
+            "group": "staff",
+            "gid": 20,
+            "mode_octal": "0640",
+            "mode_string": "-rw-r-----",
+            "size": 13,
+            "listing": "-rw-r-----@ 1 apple  staff  13 Dec  5 03:38 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock",
+            "acl_text": null,
+            "error": null
+          },
+          "hold_state": "free",
+          "holder_pids": [],
+          "holder_detail": null,
+          "probe_error": null
+        }
+      ],
+      "service_account": {
+        "name": "apple",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "reason": null
+      },
+      "service_group": {
+        "name": "staff",
+        "exists": true,
+        "uid": null,
+        "gid": 20,
+        "reason": null
+      },
+      "current_principal": {
+        "name": "apple",
+        "exists": true,
+        "uid": 501,
+        "gid": 20,
+        "reason": "staff"
+      },
+      "target_dir_mode_octal": "0750",
+      "target_file_mode_octal": "0640",
+      "marker_globs": [
+        "*.lock",
+        "*.lck"
+      ],
+      "held_markers": [],
+      "holder_pids": [],
+      "capability": {
+        "is_root": false,
+        "chown_owner_possible": true,
+        "chown_group_possible": true,
+        "chmod_dir_possible": true,
+        "chmod_markers_possible": true,
+        "apply_attempt_will_reach_syscall": true
+      },
+      "impact": [
+        "目录 /tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks 当前 0750（apple:staff），目标 apple:staff 0750。",
+        "标记 jobs.lock（0640 apple:staff）：所有权/模式已符合目标；当前无持有。"
+      ],
+      "notes": []
+    },
+    "decision": {
+      "verdict": "SWITCH_COMPLETED",
+      "exit_code": 0,
+      "can_apply": true,
+      "reasons": [
+        "目录与全部标记的属主/属组/模式读回均符合目标，且无活跃锁。"
+      ],
+      "next_action": "切换已完成；值班记录可归档本报告与状态文件。",
+      "completion_hint": "无需进一步操作。",
+      "grace": {
+        "grace_seconds": 3600,
+        "started_at": "2026-12-05T03:38:07+08:00",
+        "deadline": "2026-12-05T04:38:07+08:00",
+        "remaining_seconds": 3598.2,
+        "expired": false,
+        "forecast": false
+      }
+    },
+    "state": {
+      "run_id": "ccb2dc1a173e",
+      "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+      "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json",
+      "created_at": "2026-12-05T03:38:07+08:00",
+      "started_at": "2026-12-05T03:38:07+08:00",
+      "config": {
+        "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+        "service_account": "apple",
+        "service_group": "staff",
+        "dir_mode": "0750",
+        "file_mode": "0640",
+        "grace_seconds": 3600,
+        "poll_interval": 1.0,
+        "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/state/run.json",
+        "marker_globs": [
+          "*.lock",
+          "*.lck"
+        ],
+        "extra_markers": [],
+        "inject_fault": null,
+        "allow_active_holders": false
+      },
+      "stage": "completed",
+      "updated_at": "2026-12-05T03:38:08+08:00",
+      "grace_seconds": 3600,
+      "completed_at": "2026-12-05T03:38:08+08:00",
+      "attempts": [
+        {
+          "command": "migrate",
+          "ok": false,
+          "stage": "failed_permission",
+          "error": {
+            "error_type": "PermissionError",
+            "error": "[Errno 1] Operation not permitted: '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks'",
+            "errno": 1,
+            "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks"
+          },
+          "targets": [
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+              "kind": "dir",
+              "planned": {
+                "target_uid": 70,
+                "target_gid": 70,
+                "target_mode_octal": "0750",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [],
+              "ok": false,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              },
+              "error_type": "PermissionError",
+              "error": "PermissionError: [Errno 1] Operation not permitted: '/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks'",
+              "errno": 1,
+              "readback": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              }
+            }
+          ],
+          "at": "2026-12-05T03:38:07+08:00"
+        },
+        {
+          "command": "migrate",
+          "ok": true,
+          "stage": "completed",
+          "targets": [
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+              "kind": "dir",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0750",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0750"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0777"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0750"
+              },
+              "verified": true
+            },
+            {
+              "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock",
+              "kind": "marker",
+              "planned": {
+                "target_uid": 501,
+                "target_gid": 20,
+                "target_mode_octal": "0640",
+                "needs_chown": true,
+                "needs_chmod": true
+              },
+              "actions": [
+                "chown 501:20",
+                "chmod 0640"
+              ],
+              "ok": true,
+              "before": {
+                "uid": 501,
+                "gid": 0,
+                "mode_octal": "0644"
+              },
+              "after": {
+                "uid": 501,
+                "gid": 20,
+                "mode_octal": "0640"
+              },
+              "verified": true
+            }
+          ],
+          "at": "2026-12-05T03:38:08+08:00"
+        }
+      ],
+      "applied": [
+        {
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks",
+          "kind": "dir",
+          "planned": {
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode_octal": "0750",
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          "actions": [
+            "chown 501:20",
+            "chmod 0750"
+          ],
+          "ok": true,
+          "before": {
+            "uid": 501,
+            "gid": 0,
+            "mode_octal": "0777"
+          },
+          "after": {
+            "uid": 501,
+            "gid": 20,
+            "mode_octal": "0750"
+          },
+          "verified": true
+        },
+        {
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/locks/jobs.lock",
+          "kind": "marker",
+          "planned": {
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode_octal": "0640",
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          "actions": [
+            "chown 501:20",
+            "chmod 0640"
+          ],
+          "ok": true,
+          "before": {
+            "uid": 501,
+            "gid": 0,
+            "mode_octal": "0644"
+          },
+          "after": {
+            "uid": 501,
+            "gid": 20,
+            "mode_octal": "0640"
+          },
+          "verified": true
+        }
+      ],
+      "last_error": null
+    }
+  }
+}

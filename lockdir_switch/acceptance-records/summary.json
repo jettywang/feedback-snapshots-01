@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-05T03:38:08+08:00",
+  "run_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537",
+  "python": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58468/workspace-002/.venv/bin/python",
+  "service_account": "apple",
+  "service_group": "staff",
+  "fault_account": "_www",
+  "all_passed": true,
+  "scenarios": [
+    {
+      "scenario_id": "deploy-01",
+      "title": "旧锁尚在：预检只列影响，切换保持等待",
+      "passed": true,
+      "record": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-01-old-lock-held/record.json",
+      "final_verdict": "WAIT_HOLDERS",
+      "failed_expectations": []
+    },
+    {
+      "scenario_id": "deploy-02",
+      "title": "旧锁归还：复检放行并完成权限收窄",
+      "passed": true,
+      "record": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/record.json",
+      "final_verdict": "SWITCH_COMPLETED",
+      "failed_expectations": []
+    },
+    {
+      "scenario_id": "deploy-03",
+      "title": "设置权限报错：真实 EPERM 记录与读回，同检查续跑完成",
+      "passed": true,
+      "record": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-03-perm-error/record.json",
+      "final_verdict": "SWITCH_COMPLETED",
+      "failed_expectations": []
+    }
+  ]
+}

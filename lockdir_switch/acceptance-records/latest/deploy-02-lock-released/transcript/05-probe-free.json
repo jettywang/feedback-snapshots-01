@@ -1,0 +1,22 @@
+{
+  "step": "05-probe-free",
+  "at": "2026-12-05T03:38:06+08:00",
+  "argv": [
+    "python -m lockdir_switch",
+    "probe",
+    "--lock-file",
+    "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+    "--json"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"command\": \"probe\",\n  \"lock_file\": \"/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock\",\n  \"hold_state\": \"free\",\n  \"holder_pids\": [],\n  \"holder_detail\": null,\n  \"probe_error\": null\n}\n",
+  "stderr_tail": "",
+  "json": {
+    "command": "probe",
+    "lock_file": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+    "hold_state": "free",
+    "holder_pids": [],
+    "holder_detail": null,
+    "probe_error": null
+  }
+}

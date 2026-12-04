@@ -1,0 +1,149 @@
+{
+  "run_id": "f215eb7f5115",
+  "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+  "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+  "created_at": "2026-12-05T03:38:06+08:00",
+  "started_at": "2026-12-05T03:38:06+08:00",
+  "config": {
+    "lock_dir": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+    "service_account": "apple",
+    "service_group": "staff",
+    "dir_mode": "0750",
+    "file_mode": "0640",
+    "grace_seconds": 300,
+    "poll_interval": 1.0,
+    "state_path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/state/run.json",
+    "marker_globs": [
+      "*.lock",
+      "*.lck"
+    ],
+    "extra_markers": [],
+    "inject_fault": null,
+    "allow_active_holders": false
+  },
+  "stage": "completed",
+  "updated_at": "2026-12-05T03:38:06+08:00",
+  "grace_seconds": 300,
+  "completed_at": "2026-12-05T03:38:06+08:00",
+  "attempts": [
+    {
+      "command": "migrate",
+      "ok": true,
+      "stage": "completed",
+      "targets": [
+        {
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+          "kind": "dir",
+          "planned": {
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode_octal": "0750",
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          "actions": [
+            "chown 501:20",
+            "chmod 0750"
+          ],
+          "ok": true,
+          "before": {
+            "uid": 501,
+            "gid": 0,
+            "mode_octal": "0777"
+          },
+          "after": {
+            "uid": 501,
+            "gid": 20,
+            "mode_octal": "0750"
+          },
+          "verified": true
+        },
+        {
+          "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+          "kind": "marker",
+          "planned": {
+            "target_uid": 501,
+            "target_gid": 20,
+            "target_mode_octal": "0640",
+            "needs_chown": true,
+            "needs_chmod": true
+          },
+          "actions": [
+            "chown 501:20",
+            "chmod 0640"
+          ],
+          "ok": true,
+          "before": {
+            "uid": 501,
+            "gid": 0,
+            "mode_octal": "0600"
+          },
+          "after": {
+            "uid": 501,
+            "gid": 20,
+            "mode_octal": "0640"
+          },
+          "verified": true
+        }
+      ],
+      "at": "2026-12-05T03:38:06+08:00"
+    }
+  ],
+  "applied": [
+    {
+      "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks",
+      "kind": "dir",
+      "planned": {
+        "target_uid": 501,
+        "target_gid": 20,
+        "target_mode_octal": "0750",
+        "needs_chown": true,
+        "needs_chmod": true
+      },
+      "actions": [
+        "chown 501:20",
+        "chmod 0750"
+      ],
+      "ok": true,
+      "before": {
+        "uid": 501,
+        "gid": 0,
+        "mode_octal": "0777"
+      },
+      "after": {
+        "uid": 501,
+        "gid": 20,
+        "mode_octal": "0750"
+      },
+      "verified": true
+    },
+    {
+      "path": "/tmp/claude-501/lockdir-switch-acceptance/run-20261205-033803-67537/deploy-02-lock-released/locks/jobs.lock",
+      "kind": "marker",
+      "planned": {
+        "target_uid": 501,
+        "target_gid": 20,
+        "target_mode_octal": "0640",
+        "needs_chown": true,
+        "needs_chmod": true
+      },
+      "actions": [
+        "chown 501:20",
+        "chmod 0640"
+      ],
+      "ok": true,
+      "before": {
+        "uid": 501,
+        "gid": 0,
+        "mode_octal": "0600"
+      },
+      "after": {
+        "uid": 501,
+        "gid": 20,
+        "mode_octal": "0640"
+      },
+      "verified": true
+    }
+  ],
+  "last_error": null
+}
