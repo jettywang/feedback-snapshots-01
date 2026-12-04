@@ -193,6 +193,77 @@ def test_singleton_locks_must_be_initialized_with_the_same_args(
     del lock
 
 
+@pytest.mark.parametrize("lock_type", [FileLock, SoftFileLock])
+@pytest.mark.parametrize("first_spelling", ["relative", "absolute"])
+def test_singleton_conflict_while_held_keeps_the_lock_and_its_hold(
+    lock_type: type[BaseFileLock],
+    first_spelling: str,
+    working_directories: tuple[Path, Path],
+) -> None:
+    # Two deployment paths resolve to one working directory: a temporary relative spelling and the absolute path.
+    first, _second = working_directories
+    absolute = first / "resource.lock"
+
+    def build(spelling: str, mode: int) -> BaseFileLock:
+        path = "resource.lock" if spelling == "relative" else str(absolute)
+        return lock_type(path, is_singleton=True, mode=mode)
+
+    other_spelling = "absolute" if first_spelling == "relative" else "relative"
+    holder = build(first_spelling, 0o644)
+    alias = build(other_spelling, 0o644)
+    assert alias is holder  # both spellings reconcile to the same real lock object
+
+    holder.acquire()
+    try:
+        # A second module requests a different configuration for the same lock while the first one holds it.
+        with pytest.raises(ValueError, match="Non-matching arguments") as exc_info:
+            build(other_spelling, 0o600)
+        exc_info.match("mode")
+
+        # The rejected construction neither swaps the cached object nor resets the held depth.
+        assert build(other_spelling, 0o644) is holder
+        assert (holder.is_locked, holder.lock_counter) == (True, 1)
+
+        # The previously allowed repeated acquisition still re-enters the very same object.
+        with holder:
+            assert (holder.is_locked, holder.lock_counter) == (True, 2)
+        assert (holder.is_locked, holder.lock_counter) == (True, 1)
+    finally:
+        holder.release(force=True)
+
+    assert (holder.is_locked, holder.lock_counter) == (False, 0)
+
+
+@pytest.mark.parametrize("lock_type", [FileLock, SoftFileLock])
+def test_singleton_legal_retry_after_a_conflict_still_locks_the_same_file(
+    lock_type: type[BaseFileLock],
+    working_directories: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # After a conflicting request is refused, a matching request through the other spelling still reaches the real lock.
+    first, second = working_directories
+    absolute = first / "resource.lock"
+    holder = lock_type("resource.lock", is_singleton=True, mode=0o644)
+    assert lock_type(str(absolute), is_singleton=True, mode=0o644) is holder
+
+    holder.acquire()
+    try:
+        with pytest.raises(ValueError, match="Non-matching arguments"):
+            lock_type(str(absolute), is_singleton=True, mode=0o600)
+
+        monkeypatch.chdir(second)
+        # The cached lock still pins its original directory, so it never reaches the second working directory.
+        with lock_type(str(absolute), is_singleton=True, mode=0o644) as retry:
+            assert retry is holder
+            assert (absolute.exists(), (second / "resource.lock").exists()) == (True, False)
+            assert holder.lock_counter == 2
+    finally:
+        holder.release(force=True)
+
+    assert (holder.is_locked, holder.lock_counter) == (False, 0)
+    assert not (second / "resource.lock").exists()
+
+
 @pytest.mark.parametrize(
     ("first", "second"),
     [
