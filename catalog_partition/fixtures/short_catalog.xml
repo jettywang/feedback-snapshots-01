@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="urn:catalog:root">
+  <block id="supplier-alpha" partition="alpha" xmlns:cat="urn:catalog:partition:alpha">
+    <cat:entry id="A-101">
+      <cat:title>Alpha deep-groove bearing</cat:title>
+      <cat:sku>AL-BRG-001</cat:sku>
+    </cat:entry>
+    <cat:entry id="A-102">
+      <cat:title>Alpha rubber gasket</cat:title>
+      <cat:sku>AL-GSK-002</cat:sku>
+    </cat:entry>
+    <cat:draft id="A-103">
+      <cat:title>Alpha unfinished draft</cat:title>
+      <cat:sku>AL-DFT-003</cat:sku>
+    </cat:draft>
+  </block>
+  <block id="shared-catalog" partition="common" xmlns:com="urn:catalog:partition:common">
+    <com:entry id="C-201">
+      <com:title>Shared multi-purpose lubricant</com:title>
+      <com:sku>CM-LUB-201</com:sku>
+    </com:entry>
+    <com:shared id="C-202">
+      <com:title>Shared pallet dimension sheet</com:title>
+      <com:sku>CM-PLT-202</com:sku>
+    </com:shared>
+  </block>
+  <block id="supplier-beta" partition="beta" xmlns:cat="urn:catalog:partition:beta">
+    <cat:entry id="B-301">
+      <cat:title>Beta stainless valve</cat:title>
+      <cat:sku>BE-VLV-301</cat:sku>
+    </cat:entry>
+    <cat:listing id="B-302">
+      <cat:title>Beta manifold listing</cat:title>
+      <cat:sku>BE-LST-302</cat:sku>
+    </cat:listing>
+    <cat:entry id="B-303">
+      <cat:title>Beta sealing ring</cat:title>
+      <cat:sku>BE-SEAL-303</cat:sku>
+    </cat:entry>
+  </block>
+</catalog>
