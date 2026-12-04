@@ -1,0 +1,223 @@
+{
+  "question_id": "FB-20261205-WORK-58481",
+  "all_passed": true,
+  "check_count": 26,
+  "passed_count": 26,
+  "work_dir": "/tmp/claude-501/release-gate-verify-c9jzqryf",
+  "checks": [
+    {
+      "name": "library/v1-local-identifier-is-unknown",
+      "expected": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "actual": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "passed": true,
+      "detail": "初始登记词表（未补登）解析固定声明，未知词条必须恰为本地标识"
+    },
+    {
+      "name": "library/v1-declaration-still-renders-with-combo",
+      "expected": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "actual": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "library/partner-pinned-vocab-still-misses-term",
+      "expected": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "actual": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "passed": true,
+      "detail": "合作项目冻结词表不含自有标识；Classpath 例外应被识别"
+    },
+    {
+      "name": "library/partner-exception-role-recognized",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario/r1-internal-missing-vocab",
+      "expected": "MISSING_VOCABULARY",
+      "actual": "MISSING_VOCABULARY",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario/r1-partner-missing-vocab",
+      "expected": "MISSING_VOCABULARY",
+      "actual": "MISSING_VOCABULARY",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario/r1-partner-unknown-key",
+      "expected": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "actual": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "recheck/internal-after-register-parsed-but-combo-denied",
+      "expected": "COMBO_NOT_APPROVED",
+      "actual": "COMBO_NOT_APPROVED",
+      "passed": true,
+      "detail": "切换词表后用当前版本 company-registry@1.1.0（sha256:c38ab5206672…）复核 DEC-R1-internal-acme：缺失词条 ['ACME-LOCAL-EULA-1.0'] 已被登记词表接受，声明现在解析为 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'；但项目常规许可只覆盖不带例外的表达式，该 WITH 组合在例外批准打开前判定为“解析通过但组合不获准”。词表更新只改变识别结论，不赋予组合授权；值班动作从“补词表”转为“重新确认例外”。"
+    },
+    {
+      "name": "recheck/internal-action-is-reconfirm",
+      "expected": "RECONFIRM_EXCEPTION",
+      "actual": "RECONFIRM_EXCEPTION",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "recheck/partner-pinned-still-missing",
+      "expected": "MISSING_VOCABULARY",
+      "actual": "MISSING_VOCABULARY",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "recheck/old-plain-approval-continues-at-current-version",
+      "expected": "OLD_APPROVAL_CONTINUES",
+      "actual": "OLD_APPROVAL_CONTINUES",
+      "passed": true,
+      "detail": "旧批准 APR-2025-1107-OLD 用当前词表 company-registry@1.1.0（指纹 sha256:c38ab5206672…）复核通过：同一规范键 ACME-LOCAL-EULA-1.0 仍被识别为普通许可（非例外），且仍在项目常规许可清单内。结论：该旧批准可以继续，但其范围仅限不带 WITH 例外的裸声明 'ACME-LOCAL-EULA-1.0'。"
+    },
+    {
+      "name": "recheck/old-plain-approval-scope-mismatch-on-with",
+      "expected": "SCOPE_MISMATCH",
+      "actual": "SCOPE_MISMATCH",
+      "passed": true,
+      "detail": "旧批准范围核对：APR-2025-1107-OLD 是常规裸许可批准（ACME-LOCAL-EULA-1.0，无例外），而待发布声明是 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 的组合；旧批准不覆盖该组合，即使它本身仍可继续用于裸声明，WITH 组合也必须凭打开的例外批准放行。"
+    },
+    {
+      "name": "scenario/r2-internal-authorized",
+      "expected": "AUTHORIZED",
+      "actual": "AUTHORIZED",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario/r2-internal-granted-by-new-approval",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "detail": "词表通过后，必须由打开的例外批准 APR-2026-1205-WITH 授权组合"
+    },
+    {
+      "name": "scenario/r2-internal-gate-passed",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario/r2-partner-still-missing-vocab",
+      "expected": "MISSING_VOCABULARY",
+      "actual": "MISSING_VOCABULARY",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario/r2-partner-gate-blocked",
+      "expected": false,
+      "actual": false,
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "taxonomy/hard-deny-action-stop-release",
+      "expected": "STOP_RELEASE",
+      "actual": "STOP_RELEASE",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "taxonomy/approval-required-action-reconfirm",
+      "expected": "RECONFIRM_EXCEPTION",
+      "actual": "RECONFIRM_EXCEPTION",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "taxonomy/missing-vocab-action-add",
+      "expected": "ADD_VOCABULARY",
+      "actual": "ADD_VOCABULARY",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ledger/canonical-combo-pair",
+      "expected": [
+        "ACME-LOCAL-EULA-1.0",
+        "Classpath-exception-2.0"
+      ],
+      "actual": [
+        "ACME-LOCAL-EULA-1.0",
+        "Classpath-exception-2.0"
+      ],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ledger/independent-predicate-internal-has-new-approval",
+      "expected": [
+        "APR-2026-1205-WITH"
+      ],
+      "actual": [
+        "APR-2026-1205-WITH"
+      ],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "ledger/independent-predicate-partner-has-no-approval",
+      "expected": [],
+      "actual": [],
+      "passed": true,
+      "detail": "例外批准按项目保存，不跨项目生效，也不能替代合作项目的词表"
+    },
+    {
+      "name": "persistence/decision-log-has-four-runs",
+      "expected": 4,
+      "actual": 4,
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "persistence/decision-verdict-sequence",
+      "expected": [
+        "MISSING_VOCABULARY",
+        "MISSING_VOCABULARY",
+        "AUTHORIZED",
+        "MISSING_VOCABULARY"
+      ],
+      "actual": [
+        "MISSING_VOCABULARY",
+        "MISSING_VOCABULARY",
+        "AUTHORIZED",
+        "MISSING_VOCABULARY"
+      ],
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "persistence/recheck-log-written",
+      "expected": 4,
+      "actual": 4,
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

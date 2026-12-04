@@ -1,0 +1,39 @@
+{
+  "ledger_version": 1,
+  "approvals": [
+    {
+      "approval_id": "APR-2025-1107-OLD",
+      "project_id": "internal-acme",
+      "grant_kind": "regular_license",
+      "expression": "ACME-LOCAL-EULA-1.0",
+      "canonical_expression": "ACME-LOCAL-EULA-1.0",
+      "license_key": "ACME-LOCAL-EULA-1.0",
+      "exception_key": null,
+      "granted_at": "2025-11-07T10:30:00+08:00",
+      "granted_by": "legal@acme.example",
+      "status": "active",
+      "vocab_version_at_grant": "company-registry@0.9.0",
+      "vocab_fingerprint_at_grant": "legacy:company-registry-0.9.0",
+      "valid_until": null,
+      "scope_note": "上一发布周期对公司自有普通许可的常规授权；范围仅限裸标识 ACME-LOCAL-EULA-1.0（不带任何 WITH 例外）。词表升级后须用当前版本复核，同键同角色且政策仍覆盖时才可继续。",
+      "source": "seed"
+    },
+    {
+      "approval_id": "APR-2026-1205-WITH",
+      "project_id": "internal-acme",
+      "grant_kind": "exception_combo",
+      "expression": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "canonical_expression": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "license_key": "ACME-LOCAL-EULA-1.0",
+      "exception_key": "Classpath-exception-2.0",
+      "granted_at": "2026-12-05T03:44:50+08:00",
+      "granted_by": "release-duty-oncall",
+      "status": "active",
+      "vocab_version_at_grant": "1.1.0",
+      "vocab_fingerprint_at_grant": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+      "valid_until": null,
+      "scope_note": "值班人打开的一项 WITH 例外批准：仅覆盖 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 这一规范组合与项目 internal-acme；不改变词表，也不覆盖其他项目或其他组合。",
+      "source": "duty-grant"
+    }
+  ]
+}

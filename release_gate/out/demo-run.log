@@ -1,0 +1,217 @@
+############################################################################################
+# 发布门禁值班演练 FB-20261205-WORK-58481
+# repo: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002
+# python: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/.venv/bin/python
+# license-expression: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/src/license_expression/__init__.py
+# log: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo-run.log
+############################################################################################
+
+==> [0/8] 播种运行时状态（词表 v1 不含本地标识；审批台账含旧批准 APR-2025-1107-OLD）
+[init-state] case=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/case_data state=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state force=True
+[init-state] company registry seed -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/vocab/company-registry.json
+[init-state] approval ledger seed  -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/ledger/approvals.json
+
+==> [1/8] 初始词表查询：普通本地标识应为 UNKNOWN（先是未知）
+[vocab-show] company-registry@1.0.0 source=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/vocab/company-registry.json
+  fingerprint: sha256:cf383677dab989e3b78075366badebef4172d4ae501db45fae95d9ba54d87ddd
+  - [LICENSE] MIT aliases=['Expat', 'MIT License']
+  - [LICENSE] Apache-2.0 aliases=['Apache License 2.0', 'Apache2']
+  - [LICENSE] BSD-3-Clause aliases=['BSD 3-Clause', 'Modified BSD']
+  - [LICENSE] BSD-2-Clause aliases=['BSD 2-Clause', 'Simplified BSD']
+  - [LICENSE] GPL-2.0-only aliases=['GPL-2.0', 'GPLv2']
+  - [LICENSE] MPL-2.0 aliases=['Mozilla Public License 2.0']
+  - [EXCEPTION] Classpath-exception-2.0 aliases=['Classpath Exception 2.0', 'Classpath-2.0']
+  lookup 'ACME-LOCAL-EULA-1.0': UNKNOWN（缺词条）
+
+==> [2/8] 第一轮门禁：同一声明按两个项目的实际门禁各执行一遍（例外批准未打开）
+--------------------------------------------------------------------------------------------
+▶ 项目 internal-acme（内部平台项目 Acme Platform（公司登记词表门禁））  决策号 DEC-R1-internal-acme
+  声明: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  词表: company-registry@1.0.0  指纹 sha256:cf383677dab989e3b7…  政策 pol-internal-2026-12-01
+  解析(strict=True): 通过 → 规范式 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'
+  未知词条: ACME-LOCAL-EULA-1.0
+  判定: [TAG=MISSING_VOCABULARY] 仍缺词条：词表不能识别该标识
+  阻断依据: 词表 company-registry@1.0.0（sha256:cf383677dab9…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估
+  值班动作 → 【补词表：登记缺失词条并切换当前词表后复核重跑】
+  门禁结论: BLOCK 阻断发布
+[persisted] decision appended -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/decisions.json
+--------------------------------------------------------------------------------------------
+▶ 项目 partner-co（合作项目 Partner Integration（冻结词表快照门禁））  决策号 DEC-R1-partner-co
+  声明: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  词表: partner-vocab-2026-11@2026.11  指纹 sha256:d67ef31f0bc4a19ccb…  政策 pol-partner-2026-11-15
+  解析(strict=True): 通过 → 规范式 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'
+  未知词条: ACME-LOCAL-EULA-1.0
+  判定: [TAG=MISSING_VOCABULARY] 仍缺词条：词表不能识别该标识
+  阻断依据: 词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估
+  值班动作 → 【补词表：登记缺失词条并切换当前词表后复核重跑】
+  门禁结论: BLOCK 阻断发布
+[persisted] decision appended -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/decisions.json
+
+==> [3/8] 补词表：把本地标识登记进公司登记词表（1.0.0 -> 1.1.0，指纹变化）
+[vocab-register] ACME-LOCAL-EULA-1.0 as license
+  company-registry@1.0.0 (sha256:cf383677dab989e3b7…)
+  -> company-registry@1.1.0 (sha256:c38ab520667256a289…)
+  parent fingerprint: sha256:cf383677dab989e3b78075366badebef4172d4ae501db45fae95d9ba54d87ddd
+  注意：词表登记只让解析器识别标识，不授予任何 WITH 组合授权。
+[vocab-show] company-registry@1.1.0 source=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/vocab/company-registry.json
+  fingerprint: sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d
+  - [LICENSE] MIT aliases=['Expat', 'MIT License']
+  - [LICENSE] Apache-2.0 aliases=['Apache License 2.0', 'Apache2']
+  - [LICENSE] BSD-3-Clause aliases=['BSD 3-Clause', 'Modified BSD']
+  - [LICENSE] BSD-2-Clause aliases=['BSD 2-Clause', 'Simplified BSD']
+  - [LICENSE] GPL-2.0-only aliases=['GPL-2.0', 'GPLv2']
+  - [LICENSE] MPL-2.0 aliases=['Mozilla Public License 2.0']
+  - [EXCEPTION] Classpath-exception-2.0 aliases=['Classpath Exception 2.0', 'Classpath-2.0']
+  - [LICENSE] ACME-LOCAL-EULA-1.0 aliases=['ACME Local EULA 1.0']
+  lookup 'ACME-LOCAL-EULA-1.0': REGISTERED
+
+==> [4/8] 切换词表后用当前版本复核上一份结论 + 旧批准能否继续
+--------------------------------------------------------------------------------------------
+▶ 复核 prior_decision: DEC-R1-internal-acme（项目 internal-acme）
+  声明/范围: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  机器状态: PRIOR_RESOLVED_TO_COMBO_DENIED  上一份结论: MISSING_VOCABULARY → 当前复核: COMBO_NOT_APPROVED  结论变化: 是
+  说明: 切换词表后用当前版本 company-registry@1.1.0（sha256:c38ab5206672…）复核 DEC-R1-internal-acme：缺失词条 ['ACME-LOCAL-EULA-1.0'] 已被登记词表接受，声明现在解析为 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'；但项目常规许可只覆盖不带例外的表达式，该 WITH 组合在例外批准打开前判定为“解析通过但组合不获准”。词表更新只改变识别结论，不赋予组合授权；值班动作从“补词表”转为“重新确认例外”。
+--------------------------------------------------------------------------------------------
+▶ 复核 prior_decision: DEC-R1-partner-co（项目 partner-co）
+  声明/范围: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  机器状态: PRIOR_HELD_MISSING_VOCAB  上一份结论: MISSING_VOCABULARY → 当前复核: MISSING_VOCABULARY  结论变化: 否
+  说明: 用当前词表 partner-vocab-2026-11@2026.11 复核上一份结论 DEC-R1-partner-co：仍缺词条 ['ACME-LOCAL-EULA-1.0']，原“补词表”结论保持有效——该项目门禁绑定的词表快照尚未包含新标识。
+--------------------------------------------------------------------------------------------
+▶ 复核 old_approval: APR-2025-1107-OLD（项目 internal-acme）
+  声明/范围: ACME-LOCAL-EULA-1.0
+  机器状态: OLD_APPROVAL_CONTINUES  上一份结论: - → 当前复核: OLD_APPROVAL_CONTINUES  结论变化: 否
+  说明: 旧批准 APR-2025-1107-OLD 用当前词表 company-registry@1.1.0（指纹 sha256:c38ab5206672…）复核通过：同一规范键 ACME-LOCAL-EULA-1.0 仍被识别为普通许可（非例外），且仍在项目常规许可清单内。结论：该旧批准可以继续，但其范围仅限不带 WITH 例外的裸声明 'ACME-LOCAL-EULA-1.0'。
+  >>> 旧批准当前可以继续（仅限其登记范围；条件：当前词表同键同角色且政策仍覆盖）
+--------------------------------------------------------------------------------------------
+▶ 复核 scope_check: APR-2025-1107-OLD::WITH（项目 internal-acme）
+  声明/范围: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  机器状态: SCOPE_MISMATCH  上一份结论: - → 当前复核: SCOPE_MISMATCH  结论变化: 否
+  说明: 旧批准范围核对：APR-2025-1107-OLD 是常规裸许可批准（ACME-LOCAL-EULA-1.0，无例外），而待发布声明是 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 的组合；旧批准不覆盖该组合，即使它本身仍可继续用于裸声明，WITH 组合也必须凭打开的例外批准放行。
+  >>> 旧批准不能用于该 WITH 组合；组合必须凭新的例外批准
+[persisted] recheck records -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/rechecks.json (4 条)
+
+==> [5/8] 打开一项例外批准（仅 internal-acme 项目、仅该 WITH 规范组合）
+============================================================================================
+[approval-grant] 已打开一项项目级例外批准（写入授权台账，与词表分库保存）
+  approval_id: APR-2026-1205-WITH
+  project_id: internal-acme
+  grant_kind: exception_combo
+  expression: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  canonical_expression: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  license_key: ACME-LOCAL-EULA-1.0
+  exception_key: Classpath-exception-2.0
+  granted_at: 2026-12-05T03:44:50+08:00
+  granted_by: release-duty-oncall
+  status: active
+  vocab_version_at_grant: 1.1.0
+  vocab_fingerprint_at_grant: sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d
+  scope_note: 值班人打开的一项 WITH 例外批准：仅覆盖 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 这一规范组合与项目 internal-acme；不改变词表，也不覆盖其他项目或其他组合。
+[persisted] /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/ledger/approvals.json
+
+==> [6/8] 第二轮门禁：批准打开后，同一声明再按两个项目门禁各跑一遍
+--------------------------------------------------------------------------------------------
+▶ 项目 internal-acme（内部平台项目 Acme Platform（公司登记词表门禁））  决策号 DEC-R2-internal-acme
+  声明: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  词表: company-registry@1.1.0  指纹 sha256:c38ab520667256a289…  政策 pol-internal-2026-12-01
+  解析(strict=True): 通过 → 规范式 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'
+  单元[WITH组合] ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 → 获准（依据 approval:APR-2026-1205-WITH）
+  判定: [TAG=AUTHORIZED] 词表与项目授权均通过
+  值班动作 → 【放行：门禁通过，可进入发布】
+  门禁结论: PASS 放行
+[persisted] decision appended -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/decisions.json
+--------------------------------------------------------------------------------------------
+▶ 项目 partner-co（合作项目 Partner Integration（冻结词表快照门禁））  决策号 DEC-R2-partner-co
+  声明: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+  词表: partner-vocab-2026-11@2026.11  指纹 sha256:d67ef31f0bc4a19ccb…  政策 pol-partner-2026-11-15
+  解析(strict=True): 通过 → 规范式 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'
+  未知词条: ACME-LOCAL-EULA-1.0
+  判定: [TAG=MISSING_VOCABULARY] 仍缺词条：词表不能识别该标识
+  阻断依据: 词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估
+  值班动作 → 【补词表：登记缺失词条并切换当前词表后复核重跑】
+  门禁结论: BLOCK 阻断发布
+[persisted] decision appended -> /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/decisions.json
+
+==> [7/8] 值班看板（区分仍缺词条 / 解析通过但组合不获准 / 旧批准可继续）
+值班发布门禁看板（同一声明按两个项目实际门禁各跑一遍；打开一项例外批准后再跑）
+声明: ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0
+============================================================================================
+阶段            | 项目门禁                 | 词表版本                      | 词表判断                         | 授权判断                                 | 门禁     | 值班动作       | 机器标签                      
+----------------+--------------------------+-------------------------------+----------------------------------+------------------------------------------+----------+----------------+-------------------------------
+第一轮(批准前)  | internal-acme            | company-registry@1.0.0        | 缺词条 ACME-LOCAL-EULA-1.0       | 未进入授权评估                           | 阻断     | 补词表         | MISSING_VOCABULARY            
+第一轮(批准前)  | partner-co               | partner-vocab-2026-11@2026.11 | 缺词条 ACME-LOCAL-EULA-1.0       | 未进入授权评估                           | 阻断     | 补词表         | MISSING_VOCABULARY            
+第二轮(批准后)  | internal-acme            | company-registry@1.1.0        | 已识别（company-registry@1.1.0） | 获准（approval:APR-2026-1205-WITH 授权） | 放行     | 放行           | AUTHORIZED                    
+第二轮(批准后)  | partner-co               | partner-vocab-2026-11@2026.11 | 缺词条 ACME-LOCAL-EULA-1.0       | 未进入授权评估                           | 阻断     | 补词表         | MISSING_VOCABULARY            
+词表切换复核    | internal-acme            | 1.1.0                         | 当前版本复核                     | 解析通过，但 WITH 组合未获准             | —        | 按复核结论处置 | PRIOR_RESOLVED_TO_COMBO_DENIED
+词表切换复核    | partner-co               | 2026.11                       | 当前版本复核                     | 仍缺词条：词表不能识别该标识             | —        | 按复核结论处置 | PRIOR_HELD_MISSING_VOCAB      
+旧批准复核      | internal-acme            | 1.1.0                         | 同键同角色                       | 旧批准范围授权                           | 可继续   | 继续(限裸声明) | OLD_APPROVAL_CONTINUES        
+旧批准×WITH范围 | internal-acme            | v2 当前词表                   | 组合可解析                       | 范围不匹配                               | 不可覆盖 | 凭新例外批准   | SCOPE_MISMATCH                
+动作分类对照    | partner-co               | partner-vocab-2026-11@2026.11 | 缺词条 ACME-LOCAL-EULA-1.0       | 未进入授权评估                           | 阻断     | 补词表         | MISSING_VOCABULARY            
+动作分类对照    | internal-acme            | company-registry@1.1.0        | 已识别（company-registry@1.1.0） | 组合未获准                               | 阻断     | 重新确认       | COMBO_NOT_APPROVED            
+动作分类对照    | internal-acme(hard-deny) | company-registry@1.1.0        | 已识别（company-registry@1.1.0） | 组合未获准                               | 阻断     | 停止发布       | COMBO_NOT_APPROVED            
+--------------------------------------------------------------------------------------------
+三类处置的判据：缺词条 → 补词表（词表证据）；解析通过但 WITH 组合未获准 → 重新确认例外（授权证据）；策略硬禁止 → 停止发布。旧裸许可批准在当前词表同键同角色且政策仍覆盖时可继续，但不延伸到 WITH 组合。
+
+[written] /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/dashboard.json
+[written] /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/dashboard.md
+
+==> [7b/8] 从已写入的决策/复核/台账汇总 consolidated 报告
+[report] consolidated report assembled from 4 decisions, 4 rechecks, 2 approvals
+[written] /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/demo-report.json
+[written] /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/demo-report.md
+
+==> [8/8] 独立校验（硬编码预期 + 库契约探针 + 写入重读）
+============================================================================================
+独立校验 verify  FB-20261205-WORK-58481  26/26 通过
+============================================================================================
+[PASS] library/v1-local-identifier-is-unknown
+      初始登记词表（未补登）解析固定声明，未知词条必须恰为本地标识
+[PASS] library/v1-declaration-still-renders-with-combo
+[PASS] library/partner-pinned-vocab-still-misses-term
+      合作项目冻结词表不含自有标识；Classpath 例外应被识别
+[PASS] library/partner-exception-role-recognized
+[PASS] scenario/r1-internal-missing-vocab
+[PASS] scenario/r1-partner-missing-vocab
+[PASS] scenario/r1-partner-unknown-key
+[PASS] recheck/internal-after-register-parsed-but-combo-denied
+      切换词表后用当前版本 company-registry@1.1.0（sha256:c38ab5206672…）复核 DEC-R1-internal-acme：缺失词条 ['ACME-LOCAL-EULA-1.0'] 已被登记词表接受，声明现在解析为 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'；但项目常规许可只覆盖不带例外的表达式，该 WITH 组合在例外批准打开前判定为“解析通过但组合不获准”。词表更新只改变识别结论，不赋予组合授权；值班动作从“补词表”转为“重新确认例外”。
+[PASS] recheck/internal-action-is-reconfirm
+[PASS] recheck/partner-pinned-still-missing
+[PASS] recheck/old-plain-approval-continues-at-current-version
+      旧批准 APR-2025-1107-OLD 用当前词表 company-registry@1.1.0（指纹 sha256:c38ab5206672…）复核通过：同一规范键 ACME-LOCAL-EULA-1.0 仍被识别为普通许可（非例外），且仍在项目常规许可清单内。结论：该旧批准可以继续，但其范围仅限不带 WITH 例外的裸声明 'ACME-LOCAL-EULA-1.0'。
+[PASS] recheck/old-plain-approval-scope-mismatch-on-with
+      旧批准范围核对：APR-2025-1107-OLD 是常规裸许可批准（ACME-LOCAL-EULA-1.0，无例外），而待发布声明是 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 的组合；旧批准不覆盖该组合，即使它本身仍可继续用于裸声明，WITH 组合也必须凭打开的例外批准放行。
+[PASS] scenario/r2-internal-authorized
+[PASS] scenario/r2-internal-granted-by-new-approval
+      词表通过后，必须由打开的例外批准 APR-2026-1205-WITH 授权组合
+[PASS] scenario/r2-internal-gate-passed
+[PASS] scenario/r2-partner-still-missing-vocab
+[PASS] scenario/r2-partner-gate-blocked
+[PASS] taxonomy/hard-deny-action-stop-release
+[PASS] taxonomy/approval-required-action-reconfirm
+[PASS] taxonomy/missing-vocab-action-add
+[PASS] ledger/canonical-combo-pair
+[PASS] ledger/independent-predicate-internal-has-new-approval
+[PASS] ledger/independent-predicate-partner-has-no-approval
+      例外批准按项目保存，不跨项目生效，也不能替代合作项目的词表
+[PASS] persistence/decision-log-has-four-runs
+[PASS] persistence/decision-verdict-sequence
+[PASS] persistence/recheck-log-written
+============================================================================================
+VERIFY RESULT: ALL CHECKS PASSED
+[written] /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/verification.json
+
+==> 原型 pytest 套件
+.............                                                            [100%]
+13 passed in 0.13s
+
+############################################################################################
+# DONE. 关键产物：
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo-run.log
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/demo-report.md
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/demo-report.json
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/dashboard.md
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/verification.json
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/decisions.json  (四次门禁结论)
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/rechecks.json   (当前版本复核记录)
+#   /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/release_gate/out/demo/state/ledger/approvals.json (旧批准 + 新例外批准)
+############################################################################################

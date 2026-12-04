@@ -1,0 +1,14 @@
+{
+  "vocab_id": "partner-vocab-2026-11",
+  "version": "2026.11",
+  "released_at": "2026-11-15T00:00:00+08:00",
+  "pinned": true,
+  "description": "合作项目 Partner Integration 门禁随交付物冻结的词表快照（标准 SPDX 核心集 + Classpath 例外）。公司登记词表补登自有标识不会自动同步到该快照——合作项目“只是缺词表”。",
+  "entries": [
+    {"key": "MIT", "aliases": ["Expat"], "is_exception": false, "is_deprecated": false},
+    {"key": "Apache-2.0", "aliases": ["Apache License 2.0"], "is_exception": false, "is_deprecated": false},
+    {"key": "BSD-3-Clause", "aliases": ["BSD 3-Clause"], "is_exception": false, "is_deprecated": false},
+    {"key": "GPL-2.0-only", "aliases": ["GPL-2.0"], "is_exception": false, "is_deprecated": false},
+    {"key": "Classpath-exception-2.0", "aliases": ["Classpath Exception 2.0"], "is_exception": true, "is_deprecated": false}
+  ]
+}

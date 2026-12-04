@@ -1,0 +1,28 @@
+{
+  "project_id": "partner-co",
+  "display_name": "合作项目 Partner Integration（冻结词表快照门禁）",
+  "kind": "partner",
+  "vocabulary_ref": "partner-vocab-2026-11",
+  "vocabulary_mode": "pinned-file",
+  "vocabulary_file": "vocabulary/partner-vocab-2026-11.json",
+  "seed_vocabulary_file": null,
+  "policy_version": "pol-partner-2026-11-15",
+  "regular_licenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "BSD-2-Clause",
+    "GPL-2.0-only",
+    "MPL-2.0"
+  ],
+  "regular_scope_note": "合作项目门禁只认可随其交付冻结的标准词表与常规许可；公司自有标识不在其词表也不在其政策清单。缺词条属于词表同步问题，需向合作方词表补登，而不是由项目批准替代识别。",
+  "exception_combo_policy": "approval_required",
+  "approval_store": "ledger/approvals.json",
+  "duty_on_missing_vocab": "ADD_VOCABULARY",
+  "duty_on_combo_denied": "RECONFIRM_EXCEPTION",
+  "duty_on_hard_deny": "STOP_RELEASE",
+  "release_gate": {
+    "command": "python -m release_gate.cli gate-run --project partner-co",
+    "on_block": "缺词表时退回词表补登流程；授权问题才走重新确认/停止"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "vocab_id": "company-registry",
+  "version": "1.0.0",
+  "released_at": "2026-11-20T09:00:00+08:00",
+  "description": "Acme 公司发布门禁登记词表基线（演练起点）。收录常用标准许可与 Classpath 例外；尚未收录自有本地标识 ACME-LOCAL-EULA-1.0。",
+  "entries": [
+    {"key": "MIT", "aliases": ["Expat", "MIT License"], "is_exception": false, "is_deprecated": false},
+    {"key": "Apache-2.0", "aliases": ["Apache License 2.0", "Apache2"], "is_exception": false, "is_deprecated": false},
+    {"key": "BSD-3-Clause", "aliases": ["BSD 3-Clause", "Modified BSD"], "is_exception": false, "is_deprecated": false},
+    {"key": "BSD-2-Clause", "aliases": ["BSD 2-Clause", "Simplified BSD"], "is_exception": false, "is_deprecated": false},
+    {"key": "GPL-2.0-only", "aliases": ["GPL-2.0", "GPLv2"], "is_exception": false, "is_deprecated": false},
+    {"key": "MPL-2.0", "aliases": ["Mozilla Public License 2.0"], "is_exception": false, "is_deprecated": false},
+    {"key": "Classpath-exception-2.0", "aliases": ["Classpath Exception 2.0", "Classpath-2.0"], "is_exception": true, "is_deprecated": false}
+  ]
+}

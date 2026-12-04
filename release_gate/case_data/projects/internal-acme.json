@@ -1,0 +1,29 @@
+{
+  "project_id": "internal-acme",
+  "display_name": "内部平台项目 Acme Platform（公司登记词表门禁）",
+  "kind": "internal",
+  "vocabulary_ref": "company-registry",
+  "vocabulary_mode": "track-registry",
+  "vocabulary_file": null,
+  "seed_vocabulary_file": "vocabulary/company-registry-v1.json",
+  "policy_version": "pol-internal-2026-12-01",
+  "regular_licenses": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "BSD-2-Clause",
+    "GPL-2.0-only",
+    "MPL-2.0",
+    "ACME-LOCAL-EULA-1.0"
+  ],
+  "regular_scope_note": "常规许可清单只覆盖不带 WITH 例外的裸表达式；ACME-LOCAL-EULA-1.0 是公司自有普通标识，已由法务常规授权（见旧批准 APR-2025-1107-OLD），但其 WITH 组合不在常规覆盖内。",
+  "exception_combo_policy": "approval_required",
+  "approval_store": "ledger/approvals.json",
+  "duty_on_missing_vocab": "ADD_VOCABULARY",
+  "duty_on_combo_denied": "RECONFIRM_EXCEPTION",
+  "duty_on_hard_deny": "STOP_RELEASE",
+  "release_gate": {
+    "command": "python -m release_gate.cli gate-run --project internal-acme",
+    "on_block": "阻断发布并按动作分流值班人"
+  }
+}

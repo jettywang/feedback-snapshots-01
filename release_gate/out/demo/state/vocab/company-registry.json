@@ -1,0 +1,87 @@
+{
+  "vocab_id": "company-registry",
+  "version": "1.1.0",
+  "released_at": "2026-11-20T09:00:00+08:00",
+  "parent_fingerprint": "sha256:cf383677dab989e3b78075366badebef4172d4ae501db45fae95d9ba54d87ddd",
+  "fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+  "entries": [
+    {
+      "key": "MIT",
+      "aliases": [
+        "Expat",
+        "MIT License"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "Apache-2.0",
+      "aliases": [
+        "Apache License 2.0",
+        "Apache2"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "BSD-3-Clause",
+      "aliases": [
+        "BSD 3-Clause",
+        "Modified BSD"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "BSD-2-Clause",
+      "aliases": [
+        "BSD 2-Clause",
+        "Simplified BSD"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "GPL-2.0-only",
+      "aliases": [
+        "GPL-2.0",
+        "GPLv2"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "MPL-2.0",
+      "aliases": [
+        "Mozilla Public License 2.0"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "Classpath-exception-2.0",
+      "aliases": [
+        "Classpath Exception 2.0",
+        "Classpath-2.0"
+      ],
+      "is_exception": true,
+      "is_deprecated": false,
+      "note": null
+    },
+    {
+      "key": "ACME-LOCAL-EULA-1.0",
+      "aliases": [
+        "ACME Local EULA 1.0"
+      ],
+      "is_exception": false,
+      "is_deprecated": false,
+      "note": "值班补登：内部项目自有普通本地标识"
+    }
+  ]
+}

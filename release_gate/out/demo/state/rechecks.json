@@ -1,0 +1,90 @@
+{
+  "rechecks": [
+    {
+      "ref_kind": "prior_decision",
+      "ref_id": "DEC-R1-internal-acme",
+      "project_id": "internal-acme",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "status": "PRIOR_RESOLVED_TO_COMBO_DENIED",
+      "prior_verdict": "MISSING_VOCABULARY",
+      "current_verdict": "COMBO_NOT_APPROVED",
+      "changed": true,
+      "narrative": "切换词表后用当前版本 company-registry@1.1.0（sha256:c38ab5206672…）复核 DEC-R1-internal-acme：缺失词条 ['ACME-LOCAL-EULA-1.0'] 已被登记词表接受，声明现在解析为 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'；但项目常规许可只覆盖不带例外的表达式，该 WITH 组合在例外批准打开前判定为“解析通过但组合不获准”。词表更新只改变识别结论，不赋予组合授权；值班动作从“补词表”转为“重新确认例外”。",
+      "details": {
+        "vocab_id": "company-registry",
+        "vocab_version": "1.1.0",
+        "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+        "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+        "unknown_keys": [],
+        "action": "RECONFIRM_EXCEPTION",
+        "blocking_reasons": [
+          "常规许可授权只覆盖不带 WITH 例外的裸表达式；ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 是独立组合，项目 internal-acme 台账中没有匹配的有效例外批准"
+        ]
+      }
+    },
+    {
+      "ref_kind": "prior_decision",
+      "ref_id": "DEC-R1-partner-co",
+      "project_id": "partner-co",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "status": "PRIOR_HELD_MISSING_VOCAB",
+      "prior_verdict": "MISSING_VOCABULARY",
+      "current_verdict": "MISSING_VOCABULARY",
+      "changed": false,
+      "narrative": "用当前词表 partner-vocab-2026-11@2026.11 复核上一份结论 DEC-R1-partner-co：仍缺词条 ['ACME-LOCAL-EULA-1.0']，原“补词表”结论保持有效——该项目门禁绑定的词表快照尚未包含新标识。",
+      "details": {
+        "vocab_id": "partner-vocab-2026-11",
+        "vocab_version": "2026.11",
+        "vocab_fingerprint": "sha256:d67ef31f0bc4a19ccb9fa4fffce1e3a87e38cc5a054ce16c1d45a7bca85baec5",
+        "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+        "unknown_keys": [
+          "ACME-LOCAL-EULA-1.0"
+        ],
+        "action": "ADD_VOCABULARY",
+        "blocking_reasons": [
+          "词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估"
+        ]
+      }
+    },
+    {
+      "ref_kind": "old_approval",
+      "ref_id": "APR-2025-1107-OLD",
+      "project_id": "internal-acme",
+      "declaration": "ACME-LOCAL-EULA-1.0",
+      "status": "OLD_APPROVAL_CONTINUES",
+      "prior_verdict": null,
+      "current_verdict": "OLD_APPROVAL_CONTINUES",
+      "changed": false,
+      "narrative": "旧批准 APR-2025-1107-OLD 用当前词表 company-registry@1.1.0（指纹 sha256:c38ab5206672…）复核通过：同一规范键 ACME-LOCAL-EULA-1.0 仍被识别为普通许可（非例外），且仍在项目常规许可清单内。结论：该旧批准可以继续，但其范围仅限不带 WITH 例外的裸声明 'ACME-LOCAL-EULA-1.0'。",
+      "details": {
+        "approval_id": "APR-2025-1107-OLD",
+        "recorded_expression": "ACME-LOCAL-EULA-1.0",
+        "vocab_id": "company-registry",
+        "vocab_version": "1.1.0",
+        "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+        "recorded_vocab_version": "company-registry@0.9.0",
+        "current_canonical": "ACME-LOCAL-EULA-1.0",
+        "current_plain_key": "ACME-LOCAL-EULA-1.0"
+      }
+    },
+    {
+      "ref_kind": "scope_check",
+      "ref_id": "APR-2025-1107-OLD::WITH",
+      "project_id": "internal-acme",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "status": "SCOPE_MISMATCH",
+      "prior_verdict": null,
+      "current_verdict": "SCOPE_MISMATCH",
+      "changed": false,
+      "narrative": "旧批准范围核对：APR-2025-1107-OLD 是常规裸许可批准（ACME-LOCAL-EULA-1.0，无例外），而待发布声明是 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 的组合；旧批准不覆盖该组合，即使它本身仍可继续用于裸声明，WITH 组合也必须凭打开的例外批准放行。",
+      "details": {
+        "old_grant_kind": "regular_license",
+        "old_license_key": "ACME-LOCAL-EULA-1.0",
+        "old_exception_key": null,
+        "declaration_license_key": "ACME-LOCAL-EULA-1.0",
+        "declaration_exception_key": "Classpath-exception-2.0",
+        "scope_matches": false
+      }
+    }
+  ]
+}

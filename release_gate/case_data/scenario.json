@@ -1,0 +1,54 @@
+{
+  "question_id": "FB-20261205-WORK-58481",
+  "title": "交付门禁区分未知词条与显式拒绝",
+  "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+  "plain_declaration": "ACME-LOCAL-EULA-1.0",
+  "local_license": {
+    "key": "ACME-LOCAL-EULA-1.0",
+    "aliases": ["ACME Local EULA 1.0"],
+    "is_exception": false,
+    "role": "ordinary_local_identifier",
+    "registered_by": "release-duty-oncall",
+    "note": "内部项目登记过的自有普通标识；演练开始时登记词表尚未收录，补登后成为当前版本词条。"
+  },
+  "standard_exception": {
+    "key": "Classpath-exception-2.0",
+    "is_exception": true,
+    "note": "标准 WITH 例外，两个词表快照都收录；它不是本次补登的对象。"
+  },
+  "vocabularies": {
+    "company-registry": {
+      "seed_file": "vocabulary/company-registry-v1.json",
+      "version_before": "1.0.0",
+      "version_after_register": "1.1.0",
+      "bound_by_projects": ["internal-acme"]
+    },
+    "partner-vocab-2026-11": {
+      "file": "vocabulary/partner-vocab-2026-11.json",
+      "pinned": true,
+      "bound_by_projects": ["partner-co"]
+    }
+  },
+  "projects": ["internal-acme", "partner-co"],
+  "approvals": {
+    "old_plain_approval": "APR-2025-1107-OLD",
+    "new_exception_approval": "APR-2026-1205-WITH"
+  },
+  "expected_sequence": [
+    {"step": "round1_internal", "verdict": "MISSING_VOCABULARY", "action": "ADD_VOCABULARY"},
+    {"step": "round1_partner", "verdict": "MISSING_VOCABULARY", "action": "ADD_VOCABULARY"},
+    {"step": "recheck_prior_internal_after_register", "verdict": "COMBO_NOT_APPROVED", "action": "RECONFIRM_EXCEPTION"},
+    {"step": "recheck_prior_partner_under_pinned_vocab", "verdict": "MISSING_VOCABULARY", "action": "ADD_VOCABULARY"},
+    {"step": "old_plain_approval_recheck", "status": "OLD_APPROVAL_CONTINUES"},
+    {"step": "old_plain_approval_against_with", "status": "SCOPE_MISMATCH"},
+    {"step": "round2_internal_after_one_exception_approval", "verdict": "AUTHORIZED", "action": "PROCEED", "grant": "APR-2026-1205-WITH"},
+    {"step": "round2_partner_still_missing_term", "verdict": "MISSING_VOCABULARY", "action": "ADD_VOCABULARY"},
+    {"step": "taxonomy_hard_deny_posture", "verdict": "COMBO_NOT_APPROVED", "action": "STOP_RELEASE"}
+  ],
+  "duty_decision_table": {
+    "missing_vocabulary": "补词表：登记缺失标识到对应词表并切换/更新版本后，用当前版本复核重跑；不是授权拒绝。",
+    "combo_not_approved": "重新确认：解析已通过但 WITH 组合不在常规许可范围；核对/打开项目级例外批准后再跑。",
+    "hard_deny": "停止发布：项目策略明示禁止该组合，批准台账也不能覆盖。",
+    "old_approval_continues": "旧批准仅在当前词表仍以同一规范键/角色识别、且其登记范围与当前政策一致时继续有效；裸许可旧批准不延伸到 WITH 组合。"
+  }
+}

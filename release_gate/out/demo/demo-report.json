@@ -1,0 +1,363 @@
+{
+  "question_id": "FB-20261205-WORK-58481",
+  "generated_at": "2026-12-05T03:44:51+08:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "license_expression_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58481/workspace-002/src/license_expression/__init__.py",
+    "license_expression_version": "unknown",
+    "license_expression_distribution": "30.4.4"
+  },
+  "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+  "plain_declaration": "ACME-LOCAL-EULA-1.0",
+  "local_key": "ACME-LOCAL-EULA-1.0",
+  "exception_key": "Classpath-exception-2.0",
+  "baseline_vocab": {
+    "vocab_id": "company-registry",
+    "version": "1.0.0",
+    "fingerprint": "sha256:cf383677dab989e3b78075366badebef4172d4ae501db45fae95d9ba54d87ddd",
+    "entry_count": 7,
+    "local_key_registered": false
+  },
+  "registry_after": {
+    "vocab_id": "company-registry",
+    "version": "1.1.0",
+    "fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+    "parent_fingerprint": "sha256:cf383677dab989e3b78075366badebef4172d4ae501db45fae95d9ba54d87ddd",
+    "entry_count": 8,
+    "local_key_registered": true
+  },
+  "runs": [
+    {
+      "decision_id": "DEC-R1-internal-acme",
+      "round_label": "r1",
+      "project_id": "internal-acme",
+      "project_name": "内部平台项目 Acme Platform（公司登记词表门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "company-registry",
+      "vocab_version": "1.0.0",
+      "vocab_fingerprint": "sha256:cf383677dab989e3b78075366badebef4172d4ae501db45fae95d9ba54d87ddd",
+      "policy_version": "pol-internal-2026-12-01",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "units": [],
+      "verdict": "MISSING_VOCABULARY",
+      "action": "ADD_VOCABULARY",
+      "gate_passed": false,
+      "blocking_reasons": [
+        "词表 company-registry@1.0.0（sha256:cf383677dab9…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估"
+      ],
+      "evidence": [],
+      "evaluated_at": "2026-12-05T03:44:50+08:00"
+    },
+    {
+      "decision_id": "DEC-R1-partner-co",
+      "round_label": "r1",
+      "project_id": "partner-co",
+      "project_name": "合作项目 Partner Integration（冻结词表快照门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "partner-vocab-2026-11",
+      "vocab_version": "2026.11",
+      "vocab_fingerprint": "sha256:d67ef31f0bc4a19ccb9fa4fffce1e3a87e38cc5a054ce16c1d45a7bca85baec5",
+      "policy_version": "pol-partner-2026-11-15",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "units": [],
+      "verdict": "MISSING_VOCABULARY",
+      "action": "ADD_VOCABULARY",
+      "gate_passed": false,
+      "blocking_reasons": [
+        "词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估"
+      ],
+      "evidence": [],
+      "evaluated_at": "2026-12-05T03:44:50+08:00"
+    },
+    {
+      "decision_id": "DEC-R2-internal-acme",
+      "round_label": "r2",
+      "project_id": "internal-acme",
+      "project_name": "内部平台项目 Acme Platform（公司登记词表门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "company-registry",
+      "vocab_version": "1.1.0",
+      "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+      "policy_version": "pol-internal-2026-12-01",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [],
+      "units": [
+        {
+          "unit_kind": "with_combo",
+          "canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+          "license_key": "ACME-LOCAL-EULA-1.0",
+          "exception_key": "Classpath-exception-2.0",
+          "recognized": true,
+          "authorized": true,
+          "grant_source": "approval:APR-2026-1205-WITH",
+          "reason": "命中项目 internal-acme 的有效例外批准 APR-2026-1205-WITH",
+          "approval_fingerprint_match": true
+        }
+      ],
+      "verdict": "AUTHORIZED",
+      "action": "PROCEED",
+      "gate_passed": true,
+      "blocking_reasons": [],
+      "evidence": [
+        "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 由 approval:APR-2026-1205-WITH 授权"
+      ],
+      "evaluated_at": "2026-12-05T03:44:51+08:00"
+    },
+    {
+      "decision_id": "DEC-R2-partner-co",
+      "round_label": "r2",
+      "project_id": "partner-co",
+      "project_name": "合作项目 Partner Integration（冻结词表快照门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "partner-vocab-2026-11",
+      "vocab_version": "2026.11",
+      "vocab_fingerprint": "sha256:d67ef31f0bc4a19ccb9fa4fffce1e3a87e38cc5a054ce16c1d45a7bca85baec5",
+      "policy_version": "pol-partner-2026-11-15",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "units": [],
+      "verdict": "MISSING_VOCABULARY",
+      "action": "ADD_VOCABULARY",
+      "gate_passed": false,
+      "blocking_reasons": [
+        "词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估"
+      ],
+      "evidence": [],
+      "evaluated_at": "2026-12-05T03:44:51+08:00"
+    }
+  ],
+  "rechecks": [
+    {
+      "ref_kind": "prior_decision",
+      "ref_id": "DEC-R1-internal-acme",
+      "project_id": "internal-acme",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "status": "PRIOR_RESOLVED_TO_COMBO_DENIED",
+      "prior_verdict": "MISSING_VOCABULARY",
+      "current_verdict": "COMBO_NOT_APPROVED",
+      "changed": true,
+      "narrative": "切换词表后用当前版本 company-registry@1.1.0（sha256:c38ab5206672…）复核 DEC-R1-internal-acme：缺失词条 ['ACME-LOCAL-EULA-1.0'] 已被登记词表接受，声明现在解析为 'ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0'；但项目常规许可只覆盖不带例外的表达式，该 WITH 组合在例外批准打开前判定为“解析通过但组合不获准”。词表更新只改变识别结论，不赋予组合授权；值班动作从“补词表”转为“重新确认例外”。",
+      "details": {
+        "vocab_id": "company-registry",
+        "vocab_version": "1.1.0",
+        "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+        "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+        "unknown_keys": [],
+        "action": "RECONFIRM_EXCEPTION",
+        "blocking_reasons": [
+          "常规许可授权只覆盖不带 WITH 例外的裸表达式；ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 是独立组合，项目 internal-acme 台账中没有匹配的有效例外批准"
+        ]
+      }
+    },
+    {
+      "ref_kind": "prior_decision",
+      "ref_id": "DEC-R1-partner-co",
+      "project_id": "partner-co",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "status": "PRIOR_HELD_MISSING_VOCAB",
+      "prior_verdict": "MISSING_VOCABULARY",
+      "current_verdict": "MISSING_VOCABULARY",
+      "changed": false,
+      "narrative": "用当前词表 partner-vocab-2026-11@2026.11 复核上一份结论 DEC-R1-partner-co：仍缺词条 ['ACME-LOCAL-EULA-1.0']，原“补词表”结论保持有效——该项目门禁绑定的词表快照尚未包含新标识。",
+      "details": {
+        "vocab_id": "partner-vocab-2026-11",
+        "vocab_version": "2026.11",
+        "vocab_fingerprint": "sha256:d67ef31f0bc4a19ccb9fa4fffce1e3a87e38cc5a054ce16c1d45a7bca85baec5",
+        "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+        "unknown_keys": [
+          "ACME-LOCAL-EULA-1.0"
+        ],
+        "action": "ADD_VOCABULARY",
+        "blocking_reasons": [
+          "词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估"
+        ]
+      }
+    },
+    {
+      "ref_kind": "old_approval",
+      "ref_id": "APR-2025-1107-OLD",
+      "project_id": "internal-acme",
+      "declaration": "ACME-LOCAL-EULA-1.0",
+      "status": "OLD_APPROVAL_CONTINUES",
+      "prior_verdict": null,
+      "current_verdict": "OLD_APPROVAL_CONTINUES",
+      "changed": false,
+      "narrative": "旧批准 APR-2025-1107-OLD 用当前词表 company-registry@1.1.0（指纹 sha256:c38ab5206672…）复核通过：同一规范键 ACME-LOCAL-EULA-1.0 仍被识别为普通许可（非例外），且仍在项目常规许可清单内。结论：该旧批准可以继续，但其范围仅限不带 WITH 例外的裸声明 'ACME-LOCAL-EULA-1.0'。",
+      "details": {
+        "approval_id": "APR-2025-1107-OLD",
+        "recorded_expression": "ACME-LOCAL-EULA-1.0",
+        "vocab_id": "company-registry",
+        "vocab_version": "1.1.0",
+        "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+        "recorded_vocab_version": "company-registry@0.9.0",
+        "current_canonical": "ACME-LOCAL-EULA-1.0",
+        "current_plain_key": "ACME-LOCAL-EULA-1.0"
+      }
+    },
+    {
+      "ref_kind": "scope_check",
+      "ref_id": "APR-2025-1107-OLD::WITH",
+      "project_id": "internal-acme",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "status": "SCOPE_MISMATCH",
+      "prior_verdict": null,
+      "current_verdict": "SCOPE_MISMATCH",
+      "changed": false,
+      "narrative": "旧批准范围核对：APR-2025-1107-OLD 是常规裸许可批准（ACME-LOCAL-EULA-1.0，无例外），而待发布声明是 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 的组合；旧批准不覆盖该组合，即使它本身仍可继续用于裸声明，WITH 组合也必须凭打开的例外批准放行。",
+      "details": {
+        "old_grant_kind": "regular_license",
+        "old_license_key": "ACME-LOCAL-EULA-1.0",
+        "old_exception_key": null,
+        "declaration_license_key": "ACME-LOCAL-EULA-1.0",
+        "declaration_exception_key": "Classpath-exception-2.0",
+        "scope_matches": false
+      }
+    }
+  ],
+  "approvals": [
+    {
+      "approval_id": "APR-2025-1107-OLD",
+      "project_id": "internal-acme",
+      "grant_kind": "regular_license",
+      "expression": "ACME-LOCAL-EULA-1.0",
+      "canonical_expression": "ACME-LOCAL-EULA-1.0",
+      "license_key": "ACME-LOCAL-EULA-1.0",
+      "exception_key": null,
+      "granted_at": "2025-11-07T10:30:00+08:00",
+      "granted_by": "legal@acme.example",
+      "status": "active",
+      "vocab_version_at_grant": "company-registry@0.9.0",
+      "vocab_fingerprint_at_grant": "legacy:company-registry-0.9.0",
+      "valid_until": null,
+      "scope_note": "上一发布周期对公司自有普通许可的常规授权；范围仅限裸标识 ACME-LOCAL-EULA-1.0（不带任何 WITH 例外）。词表升级后须用当前版本复核，同键同角色且政策仍覆盖时才可继续。",
+      "source": "seed"
+    },
+    {
+      "approval_id": "APR-2026-1205-WITH",
+      "project_id": "internal-acme",
+      "grant_kind": "exception_combo",
+      "expression": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "canonical_expression": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "license_key": "ACME-LOCAL-EULA-1.0",
+      "exception_key": "Classpath-exception-2.0",
+      "granted_at": "2026-12-05T03:44:50+08:00",
+      "granted_by": "release-duty-oncall",
+      "status": "active",
+      "vocab_version_at_grant": "1.1.0",
+      "vocab_fingerprint_at_grant": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+      "valid_until": null,
+      "scope_note": "值班人打开的一项 WITH 例外批准：仅覆盖 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 这一规范组合与项目 internal-acme；不改变词表，也不覆盖其他项目或其他组合。",
+      "source": "duty-grant"
+    }
+  ],
+  "taxonomy": [
+    {
+      "decision_id": "TAXONOMY-1-ADD-VOCAB",
+      "round_label": "taxonomy",
+      "project_id": "partner-co",
+      "project_name": "合作项目 Partner Integration（冻结词表快照门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "partner-vocab-2026-11",
+      "vocab_version": "2026.11",
+      "vocab_fingerprint": "sha256:d67ef31f0bc4a19ccb9fa4fffce1e3a87e38cc5a054ce16c1d45a7bca85baec5",
+      "policy_version": "pol-partner-2026-11-15",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [
+        "ACME-LOCAL-EULA-1.0"
+      ],
+      "units": [],
+      "verdict": "MISSING_VOCABULARY",
+      "action": "ADD_VOCABULARY",
+      "gate_passed": false,
+      "blocking_reasons": [
+        "词表 partner-vocab-2026-11@2026.11（sha256:d67ef31f0bc4…）缺少词条：ACME-LOCAL-EULA-1.0；词表判断未通过，授权分支不评估"
+      ],
+      "evidence": [],
+      "evaluated_at": "2026-12-05T03:44:51+08:00"
+    },
+    {
+      "decision_id": "TAXONOMY-2-RECONFIRM",
+      "round_label": "taxonomy",
+      "project_id": "internal-acme",
+      "project_name": "内部平台项目 Acme Platform（公司登记词表门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "company-registry",
+      "vocab_version": "1.1.0",
+      "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+      "policy_version": "pol-internal-2026-12-01",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [],
+      "units": [
+        {
+          "unit_kind": "with_combo",
+          "canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+          "license_key": "ACME-LOCAL-EULA-1.0",
+          "exception_key": "Classpath-exception-2.0",
+          "recognized": true,
+          "authorized": false,
+          "grant_source": null,
+          "reason": "常规许可授权只覆盖不带 WITH 例外的裸表达式；ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 是独立组合，项目 internal-acme 台账中没有匹配的有效例外批准",
+          "approval_fingerprint_match": null
+        }
+      ],
+      "verdict": "COMBO_NOT_APPROVED",
+      "action": "RECONFIRM_EXCEPTION",
+      "gate_passed": false,
+      "blocking_reasons": [
+        "常规许可授权只覆盖不带 WITH 例外的裸表达式；ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0 是独立组合，项目 internal-acme 台账中没有匹配的有效例外批准"
+      ],
+      "evidence": [],
+      "evaluated_at": "2026-12-05T03:44:51+08:00"
+    },
+    {
+      "decision_id": "TAXONOMY-3-STOP",
+      "round_label": "taxonomy",
+      "project_id": "internal-acme",
+      "project_name": "内部平台项目 Acme Platform（公司登记词表门禁）",
+      "declaration": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "vocab_id": "company-registry",
+      "vocab_version": "1.1.0",
+      "vocab_fingerprint": "sha256:c38ab520667256a289557dfed22878877afb6abfc20c30bcf6aebc047f6bf57d",
+      "policy_version": "pol-internal-2026-12-01",
+      "parsed_canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+      "parse_error": null,
+      "unknown_keys": [],
+      "units": [
+        {
+          "unit_kind": "with_combo",
+          "canonical": "ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0",
+          "license_key": "ACME-LOCAL-EULA-1.0",
+          "exception_key": "Classpath-exception-2.0",
+          "recognized": true,
+          "authorized": false,
+          "grant_source": null,
+          "reason": "项目 internal-acme 的例外组合策略为 hard_deny：策略明示禁止 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0，任何词表登记或批准都不能放行",
+          "approval_fingerprint_match": null
+        }
+      ],
+      "verdict": "COMBO_NOT_APPROVED",
+      "action": "STOP_RELEASE",
+      "gate_passed": false,
+      "blocking_reasons": [
+        "项目 internal-acme 的例外组合策略为 hard_deny：策略明示禁止 ACME-LOCAL-EULA-1.0 WITH Classpath-exception-2.0，任何词表登记或批准都不能放行"
+      ],
+      "evidence": [],
+      "evaluated_at": "2026-12-05T03:44:51+08:00"
+    }
+  ]
+}

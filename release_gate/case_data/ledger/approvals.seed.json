@@ -1,0 +1,23 @@
+{
+  "ledger_version": 1,
+  "description": "项目实际授权台账（与词表判断分库保存）。种子包含上一发布周期的一份旧常规批准；演练中由值班人新增一项 WITH 例外批准。",
+  "approvals": [
+    {
+      "approval_id": "APR-2025-1107-OLD",
+      "project_id": "internal-acme",
+      "grant_kind": "regular_license",
+      "expression": "ACME-LOCAL-EULA-1.0",
+      "canonical_expression": "ACME-LOCAL-EULA-1.0",
+      "license_key": "ACME-LOCAL-EULA-1.0",
+      "exception_key": null,
+      "granted_at": "2025-11-07T10:30:00+08:00",
+      "granted_by": "legal@acme.example",
+      "status": "active",
+      "vocab_version_at_grant": "company-registry@0.9.0",
+      "vocab_fingerprint_at_grant": "legacy:company-registry-0.9.0",
+      "valid_until": null,
+      "scope_note": "上一发布周期对公司自有普通许可的常规授权；范围仅限裸标识 ACME-LOCAL-EULA-1.0（不带任何 WITH 例外）。词表升级后须用当前版本复核，同键同角色且政策仍覆盖时才可继续。",
+      "source": "seed"
+    }
+  ]
+}
