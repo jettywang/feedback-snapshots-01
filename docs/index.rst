@@ -173,6 +173,7 @@ Choose the right lock for your use case:
     self
     tutorials
     how-to
+    diagnostics
     concepts
     api
     license

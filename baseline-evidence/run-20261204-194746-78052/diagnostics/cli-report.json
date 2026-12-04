@@ -1,0 +1,149 @@
+{
+  "report": "filelock-lock-ownership-baseline",
+  "generated_at": "2026-12-04T19:47:46+00:00",
+  "node": "swappleMBP.lan",
+  "python_version": "3.12.11",
+  "platform": "darwin",
+  "summary": {
+    "confirmed_local_holder": 1,
+    "foreign_node_owner": 1,
+    "local_generation_unconfirmed": 1,
+    "local_owner_not_running": 1
+  },
+  "review_required_count": 2,
+  "findings": [
+    {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/01-same-pid-current-node/lock.mark",
+      "verdict": "confirmed_local_holder",
+      "review_required": false,
+      "exists": true,
+      "read_state": "readable",
+      "read_error": null,
+      "record_kind": "filelock/2",
+      "local_host": "swappleMBP.lan",
+      "recorded_host": "swappleMBP.lan",
+      "host_match": true,
+      "pid": 78054,
+      "mode": "exclusive",
+      "recorded_start": 1796413666420208,
+      "probe_alive": true,
+      "probe_alive_error": null,
+      "current_start": 1796413666420208,
+      "start_error": null,
+      "generation_match": true,
+      "reasons": [
+        "recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'",
+        "PID 78054 is alive and its process generation token matches the recorded start 1796413666420208; host, liveness and generation evidence agree on a holder belonging to this node"
+      ],
+      "stat": {
+        "dev": 16777229,
+        "ino": 629901630,
+        "mode": 33152,
+        "size": 79,
+        "mtime_ns": 1796413666466183900,
+        "ctime_ns": 1796413666466183900
+      },
+      "marker_text": "filelock/2\npid=78054\nhost=swappleMBP.lan\nmode=exclusive\nstart=1796413666420208\n"
+    },
+    {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/02-same-pid-foreign-node/lock.mark",
+      "verdict": "foreign_node_owner",
+      "review_required": false,
+      "exists": true,
+      "read_state": "readable",
+      "read_error": null,
+      "record_kind": "filelock/2",
+      "local_host": "swappleMBP.lan",
+      "recorded_host": "baseline-peer-node-07",
+      "host_match": false,
+      "pid": 78054,
+      "mode": "exclusive",
+      "recorded_start": 1700000000000000,
+      "probe_alive": true,
+      "probe_alive_error": null,
+      "current_start": 1796413666420208,
+      "start_error": null,
+      "generation_match": null,
+      "reasons": [
+        "recorded host 'baseline-peer-node-07' does not match this node identity 'swappleMBP.lan'; the lock is attributed to another host or PID namespace and this node cannot confirm its hold",
+        "local probe of PID 78054 on this node: alive=True, current_start=1796413666420208; the shared PID number is not evidence of the same owner across hosts"
+      ],
+      "stat": {
+        "dev": 16777229,
+        "ino": 629901631,
+        "mode": 33152,
+        "size": 86,
+        "mtime_ns": 1796413666466736321,
+        "ctime_ns": 1796413666466736321
+      },
+      "marker_text": "filelock/2\npid=78054\nhost=baseline-peer-node-07\nmode=exclusive\nstart=1700000000000000\n"
+    },
+    {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/03-local-missing-generation/lock.mark",
+      "verdict": "local_generation_unconfirmed",
+      "review_required": true,
+      "exists": true,
+      "read_state": "readable",
+      "read_error": null,
+      "record_kind": "filelock/2",
+      "local_host": "swappleMBP.lan",
+      "recorded_host": "swappleMBP.lan",
+      "host_match": true,
+      "pid": 78056,
+      "mode": "exclusive",
+      "recorded_start": null,
+      "probe_alive": true,
+      "probe_alive_error": null,
+      "current_start": 1796413666466994,
+      "start_error": null,
+      "generation_match": null,
+      "reasons": [
+        "recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'",
+        "PID 78056 is alive (current start token 1796413666466994), but the filelock/2 record carries no process start token; there is no generation evidence, so a PID reused by a later startup cannot be ruled out"
+      ],
+      "stat": {
+        "dev": 16777229,
+        "ino": 629901633,
+        "mode": 33152,
+        "size": 56,
+        "mtime_ns": 1796413666508581429,
+        "ctime_ns": 1796413666508581429
+      },
+      "marker_text": "filelock/2\npid=78056\nhost=swappleMBP.lan\nmode=exclusive\n"
+    },
+    {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/04-local-dead-owner/lock.mark",
+      "verdict": "local_owner_not_running",
+      "review_required": true,
+      "exists": true,
+      "read_state": "readable",
+      "read_error": null,
+      "record_kind": "filelock/2",
+      "local_host": "swappleMBP.lan",
+      "recorded_host": "swappleMBP.lan",
+      "host_match": true,
+      "pid": 78057,
+      "mode": "exclusive",
+      "recorded_start": 1796413666508965,
+      "probe_alive": false,
+      "probe_alive_error": null,
+      "current_start": null,
+      "start_error": null,
+      "generation_match": null,
+      "reasons": [
+        "recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'",
+        "PID 78057 is not alive on this node; the recorded owner process has exited, so the marker is a stale candidate, but this read-only entry leaves it untouched for review or the regular recovery path",
+        "the record carries a generation token, but a dead PID exposes no current token to compare"
+      ],
+      "stat": {
+        "dev": 16777229,
+        "ino": 629901634,
+        "mode": 33152,
+        "size": 79,
+        "mtime_ns": 1796413666555410735,
+        "ctime_ns": 1796413666555410735
+      },
+      "marker_text": "filelock/2\npid=78057\nhost=swappleMBP.lan\nmode=exclusive\nstart=1796413666508965\n"
+    }
+  ]
+}

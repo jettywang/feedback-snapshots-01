@@ -1,0 +1,33 @@
+{
+  "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/01-same-pid-current-node/lock.mark",
+  "verdict": "identity_probe_inconclusive",
+  "review_required": true,
+  "exists": true,
+  "read_state": "readable",
+  "read_error": null,
+  "record_kind": "filelock/2",
+  "local_host": "swappleMBP.lan",
+  "recorded_host": "swappleMBP.lan",
+  "host_match": true,
+  "pid": 78054,
+  "mode": "exclusive",
+  "recorded_start": 1796413666420208,
+  "probe_alive": null,
+  "probe_alive_error": "controlled probe unavailable for pid 78054: process identity query suppressed by baseline drill",
+  "current_start": null,
+  "start_error": null,
+  "generation_match": null,
+  "reasons": [
+    "recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'",
+    "the liveness probe for PID 78054 was inconclusive: controlled probe unavailable for pid 78054: process identity query suppressed by baseline drill; without usable process identity the ownership stays unconfirmed pending review"
+  ],
+  "stat": {
+    "dev": 16777229,
+    "ino": 629901630,
+    "mode": 33152,
+    "size": 79,
+    "mtime_ns": 1796413666466183900,
+    "ctime_ns": 1796413666466183900
+  },
+  "marker_text": "filelock/2\npid=78054\nhost=swappleMBP.lan\nmode=exclusive\nstart=1796413666420208\n"
+}

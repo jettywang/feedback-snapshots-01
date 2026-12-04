@@ -1,0 +1,27 @@
+{
+  "approach": "MarkerSoftFileLock(path).acquire(timeout=0.8)",
+  "timed_out": true,
+  "error": "Timeout: The file lock '/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/01-same-pid-current-node/lock.mark' could not be acquired.",
+  "elapsed_seconds": 0.801,
+  "marker_unchanged": true,
+  "before": {
+    "relative_path": "01-same-pid-current-node/lock.mark",
+    "dev": 16777229,
+    "ino": 629901630,
+    "mode": 33152,
+    "size": 79,
+    "mtime_ns": 1796413666466183900,
+    "ctime_ns": 1796413666466183900,
+    "sha256": "c4b1aafee1e1db41087d326c5929565092fa6a6615af8a78832c087a88afe59e"
+  },
+  "after": {
+    "relative_path": "01-same-pid-current-node/lock.mark",
+    "dev": 16777229,
+    "ino": 629901630,
+    "mode": 33152,
+    "size": 79,
+    "mtime_ns": 1796413666466183900,
+    "ctime_ns": 1796413666466183900,
+    "sha256": "c4b1aafee1e1db41087d326c5929565092fa6a6615af8a78832c087a88afe59e"
+  }
+}

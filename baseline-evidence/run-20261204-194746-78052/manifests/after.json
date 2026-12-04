@@ -1,0 +1,45 @@
+{
+  "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share",
+  "entries": [
+    {
+      "relative_path": "01-same-pid-current-node/lock.mark",
+      "dev": 16777229,
+      "ino": 629901630,
+      "mode": 33152,
+      "size": 79,
+      "mtime_ns": 1796413666466183900,
+      "ctime_ns": 1796413666466183900,
+      "sha256": "c4b1aafee1e1db41087d326c5929565092fa6a6615af8a78832c087a88afe59e"
+    },
+    {
+      "relative_path": "02-same-pid-foreign-node/lock.mark",
+      "dev": 16777229,
+      "ino": 629901631,
+      "mode": 33152,
+      "size": 86,
+      "mtime_ns": 1796413666466736321,
+      "ctime_ns": 1796413666466736321,
+      "sha256": "6f87145a9b73c9601929149be196083c82984bc6e661597a0e74cc094bb0a093"
+    },
+    {
+      "relative_path": "03-local-missing-generation/lock.mark",
+      "dev": 16777229,
+      "ino": 629901633,
+      "mode": 33152,
+      "size": 56,
+      "mtime_ns": 1796413666508581429,
+      "ctime_ns": 1796413666508581429,
+      "sha256": "00b46015743f6f0d16cba4034d4fabed260024407ed91e4ec583d8ed1825eb2f"
+    },
+    {
+      "relative_path": "04-local-dead-owner/lock.mark",
+      "dev": 16777229,
+      "ino": 629901634,
+      "mode": 33152,
+      "size": 79,
+      "mtime_ns": 1796413666555410735,
+      "ctime_ns": 1796413666555410735,
+      "sha256": "aeafe514fd39ec2490e6d8d0004019e7e6a913064b71b8fef180e27ac2fce6a4"
+    }
+  ]
+}

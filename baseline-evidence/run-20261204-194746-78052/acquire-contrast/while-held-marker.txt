@@ -1,0 +1,5 @@
+filelock/2
+pid=78052
+host=swappleMBP.lan
+mode=exclusive
+start=1796413666364801

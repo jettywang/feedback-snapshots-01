@@ -1,0 +1,26 @@
+{
+  "approach": "MarkerSoftFileLock(dead_copy).acquire(timeout=5) then release()",
+  "acquired": true,
+  "held_by_us": true,
+  "before": {
+    "relative_path": "lock.mark",
+    "dev": 16777229,
+    "ino": 629901648,
+    "mode": 33152,
+    "size": 79,
+    "mtime_ns": 1796413667610045285,
+    "ctime_ns": 1796413667610147786,
+    "sha256": "aeafe514fd39ec2490e6d8d0004019e7e6a913064b71b8fef180e27ac2fce6a4"
+  },
+  "while_held": {
+    "ino": 629901649,
+    "mtime_ns": 1796413667612408010,
+    "content": "filelock/2\npid=78052\nhost=swappleMBP.lan\nmode=exclusive\nstart=1796413666364801\n",
+    "driver_pid": 78052,
+    "held_by_us": true
+  },
+  "after_release_exists": false,
+  "after": null,
+  "marker_replaced": true,
+  "marker_removed_on_release": true
+}

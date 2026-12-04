@@ -1,0 +1,35 @@
+filelock lock-ownership baseline (read-only inspection)
+node: swappleMBP.lan    python: 3.12.11 (darwin)    at: 2026-12-04T19:47:46+00:00
+paths: 4    review required: 2
+summary: confirmed_local_holder=1, foreign_node_owner=1, local_generation_unconfirmed=1, local_owner_not_running=1
+
+[OK    ] confirmed_local_holder  /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/01-same-pid-current-node/lock.mark
+  read=readable
+  record=filelock/2 pid=78054 host='swappleMBP.lan' mode=exclusive start=1796413666420208
+  local_node='swappleMBP.lan' host_match=True probe_alive=True current_start=1796413666420208 generation_match=True
+  - recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'
+  - PID 78054 is alive and its process generation token matches the recorded start 1796413666420208; host, liveness and generation evidence agree on a holder belonging to this node
+
+[OK    ] foreign_node_owner  /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/02-same-pid-foreign-node/lock.mark
+  read=readable
+  record=filelock/2 pid=78054 host='baseline-peer-node-07' mode=exclusive start=1700000000000000
+  local_node='swappleMBP.lan' host_match=False probe_alive=True current_start=1796413666420208 generation_match=None
+  - recorded host 'baseline-peer-node-07' does not match this node identity 'swappleMBP.lan'; the lock is attributed to another host or PID namespace and this node cannot confirm its hold
+  - local probe of PID 78054 on this node: alive=True, current_start=1796413666420208; the shared PID number is not evidence of the same owner across hosts
+
+[REVIEW] local_generation_unconfirmed  /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/03-local-missing-generation/lock.mark
+  read=readable
+  record=filelock/2 pid=78056 host='swappleMBP.lan' mode=exclusive start=None
+  local_node='swappleMBP.lan' host_match=True probe_alive=True current_start=1796413666466994 generation_match=None
+  - recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'
+  - PID 78056 is alive (current start token 1796413666466994), but the filelock/2 record carries no process start token; there is no generation evidence, so a PID reused by a later startup cannot be ruled out
+
+[REVIEW] local_owner_not_running  /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58475/workspace-002/baseline-evidence/run-20261204-194746-78052/share/04-local-dead-owner/lock.mark
+  read=readable
+  record=filelock/2 pid=78057 host='swappleMBP.lan' mode=exclusive start=1796413666508965
+  local_node='swappleMBP.lan' host_match=True probe_alive=False current_start=None generation_match=None
+  - recorded host 'swappleMBP.lan' matches this node identity 'swappleMBP.lan'
+  - PID 78057 is not alive on this node; the recorded owner process has exited, so the marker is a stale candidate, but this read-only entry leaves it untouched for review or the regular recovery path
+  - the record carries a generation token, but a dead PID exposes no current token to compare
+
+No marker was created, opened for writing, locked or removed by this inspection.

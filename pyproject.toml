@@ -45,6 +45,9 @@ urls.Homepage = "https://github.com/tox-dev/filelock"
 urls.Source = "https://github.com/tox-dev/filelock"
 urls.Tracker = "https://github.com/tox-dev/filelock/issues"
 
+[project.scripts]
+filelock-diagnose = "filelock.diagnose:main"
+
 [dependency-groups]
 dev = [
   { include-group = "coverage" },
@@ -174,6 +177,7 @@ lint.ignore = [
 lint.per-file-ignores."tasks/**/*.py" = [
   "assert",                               # asserts state the platform a Windows-only script already refuses to run outside of, narrowing it for ty
   "D",                                    # don't care about documentation in tasks scripts
+  "ambiguous-unicode-character-string",   # baseline evidence reports are intentionally Chinese and keep fullwidth punctuation
   "implicit-namespace-package",           # no implicit namespace
   "print",                                # print allowed in scripts
   "subprocess-without-shell-equals-true", # `subprocess` call: check for execution of untrusted input
