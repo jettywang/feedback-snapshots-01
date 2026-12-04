@@ -1,0 +1,126 @@
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [BANNER    ] 权限接入演练：dry-configurable 继承链 × 实例写授权链（可重跑）
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [ENV       ] ruby=4.0.7 dry-configurable=1.4.0 wait=0.35s evidence=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58443/workspace/permission-drill/last-run-evidence.json
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [BANNER    ] 阶段0 身份普查：共享的是 Setting 声明，独立的是 Config 容器
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [CENSUS    ] feature Setting object_id: 父=504 A=504 B=504（三者同一声明对象）
+[ 0.000s] [CENSUS    ] nested_opt 叶子 Setting object_id: 父=512 A=512 B=512（继承的是同一份规则声明）
+[ 0.000s] [CENSUS    ] 叶子 children Settings object_id=520；默认字符串 object_id=528
+[ 0.000s] [CENSUS    ] 顶层 Config object_id: 父=480 A=488 B=496（inherited 时 dup_for_settings，容器各自独立）
+[ 0.000s] [PASS      ] 三个类共享同一个 feature Setting 声明
+[ 0.000s] [PASS      ] 三个类共享同一个 nested_opt 叶子 Setting
+[ 0.000s] [PASS      ] 父/ A / B 的顶层 Config 是三个不同容器
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [BANNER    ] 阶段1 授权接入：duty 可读两份分支配置，写权限仅授予 BranchAlpha 一个叶子
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [POLICY    ] GRANT role:branch_b_maintainer|BranchBeta#feature.nested_opt => read,write
+[ 0.000s] [POLICY    ] GRANT role:duty_oncall|BranchAlpha#feature.nested_opt => read,write
+[ 0.000s] [POLICY    ] GRANT role:duty_oncall|BranchBeta#feature.nested_opt => read
+[ 0.000s] [POLICY    ] GRANT role:duty_oncall|RuleParent#feature.nested_opt => read
+[ 0.000s] [POLICY    ] GRANT role:duty_oncall|RuleParent#mode => read
+[ 0.000s] [PASS      ] 初始策略中 duty 对 BranchAlpha 持有 write
+[ 0.000s] [PASS      ] 初始策略中 duty 对 BranchBeta 没有 write
+[ 0.000s] [PASS      ] 初始策略中 duty 对父类没有 write
+[ 0.000s] [PASS      ] BranchBeta 维护角色对 B 持有 write
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [BANNER    ] 阶段2 读取演练：角色 role:duty_oncall 的真实读取来源
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [READ      ] RuleParent#mode => value="standard" value_oid=536 source=default_resolved_by_setting_to_value top_config_oid=480 receiver_oid=480
+[ 0.000s] [READ      ] RuleParent#feature.nested_opt => value="inherited-rule-default" value_oid=528 source=default_resolved_by_setting_to_value top_config_oid=480 receiver_oid=544
+[ 0.000s] [READ      ] BranchAlpha#feature.nested_opt => value="inherited-rule-default" value_oid=528 source=default_resolved_by_setting_to_value top_config_oid=488 receiver_oid=552
+[ 0.000s] [READ      ] BranchBeta#feature.nested_opt => value="inherited-rule-default" value_oid=528 source=default_resolved_by_setting_to_value top_config_oid=496 receiver_oid=560
+[ 0.000s] [READ      ] BranchAlpha.config.to_h={feature: {nested_opt: "inherited-rule-default"}, mode: "standard"}
+[ 0.000s] [READ      ] BranchBeta.config.to_h={feature: {nested_opt: "inherited-rule-default"}, mode: "standard"}
+[ 0.000s] [READ      ] 两个分支展示内容完全相同? true（共享默认声明的预期现象）
+[ 0.000s] [PASS      ] 父类 mode 读为普通默认值 "standard"
+[ 0.000s] [PASS      ] 父类嵌套默认可读
+[ 0.000s] [PASS      ] BranchAlpha 读取到继承默认值
+[ 0.000s] [PASS      ] BranchBeta 读取到继承默认值
+[ 0.000s] [PASS      ] A/B/父类首次读取的默认值是同一个默认对象（共享声明）
+[ 0.000s] [PASS      ] 首次读取来源是 Setting#to_value 默认解析（非缓存/非写入）
+[ 0.000s] [PASS      ] A 与 B 的嵌套 Config 接收者是不同对象
+[ 0.000s] [PASS      ] 两个分支 to_h 展示完全一致
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [BANNER    ] 阶段3 BranchAlpha 变更：等待批准期间撤销该实例写资格，提交时复核
+[ 0.000s] [BANNER    ] ==============================================================================
+[ 0.000s] [APPROVAL  ] 工单 CHG-001 已创建 pending：resource=BranchAlpha#feature.nested_opt value="canary-20261205"；此时历史授权仍在（policy_v7）
+[ 0.359s] [POLICY    ] 等待窗口内执行撤权：revoke role:duty_oncall write BranchAlpha#feature.nested_opt existed=true seq=8 t=0.3587810000171885s
+[ 0.359s] [APPROVAL  ] 审批人 person:approver-lin 批准 CHG-001（工单绑定资源=BranchAlpha#feature.nested_opt，值="canary-20261205"）；批准链与授权链相互独立
+[ 0.359s] [DRILL     ] 等待结束：CHG-001 decision=approved decided_t=0.35884699993766844s；现在以 role:duty_oncall 身份尝试提交（提交瞬间重新鉴权）
+[ 0.359s] [COMMIT    ] A 提交结果：DENIED reason=write_grant_missing policy_version=8 dry_write_invoked=false
+[ 0.359s] [COMMIT    ] 拒绝依据是提交时刻策略 v8 的当前授权集合，不是申请时的 grant，也不是工单上的批准
+[ 0.359s] [EVIDENCE  ] A 目标接收者 nested_config_oid=552 leaf=nested_opt
+[ 0.359s] [EVIDENCE  ] A 撤权后读值="inherited-rule-default" value_oid=528 source=cached_in_config_values
+[ 0.359s] [EVIDENCE  ] A 目标 @_configured 含叶子? false（false 说明 Config#[]= 写路径从未进入）；@_values[leaf] oid=528（仍等于首次解析的默认对象 528）
+[ 0.359s] [TIMELINE  ] 逻辑顺序序号：创建=1 撤权=2 批准=3 提交=4 （Queue 屏障保证：撤权在批准等待窗口内完成）
+[ 0.359s] [PASS      ] 时间线顺序：工单创建 -> 等待中撤权 -> 批准 -> 提交（同步屏障证人）
+[ 0.359s] [PASS      ] 时间戳佐证：撤权时刻不晚于批准决策时刻
+[ 0.359s] [PASS      ] 撤权动作确实删除了既有 write 授权
+[ 0.359s] [PASS      ] A 的提交被应用门禁拒绝
+[ 0.359s] [PASS      ] 拒绝时依据的策略版本就是撤权后的版本
+[ 0.359s] [PASS      ] 被拒提交没有调用 dry 的写路径
+[ 0.359s] [PASS      ] 拒绝后 A 读值仍是继承默认值
+[ 0.359s] [PASS      ] 拒绝后 A 叶子未被标记 configured（写路径未执行）
+[ 0.359s] [PASS      ] 拒绝后 A 存储值对象仍是首次解析的默认对象（无替换）
+[ 0.359s] [PASS      ] 撤权只影响 write：duty 对 A 的 read 仍有效
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [BANNER    ] 阶段4 父类默认值复查：普通类默认规则仍可读取
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [READ      ] RuleParent#mode = "standard" (source=cached_in_config_values)
+[ 0.359s] [READ      ] RuleParent#feature.nested_opt = "inherited-rule-default" (source=cached_in_config_values)
+[ 0.359s] [PASS      ] 父类 mode 默认值在撤权演练后仍可读且不变
+[ 0.359s] [PASS      ] 父类嵌套默认值在撤权演练后仍可读且不变
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [BANNER    ] 阶段5 BranchBeta：相同值 "canary-20261205" 在另一条授权/批准链上生效
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [POLICY    ] 提交前当前授权矩阵（注意资源键互不相同，撤权不跨实例传播）：
+[ 0.359s] [MATRIX    ] role:branch_b_maintainer|BranchBeta#feature.nested_opt => read,write
+[ 0.359s] [MATRIX    ] role:duty_oncall|BranchAlpha#feature.nested_opt => read
+[ 0.359s] [MATRIX    ] role:duty_oncall|BranchBeta#feature.nested_opt => read
+[ 0.359s] [MATRIX    ] role:duty_oncall|RuleParent#feature.nested_opt => read
+[ 0.359s] [MATRIX    ] role:duty_oncall|RuleParent#mode => read
+[ 0.359s] [COMMIT    ] 越权探针 duty->B（同值、工单已批准）: DENIED reason=write_grant_missing
+[ 0.359s] [PASS      ] duty 对 B 的相同值变更即使有批准工单也被拒（资源/角色不匹配）
+[ 0.359s] [PASS      ] 越权探针未改变 B 的值
+[ 0.359s] [COMMIT    ] B 维护角色 role:branch_b_maintainer->B（同值、独立批准 person:approver-zhou）: ALLOWED target_receiver_oid=560 new_value_oid=568
+[ 0.359s] [READ      ] BranchBeta 写入后读值="canary-20261205" value_oid=568 source=explicit_write_cached_in_config configured=true
+[ 0.359s] [PASS      ] B 的独立授权+批准链提交成功
+[ 0.359s] [PASS      ] B 写入后读值为相同值 "canary-20261205"
+[ 0.359s] [PASS      ] B 存储的就是本次写入的值对象
+[ 0.359s] [PASS      ] B 叶子被 Config#[]= 标记 configured
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [BANNER    ] 阶段6 写入后每个实例的读值总表
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [TABLE     ] RuleParent（父类/普通类） mode                        | value="standard"                 | cached_in_config_values                    | receiver_oid=480 | 未发起写
+[ 0.359s] [TABLE     ] RuleParent（父类） feature.nested_opt              | value="inherited-rule-default"   | cached_in_config_values                    | receiver_oid=544 | 未发起写
+[ 0.359s] [TABLE     ] BranchAlpha（分支A，撤权对象） feature.nested_opt       | value="inherited-rule-default"   | cached_in_config_values                    | receiver_oid=552 | 提交被拒 DENIED(write_grant_missing)
+[ 0.359s] [TABLE     ] BranchBeta（分支B，独立批准链） feature.nested_opt       | value="canary-20261205"          | explicit_write_cached_in_config            | receiver_oid=560 | 提交成功 ALLOWED
+[ 0.359s] [PASS      ] 最终：父类 mode 仍为 "standard"
+[ 0.359s] [PASS      ] 最终：父类嵌套仍为默认 "inherited-rule-default"
+[ 0.359s] [PASS      ] 最终：BranchAlpha 仍为默认 "inherited-rule-default"（被拒写入无效果）
+[ 0.359s] [PASS      ] 最终：BranchBeta 为本次相同值 "canary-20261205"
+[ 0.359s] [PASS      ] B 的成功写入没有波及 A（A 接收者对象与值对象均未变）
+[ 0.359s] [PASS      ] B 的成功写入没有波及父类默认容器
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [BANNER    ] 阶段7 实例级路径对照（include Dry::Configurable，每个对象独立 @__config__）
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [INSTANCE  ] 三个 new 实例的 config object_id: 父=600 A=616 B=632（各自独立）
+[ 0.359s] [INSTANCE  ] 默认读值: 父="inherited-rule-default" A="inherited-rule-default" B="inherited-rule-default"
+[ 0.359s] [INSTANCE  ] A 实例授权写入: ALLOWED；B 实例无写授权探针: DENIED write_grant_missing
+[ 0.359s] [INSTANCE  ] 写入后实例读值: 父实例="inherited-rule-default" A实例="canary-20261205" B实例="inherited-rule-default"
+[ 0.359s] [PASS      ] 实例级三个 config 容器互不相同
+[ 0.359s] [PASS      ] 实例级 A 的授权写入成功且只影响 A 对象
+[ 0.359s] [PASS      ] 实例级 B 无写授权的提交被拒且值不变
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [BANNER    ] 判定结论（写入被拒绝的充分观察组合）
+[ 0.359s] [BANNER    ] ==============================================================================
+[ 0.359s] [CONCLUSION] 1) 提交门禁返回 DENIED 且 reason=write_grant_missing，策略版本号对应撤权之后的当前集合；
+[ 0.359s] [CONCLUSION] 2) 目标实例撤权后读值不变（仍是继承默认，值对象仍是默认解析对象）；
+[ 0.359s] [CONCLUSION] 3) 目标嵌套 Config 的 @_configured 不含该叶子、审计 dry_write_invoked=false，证明 Config#[]= 写路径未被进入。三者同时成立即可确认本次写入被拒绝且无副作用。
+[ 0.359s] [CONCLUSION] 防混淆：共享 Setting 声明/相同显示值/另一实例的同值成功/申请时的旧授权，都不是本次写入的授权依据；授权只按 (当前角色, 精确资源身份, 当前策略版本) 在提交瞬间判定。
+[ 0.360s] [EVIDENCE  ] 机器可读证据已写入 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58443/workspace/permission-drill/last-run-evidence.json
+[ 0.360s] [BANNER    ] ==============================================================================
+[ 0.360s] [BANNER    ] 自检结果：42 passed, 0 failed
+[ 0.360s] [BANNER    ] ==============================================================================

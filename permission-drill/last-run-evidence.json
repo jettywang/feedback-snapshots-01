@@ -1,0 +1,911 @@
+{
+  "question_id": "FB-20261205-WORK-58443",
+  "generated_at_wall": "00:39:28.211",
+  "ruby": "4.0.7",
+  "dry_configurable_version": "1.4.0",
+  "wait_seconds": 0.35,
+  "resources": {
+    "RuleParent#mode": {
+      "path": [
+        "mode"
+      ],
+      "display": "父类普通标量默认值 mode",
+      "top_config_object_id": 480
+    },
+    "RuleParent#feature.nested_opt": {
+      "path": [
+        "feature",
+        "nested_opt"
+      ],
+      "display": "父类嵌套默认 feature.nested_opt",
+      "top_config_object_id": 480
+    },
+    "BranchAlpha#feature.nested_opt": {
+      "path": [
+        "feature",
+        "nested_opt"
+      ],
+      "display": "分支A（撤权对象）嵌套选项",
+      "top_config_object_id": 488
+    },
+    "BranchBeta#feature.nested_opt": {
+      "path": [
+        "feature",
+        "nested_opt"
+      ],
+      "display": "分支B（同值独立批准链）嵌套选项",
+      "top_config_object_id": 496
+    }
+  },
+  "identity_census": {
+    "feature_setting_object_ids": [
+      504,
+      504,
+      504
+    ],
+    "leaf_setting_object_ids": [
+      512,
+      512,
+      512
+    ],
+    "shared_children_settings_object_id": 520,
+    "top_config_object_ids": [
+      480,
+      488,
+      496
+    ],
+    "default_value_object_id": 528,
+    "default_value": "inherited-rule-default"
+  },
+  "reads_before": [
+    {
+      "t": 0.00016499997582286596,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#mode",
+      "leaf": "mode",
+      "value": "standard",
+      "value_object_id": 536,
+      "top_config_object_id": 480,
+      "receiver_object_id": 480,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.0001759999431669712,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 480,
+      "receiver_object_id": 544,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.00017899996601045132,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 488,
+      "receiver_object_id": 552,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.00018199998885393143,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchBeta#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 496,
+      "receiver_object_id": 560,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    }
+  ],
+  "timeline": [
+    {
+      "t": 0.00011100003030151129,
+      "seq": 1,
+      "op": "grant",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#mode",
+      "action": "read",
+      "by": "onboarding"
+    },
+    {
+      "t": 0.00011300004553049803,
+      "seq": 2,
+      "op": "grant",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#feature.nested_opt",
+      "action": "read",
+      "by": "onboarding"
+    },
+    {
+      "t": 0.0001140000531449914,
+      "seq": 3,
+      "op": "grant",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "action": "read",
+      "by": "onboarding"
+    },
+    {
+      "t": 0.00011499994434416294,
+      "seq": 4,
+      "op": "grant",
+      "role": "role:duty_oncall",
+      "resource": "BranchBeta#feature.nested_opt",
+      "action": "read",
+      "by": "onboarding"
+    },
+    {
+      "t": 0.00011599995195865631,
+      "seq": 5,
+      "op": "grant",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "action": "write",
+      "by": "onboarding"
+    },
+    {
+      "t": 0.00011699995957314968,
+      "seq": 6,
+      "op": "grant",
+      "role": "role:branch_b_maintainer",
+      "resource": "BranchBeta#feature.nested_opt",
+      "action": "read",
+      "by": "branch-b-onboarding"
+    },
+    {
+      "t": 0.00011799996718764305,
+      "seq": 7,
+      "op": "grant",
+      "role": "role:branch_b_maintainer",
+      "resource": "BranchBeta#feature.nested_opt",
+      "action": "write",
+      "by": "branch-b-onboarding"
+    },
+    {
+      "t": 0.35363699996378273,
+      "seq": 8,
+      "op": "revoke",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "action": "write",
+      "by": "person:oncall-lead",
+      "existed": true
+    }
+  ],
+  "order_log": [
+    {
+      "seq": 1,
+      "event": "a_ticket_created",
+      "t_ns": 796650832570000,
+      "detail": "CHG-001"
+    },
+    {
+      "seq": 2,
+      "event": "a_revoke_write",
+      "t_ns": 796651185972000,
+      "detail": 8
+    },
+    {
+      "seq": 3,
+      "event": "a_approve_ticket",
+      "t_ns": 796651186058000,
+      "detail": "CHG-001"
+    },
+    {
+      "seq": 4,
+      "event": "a_submit",
+      "t_ns": 796651186167000,
+      "detail": "write_grant_missing"
+    }
+  ],
+  "commits": [
+    {
+      "stage": "A-revoked",
+      "outcome": {
+        "ok": false,
+        "reason": "write_grant_missing",
+        "message": "DENY role=role:duty_oncall action=write resource=BranchAlpha#feature.nested_opt reason=write_grant_missing policy_v8",
+        "policy_version": 8,
+        "dry_write_invoked": false,
+        "submitted_t": 0.35378300002776086,
+        "audit": {
+          "t": 0.3538280000211671,
+          "op": "commit",
+          "ticket": "CHG-001",
+          "role": "role:duty_oncall",
+          "resource": "BranchAlpha#feature.nested_opt",
+          "ok": false,
+          "reason": "write_grant_missing",
+          "policy_version": 8,
+          "dry_write_invoked": false
+        }
+      }
+    },
+    {
+      "stage": "B-cross-role-probe-duty",
+      "outcome": {
+        "ok": false,
+        "reason": "write_grant_missing",
+        "message": "DENY role=role:duty_oncall action=write resource=BranchBeta#feature.nested_opt reason=write_grant_missing policy_v8",
+        "policy_version": 8,
+        "dry_write_invoked": false,
+        "submitted_t": 0.3548850000370294,
+        "audit": {
+          "t": 0.354894999996759,
+          "op": "commit",
+          "ticket": "CHG-002",
+          "role": "role:duty_oncall",
+          "resource": "BranchBeta#feature.nested_opt",
+          "ok": false,
+          "reason": "write_grant_missing",
+          "policy_version": 8,
+          "dry_write_invoked": false
+        }
+      }
+    },
+    {
+      "stage": "B-legit-owner",
+      "outcome": {
+        "ok": true,
+        "reason": null,
+        "target_receiver_object_id": 560,
+        "before_value_object_id": 528,
+        "after_value_object_id": 568,
+        "value": "canary-20261205",
+        "submitted_t": 0.3549219999695197,
+        "audit": {
+          "t": 0.3549409999977797,
+          "op": "commit",
+          "ticket": "CHG-003",
+          "role": "role:branch_b_maintainer",
+          "resource": "BranchBeta#feature.nested_opt",
+          "ok": true,
+          "reason": null,
+          "target_receiver_object_id": 560,
+          "leaf": "nested_opt",
+          "before_value_object_id": 528,
+          "after_value_object_id": 568,
+          "written_value": "canary-20261205",
+          "dry_write_invoked": true
+        }
+      }
+    }
+  ],
+  "reads_after": [
+    {
+      "stage": "A-after-denied",
+      "evidence": {
+        "t": 0.35387200000695884,
+        "op": "read",
+        "role": "role:duty_oncall",
+        "resource": "BranchAlpha#feature.nested_opt",
+        "leaf": "nested_opt",
+        "value": "inherited-rule-default",
+        "value_object_id": 528,
+        "top_config_object_id": 488,
+        "receiver_object_id": 552,
+        "receiver_class": "Dry::Configurable::Config",
+        "source": "cached_in_config_values",
+        "cached_before_read": true,
+        "receiver_configured_before_read": false
+      }
+    },
+    {
+      "stage": "parent-after-A",
+      "mode": {
+        "t": 0.3539269999600947,
+        "op": "read",
+        "role": "role:duty_oncall",
+        "resource": "RuleParent#mode",
+        "leaf": "mode",
+        "value": "standard",
+        "value_object_id": 536,
+        "top_config_object_id": 480,
+        "receiver_object_id": 480,
+        "receiver_class": "Dry::Configurable::Config",
+        "source": "cached_in_config_values",
+        "cached_before_read": true,
+        "receiver_configured_before_read": false
+      },
+      "feature": {
+        "t": 0.35392999998293817,
+        "op": "read",
+        "role": "role:duty_oncall",
+        "resource": "RuleParent#feature.nested_opt",
+        "leaf": "nested_opt",
+        "value": "inherited-rule-default",
+        "value_object_id": 528,
+        "top_config_object_id": 480,
+        "receiver_object_id": 544,
+        "receiver_class": "Dry::Configurable::Config",
+        "source": "cached_in_config_values",
+        "cached_before_read": true,
+        "receiver_configured_before_read": false
+      }
+    },
+    {
+      "stage": "B-after-commit",
+      "evidence": {
+        "t": 0.3549480000510812,
+        "op": "read",
+        "role": "role:branch_b_maintainer",
+        "resource": "BranchBeta#feature.nested_opt",
+        "leaf": "nested_opt",
+        "value": "canary-20261205",
+        "value_object_id": 568,
+        "top_config_object_id": 496,
+        "receiver_object_id": 560,
+        "receiver_class": "Dry::Configurable::Config",
+        "source": "explicit_write_cached_in_config",
+        "cached_before_read": true,
+        "receiver_configured_before_read": true
+      }
+    }
+  ],
+  "matrix": [
+    [
+      "role:branch_b_maintainer|BranchBeta#feature.nested_opt",
+      [
+        "read",
+        "write"
+      ]
+    ],
+    [
+      "role:duty_oncall|BranchAlpha#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|BranchBeta#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|RuleParent#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|RuleParent#mode",
+      [
+        "read"
+      ]
+    ]
+  ],
+  "instance_style": {
+    "config_object_ids": {
+      "parent": 600,
+      "alpha": 616,
+      "beta": 632
+    },
+    "nested_receiver_object_ids": {
+      "parent": 608,
+      "alpha": 624,
+      "beta": 640
+    },
+    "after_values": {
+      "parent": "inherited-rule-default",
+      "alpha": "canary-20261205",
+      "beta": "inherited-rule-default"
+    },
+    "alpha_commit": {
+      "ok": true,
+      "reason": null,
+      "target_receiver_object_id": 624,
+      "before_value_object_id": 528,
+      "after_value_object_id": 568,
+      "value": "canary-20261205",
+      "submitted_t": 0.3550690000411123,
+      "audit": {
+        "t": 0.35507099993992597,
+        "op": "commit",
+        "ticket": "CHG-004",
+        "role": "role:duty_oncall",
+        "resource": "InstanceAlpha@584#feature.nested_opt",
+        "ok": true,
+        "reason": null,
+        "target_receiver_object_id": 624,
+        "leaf": "nested_opt",
+        "before_value_object_id": 528,
+        "after_value_object_id": 568,
+        "written_value": "canary-20261205",
+        "dry_write_invoked": true
+      }
+    },
+    "beta_denied_probe": {
+      "ok": false,
+      "reason": "write_grant_missing",
+      "message": "DENY role=role:duty_oncall action=write resource=InstanceBeta@592#feature.nested_opt reason=write_grant_missing policy_v12",
+      "policy_version": 12,
+      "dry_write_invoked": false,
+      "submitted_t": 0.35507399996276945,
+      "audit": {
+        "t": 0.3550779999932274,
+        "op": "commit",
+        "ticket": "CHG-005",
+        "role": "role:duty_oncall",
+        "resource": "InstanceBeta@592#feature.nested_opt",
+        "ok": false,
+        "reason": "write_grant_missing",
+        "policy_version": 12,
+        "dry_write_invoked": false
+      }
+    }
+  },
+  "assertions": {
+    "passed": 42,
+    "failed": 0,
+    "failures": []
+  },
+  "matrix_after_onboarding": [
+    [
+      "role:branch_b_maintainer|BranchBeta#feature.nested_opt",
+      [
+        "read",
+        "write"
+      ]
+    ],
+    [
+      "role:duty_oncall|BranchAlpha#feature.nested_opt",
+      [
+        "read",
+        "write"
+      ]
+    ],
+    [
+      "role:duty_oncall|BranchBeta#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|RuleParent#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|RuleParent#mode",
+      [
+        "read"
+      ]
+    ]
+  ],
+  "reads_after_final": [
+    {
+      "instance": "RuleParent（父类/普通类） mode",
+      "value": "standard",
+      "source": "cached_in_config_values",
+      "receiver_oid": 480,
+      "write_result": "未发起写"
+    },
+    {
+      "instance": "RuleParent（父类） feature.nested_opt",
+      "value": "inherited-rule-default",
+      "source": "cached_in_config_values",
+      "receiver_oid": 544,
+      "write_result": "未发起写"
+    },
+    {
+      "instance": "BranchAlpha（分支A，撤权对象） feature.nested_opt",
+      "value": "inherited-rule-default",
+      "source": "cached_in_config_values",
+      "receiver_oid": 552,
+      "write_result": "提交被拒 DENIED(write_grant_missing)"
+    },
+    {
+      "instance": "BranchBeta（分支B，独立批准链） feature.nested_opt",
+      "value": "canary-20261205",
+      "source": "explicit_write_cached_in_config",
+      "receiver_oid": 560,
+      "write_result": "提交成功 ALLOWED"
+    }
+  ],
+  "matrix_final": [
+    [
+      "role:branch_b_maintainer|BranchBeta#feature.nested_opt",
+      [
+        "read",
+        "write"
+      ]
+    ],
+    [
+      "role:duty_oncall|BranchAlpha#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|BranchBeta#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|InstanceAlpha@584#feature.nested_opt",
+      [
+        "read",
+        "write"
+      ]
+    ],
+    [
+      "role:duty_oncall|InstanceBeta@592#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|InstanceParent@576#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|RuleParent#feature.nested_opt",
+      [
+        "read"
+      ]
+    ],
+    [
+      "role:duty_oncall|RuleParent#mode",
+      [
+        "read"
+      ]
+    ]
+  ],
+  "audit": [
+    {
+      "t": 0.00016499997582286596,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#mode",
+      "leaf": "mode",
+      "value": "standard",
+      "value_object_id": 536,
+      "top_config_object_id": 480,
+      "receiver_object_id": 480,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.0001759999431669712,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 480,
+      "receiver_object_id": 544,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.00017899996601045132,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 488,
+      "receiver_object_id": 552,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.00018199998885393143,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchBeta#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 496,
+      "receiver_object_id": 560,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.00023799994960427284,
+      "op": "propose",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "ticket": "CHG-001",
+      "value": "canary-20261205"
+    },
+    {
+      "t": 0.3538280000211671,
+      "op": "commit",
+      "ticket": "CHG-001",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "ok": false,
+      "reason": "write_grant_missing",
+      "policy_version": 8,
+      "dry_write_invoked": false
+    },
+    {
+      "t": 0.35387200000695884,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 488,
+      "receiver_object_id": 552,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3539269999600947,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#mode",
+      "leaf": "mode",
+      "value": "standard",
+      "value_object_id": 536,
+      "top_config_object_id": 480,
+      "receiver_object_id": 480,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.35392999998293817,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 480,
+      "receiver_object_id": 544,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3548820000141859,
+      "op": "propose",
+      "role": "role:duty_oncall",
+      "resource": "BranchBeta#feature.nested_opt",
+      "ticket": "CHG-002",
+      "value": "canary-20261205"
+    },
+    {
+      "t": 0.354894999996759,
+      "op": "commit",
+      "ticket": "CHG-002",
+      "role": "role:duty_oncall",
+      "resource": "BranchBeta#feature.nested_opt",
+      "ok": false,
+      "reason": "write_grant_missing",
+      "policy_version": 8,
+      "dry_write_invoked": false
+    },
+    {
+      "t": 0.3549099999945611,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchBeta#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 496,
+      "receiver_object_id": 560,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3549209999619052,
+      "op": "propose",
+      "role": "role:branch_b_maintainer",
+      "resource": "BranchBeta#feature.nested_opt",
+      "ticket": "CHG-003",
+      "value": "canary-20261205"
+    },
+    {
+      "t": 0.3549409999977797,
+      "op": "commit",
+      "ticket": "CHG-003",
+      "role": "role:branch_b_maintainer",
+      "resource": "BranchBeta#feature.nested_opt",
+      "ok": true,
+      "reason": null,
+      "target_receiver_object_id": 560,
+      "leaf": "nested_opt",
+      "before_value_object_id": 528,
+      "after_value_object_id": 568,
+      "written_value": "canary-20261205",
+      "dry_write_invoked": true
+    },
+    {
+      "t": 0.3549480000510812,
+      "op": "read",
+      "role": "role:branch_b_maintainer",
+      "resource": "BranchBeta#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "canary-20261205",
+      "value_object_id": 568,
+      "top_config_object_id": 496,
+      "receiver_object_id": 560,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "explicit_write_cached_in_config",
+      "cached_before_read": true,
+      "receiver_configured_before_read": true
+    },
+    {
+      "t": 0.35496300004888326,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "BranchAlpha#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 488,
+      "receiver_object_id": 552,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3549649999476969,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#mode",
+      "leaf": "mode",
+      "value": "standard",
+      "value_object_id": 536,
+      "top_config_object_id": 480,
+      "receiver_object_id": 480,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3549669999629259,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "RuleParent#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 480,
+      "receiver_object_id": 544,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "cached_in_config_values",
+      "cached_before_read": true,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.35505100002046674,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "InstanceParent@576#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 600,
+      "receiver_object_id": 608,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3550540000433102,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "InstanceAlpha@584#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 616,
+      "receiver_object_id": 624,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3550569999497384,
+      "op": "read",
+      "role": "role:duty_oncall",
+      "resource": "InstanceBeta@592#feature.nested_opt",
+      "leaf": "nested_opt",
+      "value": "inherited-rule-default",
+      "value_object_id": 528,
+      "top_config_object_id": 632,
+      "receiver_object_id": 640,
+      "receiver_class": "Dry::Configurable::Config",
+      "source": "default_resolved_by_setting_to_value",
+      "cached_before_read": false,
+      "receiver_configured_before_read": false
+    },
+    {
+      "t": 0.3550680000334978,
+      "op": "propose",
+      "role": "role:duty_oncall",
+      "resource": "InstanceAlpha@584#feature.nested_opt",
+      "ticket": "CHG-004",
+      "value": "canary-20261205"
+    },
+    {
+      "t": 0.35507099993992597,
+      "op": "commit",
+      "ticket": "CHG-004",
+      "role": "role:duty_oncall",
+      "resource": "InstanceAlpha@584#feature.nested_opt",
+      "ok": true,
+      "reason": null,
+      "target_receiver_object_id": 624,
+      "leaf": "nested_opt",
+      "before_value_object_id": 528,
+      "after_value_object_id": 568,
+      "written_value": "canary-20261205",
+      "dry_write_invoked": true
+    },
+    {
+      "t": 0.35507399996276945,
+      "op": "propose",
+      "role": "role:duty_oncall",
+      "resource": "InstanceBeta@592#feature.nested_opt",
+      "ticket": "CHG-005",
+      "value": "canary-20261205"
+    },
+    {
+      "t": 0.3550779999932274,
+      "op": "commit",
+      "ticket": "CHG-005",
+      "role": "role:duty_oncall",
+      "resource": "InstanceBeta@592#feature.nested_opt",
+      "ok": false,
+      "reason": "write_grant_missing",
+      "policy_version": 12,
+      "dry_write_invoked": false
+    }
+  ]
+}
