@@ -5,6 +5,7 @@
 
 ### Added
 
+- Add `Dry::Container#manifest` and the controlled `#public_manifest` entry, listing registered dependency names with `:ready`/`:preparing`/`:pending` state without invoking factories; approval is declared via `public`/`approved` markers, an `only` allowlist or a `namespace` scope (@58450)
 - Add a warning about deprecation of the gem (via #89) (@solnic)
 
 

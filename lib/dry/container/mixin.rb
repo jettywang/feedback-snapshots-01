@@ -262,6 +262,83 @@ module Dry
         config.resolver.each(_container, &block)
       end
 
+      # Build a read-only public manifest (dependency ledger) of the
+      # registered names and their preparation state.
+      #
+      # Unlike {#each} or {#keys}, reading the manifest never resolves an
+      # item: registered factories are not called, construction locks are not
+      # taken and registered objects or their inspect output are not exposed.
+      # Entries report `:ready` (a registered value or a cached memoized
+      # construction), `:preparing` (a factory has started but not finished)
+      # or `:pending` (a callable factory has not been constructed yet).
+      #
+      # Use {#public_manifest} for the controlled duty-page output restricted
+      # to approved registrations.
+      #
+      # @param [Hash] options
+      #   Selection and approval options forwarded to
+      #   {Dry::Container::Manifest.build} (`:only`, `:except`,
+      #   `:namespace`, `:public_only`)
+      # @yield [Dry::Container::Manifest::Entry]
+      #   Optional predicate used to filter entries
+      #
+      # @return [Dry::Container::Manifest]
+      #
+      # @api public
+      def manifest(options = EMPTY_HASH, &block)
+        ::Dry::Container::Manifest.build(_container, options, &block)
+      end
+
+      # The controlled output entry for the duty page.
+      #
+      # Only registrations cleared for public output are listed. Approval is
+      # declared by any of:
+      #
+      # * a registration option `public: true` (also `approved:`, `exposed:`
+      #   or `visible:`), including for registrations nested in namespaces;
+      # * an explicit `only:` allowlist of full registration names;
+      # * a `namespace:` public scope (keys equal to the prefix or nested
+      #   below it).
+      #
+      # The manifest reports live preparation state without triggering
+      # construction, so a dependency whose factory is paused mid-build is
+      # shown as `:preparing` rather than blocking the page.
+      #
+      # @param [Hash] options
+      #   Options forwarded to {#manifest}; `public_only: true` is forced
+      # @yield [Dry::Container::Manifest::Entry]
+      #   Optional predicate used to filter entries
+      #
+      # @return [Dry::Container::Manifest]
+      #
+      # @api public
+      def public_manifest(options = EMPTY_HASH, &block)
+        manifest(options.merge(public_only: true), &block)
+      end
+
+      # Aliases for the dependency ledger entry point.
+      #
+      # @return [Dry::Container::Manifest]
+      #
+      # @api public
+      alias_method :dependency_manifest, :manifest
+      alias_method :ledger, :manifest
+      alias_method :public_ledger, :public_manifest
+
+      # The approved dependency list consumed by the duty page.
+      #
+      # @param [Hash] options
+      #   Options forwarded to {#public_manifest}
+      # @yield [Dry::Container::Manifest::Entry]
+      #   Optional predicate used to filter entries
+      #
+      # @return [Dry::Container::Manifest]
+      #
+      # @api public
+      def dependencies(options = EMPTY_HASH, &block)
+        public_manifest(options, &block)
+      end
+
       # Decorates an item from the container with specified decorator
       #
       # @return [Dry::Container::Mixin] self

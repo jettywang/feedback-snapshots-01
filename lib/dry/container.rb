@@ -6,6 +6,7 @@ require "dry/container/registry"
 require "dry/container/resolver"
 require "dry/container/namespace_dsl"
 require "dry/container/mixin"
+require "dry/container/manifest"
 require "dry/container/version"
 
 begin
