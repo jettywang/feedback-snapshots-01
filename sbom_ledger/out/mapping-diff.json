@@ -1,0 +1,213 @@
+{
+  "schema": "sbom-vocab-diff/1",
+  "old_vocab": "mini-license-vocab@1.0.0",
+  "new_vocab": "mini-license-vocab@2.0.0",
+  "change_counts": {
+    "mapping_changed": 3,
+    "alias_removed": 4,
+    "surface_added": 6
+  },
+  "groups": [
+    {
+      "group_id": "grp-98009fd7982b",
+      "title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+      "kind": "license",
+      "old_canonical": "GPL-2.0",
+      "new_canonical": "GPL-2.0-only",
+      "change_ids": [
+        "chg-a8ec4bee4e11",
+        "chg-88d0e2199194",
+        "chg-6db60e58e73f"
+      ],
+      "surfaces": [
+        "GPL 2.0",
+        "GPL-2.0",
+        "GPL-2.0-only"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "change_id": "chg-a8ec4bee4e11",
+      "type": "mapping_changed",
+      "surface": "GPL 2.0",
+      "surface_norm": "gpl 2.0",
+      "kind": "license",
+      "old_canonical": "GPL-2.0",
+      "new_canonical": "GPL-2.0-only",
+      "old_via": "alias",
+      "new_via": "alias",
+      "group_id": "grp-98009fd7982b",
+      "group_title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+      "detail": "表面 'GPL 2.0' 在 1.0.0 映射到 GPL-2.0（alias），在 2.0.0 映射到 GPL-2.0-only（alias）；属于同一规范迁移组 grp-98009fd7982b，需维护人审批后决定历史清单采用新映射还是保留旧判断。"
+    },
+    {
+      "change_id": "chg-88d0e2199194",
+      "type": "mapping_changed",
+      "surface": "GPL-2.0",
+      "surface_norm": "gpl-2.0",
+      "kind": "license",
+      "old_canonical": "GPL-2.0",
+      "new_canonical": "GPL-2.0-only",
+      "old_via": "key",
+      "new_via": "alias",
+      "group_id": "grp-98009fd7982b",
+      "group_title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+      "detail": "表面 'GPL-2.0' 在 1.0.0 映射到 GPL-2.0（key），在 2.0.0 映射到 GPL-2.0-only（alias）；属于同一规范迁移组 grp-98009fd7982b，需维护人审批后决定历史清单采用新映射还是保留旧判断。"
+    },
+    {
+      "change_id": "chg-6db60e58e73f",
+      "type": "mapping_changed",
+      "surface": "GPL-2.0-only",
+      "surface_norm": "gpl-2.0-only",
+      "kind": "license",
+      "old_canonical": "GPL-2.0",
+      "new_canonical": "GPL-2.0-only",
+      "old_via": "alias",
+      "new_via": "key",
+      "group_id": "grp-98009fd7982b",
+      "group_title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+      "detail": "表面 'GPL-2.0-only' 在 1.0.0 映射到 GPL-2.0（alias），在 2.0.0 映射到 GPL-2.0-only（key）；属于同一规范迁移组 grp-98009fd7982b，需维护人审批后决定历史清单采用新映射还是保留旧判断。"
+    },
+    {
+      "change_id": "chg-96c83909640c",
+      "type": "alias_removed",
+      "surface": "Classpath Exception",
+      "surface_norm": "classpath exception",
+      "kind": "exception",
+      "old_canonical": "Classpath-exception-2.0",
+      "new_canonical": null,
+      "old_via": "alias",
+      "new_via": null,
+      "group_id": null,
+      "group_title": null,
+      "detail": "例外表面 'Classpath Exception' 在 1.0.0 映射到 Classpath-exception-2.0（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+    },
+    {
+      "change_id": "chg-78f7c83b3997",
+      "type": "alias_removed",
+      "surface": "GPLv2",
+      "surface_norm": "gplv2",
+      "kind": "license",
+      "old_canonical": "GPL-2.0",
+      "new_canonical": null,
+      "old_via": "alias",
+      "new_via": null,
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'GPLv2' 在 1.0.0 映射到 GPL-2.0（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+    },
+    {
+      "change_id": "chg-956dc1d68916",
+      "type": "alias_removed",
+      "surface": "MIT-X11",
+      "surface_norm": "mit-x11",
+      "kind": "license",
+      "old_canonical": "MIT",
+      "new_canonical": null,
+      "old_via": "alias",
+      "new_via": null,
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'MIT-X11' 在 1.0.0 映射到 MIT（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+    },
+    {
+      "change_id": "chg-885f20a6baaa",
+      "type": "alias_removed",
+      "surface": "New BSD",
+      "surface_norm": "new bsd",
+      "kind": "license",
+      "old_canonical": "BSD-3-Clause",
+      "new_canonical": null,
+      "old_via": "alias",
+      "new_via": null,
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'New BSD' 在 1.0.0 映射到 BSD-3-Clause（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+    },
+    {
+      "change_id": "chg-2e82f8edce7b",
+      "type": "surface_added",
+      "surface": "GCC Exception",
+      "surface_norm": "gcc exception",
+      "kind": "exception",
+      "old_canonical": null,
+      "new_canonical": "GCC-exception-2.0",
+      "old_via": null,
+      "new_via": "alias",
+      "group_id": null,
+      "group_title": null,
+      "detail": "例外表面 'GCC Exception' 是 2.0.0 新增的注册表面，指向 GCC-exception-2.0（alias）。"
+    },
+    {
+      "change_id": "chg-e62dd8734071",
+      "type": "surface_added",
+      "surface": "0BSD",
+      "surface_norm": "0bsd",
+      "kind": "license",
+      "old_canonical": null,
+      "new_canonical": "0BSD",
+      "old_via": null,
+      "new_via": "key",
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 '0BSD' 是 2.0.0 新增的注册表面，指向 0BSD（key）。"
+    },
+    {
+      "change_id": "chg-17b660415509",
+      "type": "surface_added",
+      "surface": "BSD Zero Clause",
+      "surface_norm": "bsd zero clause",
+      "kind": "license",
+      "old_canonical": null,
+      "new_canonical": "0BSD",
+      "old_via": null,
+      "new_via": "alias",
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'BSD Zero Clause' 是 2.0.0 新增的注册表面，指向 0BSD（alias）。"
+    },
+    {
+      "change_id": "chg-a0dfcf8c20b9",
+      "type": "surface_added",
+      "surface": "BSD-3",
+      "surface_norm": "bsd-3",
+      "kind": "license",
+      "old_canonical": null,
+      "new_canonical": "BSD-3-Clause",
+      "old_via": null,
+      "new_via": "alias",
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'BSD-3' 是 2.0.0 新增的注册表面，指向 BSD-3-Clause（alias）。"
+    },
+    {
+      "change_id": "chg-7dd1063f884c",
+      "type": "surface_added",
+      "surface": "MIT License (Expat)",
+      "surface_norm": "mit license (expat)",
+      "kind": "license",
+      "old_canonical": null,
+      "new_canonical": "MIT",
+      "old_via": null,
+      "new_via": "alias",
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'MIT License (Expat)' 是 2.0.0 新增的注册表面，指向 MIT（alias）。"
+    },
+    {
+      "change_id": "chg-19217431091e",
+      "type": "surface_added",
+      "surface": "Zero BSD",
+      "surface_norm": "zero bsd",
+      "kind": "license",
+      "old_canonical": null,
+      "new_canonical": "0BSD",
+      "old_via": null,
+      "new_via": "alias",
+      "group_id": null,
+      "group_title": null,
+      "detail": "许可证表面 'Zero BSD' 是 2.0.0 新增的注册表面，指向 0BSD（alias）。"
+    }
+  ]
+}

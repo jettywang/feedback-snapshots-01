@@ -1,0 +1,41 @@
+{
+  "schema": "sbom-license-vocab/1",
+  "vocab_id": "mini-license-vocab",
+  "version": "2.0.0",
+  "released": "2026-01-20",
+  "maintainer": "SBOM 许可证词表维护组",
+  "description": "词表升级后的第二份小词表（v2）：规范化主键向 SPDX 标识对齐，移除有歧义或已停用的旧别名，新增少量条目。",
+  "licenses": [
+    {
+      "key": "GPL-2.0-only",
+      "aliases": ["GPL-2.0", "GPL 2.0"],
+      "note": "SPDX 风格主键；旧主键 GPL-2.0 降级为弃用别名，GPLv2 因无法确认 only/or-later 语义而移除"
+    },
+    {
+      "key": "MIT",
+      "aliases": ["MIT License", "MIT License (Expat)"]
+    },
+    {
+      "key": "Apache-2.0",
+      "aliases": ["Apache License 2.0", "Apache2"]
+    },
+    {
+      "key": "BSD-3-Clause",
+      "aliases": ["BSD 3-Clause", "BSD3", "BSD-3"]
+    },
+    {
+      "key": "0BSD",
+      "aliases": ["Zero BSD", "BSD Zero Clause"]
+    }
+  ],
+  "exceptions": [
+    {
+      "key": "Classpath-exception-2.0",
+      "aliases": ["Classpath"]
+    },
+    {
+      "key": "GCC-exception-2.0",
+      "aliases": ["GCC-exception", "GCC Exception"]
+    }
+  ]
+}

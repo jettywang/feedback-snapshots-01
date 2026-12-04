@@ -1,0 +1,37 @@
+{
+  "schema": "sbom-license-vocab/1",
+  "vocab_id": "mini-license-vocab",
+  "version": "1.0.0",
+  "released": "2025-03-01",
+  "maintainer": "SBOM 许可证词表维护组",
+  "description": "历史 SBOM 首次建清单时绑定的小型许可证与例外词表（两份小词表之一：v1）。",
+  "licenses": [
+    {
+      "key": "GPL-2.0",
+      "aliases": ["GPLv2", "GPL 2.0", "GPL-2.0-only"],
+      "note": "v1 的旧版规范化主键；GPL-2.0 当时按仅 GPL-2.0 语义记录"
+    },
+    {
+      "key": "MIT",
+      "aliases": ["MIT License", "MIT-X11"]
+    },
+    {
+      "key": "Apache-2.0",
+      "aliases": ["Apache License 2.0", "Apache2"]
+    },
+    {
+      "key": "BSD-3-Clause",
+      "aliases": ["BSD 3-Clause", "BSD3", "New BSD"]
+    }
+  ],
+  "exceptions": [
+    {
+      "key": "Classpath-exception-2.0",
+      "aliases": ["Classpath", "Classpath Exception"]
+    },
+    {
+      "key": "GCC-exception-2.0",
+      "aliases": ["GCC-exception"]
+    }
+  ]
+}

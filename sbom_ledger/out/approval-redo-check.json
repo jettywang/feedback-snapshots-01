@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": "decision-id-stable-across-redo",
+      "ok": true,
+      "detail": "重建决策 ID dec-e23cbc93acff9c4e == 台账 dec-e23cbc93acff9c4e"
+    },
+    {
+      "check": "approve-is-idempotent",
+      "ok": true,
+      "detail": "首次写入=True，重复同一判断写入=False，台账仅 1 行"
+    },
+    {
+      "check": "redone-decision-applies-to-report",
+      "ok": true,
+      "detail": "resolve/replay 使用同一 decision_id 关联审批与记录"
+    }
+  ],
+  "decision_id": "dec-e23cbc93acff9c4e"
+}

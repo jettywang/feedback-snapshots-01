@@ -1,0 +1,1084 @@
+{
+  "schema": "sbom-resolution-report/1",
+  "engine": {
+    "package": "license-expression",
+    "distribution_version": "30.4.4",
+    "module_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58476/workspace/src/license_expression/__init__.py",
+    "git_commit": "1957be77c2529439523747b2772df84a52e697f2"
+  },
+  "inventory": {
+    "inventory_id": "demo-sbom-2025-04",
+    "path": "sbom_ledger/data/inventory-historical.json",
+    "sha256": "686ab84c45de3f9a880038347f43198c537ed539e9f14c71f4a90a1d82fc43e2",
+    "pinned_vocab": "mini-license-vocab@1.0.0",
+    "record_count": 3
+  },
+  "vocabularies": {
+    "historical": {
+      "vocab_ref": "mini-license-vocab@1.0.0",
+      "vocab_id": "mini-license-vocab",
+      "version": "1.0.0",
+      "released": "2025-03-01",
+      "path": "sbom_ledger/data/vocab-1.0.0.json",
+      "vocab_file_sha256": "b1e5d843b0da211164ef117f8bd65985fa21f56a2e64e73f73f7045058bb3ae8",
+      "symbol_set_id": "symset-a17ee25ecccfae1f",
+      "entry_count": 6,
+      "surface_count": 19,
+      "registry": [
+        {
+          "kind": "exception",
+          "canonical": "Classpath-exception-2.0",
+          "surface": "Classpath",
+          "surface_norm": "classpath",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "Classpath-exception-2.0",
+          "surface": "Classpath Exception",
+          "surface_norm": "classpath exception",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "Classpath-exception-2.0",
+          "surface": "Classpath-exception-2.0",
+          "surface_norm": "classpath-exception-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "GCC-exception-2.0",
+          "surface": "GCC-exception",
+          "surface_norm": "gcc-exception",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "GCC-exception-2.0",
+          "surface": "GCC-exception-2.0",
+          "surface_norm": "gcc-exception-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "Apache-2.0",
+          "surface": "Apache License 2.0",
+          "surface_norm": "apache license 2.0",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "Apache-2.0",
+          "surface": "Apache-2.0",
+          "surface_norm": "apache-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "Apache-2.0",
+          "surface": "Apache2",
+          "surface_norm": "apache2",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD 3-Clause",
+          "surface_norm": "bsd 3-clause",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD-3-Clause",
+          "surface_norm": "bsd-3-clause",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD3",
+          "surface_norm": "bsd3",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "New BSD",
+          "surface_norm": "new bsd",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0",
+          "surface": "GPL 2.0",
+          "surface_norm": "gpl 2.0",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0",
+          "surface": "GPL-2.0",
+          "surface_norm": "gpl-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0",
+          "surface": "GPL-2.0-only",
+          "surface_norm": "gpl-2.0-only",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0",
+          "surface": "GPLv2",
+          "surface_norm": "gplv2",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "MIT",
+          "surface": "MIT",
+          "surface_norm": "mit",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "MIT",
+          "surface": "MIT License",
+          "surface_norm": "mit license",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "MIT",
+          "surface": "MIT-X11",
+          "surface_norm": "mit-x11",
+          "via": "alias",
+          "deprecated": "false"
+        }
+      ]
+    },
+    "current": {
+      "vocab_ref": "mini-license-vocab@2.0.0",
+      "vocab_id": "mini-license-vocab",
+      "version": "2.0.0",
+      "released": "2026-01-20",
+      "path": "sbom_ledger/data/vocab-2.0.0.json",
+      "vocab_file_sha256": "a68f1122da5ea992cc2576fef5e6260f14e25fe18cb4b97863a90462ac6ef67a",
+      "symbol_set_id": "symset-6c9647a55d2f6b8e",
+      "entry_count": 7,
+      "surface_count": 21,
+      "registry": [
+        {
+          "kind": "exception",
+          "canonical": "Classpath-exception-2.0",
+          "surface": "Classpath",
+          "surface_norm": "classpath",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "Classpath-exception-2.0",
+          "surface": "Classpath-exception-2.0",
+          "surface_norm": "classpath-exception-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "GCC-exception-2.0",
+          "surface": "GCC Exception",
+          "surface_norm": "gcc exception",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "GCC-exception-2.0",
+          "surface": "GCC-exception",
+          "surface_norm": "gcc-exception",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "exception",
+          "canonical": "GCC-exception-2.0",
+          "surface": "GCC-exception-2.0",
+          "surface_norm": "gcc-exception-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "0BSD",
+          "surface": "0BSD",
+          "surface_norm": "0bsd",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "0BSD",
+          "surface": "BSD Zero Clause",
+          "surface_norm": "bsd zero clause",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "0BSD",
+          "surface": "Zero BSD",
+          "surface_norm": "zero bsd",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "Apache-2.0",
+          "surface": "Apache License 2.0",
+          "surface_norm": "apache license 2.0",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "Apache-2.0",
+          "surface": "Apache-2.0",
+          "surface_norm": "apache-2.0",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "Apache-2.0",
+          "surface": "Apache2",
+          "surface_norm": "apache2",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD 3-Clause",
+          "surface_norm": "bsd 3-clause",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD-3",
+          "surface_norm": "bsd-3",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD-3-Clause",
+          "surface_norm": "bsd-3-clause",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "BSD-3-Clause",
+          "surface": "BSD3",
+          "surface_norm": "bsd3",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0-only",
+          "surface": "GPL 2.0",
+          "surface_norm": "gpl 2.0",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0-only",
+          "surface": "GPL-2.0",
+          "surface_norm": "gpl-2.0",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "GPL-2.0-only",
+          "surface": "GPL-2.0-only",
+          "surface_norm": "gpl-2.0-only",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "MIT",
+          "surface": "MIT",
+          "surface_norm": "mit",
+          "via": "key",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "MIT",
+          "surface": "MIT License",
+          "surface_norm": "mit license",
+          "via": "alias",
+          "deprecated": "false"
+        },
+        {
+          "kind": "license",
+          "canonical": "MIT",
+          "surface": "MIT License (Expat)",
+          "surface_norm": "mit license (expat)",
+          "via": "alias",
+          "deprecated": "false"
+        }
+      ]
+    }
+  },
+  "approval_ledger": {
+    "path": "sbom_ledger/data/approvals.jsonl",
+    "sha256": "bf97a639d3f6e31a1f6cd60ac985b1c61c4fd63f34950e9258bddc2df4da9163",
+    "decision_count": 1,
+    "decision_ids": [
+      "dec-e23cbc93acff9c4e"
+    ],
+    "verification_issues": []
+  },
+  "mapping_diff": {
+    "schema": "sbom-vocab-diff/1",
+    "old_vocab": "mini-license-vocab@1.0.0",
+    "new_vocab": "mini-license-vocab@2.0.0",
+    "change_counts": {
+      "mapping_changed": 3,
+      "alias_removed": 4,
+      "surface_added": 6
+    },
+    "groups": [
+      {
+        "group_id": "grp-98009fd7982b",
+        "title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+        "kind": "license",
+        "old_canonical": "GPL-2.0",
+        "new_canonical": "GPL-2.0-only",
+        "change_ids": [
+          "chg-a8ec4bee4e11",
+          "chg-88d0e2199194",
+          "chg-6db60e58e73f"
+        ],
+        "surfaces": [
+          "GPL 2.0",
+          "GPL-2.0",
+          "GPL-2.0-only"
+        ]
+      }
+    ],
+    "changes": [
+      {
+        "change_id": "chg-a8ec4bee4e11",
+        "type": "mapping_changed",
+        "surface": "GPL 2.0",
+        "surface_norm": "gpl 2.0",
+        "kind": "license",
+        "old_canonical": "GPL-2.0",
+        "new_canonical": "GPL-2.0-only",
+        "old_via": "alias",
+        "new_via": "alias",
+        "group_id": "grp-98009fd7982b",
+        "group_title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+        "detail": "表面 'GPL 2.0' 在 1.0.0 映射到 GPL-2.0（alias），在 2.0.0 映射到 GPL-2.0-only（alias）；属于同一规范迁移组 grp-98009fd7982b，需维护人审批后决定历史清单采用新映射还是保留旧判断。"
+      },
+      {
+        "change_id": "chg-88d0e2199194",
+        "type": "mapping_changed",
+        "surface": "GPL-2.0",
+        "surface_norm": "gpl-2.0",
+        "kind": "license",
+        "old_canonical": "GPL-2.0",
+        "new_canonical": "GPL-2.0-only",
+        "old_via": "key",
+        "new_via": "alias",
+        "group_id": "grp-98009fd7982b",
+        "group_title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+        "detail": "表面 'GPL-2.0' 在 1.0.0 映射到 GPL-2.0（key），在 2.0.0 映射到 GPL-2.0-only（alias）；属于同一规范迁移组 grp-98009fd7982b，需维护人审批后决定历史清单采用新映射还是保留旧判断。"
+      },
+      {
+        "change_id": "chg-6db60e58e73f",
+        "type": "mapping_changed",
+        "surface": "GPL-2.0-only",
+        "surface_norm": "gpl-2.0-only",
+        "kind": "license",
+        "old_canonical": "GPL-2.0",
+        "new_canonical": "GPL-2.0-only",
+        "old_via": "alias",
+        "new_via": "key",
+        "group_id": "grp-98009fd7982b",
+        "group_title": "许可证规范映射迁移：GPL-2.0 -> GPL-2.0-only",
+        "detail": "表面 'GPL-2.0-only' 在 1.0.0 映射到 GPL-2.0（alias），在 2.0.0 映射到 GPL-2.0-only（key）；属于同一规范迁移组 grp-98009fd7982b，需维护人审批后决定历史清单采用新映射还是保留旧判断。"
+      },
+      {
+        "change_id": "chg-96c83909640c",
+        "type": "alias_removed",
+        "surface": "Classpath Exception",
+        "surface_norm": "classpath exception",
+        "kind": "exception",
+        "old_canonical": "Classpath-exception-2.0",
+        "new_canonical": null,
+        "old_via": "alias",
+        "new_via": null,
+        "group_id": null,
+        "group_title": null,
+        "detail": "例外表面 'Classpath Exception' 在 1.0.0 映射到 Classpath-exception-2.0（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+      },
+      {
+        "change_id": "chg-78f7c83b3997",
+        "type": "alias_removed",
+        "surface": "GPLv2",
+        "surface_norm": "gplv2",
+        "kind": "license",
+        "old_canonical": "GPL-2.0",
+        "new_canonical": null,
+        "old_via": "alias",
+        "new_via": null,
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'GPLv2' 在 1.0.0 映射到 GPL-2.0（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+      },
+      {
+        "change_id": "chg-956dc1d68916",
+        "type": "alias_removed",
+        "surface": "MIT-X11",
+        "surface_norm": "mit-x11",
+        "kind": "license",
+        "old_canonical": "MIT",
+        "new_canonical": null,
+        "old_via": "alias",
+        "new_via": null,
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'MIT-X11' 在 1.0.0 映射到 MIT（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+      },
+      {
+        "change_id": "chg-885f20a6baaa",
+        "type": "alias_removed",
+        "surface": "New BSD",
+        "surface_norm": "new bsd",
+        "kind": "license",
+        "old_canonical": "BSD-3-Clause",
+        "new_canonical": null,
+        "old_via": "alias",
+        "new_via": null,
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'New BSD' 在 1.0.0 映射到 BSD-3-Clause（alias），但在 2.0.0 中已不存在；历史原文若使用该表面，需维护人核验。"
+      },
+      {
+        "change_id": "chg-2e82f8edce7b",
+        "type": "surface_added",
+        "surface": "GCC Exception",
+        "surface_norm": "gcc exception",
+        "kind": "exception",
+        "old_canonical": null,
+        "new_canonical": "GCC-exception-2.0",
+        "old_via": null,
+        "new_via": "alias",
+        "group_id": null,
+        "group_title": null,
+        "detail": "例外表面 'GCC Exception' 是 2.0.0 新增的注册表面，指向 GCC-exception-2.0（alias）。"
+      },
+      {
+        "change_id": "chg-e62dd8734071",
+        "type": "surface_added",
+        "surface": "0BSD",
+        "surface_norm": "0bsd",
+        "kind": "license",
+        "old_canonical": null,
+        "new_canonical": "0BSD",
+        "old_via": null,
+        "new_via": "key",
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 '0BSD' 是 2.0.0 新增的注册表面，指向 0BSD（key）。"
+      },
+      {
+        "change_id": "chg-17b660415509",
+        "type": "surface_added",
+        "surface": "BSD Zero Clause",
+        "surface_norm": "bsd zero clause",
+        "kind": "license",
+        "old_canonical": null,
+        "new_canonical": "0BSD",
+        "old_via": null,
+        "new_via": "alias",
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'BSD Zero Clause' 是 2.0.0 新增的注册表面，指向 0BSD（alias）。"
+      },
+      {
+        "change_id": "chg-a0dfcf8c20b9",
+        "type": "surface_added",
+        "surface": "BSD-3",
+        "surface_norm": "bsd-3",
+        "kind": "license",
+        "old_canonical": null,
+        "new_canonical": "BSD-3-Clause",
+        "old_via": null,
+        "new_via": "alias",
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'BSD-3' 是 2.0.0 新增的注册表面，指向 BSD-3-Clause（alias）。"
+      },
+      {
+        "change_id": "chg-7dd1063f884c",
+        "type": "surface_added",
+        "surface": "MIT License (Expat)",
+        "surface_norm": "mit license (expat)",
+        "kind": "license",
+        "old_canonical": null,
+        "new_canonical": "MIT",
+        "old_via": null,
+        "new_via": "alias",
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'MIT License (Expat)' 是 2.0.0 新增的注册表面，指向 MIT（alias）。"
+      },
+      {
+        "change_id": "chg-19217431091e",
+        "type": "surface_added",
+        "surface": "Zero BSD",
+        "surface_norm": "zero bsd",
+        "kind": "license",
+        "old_canonical": null,
+        "new_canonical": "0BSD",
+        "old_via": null,
+        "new_via": "alias",
+        "group_id": null,
+        "group_title": null,
+        "detail": "许可证表面 'Zero BSD' 是 2.0.0 新增的注册表面，指向 0BSD（alias）。"
+      }
+    ]
+  },
+  "records": [
+    {
+      "record_id": "SBOM-001",
+      "component": "agent-core 1.2.0",
+      "raw_expression": "GPLv2 OR MIT",
+      "original_note": "组件元数据里写作 GPLv2，建清单时按 v1 别名映射到 GPL-2.0。",
+      "stored_normalized": "GPL-2.0 OR MIT",
+      "historical_replay": {
+        "vocab_ref": "mini-license-vocab@1.0.0",
+        "symbol_set_id": "symset-a17ee25ecccfae1f",
+        "license_expression_version": "30.4.4",
+        "parse_ok": true,
+        "rendered": "GPL-2.0 OR MIT",
+        "unknown_keys": [],
+        "error": null,
+        "leaf_tokens": [
+          {
+            "surface": "GPLv2",
+            "start": 0,
+            "end": 4,
+            "resolution": "GPL-2.0",
+            "kind": "license",
+            "registered": true
+          },
+          {
+            "surface": "OR",
+            "start": 6,
+            "end": 7,
+            "resolution": null,
+            "kind": "keyword",
+            "registered": true
+          },
+          {
+            "surface": "MIT",
+            "start": 9,
+            "end": 11,
+            "resolution": "MIT",
+            "kind": "license",
+            "registered": true
+          }
+        ],
+        "stored_normalized_reproduced": true,
+        "effective_symbols": [
+          {
+            "kind": "license",
+            "canonical": "GPL-2.0"
+          },
+          {
+            "kind": "license",
+            "canonical": "MIT"
+          }
+        ]
+      },
+      "current_reparse": {
+        "vocab_ref": "mini-license-vocab@2.0.0",
+        "symbol_set_id": "symset-6c9647a55d2f6b8e",
+        "license_expression_version": "30.4.4",
+        "parse_ok": true,
+        "rendered": "GPLv2 OR MIT",
+        "unknown_keys": [
+          "GPLv2"
+        ],
+        "error": null,
+        "leaf_tokens": [
+          {
+            "surface": "GPLv2",
+            "start": 0,
+            "end": 4,
+            "resolution": null,
+            "kind": "unmatched",
+            "registered": false
+          },
+          {
+            "surface": "OR",
+            "start": 6,
+            "end": 7,
+            "resolution": null,
+            "kind": "keyword",
+            "registered": true
+          },
+          {
+            "surface": "MIT",
+            "start": 9,
+            "end": 11,
+            "resolution": "MIT",
+            "kind": "license",
+            "registered": true
+          }
+        ],
+        "effective_symbols": [
+          {
+            "kind": "license",
+            "canonical": "MIT"
+          }
+        ]
+      },
+      "occurrences": [
+        {
+          "surface": "GPLv2",
+          "position": [
+            0,
+            4
+          ],
+          "kind": "license",
+          "historical": {
+            "canonical": "GPL-2.0",
+            "via": "alias",
+            "symbol_set_id": "symset-a17ee25ecccfae1f"
+          },
+          "current": null,
+          "classification": "alias_removed",
+          "change_id": "chg-78f7c83b3997",
+          "group_id": null
+        },
+        {
+          "surface": "MIT",
+          "position": [
+            9,
+            11
+          ],
+          "kind": "license",
+          "historical": {
+            "canonical": "MIT",
+            "via": "key",
+            "symbol_set_id": "symset-a17ee25ecccfae1f"
+          },
+          "current": {
+            "canonical": "MIT",
+            "via": "key",
+            "symbol_set_id": "symset-6c9647a55d2f6b8e"
+          },
+          "classification": "unchanged",
+          "change_id": null,
+          "group_id": null
+        }
+      ],
+      "applied_approvals": [],
+      "bridge_reparse": null,
+      "sanctioned_rendered": null,
+      "review_diffs": [
+        {
+          "code": "ALIAS_REMOVED",
+          "severity": "verify",
+          "message": "别名/表面 'GPLv2' 在 2.0.0 中已移除或无法确认：历史上它解析为 GPL-2.0（1.0.0）。保留原文不改写，需维护人核验后决定是补审批桥接还是更正清单。",
+          "record_id": "SBOM-001",
+          "surface": "GPLv2",
+          "kind": "license",
+          "change_id": "chg-78f7c83b3997",
+          "historical_canonical": "GPL-2.0",
+          "historical_via": "alias",
+          "vocab_from": "mini-license-vocab@1.0.0",
+          "vocab_to": "mini-license-vocab@2.0.0",
+          "expected_action": "核验上游词表/组件真实许可证；必要时录入 legacy_bridge 审批"
+        }
+      ],
+      "status": "needs_verification",
+      "symbol_sets_used": {
+        "historical": "symset-a17ee25ecccfae1f",
+        "current": "symset-6c9647a55d2f6b8e"
+      }
+    },
+    {
+      "record_id": "SBOM-002",
+      "component": "runtime-bindings 3.1.0",
+      "raw_expression": "GPL-2.0 WITH Classpath",
+      "original_note": "GPL 与 Classpath 例外的组合，v1 下主键即 GPL-2.0。",
+      "stored_normalized": "GPL-2.0 WITH Classpath-exception-2.0",
+      "historical_replay": {
+        "vocab_ref": "mini-license-vocab@1.0.0",
+        "symbol_set_id": "symset-a17ee25ecccfae1f",
+        "license_expression_version": "30.4.4",
+        "parse_ok": true,
+        "rendered": "GPL-2.0 WITH Classpath-exception-2.0",
+        "unknown_keys": [],
+        "error": null,
+        "leaf_tokens": [
+          {
+            "surface": "GPL-2.0",
+            "start": 0,
+            "end": 6,
+            "resolution": "GPL-2.0",
+            "kind": "license",
+            "registered": true
+          },
+          {
+            "surface": "WITH",
+            "start": 8,
+            "end": 11,
+            "resolution": null,
+            "kind": "keyword",
+            "registered": true
+          },
+          {
+            "surface": "Classpath",
+            "start": 13,
+            "end": 21,
+            "resolution": "Classpath-exception-2.0",
+            "kind": "exception",
+            "registered": true
+          }
+        ],
+        "stored_normalized_reproduced": true,
+        "effective_symbols": [
+          {
+            "kind": "license",
+            "canonical": "GPL-2.0"
+          },
+          {
+            "kind": "exception",
+            "canonical": "Classpath-exception-2.0"
+          }
+        ]
+      },
+      "current_reparse": {
+        "vocab_ref": "mini-license-vocab@2.0.0",
+        "symbol_set_id": "symset-6c9647a55d2f6b8e",
+        "license_expression_version": "30.4.4",
+        "parse_ok": true,
+        "rendered": "GPL-2.0-only WITH Classpath-exception-2.0",
+        "unknown_keys": [],
+        "error": null,
+        "leaf_tokens": [
+          {
+            "surface": "GPL-2.0",
+            "start": 0,
+            "end": 6,
+            "resolution": "GPL-2.0-only",
+            "kind": "license",
+            "registered": true
+          },
+          {
+            "surface": "WITH",
+            "start": 8,
+            "end": 11,
+            "resolution": null,
+            "kind": "keyword",
+            "registered": true
+          },
+          {
+            "surface": "Classpath",
+            "start": 13,
+            "end": 21,
+            "resolution": "Classpath-exception-2.0",
+            "kind": "exception",
+            "registered": true
+          }
+        ],
+        "effective_symbols": [
+          {
+            "kind": "license",
+            "canonical": "GPL-2.0-only"
+          },
+          {
+            "kind": "exception",
+            "canonical": "Classpath-exception-2.0"
+          }
+        ]
+      },
+      "occurrences": [
+        {
+          "surface": "GPL-2.0",
+          "position": [
+            0,
+            6
+          ],
+          "kind": "license",
+          "historical": {
+            "canonical": "GPL-2.0",
+            "via": "key",
+            "symbol_set_id": "symset-a17ee25ecccfae1f"
+          },
+          "current": {
+            "canonical": "GPL-2.0-only",
+            "via": "alias",
+            "symbol_set_id": "symset-6c9647a55d2f6b8e"
+          },
+          "classification": "mapping_changed",
+          "change_id": "chg-88d0e2199194",
+          "group_id": "grp-98009fd7982b"
+        },
+        {
+          "surface": "Classpath",
+          "position": [
+            13,
+            21
+          ],
+          "kind": "exception",
+          "historical": {
+            "canonical": "Classpath-exception-2.0",
+            "via": "alias",
+            "symbol_set_id": "symset-a17ee25ecccfae1f"
+          },
+          "current": {
+            "canonical": "Classpath-exception-2.0",
+            "via": "alias",
+            "symbol_set_id": "symset-6c9647a55d2f6b8e"
+          },
+          "classification": "unchanged",
+          "change_id": null,
+          "group_id": null
+        }
+      ],
+      "applied_approvals": [
+        {
+          "decision_id": "dec-e23cbc93acff9c4e",
+          "record_type": "mapping_approval",
+          "decision": "adopt_target",
+          "approver": "maint-zhang@example.org",
+          "rationale": "v2 已将规范化主键对齐 SPDX：GPL-2.0 系列表面统一迁移到 GPL-2.0-only；历史清单 SBOM-002 采用新映射重解析，v1 旧判断仍由绑定词表重放保留。GPLv2 因语义歧义已移除，不在本组批准范围，转核验队列。",
+          "decided_at": "2026-02-02T14:30:00Z",
+          "group_id": "grp-98009fd7982b",
+          "change_id": "chg-88d0e2199194",
+          "surface": "GPL-2.0"
+        }
+      ],
+      "bridge_reparse": null,
+      "sanctioned_rendered": "GPL-2.0-only WITH Classpath-exception-2.0",
+      "review_diffs": [],
+      "status": "resolved_with_approval",
+      "symbol_sets_used": {
+        "historical": "symset-a17ee25ecccfae1f",
+        "current": "symset-6c9647a55d2f6b8e"
+      }
+    },
+    {
+      "record_id": "SBOM-003",
+      "component": "legacy-utils 0.9.0",
+      "raw_expression": "MIT-X11 AND Apache2",
+      "original_note": "旧组件声明使用 MIT-X11 写法与 Apache2 简写。",
+      "stored_normalized": "MIT AND Apache-2.0",
+      "historical_replay": {
+        "vocab_ref": "mini-license-vocab@1.0.0",
+        "symbol_set_id": "symset-a17ee25ecccfae1f",
+        "license_expression_version": "30.4.4",
+        "parse_ok": true,
+        "rendered": "MIT AND Apache-2.0",
+        "unknown_keys": [],
+        "error": null,
+        "leaf_tokens": [
+          {
+            "surface": "MIT-X11",
+            "start": 0,
+            "end": 6,
+            "resolution": "MIT",
+            "kind": "license",
+            "registered": true
+          },
+          {
+            "surface": "AND",
+            "start": 8,
+            "end": 10,
+            "resolution": null,
+            "kind": "keyword",
+            "registered": true
+          },
+          {
+            "surface": "Apache2",
+            "start": 12,
+            "end": 18,
+            "resolution": "Apache-2.0",
+            "kind": "license",
+            "registered": true
+          }
+        ],
+        "stored_normalized_reproduced": true,
+        "effective_symbols": [
+          {
+            "kind": "license",
+            "canonical": "MIT"
+          },
+          {
+            "kind": "license",
+            "canonical": "Apache-2.0"
+          }
+        ]
+      },
+      "current_reparse": {
+        "vocab_ref": "mini-license-vocab@2.0.0",
+        "symbol_set_id": "symset-6c9647a55d2f6b8e",
+        "license_expression_version": "30.4.4",
+        "parse_ok": true,
+        "rendered": "MIT-X11 AND Apache-2.0",
+        "unknown_keys": [
+          "MIT-X11"
+        ],
+        "error": null,
+        "leaf_tokens": [
+          {
+            "surface": "MIT-X11",
+            "start": 0,
+            "end": 6,
+            "resolution": null,
+            "kind": "unmatched",
+            "registered": false
+          },
+          {
+            "surface": "AND",
+            "start": 8,
+            "end": 10,
+            "resolution": null,
+            "kind": "keyword",
+            "registered": true
+          },
+          {
+            "surface": "Apache2",
+            "start": 12,
+            "end": 18,
+            "resolution": "Apache-2.0",
+            "kind": "license",
+            "registered": true
+          }
+        ],
+        "effective_symbols": [
+          {
+            "kind": "license",
+            "canonical": "Apache-2.0"
+          }
+        ]
+      },
+      "occurrences": [
+        {
+          "surface": "MIT-X11",
+          "position": [
+            0,
+            6
+          ],
+          "kind": "license",
+          "historical": {
+            "canonical": "MIT",
+            "via": "alias",
+            "symbol_set_id": "symset-a17ee25ecccfae1f"
+          },
+          "current": null,
+          "classification": "alias_removed",
+          "change_id": "chg-956dc1d68916",
+          "group_id": null
+        },
+        {
+          "surface": "Apache2",
+          "position": [
+            12,
+            18
+          ],
+          "kind": "license",
+          "historical": {
+            "canonical": "Apache-2.0",
+            "via": "alias",
+            "symbol_set_id": "symset-a17ee25ecccfae1f"
+          },
+          "current": {
+            "canonical": "Apache-2.0",
+            "via": "alias",
+            "symbol_set_id": "symset-6c9647a55d2f6b8e"
+          },
+          "classification": "unchanged",
+          "change_id": null,
+          "group_id": null
+        }
+      ],
+      "applied_approvals": [],
+      "bridge_reparse": null,
+      "sanctioned_rendered": null,
+      "review_diffs": [
+        {
+          "code": "ALIAS_REMOVED",
+          "severity": "verify",
+          "message": "别名/表面 'MIT-X11' 在 2.0.0 中已移除或无法确认：历史上它解析为 MIT（1.0.0）。保留原文不改写，需维护人核验后决定是补审批桥接还是更正清单。",
+          "record_id": "SBOM-003",
+          "surface": "MIT-X11",
+          "kind": "license",
+          "change_id": "chg-956dc1d68916",
+          "historical_canonical": "MIT",
+          "historical_via": "alias",
+          "vocab_from": "mini-license-vocab@1.0.0",
+          "vocab_to": "mini-license-vocab@2.0.0",
+          "expected_action": "核验上游词表/组件真实许可证；必要时录入 legacy_bridge 审批"
+        }
+      ],
+      "status": "needs_verification",
+      "symbol_sets_used": {
+        "historical": "symset-a17ee25ecccfae1f",
+        "current": "symset-6c9647a55d2f6b8e"
+      }
+    }
+  ],
+  "summary": {
+    "record_count": 3,
+    "status_counts": {
+      "needs_verification": 2,
+      "resolved_with_approval": 1
+    },
+    "review_diff_count": 2,
+    "ledger_issue_count": 0,
+    "symbol_sets": {
+      "historical": "symset-a17ee25ecccfae1f",
+      "current": "symset-6c9647a55d2f6b8e"
+    }
+  }
+}

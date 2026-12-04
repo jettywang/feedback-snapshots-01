@@ -1,0 +1,30 @@
+{
+  "schema": "sbom-historical-inventory/1",
+  "inventory_id": "demo-sbom-2025-04",
+  "description": "一份 2025-04 用词表 v1 建立的历史软件成分清单；原文表达式逐字保留，stored_normalized 是当时 license-expression + v1 词表的规范化判断。",
+  "created_at": "2025-04-10T09:00:00Z",
+  "pinned_vocab": "mini-license-vocab@1.0.0",
+  "records": [
+    {
+      "record_id": "SBOM-001",
+      "component": "agent-core 1.2.0",
+      "raw_expression": "GPLv2 OR MIT",
+      "stored_normalized": "GPL-2.0 OR MIT",
+      "original_note": "组件元数据里写作 GPLv2，建清单时按 v1 别名映射到 GPL-2.0。"
+    },
+    {
+      "record_id": "SBOM-002",
+      "component": "runtime-bindings 3.1.0",
+      "raw_expression": "GPL-2.0 WITH Classpath",
+      "stored_normalized": "GPL-2.0 WITH Classpath-exception-2.0",
+      "original_note": "GPL 与 Classpath 例外的组合，v1 下主键即 GPL-2.0。"
+    },
+    {
+      "record_id": "SBOM-003",
+      "component": "legacy-utils 0.9.0",
+      "raw_expression": "MIT-X11 AND Apache2",
+      "stored_normalized": "MIT AND Apache-2.0",
+      "original_note": "旧组件声明使用 MIT-X11 写法与 Apache2 简写。"
+    }
+  ]
+}

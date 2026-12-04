@@ -1,0 +1,56 @@
+license-expression 实际解析记录（合成表达式 × 两份小词表）
+license-expression: 发行版 30.4.4；源码 /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58476/workspace/src/license_expression/__init__.py；git 1957be77c252
+词表 A（历史）: mini-license-vocab@1.0.0  symbol_set=symset-a17ee25ecccfae1f  文件 sha256=b1e5d843b0da2111…
+词表 B（当前）: mini-license-vocab@2.0.0  symbol_set=symset-6c9647a55d2f6b8e  文件 sha256=a68f1122da5ea992…
+==============================================================================
+
+[SBOM-001] agent-core 1.2.0
+原文（逐字保留）: GPLv2 OR MIT
+清单留存规范化 : GPL-2.0 OR MIT
+  -- A 历史词表 mini-license-vocab@1.0.0 / symset-a17ee25ecccfae1f --
+     表面                      'GPLv2' -> GPL-2.0 (license, registered=True)
+     运算符 'OR'
+     表面                        'MIT' -> MIT (license, registered=True)
+     解析渲染: GPL-2.0 OR MIT
+     未知符号: 无
+  -- B 当前词表 mini-license-vocab@2.0.0 / symset-6c9647a55d2f6b8e --
+     表面                      'GPLv2' -> None (unmatched, registered=False)
+     运算符 'OR'
+     表面                        'MIT' -> MIT (license, registered=True)
+     解析渲染: GPLv2 OR MIT
+     未知符号: ['GPLv2']
+------------------------------------------------------------------------------
+
+[SBOM-002] runtime-bindings 3.1.0
+原文（逐字保留）: GPL-2.0 WITH Classpath
+清单留存规范化 : GPL-2.0 WITH Classpath-exception-2.0
+  -- A 历史词表 mini-license-vocab@1.0.0 / symset-a17ee25ecccfae1f --
+     表面                    'GPL-2.0' -> GPL-2.0 (license, registered=True)
+     运算符 'WITH'
+     表面                  'Classpath' -> Classpath-exception-2.0 (exception, registered=True)
+     解析渲染: GPL-2.0 WITH Classpath-exception-2.0
+     未知符号: 无
+  -- B 当前词表 mini-license-vocab@2.0.0 / symset-6c9647a55d2f6b8e --
+     表面                    'GPL-2.0' -> GPL-2.0-only (license, registered=True)
+     运算符 'WITH'
+     表面                  'Classpath' -> Classpath-exception-2.0 (exception, registered=True)
+     解析渲染: GPL-2.0-only WITH Classpath-exception-2.0
+     未知符号: 无
+------------------------------------------------------------------------------
+
+[SBOM-003] legacy-utils 0.9.0
+原文（逐字保留）: MIT-X11 AND Apache2
+清单留存规范化 : MIT AND Apache-2.0
+  -- A 历史词表 mini-license-vocab@1.0.0 / symset-a17ee25ecccfae1f --
+     表面                    'MIT-X11' -> MIT (license, registered=True)
+     运算符 'AND'
+     表面                    'Apache2' -> Apache-2.0 (license, registered=True)
+     解析渲染: MIT AND Apache-2.0
+     未知符号: 无
+  -- B 当前词表 mini-license-vocab@2.0.0 / symset-6c9647a55d2f6b8e --
+     表面                    'MIT-X11' -> None (unmatched, registered=False)
+     运算符 'AND'
+     表面                    'Apache2' -> Apache-2.0 (license, registered=True)
+     解析渲染: MIT-X11 AND Apache-2.0
+     未知符号: ['MIT-X11']
+------------------------------------------------------------------------------

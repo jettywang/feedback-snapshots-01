@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": "mapping-diff-recomputable",
+      "ok": true,
+      "detail": "重算 13 条变更与 mapping-diff.json 一致"
+    },
+    {
+      "check": "approval-ledger-verifies",
+      "ok": true,
+      "detail": "台账全部决策与重算差异对应"
+    },
+    {
+      "check": "resolution-report-deterministic",
+      "ok": true,
+      "detail": "用相同词表/清单/台账重算的报告与已提交报告逐字段一致"
+    },
+    {
+      "check": "historical-originals-preserved",
+      "ok": true,
+      "detail": "三条记录均能用绑定的 v1 符号组重放出清单留存规范化结果"
+    },
+    {
+      "check": "symbol-sets-distinct-and-bound",
+      "ok": true,
+      "detail": "历史组 symset-a17ee25ecccfae1f；当前组 symset-6c9647a55d2f6b8e"
+    }
+  ],
+  "summary": {
+    "record_count": 3,
+    "status_counts": {
+      "needs_verification": 2,
+      "resolved_with_approval": 1
+    },
+    "review_diff_count": 2,
+    "ledger_issue_count": 0,
+    "symbol_sets": {
+      "historical": "symset-a17ee25ecccfae1f",
+      "current": "symset-6c9647a55d2f6b8e"
+    }
+  }
+}
