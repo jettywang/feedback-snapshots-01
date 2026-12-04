@@ -1,0 +1,112 @@
+本地账本 · 排队等待期间撤回写批准 —— 三个短任务 + 显式事件演示
+工作目录: examples/ledger-demo-run
+事件总数: 37    整体成功: True
+事件流格式: 序号 +相对毫秒 [任务] 事件类型 | 说明 | 字段
+--------------------------------------------------------------------------------------
+001 +0000002ms [ORCH ] SCENARIO_START               三任务本地账本演示：R 已有读取正常结束；W1 排队期间撤回、入锁复核被拒；W2 申请未变照常完成 | workdir=examples/ledger-demo-run lock_path=examples/ledger-demo-run/ledger.lock mechanism=filelock.SoftReadWriteLock 生成日志仲裁 + 读许可/写请求/写资格三代次独立
+002 +0000007ms [R    ] READ_PERMIT_ISSUED           读者领取属于读许可代次域的许可（与写请求代次互不隶属） | permit_id=RP-1 read_generation=1 state=ACTIVE
+003 +0000028ms [R    ] LOCK_ACQUIRED                真实读锁获取成功，进入该任务自己的持锁区间（获取顺序 #1） | order=1 mode=read lock_generation=1 protocol_generation=1
+004 +0000028ms [R    ] LEDGER_READ                  已有读者在共享读锁内读到账本快照，读取工作正常进行 | read_permit=RP-1 revision=0 balance=100 entry_count=1 lock_generation=1
+005 +0000034ms [ORCH ] READER_POSITIONED            R 已在真实共享读锁内，代次日志 readers 槽位可观测；此时尚无写者 | lock_generation=1 readers=["4b3862b11e"]
+006 +0000034ms [W1   ] WRITE_REQUEST_APPROVED       写任务在排队前取得书面批准，批准携带该请求自己的代次 | request_id=W1 approval_gen=W1-AP-1 amount=40
+007 +0000034ms [W1   ] WRITE_QUEUE_RECORDED         排队记录落账，绑定请求代次并进入真实锁等待队列 | request_id=W1 queue_seq=Q-1 approval_gen=W1-AP-1 queue_state=QUEUED
+008 +0000089ms [ORCH ] WRITER_QUEUED_OBSERVED       W1 已在真实锁队列中（generation 日志 writer 槽位）；撤回就发生在这段等待期间 | lock_generation=2 writer_token=0e2bc25b57b7 readers=["4b3862b11e"] queued_request=W1
+009 +0000089ms [ORCH ] APPROVAL_WITHDRAWN           撤回 W1 的书面批准：生成该请求自己的撤回代次，批准代次随即失效 | request_id=W1 approval_gen=W1-AP-1 revocation_gen=W1-RV-1 reason=排队期间业务方失去该变更批准 scope=write-request-generation-only
+010 +0000090ms [ORCH ] WITHDRAWAL_SCOPE_CHECK       撤回作用域核对：读者许可属于独立代次域，状态未被并入写申请状态、仍为 ACTIVE | read_permit=RP-1 read_permit_state=ACTIVE affected_write_requests=["W1"] unaffected_read_permits=["RP-1"] unaffected_pending_requests=[]
+011 +0000090ms [W2   ] WRITE_REQUEST_APPROVED       写任务在排队前取得书面批准，批准携带该请求自己的代次 | request_id=W2 approval_gen=W2-AP-1 amount=15
+012 +0000090ms [W2   ] WRITE_QUEUE_RECORDED         排队记录落账，绑定请求代次并进入真实锁等待队列 | request_id=W2 queue_seq=Q-2 approval_gen=W2-AP-1 queue_state=QUEUED
+013 +0000106ms [ORCH ] ALL_TASKS_POSITIONED         三个短任务同时在场：R 持读；W1（已撤回）为队首写者槽位；W2（有效）在其后排队 | holder_records=3 queue_order=["Q-1:W1=W1-AP-1","Q-2:W2=W2-AP-1"]
+014 +0000106ms [ORCH ] READER_RELEASE_SIGNAL        编排器放行读取窗口：让已有读取正常结束，锁按既有策略仲裁
+015 +0000109ms [R    ] READ_WINDOW_END              读取工作已完成，按编排信号结束读取窗口并退出共享读锁 | read_permit=RP-1
+016 +0000144ms [R    ] READ_TASK_DONE               短任务 R 结束：已有读取正常完成，排队期间的写批准撤回未影响该读许可 | read_permit=RP-1 state=RELEASED outcome=read-completed-normally
+017 +0000163ms [W1   ] LOCK_ACQUIRED                真实写锁获取成功，进入该任务自己的持锁区间（获取顺序 #2） | order=2 mode=write lock_generation=4 protocol_generation=4
+018 +0000163ms [W1   ] QUALIFICATION_CHECKPOINT     真实入锁检查点：携带的批准代次已被撤回代次取代，资格不成立；不签发写资格、不触碰账本 | checkpoint_id=CK-1 stage=after-real-write-lock-acquired request_id=W1 carried_approval_gen=W1-AP-1 verdict=DENIED revocation_gen=W1-RV-1 grant_gen=- lock_generation=4
+019 +0000163ms [W1   ] WRITE_ABORTED_NO_MUTATION    入锁资格检查拒绝：撤回已在真实入锁点生效，立即释放写锁且不写账本 | checkpoint_id=CK-1 approval_gen=W1-AP-1 revocation_gen=W1-RV-1 mutation=skipped
+020 +0000181ms [W1   ] LOCK_RELEASED                写锁已释放，队列按既有策略把写资格交给下一个申请者 | mode=write
+021 +0000181ms [W1   ] WRITE_TASK_DONE              短任务 W1 结束 | outcome=aborted-at-qualification-checkpoint
+022 +0000204ms [W2   ] LOCK_ACQUIRED                真实写锁获取成功，进入该任务自己的持锁区间（获取顺序 #3） | order=3 mode=write lock_generation=6 protocol_generation=6
+023 +0000205ms [W2   ] QUALIFICATION_CHECKPOINT     真实入锁检查点：该请求自己的批准代次仍是当前有效代次；签发本次实际写资格代次并允许提交 | checkpoint_id=CK-2 stage=after-real-write-lock-acquired request_id=W2 carried_approval_gen=W2-AP-1 verdict=GRANTED revocation_gen=- grant_gen=GT-1 lock_generation=6
+024 +0000206ms [W2   ] LEDGER_COMMITTED             资格检查通过并持有写资格代次；在写锁临界区内原子提交账本并追加日志 | checkpoint_id=CK-2 grant_gen=GT-1 revision=1 balance=115 entry_seq=2
+025 +0000213ms [W2   ] LOCK_RELEASED                写锁已释放，队列按既有策略把写资格交给下一个申请者 | mode=write
+026 +0000214ms [W2   ] WRITE_TASK_DONE              短任务 W2 结束 | outcome=committed
+027 +0000231ms [ORCH ] FINAL_STORAGE_READ           全部任务结束后，另开读许可在共享读锁内复核最终存储状态 | revision=1 balance=115
+028 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：reader-completed-normally | passed=True detail=R outcome='read-completed-normally'; read permit RP-1 released=RELEASED
+029 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：withdrawn-writer-never-persisted | passed=True detail=W1 outcome='aborted-at-qualification-checkpoint', approval=WITHDRAWN, grant=None, journal_tasks=['seed', 'W2']
+030 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：unchanged-writer-completes-per-policy | passed=True detail=W2 outcome='committed', grant=GT-1, journal_tasks=['seed', 'W2']
+031 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：final-storage-state-is-seed-plus-W2-only | passed=True detail=revision=1, balance=115, entries=[('seed', 100), ('W2', 15)]
+032 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：acquisition-order-R-read-W1-write-denied-W2-write-granted | passed=True detail=order=[('R', 'read'), ('W1', 'write'), ('W2', 'write')]
+033 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：checkpoints-use-each-own-generation | passed=True detail=W1: CK-1 W1-AP-1 -> W1-RV-1 DENIED(no grant); W2: CK-2 W2-AP-1 -> GRANTED GT-1
+034 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：W1-checkpoint-runs-at-real-lock-entry-before-any-mutation | passed=True detail=event seqs: LOCK_ACQUIRED=17, CHECKPOINT=18, ABORTED=19, COMMITTED=None
+035 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：withdrawal-never-merged-readers-into-request-state | passed=True detail=RP-1 state at withdrawal=ACTIVE; final=RELEASED; read permits and write requests are separate registries
+036 +0000231ms [ORCH ] INVARIANT_CHECK              校验通过：orchestration-completed | passed=True detail=all three tasks reached their recorded outcomes
+037 +0000233ms [ORCH ] SCENARIO_COMPLETE            演示完成：资格检查点、获取顺序与最终存储状态已记录 | success=True
+
+======================================================================================
+记录一 · 资格检查点（qualification checkpoints；写任务均在真实入锁后的第一个检查点复核）
+--------------------------------------------------------------------------------------
+  CK-1  任务=W1  请求=W1  检查点代次链: 携带批准 W1-AP-1
+        撤回代次 W1-RV-1 已取代该批准 -> 拒绝 DENIED（不签发写资格）；grant_gen=-；lock.generation=4
+  CK-2  任务=W2  请求=W2  检查点代次链: 携带批准 W2-AP-1
+        无撤回、批准代次仍当前 -> 通过 GRANTED（签发写资格）；grant_gen=GT-1；lock.generation=6
+
+记录二 · 各自的获取顺序（SoftReadWriteLock 生成日志的真实授予顺序）
+--------------------------------------------------------------------------------------
+  #1  任务=R  模式=read   持锁协议代次 lock.generation=1  观测快照 generation=1  角色=已有读者（读许可 RP-1，读取正常结束）
+  #2  任务=W1 模式=write  持锁协议代次 lock.generation=4  观测快照 generation=4  角色=排队期间被撤回的写者（入锁检查点拒绝，未写入）
+  #3  任务=W2 模式=write  持锁协议代次 lock.generation=6  观测快照 generation=6  角色=未改变申请的写者（检查点通过，提交 +15）
+  顺序说明：R 先获共享读锁并完成读取；W1 先占位 writer 槽位、等待期间被撤回，R 放行后 W1 真实获写锁却在代次检查点被拒并释放；W2 按既有队列策略随后获写资格并提交。
+
+记录三 · 最终存储状态（工作目录下 ledger.json / journal.jsonl）
+--------------------------------------------------------------------------------------
+  ledger.json =
+    {
+      "ledger": "local-ledger",
+      "revision": 1,
+      "balance": 115,
+      "entries": [
+        {
+          "seq": 1,
+          "task": "seed",
+          "kind": "opening",
+          "amount": 100,
+          "note": "期初余额",
+          "approval_gen": null,
+          "grant_gen": null
+        },
+        {
+          "seq": 2,
+          "task": "W2",
+          "kind": "credit",
+          "amount": 15,
+          "note": "W2 申请未改变、批准持续有效（按既有策略正常入账）",
+          "approval_gen": "W2-AP-1",
+          "grant_gen": "GT-1"
+        }
+      ]
+    }
+  journal.jsonl =
+    {"event": "seed", "seq": 1, "task": "seed", "kind": "opening", "amount": 100, "note": "期初余额", "approval_gen": null, "grant_gen": null}
+    {"event": "commit", "seq": 2, "task": "W2", "kind": "credit", "amount": 15, "note": "W2 申请未改变、批准持续有效（按既有策略正常入账）", "approval_gen": "W2-AP-1", "grant_gen": "GT-1"}
+
+不变量校验
+--------------------------------------------------------------------------------------
+  [PASS] reader-completed-normally
+         R outcome='read-completed-normally'; read permit RP-1 released=RELEASED
+  [PASS] withdrawn-writer-never-persisted
+         W1 outcome='aborted-at-qualification-checkpoint', approval=WITHDRAWN, grant=None, journal_tasks=['seed', 'W2']
+  [PASS] unchanged-writer-completes-per-policy
+         W2 outcome='committed', grant=GT-1, journal_tasks=['seed', 'W2']
+  [PASS] final-storage-state-is-seed-plus-W2-only
+         revision=1, balance=115, entries=[('seed', 100), ('W2', 15)]
+  [PASS] acquisition-order-R-read-W1-write-denied-W2-write-granted
+         order=[('R', 'read'), ('W1', 'write'), ('W2', 'write')]
+  [PASS] checkpoints-use-each-own-generation
+         W1: CK-1 W1-AP-1 -> W1-RV-1 DENIED(no grant); W2: CK-2 W2-AP-1 -> GRANTED GT-1
+  [PASS] W1-checkpoint-runs-at-real-lock-entry-before-any-mutation
+         event seqs: LOCK_ACQUIRED=17, CHECKPOINT=18, ABORTED=19, COMMITTED=None
+  [PASS] withdrawal-never-merged-readers-into-request-state
+         RP-1 state at withdrawal=ACTIVE; final=RELEASED; read permits and write requests are separate registries
+  [PASS] orchestration-completed
+         all three tasks reached their recorded outcomes
+======================================================================================
+结论：三个短任务按显式事件完成等待期间撤回演示——撤回只作废 W1 的写请求代次，R 的读许可与读取正常结束，W1 在真实入锁检查点被拒且存储无其变更，未改变的 W2 凭自己的有效代次按队列策略完成提交；最终账本 balance=115（期初 100 + W2 15，W1 的 40 未入账）。

@@ -1,0 +1,2 @@
+{"event": "seed", "seq": 1, "task": "seed", "kind": "opening", "amount": 100, "note": "期初余额", "approval_gen": null, "grant_gen": null}
+{"event": "commit", "seq": 2, "task": "W2", "kind": "credit", "amount": 15, "note": "W2 申请未改变、批准持续有效（按既有策略正常入账）", "approval_gen": "W2-AP-1", "grant_gen": "GT-1"}

@@ -1,0 +1,607 @@
+{
+  "workdir": "examples/ledger-demo-run",
+  "success": true,
+  "outcomes": {
+    "R": "read-completed-normally",
+    "W1": "aborted-at-qualification-checkpoint",
+    "W2": "committed"
+  },
+  "errors": [],
+  "acquisitions": [
+    {
+      "order": 1,
+      "task": "R",
+      "mode": "read",
+      "lock_generation": 1,
+      "protocol_generation": 1
+    },
+    {
+      "order": 2,
+      "task": "W1",
+      "mode": "write",
+      "lock_generation": 4,
+      "protocol_generation": 4
+    },
+    {
+      "order": 3,
+      "task": "W2",
+      "mode": "write",
+      "lock_generation": 6,
+      "protocol_generation": 6
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint_id": "CK-1",
+      "task": "W1",
+      "request_id": "W1",
+      "stage": "after-real-write-lock-acquired",
+      "carried_approval_gen": "W1-AP-1",
+      "verdict": "DENIED",
+      "revocation_gen": "W1-RV-1",
+      "grant_gen": null,
+      "lock_generation": 4,
+      "message": "真实入锁检查点：携带的批准代次已被撤回代次取代，资格不成立；不签发写资格、不触碰账本"
+    },
+    {
+      "checkpoint_id": "CK-2",
+      "task": "W2",
+      "request_id": "W2",
+      "stage": "after-real-write-lock-acquired",
+      "carried_approval_gen": "W2-AP-1",
+      "verdict": "GRANTED",
+      "revocation_gen": null,
+      "grant_gen": "GT-1",
+      "lock_generation": 6,
+      "message": "真实入锁检查点：该请求自己的批准代次仍是当前有效代次；签发本次实际写资格代次并允许提交"
+    }
+  ],
+  "final_state": {
+    "ledger": "local-ledger",
+    "revision": 1,
+    "balance": 115,
+    "entries": [
+      {
+        "seq": 1,
+        "task": "seed",
+        "kind": "opening",
+        "amount": 100,
+        "note": "期初余额",
+        "approval_gen": null,
+        "grant_gen": null
+      },
+      {
+        "seq": 2,
+        "task": "W2",
+        "kind": "credit",
+        "amount": 15,
+        "note": "W2 申请未改变、批准持续有效（按既有策略正常入账）",
+        "approval_gen": "W2-AP-1",
+        "grant_gen": "GT-1"
+      }
+    ]
+  },
+  "journal": [
+    {
+      "event": "seed",
+      "seq": 1,
+      "task": "seed",
+      "kind": "opening",
+      "amount": 100,
+      "note": "期初余额",
+      "approval_gen": null,
+      "grant_gen": null
+    },
+    {
+      "event": "commit",
+      "seq": 2,
+      "task": "W2",
+      "kind": "credit",
+      "amount": 15,
+      "note": "W2 申请未改变、批准持续有效（按既有策略正常入账）",
+      "approval_gen": "W2-AP-1",
+      "grant_gen": "GT-1"
+    }
+  ],
+  "checks": [
+    {
+      "name": "reader-completed-normally",
+      "passed": true,
+      "detail": "R outcome='read-completed-normally'; read permit RP-1 released=RELEASED"
+    },
+    {
+      "name": "withdrawn-writer-never-persisted",
+      "passed": true,
+      "detail": "W1 outcome='aborted-at-qualification-checkpoint', approval=WITHDRAWN, grant=None, journal_tasks=['seed', 'W2']"
+    },
+    {
+      "name": "unchanged-writer-completes-per-policy",
+      "passed": true,
+      "detail": "W2 outcome='committed', grant=GT-1, journal_tasks=['seed', 'W2']"
+    },
+    {
+      "name": "final-storage-state-is-seed-plus-W2-only",
+      "passed": true,
+      "detail": "revision=1, balance=115, entries=[('seed', 100), ('W2', 15)]"
+    },
+    {
+      "name": "acquisition-order-R-read-W1-write-denied-W2-write-granted",
+      "passed": true,
+      "detail": "order=[('R', 'read'), ('W1', 'write'), ('W2', 'write')]"
+    },
+    {
+      "name": "checkpoints-use-each-own-generation",
+      "passed": true,
+      "detail": "W1: CK-1 W1-AP-1 -> W1-RV-1 DENIED(no grant); W2: CK-2 W2-AP-1 -> GRANTED GT-1"
+    },
+    {
+      "name": "W1-checkpoint-runs-at-real-lock-entry-before-any-mutation",
+      "passed": true,
+      "detail": "event seqs: LOCK_ACQUIRED=17, CHECKPOINT=18, ABORTED=19, COMMITTED=None"
+    },
+    {
+      "name": "withdrawal-never-merged-readers-into-request-state",
+      "passed": true,
+      "detail": "RP-1 state at withdrawal=ACTIVE; final=RELEASED; read permits and write requests are separate registries"
+    },
+    {
+      "name": "orchestration-completed",
+      "passed": true,
+      "detail": "all three tasks reached their recorded outcomes"
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "elapsed_ms": 2,
+      "task": "ORCH",
+      "kind": "SCENARIO_START",
+      "message": "三任务本地账本演示：R 已有读取正常结束；W1 排队期间撤回、入锁复核被拒；W2 申请未变照常完成",
+      "fields": {
+        "workdir": "examples/ledger-demo-run",
+        "lock_path": "examples/ledger-demo-run/ledger.lock",
+        "mechanism": "filelock.SoftReadWriteLock 生成日志仲裁 + 读许可/写请求/写资格三代次独立"
+      }
+    },
+    {
+      "seq": 2,
+      "elapsed_ms": 7,
+      "task": "R",
+      "kind": "READ_PERMIT_ISSUED",
+      "message": "读者领取属于读许可代次域的许可（与写请求代次互不隶属）",
+      "fields": {
+        "permit_id": "RP-1",
+        "read_generation": 1,
+        "state": "ACTIVE"
+      }
+    },
+    {
+      "seq": 3,
+      "elapsed_ms": 28,
+      "task": "R",
+      "kind": "LOCK_ACQUIRED",
+      "message": "真实读锁获取成功，进入该任务自己的持锁区间（获取顺序 #1）",
+      "fields": {
+        "order": 1,
+        "mode": "read",
+        "lock_generation": 1,
+        "protocol_generation": 1
+      }
+    },
+    {
+      "seq": 4,
+      "elapsed_ms": 28,
+      "task": "R",
+      "kind": "LEDGER_READ",
+      "message": "已有读者在共享读锁内读到账本快照，读取工作正常进行",
+      "fields": {
+        "read_permit": "RP-1",
+        "revision": 0,
+        "balance": 100,
+        "entry_count": 1,
+        "lock_generation": 1
+      }
+    },
+    {
+      "seq": 5,
+      "elapsed_ms": 34,
+      "task": "ORCH",
+      "kind": "READER_POSITIONED",
+      "message": "R 已在真实共享读锁内，代次日志 readers 槽位可观测；此时尚无写者",
+      "fields": {
+        "lock_generation": 1,
+        "readers": [
+          "4b3862b11e"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "elapsed_ms": 34,
+      "task": "W1",
+      "kind": "WRITE_REQUEST_APPROVED",
+      "message": "写任务在排队前取得书面批准，批准携带该请求自己的代次",
+      "fields": {
+        "request_id": "W1",
+        "approval_gen": "W1-AP-1",
+        "amount": 40
+      }
+    },
+    {
+      "seq": 7,
+      "elapsed_ms": 34,
+      "task": "W1",
+      "kind": "WRITE_QUEUE_RECORDED",
+      "message": "排队记录落账，绑定请求代次并进入真实锁等待队列",
+      "fields": {
+        "request_id": "W1",
+        "queue_seq": "Q-1",
+        "approval_gen": "W1-AP-1",
+        "queue_state": "QUEUED"
+      }
+    },
+    {
+      "seq": 8,
+      "elapsed_ms": 89,
+      "task": "ORCH",
+      "kind": "WRITER_QUEUED_OBSERVED",
+      "message": "W1 已在真实锁队列中（generation 日志 writer 槽位）；撤回就发生在这段等待期间",
+      "fields": {
+        "lock_generation": 2,
+        "writer_token": "0e2bc25b57b7",
+        "readers": [
+          "4b3862b11e"
+        ],
+        "queued_request": "W1"
+      }
+    },
+    {
+      "seq": 9,
+      "elapsed_ms": 89,
+      "task": "ORCH",
+      "kind": "APPROVAL_WITHDRAWN",
+      "message": "撤回 W1 的书面批准：生成该请求自己的撤回代次，批准代次随即失效",
+      "fields": {
+        "request_id": "W1",
+        "approval_gen": "W1-AP-1",
+        "revocation_gen": "W1-RV-1",
+        "reason": "排队期间业务方失去该变更批准",
+        "scope": "write-request-generation-only"
+      }
+    },
+    {
+      "seq": 10,
+      "elapsed_ms": 90,
+      "task": "ORCH",
+      "kind": "WITHDRAWAL_SCOPE_CHECK",
+      "message": "撤回作用域核对：读者许可属于独立代次域，状态未被并入写申请状态、仍为 ACTIVE",
+      "fields": {
+        "read_permit": "RP-1",
+        "read_permit_state": "ACTIVE",
+        "affected_write_requests": [
+          "W1"
+        ],
+        "unaffected_read_permits": [
+          "RP-1"
+        ],
+        "unaffected_pending_requests": []
+      }
+    },
+    {
+      "seq": 11,
+      "elapsed_ms": 90,
+      "task": "W2",
+      "kind": "WRITE_REQUEST_APPROVED",
+      "message": "写任务在排队前取得书面批准，批准携带该请求自己的代次",
+      "fields": {
+        "request_id": "W2",
+        "approval_gen": "W2-AP-1",
+        "amount": 15
+      }
+    },
+    {
+      "seq": 12,
+      "elapsed_ms": 90,
+      "task": "W2",
+      "kind": "WRITE_QUEUE_RECORDED",
+      "message": "排队记录落账，绑定请求代次并进入真实锁等待队列",
+      "fields": {
+        "request_id": "W2",
+        "queue_seq": "Q-2",
+        "approval_gen": "W2-AP-1",
+        "queue_state": "QUEUED"
+      }
+    },
+    {
+      "seq": 13,
+      "elapsed_ms": 106,
+      "task": "ORCH",
+      "kind": "ALL_TASKS_POSITIONED",
+      "message": "三个短任务同时在场：R 持读；W1（已撤回）为队首写者槽位；W2（有效）在其后排队",
+      "fields": {
+        "holder_records": 3,
+        "queue_order": [
+          "Q-1:W1=W1-AP-1",
+          "Q-2:W2=W2-AP-1"
+        ]
+      }
+    },
+    {
+      "seq": 14,
+      "elapsed_ms": 106,
+      "task": "ORCH",
+      "kind": "READER_RELEASE_SIGNAL",
+      "message": "编排器放行读取窗口：让已有读取正常结束，锁按既有策略仲裁",
+      "fields": {}
+    },
+    {
+      "seq": 15,
+      "elapsed_ms": 109,
+      "task": "R",
+      "kind": "READ_WINDOW_END",
+      "message": "读取工作已完成，按编排信号结束读取窗口并退出共享读锁",
+      "fields": {
+        "read_permit": "RP-1"
+      }
+    },
+    {
+      "seq": 16,
+      "elapsed_ms": 144,
+      "task": "R",
+      "kind": "READ_TASK_DONE",
+      "message": "短任务 R 结束：已有读取正常完成，排队期间的写批准撤回未影响该读许可",
+      "fields": {
+        "read_permit": "RP-1",
+        "state": "RELEASED",
+        "outcome": "read-completed-normally"
+      }
+    },
+    {
+      "seq": 17,
+      "elapsed_ms": 163,
+      "task": "W1",
+      "kind": "LOCK_ACQUIRED",
+      "message": "真实写锁获取成功，进入该任务自己的持锁区间（获取顺序 #2）",
+      "fields": {
+        "order": 2,
+        "mode": "write",
+        "lock_generation": 4,
+        "protocol_generation": 4
+      }
+    },
+    {
+      "seq": 18,
+      "elapsed_ms": 163,
+      "task": "W1",
+      "kind": "QUALIFICATION_CHECKPOINT",
+      "message": "真实入锁检查点：携带的批准代次已被撤回代次取代，资格不成立；不签发写资格、不触碰账本",
+      "fields": {
+        "checkpoint_id": "CK-1",
+        "stage": "after-real-write-lock-acquired",
+        "request_id": "W1",
+        "carried_approval_gen": "W1-AP-1",
+        "verdict": "DENIED",
+        "revocation_gen": "W1-RV-1",
+        "grant_gen": "-",
+        "lock_generation": 4
+      }
+    },
+    {
+      "seq": 19,
+      "elapsed_ms": 163,
+      "task": "W1",
+      "kind": "WRITE_ABORTED_NO_MUTATION",
+      "message": "入锁资格检查拒绝：撤回已在真实入锁点生效，立即释放写锁且不写账本",
+      "fields": {
+        "checkpoint_id": "CK-1",
+        "approval_gen": "W1-AP-1",
+        "revocation_gen": "W1-RV-1",
+        "mutation": "skipped"
+      }
+    },
+    {
+      "seq": 20,
+      "elapsed_ms": 181,
+      "task": "W1",
+      "kind": "LOCK_RELEASED",
+      "message": "写锁已释放，队列按既有策略把写资格交给下一个申请者",
+      "fields": {
+        "mode": "write"
+      }
+    },
+    {
+      "seq": 21,
+      "elapsed_ms": 181,
+      "task": "W1",
+      "kind": "WRITE_TASK_DONE",
+      "message": "短任务 W1 结束",
+      "fields": {
+        "outcome": "aborted-at-qualification-checkpoint"
+      }
+    },
+    {
+      "seq": 22,
+      "elapsed_ms": 204,
+      "task": "W2",
+      "kind": "LOCK_ACQUIRED",
+      "message": "真实写锁获取成功，进入该任务自己的持锁区间（获取顺序 #3）",
+      "fields": {
+        "order": 3,
+        "mode": "write",
+        "lock_generation": 6,
+        "protocol_generation": 6
+      }
+    },
+    {
+      "seq": 23,
+      "elapsed_ms": 205,
+      "task": "W2",
+      "kind": "QUALIFICATION_CHECKPOINT",
+      "message": "真实入锁检查点：该请求自己的批准代次仍是当前有效代次；签发本次实际写资格代次并允许提交",
+      "fields": {
+        "checkpoint_id": "CK-2",
+        "stage": "after-real-write-lock-acquired",
+        "request_id": "W2",
+        "carried_approval_gen": "W2-AP-1",
+        "verdict": "GRANTED",
+        "revocation_gen": "-",
+        "grant_gen": "GT-1",
+        "lock_generation": 6
+      }
+    },
+    {
+      "seq": 24,
+      "elapsed_ms": 206,
+      "task": "W2",
+      "kind": "LEDGER_COMMITTED",
+      "message": "资格检查通过并持有写资格代次；在写锁临界区内原子提交账本并追加日志",
+      "fields": {
+        "checkpoint_id": "CK-2",
+        "grant_gen": "GT-1",
+        "revision": 1,
+        "balance": 115,
+        "entry_seq": 2
+      }
+    },
+    {
+      "seq": 25,
+      "elapsed_ms": 213,
+      "task": "W2",
+      "kind": "LOCK_RELEASED",
+      "message": "写锁已释放，队列按既有策略把写资格交给下一个申请者",
+      "fields": {
+        "mode": "write"
+      }
+    },
+    {
+      "seq": 26,
+      "elapsed_ms": 214,
+      "task": "W2",
+      "kind": "WRITE_TASK_DONE",
+      "message": "短任务 W2 结束",
+      "fields": {
+        "outcome": "committed"
+      }
+    },
+    {
+      "seq": 27,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "FINAL_STORAGE_READ",
+      "message": "全部任务结束后，另开读许可在共享读锁内复核最终存储状态",
+      "fields": {
+        "revision": 1,
+        "balance": 115
+      }
+    },
+    {
+      "seq": 28,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：reader-completed-normally",
+      "fields": {
+        "passed": true,
+        "detail": "R outcome='read-completed-normally'; read permit RP-1 released=RELEASED"
+      }
+    },
+    {
+      "seq": 29,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：withdrawn-writer-never-persisted",
+      "fields": {
+        "passed": true,
+        "detail": "W1 outcome='aborted-at-qualification-checkpoint', approval=WITHDRAWN, grant=None, journal_tasks=['seed', 'W2']"
+      }
+    },
+    {
+      "seq": 30,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：unchanged-writer-completes-per-policy",
+      "fields": {
+        "passed": true,
+        "detail": "W2 outcome='committed', grant=GT-1, journal_tasks=['seed', 'W2']"
+      }
+    },
+    {
+      "seq": 31,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：final-storage-state-is-seed-plus-W2-only",
+      "fields": {
+        "passed": true,
+        "detail": "revision=1, balance=115, entries=[('seed', 100), ('W2', 15)]"
+      }
+    },
+    {
+      "seq": 32,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：acquisition-order-R-read-W1-write-denied-W2-write-granted",
+      "fields": {
+        "passed": true,
+        "detail": "order=[('R', 'read'), ('W1', 'write'), ('W2', 'write')]"
+      }
+    },
+    {
+      "seq": 33,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：checkpoints-use-each-own-generation",
+      "fields": {
+        "passed": true,
+        "detail": "W1: CK-1 W1-AP-1 -> W1-RV-1 DENIED(no grant); W2: CK-2 W2-AP-1 -> GRANTED GT-1"
+      }
+    },
+    {
+      "seq": 34,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：W1-checkpoint-runs-at-real-lock-entry-before-any-mutation",
+      "fields": {
+        "passed": true,
+        "detail": "event seqs: LOCK_ACQUIRED=17, CHECKPOINT=18, ABORTED=19, COMMITTED=None"
+      }
+    },
+    {
+      "seq": 35,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：withdrawal-never-merged-readers-into-request-state",
+      "fields": {
+        "passed": true,
+        "detail": "RP-1 state at withdrawal=ACTIVE; final=RELEASED; read permits and write requests are separate registries"
+      }
+    },
+    {
+      "seq": 36,
+      "elapsed_ms": 231,
+      "task": "ORCH",
+      "kind": "INVARIANT_CHECK",
+      "message": "校验通过：orchestration-completed",
+      "fields": {
+        "passed": true,
+        "detail": "all three tasks reached their recorded outcomes"
+      }
+    },
+    {
+      "seq": 37,
+      "elapsed_ms": 233,
+      "task": "ORCH",
+      "kind": "SCENARIO_COMPLETE",
+      "message": "演示完成：资格检查点、获取顺序与最终存储状态已记录",
+      "fields": {
+        "success": true
+      }
+    }
+  ]
+}
