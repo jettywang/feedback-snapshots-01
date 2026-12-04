@@ -9,6 +9,8 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
+- Added `Config#public_excerpt`, a sanitized external output entry point that returns a frozen, detached snapshot of only the settings named in per-section whitelists. Each included value is wrapped in a `Config::ExcerptEntry` carrying its effective value and a `:default` or `:explicit` source, so an explicit value equal to the default (or inherited from an ancestor) is still reported as explicit. Non-whitelisted settings such as credentials stay accessible only through the full in-process config.
+
 ### Changed
 
 ### Deprecated

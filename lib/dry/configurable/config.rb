@@ -8,6 +8,24 @@ module Dry
     class Config
       include Dry::Equalizer(:values)
 
+      # A single, externally-shareable setting captured by {Config#public_excerpt}.
+      #
+      # The `source` distinguishes how the value came to be in effect:
+      #
+      # - `:explicit` means the setting was assigned (on this config or inherited from an
+      #   ancestor), even when the assigned value happens to equal the setting's default.
+      # - `:default` means no assignment ever took place and the setting's default is in effect.
+      #
+      # Instances are frozen value objects: an excerpt stays a truthful point-in-time snapshot
+      # even after the originating config changes later.
+      #
+      # @api public
+      ExcerptEntry = Data.define(:value, :source) do
+        def initialize(value:, source:)
+          super(value: value, source: source.to_sym)
+        end
+      end
+
       # @api private
       attr_reader :_settings
 
@@ -143,6 +161,40 @@ module Dry
         values.transform_values { |value| value.is_a?(self.class) ? value.to_h : value }
       end
 
+      # Builds a sanitized, externally-shareable snapshot of the config's effective values.
+      #
+      # Only the settings named in the given whitelist are included, so credentials and other
+      # non-approved settings never leave the process. The full config remains available
+      # internally through the regular readers.
+      #
+      # The whitelist is provided per section, mirroring the (possibly nested) structure of the
+      # settings:
+      #
+      #   config.public_excerpt(
+      #     db: [:host],                 # leaf settings within a nested section
+      #     queue: { settings: [:name] } # nested section with its own whitelist
+      #   )
+      #
+      # Each whitelisted setting is returned as an {ExcerptEntry}, carrying the effective value
+      # together with its `:default` or `:explicit` source. An explicit value is reported as
+      # `:explicit` even when it equals the setting's default, and explicit assignments made on
+      # an ancestor remain `:explicit` on a descendant.
+      #
+      # The result is a frozen, detached hash: values are copied and frozen where mutable, so it
+      # keeps describing the config as it was at export time regardless of later changes.
+      #
+      # @param sections [Hash{Symbol, String => Array<Symbol, String>, Hash}] per-section
+      #   whitelists of allowed setting names
+      #
+      # @return [Hash{Symbol => Hash, ExcerptEntry}]
+      #
+      # @raise [ArgumentError] if a whitelisted section or setting is not defined
+      #
+      # @api public
+      def public_excerpt(**sections)
+        build_excerpt(self, sections).freeze
+      end
+
       # @api private
       alias_method :_dry_equalizer_hash, :hash
 
@@ -223,6 +275,76 @@ module Dry
       end
 
       private
+
+      def build_excerpt(nested_config, whitelist)
+        whitelist.each_with_object({}) do |(section, allowed), excerpt|
+          name = section.to_sym
+          setting = nested_config._settings[name]
+
+          unless setting
+            raise ArgumentError, "+#{name}+ is not a setting name"
+          end
+
+          value = nested_config[name]
+
+          unless value.is_a?(self.class)
+            raise ArgumentError,
+              "+#{name}+ is not a nested setting: whitelists are provided per section"
+          end
+
+          excerpt[name] = build_section_excerpt(name, value, allowed)
+        end
+      end
+
+      def build_section_excerpt(name, section_config, allowed)
+        case allowed
+        when Hash
+          build_excerpt(section_config, allowed).freeze
+        when Array
+          build_leaf_excerpt(name, section_config, allowed)
+        else
+          raise ArgumentError, "whitelist for section +#{name}+ must be an array or a hash"
+        end
+      end
+
+      def build_leaf_excerpt(section_name, section_config, leaf_names)
+        leaf_names.each_with_object({}) do |leaf, excerpt|
+          name = leaf.to_sym
+
+          unless section_config._settings.key?(name)
+            raise ArgumentError, "+#{name}+ is not a setting name in section +#{section_name}+"
+          end
+
+          value = section_config[name]
+
+          if value.is_a?(self.class)
+            raise ArgumentError,
+              "+#{name}+ is a nested setting in section +#{section_name}+; pass a whitelist hash"
+          end
+
+          excerpt[name] = ExcerptEntry.new(
+            value: excerpt_value(value),
+            source: section_config.configured?(name) ? :explicit : :default
+          )
+        end.freeze
+      end
+
+      def excerpt_value(value)
+        case value
+        when Hash
+          value.transform_values { |item| excerpt_value(item) }.freeze
+        when Array
+          value.map { |item| excerpt_value(item) }.freeze
+        when Set
+          value.map { |item| excerpt_value(item) }.to_set.freeze
+        when Config
+          value.to_h
+        else
+          value.dup.freeze
+        end
+      rescue TypeError
+        value
+      end
 
       def to_data_attrs
         _values.each_with_object({}) do |(name, value), hsh|
