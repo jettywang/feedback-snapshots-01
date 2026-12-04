@@ -5,6 +5,8 @@
 
 ### Added
 
+- Add explicit cross-namespace sharing with source-bound approvals
+  (`share_alias`, `approve_share`, `resolve_shared`) and decision records.
 - Add a warning about deprecation of the gem (via #89) (@solnic)
 
 

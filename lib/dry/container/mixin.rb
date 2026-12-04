@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "concurrent/hash"
+require "dry/container/sharing"
 
 module Dry
   class Container
@@ -97,6 +98,7 @@ module Dry
         hooks_mod = ::Module.new do
           def inherited(subclass)
             subclass.instance_variable_set(:@_container, @_container.dup)
+            subclass.instance_variable_set(:@_sharing, @_sharing.dup)
             super
           end
         end
@@ -106,6 +108,7 @@ module Dry
           extend hooks_mod
 
           @_container = ::Concurrent::Hash.new
+          @_sharing = ::Dry::Container::Sharing::Registry.new
         end
       end
 
@@ -113,6 +116,7 @@ module Dry
       module Initializer
         def initialize(*args, &block)
           @_container = ::Concurrent::Hash.new
+          @_sharing = ::Dry::Container::Sharing::Registry.new
           super
         end
       end
@@ -318,6 +322,65 @@ module Dry
         self
       end
 
+      # Register a sharing-only alias route.
+      #
+      # Aliases registered here are not visible to normal {#resolve}; they only
+      # participate in an approved {#resolve_shared} lookup. This keeps alias
+      # approval separate from local registrations.
+      #
+      # @param [Mixed] alias_key
+      # @param [Mixed] target
+      #
+      # @return [Dry::Container::Mixin] self
+      #
+      # @api public
+      def share_alias(alias_key, target)
+        _ensure_sharing_mutable!(alias_key, "share alias")
+        _sharing.add_alias(alias_key, target)
+        self
+      end
+
+      # Record an explicit approval for one consumer to read one source.
+      #
+      # The source is traced through sharing aliases when the approval is
+      # recorded, so later alias changes are detected as a source change.
+      #
+      # @param [Mixed] consumer
+      # @param [Mixed] key
+      # @param [Mixed] source
+      #
+      # @return [Dry::Container::Mixin] self
+      #
+      # @api public
+      def approve_share(consumer:, key:, source:)
+        _ensure_sharing_mutable!(key, "approve share")
+        _sharing.approve(self, consumer, key, source)
+        self
+      end
+
+      # Resolve one key through an explicit sharing approval.
+      #
+      # This never falls back to normal container resolution: without a
+      # matching approval a {Dry::Container::Sharing::NotApproved} error is
+      # raised, even when a local registration with the same name exists.
+      #
+      # @param [Mixed] consumer
+      # @param [Mixed] key
+      #
+      # @return [Dry::Container::Sharing::Decision]
+      #
+      # @api public
+      def resolve_shared(consumer, key)
+        _sharing.resolve(self, consumer, key)
+      end
+
+      # @return [Dry::Container::Sharing::Registry]
+      #
+      # @api public
+      def sharing
+        _sharing
+      end
+
       # Freeze the container. Nothing can be registered after freezing
       #
       # @api public
@@ -332,10 +395,24 @@ module Dry
         @_container
       end
 
+      # @private no, really
+      def _sharing
+        @_sharing ||= ::Dry::Container::Sharing::Registry.new
+      end
+
+      # @private
+      def _ensure_sharing_mutable!(key, action)
+        if frozen?
+          raise FrozenError,
+                "can't modify frozen #{self.class} (when attempting to #{action} '#{key}')"
+        end
+      end
+
       # @api public
       def dup
         copy = super
         copy.instance_variable_set(:@_container, _container.dup)
+        copy.instance_variable_set(:@_sharing, _sharing.dup)
         copy
       end
 
@@ -344,6 +421,7 @@ module Dry
         copy = super
         unless copy.frozen?
           copy.instance_variable_set(:@_container, _container.dup)
+          copy.instance_variable_set(:@_sharing, _sharing.dup)
         end
         copy
       end
