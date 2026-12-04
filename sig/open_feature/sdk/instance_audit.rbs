@@ -1,0 +1,145 @@
+module OpenFeature
+  module SDK
+    module InstanceAudit
+      SCHEMA_VERSION: String
+      KIT_VERSION: String
+      SAME_PROVIDER_NAME: String
+      SAME_CONFIG_NAME: String
+      SAME_HOOK_LABEL: String
+      PROBE_FLAG: String
+      ENFORCEMENT_FLAG: String
+      SCOPE_FLAG: String
+      RELEASE_NOTES_FLAG: String
+      ROLLOUT_FLAG: String
+      HEARTBEAT_FLAG: String
+      DEFAULT_EVIDENCE_DIR: String
+
+      def self.new_uuid: () -> String
+      def self.token: (String prefix, untyped object) -> String
+      def self.iso_time: () -> String
+      def self.client_configuration: (Client client) -> Configuration
+    end
+
+    class InstanceIdentity
+      attr_reader role: String
+      attr_reader config_name: String
+      attr_reader instance_uuid: String
+      attr_reader api: API
+      attr_reader provider: untyped
+      attr_reader scope_prefix: String
+      attr_reader created_at: String
+
+      def initialize: (role: String, config_name: String, api: API, provider: untyped, scope_prefix: String, ?instance_uuid: String?) -> void
+      def api_token: () -> String
+      def configuration_token: () -> String
+      def provider_token: () -> String
+      def hook_token: (untyped hook) -> String
+      def provider_name: () -> String?
+      def fingerprint: () -> Hash[Symbol, untyped]
+    end
+
+    class EvidenceLedger
+      EVENT_FILE: String
+      attr_reader dir: String
+      attr_reader path: String
+      attr_reader run_id: String
+
+      def initialize: (String dir, ?reset: bool) -> void
+      def record: (phase: String, kind: String, **untyped payload) -> Hash[Symbol, untyped]
+      def write_json: (String name, untyped data) -> String
+      def events: () -> Array[Hash[String, untyped]]
+      def self.read_events: (String dir) -> Array[Hash[String, untyped]]
+    end
+
+    class EvidenceReader
+      attr_reader dir: String
+
+      def initialize: (String dir) -> void
+      def events: () -> Array[Hash[String, untyped]]
+      def read_json: (String name) -> untyped?
+      def handover_report: () -> untyped?
+      def config_evidence: () -> untyped?
+      def hook_evidence: () -> untyped?
+      def files: () -> Array[String]
+      def summary: () -> Hash[Symbol, untyped]
+    end
+
+    class RecordingHook
+      include Hooks::Hook
+
+      attr_reader label: String
+      attr_reader identity: InstanceIdentity
+      attr_reader entries: Array[Hash[Symbol, untyped]]
+      attr_accessor phase: String
+      attr_accessor ledger: EvidenceLedger?
+
+      def initialize: (label: String, identity: InstanceIdentity, ?ledger: EvidenceLedger?, ?phase: String) -> void
+      def token: () -> String
+      def stage_counts: () -> Hash[String, Integer]
+      def before: (hook_context: Hooks::HookContext, hints: Hooks::Hints) -> nil
+      def after: (hook_context: Hooks::HookContext, evaluation_details: EvaluationDetails, hints: Hooks::Hints) -> nil
+      def error: (hook_context: Hooks::HookContext, exception: Exception, hints: Hooks::Hints) -> nil
+      def finally: (hook_context: Hooks::HookContext, evaluation_details: EvaluationDetails?, hints: Hooks::Hints) -> nil
+    end
+
+    class PublishRecorder
+      attr_reader identity: InstanceIdentity
+      attr_reader event_type: String
+      attr_reader entries: Array[Hash[Symbol, untyped]]
+      attr_accessor phase: String
+
+      def initialize: (identity: InstanceIdentity, event_type: String, ?ledger: EvidenceLedger?, ?phase: String) -> void
+      def call: (Hash[Symbol, untyped] event_details) -> Hash[Symbol, untyped]
+    end
+
+    class AuditProvider < Provider::InMemoryProvider
+      attr_reader audit_name: String
+      attr_reader scope_prefix: String
+      attr_reader init_count: Integer
+      attr_reader shutdown_count: Integer
+      attr_reader init_contexts: Array[Hash[Symbol, untyped]]
+
+      def initialize: (flags: Hash[untyped, untyped], provider_name: String, scope_prefix: String) -> void
+      def init: (?EvaluationContext? evaluation_context, ?domain: String?) -> void
+      def shutdown: () -> void
+      def publish!: (flag_key: String, value: untyped) -> untyped
+      def config_snapshot: () -> Hash[Symbol, untyped]
+    end
+
+    module Checker
+      def self.verify: (client: Client, expected: InstanceIdentity, ?probes: Array[Hash[Symbol, untyped]], ?hook: RecordingHook?, ?label: String) -> Hash[Symbol, untyped]
+      def self.run_probes: (Client client, Array[Hash[Symbol, untyped]] probes, Array[Hash[Symbol, untyped]] checks) -> Array[Hash[Symbol, untyped]]
+      def self.verify_hook: (Array[Hash[Symbol, untyped]] checks, RecordingHook?, InstanceIdentity, Integer) -> Hash[Symbol, untyped]
+      def self.add_check: (Array[Hash[Symbol, untyped]] checks, String name, bool ok, expected: untyped, actual: untyped, ?detail: String?, **untyped extra) -> void
+    end
+
+    module Handover
+      def self.render: (untyped report) -> String
+      def self.stringify: (untyped value) -> untyped
+      def self.table: (Array[String] lines, Array[String] headers, Array[Array[untyped]] rows) -> void
+      def self.format_cell: (untyped value) -> String
+    end
+
+    class Drill
+      PHASE_SETUP: String
+      PHASE_CORRECT: String
+      PHASE_WRONG: String
+      PHASE_SHUTDOWN: String
+      PHASE_REBUILD: String
+
+      attr_reader dir: String
+      attr_reader probe_key: String
+      attr_reader ledger: EvidenceLedger
+      attr_reader report: Hash[Symbol, untyped]
+      attr_reader identities: Hash[Symbol, InstanceIdentity]
+      attr_reader hooks: Hash[Symbol, RecordingHook]
+      attr_reader recorders: Hash[String, PublishRecorder]
+      attr_reader clients: Hash[Symbol, Client]
+      attr_reader checks: Hash[Symbol, Hash[Symbol, untyped]]
+
+      def initialize: (?dir: String, ?probe_key: String) -> void
+      def run: () -> Hash[Symbol, untyped]
+      def cleanup!: () -> void
+    end
+  end
+end

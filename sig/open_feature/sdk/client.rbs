@@ -7,6 +7,7 @@ module OpenFeature
       EMPTY_HINTS: Hooks::Hints
 
       attr_reader metadata: ClientMetadata
+      attr_reader configuration: Configuration
       attr_accessor evaluation_context: EvaluationContext?
       attr_accessor hooks: Array[untyped]
 

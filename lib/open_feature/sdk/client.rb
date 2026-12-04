@@ -17,7 +17,7 @@ module OpenFeature
       SUFFIXES = %i[value details].freeze
       EMPTY_HINTS = Hooks::Hints.new.freeze
 
-      attr_reader :metadata
+      attr_reader :metadata, :configuration
 
       attr_accessor :hooks, :evaluation_context
 
