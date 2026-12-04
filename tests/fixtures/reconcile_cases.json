@@ -1,0 +1,141 @@
+{
+  "cases": [
+    {
+      "name": "covered-exact",
+      "committed": ">=1.0,<2.0",
+      "patched": ">=1.0,<2.0",
+      "expected": []
+    },
+    {
+      "name": "covered-by-wider-patch",
+      "committed": ">=1.2,<1.5",
+      "patched": ">=1.0",
+      "expected": []
+    },
+    {
+      "name": "empty-committed",
+      "committed": "<empty>",
+      "patched": ">=1.0",
+      "expected": []
+    },
+    {
+      "name": "empty-patched",
+      "committed": "==1.4",
+      "patched": "<empty>",
+      "expected": [
+        {
+          "kind": "version",
+          "key": "[1.4,1.4]",
+          "witnesses": [
+            "1.4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unpatched-tail-segment",
+      "committed": ">=1.0,<2.0",
+      "patched": ">=1.0,<1.5",
+      "expected": [
+        {
+          "kind": "segment",
+          "key": "[1.5,2.0)",
+          "witnesses": [
+            "1.5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unpatched-head-segment",
+      "committed": ">=1.0,<2.0",
+      "patched": ">=1.5,<2.0",
+      "expected": [
+        {
+          "kind": "segment",
+          "key": "[1.0,1.5)",
+          "witnesses": [
+            "1.0"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "boundary-exclusion-point",
+      "committed": ">=1.0,<2.0",
+      "patched": ">=1.0,<2.0,!=1.2.3",
+      "expected": [
+        {
+          "kind": "version",
+          "key": "[1.2.3,1.2.3]",
+          "witnesses": [
+            "1.2.3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wildcard-exclusion-segment",
+      "committed": ">=1.0,<2.0",
+      "patched": ">=1.0,<2.0,!=1.2.*",
+      "expected": [
+        {
+          "kind": "segment",
+          "key": "[1.2.0,1.3.0)",
+          "witnesses": [
+            "1.2.0"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "adjacent-patches-merge",
+      "committed": ">=1.0,<3.0",
+      "patched": ">=1.0,<2.0 || >=2.0,<2.5",
+      "expected": [
+        {
+          "kind": "segment",
+          "key": "[2.5,3.0)",
+          "witnesses": [
+            "2.5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "middle-hole-segment",
+      "committed": ">=1.0,<2.0",
+      "patched": ">=1.0,<1.2 || >=1.5,<2.0",
+      "expected": [
+        {
+          "kind": "segment",
+          "key": "[1.2,1.5)",
+          "witnesses": [
+            "1.2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two-disjoint-gaps",
+      "committed": ">=1.0,<2.0 || >=3.0,<4.0",
+      "patched": ">=1.5,<3.5",
+      "expected": [
+        {
+          "kind": "segment",
+          "key": "[1.0,1.5)",
+          "witnesses": [
+            "1.0"
+          ]
+        },
+        {
+          "kind": "segment",
+          "key": "[3.5,4.0)",
+          "witnesses": [
+            "3.5"
+          ]
+        }
+      ]
+    }
+  ]
+}

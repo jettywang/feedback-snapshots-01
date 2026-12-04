@@ -16,6 +16,7 @@ from dep_logic.specifiers.base import (
 )
 from dep_logic.specifiers.generic import GenericSpecifier
 from dep_logic.specifiers.range import RangeSpecifier
+from dep_logic.specifiers.reconcile import GapItem, ReconcileReport, reconcile
 from dep_logic.specifiers.special import AnySpecifier, EmptySpecifier
 from dep_logic.specifiers.union import UnionSpecifier
 from dep_logic.utils import is_not_suffix, version_split
@@ -130,11 +131,14 @@ __all__ = [
     "ArbitrarySpecifier",
     "BaseSpecifier",
     "EmptySpecifier",
+    "GapItem",
     "GenericSpecifier",
     "InvalidSpecifier",
     "RangeSpecifier",
+    "ReconcileReport",
     "UnionSpecifier",
     "VersionSpecifier",
     "from_specifierset",
     "parse_version_specifier",
+    "reconcile",
 ]
