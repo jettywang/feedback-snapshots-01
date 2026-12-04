@@ -64,3 +64,17 @@ Submodules:
 ## Caveats
 
 Logic operations with `===<string>` specifiers is partially supported.
+
+`===<string>` compares the raw string, so a build label such as
+`===2.4.0-build.7` is decidable only by that exact arm. It is not an ordering
+instance: a range like `>=2.5.0` cannot place `2.4.0-build.7` above or below
+its boundary, and combining the two raises `ValueError` instead of guessing.
+
+Ordinary ranges and unions reject an unorderable build label with
+`InvalidVersion`; they never report it as "not contained". Callers that gate
+patches should treat that error as *undecided*, not as a pass:
+
+- `AFFECTED` -- some branch positively admits the candidate;
+- `FIXED` -- every branch positively rejects it;
+- `UNKNOWN` (undecided) -- no branch admits it, but an orderable branch could
+  not speak about the candidate.

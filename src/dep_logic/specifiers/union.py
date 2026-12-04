@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 from packaging.specifiers import SpecifierSet
+from packaging.version import Version
 
 from dep_logic.specifiers.base import BaseSpecifier, UnparsedVersion, VersionSpecifier
 from dep_logic.specifiers.range import RangeSpecifier
@@ -86,6 +87,11 @@ class UnionSpecifier(VersionSpecifier):
         # Exclusions like `!=1.0` are stored as `<1.0 || >1.0`, but PEP 440
         # exclusive comparisons also reject pre/post-releases of the boundary
         # version, so evaluate the equivalent `!=` form instead of each range.
+        # `SpecifierSet.contains` returns False for unparsable versions, which
+        # would silently turn "not an orderable version" into "not contained".
+        # Ranges reject those explicitly; keep the unions consistent with them.
+        if not isinstance(version, Version):
+            version = Version(version)
         return any(segment.contains(version, prereleases) for segment in self._segments)
 
     def __invert__(self) -> BaseSpecifier:

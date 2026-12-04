@@ -1,6 +1,6 @@
 import pytest
 from packaging.specifiers import SpecifierSet
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 
 from dep_logic.specifiers import (
     RangeSpecifier,
@@ -148,3 +148,37 @@ def test_union_contains(
     value = parse_version_specifier(spec)
     assert isinstance(value, UnionSpecifier)
     assert value.contains(version, prereleases) is expected
+
+
+@pytest.mark.parametrize(
+    "spec,version",
+    [
+        ("!=1.2.3", "1.2.3-private.1"),
+        ("!=1.2.*", "1.2.3-private.1"),
+        (">=1.2.3,<1.3,!=1.2.4", "1.2.3-private.1"),
+    ],
+)
+def test_union_contains_rejects_unorderable_versions(spec: str, version: str) -> None:
+    """A build label that PEP 440 cannot order is not an ordinary ``False``.
+
+    ``packaging.SpecifierSet.contains`` returns ``False`` for an unparsable
+    version, and the union used to inherit that, silently turning "I cannot
+    decide" into "not contained".  A plain range raises ``InvalidVersion`` for
+    the same input, so unions must raise too.
+    """
+    value = parse_version_specifier(spec)
+    assert isinstance(value, UnionSpecifier)
+    with pytest.raises(InvalidVersion):
+        value.contains(version)
+    with pytest.raises(InvalidVersion):
+        assert version in value
+
+    with pytest.raises(InvalidVersion):
+        parse_version_specifier(">=1.2.3").contains(version)
+
+
+def test_union_contains_keeps_ordinary_false() -> None:
+    value = parse_version_specifier("!=1.2.3")
+    assert isinstance(value, UnionSpecifier)
+    assert value.contains("1.2.3") is False
+    assert value.contains("1.2.4") is True
