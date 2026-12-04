@@ -49,6 +49,45 @@ For markers:
 python_version < "3.8" and python_version >= "3.6"
 ```
 
+## Revocable version approvals
+
+`dep_logic.approvals` builds a revocable approval expression on top of the
+specifier engine for patch-governance workflows: each `Approval` keeps its
+original PEP 440 range and boundary semantics plus an explicit prerelease
+policy, while `ApprovalRegistry` merges active approvals with logical OR for
+display and keeps a provenance ledger that maps the merged display range back
+to its sources (including shared adjacent boundaries). Revoking one approval
+re-evaluates the remaining original ranges instead of subtracting the withdrawn
+range from the merged string, so a boundary covered by two approvals survives
+via the other record.
+
+```python
+from dep_logic.approvals import Approval, ApprovalRegistry, PrereleasePolicy
+
+registry = ApprovalRegistry(
+    [
+        Approval(id="APR-STD-14", expression=">=1.4,<=1.5"),
+        Approval(
+            id="APR-EMG-15",
+            expression=">=1.5,<1.7",
+            prerelease_policy=PrereleasePolicy.INCLUDE_IN_RANGE,
+        ),
+    ]
+)
+print(registry.display_expression())  # >=1.4,<1.7  (display view only)
+registry.provenance()  # segment -> source approvals; shared boundary 1.5
+registry.revoke("APR-EMG-15", reason="early withdrawal")
+registry.evaluate("1.5").sources  # ("APR-STD-14",) - closed boundary retained
+```
+
+A runnable adjacent-boundary checklist that checks the same independent
+version samples before and after the revocation (with a built-in self-check)
+lives at `examples/revocable_patch_approvals.py`:
+
+```sh
+.venv/bin/python examples/revocable_patch_approvals.py
+```
+
 ## About the project
 
 This project is based on @sdispater's [poetry-core](https://github.com/python-poetry/poetry-core) code, but it includes additional packages and a lark parser, which increases the package size and makes it less reusable.
@@ -60,6 +99,7 @@ Submodules:
 - `dep_logic.specifiers` - PEP 440 version specifiers
 - `dep_logic.markers` - PEP 508 environment markers
 - `dep_logic.tags` - PEP 425 platform tags
+- `dep_logic.approvals` - revocable version approvals with source provenance and prerelease policy
 
 ## Caveats
 
