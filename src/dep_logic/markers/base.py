@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 from abc import ABCMeta, abstractmethod
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dep_logic.markers.partial import PartialVerdict
 
 EvaluationContext = Literal["lock_file", "metadata", "requirement"]
 
@@ -49,6 +54,23 @@ class BaseMarker(metaclass=ABCMeta):
                 can be "lock_file", "metadata", or "requirement".
         """
         raise NotImplementedError
+
+    def evaluate_partial(self, facts: Mapping[str, str | set[str]]) -> PartialVerdict:
+        """Evaluate the marker with exactly the given facts.
+
+        Unlike :meth:`evaluate`, no default environment is consulted, so
+        fields absent from ``facts`` are reported as missing instead of
+        being filled in.
+        """
+        from dep_logic.markers.partial import evaluate_with_facts
+
+        return evaluate_with_facts(self, facts)
+
+    def simplify(self, facts: Mapping[str, str | set[str]]) -> BaseMarker:
+        """The residual criterion under the same facts as `evaluate_partial`."""
+        from dep_logic.markers.partial import simplify_with_facts
+
+        return simplify_with_facts(self, facts)
 
     @abstractmethod
     def without_extras(self) -> BaseMarker:

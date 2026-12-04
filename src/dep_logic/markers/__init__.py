@@ -15,6 +15,11 @@ from dep_logic.markers.any import AnyMarker
 from dep_logic.markers.base import BaseMarker
 from dep_logic.markers.empty import EmptyMarker
 from dep_logic.markers.multi import MultiMarker
+from dep_logic.markers.partial import (
+    PartialVerdict,
+    evaluate_with_facts,
+    simplify_with_facts,
+)
 from dep_logic.markers.single import MarkerExpression
 from dep_logic.markers.union import MarkerUnion
 from dep_logic.utils import get_reflect_op
@@ -37,8 +42,11 @@ __all__ = [
     "MarkerExpression",
     "MarkerUnion",
     "MultiMarker",
+    "PartialVerdict",
+    "evaluate_with_facts",
     "from_pkg_marker",
     "parse_marker",
+    "simplify_with_facts",
 ]
 
 
