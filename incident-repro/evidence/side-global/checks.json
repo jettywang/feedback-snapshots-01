@@ -1,0 +1,74 @@
+[
+  {
+    "name": "G-1 global side: one receipt per subscription",
+    "expected": 3,
+    "actual": 3,
+    "passed": true
+  },
+  {
+    "name": "G-2 global delivery order equals registration order",
+    "expected": [
+      "SUB-G-01",
+      "SUB-G-02",
+      "SUB-G-03"
+    ],
+    "actual": [
+      "SUB-G-01",
+      "SUB-G-02",
+      "SUB-G-03"
+    ],
+    "passed": true
+  },
+  {
+    "name": "G-3 global receipts carry phase=global and domain=nil",
+    "expected": [
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ]
+    ],
+    "actual": [
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ]
+    ],
+    "passed": true
+  },
+  {
+    "name": "G-4 global side replays canonical change id",
+    "expected": "CFG-CHANGE-20261205-0001",
+    "actual": "CFG-CHANGE-20261205-0001",
+    "passed": true
+  },
+  {
+    "name": "G-5 every global listener invoked exactly once",
+    "expected": [
+      1,
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1,
+      1
+    ],
+    "passed": true
+  }
+]

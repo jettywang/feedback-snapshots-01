@@ -1,0 +1,18 @@
+REPRO START ruby=4.0.7 sdk=0.8.1 commit=06a0347 side=client out=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58461/workspace/incident-repro/evidence/side-client
+TOPOLOGY side-client: one local provider P_SHARED_TWO_DOMAINS object_id=24 bound to audit-stream-alpha and audit-stream-beta
+CHECK PASS C-0a both domains resolve to the same provider instance | expected=[24, 24] actual=[24, 24]
+CHECK PASS C-0b no nil-domain provider is bound in this topology | expected=nil actual=nil
+EMIT EM-C-01 case=side-client change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [client:audit-stream-alpha] SUB-CA-01 listener=audit-alpha-ingest emission=EM-C-01
+      delivery #2 [client:audit-stream-alpha] SUB-CA-02 listener=audit-alpha-archive emission=EM-C-01
+      delivery #3 [client:audit-stream-alpha] SUB-CA-DUP listener=audit-shared-sink emission=EM-C-01
+      delivery #4 [client:audit-stream-beta] SUB-CB-01 listener=audit-beta-ingest emission=EM-C-01
+      delivery #5 [client:audit-stream-beta] SUB-CB-02 listener=audit-beta-archive emission=EM-C-01
+      delivery #6 [client:audit-stream-beta] SUB-CB-DUP listener=audit-shared-sink emission=EM-C-01
+CHECK PASS C-1 client side: six subscription deliveries | expected=6 actual=6
+CHECK PASS C-2 client delivery order is alpha bucket then beta bucket, registration order inside | expected=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP", "SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"] actual=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP", "SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"]
+CHECK PASS C-3 alpha domain receives only alpha subscriptions | expected=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP"] actual=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP"]
+CHECK PASS C-4 beta domain receives only beta subscriptions | expected=["SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"] actual=["SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"]
+CHECK PASS C-5 shared logical sink invoked once per domain (expected sharing) | expected=2 actual=2
+CHECK PASS C-6 stream listeners each invoked exactly once | expected=[1, 1, 1, 1] actual=[1, 1, 1, 1]
+REPRO RESULT ALL CHECKS PASSED (8 checks, 6 receipts, 6 subscriptions)

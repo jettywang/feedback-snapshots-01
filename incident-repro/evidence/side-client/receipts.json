@@ -1,0 +1,128 @@
+[
+  {
+    "receipt_seq": 1,
+    "case_id": "side-client",
+    "emission_id": "EM-C-01",
+    "emission_seq": 1,
+    "phase": "client",
+    "delivery_order": 1,
+    "sub_id": "SUB-CA-01",
+    "listener_id": "audit-alpha-ingest",
+    "listener_ref": "L-AUDIT-ALPHA-INGEST",
+    "handler_ref": 32,
+    "scope": "client",
+    "domain": "audit-stream-alpha",
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 2,
+    "case_id": "side-client",
+    "emission_id": "EM-C-01",
+    "emission_seq": 1,
+    "phase": "client",
+    "delivery_order": 2,
+    "sub_id": "SUB-CA-02",
+    "listener_id": "audit-alpha-archive",
+    "listener_ref": "L-AUDIT-ALPHA-ARCHIVE",
+    "handler_ref": 48,
+    "scope": "client",
+    "domain": "audit-stream-alpha",
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 3,
+    "case_id": "side-client",
+    "emission_id": "EM-C-01",
+    "emission_seq": 1,
+    "phase": "client",
+    "delivery_order": 3,
+    "sub_id": "SUB-CA-DUP",
+    "listener_id": "audit-shared-sink",
+    "listener_ref": "L-AUDIT-SHARED-SINK",
+    "handler_ref": 80,
+    "scope": "client",
+    "domain": "audit-stream-alpha",
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 4,
+    "case_id": "side-client",
+    "emission_id": "EM-C-01",
+    "emission_seq": 1,
+    "phase": "client",
+    "delivery_order": 4,
+    "sub_id": "SUB-CB-01",
+    "listener_id": "audit-beta-ingest",
+    "listener_ref": "L-AUDIT-BETA-INGEST",
+    "handler_ref": 56,
+    "scope": "client",
+    "domain": "audit-stream-beta",
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 5,
+    "case_id": "side-client",
+    "emission_id": "EM-C-01",
+    "emission_seq": 1,
+    "phase": "client",
+    "delivery_order": 5,
+    "sub_id": "SUB-CB-02",
+    "listener_id": "audit-beta-archive",
+    "listener_ref": "L-AUDIT-BETA-ARCHIVE",
+    "handler_ref": 72,
+    "scope": "client",
+    "domain": "audit-stream-beta",
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 6,
+    "case_id": "side-client",
+    "emission_id": "EM-C-01",
+    "emission_seq": 1,
+    "phase": "client",
+    "delivery_order": 6,
+    "sub_id": "SUB-CB-DUP",
+    "listener_id": "audit-shared-sink",
+    "listener_ref": "L-AUDIT-SHARED-SINK",
+    "handler_ref": 88,
+    "scope": "client",
+    "domain": "audit-stream-beta",
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  }
+]

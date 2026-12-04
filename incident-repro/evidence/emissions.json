@@ -1,0 +1,440 @@
+[
+  {
+    "emission_id": "EM-G-01",
+    "case_id": "side-global",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_GLOBAL_SIDE",
+    "provider_object_id": 24,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-G-01",
+        "SUB-G-02",
+        "SUB-G-03"
+      ],
+      "client_buckets": []
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-G-01",
+        "SUB-G-02",
+        "SUB-G-03"
+      ],
+      "client_buckets": []
+    }
+  },
+  {
+    "emission_id": "EM-C-01",
+    "case_id": "side-client",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_SHARED_TWO_DOMAINS",
+    "provider_object_id": 64,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-CA-01",
+            "SUB-CA-02",
+            "SUB-CA-DUP"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-CB-01",
+            "SUB-CB-02",
+            "SUB-CB-DUP"
+          ]
+        }
+      ]
+    },
+    "live_order_after": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-CA-01",
+            "SUB-CA-02",
+            "SUB-CA-DUP"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-CB-01",
+            "SUB-CB-02",
+            "SUB-CB-DUP"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "emission_id": "EM-RM-01",
+    "case_id": "condition-remove-one",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_REMOVE_ONE_CALLBACK",
+    "provider_object_id": 152,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-R-G01"
+      ],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-R-A01",
+            "SUB-R-A02"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-R-B01"
+          ]
+        }
+      ]
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-R-G01"
+      ],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-R-A01",
+            "SUB-R-A02"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-R-B01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "emission_id": "EM-RM-02",
+    "case_id": "condition-remove-one",
+    "seq": 2,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_REMOVE_ONE_CALLBACK",
+    "provider_object_id": 152,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-R-G01"
+      ],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-R-A01"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-R-B01"
+          ]
+        }
+      ]
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-R-G01"
+      ],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-R-A01"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-R-B01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "emission_id": "EM-DG-01",
+    "case_id": "condition-during-dispatch-global",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_DISPATCH_GLOBAL",
+    "provider_object_id": 216,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-DG-01",
+        "SUB-DG-02",
+        "SUB-DG-03",
+        "SUB-DG-04"
+      ],
+      "client_buckets": []
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-DG-01",
+        "SUB-DG-04"
+      ],
+      "client_buckets": []
+    }
+  },
+  {
+    "emission_id": "EM-DG-02",
+    "case_id": "condition-during-dispatch-global",
+    "seq": 2,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_DISPATCH_GLOBAL",
+    "provider_object_id": 216,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-DG-01",
+        "SUB-DG-04"
+      ],
+      "client_buckets": []
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-DG-01",
+        "SUB-DG-04"
+      ],
+      "client_buckets": []
+    }
+  },
+  {
+    "emission_id": "EM-DC-01",
+    "case_id": "condition-during-dispatch-client",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_DISPATCH_CLIENT",
+    "provider_object_id": 272,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-DC-A01",
+            "SUB-DC-A02",
+            "SUB-DC-A03"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-DC-B01"
+          ]
+        }
+      ]
+    },
+    "live_order_after": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-DC-A01"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-DC-B01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "emission_id": "EM-DC-02",
+    "case_id": "condition-during-dispatch-client",
+    "seq": 2,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_DISPATCH_CLIENT",
+    "provider_object_id": 272,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-DC-A01"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-DC-B01"
+          ]
+        }
+      ]
+    },
+    "live_order_after": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-DC-A01"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-DC-B01"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "emission_id": "EM-N-OUT-01",
+    "case_id": "condition-nested-reemit",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {
+      "reentry": "outer"
+    },
+    "provider_ref": "P_NESTED_REEMIT",
+    "provider_object_id": 328,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-N-01",
+        "SUB-N-02"
+      ],
+      "client_buckets": []
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-N-01",
+        "SUB-N-02"
+      ],
+      "client_buckets": []
+    }
+  },
+  {
+    "emission_id": "EM-NESTED-01",
+    "case_id": "condition-nested-reemit",
+    "seq": 2,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {
+      "reentry": "nested"
+    },
+    "provider_ref": "P_NESTED_REEMIT",
+    "provider_object_id": 328,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [
+        "SUB-N-01",
+        "SUB-N-02"
+      ],
+      "client_buckets": []
+    },
+    "live_order_after": {
+      "global_bucket": [
+        "SUB-N-01",
+        "SUB-N-02"
+      ],
+      "client_buckets": []
+    }
+  }
+]

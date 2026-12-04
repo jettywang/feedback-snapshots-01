@@ -1,0 +1,56 @@
+[
+  {
+    "mutation_seq": 1,
+    "case_id": "condition-remove-one",
+    "emission_id": "EM-RM-01",
+    "actor_sub_id": "operator:main",
+    "action": "remove_handler",
+    "target_sub_id": "SUB-R-A02",
+    "detail": "unsubscribe exactly one alpha callback object"
+  },
+  {
+    "mutation_seq": 2,
+    "case_id": "condition-during-dispatch-global",
+    "emission_id": "EM-DG-01",
+    "actor_sub_id": "SUB-DG-01",
+    "action": "remove_handler_during_dispatch",
+    "target_sub_id": "SUB-DG-02",
+    "detail": "first handler removes a later handler from the live bucket"
+  },
+  {
+    "mutation_seq": 3,
+    "case_id": "condition-during-dispatch-global",
+    "emission_id": "EM-DG-01",
+    "actor_sub_id": "SUB-DG-03",
+    "action": "remove_self_during_dispatch",
+    "target_sub_id": "SUB-DG-03",
+    "detail": "running handler unsubscribes itself"
+  },
+  {
+    "mutation_seq": 4,
+    "case_id": "condition-during-dispatch-client",
+    "emission_id": "EM-DC-01",
+    "actor_sub_id": "SUB-DC-A01",
+    "action": "remove_client_handler_during_dispatch",
+    "target_sub_id": "SUB-DC-A02",
+    "detail": "alpha first handler removes later alpha callback"
+  },
+  {
+    "mutation_seq": 5,
+    "case_id": "condition-during-dispatch-client",
+    "emission_id": "EM-DC-01",
+    "actor_sub_id": "SUB-DC-A03",
+    "action": "remove_client_self_during_dispatch",
+    "target_sub_id": "SUB-DC-A03",
+    "detail": "alpha running handler unsubscribes itself"
+  },
+  {
+    "mutation_seq": 6,
+    "case_id": "condition-nested-reemit",
+    "emission_id": "EM-N-OUT-01",
+    "actor_sub_id": "SUB-N-01",
+    "action": "emit_nested_same_provider",
+    "target_sub_id": "EM-NESTED-01",
+    "detail": "re-entrant emit inside a handler; SDK queues it on this thread"
+  }
+]

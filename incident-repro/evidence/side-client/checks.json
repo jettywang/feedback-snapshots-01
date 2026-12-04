@@ -1,0 +1,96 @@
+[
+  {
+    "name": "C-0a both domains resolve to the same provider instance",
+    "expected": [
+      24,
+      24
+    ],
+    "actual": [
+      24,
+      24
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-0b no nil-domain provider is bound in this topology",
+    "expected": null,
+    "actual": null,
+    "passed": true
+  },
+  {
+    "name": "C-1 client side: six subscription deliveries",
+    "expected": 6,
+    "actual": 6,
+    "passed": true
+  },
+  {
+    "name": "C-2 client delivery order is alpha bucket then beta bucket, registration order inside",
+    "expected": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP",
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "actual": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP",
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-3 alpha domain receives only alpha subscriptions",
+    "expected": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP"
+    ],
+    "actual": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP"
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-4 beta domain receives only beta subscriptions",
+    "expected": [
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "actual": [
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-5 shared logical sink invoked once per domain (expected sharing)",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "C-6 stream listeners each invoked exactly once",
+    "expected": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "passed": true
+  }
+]

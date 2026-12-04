@@ -1,0 +1,464 @@
+[
+  {
+    "name": "G-1 global side: one receipt per subscription",
+    "expected": 3,
+    "actual": 3,
+    "passed": true
+  },
+  {
+    "name": "G-2 global delivery order equals registration order",
+    "expected": [
+      "SUB-G-01",
+      "SUB-G-02",
+      "SUB-G-03"
+    ],
+    "actual": [
+      "SUB-G-01",
+      "SUB-G-02",
+      "SUB-G-03"
+    ],
+    "passed": true
+  },
+  {
+    "name": "G-3 global receipts carry phase=global and domain=nil",
+    "expected": [
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ]
+    ],
+    "actual": [
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ],
+      [
+        "global",
+        null
+      ]
+    ],
+    "passed": true
+  },
+  {
+    "name": "G-4 global side replays canonical change id",
+    "expected": "CFG-CHANGE-20261205-0001",
+    "actual": "CFG-CHANGE-20261205-0001",
+    "passed": true
+  },
+  {
+    "name": "G-5 every global listener invoked exactly once",
+    "expected": [
+      1,
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1,
+      1
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-0a both domains resolve to the same provider instance",
+    "expected": [
+      64,
+      64
+    ],
+    "actual": [
+      64,
+      64
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-0b no nil-domain provider is bound in this topology",
+    "expected": null,
+    "actual": null,
+    "passed": true
+  },
+  {
+    "name": "C-1 client side: six subscription deliveries",
+    "expected": 6,
+    "actual": 6,
+    "passed": true
+  },
+  {
+    "name": "C-2 client delivery order is alpha bucket then beta bucket, registration order inside",
+    "expected": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP",
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "actual": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP",
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-3 alpha domain receives only alpha subscriptions",
+    "expected": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP"
+    ],
+    "actual": [
+      "SUB-CA-01",
+      "SUB-CA-02",
+      "SUB-CA-DUP"
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-4 beta domain receives only beta subscriptions",
+    "expected": [
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "actual": [
+      "SUB-CB-01",
+      "SUB-CB-02",
+      "SUB-CB-DUP"
+    ],
+    "passed": true
+  },
+  {
+    "name": "C-5 shared logical sink invoked once per domain (expected sharing)",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "C-6 stream listeners each invoked exactly once",
+    "expected": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "passed": true
+  },
+  {
+    "name": "R-1 baseline order spans global then alpha then beta",
+    "expected": [
+      "SUB-R-G01",
+      "SUB-R-A01",
+      "SUB-R-A02",
+      "SUB-R-B01"
+    ],
+    "actual": [
+      "SUB-R-G01",
+      "SUB-R-A01",
+      "SUB-R-A02",
+      "SUB-R-B01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "R-2 after removal alpha bucket keeps only the surviving subscription",
+    "expected": [
+      "SUB-R-A01"
+    ],
+    "actual": [
+      "SUB-R-A01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "R-3 other domain bucket untouched",
+    "expected": [
+      "SUB-R-B01"
+    ],
+    "actual": [
+      "SUB-R-B01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "R-4 global bucket untouched",
+    "expected": [
+      "SUB-R-G01"
+    ],
+    "actual": [
+      "SUB-R-G01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "R-5 removed subscription absent from the next event",
+    "expected": false,
+    "actual": false,
+    "passed": true
+  },
+  {
+    "name": "R-6 surviving recipients keep routing order",
+    "expected": [
+      "SUB-R-G01",
+      "SUB-R-A01",
+      "SUB-R-B01"
+    ],
+    "actual": [
+      "SUB-R-G01",
+      "SUB-R-A01",
+      "SUB-R-B01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "R-7 removed listener received only the pre-removal event",
+    "expected": 1,
+    "actual": 1,
+    "passed": true
+  },
+  {
+    "name": "R-8 alpha survivor receives both events",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "R-9 independent beta stream receives both events",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "R-10 global subscription receives both events",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "DG-1 current dispatch still calls every snapshotted handler",
+    "expected": [
+      "SUB-DG-01",
+      "SUB-DG-02",
+      "SUB-DG-03",
+      "SUB-DG-04"
+    ],
+    "actual": [
+      "SUB-DG-01",
+      "SUB-DG-02",
+      "SUB-DG-03",
+      "SUB-DG-04"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DG-2 two mid-dispatch removals were recorded",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "DG-3 live bucket after the emission contains only survivors",
+    "expected": [
+      "SUB-DG-01",
+      "SUB-DG-04"
+    ],
+    "actual": [
+      "SUB-DG-01",
+      "SUB-DG-04"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DG-4 removed listeners were invoked for the current event only",
+    "expected": [
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1
+    ],
+    "passed": true
+  },
+  {
+    "name": "DG-5 next event uses the reduced bucket in order",
+    "expected": [
+      "SUB-DG-01",
+      "SUB-DG-04"
+    ],
+    "actual": [
+      "SUB-DG-01",
+      "SUB-DG-04"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DG-6 trigger and tail survivor each got both events",
+    "expected": [
+      2,
+      2
+    ],
+    "actual": [
+      2,
+      2
+    ],
+    "passed": true
+  },
+  {
+    "name": "DC-1 client snapshot delivers alpha three then beta one",
+    "expected": [
+      "SUB-DC-A01",
+      "SUB-DC-A02",
+      "SUB-DC-A03",
+      "SUB-DC-B01"
+    ],
+    "actual": [
+      "SUB-DC-A01",
+      "SUB-DC-A02",
+      "SUB-DC-A03",
+      "SUB-DC-B01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DC-2 alpha live bucket reduced to trigger",
+    "expected": [
+      "SUB-DC-A01"
+    ],
+    "actual": [
+      "SUB-DC-A01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DC-3 beta live bucket unchanged",
+    "expected": [
+      "SUB-DC-B01"
+    ],
+    "actual": [
+      "SUB-DC-B01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DC-4 removed alpha listeners still ran on the current event",
+    "expected": [
+      1,
+      1
+    ],
+    "actual": [
+      1,
+      1
+    ],
+    "passed": true
+  },
+  {
+    "name": "DC-5 second client dispatch order",
+    "expected": [
+      "SUB-DC-A01",
+      "SUB-DC-B01"
+    ],
+    "actual": [
+      "SUB-DC-A01",
+      "SUB-DC-B01"
+    ],
+    "passed": true
+  },
+  {
+    "name": "DC-6 beta survivor unaffected by alpha mid-dispatch removals",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  },
+  {
+    "name": "N-1 outer event order",
+    "expected": [
+      "SUB-N-01",
+      "SUB-N-02"
+    ],
+    "actual": [
+      "SUB-N-01",
+      "SUB-N-02"
+    ],
+    "passed": true
+  },
+  {
+    "name": "N-2 nested event delivered after outer drain, same subscription order",
+    "expected": [
+      "SUB-N-01",
+      "SUB-N-02"
+    ],
+    "actual": [
+      "SUB-N-01",
+      "SUB-N-02"
+    ],
+    "passed": true
+  },
+  {
+    "name": "N-3 full receipt sequence is outer pair then nested pair",
+    "expected": [
+      [
+        "EM-N-OUT-01",
+        "SUB-N-01"
+      ],
+      [
+        "EM-N-OUT-01",
+        "SUB-N-02"
+      ],
+      [
+        "EM-NESTED-01",
+        "SUB-N-01"
+      ],
+      [
+        "EM-NESTED-01",
+        "SUB-N-02"
+      ]
+    ],
+    "actual": [
+      [
+        "EM-N-OUT-01",
+        "SUB-N-01"
+      ],
+      [
+        "EM-N-OUT-01",
+        "SUB-N-02"
+      ],
+      [
+        "EM-NESTED-01",
+        "SUB-N-01"
+      ],
+      [
+        "EM-NESTED-01",
+        "SUB-N-02"
+      ]
+    ],
+    "passed": true
+  },
+  {
+    "name": "N-4 trigger listener invoked once per emission (no loop)",
+    "expected": 2,
+    "actual": 2,
+    "passed": true
+  }
+]

@@ -1,0 +1,95 @@
+REPRO START ruby=4.0.7 sdk=0.8.1 commit=06a0347 side=all out=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58461/workspace/incident-repro/evidence/
+TOPOLOGY side-global: global API entry (API singleton) + local provider P_GLOBAL_SIDE object_id=24 bound to domain=nil
+EMIT EM-G-01 case=side-global change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-G-01 listener=audit-global-ingest emission=EM-G-01
+      delivery #2 [global] SUB-G-02 listener=audit-global-archive emission=EM-G-01
+      delivery #3 [global] SUB-G-03 listener=telemetry-config-watch emission=EM-G-01
+CHECK PASS G-1 global side: one receipt per subscription | expected=3 actual=3
+CHECK PASS G-2 global delivery order equals registration order | expected=["SUB-G-01", "SUB-G-02", "SUB-G-03"] actual=["SUB-G-01", "SUB-G-02", "SUB-G-03"]
+CHECK PASS G-3 global receipts carry phase=global and domain=nil | expected=[["global", nil], ["global", nil], ["global", nil]] actual=[["global", nil], ["global", nil], ["global", nil]]
+CHECK PASS G-4 global side replays canonical change id | expected="CFG-CHANGE-20261205-0001" actual="CFG-CHANGE-20261205-0001"
+CHECK PASS G-5 every global listener invoked exactly once | expected=[1, 1, 1] actual=[1, 1, 1]
+TOPOLOGY side-client: one local provider P_SHARED_TWO_DOMAINS object_id=64 bound to audit-stream-alpha and audit-stream-beta
+CHECK PASS C-0a both domains resolve to the same provider instance | expected=[64, 64] actual=[64, 64]
+CHECK PASS C-0b no nil-domain provider is bound in this topology | expected=nil actual=nil
+EMIT EM-C-01 case=side-client change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [client:audit-stream-alpha] SUB-CA-01 listener=audit-alpha-ingest emission=EM-C-01
+      delivery #2 [client:audit-stream-alpha] SUB-CA-02 listener=audit-alpha-archive emission=EM-C-01
+      delivery #3 [client:audit-stream-alpha] SUB-CA-DUP listener=audit-shared-sink emission=EM-C-01
+      delivery #4 [client:audit-stream-beta] SUB-CB-01 listener=audit-beta-ingest emission=EM-C-01
+      delivery #5 [client:audit-stream-beta] SUB-CB-02 listener=audit-beta-archive emission=EM-C-01
+      delivery #6 [client:audit-stream-beta] SUB-CB-DUP listener=audit-shared-sink emission=EM-C-01
+CHECK PASS C-1 client side: six subscription deliveries | expected=6 actual=6
+CHECK PASS C-2 client delivery order is alpha bucket then beta bucket, registration order inside | expected=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP", "SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"] actual=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP", "SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"]
+CHECK PASS C-3 alpha domain receives only alpha subscriptions | expected=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP"] actual=["SUB-CA-01", "SUB-CA-02", "SUB-CA-DUP"]
+CHECK PASS C-4 beta domain receives only beta subscriptions | expected=["SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"] actual=["SUB-CB-01", "SUB-CB-02", "SUB-CB-DUP"]
+CHECK PASS C-5 shared logical sink invoked once per domain (expected sharing) | expected=2 actual=2
+CHECK PASS C-6 stream listeners each invoked exactly once | expected=[1, 1, 1, 1] actual=[1, 1, 1, 1]
+TOPOLOGY condition-remove-one: shared provider; global + alpha + beta subscriptions; remove exactly one
+EMIT EM-RM-01 case=condition-remove-one change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-R-G01 listener=global-watch emission=EM-RM-01
+      delivery #1 [client:audit-stream-alpha] SUB-R-A01 listener=stream-alpha-primary emission=EM-RM-01
+      delivery #2 [client:audit-stream-alpha] SUB-R-A02 listener=stream-alpha-secondary emission=EM-RM-01
+      delivery #3 [client:audit-stream-beta] SUB-R-B01 listener=stream-beta-primary emission=EM-RM-01
+CHECK PASS R-1 baseline order spans global then alpha then beta | expected=["SUB-R-G01", "SUB-R-A01", "SUB-R-A02", "SUB-R-B01"] actual=["SUB-R-G01", "SUB-R-A01", "SUB-R-A02", "SUB-R-B01"]
+MUTATION remove_handler actor=operator:main target=SUB-R-A02 at=EM-RM-01 | unsubscribe exactly one alpha callback object
+CHECK PASS R-2 after removal alpha bucket keeps only the surviving subscription | expected=["SUB-R-A01"] actual=["SUB-R-A01"]
+CHECK PASS R-3 other domain bucket untouched | expected=["SUB-R-B01"] actual=["SUB-R-B01"]
+CHECK PASS R-4 global bucket untouched | expected=["SUB-R-G01"] actual=["SUB-R-G01"]
+EMIT EM-RM-02 case=condition-remove-one change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-R-G01 listener=global-watch emission=EM-RM-02
+      delivery #1 [client:audit-stream-alpha] SUB-R-A01 listener=stream-alpha-primary emission=EM-RM-02
+      delivery #2 [client:audit-stream-beta] SUB-R-B01 listener=stream-beta-primary emission=EM-RM-02
+CHECK PASS R-5 removed subscription absent from the next event | expected=false actual=false
+CHECK PASS R-6 surviving recipients keep routing order | expected=["SUB-R-G01", "SUB-R-A01", "SUB-R-B01"] actual=["SUB-R-G01", "SUB-R-A01", "SUB-R-B01"]
+CHECK PASS R-7 removed listener received only the pre-removal event | expected=1 actual=1
+CHECK PASS R-8 alpha survivor receives both events | expected=2 actual=2
+CHECK PASS R-9 independent beta stream receives both events | expected=2 actual=2
+CHECK PASS R-10 global subscription receives both events | expected=2 actual=2
+TOPOLOGY condition-during-dispatch-global: four ordered global handlers; first removes middle one, last removes itself
+EMIT EM-DG-01 case=condition-during-dispatch-global change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-DG-01 listener=dispatch-remover-first emission=EM-DG-01
+MUTATION remove_handler_during_dispatch actor=SUB-DG-01 target=SUB-DG-02 at=EM-DG-01 | first handler removes a later handler from the live bucket
+      delivery #2 [global] SUB-DG-02 listener=dispatch-victim-mid emission=EM-DG-01
+      delivery #3 [global] SUB-DG-03 listener=dispatch-self-remover emission=EM-DG-01
+MUTATION remove_self_during_dispatch actor=SUB-DG-03 target=SUB-DG-03 at=EM-DG-01 | running handler unsubscribes itself
+      delivery #4 [global] SUB-DG-04 listener=dispatch-tail-survivor emission=EM-DG-01
+CHECK PASS DG-1 current dispatch still calls every snapshotted handler | expected=["SUB-DG-01", "SUB-DG-02", "SUB-DG-03", "SUB-DG-04"] actual=["SUB-DG-01", "SUB-DG-02", "SUB-DG-03", "SUB-DG-04"]
+CHECK PASS DG-2 two mid-dispatch removals were recorded | expected=2 actual=2
+CHECK PASS DG-3 live bucket after the emission contains only survivors | expected=["SUB-DG-01", "SUB-DG-04"] actual=["SUB-DG-01", "SUB-DG-04"]
+CHECK PASS DG-4 removed listeners were invoked for the current event only | expected=[1, 1] actual=[1, 1]
+EMIT EM-DG-02 case=condition-during-dispatch-global change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-DG-01 listener=dispatch-remover-first emission=EM-DG-02
+      delivery #2 [global] SUB-DG-04 listener=dispatch-tail-survivor emission=EM-DG-02
+CHECK PASS DG-5 next event uses the reduced bucket in order | expected=["SUB-DG-01", "SUB-DG-04"] actual=["SUB-DG-01", "SUB-DG-04"]
+CHECK PASS DG-6 trigger and tail survivor each got both events | expected=[2, 2] actual=[2, 2]
+TOPOLOGY condition-during-dispatch-client: alpha bucket of three (trigger removes victim, middle? self-remover) + beta survivor
+EMIT EM-DC-01 case=condition-during-dispatch-client change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [client:audit-stream-alpha] SUB-DC-A01 listener=client-dispatch-trigger emission=EM-DC-01
+MUTATION remove_client_handler_during_dispatch actor=SUB-DC-A01 target=SUB-DC-A02 at=EM-DC-01 | alpha first handler removes later alpha callback
+      delivery #2 [client:audit-stream-alpha] SUB-DC-A02 listener=client-dispatch-victim emission=EM-DC-01
+      delivery #3 [client:audit-stream-alpha] SUB-DC-A03 listener=client-dispatch-self emission=EM-DC-01
+MUTATION remove_client_self_during_dispatch actor=SUB-DC-A03 target=SUB-DC-A03 at=EM-DC-01 | alpha running handler unsubscribes itself
+      delivery #4 [client:audit-stream-beta] SUB-DC-B01 listener=client-beta-survivor emission=EM-DC-01
+CHECK PASS DC-1 client snapshot delivers alpha three then beta one | expected=["SUB-DC-A01", "SUB-DC-A02", "SUB-DC-A03", "SUB-DC-B01"] actual=["SUB-DC-A01", "SUB-DC-A02", "SUB-DC-A03", "SUB-DC-B01"]
+CHECK PASS DC-2 alpha live bucket reduced to trigger | expected=["SUB-DC-A01"] actual=["SUB-DC-A01"]
+CHECK PASS DC-3 beta live bucket unchanged | expected=["SUB-DC-B01"] actual=["SUB-DC-B01"]
+CHECK PASS DC-4 removed alpha listeners still ran on the current event | expected=[1, 1] actual=[1, 1]
+EMIT EM-DC-02 case=condition-during-dispatch-client change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [client:audit-stream-alpha] SUB-DC-A01 listener=client-dispatch-trigger emission=EM-DC-02
+      delivery #2 [client:audit-stream-beta] SUB-DC-B01 listener=client-beta-survivor emission=EM-DC-02
+CHECK PASS DC-5 second client dispatch order | expected=["SUB-DC-A01", "SUB-DC-B01"] actual=["SUB-DC-A01", "SUB-DC-B01"]
+CHECK PASS DC-6 beta survivor unaffected by alpha mid-dispatch removals | expected=2 actual=2
+TOPOLOGY condition-nested-reemit: first global handler re-emits the same change from inside dispatch
+EMIT EM-N-OUT-01 case=condition-nested-reemit change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-N-01 listener=nest-trigger emission=EM-N-OUT-01
+MUTATION emit_nested_same_provider actor=SUB-N-01 target=EM-NESTED-01 at=EM-N-OUT-01 | re-entrant emit inside a handler; SDK queues it on this thread
+EMIT EM-NESTED-01 case=condition-nested-reemit change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #2 [global] SUB-N-02 listener=nest-sibling emission=EM-N-OUT-01
+      delivery #1 [global] SUB-N-01 listener=nest-trigger emission=EM-NESTED-01
+      delivery #2 [global] SUB-N-02 listener=nest-sibling emission=EM-NESTED-01
+CHECK PASS N-1 outer event order | expected=["SUB-N-01", "SUB-N-02"] actual=["SUB-N-01", "SUB-N-02"]
+CHECK PASS N-2 nested event delivered after outer drain, same subscription order | expected=["SUB-N-01", "SUB-N-02"] actual=["SUB-N-01", "SUB-N-02"]
+CHECK PASS N-3 full receipt sequence is outer pair then nested pair | expected=[["EM-N-OUT-01", "SUB-N-01"], ["EM-N-OUT-01", "SUB-N-02"], ["EM-NESTED-01", "SUB-N-01"], ["EM-NESTED-01", "SUB-N-02"]] actual=[["EM-N-OUT-01", "SUB-N-01"], ["EM-N-OUT-01", "SUB-N-02"], ["EM-NESTED-01", "SUB-N-01"], ["EM-NESTED-01", "SUB-N-02"]]
+CHECK PASS N-4 trigger listener invoked once per emission (no loop) | expected=2 actual=2
+REPRO RESULT ALL CHECKS PASSED (39 checks, 32 receipts, 23 subscriptions)

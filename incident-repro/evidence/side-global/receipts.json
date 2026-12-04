@@ -1,0 +1,65 @@
+[
+  {
+    "receipt_seq": 1,
+    "case_id": "side-global",
+    "emission_id": "EM-G-01",
+    "emission_seq": 1,
+    "phase": "global",
+    "delivery_order": 1,
+    "sub_id": "SUB-G-01",
+    "listener_id": "audit-global-ingest",
+    "listener_ref": "L-AUDIT-GLOBAL-INGEST",
+    "handler_ref": 32,
+    "scope": "global",
+    "domain": null,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 2,
+    "case_id": "side-global",
+    "emission_id": "EM-G-01",
+    "emission_seq": 1,
+    "phase": "global",
+    "delivery_order": 2,
+    "sub_id": "SUB-G-02",
+    "listener_id": "audit-global-archive",
+    "listener_ref": "L-AUDIT-GLOBAL-ARCHIVE",
+    "handler_ref": 40,
+    "scope": "global",
+    "domain": null,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  },
+  {
+    "receipt_seq": 3,
+    "case_id": "side-global",
+    "emission_id": "EM-G-01",
+    "emission_seq": 1,
+    "phase": "global",
+    "delivery_order": 3,
+    "sub_id": "SUB-G-03",
+    "listener_id": "telemetry-config-watch",
+    "listener_ref": "L-TELEMETRY-CONFIG-WATCH",
+    "handler_ref": 48,
+    "scope": "global",
+    "domain": null,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "flags_changed": [
+      "audit.flag.demo"
+    ],
+    "reentry": null,
+    "thread": "main"
+  }
+]

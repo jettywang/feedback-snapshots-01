@@ -1,0 +1,12 @@
+REPRO START ruby=4.0.7 sdk=0.8.1 commit=06a0347 side=global out=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58461/workspace/incident-repro/evidence/side-global
+TOPOLOGY side-global: global API entry (API singleton) + local provider P_GLOBAL_SIDE object_id=24 bound to domain=nil
+EMIT EM-G-01 case=side-global change=CFG-CHANGE-20261205-0001 flags=audit.flag.demo
+      delivery #1 [global] SUB-G-01 listener=audit-global-ingest emission=EM-G-01
+      delivery #2 [global] SUB-G-02 listener=audit-global-archive emission=EM-G-01
+      delivery #3 [global] SUB-G-03 listener=telemetry-config-watch emission=EM-G-01
+CHECK PASS G-1 global side: one receipt per subscription | expected=3 actual=3
+CHECK PASS G-2 global delivery order equals registration order | expected=["SUB-G-01", "SUB-G-02", "SUB-G-03"] actual=["SUB-G-01", "SUB-G-02", "SUB-G-03"]
+CHECK PASS G-3 global receipts carry phase=global and domain=nil | expected=[["global", nil], ["global", nil], ["global", nil]] actual=[["global", nil], ["global", nil], ["global", nil]]
+CHECK PASS G-4 global side replays canonical change id | expected="CFG-CHANGE-20261205-0001" actual="CFG-CHANGE-20261205-0001"
+CHECK PASS G-5 every global listener invoked exactly once | expected=[1, 1, 1] actual=[1, 1, 1]
+REPRO RESULT ALL CHECKS PASSED (5 checks, 3 receipts, 3 subscriptions)

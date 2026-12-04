@@ -1,0 +1,411 @@
+{
+  "generated_at": "2026-12-04T17:11:15Z",
+  "ruby_version": "4.0.7",
+  "sdk_version": "0.8.1",
+  "sdk_source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58461/workspace/lib",
+  "git_commit": "06a0347",
+  "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+  "canonical_payload": {
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "change_kind": "flag_configuration",
+    "flags_changed": [
+      "audit.flag.demo"
+    ]
+  },
+  "subscriptions": [
+    {
+      "registration_seq": 1,
+      "sub_id": "SUB-CA-01",
+      "case_id": "side-client",
+      "scope": "client",
+      "domain": "audit-stream-alpha",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-alpha-ingest",
+      "listener_ref": "L-AUDIT-ALPHA-INGEST",
+      "handler_ref": 32,
+      "order_in_bucket": 1,
+      "bucket_order_at_registration": [
+        "SUB-CA-01"
+      ],
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 2,
+      "sub_id": "SUB-CA-02",
+      "case_id": "side-client",
+      "scope": "client",
+      "domain": "audit-stream-alpha",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-alpha-archive",
+      "listener_ref": "L-AUDIT-ALPHA-ARCHIVE",
+      "handler_ref": 48,
+      "order_in_bucket": 2,
+      "bucket_order_at_registration": [
+        "SUB-CA-01",
+        "SUB-CA-02"
+      ],
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 3,
+      "sub_id": "SUB-CB-01",
+      "case_id": "side-client",
+      "scope": "client",
+      "domain": "audit-stream-beta",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-beta-ingest",
+      "listener_ref": "L-AUDIT-BETA-INGEST",
+      "handler_ref": 56,
+      "order_in_bucket": 1,
+      "bucket_order_at_registration": [
+        "SUB-CB-01"
+      ],
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 4,
+      "sub_id": "SUB-CB-02",
+      "case_id": "side-client",
+      "scope": "client",
+      "domain": "audit-stream-beta",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-beta-archive",
+      "listener_ref": "L-AUDIT-BETA-ARCHIVE",
+      "handler_ref": 72,
+      "order_in_bucket": 2,
+      "bucket_order_at_registration": [
+        "SUB-CB-01",
+        "SUB-CB-02"
+      ],
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 5,
+      "sub_id": "SUB-CA-DUP",
+      "case_id": "side-client",
+      "scope": "client",
+      "domain": "audit-stream-alpha",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-shared-sink",
+      "listener_ref": "L-AUDIT-SHARED-SINK",
+      "handler_ref": 80,
+      "order_in_bucket": 3,
+      "bucket_order_at_registration": [
+        "SUB-CA-01",
+        "SUB-CA-02",
+        "SUB-CA-DUP"
+      ],
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 6,
+      "sub_id": "SUB-CB-DUP",
+      "case_id": "side-client",
+      "scope": "client",
+      "domain": "audit-stream-beta",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-shared-sink",
+      "listener_ref": "L-AUDIT-SHARED-SINK",
+      "handler_ref": 88,
+      "order_in_bucket": 3,
+      "bucket_order_at_registration": [
+        "SUB-CB-01",
+        "SUB-CB-02",
+        "SUB-CB-DUP"
+      ],
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24
+    }
+  ],
+  "emissions": [
+    {
+      "emission_id": "EM-C-01",
+      "case_id": "side-client",
+      "seq": 1,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "business_payload": {
+        "change_id": "CFG-CHANGE-20261205-0001",
+        "change_kind": "flag_configuration",
+        "flags_changed": [
+          "audit.flag.demo"
+        ]
+      },
+      "extra_payload": {},
+      "provider_ref": "P_SHARED_TWO_DOMAINS",
+      "provider_object_id": 24,
+      "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+      "live_order_before": {
+        "global_bucket": [],
+        "client_buckets": [
+          {
+            "domain": "audit-stream-alpha",
+            "order": [
+              "SUB-CA-01",
+              "SUB-CA-02",
+              "SUB-CA-DUP"
+            ]
+          },
+          {
+            "domain": "audit-stream-beta",
+            "order": [
+              "SUB-CB-01",
+              "SUB-CB-02",
+              "SUB-CB-DUP"
+            ]
+          }
+        ]
+      },
+      "live_order_after": {
+        "global_bucket": [],
+        "client_buckets": [
+          {
+            "domain": "audit-stream-alpha",
+            "order": [
+              "SUB-CA-01",
+              "SUB-CA-02",
+              "SUB-CA-DUP"
+            ]
+          },
+          {
+            "domain": "audit-stream-beta",
+            "order": [
+              "SUB-CB-01",
+              "SUB-CB-02",
+              "SUB-CB-DUP"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "mutations": [],
+  "receipts": [
+    {
+      "receipt_seq": 1,
+      "case_id": "side-client",
+      "emission_id": "EM-C-01",
+      "emission_seq": 1,
+      "phase": "client",
+      "delivery_order": 1,
+      "sub_id": "SUB-CA-01",
+      "listener_id": "audit-alpha-ingest",
+      "listener_ref": "L-AUDIT-ALPHA-INGEST",
+      "handler_ref": 32,
+      "scope": "client",
+      "domain": "audit-stream-alpha",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 2,
+      "case_id": "side-client",
+      "emission_id": "EM-C-01",
+      "emission_seq": 1,
+      "phase": "client",
+      "delivery_order": 2,
+      "sub_id": "SUB-CA-02",
+      "listener_id": "audit-alpha-archive",
+      "listener_ref": "L-AUDIT-ALPHA-ARCHIVE",
+      "handler_ref": 48,
+      "scope": "client",
+      "domain": "audit-stream-alpha",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 3,
+      "case_id": "side-client",
+      "emission_id": "EM-C-01",
+      "emission_seq": 1,
+      "phase": "client",
+      "delivery_order": 3,
+      "sub_id": "SUB-CA-DUP",
+      "listener_id": "audit-shared-sink",
+      "listener_ref": "L-AUDIT-SHARED-SINK",
+      "handler_ref": 80,
+      "scope": "client",
+      "domain": "audit-stream-alpha",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 4,
+      "case_id": "side-client",
+      "emission_id": "EM-C-01",
+      "emission_seq": 1,
+      "phase": "client",
+      "delivery_order": 4,
+      "sub_id": "SUB-CB-01",
+      "listener_id": "audit-beta-ingest",
+      "listener_ref": "L-AUDIT-BETA-INGEST",
+      "handler_ref": 56,
+      "scope": "client",
+      "domain": "audit-stream-beta",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 5,
+      "case_id": "side-client",
+      "emission_id": "EM-C-01",
+      "emission_seq": 1,
+      "phase": "client",
+      "delivery_order": 5,
+      "sub_id": "SUB-CB-02",
+      "listener_id": "audit-beta-archive",
+      "listener_ref": "L-AUDIT-BETA-ARCHIVE",
+      "handler_ref": 72,
+      "scope": "client",
+      "domain": "audit-stream-beta",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 6,
+      "case_id": "side-client",
+      "emission_id": "EM-C-01",
+      "emission_seq": 1,
+      "phase": "client",
+      "delivery_order": 6,
+      "sub_id": "SUB-CB-DUP",
+      "listener_id": "audit-shared-sink",
+      "listener_ref": "L-AUDIT-SHARED-SINK",
+      "handler_ref": 88,
+      "scope": "client",
+      "domain": "audit-stream-beta",
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    }
+  ],
+  "checks": [
+    {
+      "name": "C-0a both domains resolve to the same provider instance",
+      "expected": [
+        24,
+        24
+      ],
+      "actual": [
+        24,
+        24
+      ],
+      "passed": true
+    },
+    {
+      "name": "C-0b no nil-domain provider is bound in this topology",
+      "expected": null,
+      "actual": null,
+      "passed": true
+    },
+    {
+      "name": "C-1 client side: six subscription deliveries",
+      "expected": 6,
+      "actual": 6,
+      "passed": true
+    },
+    {
+      "name": "C-2 client delivery order is alpha bucket then beta bucket, registration order inside",
+      "expected": [
+        "SUB-CA-01",
+        "SUB-CA-02",
+        "SUB-CA-DUP",
+        "SUB-CB-01",
+        "SUB-CB-02",
+        "SUB-CB-DUP"
+      ],
+      "actual": [
+        "SUB-CA-01",
+        "SUB-CA-02",
+        "SUB-CA-DUP",
+        "SUB-CB-01",
+        "SUB-CB-02",
+        "SUB-CB-DUP"
+      ],
+      "passed": true
+    },
+    {
+      "name": "C-3 alpha domain receives only alpha subscriptions",
+      "expected": [
+        "SUB-CA-01",
+        "SUB-CA-02",
+        "SUB-CA-DUP"
+      ],
+      "actual": [
+        "SUB-CA-01",
+        "SUB-CA-02",
+        "SUB-CA-DUP"
+      ],
+      "passed": true
+    },
+    {
+      "name": "C-4 beta domain receives only beta subscriptions",
+      "expected": [
+        "SUB-CB-01",
+        "SUB-CB-02",
+        "SUB-CB-DUP"
+      ],
+      "actual": [
+        "SUB-CB-01",
+        "SUB-CB-02",
+        "SUB-CB-DUP"
+      ],
+      "passed": true
+    },
+    {
+      "name": "C-5 shared logical sink invoked once per domain (expected sharing)",
+      "expected": 2,
+      "actual": 2,
+      "passed": true
+    },
+    {
+      "name": "C-6 stream listeners each invoked exactly once",
+      "expected": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "actual": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "passed": true
+    }
+  ]
+}

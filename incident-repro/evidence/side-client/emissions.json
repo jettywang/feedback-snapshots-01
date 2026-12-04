@@ -1,0 +1,61 @@
+[
+  {
+    "emission_id": "EM-C-01",
+    "case_id": "side-client",
+    "seq": 1,
+    "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+    "business_payload": {
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "change_kind": "flag_configuration",
+      "flags_changed": [
+        "audit.flag.demo"
+      ]
+    },
+    "extra_payload": {},
+    "provider_ref": "P_SHARED_TWO_DOMAINS",
+    "provider_object_id": 24,
+    "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+    "live_order_before": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-CA-01",
+            "SUB-CA-02",
+            "SUB-CA-DUP"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-CB-01",
+            "SUB-CB-02",
+            "SUB-CB-DUP"
+          ]
+        }
+      ]
+    },
+    "live_order_after": {
+      "global_bucket": [],
+      "client_buckets": [
+        {
+          "domain": "audit-stream-alpha",
+          "order": [
+            "SUB-CA-01",
+            "SUB-CA-02",
+            "SUB-CA-DUP"
+          ]
+        },
+        {
+          "domain": "audit-stream-beta",
+          "order": [
+            "SUB-CB-01",
+            "SUB-CB-02",
+            "SUB-CB-DUP"
+          ]
+        }
+      ]
+    }
+  }
+]

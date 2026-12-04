@@ -1,0 +1,246 @@
+{
+  "generated_at": "2026-12-04T17:11:15Z",
+  "ruby_version": "4.0.7",
+  "sdk_version": "0.8.1",
+  "sdk_source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58461/workspace/lib",
+  "git_commit": "06a0347",
+  "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+  "canonical_payload": {
+    "change_id": "CFG-CHANGE-20261205-0001",
+    "change_kind": "flag_configuration",
+    "flags_changed": [
+      "audit.flag.demo"
+    ]
+  },
+  "subscriptions": [
+    {
+      "registration_seq": 1,
+      "sub_id": "SUB-G-01",
+      "case_id": "side-global",
+      "scope": "global",
+      "domain": null,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-global-ingest",
+      "listener_ref": "L-AUDIT-GLOBAL-INGEST",
+      "handler_ref": 32,
+      "order_in_bucket": 1,
+      "bucket_order_at_registration": [
+        "SUB-G-01"
+      ],
+      "provider_ref": "P_GLOBAL_SIDE",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 2,
+      "sub_id": "SUB-G-02",
+      "case_id": "side-global",
+      "scope": "global",
+      "domain": null,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "audit-global-archive",
+      "listener_ref": "L-AUDIT-GLOBAL-ARCHIVE",
+      "handler_ref": 40,
+      "order_in_bucket": 2,
+      "bucket_order_at_registration": [
+        "SUB-G-01",
+        "SUB-G-02"
+      ],
+      "provider_ref": "P_GLOBAL_SIDE",
+      "provider_object_id": 24
+    },
+    {
+      "registration_seq": 3,
+      "sub_id": "SUB-G-03",
+      "case_id": "side-global",
+      "scope": "global",
+      "domain": null,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "listener_id": "telemetry-config-watch",
+      "listener_ref": "L-TELEMETRY-CONFIG-WATCH",
+      "handler_ref": 48,
+      "order_in_bucket": 3,
+      "bucket_order_at_registration": [
+        "SUB-G-01",
+        "SUB-G-02",
+        "SUB-G-03"
+      ],
+      "provider_ref": "P_GLOBAL_SIDE",
+      "provider_object_id": 24
+    }
+  ],
+  "emissions": [
+    {
+      "emission_id": "EM-G-01",
+      "case_id": "side-global",
+      "seq": 1,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "business_payload": {
+        "change_id": "CFG-CHANGE-20261205-0001",
+        "change_kind": "flag_configuration",
+        "flags_changed": [
+          "audit.flag.demo"
+        ]
+      },
+      "extra_payload": {},
+      "provider_ref": "P_GLOBAL_SIDE",
+      "provider_object_id": 24,
+      "trigger": "provider.emit_event(PROVIDER_CONFIGURATION_CHANGED)",
+      "live_order_before": {
+        "global_bucket": [
+          "SUB-G-01",
+          "SUB-G-02",
+          "SUB-G-03"
+        ],
+        "client_buckets": []
+      },
+      "live_order_after": {
+        "global_bucket": [
+          "SUB-G-01",
+          "SUB-G-02",
+          "SUB-G-03"
+        ],
+        "client_buckets": []
+      }
+    }
+  ],
+  "mutations": [],
+  "receipts": [
+    {
+      "receipt_seq": 1,
+      "case_id": "side-global",
+      "emission_id": "EM-G-01",
+      "emission_seq": 1,
+      "phase": "global",
+      "delivery_order": 1,
+      "sub_id": "SUB-G-01",
+      "listener_id": "audit-global-ingest",
+      "listener_ref": "L-AUDIT-GLOBAL-INGEST",
+      "handler_ref": 32,
+      "scope": "global",
+      "domain": null,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 2,
+      "case_id": "side-global",
+      "emission_id": "EM-G-01",
+      "emission_seq": 1,
+      "phase": "global",
+      "delivery_order": 2,
+      "sub_id": "SUB-G-02",
+      "listener_id": "audit-global-archive",
+      "listener_ref": "L-AUDIT-GLOBAL-ARCHIVE",
+      "handler_ref": 40,
+      "scope": "global",
+      "domain": null,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    },
+    {
+      "receipt_seq": 3,
+      "case_id": "side-global",
+      "emission_id": "EM-G-01",
+      "emission_seq": 1,
+      "phase": "global",
+      "delivery_order": 3,
+      "sub_id": "SUB-G-03",
+      "listener_id": "telemetry-config-watch",
+      "listener_ref": "L-TELEMETRY-CONFIG-WATCH",
+      "handler_ref": 48,
+      "scope": "global",
+      "domain": null,
+      "event_type": "PROVIDER_CONFIGURATION_CHANGED",
+      "change_id": "CFG-CHANGE-20261205-0001",
+      "flags_changed": [
+        "audit.flag.demo"
+      ],
+      "reentry": null,
+      "thread": "main"
+    }
+  ],
+  "checks": [
+    {
+      "name": "G-1 global side: one receipt per subscription",
+      "expected": 3,
+      "actual": 3,
+      "passed": true
+    },
+    {
+      "name": "G-2 global delivery order equals registration order",
+      "expected": [
+        "SUB-G-01",
+        "SUB-G-02",
+        "SUB-G-03"
+      ],
+      "actual": [
+        "SUB-G-01",
+        "SUB-G-02",
+        "SUB-G-03"
+      ],
+      "passed": true
+    },
+    {
+      "name": "G-3 global receipts carry phase=global and domain=nil",
+      "expected": [
+        [
+          "global",
+          null
+        ],
+        [
+          "global",
+          null
+        ],
+        [
+          "global",
+          null
+        ]
+      ],
+      "actual": [
+        [
+          "global",
+          null
+        ],
+        [
+          "global",
+          null
+        ],
+        [
+          "global",
+          null
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "name": "G-4 global side replays canonical change id",
+      "expected": "CFG-CHANGE-20261205-0001",
+      "actual": "CFG-CHANGE-20261205-0001",
+      "passed": true
+    },
+    {
+      "name": "G-5 every global listener invoked exactly once",
+      "expected": [
+        1,
+        1,
+        1
+      ],
+      "actual": [
+        1,
+        1,
+        1
+      ],
+      "passed": true
+    }
+  ]
+}
