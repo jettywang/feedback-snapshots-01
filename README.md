@@ -426,6 +426,42 @@ client = OpenFeature::SDK.build_client
 client.fetch_boolean_value(flag_key: "my-flag", default_value: false)
 ```
 
+#### Nested scopes and interleaved Fibers
+
+A request may temporarily act with a different identity — for example an
+authenticated user entering an impersonation/delegate scope. Use
+`with_transaction_context` to open a nested scope: the previous transaction
+context is restored when the block exits, including when the block raises, so
+a failed impersonation never leaves the delegate identity on the outer
+request. The bundled propagator keeps a separate stack of scope frames per
+Fiber, so two interleaved request Fibers on the same worker each see only
+their own identity, even while one of them is unwinding from a nested failure.
+
+```ruby
+# Request middleware establishes the authenticated identity.
+OpenFeature::SDK.set_transaction_context(
+  OpenFeature::SDK::EvaluationContext.new(targeting_key: "user-123", "principal" => "alice")
+)
+
+# Inside the request, temporarily enter the delegate (impersonation) identity.
+OpenFeature::SDK.with_transaction_context(
+  OpenFeature::SDK::EvaluationContext.new(targeting_key: "delegate-456", "act_as" => "user-123")
+) do
+  client.fetch_boolean_value(flag_key: "support-tools", default_value: false)
+  client.track("delegate_action")
+  # If this raises, the scope still exits and "user-123" is restored.
+end
+
+# Back in the outer request, flag evaluation and track adopt "user-123" again;
+# the next request Fiber on the worker carries only its own identity.
+```
+
+`with_transaction_context` is part of the `TransactionContextPropagator`
+extension point: any custom propagator implementing
+`set_transaction_context`/`get_transaction_context` inherits the same
+nested, exception-safe restore contract. The merge order is unchanged
+(invocation > client > transaction > API).
+
 You can implement a custom propagator by including the `TransactionContextPropagator` module:
 
 ```ruby

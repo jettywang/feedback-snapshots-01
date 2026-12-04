@@ -83,6 +83,19 @@ module OpenFeature
         propagator&.set_transaction_context(evaluation_context)
       end
 
+      # Runs +block+ inside a transaction scope carrying +evaluation_context+
+      # and restores the previously active transaction context when the block
+      # exits, including on an exception. With the bundled
+      # {ThreadLocalTransactionContextPropagator} scopes are isolated per Fiber,
+      # so interleaved requests on one worker (and nested impersonation) never
+      # exchange identities.
+      def with_transaction_context(evaluation_context, &block)
+        propagator = configuration.transaction_context_propagator
+        return yield unless propagator
+
+        propagator.with_transaction_context(evaluation_context, &block)
+      end
+
       def shutdown
         configuration.shutdown
       end

@@ -30,7 +30,8 @@ module OpenFeature
       def logger=: (untyped? new_logger) -> void
 
       def set_transaction_context_propagator: (_TransactionContextPropagator propagator) -> void
-      def set_transaction_context: (EvaluationContext evaluation_context) -> void
+      def set_transaction_context: (EvaluationContext? evaluation_context) -> void
+      def with_transaction_context: (EvaluationContext? evaluation_context) { () -> untyped } -> untyped
 
       def shutdown: () -> void
     end
