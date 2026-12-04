@@ -1,0 +1,67 @@
+==============================================================================
+部署锁定演练 / Deployment configuration-lock drill
+run_id: drill-20261205002827-15902-5497
+ruby: 4.0.7 (arm64-darwin25)
+dry-configurable: 1.4.0 (snapshot: /Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58444/workspace)
+==============================================================================
+[PASS] LOCK-01    声明已关闭：finalize! 后宿主对象与 Config 均为 frozen
+           GatewayService#frozen?=true，config.frozen?=true，二次 finalize! 幂等返回 DeploymentLockCheck::GatewayService 实例
+[PASS] LOCK-02    嵌套对象处理①：嵌套 security Config 被递归冻结（声明面闭合）
+           config.security.class=Dry::Configurable::Config，frozen?=true
+[PASS] LOCK-08    嵌套对象处理②：作为值持有的统计对象默认不被冻结（活边界保留）
+           config.runtime_stats.class=DeploymentLockCheck::RuntimeStatistics，frozen?=false（默认 finalize! 不冻结值）
+[PASS] LOCK-03    直接赋值已关闭：嵌套写入 config.security.mode= :permissive 被拒
+           已拒绝：Dry::Configurable::FrozenConfigError: Cannot modify frozen config
+[PASS] LOCK-04    直接赋值已关闭：替换统计对象引用 config.runtime_stats= ... 被拒（对象内部更新仍放行）
+           已拒绝：Dry::Configurable::FrozenConfigError: Cannot modify frozen config
+[PASS] LOCK-05    直接赋值已关闭：方括号写入 config[:node_name] = "changed" 被拒
+           已拒绝：Dry::Configurable::FrozenConfigError: Cannot modify frozen config
+[PASS] LOCK-06    直接赋值已关闭：configure { |c| ... } 块入口被拒
+           已拒绝：Dry::Configurable::FrozenConfigError: Cannot modify frozen config
+[PASS] LOCK-07    直接赋值已关闭：config.update(security: { mode: :open }) 递归批量写入被拒
+           已拒绝：Dry::Configurable::FrozenConfigError: Cannot modify frozen config
+[PASS] LOCK-10    写入被拒后未发生替换：统计对象仍是演练持有的同一引用
+           config.runtime_stats.object_id=488，演练引用 object_id=488
+[PASS] DRILL-06   所有写入尝试后，已批准安全配置真实读值保持启动批准值
+           security_reader.security_snapshot={mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+[PASS] DEFAULT-01 既有实例使用相同默认：自定义统计默认对象按引用共享（不 dup）
+           primary#488 / legacy_a#488 / legacy_b#488；三者同一对象=true
+[PASS] DEFAULT-02 既有实例的安全设置读到同一启动批准值，且各自嵌套 Config 已冻结
+           legacy_a.security={mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}；legacy_b.security={mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+[PASS] DEFAULT-03 既有实例同样受锁：legacy_a.config.security.approval_id= 被拒
+           已拒绝：Dry::Configurable::FrozenConfigError: Cannot modify frozen config
+[PASS] DRILL-01   两个读取者复用同一配置源：StatsReader 与 SecurityReader 读到同一统计对象
+           metrics_stats#488 / compliance_stats#488
+[PASS] DRILL-02   一次临时对象更新经获准 API 生效：探针登记一次、计数增量恰为 1
+           counter 0 -> 1；latest_probe.marker="DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"
+[PASS] DRILL-03   读取者一（统计读取者）真实读值等于刚写入的统计值
+           StatsReader#marker="DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"，StatsReader#temporary_probe_counter=1
+[PASS] DRILL-04   读取者二（安全读取者）经同一来源独立读到同一更新后的统计值
+           SecurityReader#stats_marker="DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"（与读取者一一致=true）
+[PASS] DRILL-05   读取者二对已批准固定安全配置的真实读值仍为启动批准基线
+           SecurityReader#security_snapshot={mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+[PASS] DEFAULT-04 既有实例通过共享默认对象读到本次演练更新（相同默认可核对行为）
+           legacy_a marker="DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"；legacy_b marker="DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"
+[PASS] LOCK-09    对照：finalize!(freeze_values: true) 连值对象一起冻结，统计自有更新抛 FrozenError
+           contrast stats frozen?=true；apply_probe 抛出 FrozenError=true；本接入据此选择默认 finalize! 以保留获准统计边界
+------------------------------------------------------------------------------
+真实读值证据 / observed values through the readers:
+  boot.approved_security = {mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+  lock.config.frozen? = true
+  lock.service.frozen? = true
+  lock.security_config.frozen? = true
+  lock.stats_object.frozen? = false
+  security.after_rejected_writes = {mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+  legacy_a.security = {mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+  legacy_b.security = {mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+  stats.before_update.marker = nil
+  stats.before_update.counter = 0
+  reader_1_stats.marker = "DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"
+  reader_1_stats.counter = 1
+  reader_2_stats.marker = "DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"
+  reader_2_security.snapshot = {mode: :strict, approval_id: "SEC-APPROVED-20261205-0001", min_tls_version: "1.3"}
+  legacy_a.stats.marker = "DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"
+  legacy_b.stats.marker = "DEPLOY-DRILL-58444-drill-20261205002827-15902-5497"
+------------------------------------------------------------------------------
+RESULT: ALL CHECKS PASSED (20/20) — 锁定边界符合预期
+==============================================================================
