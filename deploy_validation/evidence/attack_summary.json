@@ -1,0 +1,107 @@
+{
+  "generated_utc": "2026-12-04T16:31:07Z",
+  "all_pass": true,
+  "scenarios": [
+    {
+      "kind": "attack-differential",
+      "patch": "baseline",
+      "payload": "entity",
+      "payload_bytes": 187,
+      "pid": 17898,
+      "python_version": "3.12.11",
+      "timestamp_utc": "2026-12-04T16:31:07Z",
+      "interface": {
+        "FastParser": ".None"
+      },
+      "outcome": "returned",
+      "result": "PWNED-58428",
+      "result_repr": "'PWNED-58428'",
+      "elapsed_ms": 0.34,
+      "parser_class": "xmlrpc.client.ExpatParser",
+      "pass": true,
+      "_returncode": 0
+    },
+    {
+      "kind": "attack-differential",
+      "patch": "wrap-only",
+      "payload": "entity",
+      "payload_bytes": 187,
+      "pid": 17899,
+      "python_version": "3.12.11",
+      "timestamp_utc": "2026-12-04T16:31:07Z",
+      "interface": {
+        "FastParser": ".None",
+        "GzipDecodedResponse": "defusedxml.xmlrpc.DefusedGzipDecodedResponse"
+      },
+      "outcome": "returned",
+      "result": "PWNED-58428",
+      "result_repr": "'PWNED-58428'",
+      "elapsed_ms": 0.3,
+      "parser_class": "xmlrpc.client.ExpatParser",
+      "pass": true,
+      "_returncode": 0
+    },
+    {
+      "kind": "attack-differential",
+      "patch": "both",
+      "payload": "entity",
+      "payload_bytes": 187,
+      "pid": 17900,
+      "python_version": "3.12.11",
+      "timestamp_utc": "2026-12-04T16:31:07Z",
+      "interface": {
+        "FastParser": "defusedxml.xmlrpc.DefusedExpatParser",
+        "GzipDecodedResponse": "defusedxml.xmlrpc.DefusedGzipDecodedResponse"
+      },
+      "outcome": "raised",
+      "error_type": "defusedxml.common.EntitiesForbidden",
+      "error_message": "EntitiesForbidden(name='evil', system_id=None, public_id=None)",
+      "elapsed_ms": 0.3,
+      "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/deploy_validation/attack_replay.py\", line 142, in run_worker\n    result = proxy.echo(\"attack-probe\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1122, in __call__\n    return self.__send(self.__name, args)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1461, in __request\n    response = self.__transport.request(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1166, in request\n    return self.single_request(host, handler, request_body, verbose)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1182, in single_request\n    return self.parse_response(resp)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1345, in parse_response\n    p.feed(data)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/deploy_validation/replay_client.py\", line 367, in traced_feed\n    return original_feed(data)\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 451, in feed\n    self._parser.Parse(data, False)\n  File \"./Modules/pyexpat.c\", line 512, in EntityDecl\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/defusedxml/xmlrpc.py\", line 121, in defused_entity_decl\n    raise EntitiesForbidden(name, value, base, sysid, pubid, notation_name)\ndefusedxml.common.EntitiesForbidden: EntitiesForbidden(name='evil', system_id=None, public_id=None)\n",
+      "pass": true,
+      "_returncode": 0
+    },
+    {
+      "kind": "attack-differential",
+      "patch": "parser-only",
+      "payload": "entity",
+      "payload_bytes": 187,
+      "pid": 17901,
+      "python_version": "3.12.11",
+      "timestamp_utc": "2026-12-04T16:31:07Z",
+      "interface": {
+        "FastParser": "defusedxml.xmlrpc.DefusedExpatParser"
+      },
+      "outcome": "raised",
+      "error_type": "defusedxml.common.EntitiesForbidden",
+      "error_message": "EntitiesForbidden(name='evil', system_id=None, public_id=None)",
+      "elapsed_ms": 0.37,
+      "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/deploy_validation/attack_replay.py\", line 142, in run_worker\n    result = proxy.echo(\"attack-probe\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1122, in __call__\n    return self.__send(self.__name, args)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1461, in __request\n    response = self.__transport.request(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1166, in request\n    return self.single_request(host, handler, request_body, verbose)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1182, in single_request\n    return self.parse_response(resp)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1345, in parse_response\n    p.feed(data)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/deploy_validation/replay_client.py\", line 367, in traced_feed\n    return original_feed(data)\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 451, in feed\n    self._parser.Parse(data, False)\n  File \"./Modules/pyexpat.c\", line 512, in EntityDecl\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/defusedxml/xmlrpc.py\", line 121, in defused_entity_decl\n    raise EntitiesForbidden(name, value, base, sysid, pubid, notation_name)\ndefusedxml.common.EntitiesForbidden: EntitiesForbidden(name='evil', system_id=None, public_id=None)\n",
+      "pass": true,
+      "_returncode": 0
+    },
+    {
+      "kind": "attack-differential",
+      "patch": "both",
+      "payload": "bomb",
+      "payload_bytes": 183,
+      "pid": 17902,
+      "python_version": "3.12.11",
+      "timestamp_utc": "2026-12-04T16:31:07Z",
+      "interface": {
+        "FastParser": "defusedxml.xmlrpc.DefusedExpatParser",
+        "GzipDecodedResponse": "defusedxml.xmlrpc.DefusedGzipDecodedResponse"
+      },
+      "outcome": "raised",
+      "error_type": "defusedxml.common.EntitiesForbidden",
+      "error_message": "EntitiesForbidden(name='a', system_id=None, public_id=None)",
+      "elapsed_ms": 0.33,
+      "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+      "traceback": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/deploy_validation/attack_replay.py\", line 142, in run_worker\n    result = proxy.echo(\"attack-probe\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1122, in __call__\n    return self.__send(self.__name, args)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1461, in __request\n    response = self.__transport.request(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1166, in request\n    return self.single_request(host, handler, request_body, verbose)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1182, in single_request\n    return self.parse_response(resp)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 1345, in parse_response\n    p.feed(data)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/deploy_validation/replay_client.py\", line 367, in traced_feed\n    return original_feed(data)\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/.local/share/uv/python/cpython-3.12.11-macos-aarch64-none/lib/python3.12/xmlrpc/client.py\", line 451, in feed\n    self._parser.Parse(data, False)\n  File \"./Modules/pyexpat.c\", line 512, in EntityDecl\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/defusedxml/xmlrpc.py\", line 121, in defused_entity_decl\n    raise EntitiesForbidden(name, value, base, sysid, pubid, notation_name)\ndefusedxml.common.EntitiesForbidden: EntitiesForbidden(name='a', system_id=None, public_id=None)\n",
+      "pass": true,
+      "_returncode": 0
+    }
+  ]
+}

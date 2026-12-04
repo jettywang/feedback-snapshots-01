@@ -1,0 +1,19 @@
+{
+  "kind": "attack-differential",
+  "patch": "wrap-only",
+  "payload": "entity",
+  "payload_bytes": 187,
+  "pid": 17899,
+  "python_version": "3.12.11",
+  "timestamp_utc": "2026-12-04T16:31:07Z",
+  "interface": {
+    "FastParser": ".None",
+    "GzipDecodedResponse": "defusedxml.xmlrpc.DefusedGzipDecodedResponse"
+  },
+  "outcome": "returned",
+  "result": "PWNED-58428",
+  "result_repr": "'PWNED-58428'",
+  "elapsed_ms": 0.3,
+  "parser_class": "xmlrpc.client.ExpatParser",
+  "pass": true
+}

@@ -1,0 +1,102 @@
+{
+  "question_id": "FB-20261205-WORK-58428",
+  "probe": "deploy_validation/replay_client.py",
+  "pid": 17877,
+  "python_version": "3.12.11",
+  "python_executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/.venv/bin/python",
+  "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace",
+  "timestamp_utc": "2026-12-04T16:31:06Z",
+  "short_marker": "xmlrpc-58428-short-ok",
+  "mode": "wrap-only",
+  "defusedxml_imported": true,
+  "assignments": [
+    "xmlrpc.client.GzipDecodedResponse = DefusedGzipDecodedResponse",
+    "xmlrpc.client.gzip_decode = defused_gzip_decode",
+    "xmlrpc.server.gzip_decode = defused_gzip_decode"
+  ],
+  "defusedxml_xmlrpc_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58428/workspace/defusedxml/xmlrpc.py",
+  "patch_max_data": 31457280,
+  "patch_max_data_bytes": 31457280,
+  "action": "manual gzip layer only (no FastParser change)",
+  "interface_after_init": {
+    "xmlrpc_client.FastParser": null,
+    "xmlrpc_client.GzipDecodedResponse": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+    "xmlrpc_client.gzip_decode": "defusedxml.xmlrpc.defused_gzip_decode",
+    "xmlrpc.server.gzip_decode": "defusedxml.xmlrpc.defused_gzip_decode"
+  },
+  "call": {
+    "phase": "wrap-only_entry",
+    "encoding": "plain",
+    "server_endpoint": {
+      "backend": "socketpair",
+      "port": null
+    },
+    "ok": true,
+    "result": "xmlrpc-58428-short-ok",
+    "result_type": "builtins.str",
+    "result_matches_marker": true,
+    "elapsed_ms": 0.36,
+    "gzip_stream": {
+      "class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+      "class_module": "defusedxml.xmlrpc",
+      "instantiated": false,
+      "instance_type": null,
+      "limit_attr": null,
+      "readlength_after_init": null,
+      "read_calls": []
+    },
+    "parser": {
+      "parser_class": "xmlrpc.client.ExpatParser",
+      "parser_mro": [
+        "xmlrpc.client.ExpatParser",
+        "builtins.object"
+      ],
+      "parser_id": 4394305152,
+      "underlying_expat_parser": "pyexpat.xmlparser",
+      "target_class": "xmlrpc.client.Unmarshaller",
+      "feed_chunk_lengths": [
+        147
+      ],
+      "feed_bytes_length": 147,
+      "feed_bytes_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+      "feed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+    },
+    "plain_chain": {
+      "http_body_length": 147,
+      "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+      "parser_fed_equals_http_body": true
+    },
+    "http_response_reads": [
+      {
+        "asked_bytes": 1024,
+        "returned_bytes": 147,
+        "status": 200,
+        "content_encoding": ""
+      },
+      {
+        "asked_bytes": 1024,
+        "returned_bytes": 0,
+        "status": 200,
+        "content_encoding": ""
+      }
+    ],
+    "server_callback_calls": [
+      {
+        "method": "echo",
+        "args": [
+          "'xmlrpc-58428-short-ok'"
+        ],
+        "pid": 17877,
+        "ts": 1796401866.84119,
+        "ok": true,
+        "result_repr": "'xmlrpc-58428-short-ok'"
+      }
+    ],
+    "server_fallback_notes": [
+      "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+    ],
+    "server_thread_errors": []
+  },
+  "scenario_pass": true,
+  "fatal": null
+}

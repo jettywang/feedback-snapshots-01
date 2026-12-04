@@ -1,0 +1,844 @@
+{
+  "generated_utc": "2026-12-04T16:31:07Z",
+  "marker": "xmlrpc-58428-short-ok",
+  "max_data_default": 31457280,
+  "total_scenarios": 10,
+  "passed_scenarios": 10,
+  "all_pass": true,
+  "evaluations": [
+    {
+      "encoding": "plain",
+      "mode": "baseline",
+      "returncode": 0,
+      "pid": 17874,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.33,
+        "parser_class": "xmlrpc.client.ExpatParser",
+        "parser_mro": [
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "xmlrpc.client.GzipDecodedResponse",
+        "gzip_stream_instantiated": false,
+        "gzip_wrapper_limit": null,
+        "wrapper_read_calls": [],
+        "http_reads": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "status": 200,
+            "content_encoding": ""
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "status": 200,
+            "content_encoding": ""
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17874,
+          "ts": 1796401866.686764,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": {
+          "http_body_length": 147,
+          "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_http_body": true
+        },
+        "gzip_chain": null
+      }
+    },
+    {
+      "encoding": "plain",
+      "mode": "both",
+      "returncode": 0,
+      "pid": 17876,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.32,
+        "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+        "parser_mro": [
+          "defusedxml.xmlrpc.DefusedExpatParser",
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+        "gzip_stream_instantiated": false,
+        "gzip_wrapper_limit": null,
+        "wrapper_read_calls": [],
+        "http_reads": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "status": 200,
+            "content_encoding": ""
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "status": 200,
+            "content_encoding": ""
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17876,
+          "ts": 1796401866.761001,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": {
+          "http_body_length": 147,
+          "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_http_body": true
+        },
+        "gzip_chain": null
+      }
+    },
+    {
+      "encoding": "plain",
+      "mode": "wrap-only",
+      "returncode": 0,
+      "pid": 17877,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.36,
+        "parser_class": "xmlrpc.client.ExpatParser",
+        "parser_mro": [
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+        "gzip_stream_instantiated": false,
+        "gzip_wrapper_limit": null,
+        "wrapper_read_calls": [],
+        "http_reads": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "status": 200,
+            "content_encoding": ""
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "status": 200,
+            "content_encoding": ""
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17877,
+          "ts": 1796401866.84119,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": {
+          "http_body_length": 147,
+          "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_http_body": true
+        },
+        "gzip_chain": null
+      }
+    },
+    {
+      "encoding": "plain",
+      "mode": "parser-only",
+      "returncode": 0,
+      "pid": 17883,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.36,
+        "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+        "parser_mro": [
+          "defusedxml.xmlrpc.DefusedExpatParser",
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "xmlrpc.client.GzipDecodedResponse",
+        "gzip_stream_instantiated": false,
+        "gzip_wrapper_limit": null,
+        "wrapper_read_calls": [],
+        "http_reads": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "status": 200,
+            "content_encoding": ""
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "status": 200,
+            "content_encoding": ""
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17883,
+          "ts": 1796401866.92953,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": {
+          "http_body_length": 147,
+          "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_http_body": true
+        },
+        "gzip_chain": null
+      }
+    },
+    {
+      "encoding": "plain",
+      "mode": "rollback",
+      "returncode": 0,
+      "pid": 17884,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "patched phase": {
+          "client_result": "xmlrpc-58428-short-ok",
+          "result_type": "builtins.str",
+          "elapsed_ms": 0.33,
+          "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+          "parser_mro": [
+            "defusedxml.xmlrpc.DefusedExpatParser",
+            "xmlrpc.client.ExpatParser",
+            "builtins.object"
+          ],
+          "underlying_expat": "pyexpat.xmlparser",
+          "feed_chunk_lengths": [
+            147
+          ],
+          "fed_bytes_length": 147,
+          "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+          "gzip_stream_class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+          "gzip_stream_instantiated": false,
+          "gzip_wrapper_limit": null,
+          "wrapper_read_calls": [],
+          "http_reads": [
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 147,
+              "status": 200,
+              "content_encoding": ""
+            },
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 0,
+              "status": 200,
+              "content_encoding": ""
+            }
+          ],
+          "callback": {
+            "method": "echo",
+            "args": [
+              "'xmlrpc-58428-short-ok'"
+            ],
+            "pid": 17884,
+            "ts": 1796401867.012477,
+            "ok": true,
+            "result_repr": "'xmlrpc-58428-short-ok'"
+          },
+          "fallback_notes": [
+            "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+          ],
+          "plain_chain": {
+            "http_body_length": 147,
+            "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+            "parser_fed_equals_http_body": true
+          },
+          "gzip_chain": null
+        },
+        "post-rollback phase": {
+          "client_result": "xmlrpc-58428-short-ok",
+          "result_type": "builtins.str",
+          "elapsed_ms": 0.26,
+          "parser_class": "xmlrpc.client.ExpatParser",
+          "parser_mro": [
+            "xmlrpc.client.ExpatParser",
+            "builtins.object"
+          ],
+          "underlying_expat": "pyexpat.xmlparser",
+          "feed_chunk_lengths": [
+            147
+          ],
+          "fed_bytes_length": 147,
+          "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+          "gzip_stream_class": "xmlrpc.client.GzipDecodedResponse",
+          "gzip_stream_instantiated": false,
+          "gzip_wrapper_limit": null,
+          "wrapper_read_calls": [],
+          "http_reads": [
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 147,
+              "status": 200,
+              "content_encoding": ""
+            },
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 0,
+              "status": 200,
+              "content_encoding": ""
+            }
+          ],
+          "callback": {
+            "method": "echo",
+            "args": [
+              "'xmlrpc-58428-short-ok'"
+            ],
+            "pid": 17884,
+            "ts": 1796401867.01297,
+            "ok": true,
+            "result_repr": "'xmlrpc-58428-short-ok'"
+          },
+          "fallback_notes": [
+            "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+          ],
+          "plain_chain": {
+            "http_body_length": 147,
+            "http_body_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+            "parser_fed_equals_http_body": true
+          },
+          "gzip_chain": null
+        }
+      },
+      "identity_checks": {
+        "FastParser_restored_to_pre_patch_object": true,
+        "FastParser_is_stdlib_none": true,
+        "GzipDecodedResponse_is_original": true,
+        "gzip_decode_client_is_original": true,
+        "gzip_decode_server_is_original": true,
+        "unmonkey_patch_source": "defusedxml.xmlrpc.unmonkey_patch"
+      }
+    },
+    {
+      "encoding": "gzip",
+      "mode": "baseline",
+      "returncode": 0,
+      "pid": 17890,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.5,
+        "parser_class": "xmlrpc.client.ExpatParser",
+        "parser_mro": [
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "xmlrpc.client.GzipDecodedResponse",
+        "gzip_stream_instantiated": true,
+        "gzip_wrapper_limit": "<no limit attribute>",
+        "wrapper_read_calls": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "cumulative_readlength": null,
+            "limit": null
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "cumulative_readlength": null,
+            "limit": null
+          }
+        ],
+        "http_reads": [
+          {
+            "asked_bytes": null,
+            "returned_bytes": 124,
+            "status": 200,
+            "content_encoding": "gzip"
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17890,
+          "ts": 1796401867.102576,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": null,
+        "gzip_chain": {
+          "wire_gzip_length": 124,
+          "wire_gzip_sha256": "0f32202aafa60ac4dbfcab85e2ee47929ece186065f8b20616723d64192ae0f5",
+          "gunzip_length": 147,
+          "gunzip_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_gunzip": true,
+          "gunzip_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+        }
+      }
+    },
+    {
+      "encoding": "gzip",
+      "mode": "both",
+      "returncode": 0,
+      "pid": 17891,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.44,
+        "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+        "parser_mro": [
+          "defusedxml.xmlrpc.DefusedExpatParser",
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+        "gzip_stream_instantiated": true,
+        "gzip_wrapper_limit": 31457280,
+        "wrapper_read_calls": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "cumulative_readlength": 147,
+            "limit": 31457280
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "cumulative_readlength": 147,
+            "limit": 31457280
+          }
+        ],
+        "http_reads": [
+          {
+            "asked_bytes": 31457281,
+            "returned_bytes": 124,
+            "status": 200,
+            "content_encoding": "gzip"
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17891,
+          "ts": 1796401867.17737,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": null,
+        "gzip_chain": {
+          "wire_gzip_length": 124,
+          "wire_gzip_sha256": "0f32202aafa60ac4dbfcab85e2ee47929ece186065f8b20616723d64192ae0f5",
+          "gunzip_length": 147,
+          "gunzip_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_gunzip": true,
+          "gunzip_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+        }
+      }
+    },
+    {
+      "encoding": "gzip",
+      "mode": "wrap-only",
+      "returncode": 0,
+      "pid": 17894,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.48,
+        "parser_class": "xmlrpc.client.ExpatParser",
+        "parser_mro": [
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+        "gzip_stream_instantiated": true,
+        "gzip_wrapper_limit": 31457280,
+        "wrapper_read_calls": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "cumulative_readlength": 147,
+            "limit": 31457280
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "cumulative_readlength": 147,
+            "limit": 31457280
+          }
+        ],
+        "http_reads": [
+          {
+            "asked_bytes": 31457281,
+            "returned_bytes": 124,
+            "status": 200,
+            "content_encoding": "gzip"
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17894,
+          "ts": 1796401867.251469,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": null,
+        "gzip_chain": {
+          "wire_gzip_length": 124,
+          "wire_gzip_sha256": "0f32202aafa60ac4dbfcab85e2ee47929ece186065f8b20616723d64192ae0f5",
+          "gunzip_length": 147,
+          "gunzip_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_gunzip": true,
+          "gunzip_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+        }
+      }
+    },
+    {
+      "encoding": "gzip",
+      "mode": "parser-only",
+      "returncode": 0,
+      "pid": 17895,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "client_result": "xmlrpc-58428-short-ok",
+        "result_type": "builtins.str",
+        "elapsed_ms": 0.43,
+        "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+        "parser_mro": [
+          "defusedxml.xmlrpc.DefusedExpatParser",
+          "xmlrpc.client.ExpatParser",
+          "builtins.object"
+        ],
+        "underlying_expat": "pyexpat.xmlparser",
+        "feed_chunk_lengths": [
+          147
+        ],
+        "fed_bytes_length": 147,
+        "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+        "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+        "gzip_stream_class": "xmlrpc.client.GzipDecodedResponse",
+        "gzip_stream_instantiated": true,
+        "gzip_wrapper_limit": "<no limit attribute>",
+        "wrapper_read_calls": [
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 147,
+            "cumulative_readlength": null,
+            "limit": null
+          },
+          {
+            "asked_bytes": 1024,
+            "returned_bytes": 0,
+            "cumulative_readlength": null,
+            "limit": null
+          }
+        ],
+        "http_reads": [
+          {
+            "asked_bytes": null,
+            "returned_bytes": 124,
+            "status": 200,
+            "content_encoding": "gzip"
+          }
+        ],
+        "callback": {
+          "method": "echo",
+          "args": [
+            "'xmlrpc-58428-short-ok'"
+          ],
+          "pid": 17895,
+          "ts": 1796401867.325669,
+          "ok": true,
+          "result_repr": "'xmlrpc-58428-short-ok'"
+        },
+        "fallback_notes": [
+          "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+        ],
+        "plain_chain": null,
+        "gzip_chain": {
+          "wire_gzip_length": 124,
+          "wire_gzip_sha256": "0f32202aafa60ac4dbfcab85e2ee47929ece186065f8b20616723d64192ae0f5",
+          "gunzip_length": 147,
+          "gunzip_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "parser_fed_equals_gunzip": true,
+          "gunzip_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+        }
+      }
+    },
+    {
+      "encoding": "gzip",
+      "mode": "rollback",
+      "returncode": 0,
+      "pid": 17896,
+      "python_version": "3.12.11",
+      "backend": "socketpair",
+      "pass": true,
+      "gate_failures": [],
+      "facts": {
+        "patched phase": {
+          "client_result": "xmlrpc-58428-short-ok",
+          "result_type": "builtins.str",
+          "elapsed_ms": 0.48,
+          "parser_class": "defusedxml.xmlrpc.DefusedExpatParser",
+          "parser_mro": [
+            "defusedxml.xmlrpc.DefusedExpatParser",
+            "xmlrpc.client.ExpatParser",
+            "builtins.object"
+          ],
+          "underlying_expat": "pyexpat.xmlparser",
+          "feed_chunk_lengths": [
+            147
+          ],
+          "fed_bytes_length": 147,
+          "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+          "gzip_stream_class": "defusedxml.xmlrpc.DefusedGzipDecodedResponse",
+          "gzip_stream_instantiated": true,
+          "gzip_wrapper_limit": 31457280,
+          "wrapper_read_calls": [
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 147,
+              "cumulative_readlength": 147,
+              "limit": 31457280
+            },
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 0,
+              "cumulative_readlength": 147,
+              "limit": 31457280
+            }
+          ],
+          "http_reads": [
+            {
+              "asked_bytes": 31457281,
+              "returned_bytes": 124,
+              "status": 200,
+              "content_encoding": "gzip"
+            }
+          ],
+          "callback": {
+            "method": "echo",
+            "args": [
+              "'xmlrpc-58428-short-ok'"
+            ],
+            "pid": 17896,
+            "ts": 1796401867.402863,
+            "ok": true,
+            "result_repr": "'xmlrpc-58428-short-ok'"
+          },
+          "fallback_notes": [
+            "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+          ],
+          "plain_chain": null,
+          "gzip_chain": {
+            "wire_gzip_length": 124,
+            "wire_gzip_sha256": "0f32202aafa60ac4dbfcab85e2ee47929ece186065f8b20616723d64192ae0f5",
+            "gunzip_length": 147,
+            "gunzip_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+            "parser_fed_equals_gunzip": true,
+            "gunzip_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+          }
+        },
+        "post-rollback phase": {
+          "client_result": "xmlrpc-58428-short-ok",
+          "result_type": "builtins.str",
+          "elapsed_ms": 0.28,
+          "parser_class": "xmlrpc.client.ExpatParser",
+          "parser_mro": [
+            "xmlrpc.client.ExpatParser",
+            "builtins.object"
+          ],
+          "underlying_expat": "pyexpat.xmlparser",
+          "feed_chunk_lengths": [
+            147
+          ],
+          "fed_bytes_length": 147,
+          "fed_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+          "fed_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\"",
+          "gzip_stream_class": "xmlrpc.client.GzipDecodedResponse",
+          "gzip_stream_instantiated": true,
+          "gzip_wrapper_limit": "<no limit attribute>",
+          "wrapper_read_calls": [
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 147,
+              "cumulative_readlength": null,
+              "limit": null
+            },
+            {
+              "asked_bytes": 1024,
+              "returned_bytes": 0,
+              "cumulative_readlength": null,
+              "limit": null
+            }
+          ],
+          "http_reads": [
+            {
+              "asked_bytes": null,
+              "returned_bytes": 124,
+              "status": 200,
+              "content_encoding": "gzip"
+            }
+          ],
+          "callback": {
+            "method": "echo",
+            "args": [
+              "'xmlrpc-58428-short-ok'"
+            ],
+            "pid": 17896,
+            "ts": 1796401867.403571,
+            "ok": true,
+            "result_repr": "'xmlrpc-58428-short-ok'"
+          },
+          "fallback_notes": [
+            "tcp bind denied: PermissionError: [Errno 1] Operation not permitted"
+          ],
+          "plain_chain": null,
+          "gzip_chain": {
+            "wire_gzip_length": 124,
+            "wire_gzip_sha256": "0f32202aafa60ac4dbfcab85e2ee47929ece186065f8b20616723d64192ae0f5",
+            "gunzip_length": 147,
+            "gunzip_sha256": "a765cdf34185598eb82bdd99d3ebcd1e433f4b8a2c05f36eeba9e9f632b85507",
+            "parser_fed_equals_gunzip": true,
+            "gunzip_preview_repr": "b\"<?xml version='1.0'?>\\n<methodResponse>\\n<params>\\n<param>\\n<value><string>xmlrpc-58428-short-ok</string></value>\\n</param>\\n</params>\\n</methodResponse>\\n\""
+          }
+        }
+      },
+      "identity_checks": {
+        "FastParser_restored_to_pre_patch_object": true,
+        "FastParser_is_stdlib_none": true,
+        "GzipDecodedResponse_is_original": true,
+        "gzip_decode_client_is_original": true,
+        "gzip_decode_server_is_original": true,
+        "unmonkey_patch_source": "defusedxml.xmlrpc.unmonkey_patch"
+      }
+    }
+  ]
+}
