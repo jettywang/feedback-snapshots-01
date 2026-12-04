@@ -1,0 +1,24 @@
+module OpenFeature
+  module SDK
+    class EvaluationContextPolicy
+      LAYERS: Array[Symbol]
+      EMPTY: EvaluationContextPolicy
+
+      attr_reader fields: Hash[String, Array[Symbol]]
+
+      def initialize: (?Hash[String | Symbol, Symbol | Array[Symbol]] fields) -> void
+
+      def self.none: () -> EvaluationContextPolicy
+
+      def empty?: () -> bool
+
+      def policy_field?: (String | Symbol field) -> bool
+
+      def allowed_layers_for: (String | Symbol field) -> Array[Symbol]?
+
+      def allows?: (String | Symbol field, Symbol? layer) -> bool
+
+      def apply: (EvaluationContext? context, Symbol? layer, ?credit_targeting_key: bool) -> EvaluationContext?
+    end
+  end
+end

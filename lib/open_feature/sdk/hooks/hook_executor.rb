@@ -85,10 +85,17 @@ module OpenFeature
         def run_before_hooks(hooks, hook_context, hints)
           hooks.each do |hook|
             next unless hook.respond_to?(:before)
+            existing = hook_context.evaluation_context
             result = hook.before(hook_context: hook_context, hints: hints)
             if result.is_a?(EvaluationContext)
-              existing = hook_context.evaluation_context
-              hook_context.evaluation_context = existing ? existing.merge(result) : result
+              # Filter what the hook declares before merging it, so a policy
+              # field the hook may not declare is ignored rather than erasing
+              # an approved declaration from an allowed layer.
+              hook_fields = hook_context.field_policy.apply(result, :hook, credit_targeting_key: true)
+              hook_context.evaluation_context = existing ? existing.merge(hook_fields) : hook_fields
+            elsif hook_context.evaluation_context != existing
+              # A before hook may also assign hook_context.evaluation_context directly.
+              hook_context.evaluation_context = hook_context.field_policy.apply(hook_context.evaluation_context, :hook, credit_targeting_key: true)
             end
           end
         end

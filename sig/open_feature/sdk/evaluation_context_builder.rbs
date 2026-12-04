@@ -1,7 +1,9 @@
 module OpenFeature
   module SDK
     class EvaluationContextBuilder
-      def call: (api_context: EvaluationContext?, client_context: EvaluationContext?, invocation_context: EvaluationContext?, ?transaction_context: EvaluationContext?) -> EvaluationContext?
+      LAYERS: Hash[Symbol, Symbol]
+
+      def call: (api_context: EvaluationContext?, client_context: EvaluationContext?, invocation_context: EvaluationContext?, ?transaction_context: EvaluationContext?, ?field_policy: EvaluationContextPolicy?) -> EvaluationContext?
     end
   end
 end

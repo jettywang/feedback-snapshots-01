@@ -18,6 +18,7 @@ module OpenFeature
       extend Forwardable
 
       attr_accessor :evaluation_context, :hooks, :transaction_context_propagator
+      attr_reader :evaluation_context_policy
       attr_reader :logger
 
       # One per registration; +done+ is closed once init finishes, so waiters can pop on it
@@ -26,6 +27,7 @@ module OpenFeature
 
       def initialize
         @hooks = []
+        @evaluation_context_policy = EvaluationContextPolicy.none
         @providers = {}
         @init_attempts = {}.compare_by_identity
         @legacy_warned = Set.new.compare_by_identity
@@ -49,6 +51,12 @@ module OpenFeature
       def logger=(new_logger)
         @logger = new_logger
         @event_dispatcher.logger = new_logger if @event_dispatcher
+      end
+
+      # Setting a policy opts into the field convention; clearing it (nil) restores
+      # the default behavior where all fields merge by precedence alone.
+      def evaluation_context_policy=(policy)
+        @evaluation_context_policy = policy || EvaluationContextPolicy.none
       end
 
       def add_handler(event_type, handler)
@@ -133,6 +141,7 @@ module OpenFeature
         end
         @hooks.clear
         @evaluation_context = nil
+        @evaluation_context_policy = EvaluationContextPolicy.none
         @transaction_context_propagator = nil
       end
 

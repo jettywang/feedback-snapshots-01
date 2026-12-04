@@ -123,6 +123,7 @@ object = client.fetch_object_value(flag_key: 'object_value', default_value: { na
 | ✅      | [Shutdown](#shutdown)                                               | Gracefully clean up a provider during application shutdown.                                                                                                  |
 | ✅      | [Tracking](#tracking)                                               | Associate user actions with feature flag evaluations for experimentation.                                                                                    |
 | ✅      | [Transaction Context Propagation](#transaction-context-propagation) | Set a specific [evaluation context](https://openfeature.dev/docs/reference/concepts/evaluation-context) for a transaction (e.g. an HTTP request or a thread) |
+| ✅      | [Evaluation Context Field Policy](#evaluation-context-field-policy)  | Restrict security-sensitive context fields to approved layers and report which layer declared each field.                                  |
 | ✅      | [Extending](#extending)                                             | Extend OpenFeature with custom providers and hooks.                                                                                                          |
 
 <sub>Implemented: ✅ | In-progress: ⚠️ | Not implemented yet: ❌</sub>
@@ -443,6 +444,42 @@ class MyRequestScopedPropagator
 end
 ```
 
+### Evaluation Context Field Policy
+
+Evaluation contexts merge with the usual precedence: invocation > client > transaction > API.
+Every layer, including a `before` hook, can add ordinary fields, and later layers win.
+
+Some fields, though, must only be trusted from certain layers. For example a risk-control flag may need an `approval_group` that only an identity service (via the transaction context) is allowed to supply; a page or experiment tag with the same value must not be able to stand in for it.
+
+`EvaluationContextPolicy` is an optional, opt-in convention for exactly that. It names the fields that are policy fields and the layers allowed to declare each of them:
+
+```ruby
+policy = OpenFeature::SDK::EvaluationContextPolicy.new(
+  "approval_group" => :transaction,          # one layer
+  "approval_scope" => %i[transaction client] # or several
+)
+
+OpenFeature::SDK.configure do |config|
+  config.evaluation_context_policy = policy
+end
+```
+
+The available layers are `:api`, `:transaction`, `:client`, `:invocation` and `:hook` (a context returned or assigned by a `before` hook).
+
+With a policy configured:
+
+- Ordinary fields still merge exactly as before, with invocation > client > transaction > API; hooks can add or override them.
+- A policy field is only adopted when a declaration comes from one of its allowed layers. A declaration from any other layer is ignored, even if its value is identical to an approved one, so provenance can't be inferred from the value alone.
+- Each adopted field is labelled with the layer that declared it. Hooks and providers can read it without needing the whole context:
+
+```ruby
+details = client.fetch_boolean_details(flag_key: "risk_switch", default_value: false)
+# In a hook or provider, with the evaluation context:
+context.declared_by("approval_group") # => :transaction, or nil when undeclared
+```
+
+Clearing the policy (`config.evaluation_context_policy = nil`) restores the default behavior, where all fields merge by precedence alone.
+
 ### Isolated API instances
 
 `OpenFeature::SDK` is a global singleton. Some applications need more than one independent API in a process, for example separately developed modules that each need their own provider, or tests that run in parallel. Require the factory explicitly to create one:
@@ -456,7 +493,7 @@ client = api.build_client
 client.fetch_boolean_value(flag_key: "my-flag", default_value: false)
 ```
 
-Each instance has its own providers, hooks, evaluation context, event handlers, transaction context propagator and `shutdown`, and shares none of them with `OpenFeature::SDK` or other instances.
+Each instance has its own providers, hooks, evaluation context, evaluation context policy, event handlers, transaction context propagator and `shutdown`, and shares none of them with `OpenFeature::SDK` or other instances.
 Build its clients with `api.build_client`; `OpenFeature::SDK::Client.new` binds to the global API.
 Prefer the global API unless you need this.
 

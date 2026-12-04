@@ -5,6 +5,7 @@ require "singleton"
 
 require_relative "configuration"
 require_relative "evaluation_context"
+require_relative "evaluation_context_policy"
 require_relative "evaluation_context_builder"
 require_relative "evaluation_details"
 require_relative "evaluation_error"
@@ -35,7 +36,7 @@ module OpenFeature
       include Singleton # Satisfies Flag Evaluation API Requirement 1.1.1; Isolated.create_api builds others (1.8.1)
       extend Forwardable
 
-      def_delegators :configuration, :provider, :set_provider, :set_provider_and_wait, :hooks, :add_hooks, :evaluation_context
+      def_delegators :configuration, :provider, :set_provider, :set_provider_and_wait, :hooks, :add_hooks, :evaluation_context, :evaluation_context_policy
 
       attr_reader :configuration
 

@@ -87,6 +87,22 @@ RSpec.describe OpenFeature::SDK::Hooks::HookContext do
     end
   end
 
+  describe "field policy" do
+    let(:policy) { OpenFeature::SDK::EvaluationContextPolicy.new("approval_group" => :transaction) }
+
+    it "defaults to no policy" do
+      expect(described_class.new(flag_key: "flag", flag_value_type: :boolean, default_value: false,
+        evaluation_context: nil).field_policy).to equal(OpenFeature::SDK::EvaluationContextPolicy.none)
+    end
+
+    it "exposes the configured policy to the executor" do
+      ctx = described_class.new(flag_key: "flag", flag_value_type: :boolean, default_value: false,
+        evaluation_context: nil, field_policy: policy)
+
+      expect(ctx.field_policy).to be(policy)
+    end
+  end
+
   describe "evaluation_context" do
     it "allows setting evaluation_context" do
       new_context = OpenFeature::SDK::EvaluationContext.new(targeting_key: "user-456")

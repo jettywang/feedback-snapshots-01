@@ -112,7 +112,8 @@ module OpenFeature
           default_value: default_value,
           evaluation_context: built_context,
           client_metadata: @metadata,
-          provider_metadata: provider.respond_to?(:metadata) ? provider.metadata : nil
+          provider_metadata: provider.respond_to?(:metadata) ? provider.metadata : nil,
+          field_policy: @configuration.evaluation_context_policy
         )
 
         hints = if hook_hints.is_a?(Hooks::Hints)
@@ -190,12 +191,16 @@ module OpenFeature
         propagator = @configuration.transaction_context_propagator
         transaction_context = propagator&.get_transaction_context
 
-        EvaluationContextBuilder.new.call(
+        policy = @configuration.evaluation_context_policy
+        arguments = {
           api_context: @configuration.evaluation_context,
           transaction_context: transaction_context,
           client_context: evaluation_context,
           invocation_context: invocation_context
-        )
+        }
+        # Only pass the policy when opted in, so the default path is unchanged.
+        arguments[:field_policy] = policy unless policy.empty?
+        EvaluationContextBuilder.new.call(**arguments)
       end
 
       def validate_default_value_type(type, default_value)

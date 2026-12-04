@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../evaluation_context_policy"
 require_relative "../frozen_copy"
 
 module OpenFeature
@@ -12,17 +13,18 @@ module OpenFeature
       # - client_metadata, provider_metadata are optional (4.1.2) and immutable (4.2.2.2, 4.2.2.3)
       # - evaluation_context is mutable only in before hooks; HookExecutor freezes the hook context after them (4.1.4.1)
       class HookContext
-        attr_reader :flag_key, :flag_value_type, :client_metadata, :provider_metadata
+        attr_reader :flag_key, :flag_value_type, :client_metadata, :provider_metadata, :field_policy
         attr_writer :evaluation_context
 
         def initialize(flag_key:, flag_value_type:, default_value:, evaluation_context:,
-          client_metadata: nil, provider_metadata: nil)
+          client_metadata: nil, provider_metadata: nil, field_policy: nil)
           @flag_key = FrozenCopy.of(flag_key)
           @flag_value_type = flag_value_type.freeze
           @source_default_value = default_value
           @evaluation_context = evaluation_context
           @client_metadata = client_metadata
           @provider_metadata = frozen_metadata(provider_metadata)
+          @field_policy = field_policy || EvaluationContextPolicy.none
           @hook_data = {}
           @copies = {}
         end

@@ -4,6 +4,7 @@ module OpenFeature
       extend Forwardable
 
       attr_accessor evaluation_context: EvaluationContext?
+      attr_reader evaluation_context_policy: EvaluationContextPolicy
       attr_accessor hooks: Array[untyped]
       attr_accessor transaction_context_propagator: _TransactionContextPropagator?
       attr_reader logger: untyped?
@@ -13,6 +14,7 @@ module OpenFeature
       def add_hooks: (*Array[untyped] new_hooks) -> void
       def provider: (?domain: String?) -> untyped?
       def logger=: (untyped? new_logger) -> void
+      def evaluation_context_policy=: (EvaluationContextPolicy? policy) -> void
 
       def add_handler: (String event_type, _ToProc handler) -> void
       def remove_handler: (String event_type, _ToProc handler) -> void

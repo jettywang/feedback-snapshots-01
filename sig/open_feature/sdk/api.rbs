@@ -22,6 +22,8 @@ module OpenFeature
       def hooks: () -> Array[untyped]
       def add_hooks: (*Array[untyped] new_hooks) -> void
       def evaluation_context: () -> EvaluationContext?
+      def evaluation_context_policy: () -> EvaluationContextPolicy
+      def evaluation_context_policy=: (EvaluationContextPolicy? policy) -> void
 
       def add_handler: (String event_type, _ToProc handler) -> void
       def remove_handler: (String event_type, _ToProc handler) -> void

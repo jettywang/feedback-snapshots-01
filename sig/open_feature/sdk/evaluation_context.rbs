@@ -2,14 +2,22 @@ module OpenFeature
   module SDK
     class EvaluationContext
       TARGETING_KEY: String
+      EMPTY_SOURCES: Hash[String, Symbol]
 
       attr_reader fields: Hash[String, untyped]
+      attr_reader field_sources: Hash[String, Symbol]
 
       def initialize: (**untyped fields) -> void
+
+      def self.with_field_sources: (Hash[String, untyped] fields, Hash[String, Symbol?] field_sources) -> EvaluationContext
 
       def targeting_key: () -> untyped
 
       def field: (String key) -> untyped
+
+      def declared_by: (String key) -> Symbol?
+
+      alias source_of declared_by
 
       def merge: (EvaluationContext overriding_context) -> EvaluationContext
 
@@ -18,6 +26,10 @@ module OpenFeature
       def freeze: () -> self
 
       def ==: (untyped other) -> bool
+
+      private
+
+      def initialize_fields: (Hash[String, untyped] fields, Hash[String, Symbol?] field_sources) -> void
     end
   end
 end
