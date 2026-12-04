@@ -190,27 +190,56 @@ module Dry
 
       # Merge in the items of the other container
       #
+      # This is the long-standing entry point. A block, when given, is an
+      # explicit overrule rule for conflicting keys, exactly as with
+      # Hash#merge. Without a block, conflicts are not decided automatically:
+      # use {#merge_plan} to inspect them and approve the merge explicitly.
+      #
       # @param [Dry::Container] other
       #   The other container to merge in
       # @param [Symbol, nil] namespace
       #   Namespace to prefix other container items with, defaults to nil
+      # @param [Proc, nil] override
+      #   Explicit overrule rule for conflicting keys, an alternative to the block
+      # @yield [key, current, candidate] overrule rule for conflicting keys
       #
       # @return [Dry::Container::Mixin] self
       #
       # @api public
-      def merge(other, namespace: nil, &block)
-        if namespace
-          _container.merge!(
-            other._container.each_with_object(::Concurrent::Hash.new) { |(key, item), hsh|
-              hsh[PREFIX_NAMESPACE.call(namespace, key, config)] = item
-            },
-            &block
-          )
-        else
-          _container.merge!(other._container, &block)
-        end
+      def merge(other, namespace: nil, override: nil, &block)
+        merge_plan(other, namespace: namespace, override: override, &block).apply
 
         self
+      end
+
+      # Build a merge plan from the registrations actually present in +other+.
+      #
+      # Nothing is changed until the plan is approved. Conflicts are calculated
+      # against the receiver's current registrations, and can be reviewed with
+      # {Dry::Container::Merge#conflicts} and {Dry::Container::Merge#preview}.
+      #
+      # @param [Dry::Container] other
+      #   The other container to merge in
+      # @param [Symbol, nil] namespace
+      #   Namespace to prefix other container items with, defaults to nil
+      # @param [Proc, nil] override
+      #   Explicit overrule rule for conflicting keys, an alternative to the block
+      # @yield [key, current, candidate] overrule rule for conflicting keys
+      #
+      # @return [Dry::Container::Merge]
+      #
+      # @api public
+      def merge_plan(other, namespace: nil, override: nil, &block)
+        ::Dry::Container::Merge.new(self, other, namespace: namespace, override: override, &block)
+      end
+
+      # A snapshot of the container's current registrations.
+      #
+      # @return [Dry::Container::Merge::Snapshot]
+      #
+      # @api public
+      def snapshot
+        ::Dry::Container::Merge::Snapshot.new(_container)
       end
 
       # Check whether an item is registered under the given key

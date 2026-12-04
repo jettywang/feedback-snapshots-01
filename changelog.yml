@@ -5,7 +5,9 @@
   fixed: 
   added:
   - 'Add a warning about deprecation of the gem (via #89) (@solnic)'
-  changed: 
+  - 'Add `Mixin#merge_plan`, `Mixin#snapshot` and `Dry::Container::Merge` for conflict preview, approval and rollback'
+  changed:
+  - '[BREAKING] `Mixin#merge` now requires an explicit overrule rule (a block or `override:`) for conflicting keys; otherwise it raises and leaves the current mapping in place'
 - version: 0.11.0
   summary: 
   date: '2022-09-16'

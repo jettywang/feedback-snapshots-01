@@ -6,6 +6,11 @@
 ### Added
 
 - Add a warning about deprecation of the gem (via #89) (@solnic)
+- Add `Mixin#merge_plan`, `Mixin#snapshot` and `Dry::Container::Merge` for conflict preview, approval and rollback
+
+### Changed
+
+- [BREAKING] `Mixin#merge` now requires an explicit overrule rule (a block or `override:`) for conflicting keys; otherwise it raises and leaves the current mapping in place
 
 
 [Compare v0.11.0...master](https://github.com/dry-rb/dry-container/compare/v0.11.0...master)
