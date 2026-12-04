@@ -14,6 +14,11 @@ module OpenFeature
       #   - Error hook error → log, continue remaining error hooks
       #   - Finally hook error → log, continue remaining finally hooks
       #
+      # Only hooks whose +before+ stage completed own cleanup: error and finally stages run over the
+      # hooks actually entered, never over hooks a preceding failure skipped (spec 4.4.6). Each entered
+      # hook is recorded before its +before+ runs, so one whose +before+ raised is still given a chance
+      # to release whatever it had registered up to that point.
+      #
       # The hook context is frozen before after, error and finally hooks run, so only before hooks
       # can change the evaluation context (spec 4.1.4.1). Not earlier: some providers write to it.
       class HookExecutor
@@ -22,7 +27,8 @@ module OpenFeature
         end
 
         # Runs error hooks and finally hooks for a short-circuit evaluation.
-        # Before hooks and after hooks are NOT run.
+        # Before hooks and after hooks are NOT run, so no hook has registered anything here and the
+        # stages are offered to every hook as a fresh (all-entered) stack.
         #
         # @param ordered_hooks [Array] hooks in before-order
         # @param hook_context [HookContext] the hook context
@@ -45,21 +51,22 @@ module OpenFeature
         # @return [EvaluationDetails] the evaluation result
         def execute(ordered_hooks:, hook_context:, hints:, default_value:, &evaluate_block)
           evaluation_details = nil
+          entered_hooks = []
 
           begin
-            run_before_hooks(ordered_hooks, hook_context, hints)
+            run_before_hooks(ordered_hooks, hook_context, hints, entered_hooks)
             evaluation_details = evaluate_block.call(hook_context)
 
             # Spec 4.3.7: If evaluation resulted in an error (e.g. FLAG_NOT_FOUND,
             # TYPE_MISMATCH), run error hooks instead of after hooks.
             if evaluation_details.error_code
               error = EvaluationError.new(evaluation_details.error_message, error_code: evaluation_details.error_code)
-              run_error_hooks(ordered_hooks, hook_context, error, hints)
+              run_error_hooks(entered_hooks, hook_context, error, hints)
             else
-              run_after_hooks(ordered_hooks, hook_context, evaluation_details, hints)
+              run_after_hooks(entered_hooks, hook_context, evaluation_details, hints)
             end
           rescue *RECOVERABLE_ERRORS => e
-            run_error_hooks(ordered_hooks, hook_context, e, hints)
+            run_error_hooks(entered_hooks, hook_context, e, hints)
 
             evaluation_details = EvaluationDetails.new(
               flag_key: hook_context.flag_key,
@@ -71,7 +78,10 @@ module OpenFeature
               )
             )
           ensure
-            run_finally_hooks(ordered_hooks, hook_context, evaluation_details, hints)
+            # Only hooks that reached their before stage can have registered a resource, so only those
+            # get a finally stage. evaluation_details is the default-value result when the block or an
+            # after hook raised; otherwise it is the provider's own resolution, kept observable here.
+            run_finally_hooks(entered_hooks, hook_context, evaluation_details, hints)
           end
 
           evaluation_details
@@ -82,9 +92,13 @@ module OpenFeature
         # Spec 4.4.2: Before hooks run in order: API → Client → Invocation → Provider
         # Spec 4.3.4/4.3.5: If a before hook returns an EvaluationContext, it is merged
         # into the existing context for subsequent hooks and evaluation.
-        def run_before_hooks(hooks, hook_context, hints)
+        # Each hook is appended to +entered+ before its before stage runs, so a hook that raises is
+        # still on the cleanup stack; spec 4.4.6 means iteration stops there and later hooks never join.
+        def run_before_hooks(hooks, hook_context, hints, entered)
           hooks.each do |hook|
+            entered << hook
             next unless hook.respond_to?(:before)
+
             result = hook.before(hook_context: hook_context, hints: hints)
             if result.is_a?(EvaluationContext)
               existing = hook_context.evaluation_context

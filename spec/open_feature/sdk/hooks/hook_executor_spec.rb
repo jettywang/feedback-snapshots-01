@@ -345,6 +345,140 @@ RSpec.describe OpenFeature::SDK::Hooks::HookExecutor do
         expect(result.value).to eq(true)
       end
     end
+
+    context "cleanup responsibility" do
+      # A hook that registers a resource in before and only has permission to release it in finally.
+      # Stages it never entered must never touch the resource.
+      def resource_hook(name, registry, fail_finally: false)
+        Class.new do
+          include OpenFeature::SDK::Hooks::Hook
+
+          define_method(:initialize) do |hook_name, reg, fail_cleanup|
+            @name = hook_name
+            @registry = reg
+            @fail_cleanup = fail_cleanup
+          end
+
+          define_method(:before) do |hook_context:, hints:|
+            @registry << :"#{@name}-registered"
+            nil
+          end
+
+          define_method(:error) do |hook_context:, exception:, hints:|
+            @registry << :"#{@name}-error"
+          end
+
+          define_method(:finally) do |hook_context:, evaluation_details:, hints:|
+            raise "finally failed for #{@name}" if @fail_cleanup
+
+            @registry << :"#{@name}-released"
+          end
+        end.new(name, registry, fail_finally)
+      end
+
+      it "runs error and finally only on hooks whose before stage was entered" do
+        registry = []
+        failing_before = Class.new do
+          include OpenFeature::SDK::Hooks::Hook
+
+          define_method(:before) { |**| raise "before failed" }
+          define_method(:finally) { |**| registry << :failing_finally }
+        end.new
+        skipped = resource_hook("skipped", registry)
+
+        result = executor.execute(ordered_hooks: [failing_before, skipped], hook_context: hook_context, hints: hints, default_value: false) do
+          successful_details
+        end
+
+        # The second hook never entered before, so it never registered and must never clean up.
+        expect(registry).to eq([:failing_finally])
+        expect(result.value).to eq(false)
+        expect(result.reason).to eq(OpenFeature::SDK::Provider::Reason::ERROR)
+      end
+
+      it "still cleans up the hook whose own before stage raised" do
+        registry = []
+        failing_hook = resource_hook("failing", registry)
+        def failing_hook.before(**)
+          raise "before failed"
+        end
+
+        executor.execute(ordered_hooks: [failing_hook], hook_context: hook_context, hints: hints, default_value: false) do
+          successful_details
+        end
+
+        # The hook entered before (and raised there), so it still receives error and finally stages.
+        expect(registry).to eq([:"failing-error", :"failing-released"])
+      end
+
+      it "gives every other entered hook a finally when the first reverse-order finally fails" do
+        registry = []
+        outer = resource_hook("outer", registry)
+        inner = resource_hook("inner", registry, fail_finally: true)
+
+        result = executor.execute(ordered_hooks: [outer, inner], hook_context: hook_context, hints: hints, default_value: false) do
+          successful_details
+        end
+
+        # Finally runs inner (provider-most) first; its failure is logged, then outer still releases.
+        expect(registry).to eq([:"outer-registered", :"inner-registered", :"outer-released"])
+        expect(logger).to have_received(:error).with(/finally failed for inner/)
+        expect(result.value).to eq(true)
+      end
+
+      it "keeps the provider's successful result observable in finally after an after hook fails" do
+        seen_in_finally = []
+        failing_after = Class.new do
+          include OpenFeature::SDK::Hooks::Hook
+
+          define_method(:after) { |**| raise "after failed" }
+        end.new
+        observing = Class.new do
+          include OpenFeature::SDK::Hooks::Hook
+
+          define_method(:finally) do |hook_context:, evaluation_details:, hints:|
+            seen_in_finally << [evaluation_details.value, evaluation_details.reason, evaluation_details.error_code]
+          end
+        end.new
+
+        result = executor.execute(ordered_hooks: [observing, failing_after], hook_context: hook_context, hints: hints, default_value: false) do
+          successful_details
+        end
+
+        # The returned value is the default fallback, but finally still observes why via the ERROR reason.
+        expect(result.value).to eq(false)
+        expect(result.reason).to eq(OpenFeature::SDK::Provider::Reason::ERROR)
+        expect(seen_in_finally).to eq([[false, OpenFeature::SDK::Provider::Reason::ERROR, OpenFeature::SDK::Provider::ErrorCode::GENERAL]])
+      end
+
+      it "passes the provider's own error resolution, not a replacement, to finally" do
+        seen_in_finally = nil
+        observing = Class.new do
+          include OpenFeature::SDK::Hooks::Hook
+
+          define_method(:finally) do |hook_context:, evaluation_details:, hints:|
+            seen_in_finally = evaluation_details
+          end
+        end.new
+        error_details = OpenFeature::SDK::EvaluationDetails.new(
+          flag_key: "test-flag",
+          resolution_details: OpenFeature::SDK::Provider::ResolutionDetails.new(
+            value: false,
+            error_code: OpenFeature::SDK::Provider::ErrorCode::FLAG_NOT_FOUND,
+            reason: OpenFeature::SDK::Provider::Reason::ERROR,
+            error_message: "flag not found"
+          )
+        )
+
+        result = executor.execute(ordered_hooks: [observing], hook_context: hook_context, hints: hints, default_value: false) do
+          error_details
+        end
+
+        expect(result).to equal(error_details)
+        expect(seen_in_finally).to equal(error_details)
+        expect(seen_in_finally.error_code).to eq(OpenFeature::SDK::Provider::ErrorCode::FLAG_NOT_FOUND)
+      end
+    end
   end
 
   describe "exceptions passed to error hooks" do

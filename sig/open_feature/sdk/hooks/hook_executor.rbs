@@ -10,7 +10,7 @@ module OpenFeature
 
         private
 
-        def run_before_hooks: (Array[untyped] hooks, HookContext hook_context, Hints hints) -> void
+        def run_before_hooks: (Array[untyped] hooks, HookContext hook_context, Hints hints, Array[untyped] entered) -> void
         def run_after_hooks: (Array[untyped] hooks, HookContext hook_context, EvaluationDetails evaluation_details, Hints hints) -> void
         def run_error_hooks: (Array[untyped] hooks, HookContext hook_context, Exception exception, Hints hints) -> void
         def run_finally_hooks: (Array[untyped] hooks, HookContext hook_context, EvaluationDetails? evaluation_details, Hints hints) -> void
