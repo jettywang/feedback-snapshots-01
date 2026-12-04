@@ -1,5 +1,6 @@
 from __future__ import print_function
 
+import gc
 import io
 import os
 import sys
@@ -579,6 +580,225 @@ class TestDefusedGzip(DefusedTestCase):
             self.decode_response(response, 4095, 8192)
 
 
+class FailingStream(object):
+    """Read stream double that serves a good prefix and then fails.
+
+    The first ``good_bytes`` bytes are handed out in ordinary chunks; every
+    subsequent non-empty ``read()`` raises :class:`OSError`.  It also records
+    whether the consumer closed it, so tests can prove that a caller-owned
+    stream is released by the caller rather than by ``iterparse`` itself.
+    """
+
+    def __init__(self, data, good_bytes):
+        self._buffer = data
+        self._good_bytes = good_bytes
+        self.closed = False
+        self.close_count = 0
+
+    def read(self, size=-1):
+        if self._good_bytes <= 0:
+            raise OSError("simulated stream read failure")
+        if size is None or size < 0:
+            size = len(self._buffer)
+        size = min(size, self._good_bytes)
+        chunk = self._buffer[:size]
+        self._buffer = self._buffer[size:]
+        self._good_bytes -= size
+        return chunk
+
+    def close(self):
+        self.close_count += 1
+        self.closed = True
+
+
+class TestDefusedIterparse(DefusedTestCase):
+    """Acceptance tests for the security-hardened streaming ``iterparse``.
+
+    Both consumption paths are covered: a filesystem path that the library
+    opens itself, and an already-open stream owned by the caller.  The tests
+    pin down exactly which events are handed off, how the whole document is
+    confirmed at the real end, who owns each delivered event, and which object
+    is actually closed on completion, early abort, or a downstream failure.
+    """
+
+    module = ElementTree
+
+    # Document used for the streaming tests and the events a full pass yields.
+    expected_start_end_events = [
+        ("start", "root"),
+        ("start", "element"),
+        ("end", "element"),
+        ("start", "element"),
+        ("end", "element"),
+        ("start", "empty-element"),
+        ("end", "empty-element"),
+        ("end", "root"),
+    ]
+    expected_end_events = [
+        ("end", "element"),
+        ("end", "element"),
+        ("end", "empty-element"),
+        ("end", "root"),
+    ]
+
+    def setUp(self):
+        with io.open(self.xml_simple, "rb") as f:
+            self.simple_bytes = f.read()
+        # Prefix ending right after the first nested element has closed, so at
+        # least one nested event is observable before the stream breaks.  The
+        # first element carries a key attribute, hence the explicit tag.
+        first_close = b"<element key='value'>text</element>"
+        self.good_prefix = (
+            self.simple_bytes.split(first_close, 1)[0] + first_close
+        )
+        self.prefix_events = [
+            ("start", "root"),
+            ("start", "element"),
+            ("end", "element"),
+        ]
+        self.prefix_end_events = [("end", "element")]
+
+    def _event_pairs(self, iterator):
+        return [(event, element.tag) for event, element in iterator]
+
+    def _track_open(self):
+        """Patch open() and return a list capturing every file it opens."""
+        opened = []
+        real_open = io.open
+
+        def tracking_open(*args, **kwargs):
+            handle = real_open(*args, **kwargs)
+            opened.append(handle)
+            return handle
+
+        patcher = mock.patch("builtins.open", tracking_open)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return opened
+
+    def test_full_read_path_reports_all_events_confirms_root_and_closes(self):
+        # The library opens the path itself and owns that file handle.
+        opened = self._track_open()
+        iterator = self.module.iterparse(
+            self.xml_simple, events=("start", "end")
+        )
+        self.assertEqual(self._event_pairs(iterator), self.expected_start_end_events)
+        # Whole-document confirmation is only attached once the real end is
+        # reached, and the library-owned file is closed by the iterator.
+        self.assertEqual(iterator.root.tag, "root")
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].closed)
+
+    def test_full_read_default_events_and_caller_stream_stays_open(self):
+        stream = io.open(self.xml_simple, "rb")
+        self.addCleanup(stream.close)
+        iterator = self.module.iterparse(stream)
+        # Default event set reports closing ("end") events only.
+        self.assertEqual(self._event_pairs(iterator), self.expected_end_events)
+        self.assertEqual(iterator.root.tag, "root")
+        # A caller-held stream is never closed by iterparse; the caller owns it.
+        self.assertFalse(stream.closed)
+        stream.close()
+        self.assertTrue(stream.closed)
+
+    def test_early_abort_path_keeps_prefix_events_and_releases_on_gc(self):
+        opened = self._track_open()
+        iterator = self.module.iterparse(
+            self.xml_simple, events=("start", "end")
+        )
+        seen = []
+        for event, element in iterator:
+            seen.append((event, element.tag))
+            if event == "end" and element.tag == "element":
+                break
+        # Events already handed off remain available; the document end was not
+        # reached so the root is not confirmed yet.
+        self.assertEqual(seen, self.prefix_events)
+        self.assertIsNone(iterator.root)
+        handle = opened[0]
+        self.assertFalse(handle.closed)
+        # Abandoning the iterator releases the library-opened file handle.
+        del iterator
+        gc.collect()
+        self.assertTrue(handle.closed)
+
+    def test_early_abort_caller_stream_is_not_closed_by_iterator(self):
+        stream = io.open(self.xml_simple, "rb")
+        self.addCleanup(stream.close)
+        iterator = self.module.iterparse(stream, events=("start", "end"))
+        seen = []
+        for event, element in iterator:
+            seen.append((event, element.tag))
+            if event == "end" and element.tag == "element":
+                break
+        self.assertEqual(seen, self.prefix_events)
+        self.assertIsNone(iterator.root)
+        # Even after the iterator is abandoned and collected, the caller keeps
+        # ownership and must close its own stream.
+        del iterator
+        gc.collect()
+        self.assertFalse(stream.closed)
+        stream.close()
+        self.assertTrue(stream.closed)
+
+    def test_stream_failure_hands_off_prefix_then_propagates_and_stays_open(self):
+        stream = FailingStream(self.simple_bytes, len(self.good_prefix))
+        iterator = self.module.iterparse(stream, events=("start", "end"))
+        seen = []
+        with self.assertRaises(OSError):
+            for event, element in iterator:
+                seen.append((event, element.tag))
+        # The read stream double reports the failure after the good prefix,
+        # but the already-delivered nested events stay with the consumer.
+        self.assertEqual(seen, self.prefix_events)
+        self.assertIsNone(iterator.root)
+        # Failure must not silently close a caller-owned stream.
+        del iterator
+        gc.collect()
+        self.assertFalse(stream.closed)
+        self.assertEqual(stream.close_count, 0)
+        stream.close()
+        self.assertTrue(stream.closed)
+        self.assertEqual(stream.close_count, 1)
+
+    def test_stream_failure_default_events(self):
+        stream = FailingStream(self.simple_bytes, len(self.good_prefix))
+        iterator = self.module.iterparse(stream)
+        seen = []
+        with self.assertRaises(OSError):
+            for event, element in iterator:
+                seen.append((event, element.tag))
+        self.assertEqual(seen, self.prefix_end_events)
+        self.assertIsNone(iterator.root)
+        self.assertFalse(stream.closed)
+
+    def test_iterparse_is_single_pass_and_reread_replays_full_document(self):
+        stream = io.BytesIO(self.simple_bytes)
+        iterator = self.module.iterparse(stream, events=("start", "end"))
+        first = []
+        for event, element in iterator:
+            first.append((event, element.tag))
+            if event == "end" and element.tag == "element":
+                break
+        # Resuming the same iterator hands over only the remaining events;
+        # delivered events are owned by the consumer and never replayed.
+        rest = self._event_pairs(iterator)
+        self.assertEqual(first, self.prefix_events)
+        self.assertEqual(first + rest, self.expected_start_end_events)
+        self.assertEqual(iterator.root.tag, "root")
+        self.assertFalse(stream.closed)
+        # A re-read over a rewound stream is a fresh parse and replays
+        # everything, independently attributing the whole event sequence.
+        stream.seek(0)
+        reread = self._event_pairs(
+            self.module.iterparse(stream, events=("start", "end"))
+        )
+        self.assertEqual(reread, self.expected_start_end_events)
+        self.assertFalse(stream.closed)
+        stream.close()
+        self.assertTrue(stream.closed)
+
+
 def test_main():
     suite = unittest.TestSuite()
     cls = [
@@ -591,6 +811,7 @@ def test_main():
         TestDefusedLxml,
         TestXmlRpc,
         TestDefusedGzip,
+        TestDefusedIterparse,
     ]
     for c in cls:
         suite.addTest(unittest.defaultTestLoader.loadTestsFromTestCase(c))
