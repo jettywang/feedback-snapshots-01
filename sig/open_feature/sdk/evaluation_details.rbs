@@ -5,8 +5,8 @@ module OpenFeature
 
       attr_accessor flag_key: String
       attr_accessor resolution_details: Provider::ResolutionDetails
-
-      def initialize: (?flag_key: String, ?resolution_details: Provider::ResolutionDetails) -> void
+      attr_accessor default_value: untyped
+      attr_reader used_default?: bool
 
       def value: () -> untyped
       def reason: () -> String?
@@ -14,6 +14,7 @@ module OpenFeature
       def error_code: () -> String?
       def error_message: () -> String?
       def flag_metadata: () -> Hash[String, untyped]
+      def used_default?: () -> bool
     end
   end
 end

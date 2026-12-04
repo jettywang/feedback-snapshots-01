@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "frozen_copy"
+
 module OpenFeature
   module SDK
     # TODO: Write documentation
@@ -66,10 +68,12 @@ module OpenFeature
       RESULT_TYPE.each do |result_type|
         SUFFIXES.each do |suffix|
           class_eval <<-RUBY, __FILE__, __LINE__ + 1
-            def fetch_#{result_type}_#{suffix}(flag_key:, default_value:, evaluation_context: nil, hooks: [], hook_hints: nil)
+            def fetch_#{result_type}_#{suffix}(flag_key:, default_value:, evaluation_context: nil, hooks: [], hook_hints: nil, stable: false)
               validate_default_value_type(:#{result_type}, default_value)
               evaluation_details = fetch_details(type: :#{result_type}, flag_key:, default_value:, evaluation_context:, invocation_hooks: hooks, hook_hints: hook_hints)
+              #{"evaluation_details = stabilize_details(evaluation_details, default_value) if stable" if result_type == :object}
               #{"evaluation_details.value" if suffix == :value}
+              #{"evaluation_details" unless suffix == :value}
             end
           RUBY
         end
@@ -171,6 +175,29 @@ module OpenFeature
         end
 
         EvaluationDetails.new(flag_key: flag_key, resolution_details: resolution_details)
+      end
+
+      # A deep-frozen snapshot for callers that must keep the result after the call. The provider's value and the
+      # caller's default are copied together, and the details record which one the evaluation ended up using.
+      # Neither the provider's nor the caller's objects are frozen; the non-stable path hands back the plain objects.
+      def stabilize_details(evaluation_details, default_value)
+        resolution_details = evaluation_details.resolution_details
+        seen = {}.compare_by_identity
+
+        stable_resolution = Provider::ResolutionDetails.new(
+          value: FrozenCopy.of(resolution_details.value, seen),
+          reason: FrozenCopy.of(resolution_details.reason, seen),
+          variant: FrozenCopy.of(resolution_details.variant, seen),
+          error_code: FrozenCopy.of(resolution_details.error_code, seen),
+          error_message: FrozenCopy.of(resolution_details.error_message, seen),
+          flag_metadata: FrozenCopy.of(resolution_details.flag_metadata, seen)
+        ).freeze
+
+        EvaluationDetails.new(
+          flag_key: FrozenCopy.of(evaluation_details.flag_key, seen),
+          resolution_details: stable_resolution,
+          default_value: FrozenCopy.of(default_value, seen)
+        ).freeze
       end
 
       # Callers resolve once per operation, so a rebinding mid-evaluation can't mix two providers.

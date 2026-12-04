@@ -108,7 +108,34 @@ integer_value = client.fetch_number_value(flag_key: 'number_value', default_valu
 
 # get an object value
 object = client.fetch_object_value(flag_key: 'object_value', default_value: { name: 'object'})
+
+# keep a stable snapshot of an object result for later use
+snapshot = client.fetch_object_details(flag_key: 'object_value', default_value: { name: 'object'}, stable: true)
 ```
+
+### Stable object snapshots
+
+Object flags are usually read as plain Ruby hashes and arrays, and the SDK keeps that: `fetch_object_value` and `fetch_object_details` return the provider's own objects, which a provider may share between calls. If you keep a result past the call and the provider or another caller later edits that structure, the kept result changes with it.
+
+Pass `stable: true` to object evaluations to get a deep-frozen snapshot of the result instead:
+
+```ruby
+details = client.fetch_object_details(
+  flag_key: 'quota_policy',
+  default_value: {'windows' => ['01:00'], 'burst' => 5},
+  stable: true
+)
+
+details.frozen?                              # => true
+details.value.frozen?                        # => true
+details.value['windows'].frozen?             # => true
+details.value['windows'] << '02:00'          # raises FrozenError
+
+details.used_default?                        # => true when the caller's default was adopted
+details.default_value.frozen?                # => true; a frozen copy of the caller's default
+```
+
+The snapshot is taken after the whole evaluation, so hooks and the provider still see and hand back the live objects, and the caller's own default is never frozen. The provider's value and the caller's default are copied in one pass, so a structure they share maps to one frozen copy inside the returned details. Stable mode applies to object types only; the typed scalar results and the non-stable Hash path are unchanged.
 
 ## 🌟 Features
 
