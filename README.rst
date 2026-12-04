@@ -219,6 +219,48 @@ Two expressions can be compared for equivalence and containment:
     >>> licensing.contains(expr2, expr4)
     True
 
+Two-list supply-chain license review
+====================================
+
+The ``license_expression.supply_chain`` module layers an auditable review on
+top of the regular boolean parser and unchanged symbol equivalence: it
+centrally merges declarations from two named approved lists and reports the
+exact approved license path that a component declaration selected, together
+with the referenced list and rule.
+
+Each rule keeps its verbatim original text and stable id. Rules and
+declarations are expanded into disjunctive normal form (DNF) paths, and every
+atomic condition records its coordinate in the original parsed tree, so the
+combination conditions can be re-checked from the original expression after
+expansion and rearrangement. The default ``exact`` correspondence mode keeps
+the role of a same-named license distinct: ``MIT OR Apache-2.0`` in one list
+makes ``MIT`` a selectable alternative, while ``MIT AND GPL-2.0`` in another
+list requires both conjuncts.
+
+A reference two-list scenario and a runnable report demo are provided::
+
+    >>> from license_expression.supply_chain import build_reference_catalog
+    >>> catalog = build_reference_catalog()
+    >>> report = catalog.audit("MIT")
+    >>> report.approved
+    True
+    >>> [(m.list_id, m.rule_id, m.selected_branch) for m in report.selected_paths]
+    [('LIST-CHOICE', 'CHOICE-MIT-APACHE', 'MIT'),
+     ('LIST-CHOICE', 'CHOICE-REARRANGED', 'MIT')]
+    >>> catalog.audit("MIT AND GPL-2.0").approved_list_ids
+    ['LIST-JOINT']
+
+Run the demo with ``python -m license_expression.supply_chain``. The hand-
+calculated boolean table, the independent evaluator cross-check and the
+branch/provenance regressions live in
+``tests/test_supply_chain_review.py``::
+
+    pytest -q -o addopts= tests/test_supply_chain_review.py
+
+Reports are JSON-serializable (``AuditReport.to_dict`` /
+``AuditReport.to_json`` and ``write_report`` / ``read_report``) and can be
+re-derived from the stored originals with ``MergedReviewCatalog.reaudit``.
+
 Development
 ===========
 
