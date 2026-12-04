@@ -1,0 +1,303 @@
+{
+  "roster_id": "FB-20261205-WORK-58445-DUTY-ROSTER",
+  "generated_at_utc": "2026-12-04T19:31:06Z",
+  "purpose": "值班员对照读值、构造顺序与报告真实路径，重新确认哪个对象仍在服务",
+  "same_name_setting": "whitelist",
+  "construction_sites": {
+    "default_construction": {
+      "file": "lib/dry/configurable/setting.rb",
+      "line": 76,
+      "method": "Dry::Configurable::Setting#to_value",
+      "expression": "value = constructor.(value)"
+    },
+    "explicit_update": {
+      "file": "lib/dry/configurable/config.rb",
+      "line": 78,
+      "method": "Dry::Configurable::Config#[]=",
+      "expression": "_values[name] = setting.constructor.(value)"
+    }
+  },
+  "sections": [
+    {
+      "section": "ingress",
+      "role": "小节 A：值由默认名单经默认构造器生成（R2 故障阶段）",
+      "same_name_leaf": "whitelist",
+      "constructor_declaration": "diagnosis/lib/edge_service.rb:300",
+      "read_path": "EdgeService.config.ingress.whitelist",
+      "write_path": "EdgeService.config.ingress.whitelist = payload",
+      "cross_check_evidence": {
+        "R1_normal": {
+          "status": "serving",
+          "object_id": 480,
+          "fingerprint": "e032e9997173",
+          "entry_count": 2,
+          "source": "default",
+          "identity_preserved": null
+        },
+        "R2_default_failure": {
+          "status": "failed_at_default_construction",
+          "localization": {
+            "file": "lib/dry/configurable/setting.rb",
+            "line": 76,
+            "phase": "default_construction"
+          },
+          "ticket_error": "whitelist constructor rejected ingress entry: \"[REDACTED:fault-value:7128ca62]\" (WhitelistBuilder.normalize_entry)"
+        },
+        "R3_update_failure": {
+          "status": "unaffected_peer",
+          "before_object_id": 480,
+          "after_object_id": 480,
+          "identity_preserved": true,
+          "fingerprint": "e032e9997173"
+        }
+      }
+    },
+    {
+      "section": "egress",
+      "role": "小节 B：值在更新时由构造器显式生成（R3 故障阶段）",
+      "same_name_leaf": "whitelist",
+      "constructor_declaration": "diagnosis/lib/edge_service.rb:310",
+      "read_path": "EdgeService.config.egress.whitelist",
+      "write_path": "EdgeService.config.egress.whitelist = payload",
+      "cross_check_evidence": {
+        "R1_normal": {
+          "status": "serving",
+          "object_id": 488,
+          "fingerprint": "dedde032de4b",
+          "entry_count": 1,
+          "source": "default",
+          "identity_preserved": null
+        },
+        "R2_default_failure": {
+          "status": "healthy_peer",
+          "object_id": 480,
+          "fingerprint": "dedde032de4b",
+          "entry_count": 1,
+          "read_after_failure": true
+        },
+        "R3_update_failure": {
+          "status": "update_failed_previous_object_retained",
+          "before_object_id": 488,
+          "after_object_id": 488,
+          "identity_preserved": true,
+          "fingerprint_preserved": true,
+          "fingerprint": "dedde032de4b"
+        }
+      }
+    }
+  ],
+  "construction_order": {
+    "FB-20261205-WORK-58445-R1": [
+      {
+        "seq": 1,
+        "section": "ingress",
+        "setting": "whitelist",
+        "raw_entry_count": 2,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "constructed",
+        "result_class": "Feedback58445::ServingWhitelist",
+        "result_fingerprint": "e032e9997173"
+      },
+      {
+        "seq": 2,
+        "section": "egress",
+        "setting": "whitelist",
+        "raw_entry_count": 1,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "constructed",
+        "result_class": "Feedback58445::ServingWhitelist",
+        "result_fingerprint": "dedde032de4b"
+      }
+    ],
+    "FB-20261205-WORK-58445-R2": [
+      {
+        "seq": 1,
+        "section": "ingress",
+        "setting": "whitelist",
+        "raw_entry_count": 3,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "raised",
+        "error_class": "Feedback58445::WhitelistBuilder::ConstructionError",
+        "localization": {
+          "phase": "default_construction",
+          "file": "lib/dry/configurable/setting.rb",
+          "observed_line": 76,
+          "frame_label": "to_value",
+          "absolute_frame": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58445/workspace-002/lib/dry/configurable/setting.rb:76:to_value",
+          "canonical": {
+            "file": "lib/dry/configurable/setting.rb",
+            "line": 76,
+            "method": "Dry::Configurable::Setting#to_value",
+            "expression": "value = constructor.(value)"
+          },
+          "line_matches_canonical": true
+        }
+      },
+      {
+        "seq": 2,
+        "section": "ingress",
+        "setting": "whitelist",
+        "raw_entry_count": 3,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "raised",
+        "error_class": "Feedback58445::WhitelistBuilder::ConstructionError",
+        "localization": {
+          "phase": "default_construction",
+          "file": "lib/dry/configurable/setting.rb",
+          "observed_line": 76,
+          "frame_label": "to_value",
+          "absolute_frame": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58445/workspace-002/lib/dry/configurable/setting.rb:76:to_value",
+          "canonical": {
+            "file": "lib/dry/configurable/setting.rb",
+            "line": 76,
+            "method": "Dry::Configurable::Setting#to_value",
+            "expression": "value = constructor.(value)"
+          },
+          "line_matches_canonical": true
+        }
+      },
+      {
+        "seq": 3,
+        "section": "egress",
+        "setting": "whitelist",
+        "raw_entry_count": 1,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "constructed",
+        "result_class": "Feedback58445::ServingWhitelist",
+        "result_fingerprint": "dedde032de4b"
+      }
+    ],
+    "FB-20261205-WORK-58445-R3": [
+      {
+        "seq": 1,
+        "section": "ingress",
+        "setting": "whitelist",
+        "raw_entry_count": 2,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "constructed",
+        "result_class": "Feedback58445::ServingWhitelist",
+        "result_fingerprint": "e032e9997173"
+      },
+      {
+        "seq": 2,
+        "section": "egress",
+        "setting": "whitelist",
+        "raw_entry_count": 1,
+        "phase": "default_construction",
+        "site_file": "lib/dry/configurable/setting.rb",
+        "site_line": 76,
+        "site_method": "to_value",
+        "outcome": "constructed",
+        "result_class": "Feedback58445::ServingWhitelist",
+        "result_fingerprint": "dedde032de4b"
+      },
+      {
+        "seq": 3,
+        "section": "egress",
+        "setting": "whitelist",
+        "raw_entry_count": 2,
+        "phase": "explicit_update",
+        "site_file": "lib/dry/configurable/config.rb",
+        "site_line": 78,
+        "site_method": "[]=",
+        "outcome": "raised",
+        "error_class": "Feedback58445::WhitelistBuilder::ConstructionError",
+        "localization": {
+          "phase": "explicit_update",
+          "file": "lib/dry/configurable/config.rb",
+          "observed_line": 78,
+          "frame_label": "[]=",
+          "absolute_frame": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58445/workspace-002/lib/dry/configurable/config.rb:78:[]=",
+          "canonical": {
+            "file": "lib/dry/configurable/config.rb",
+            "line": 78,
+            "method": "Dry::Configurable::Config#[]=",
+            "expression": "_values[name] = setting.constructor.(value)"
+          },
+          "line_matches_canonical": true
+        }
+      }
+    ]
+  },
+  "real_paths_in_reports": [
+    {
+      "record": "FB-20261205-WORK-58445-R1",
+      "error_localization": null,
+      "backtrace_dry_frames": []
+    },
+    {
+      "record": "FB-20261205-WORK-58445-R2",
+      "error_localization": {
+        "phase": "default_construction",
+        "file": "lib/dry/configurable/setting.rb",
+        "observed_line": 76,
+        "line_matches_canonical": true
+      },
+      "backtrace_dry_frames": [
+        {
+          "path": "lib/dry/configurable/setting.rb",
+          "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58445/workspace-002/lib/dry/configurable/setting.rb",
+          "line": 76,
+          "label": "Dry::Configurable::Setting#to_value"
+        }
+      ]
+    },
+    {
+      "record": "FB-20261205-WORK-58445-R3",
+      "error_localization": {
+        "phase": "explicit_update",
+        "file": "lib/dry/configurable/config.rb",
+        "observed_line": 78,
+        "line_matches_canonical": true
+      },
+      "backtrace_dry_frames": [
+        {
+          "path": "lib/dry/configurable/config.rb",
+          "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58445/workspace-002/lib/dry/configurable/config.rb",
+          "line": 78,
+          "label": "Dry::Configurable::Config#[]="
+        }
+      ]
+    }
+  ],
+  "serving_conclusion": {
+    "after_R2": "ingress 默认构造失败（setting.rb:76）；egress 的 whitelist 在故障后读取成功，指纹=dedde032de4b（跨运行稳定读值键），本进程 object_id=480（进程内证据），仍在服务",
+    "after_R3": "egress 更新构造失败（config.rb:78）且赋值未生效；同一进程内 egress 更新前 object_id=488 失败后仍为 488（identity_preserved=true，指纹=dedde032de4b）；ingress 对象身份不变",
+    "identity_semantics": "object_id 仅在单次进程内用于证明“失败前后是同一个在服对象”（R3 的 before/after 同 id）；三次记录来自独立进程，跨记录对照读值一律以 fingerprint（条目内容 SHA-256 前 12 位）为准",
+    "overall": "同名 whitelist 靠嵌套小节路径区分；三次记录共同证明：失败只影响被定位的那一阶段/小节，另一小节与失败更新前的已采纳对象继续服务"
+  },
+  "ticket_hygiene": {
+    "shared_ticket_files": [
+      "diagnosis/records/RECORDS.md",
+      "diagnosis/records/0*.json",
+      "diagnosis/DUTY-ROSTER.md"
+    ],
+    "redacted_fields": [
+      "error.message_ticket",
+      "ticket.short_record"
+    ],
+    "never_paste": [
+      "异常原始 message（含故障条目原值）",
+      "终端中未脱敏的构造异常全文"
+    ],
+    "redactor": "Feedback58445::TicketRedactor"
+  }
+}

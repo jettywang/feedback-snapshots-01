@@ -1,0 +1,80 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# FB-20261205-WORK-58445 诊断入口
+#
+# 用法（从仓库根目录）：
+#   .feedback/bundle-env exec ruby diagnosis/bin/diagnose normal
+#   .feedback/bundle-env exec ruby diagnosis/bin/diagnose default-failure
+#   .feedback/bundle-env exec ruby diagnosis/bin/diagnose update-failure
+#   .feedback/bundle-env exec ruby diagnosis/bin/diagnose roster
+#   .feedback/bundle-env exec ruby diagnosis/bin/diagnose all
+#
+# 前三个子命令各跑一个场景并写一条短记录到 diagnosis/records/；
+# roster 汇总三条记录生成 duty_roster.json、DUTY-ROSTER.md 与 records/RECORDS.md；
+# all 在同一进程内顺序跑三个场景再生成汇总文档（三次场景执行彼此独立）。
+
+require "pathname"
+
+DIAGNOSIS_ROOT = Pathname.new(File.expand_path("..", __dir__))
+$LOAD_PATH.unshift(DIAGNOSIS_ROOT.join("lib").to_s) unless $LOAD_PATH.include?(DIAGNOSIS_ROOT.join("lib").to_s)
+
+require "runner"
+
+module Feedback58445
+  module Cli
+    module_function
+
+    def main(argv)
+      command = argv.first || "all"
+      records_dir = DIAGNOSIS_ROOT.join("records")
+      runner = ScenarioRunner.new(records_dir: records_dir)
+
+      case command
+      when "normal"
+        record = runner.run_normal
+        puts "OK  #{record[:record_id]} -> #{record[:record_file]}"
+        print_ticket(record)
+      when "default-failure"
+        record = runner.run_default_failure
+        puts "FAIL(already captured) #{record[:record_id]} -> #{record[:record_file]}"
+        print_ticket(record)
+      when "update-failure"
+        record = runner.run_update_failure
+        puts "FAIL(already captured) #{record[:record_id]} -> #{record[:record_file]}"
+        print_ticket(record)
+      when "roster"
+        roster = RosterBuilder.new.build!
+        puts "OK  duty roster -> diagnosis/duty_roster.json, diagnosis/DUTY-ROSTER.md, diagnosis/records/RECORDS.md"
+        puts "serving conclusion: #{roster.fetch("serving_conclusion").fetch("overall")}"
+      when "all"
+        runner.run_all
+        roster = RosterBuilder.new.build!
+        puts "OK  three records + roster generated under diagnosis/"
+        puts "serving conclusion: #{roster.fetch("serving_conclusion").fetch("overall")}"
+      when "-h", "--help", "help"
+        puts <<~HELP
+          Usage: diagnose [normal|default-failure|update-failure|roster|all]
+          Records: diagnosis/records/01-normal-startup.json
+                   diagnosis/records/02-default-construction-failure.json
+                   diagnosis/records/03-explicit-update-failure.json
+          Roster : diagnosis/DUTY-ROSTER.md (human) + diagnosis/duty_roster.json (machine)
+          Ticket : diagnosis/records/RECORDS.md (redacted short records)
+        HELP
+      else
+        warn "Unknown command: #{command.inspect}"
+        warn "Run `diagnose help` for usage."
+        exit 2
+      end
+    end
+
+    def print_ticket(record)
+      puts
+      puts "----- ticket-ready short record (redacted) -----"
+      puts record[:ticket][:short_record]
+      puts "-------------------------------------------------"
+    end
+  end
+end
+
+Feedback58445::Cli.main(ARGV)
