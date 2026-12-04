@@ -1,0 +1,2442 @@
+{
+  "run_id": "20261205-001829-8e16ca",
+  "started_at": "2026-12-04T16:18:30+00:00",
+  "root": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca",
+  "evidence_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58424/workspace/ops-drill/evidence/run-20261205-001829-8e16ca",
+  "release_id": "REL-20261205-0000",
+  "approval_id": "APR-20261205-0000",
+  "scenarios": {
+    "observe-first": {
+      "scenario": "observe-first",
+      "title": "场景A：观察请求先结束，后台稍后成功",
+      "dir": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first",
+      "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+      "worker_returncode": 0,
+      "observation": {
+        "request_id": "OBS-A-001",
+        "observer": "alice-initiator",
+        "simulated_http_status": 202,
+        "started_at": "2026-12-04T16:18:29+00:00",
+        "ended_at": "2026-12-04T16:18:29+00:00",
+        "response_body": {
+          "job_id": "JOB-OBSERVE-FIRST",
+          "release_id": "REL-20261205-0000",
+          "state": "accepted",
+          "message": "发布更新已在后台执行；观察请求结束不代表后台事务已提交或失败，完成状态必须由值班读回业务行与每步回执确认。"
+        },
+        "readback_at_request_end": {
+          "job_status": "running",
+          "receipt_count": 0,
+          "receipt_steps": [],
+          "business_digest": "sha256:34940ad8a03a23dc64412895cff66aa7566eb7ff0f8a165ab3bc57e2c59fbd64",
+          "business_tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ]
+            ],
+            "oncall_assignment": []
+          }
+        },
+        "note": "观察请求先结束（发起者提早离开）；这是 HTTP 侧回执，不是持久完成证据。"
+      },
+      "readback_before_recovery": {
+        "captured_at": "2026-12-04T16:18:29+00:00",
+        "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+        "journal_files": [
+          {
+            "file": "drill.db",
+            "size_bytes": 57344
+          }
+        ],
+        "business": {
+          "tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          },
+          "digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        "approval": [
+          {
+            "approval_id": "APR-20261205-0000",
+            "release_id": "REL-20261205-0000",
+            "approver": "oncall-lead@feedback.example",
+            "scope_steps": "1-4",
+            "granted_at": "2026-12-04T16:18:29+00:00",
+            "status": "granted"
+          }
+        ],
+        "jobs": [
+          {
+            "job_id": "JOB-OBSERVE-FIRST",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "initiator": "alice-initiator",
+            "status": "succeeded",
+            "created_at": "2026-12-04T16:18:29+00:00",
+            "started_at": "2026-12-04T16:18:29+00:00",
+            "finished_at": "2026-12-04T16:18:29+00:00",
+            "detail": "4 个步骤全部在后台事务中提交并写入回执"
+          }
+        ],
+        "step_receipts": [
+          {
+            "step_key": "step-1-security-triage",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 1,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "安全工单分级"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 2,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "值班派单登记"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 3,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "性能工单回填"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 4,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "引导工单通知"
+          }
+        ],
+        "recovery_log": [],
+        "step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ]
+      },
+      "recovery_1": {
+        "ok": true,
+        "recovery_id": "REC-2c2cef968e4e",
+        "checked_at": "2026-12-04T16:18:29+00:00",
+        "mode": "apply",
+        "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+        "release_id": "REL-20261205-0000",
+        "approval_id": "APR-20261205-0000",
+        "approval_scope": "1-4",
+        "verdict": "ALREADY_COMPLETE",
+        "action": "DO_NOT_RESUBMIT",
+        "steps_resumed": [],
+        "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。",
+        "before_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_business_digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+        "recovery_log": []
+      },
+      "recovery_2": {
+        "ok": true,
+        "recovery_id": "REC-db51b7004383",
+        "checked_at": "2026-12-04T16:18:30+00:00",
+        "mode": "apply",
+        "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+        "release_id": "REL-20261205-0000",
+        "approval_id": "APR-20261205-0000",
+        "approval_scope": "1-4",
+        "verdict": "ALREADY_COMPLETE",
+        "action": "DO_NOT_RESUBMIT",
+        "steps_resumed": [],
+        "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。",
+        "before_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_business_digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+        "recovery_log": [
+          {
+            "recovery_id": "REC-2c2cef968e4e",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "ALREADY_COMPLETE",
+            "mode": "apply",
+            "resumed_steps": "[]",
+            "checked_at": "2026-12-04T16:18:29+00:00",
+            "executor": "oncall-runbook",
+            "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。"
+          }
+        ]
+      },
+      "readback_after_recovery": {
+        "captured_at": "2026-12-04T16:18:29+00:00",
+        "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+        "journal_files": [
+          {
+            "file": "drill.db",
+            "size_bytes": 57344
+          }
+        ],
+        "business": {
+          "tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          },
+          "digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        "approval": [
+          {
+            "approval_id": "APR-20261205-0000",
+            "release_id": "REL-20261205-0000",
+            "approver": "oncall-lead@feedback.example",
+            "scope_steps": "1-4",
+            "granted_at": "2026-12-04T16:18:29+00:00",
+            "status": "granted"
+          }
+        ],
+        "jobs": [
+          {
+            "job_id": "JOB-OBSERVE-FIRST",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "initiator": "alice-initiator",
+            "status": "succeeded",
+            "created_at": "2026-12-04T16:18:29+00:00",
+            "started_at": "2026-12-04T16:18:29+00:00",
+            "finished_at": "2026-12-04T16:18:29+00:00",
+            "detail": "4 个步骤全部在后台事务中提交并写入回执"
+          }
+        ],
+        "step_receipts": [
+          {
+            "step_key": "step-1-security-triage",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 1,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "安全工单分级"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 2,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "值班派单登记"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 3,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "性能工单回填"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 4,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "引导工单通知"
+          }
+        ],
+        "recovery_log": [
+          {
+            "recovery_id": "REC-2c2cef968e4e",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "ALREADY_COMPLETE",
+            "mode": "apply",
+            "resumed_steps": "[]",
+            "checked_at": "2026-12-04T16:18:29+00:00",
+            "executor": "oncall-runbook",
+            "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。"
+          }
+        ],
+        "step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ]
+      },
+      "readback_final": {
+        "captured_at": "2026-12-04T16:18:30+00:00",
+        "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+        "journal_files": [
+          {
+            "file": "drill.db",
+            "size_bytes": 57344
+          }
+        ],
+        "business": {
+          "tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          },
+          "digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        "approval": [
+          {
+            "approval_id": "APR-20261205-0000",
+            "release_id": "REL-20261205-0000",
+            "approver": "oncall-lead@feedback.example",
+            "scope_steps": "1-4",
+            "granted_at": "2026-12-04T16:18:29+00:00",
+            "status": "granted"
+          }
+        ],
+        "jobs": [
+          {
+            "job_id": "JOB-OBSERVE-FIRST",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "initiator": "alice-initiator",
+            "status": "succeeded",
+            "created_at": "2026-12-04T16:18:29+00:00",
+            "started_at": "2026-12-04T16:18:29+00:00",
+            "finished_at": "2026-12-04T16:18:29+00:00",
+            "detail": "4 个步骤全部在后台事务中提交并写入回执"
+          }
+        ],
+        "step_receipts": [
+          {
+            "step_key": "step-1-security-triage",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 1,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "安全工单分级"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 2,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "值班派单登记"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 3,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "性能工单回填"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 4,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "committed_at": "2026-12-04T16:18:29+00:00",
+            "worker_pid": 9605,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "引导工单通知"
+          }
+        ],
+        "recovery_log": [
+          {
+            "recovery_id": "REC-2c2cef968e4e",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "ALREADY_COMPLETE",
+            "mode": "apply",
+            "resumed_steps": "[]",
+            "checked_at": "2026-12-04T16:18:29+00:00",
+            "executor": "oncall-runbook",
+            "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。"
+          },
+          {
+            "recovery_id": "REC-db51b7004383",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "ALREADY_COMPLETE",
+            "mode": "apply",
+            "resumed_steps": "[]",
+            "checked_at": "2026-12-04T16:18:30+00:00",
+            "executor": "oncall-runbook",
+            "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。"
+          }
+        ],
+        "step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-e42bf8bf160b",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-45533aa9d081",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-62a363ef0556",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-b09d79f0b008",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:29+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "观察请求返回202时后台worker仍在运行(请求先结束)",
+          "passed": true,
+          "detail": "observe_rc=0, http=202, worker_poll=None"
+        },
+        {
+          "name": "观察请求在读回中只看到0条步骤回执(闸门前)",
+          "passed": true,
+          "detail": "receipt_count=0, steps=[]"
+        },
+        {
+          "name": "闸门打开后后台worker稍后成功跑完4步(exit 0)",
+          "passed": true,
+          "detail": "worker_returncode=0"
+        },
+        {
+          "name": "恢复前真实读回：4步业务行与回执全部持久化",
+          "passed": true,
+          "detail": "states=complete,complete,complete,complete"
+        },
+        {
+          "name": "同一值班流程判定 ALREADY_COMPLETE 且不续跑任何步骤",
+          "passed": true,
+          "detail": "verdict=ALREADY_COMPLETE, resumed=[]"
+        },
+        {
+          "name": "恢复操作未改动任何业务回执(前者不用再提交)",
+          "passed": true,
+          "detail": "digest_before=sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9 digest_final=sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        {
+          "name": "第二次值班恢复仍为 ALREADY_COMPLETE(幂等)",
+          "passed": true,
+          "detail": "verdict=ALREADY_COMPLETE"
+        },
+        {
+          "name": "最终业务行与发布预期 Oracle 完全一致",
+          "passed": true,
+          "detail": "actual=sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9 expected=sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        }
+      ],
+      "passed": true
+    },
+    "interrupt": {
+      "scenario": "interrupt",
+      "title": "场景B：后台事务被真正中断，同一批准续跑",
+      "dir": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt",
+      "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+      "worker_returncode": -9,
+      "journal_files_after_kill": [
+        "drill.db",
+        "drill.db-journal"
+      ],
+      "journal_seen_before_kill": [
+        "drill.db-journal"
+      ],
+      "observation": {
+        "request_id": "OBS-B-001",
+        "observer": "alice-initiator",
+        "simulated_http_status": 202,
+        "started_at": "2026-12-04T16:18:30+00:00",
+        "ended_at": "2026-12-04T16:18:30+00:00",
+        "response_body": {
+          "job_id": "JOB-INTERRUPT",
+          "release_id": "REL-20261205-0000",
+          "state": "accepted",
+          "message": "发布更新已在后台执行；观察请求结束不代表后台事务已提交或失败，完成状态必须由值班读回业务行与每步回执确认。"
+        },
+        "readback_at_request_end": {
+          "job_status": "running",
+          "receipt_count": 2,
+          "receipt_steps": [
+            "step-1-security-triage",
+            "step-2-oncall-assignment"
+          ],
+          "business_digest": "sha256:058073580ed3ec51d2de14eeefea50624e661ab60a318ef6f0772a8991ed35e4",
+          "business_tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          }
+        },
+        "note": "观察请求先结束（发起者提早离开）；这是 HTTP 侧回执，不是持久完成证据。"
+      },
+      "readback_after_kill": {
+        "captured_at": "2026-12-04T16:18:30+00:00",
+        "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+        "journal_files": [
+          {
+            "file": "drill.db",
+            "size_bytes": 57344
+          },
+          {
+            "file": "drill.db-journal",
+            "size_bytes": 4616
+          }
+        ],
+        "business": {
+          "tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "open",
+                3,
+                null,
+                null,
+                null
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          },
+          "digest": "sha256:058073580ed3ec51d2de14eeefea50624e661ab60a318ef6f0772a8991ed35e4"
+        },
+        "approval": [
+          {
+            "approval_id": "APR-20261205-0000",
+            "release_id": "REL-20261205-0000",
+            "approver": "oncall-lead@feedback.example",
+            "scope_steps": "1-4",
+            "granted_at": "2026-12-04T16:18:30+00:00",
+            "status": "granted"
+          }
+        ],
+        "jobs": [
+          {
+            "job_id": "JOB-INTERRUPT",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "initiator": "alice-initiator",
+            "status": "running",
+            "created_at": "2026-12-04T16:18:30+00:00",
+            "started_at": "2026-12-04T16:18:30+00:00",
+            "finished_at": null,
+            "detail": "background worker pid=9616 开始执行"
+          }
+        ],
+        "step_receipts": [
+          {
+            "step_key": "step-1-security-triage",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 1,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9616,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "安全工单分级"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 2,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9616,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "值班派单登记"
+          }
+        ],
+        "recovery_log": [],
+        "step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "missing",
+            "receipt_present": false,
+            "effect_verified": false,
+            "digest_match": false,
+            "receipt_token": null,
+            "receipt_executor": null,
+            "receipt_committed_at": null,
+            "receipt_approval_id": null,
+            "stored_business_digest": null,
+            "current_projection_digest": "sha256:9d2210f2477739fd417cae78d8806e62cf77e71aa4f6e9ffbf62d931f4a287f8"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "missing",
+            "receipt_present": false,
+            "effect_verified": false,
+            "digest_match": false,
+            "receipt_token": null,
+            "receipt_executor": null,
+            "receipt_committed_at": null,
+            "receipt_approval_id": null,
+            "stored_business_digest": null,
+            "current_projection_digest": "sha256:5dde4be99b6fbb35de51fd68cf1a7387105649ee1d9d02c344d829f46ba9973a"
+          }
+        ]
+      },
+      "recovery_1": {
+        "ok": true,
+        "recovery_id": "REC-7bbadc0b2f3c",
+        "checked_at": "2026-12-04T16:18:30+00:00",
+        "mode": "apply",
+        "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+        "release_id": "REL-20261205-0000",
+        "approval_id": "APR-20261205-0000",
+        "approval_scope": "1-4",
+        "verdict": "RESUME_SAME_APPROVAL",
+        "action": "RESUME_MISSING_STEPS_WITH_SAME_APPROVAL",
+        "steps_resumed": [
+          "step-3-perf-backfill",
+          "step-4-onboarding-notify"
+        ],
+        "detail": "读回显示缺失步骤 ['step-3-perf-backfill', 'step-4-onboarding-notify']；沿用同一批准 APR-20261205-0000 幂等续跑，已完成步骤因回执+业务核验通过而跳过，不重复提交。",
+        "before_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "missing",
+            "receipt_present": false,
+            "effect_verified": false,
+            "digest_match": false,
+            "receipt_token": null,
+            "receipt_executor": null,
+            "receipt_committed_at": null,
+            "receipt_approval_id": null,
+            "stored_business_digest": null,
+            "current_projection_digest": "sha256:9d2210f2477739fd417cae78d8806e62cf77e71aa4f6e9ffbf62d931f4a287f8"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "missing",
+            "receipt_present": false,
+            "effect_verified": false,
+            "digest_match": false,
+            "receipt_token": null,
+            "receipt_executor": null,
+            "receipt_committed_at": null,
+            "receipt_approval_id": null,
+            "stored_business_digest": null,
+            "current_projection_digest": "sha256:5dde4be99b6fbb35de51fd68cf1a7387105649ee1d9d02c344d829f46ba9973a"
+          }
+        ],
+        "after_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_business_digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+        "recovery_log": []
+      },
+      "recovery_2": {
+        "ok": true,
+        "recovery_id": "REC-4ca739970082",
+        "checked_at": "2026-12-04T16:18:30+00:00",
+        "mode": "apply",
+        "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+        "release_id": "REL-20261205-0000",
+        "approval_id": "APR-20261205-0000",
+        "approval_scope": "1-4",
+        "verdict": "ALREADY_COMPLETE",
+        "action": "DO_NOT_RESUBMIT",
+        "steps_resumed": [],
+        "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。",
+        "before_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ],
+        "after_business_digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+        "recovery_log": [
+          {
+            "recovery_id": "REC-7bbadc0b2f3c",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "RESUME_SAME_APPROVAL",
+            "mode": "apply",
+            "resumed_steps": "[\"step-3-perf-backfill\", \"step-4-onboarding-notify\"]",
+            "checked_at": "2026-12-04T16:18:30+00:00",
+            "executor": "oncall-runbook",
+            "detail": "读回显示缺失步骤 ['step-3-perf-backfill', 'step-4-onboarding-notify']；沿用同一批准 APR-20261205-0000 幂等续跑，已完成步骤因回执+业务核验通过而跳过，不重复提交。"
+          }
+        ]
+      },
+      "readback_after_recovery": {
+        "captured_at": "2026-12-04T16:18:30+00:00",
+        "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+        "journal_files": [
+          {
+            "file": "drill.db",
+            "size_bytes": 57344
+          }
+        ],
+        "business": {
+          "tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          },
+          "digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        "approval": [
+          {
+            "approval_id": "APR-20261205-0000",
+            "release_id": "REL-20261205-0000",
+            "approver": "oncall-lead@feedback.example",
+            "scope_steps": "1-4",
+            "granted_at": "2026-12-04T16:18:30+00:00",
+            "status": "granted"
+          }
+        ],
+        "jobs": [
+          {
+            "job_id": "JOB-INTERRUPT",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "initiator": "alice-initiator",
+            "status": "succeeded",
+            "created_at": "2026-12-04T16:18:30+00:00",
+            "started_at": "2026-12-04T16:18:30+00:00",
+            "finished_at": "2026-12-04T16:18:30+00:00",
+            "detail": "由值班恢复流程 REC-7bbadc0b2f3c 凭同一批准 APR-20261205-0000 续跑完成"
+          }
+        ],
+        "step_receipts": [
+          {
+            "step_key": "step-1-security-triage",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 1,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9616,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "安全工单分级"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 2,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9616,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "值班派单登记"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 3,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9623,
+            "executor": "oncall-recovery",
+            "attempt": 2,
+            "detail": "性能工单回填"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 4,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9623,
+            "executor": "oncall-recovery",
+            "attempt": 2,
+            "detail": "引导工单通知"
+          }
+        ],
+        "recovery_log": [
+          {
+            "recovery_id": "REC-7bbadc0b2f3c",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "RESUME_SAME_APPROVAL",
+            "mode": "apply",
+            "resumed_steps": "[\"step-3-perf-backfill\", \"step-4-onboarding-notify\"]",
+            "checked_at": "2026-12-04T16:18:30+00:00",
+            "executor": "oncall-runbook",
+            "detail": "读回显示缺失步骤 ['step-3-perf-backfill', 'step-4-onboarding-notify']；沿用同一批准 APR-20261205-0000 幂等续跑，已完成步骤因回执+业务核验通过而跳过，不重复提交。"
+          }
+        ],
+        "step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ]
+      },
+      "readback_final": {
+        "captured_at": "2026-12-04T16:18:30+00:00",
+        "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+        "journal_files": [
+          {
+            "file": "drill.db",
+            "size_bytes": 57344
+          }
+        ],
+        "business": {
+          "tables": {
+            "feedback_ticket": [
+              [
+                "FB-20261205-1001",
+                "web",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "api",
+                "security",
+                "triaged",
+                1,
+                null,
+                null,
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1003",
+                "mobile",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1004",
+                "web",
+                "performance",
+                "triaged",
+                2,
+                null,
+                "perf-backfill",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1005",
+                "email",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1006",
+                "api",
+                "onboarding",
+                "notified",
+                2,
+                null,
+                "onboarding-pack",
+                "REL-20261205-0000"
+              ]
+            ],
+            "oncall_assignment": [
+              [
+                "FB-20261205-1001",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ],
+              [
+                "FB-20261205-1002",
+                "oncall-a",
+                "wave-1",
+                "REL-20261205-0000"
+              ]
+            ]
+          },
+          "digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        "approval": [
+          {
+            "approval_id": "APR-20261205-0000",
+            "release_id": "REL-20261205-0000",
+            "approver": "oncall-lead@feedback.example",
+            "scope_steps": "1-4",
+            "granted_at": "2026-12-04T16:18:30+00:00",
+            "status": "granted"
+          }
+        ],
+        "jobs": [
+          {
+            "job_id": "JOB-INTERRUPT",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "initiator": "alice-initiator",
+            "status": "succeeded",
+            "created_at": "2026-12-04T16:18:30+00:00",
+            "started_at": "2026-12-04T16:18:30+00:00",
+            "finished_at": "2026-12-04T16:18:30+00:00",
+            "detail": "由值班恢复流程 REC-7bbadc0b2f3c 凭同一批准 APR-20261205-0000 续跑完成"
+          }
+        ],
+        "step_receipts": [
+          {
+            "step_key": "step-1-security-triage",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 1,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9616,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "安全工单分级"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 2,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9616,
+            "executor": "release-worker",
+            "attempt": 1,
+            "detail": "值班派单登记"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 3,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9623,
+            "executor": "oncall-recovery",
+            "attempt": 2,
+            "detail": "性能工单回填"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "step_index": 4,
+            "status": "committed",
+            "applied_rows": 2,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "committed_at": "2026-12-04T16:18:30+00:00",
+            "worker_pid": 9623,
+            "executor": "oncall-recovery",
+            "attempt": 2,
+            "detail": "引导工单通知"
+          }
+        ],
+        "recovery_log": [
+          {
+            "recovery_id": "REC-7bbadc0b2f3c",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "RESUME_SAME_APPROVAL",
+            "mode": "apply",
+            "resumed_steps": "[\"step-3-perf-backfill\", \"step-4-onboarding-notify\"]",
+            "checked_at": "2026-12-04T16:18:30+00:00",
+            "executor": "oncall-runbook",
+            "detail": "读回显示缺失步骤 ['step-3-perf-backfill', 'step-4-onboarding-notify']；沿用同一批准 APR-20261205-0000 幂等续跑，已完成步骤因回执+业务核验通过而跳过，不重复提交。"
+          },
+          {
+            "recovery_id": "REC-4ca739970082",
+            "release_id": "REL-20261205-0000",
+            "approval_id": "APR-20261205-0000",
+            "verdict": "ALREADY_COMPLETE",
+            "mode": "apply",
+            "resumed_steps": "[]",
+            "checked_at": "2026-12-04T16:18:30+00:00",
+            "executor": "oncall-runbook",
+            "detail": "真实读回确认 4 个步骤的回执与业务行、摘要全部一致：该发布已经完成，不得重新提交发布；同一批准 APR-20261205-0000 仅作为审计依据留存。"
+          }
+        ],
+        "step_checks": [
+          {
+            "step_key": "step-1-security-triage",
+            "step_index": 1,
+            "title": "安全工单分级",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-01-6cde9e9731d6",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+            "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+          },
+          {
+            "step_key": "step-2-oncall-assignment",
+            "step_index": 2,
+            "title": "值班派单登记",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-02-aac410490c53",
+            "receipt_executor": "release-worker",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+            "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+          },
+          {
+            "step_key": "step-3-perf-backfill",
+            "step_index": 3,
+            "title": "性能工单回填",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-03-76c318382a70",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+            "current_projection_digest": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622"
+          },
+          {
+            "step_key": "step-4-onboarding-notify",
+            "step_index": 4,
+            "title": "引导工单通知",
+            "state": "complete",
+            "receipt_present": true,
+            "effect_verified": true,
+            "digest_match": true,
+            "receipt_token": "rcpt-04-0c5c77bfa758",
+            "receipt_executor": "oncall-recovery",
+            "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+            "receipt_approval_id": "APR-20261205-0000",
+            "stored_business_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+            "current_projection_digest": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "name": "worker 已进入第3步未提交事务(真实事务阶段)",
+          "passed": true,
+          "detail": "marker_pid=9616, popen_pid=9616"
+        },
+        {
+          "name": "中断前观察读回只可见已提交的1、2步(第3步未提交不可见)",
+          "passed": true,
+          "detail": "receipts=['step-1-security-triage', 'step-2-oncall-assignment']"
+        },
+        {
+          "name": "SIGKILL 前 worker 进程仍存活(中断是外部强杀而非异常返回)",
+          "passed": true,
+          "detail": "poll=None"
+        },
+        {
+          "name": "后台事务被 SIGKILL 真正中断(returncode=-9)",
+          "passed": true,
+          "detail": "worker_returncode=-9"
+        },
+        {
+          "name": "强杀后 SQLite 回滚第3步未提交写：业务行停在1+2步阶段",
+          "passed": true,
+          "detail": "digest=sha256:058073580ed3ec51d2de14eeefea50624e661ab60a318ef6f0772a8991ed35e4 expected_after_step2=sha256:058073580ed3ec51d2de14eeefea50624e661ab60a318ef6f0772a8991ed35e4, step3_state=missing"
+        },
+        {
+          "name": "留存回执恰好是第1、2步且均来自 release-worker",
+          "passed": true,
+          "detail": "receipts=['step-1-security-triage', 'step-2-oncall-assignment']; db_files=['drill.db', 'drill.db-journal']; journal_seen_before_kill=['drill.db-journal']"
+        },
+        {
+          "name": "同一值班流程判定 RESUME_SAME_APPROVAL 并只续跑缺失的3、4步",
+          "passed": true,
+          "detail": "verdict=RESUME_SAME_APPROVAL, resumed=['step-3-perf-backfill', 'step-4-onboarding-notify'], approval=APR-20261205-0000"
+        },
+        {
+          "name": "续跑回执挂在同一批准下且执行人标记为 oncall-recovery",
+          "passed": true,
+          "detail": "step3_executor=oncall-recovery, step4_executor=oncall-recovery"
+        },
+        {
+          "name": "恢复后业务行达到与场景A相同的发布终态 Oracle",
+          "passed": true,
+          "detail": "digest=sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9 expected=sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9"
+        },
+        {
+          "name": "再次值班恢复不重复写回执(续跑幂等，后者可以继续且不产生重复步)",
+          "passed": true,
+          "detail": "verdict2=ALREADY_COMPLETE, receipt_count=4"
+        }
+      ],
+      "passed": true
+    }
+  },
+  "cross_comparison": {
+    "final_business_digest_observe_first": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+    "final_business_digest_interrupt": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+    "expected_oracle_digest": "sha256:4b2c7e4b92cd79509f34f5cc8fe4053fd6c4cd5d8b8f6c4539cf6167c399aee9",
+    "business_rows_equal": true,
+    "step_receipt_parity": [
+      {
+        "step_key": "step-1-security-triage",
+        "title": "安全工单分级",
+        "A_receipt_token": "rcpt-01-e42bf8bf160b",
+        "B_receipt_token": "rcpt-01-6cde9e9731d6",
+        "applied_rows_A": 2,
+        "applied_rows_B": 2,
+        "business_digest_A": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+        "business_digest_B": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+        "executor_A": "release-worker",
+        "executor_B": "release-worker",
+        "effect_parity": true
+      },
+      {
+        "step_key": "step-2-oncall-assignment",
+        "title": "值班派单登记",
+        "A_receipt_token": "rcpt-02-45533aa9d081",
+        "B_receipt_token": "rcpt-02-aac410490c53",
+        "applied_rows_A": 2,
+        "applied_rows_B": 2,
+        "business_digest_A": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+        "business_digest_B": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+        "executor_A": "release-worker",
+        "executor_B": "release-worker",
+        "effect_parity": true
+      },
+      {
+        "step_key": "step-3-perf-backfill",
+        "title": "性能工单回填",
+        "A_receipt_token": "rcpt-03-62a363ef0556",
+        "B_receipt_token": "rcpt-03-76c318382a70",
+        "applied_rows_A": 2,
+        "applied_rows_B": 2,
+        "business_digest_A": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+        "business_digest_B": "sha256:5af053103f93557239641743e454b4dbeac78f88c56db9cf3cf8baa2836f2622",
+        "executor_A": "release-worker",
+        "executor_B": "oncall-recovery",
+        "effect_parity": true
+      },
+      {
+        "step_key": "step-4-onboarding-notify",
+        "title": "引导工单通知",
+        "A_receipt_token": "rcpt-04-b09d79f0b008",
+        "B_receipt_token": "rcpt-04-0c5c77bfa758",
+        "applied_rows_A": 2,
+        "applied_rows_B": 2,
+        "business_digest_A": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+        "business_digest_B": "sha256:b185980d1107762b7aa9fd24f1f34285c4327f7be97609a71edd2b67524e2d76",
+        "executor_A": "release-worker",
+        "executor_B": "oncall-recovery",
+        "effect_parity": true
+      }
+    ],
+    "receipt_effect_parity_all": true
+  },
+  "assertions_total": 18,
+  "assertions_passed": 18,
+  "overall_pass": true
+}

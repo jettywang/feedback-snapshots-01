@@ -1,0 +1,8 @@
+{
+  "marker": "transaction-open-uncommitted",
+  "pid": 9616,
+  "step_index": 3,
+  "step_key": "step-3-perf-backfill",
+  "at": "2026-12-04T16:18:30+00:00",
+  "note": "业务写已在本事务内执行，回执尚未写入，事务未提交"
+}

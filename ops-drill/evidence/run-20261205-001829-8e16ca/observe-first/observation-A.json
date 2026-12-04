@@ -1,0 +1,85 @@
+{
+  "request_id": "OBS-A-001",
+  "observer": "alice-initiator",
+  "simulated_http_status": 202,
+  "started_at": "2026-12-04T16:18:29+00:00",
+  "ended_at": "2026-12-04T16:18:29+00:00",
+  "response_body": {
+    "job_id": "JOB-OBSERVE-FIRST",
+    "release_id": "REL-20261205-0000",
+    "state": "accepted",
+    "message": "发布更新已在后台执行；观察请求结束不代表后台事务已提交或失败，完成状态必须由值班读回业务行与每步回执确认。"
+  },
+  "readback_at_request_end": {
+    "job_status": "running",
+    "receipt_count": 0,
+    "receipt_steps": [],
+    "business_digest": "sha256:34940ad8a03a23dc64412895cff66aa7566eb7ff0f8a165ab3bc57e2c59fbd64",
+    "business_tables": {
+      "feedback_ticket": [
+        [
+          "FB-20261205-1001",
+          "web",
+          "security",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1002",
+          "api",
+          "security",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1003",
+          "mobile",
+          "performance",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1004",
+          "web",
+          "performance",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1005",
+          "email",
+          "onboarding",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1006",
+          "api",
+          "onboarding",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ]
+      ],
+      "oncall_assignment": []
+    }
+  },
+  "note": "观察请求先结束（发起者提早离开）；这是 HTTP 侧回执，不是持久完成证据。"
+}

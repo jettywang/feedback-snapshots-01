@@ -1,0 +1,213 @@
+{
+  "captured_at": "2026-12-04T16:18:30+00:00",
+  "db_path": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/drill.db",
+  "journal_files": [
+    {
+      "file": "drill.db",
+      "size_bytes": 57344
+    },
+    {
+      "file": "drill.db-journal",
+      "size_bytes": 4616
+    }
+  ],
+  "business": {
+    "tables": {
+      "feedback_ticket": [
+        [
+          "FB-20261205-1001",
+          "web",
+          "security",
+          "triaged",
+          1,
+          null,
+          null,
+          "REL-20261205-0000"
+        ],
+        [
+          "FB-20261205-1002",
+          "api",
+          "security",
+          "triaged",
+          1,
+          null,
+          null,
+          "REL-20261205-0000"
+        ],
+        [
+          "FB-20261205-1003",
+          "mobile",
+          "performance",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1004",
+          "web",
+          "performance",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1005",
+          "email",
+          "onboarding",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1006",
+          "api",
+          "onboarding",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ]
+      ],
+      "oncall_assignment": [
+        [
+          "FB-20261205-1001",
+          "oncall-a",
+          "wave-1",
+          "REL-20261205-0000"
+        ],
+        [
+          "FB-20261205-1002",
+          "oncall-a",
+          "wave-1",
+          "REL-20261205-0000"
+        ]
+      ]
+    },
+    "digest": "sha256:058073580ed3ec51d2de14eeefea50624e661ab60a318ef6f0772a8991ed35e4"
+  },
+  "approval": [
+    {
+      "approval_id": "APR-20261205-0000",
+      "release_id": "REL-20261205-0000",
+      "approver": "oncall-lead@feedback.example",
+      "scope_steps": "1-4",
+      "granted_at": "2026-12-04T16:18:30+00:00",
+      "status": "granted"
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "JOB-INTERRUPT",
+      "release_id": "REL-20261205-0000",
+      "approval_id": "APR-20261205-0000",
+      "initiator": "alice-initiator",
+      "status": "running",
+      "created_at": "2026-12-04T16:18:30+00:00",
+      "started_at": "2026-12-04T16:18:30+00:00",
+      "finished_at": null,
+      "detail": "background worker pid=9616 开始执行"
+    }
+  ],
+  "step_receipts": [
+    {
+      "step_key": "step-1-security-triage",
+      "release_id": "REL-20261205-0000",
+      "approval_id": "APR-20261205-0000",
+      "step_index": 1,
+      "status": "committed",
+      "applied_rows": 2,
+      "receipt_token": "rcpt-01-6cde9e9731d6",
+      "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+      "committed_at": "2026-12-04T16:18:30+00:00",
+      "worker_pid": 9616,
+      "executor": "release-worker",
+      "attempt": 1,
+      "detail": "安全工单分级"
+    },
+    {
+      "step_key": "step-2-oncall-assignment",
+      "release_id": "REL-20261205-0000",
+      "approval_id": "APR-20261205-0000",
+      "step_index": 2,
+      "status": "committed",
+      "applied_rows": 2,
+      "receipt_token": "rcpt-02-aac410490c53",
+      "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+      "committed_at": "2026-12-04T16:18:30+00:00",
+      "worker_pid": 9616,
+      "executor": "release-worker",
+      "attempt": 1,
+      "detail": "值班派单登记"
+    }
+  ],
+  "recovery_log": [],
+  "step_checks": [
+    {
+      "step_key": "step-1-security-triage",
+      "step_index": 1,
+      "title": "安全工单分级",
+      "state": "complete",
+      "receipt_present": true,
+      "effect_verified": true,
+      "digest_match": true,
+      "receipt_token": "rcpt-01-6cde9e9731d6",
+      "receipt_executor": "release-worker",
+      "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+      "receipt_approval_id": "APR-20261205-0000",
+      "stored_business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8",
+      "current_projection_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8"
+    },
+    {
+      "step_key": "step-2-oncall-assignment",
+      "step_index": 2,
+      "title": "值班派单登记",
+      "state": "complete",
+      "receipt_present": true,
+      "effect_verified": true,
+      "digest_match": true,
+      "receipt_token": "rcpt-02-aac410490c53",
+      "receipt_executor": "release-worker",
+      "receipt_committed_at": "2026-12-04T16:18:30+00:00",
+      "receipt_approval_id": "APR-20261205-0000",
+      "stored_business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2",
+      "current_projection_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2"
+    },
+    {
+      "step_key": "step-3-perf-backfill",
+      "step_index": 3,
+      "title": "性能工单回填",
+      "state": "missing",
+      "receipt_present": false,
+      "effect_verified": false,
+      "digest_match": false,
+      "receipt_token": null,
+      "receipt_executor": null,
+      "receipt_committed_at": null,
+      "receipt_approval_id": null,
+      "stored_business_digest": null,
+      "current_projection_digest": "sha256:9d2210f2477739fd417cae78d8806e62cf77e71aa4f6e9ffbf62d931f4a287f8"
+    },
+    {
+      "step_key": "step-4-onboarding-notify",
+      "step_index": 4,
+      "title": "引导工单通知",
+      "state": "missing",
+      "receipt_present": false,
+      "effect_verified": false,
+      "digest_match": false,
+      "receipt_token": null,
+      "receipt_executor": null,
+      "receipt_committed_at": null,
+      "receipt_approval_id": null,
+      "stored_business_digest": null,
+      "current_projection_digest": "sha256:5dde4be99b6fbb35de51fd68cf1a7387105649ee1d9d02c344d829f46ba9973a"
+    }
+  ]
+}

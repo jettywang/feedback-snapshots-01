@@ -1,0 +1,4 @@
+run_id=20261205-001829-8e16ca
+overall_pass=True
+report=/Users/apple/Documents/用户反馈项目/run-control/launch-20261205-0000/jobs/58424/workspace/ops-drill/evidence/run-20261205-001829-8e16ca/DRILL_REPORT.md
+root=/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca

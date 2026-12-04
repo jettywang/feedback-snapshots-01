@@ -1,0 +1,4 @@
+{"at": "2026-12-04T16:18:30+00:00", "pid": 9616, "kind": "worker_start", "job_id": "JOB-INTERRUPT", "mode": "interrupt"}
+{"at": "2026-12-04T16:18:30+00:00", "pid": 9616, "kind": "step_committed", "step_index": 1, "step_key": "step-1-security-triage", "receipt_token": "rcpt-01-6cde9e9731d6", "business_digest": "sha256:78bbbad91bdcd6f7daa99d05475032538fb936822c2bbdb2477f59d29342c9f8", "applied_rows": 2}
+{"at": "2026-12-04T16:18:30+00:00", "pid": 9616, "kind": "step_committed", "step_index": 2, "step_key": "step-2-oncall-assignment", "receipt_token": "rcpt-02-aac410490c53", "business_digest": "sha256:201c5db34b129f1ccc88b16fb934c9d7197781928f2e896c65e4ecfd3ae75af2", "applied_rows": 2}
+{"at": "2026-12-04T16:18:30+00:00", "pid": 9616, "kind": "transaction_holding", "step_index": 3, "step_key": "step-3-perf-backfill", "marker": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/interrupt/step3-txn-open.marker.json"}

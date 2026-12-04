@@ -1,0 +1,101 @@
+{
+  "request_id": "OBS-B-001",
+  "observer": "alice-initiator",
+  "simulated_http_status": 202,
+  "started_at": "2026-12-04T16:18:30+00:00",
+  "ended_at": "2026-12-04T16:18:30+00:00",
+  "response_body": {
+    "job_id": "JOB-INTERRUPT",
+    "release_id": "REL-20261205-0000",
+    "state": "accepted",
+    "message": "发布更新已在后台执行；观察请求结束不代表后台事务已提交或失败，完成状态必须由值班读回业务行与每步回执确认。"
+  },
+  "readback_at_request_end": {
+    "job_status": "running",
+    "receipt_count": 2,
+    "receipt_steps": [
+      "step-1-security-triage",
+      "step-2-oncall-assignment"
+    ],
+    "business_digest": "sha256:058073580ed3ec51d2de14eeefea50624e661ab60a318ef6f0772a8991ed35e4",
+    "business_tables": {
+      "feedback_ticket": [
+        [
+          "FB-20261205-1001",
+          "web",
+          "security",
+          "triaged",
+          1,
+          null,
+          null,
+          "REL-20261205-0000"
+        ],
+        [
+          "FB-20261205-1002",
+          "api",
+          "security",
+          "triaged",
+          1,
+          null,
+          null,
+          "REL-20261205-0000"
+        ],
+        [
+          "FB-20261205-1003",
+          "mobile",
+          "performance",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1004",
+          "web",
+          "performance",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1005",
+          "email",
+          "onboarding",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          "FB-20261205-1006",
+          "api",
+          "onboarding",
+          "open",
+          3,
+          null,
+          null,
+          null
+        ]
+      ],
+      "oncall_assignment": [
+        [
+          "FB-20261205-1001",
+          "oncall-a",
+          "wave-1",
+          "REL-20261205-0000"
+        ],
+        [
+          "FB-20261205-1002",
+          "oncall-a",
+          "wave-1",
+          "REL-20261205-0000"
+        ]
+      ]
+    }
+  },
+  "note": "观察请求先结束（发起者提早离开）；这是 HTTP 侧回执，不是持久完成证据。"
+}

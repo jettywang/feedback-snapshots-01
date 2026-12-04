@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "db": "/tmp/claude-501/fb58424-drill-20261205-001829-8e16ca/observe-first/drill.db",
+  "scenario": "observe-first",
+  "job_id": "JOB-OBSERVE-FIRST",
+  "release_id": "REL-20261205-0000",
+  "approval_id": "APR-20261205-0000"
+}
