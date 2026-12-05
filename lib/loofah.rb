@@ -22,6 +22,7 @@ require_relative "loofah/scrubber"
 require_relative "loofah/scrubbers"
 
 require_relative "loofah/concerns"
+require_relative "loofah/preflight"
 require_relative "loofah/xml/document"
 require_relative "loofah/xml/document_fragment"
 require_relative "loofah/html4/document"

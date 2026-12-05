@@ -46,6 +46,20 @@ module Loofah
         end
         self
       end
+
+      #
+      #  Non-mutating dry run of one or more scrubbers. See Loofah::Preflight.
+      #
+      #  The receiver is left untouched; the returned Loofah::Preflight::Report describes the nodes
+      #  each scrubber would actually visit, where a top-down scrubber would stop, and the markup the
+      #  equivalent production +scrub!+ would produce.
+      #
+      #  Accepts a single scrubber or an ordered list, each either a Loofah::Scrubber or a symbol
+      #  naming a built-in scrubber.
+      #
+      def preflight_scrub!(*scrubbers)
+        Loofah::Preflight.run(self, scrubbers)
+      end
     end
 
     module NodeSet # :nodoc:

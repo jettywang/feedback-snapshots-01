@@ -254,6 +254,43 @@ Loofah.html5_fragment("<span>hello</span> <script>alert('OHAI')</script>") \
 # => "<div>hello</div> "
 ```
 
+### Preflight (dry run)
+
+The order of chained custom scrubbers can change the result: a top-down scrubber may replace a parent
+wrapper while keeping its children, or return `Scrubber::STOP` to prune a subtree. Either action changes
+the tree that the *next* scrubber actually walks, so a static list of the original nodes cannot predict
+the real traversal.
+
+`preflight_scrub!` runs the real Loofah traversal against an independent copy and reports the nodes each
+scrubber reaches and where it stops, without modifying the object you are about to publish. It takes a
+single scrubber (preserving the usual one-scrubber usage) or an ordered list, each a `Loofah::Scrubber`
+or a built-in symbol.
+
+``` ruby
+replace_wrapper = Loofah::Scrubber.new do |node|
+  if node.name == "div"
+    replacement = node.document.create_element("section")
+    node.children.each { |child| replacement.add_child(child) }
+    node.replace(replacement)
+  end
+  Loofah::Scrubber::CONTINUE
+end
+
+mark_seen = Loofah::Scrubber.new do |node|
+  node["data-seen"] = "yes" if node.element?
+  Loofah::Scrubber::CONTINUE
+end
+
+frag = Loofah.html5_fragment(%(<div id="wrap"><p id="parent"><b>bold</b></p></div>))
+report = frag.preflight_scrub!(replace_wrapper, mark_seen)
+
+report.runs[0].visit_paths  # => ["div@/div[1]"]  (the wrapper's subtree is detached, not walked)
+report.runs[1].input_html   # => "<section><p id=\"parent\"><b>bold</b></p></section>"
+report.runs[1].visit_paths  # => ["section@/section[1]", "p@/section[1]/p[1]", ...]
+report.final_html           # markup the equivalent production scrub! would produce
+frag.to_s                   # unchanged: the original fragment waiting to be published
+```
+
 ### Shorthand
 
 The class methods `Loofah.scrub_html5_fragment` and `Loofah.scrub_html5_document` (and the corresponding HTML4 methods) are shorthand.
