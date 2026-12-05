@@ -1,3 +1,15 @@
+# Unreleased
+
+* Add the `link_policy` option to `convert_to_html` and
+  `convert_to_markdown` (and the `--link-policy` CLI flag) for
+  audience-specific link visibility. With `link_policy="document_anchors"`,
+  only in-document bookmark navigation such as a table of contents remains
+  clickable; off-document destinations from relationship links, HYPERLINK
+  fields and image clicks are collapsed to their visible content, preserving
+  link text, images and alternative text. The `Hyperlink` document element
+  now carries `source` (`relationship`, `field`, `anchor` or
+  `image_relationship`) and `target_mode` provenance.
+
 # 1.13.0
 
 * Read the children of w:customXml elements.

@@ -113,6 +113,16 @@ For instance:
 
     mammoth document.docx --output-format=markdown
 
+To publish an external/partner copy where only in-document bookmarks
+(such as a table of contents) stay clickable, while off-document link
+destinations are collapsed but link text, images and alt text are kept:
+
+    mammoth document.docx output.html --link-policy=document_anchors
+    mammoth document.docx --output-format=markdown --link-policy=document_anchors
+
+The default `--link-policy=all` keeps every link and preserves the
+previous behaviour.
+
 ### Library
 
 **Mammoth performs no sanitisation of the source document,
@@ -305,6 +315,44 @@ Converts the source document to HTML.
   a string to prepend to any generated IDs,
   such as those used by bookmarks, footnotes and endnotes.
   Defaults to an empty string.
+
+* `link_policy`:
+  controls which hyperlink destinations are rendered as live links.
+  This is useful when the same DOCX is published to different audiences,
+  such as an internal knowledge base and external partners.
+
+  * `None` or `"all"` (the default): every link keeps its destination,
+    matching Mammoth's usual behaviour.
+  * `"document_anchors"`: only links that jump to a bookmark inside the
+    same document remain clickable (for example a table of contents built
+    from `_Toc` bookmarks). Destinations coming from explicit
+    relationships (`w:hyperlink` with `r:id`), `HYPERLINK` fields, or
+    image clicks (`a:hlinkClick`) are collapsed to their visible
+    content: the link text, and any image or alt text carried by the
+    link, are still written to the output. The destination itself is
+    omitted from both HTML `href` attributes and Markdown link targets.
+  * a callable: called with the `mammoth.documents.Hyperlink` element
+    for each link; return a truthy value to keep that destination. The
+    element carries `source` (`mammoth.documents.LINK_SOURCE_RELATIONSHIP`,
+    `LINK_SOURCE_FIELD`, `LINK_SOURCE_ANCHOR` or
+    `LINK_SOURCE_IMAGE_CLICK`), `href`, `anchor` and `target_mode`, so
+    the rule can judge the actual link origin.
+
+  The policy is applied while converting the shared document tree, so
+  the same selection takes effect for both `convert_to_html` and
+  `convert_to_markdown`. The command-line interface exposes the same
+  choice as `--link-policy all|document_anchors`.
+
+  For example, an external/partner export that keeps only in-document
+  table-of-contents navigation:
+
+  ```python
+  with open("report.docx", "rb") as docx_file:
+      result = mammoth.convert_to_html(
+          docx_file,
+          link_policy="document_anchors",
+      )
+  ```
 
 * `transform_document`: if set,
   this function is applied to the document read from the docx file before the conversion to HTML.

@@ -6,7 +6,7 @@ from functools import partial
 
 import cobble
 
-from . import documents, results, html_paths, images, writers, html
+from . import documents, results, html_paths, images, writers, html, link_policies
 from .docx.files import InvalidFileReferenceError
 from .lists import find_index
 
@@ -16,7 +16,8 @@ def convert_document_element_to_html(element,
         convert_image=None,
         id_prefix=None,
         output_format=None,
-        ignore_empty_paragraphs=True):
+        ignore_empty_paragraphs=True,
+        link_policy=None):
 
     if style_map is None:
         style_map = []
@@ -26,6 +27,8 @@ def convert_document_element_to_html(element,
 
     if convert_image is None:
         convert_image = images.data_uri
+
+    link_policy_predicate = link_policies.resolve_link_policy(link_policy)
 
     if isinstance(element, documents.Document):
         comments = dict(
@@ -44,6 +47,7 @@ def convert_document_element_to_html(element,
         ignore_empty_paragraphs=ignore_empty_paragraphs,
         note_references=[],
         comments=comments,
+        link_policy=link_policy_predicate,
     )
     context = _ConversionContext(is_table_header=False)
     nodes = converter.visit(element, context)
@@ -62,7 +66,17 @@ class _ConversionContext(object):
 
 
 class _DocumentConverter(documents.element_visitor(args=1)):
-    def __init__(self, messages, style_map, convert_image, id_prefix, ignore_empty_paragraphs, note_references, comments):
+    def __init__(
+        self,
+        messages,
+        style_map,
+        convert_image,
+        id_prefix,
+        ignore_empty_paragraphs,
+        note_references,
+        comments,
+        link_policy,
+    ):
         self._messages = messages
         self._style_map = style_map
         self._id_prefix = id_prefix
@@ -71,6 +85,7 @@ class _DocumentConverter(documents.element_visitor(args=1)):
         self._referenced_comments = []
         self._convert_image = convert_image
         self._comments = comments
+        self._link_policy = link_policy
 
     def visit_image(self, image, context):
         try:
@@ -152,6 +167,14 @@ class _DocumentConverter(documents.element_visitor(args=1)):
 
 
     def visit_hyperlink(self, hyperlink, context):
+        nodes = self._visit_all(hyperlink.children, context)
+
+        if not self._link_policy(hyperlink):
+            # This destination is not approved for the current export
+            # profile.  Collapse the link wrapper but keep its visible
+            # content: link text, images and captions are still emitted.
+            return nodes
+
         if hyperlink.anchor is None:
             href = hyperlink.href
         else:
@@ -161,7 +184,6 @@ class _DocumentConverter(documents.element_visitor(args=1)):
         if hyperlink.target_frame is not None:
             attributes["target"] = hyperlink.target_frame
 
-        nodes = self._visit_all(hyperlink.children, context)
         return [html.collapsible_element("a", attributes, nodes)]
 
 

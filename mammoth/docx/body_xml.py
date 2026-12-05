@@ -247,9 +247,15 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
                 location = link_result.group(2)
 
             if link_result.group(1) is None:
-                hyperlink_args = dict(href=location)
+                hyperlink_args = dict(
+                    href=location,
+                    source=documents.LINK_SOURCE_FIELD,
+                )
             else:
-                hyperlink_args = dict(anchor=location)
+                hyperlink_args = dict(
+                    anchor=location,
+                    source=documents.LINK_SOURCE_FIELD,
+                )
 
             return complex_fields.hyperlink(hyperlink_args)
 
@@ -499,13 +505,23 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
             ))
 
         if relationship_id is not None:
-            href = relationships.find_target_by_relationship_id(relationship_id)
+            relationship = relationships.find_relationship_by_relationship_id(
+                relationship_id
+            )
+            href = relationship.target
             if anchor is not None:
                 href = replace_fragment(href, anchor)
 
-            return create(href=href)
+            return create(
+                href=href,
+                source=documents.LINK_SOURCE_RELATIONSHIP,
+                target_mode=relationship.target_mode,
+            )
         elif anchor is not None:
-            return create(anchor=anchor)
+            return create(
+                anchor=anchor,
+                source=documents.LINK_SOURCE_ANCHOR,
+            )
         else:
             return children_result
 
@@ -544,21 +560,39 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
         hlink_click_element = properties_element.find_child_or_null("a:hlinkClick")
         hyperlink_relationship_id = hlink_click_element.attributes.get("r:id")
         if hyperlink_relationship_id:
-            href = relationships.find_target_by_relationship_id(hyperlink_relationship_id)
+            relationship = relationships.find_relationship_by_relationship_id(
+                hyperlink_relationship_id
+            )
+            href = relationship.target
+            target_mode = relationship.target_mode
         else:
             href = None
+            target_mode = None
 
         blips = element.find_children("a:graphic") \
             .find_children("a:graphicData") \
             .find_children("pic:pic") \
             .find_children("pic:blipFill") \
             .find_children("a:blip")
-        return _read_blips(blips, alt_text=alt_text, href=href)
+        return _read_blips(
+            blips,
+            alt_text=alt_text,
+            href=href,
+            target_mode=target_mode,
+        )
 
-    def _read_blips(blips, alt_text, href):
-        return _ReadResult.concat(lists.map(lambda blip: _read_blip(blip, alt_text=alt_text, href=href), blips))
+    def _read_blips(blips, alt_text, href, target_mode):
+        return _ReadResult.concat(lists.map(
+            lambda blip: _read_blip(
+                blip,
+                alt_text=alt_text,
+                href=href,
+                target_mode=target_mode,
+            ),
+            blips,
+        ))
 
-    def _read_blip(element, alt_text, href):
+    def _read_blip(element, alt_text, href, target_mode):
         blip_image = _find_blip_image(element)
 
         if blip_image is None:
@@ -572,6 +606,8 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
             return result.map(lambda image_elements: documents.hyperlink(
                 image_elements,
                 href=href,
+                source=documents.LINK_SOURCE_IMAGE_CLICK,
+                target_mode=target_mode,
             ))
 
     def _read_image(image_file, alt_text):

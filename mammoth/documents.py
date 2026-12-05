@@ -61,9 +61,18 @@ class Text(Element):
 
 @cobble.data
 class Hyperlink(HasChildren):
-    href = cobble.field()
-    anchor = cobble.field()
-    target_frame = cobble.field()
+    href = cobble.field(None)
+    anchor = cobble.field(None)
+    target_frame = cobble.field(None)
+    source = cobble.field(None)
+    target_mode = cobble.field(None)
+
+
+# Where a hyperlink destination originated in the DOCX package.
+LINK_SOURCE_RELATIONSHIP = "relationship"
+LINK_SOURCE_FIELD = "field"
+LINK_SOURCE_ANCHOR = "anchor"
+LINK_SOURCE_IMAGE_CLICK = "image_relationship"
 
 @cobble.data
 class Checkbox(Element):
@@ -183,8 +192,22 @@ def tab():
 
 image = Image
 
-def hyperlink(children, href=None, anchor=None, target_frame=None):
-    return Hyperlink(href=href, anchor=anchor, target_frame=target_frame, children=children)
+def hyperlink(
+    children,
+    href=None,
+    anchor=None,
+    target_frame=None,
+    source=None,
+    target_mode=None,
+):
+    return Hyperlink(
+        href=href,
+        anchor=anchor,
+        target_frame=target_frame,
+        source=source,
+        target_mode=target_mode,
+        children=children,
+    )
 
 
 @cobble.data

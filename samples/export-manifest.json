@@ -1,0 +1,46 @@
+{
+  "source_docx": "samples/link-visibility-report.docx",
+  "source_docx_sha256": "6479690c2fe96dbda912a30c5df6c20dc97154a74e7ddb74bcf621820bc7864e",
+  "samples": [
+    {
+      "audience": "internal",
+      "format": "html",
+      "link_policy": "all",
+      "filename": "internal.html",
+      "description": "内网知识库：保留关系链接、字段链接、图片点击与文件内书签的全部目的地。",
+      "sha256": "00008939d234a01a3845f0ae8c893aecf8c7d190ce206788162ed121fc89bb92",
+      "bytes": 4057,
+      "messages": []
+    },
+    {
+      "audience": "external",
+      "format": "html",
+      "link_policy": "document_anchors",
+      "filename": "external.html",
+      "description": "合作方外发：仅保留文件内 _Toc 目录锚点；站外目的地收起，文字/替代文本/图片保留。",
+      "sha256": "d17188338bd7b960f9025a88bfe7a66826d6c100a68995b7a61165dfcfdef76f",
+      "bytes": 3791,
+      "messages": []
+    },
+    {
+      "audience": "internal",
+      "format": "markdown",
+      "link_policy": "all",
+      "filename": "internal.md",
+      "description": "内网知识库 Markdown：保留全部链接目的地。",
+      "sha256": "490e73f970dc9294c2be950d978d6c4d56a233e26646cc2828b8e341ba10533b",
+      "bytes": 3811,
+      "messages": []
+    },
+    {
+      "audience": "external",
+      "format": "markdown",
+      "link_policy": "document_anchors",
+      "filename": "external.md",
+      "description": "合作方外发 Markdown：仅保留文件内锚点链接与获准公开的图片/文字。",
+      "sha256": "fed85202376424fb1ccb7f13ac8fddfbd140b22d603bb391ec941e80681ff5cb",
+      "bytes": 3577,
+      "messages": []
+    }
+  ]
+}

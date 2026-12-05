@@ -31,6 +31,7 @@ def main():
             style_map=style_map,
             convert_image=convert_image,
             output_format=args.output_format,
+            link_policy=args.link_policy,
         )
         for message in result.messages:
             sys.stderr.write(message.message)
@@ -92,6 +93,19 @@ def _parse_args():
         required=False,
         choices=writers.formats(),
         help="Output format.")
+    parser.add_argument(
+        "--link-policy",
+        default="all",
+        choices=["all", "document_anchors"],
+        help=(
+            "Which hyperlink destinations to keep. 'all' (default) keeps every "
+            "link. 'document_anchors' is for external/partner exports: only "
+            "in-document bookmark navigation (such as a table of contents) stays "
+            "clickable; off-document relationship, field and image-click "
+            "destinations are collapsed while link text, images and alt text are "
+            "retained."
+        ),
+    )
     parser.add_argument(
         "--style-map",
         required=False,

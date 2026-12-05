@@ -23,6 +23,31 @@ def test_relationship_targets_can_be_found_by_id():
     )
 
 
+def test_relationship_target_mode_and_full_relationship_can_be_found():
+    element = xml_element("relationships:Relationships", {}, [
+        xml_element("relationships:Relationship", {
+            "Id": "rId8",
+            "Type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+            "Target": "http://example.com",
+            "TargetMode": "External",
+        }),
+        xml_element("relationships:Relationship", {
+            "Id": "rId1",
+            "Type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
+            "Target": "media/image1.png",
+        }),
+    ])
+    relationships = read_relationships_xml_element(element)
+
+    external = relationships.find_relationship_by_relationship_id("rId8")
+    assert_equal("http://example.com", external.target)
+    assert_equal("External", external.target_mode)
+
+    internal = relationships.find_relationship_by_relationship_id("rId1")
+    assert_equal("media/image1.png", internal.target)
+    assert_equal(None, internal.target_mode)
+
+
 def test_relationship_targets_can_be_found_by_type():
     element = xml_element("relationships:Relationships", {}, [
         xml_element("relationships:Relationship", {

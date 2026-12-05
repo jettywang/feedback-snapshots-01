@@ -1342,7 +1342,11 @@ class HyperlinkTests(object):
         run_element = xml_element("w:r")
         element = xml_element("w:hyperlink", {"r:id": "r42"}, [run_element])
         assert_equal(
-            documents.hyperlink(href="http://example.com", children=[documents.run([])]),
+            documents.hyperlink(
+                href="http://example.com",
+                source=documents.LINK_SOURCE_RELATIONSHIP,
+                children=[documents.run([])],
+            ),
             _read_and_get_document_xml_element(element, relationships=relationships)
         )
 
@@ -1353,7 +1357,11 @@ class HyperlinkTests(object):
         run_element = xml_element("w:r")
         element = xml_element("w:hyperlink", {"r:id": "r42", "w:anchor": "fragment"}, [run_element])
         assert_equal(
-            documents.hyperlink(href="http://example.com/#fragment", children=[documents.run([])]),
+            documents.hyperlink(
+                href="http://example.com/#fragment",
+                source=documents.LINK_SOURCE_RELATIONSHIP,
+                children=[documents.run([])],
+            ),
             _read_and_get_document_xml_element(element, relationships=relationships)
         )
 
@@ -1364,7 +1372,11 @@ class HyperlinkTests(object):
         run_element = xml_element("w:r")
         element = xml_element("w:hyperlink", {"r:id": "r42", "w:anchor": "fragment"}, [run_element])
         assert_equal(
-            documents.hyperlink(href="http://example.com/#fragment", children=[documents.run([])]),
+            documents.hyperlink(
+                href="http://example.com/#fragment",
+                source=documents.LINK_SOURCE_RELATIONSHIP,
+                children=[documents.run([])],
+            ),
             _read_and_get_document_xml_element(element, relationships=relationships)
         )
 
@@ -1372,7 +1384,11 @@ class HyperlinkTests(object):
         run_element = xml_element("w:r")
         element = xml_element("w:hyperlink", {"w:anchor": "start"}, [run_element])
         assert_equal(
-            documents.hyperlink(anchor="start", children=[documents.run([])]),
+            documents.hyperlink(
+                anchor="start",
+                source=documents.LINK_SOURCE_ANCHOR,
+                children=[documents.run([])],
+            ),
             _read_and_get_document_xml_element(element)
         )
 
@@ -1952,3 +1968,89 @@ class _NumberingMap(object):
 
     def find_level_by_paragraph_style_id(self, style_id):
         return self._levels_by_paragraph_style_id.get(style_id)
+
+
+def test_relationship_hyperlink_records_relationship_source_and_target_mode():
+    relationships = Relationships([
+        Relationship(
+            relationship_id="r42",
+            target="https://example.com/public",
+            type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+            target_mode="External",
+        ),
+    ])
+    element = xml_element("w:hyperlink", {"r:id": "r42"}, [xml_element("w:r")])
+
+    hyperlink = _read_and_get_document_xml_element(element, relationships=relationships)
+
+    assert_equal(documents.Hyperlink, type(hyperlink))
+    assert_equal(documents.LINK_SOURCE_RELATIONSHIP, hyperlink.source)
+    assert_equal("External", hyperlink.target_mode)
+    assert_equal("https://example.com/public", hyperlink.href)
+
+
+def test_anchor_hyperlink_records_anchor_source():
+    element = xml_element("w:hyperlink", {"w:anchor": "_Toc_Chapter1"}, [xml_element("w:r")])
+
+    hyperlink = _read_and_get_document_xml_element(element)
+
+    assert_equal(documents.LINK_SOURCE_ANCHOR, hyperlink.source)
+    assert_equal("_Toc_Chapter1", hyperlink.anchor)
+
+
+def test_hyperlink_field_records_field_source():
+    element = xml_element("w:p", {}, [
+        xml_element("w:r", {}, [
+            xml_element("w:fldChar", {"w:fldCharType": "begin"}),
+        ]),
+        xml_element("w:instrText", {}, [
+            xml_text(' HYPERLINK "https://field.example.org/public-entry"'),
+        ]),
+        xml_element("w:r", {}, [
+            xml_element("w:fldChar", {"w:fldCharType": "separate"}),
+        ]),
+        _run_element_with_text("同一导航词（字段）"),
+        xml_element("w:r", {}, [
+            xml_element("w:fldChar", {"w:fldCharType": "end"}),
+        ]),
+    ])
+
+    paragraph = _read_and_get_document_xml_element(element)
+    hyperlinked_run = paragraph.children[2]
+    hyperlink = hyperlinked_run.children[0]
+
+    assert_equal(documents.Hyperlink, type(hyperlink))
+    assert_equal(documents.LINK_SOURCE_FIELD, hyperlink.source)
+    assert_equal("https://field.example.org/public-entry", hyperlink.href)
+    assert_equal("同一导航词（字段）", hyperlink.children[0].value)
+
+
+def test_image_click_hyperlink_records_image_relationship_source_and_alt_text():
+    drawing_element = _create_inline_image(
+        blip=_embedded_blip("rId5"),
+        description="公开许可示意图的替代文字",
+        doc_pr_children=[
+            xml_element("a:hlinkClick", {"r:id": "rIdH"}),
+        ],
+    )
+    extra_relationships = [
+        Relationship(
+            relationship_id="rIdH",
+            target="https://image.example.org/public-figure.png",
+            type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+            target_mode="External",
+        ),
+    ]
+
+    hyperlink = ImageTests()._read_embedded_image(
+        drawing_element,
+        relationships=extra_relationships,
+    )
+
+    assert_equal(documents.Hyperlink, type(hyperlink))
+    assert_equal(documents.LINK_SOURCE_IMAGE_CLICK, hyperlink.source)
+    assert_equal("External", hyperlink.target_mode)
+    assert_equal("https://image.example.org/public-figure.png", hyperlink.href)
+    image = hyperlink.children[0]
+    assert_equal(documents.Image, type(image))
+    assert_equal("公开许可示意图的替代文字", image.alt_text)

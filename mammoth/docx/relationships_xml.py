@@ -3,6 +3,10 @@ import collections
 
 class Relationships(object):
     def __init__(self, relationships):
+        self._relationships_by_id = dict(
+            (relationship.relationship_id, relationship)
+            for relationship in relationships
+        )
         self._targets_by_id = dict(
             (relationship.relationship_id, relationship.target)
             for relationship in relationships
@@ -10,10 +14,13 @@ class Relationships(object):
         self._targets_by_type = collections.defaultdict(list)
         for relationship in relationships:
             self._targets_by_type[relationship.type].append(relationship.target)
-    
+
+    def find_relationship_by_relationship_id(self, key):
+        return self._relationships_by_id[key]
+
     def find_target_by_relationship_id(self, key):
         return self._targets_by_id[key]
-    
+
     def find_targets_by_type(self, relationship_type):
         return self._targets_by_type[relationship_type]
 
@@ -21,7 +28,11 @@ class Relationships(object):
 Relationships.EMPTY = Relationships([])
 
 
-Relationship = collections.namedtuple("Relationship", ["relationship_id", "target", "type"])
+Relationship = collections.namedtuple(
+    "Relationship",
+    ["relationship_id", "target", "type", "target_mode"],
+    defaults=[None],
+)
 
 
 def read_relationships_xml_element(element):
@@ -30,9 +41,9 @@ def read_relationships_xml_element(element):
 
 
 def _read_relationship(element):
-    relationship = Relationship(
+    return Relationship(
         relationship_id=element.attributes["Id"],
         target=element.attributes["Target"],
         type=element.attributes["Type"],
+        target_mode=element.attributes.get("TargetMode"),
     )
-    return relationship

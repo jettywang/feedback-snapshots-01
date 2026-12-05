@@ -1,0 +1,479 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "id": "S1",
+      "name": "源 DOCX 是可打开的 ZIP/OOXML 包",
+      "passed": true,
+      "detail": "parts=['[Content_Types].xml', '_rels/.rels', 'docProps/app.xml', 'docProps/core.xml', 'docProps/custom.xml', 'word/_rels/document.xml.rels', 'word/document.xml', 'word/media/figure.png', 'word/styles.xml']"
+    },
+    {
+      "id": "S2",
+      "name": "源 DOCX 包含关系、样式、媒体与许可元数据部件",
+      "passed": true,
+      "detail": "missing=[]"
+    },
+    {
+      "id": "S3",
+      "name": "源 document.xml 同时含关系链接、字段链接、可点图片、TOC 书签与分页",
+      "passed": true,
+      "detail": "missing markers=[]"
+    },
+    {
+      "id": "S4",
+      "name": "关系部件按实际来源记录 External 目标与公开许可元数据",
+      "passed": true,
+      "detail": "failed=[]"
+    },
+    {
+      "id": "S5",
+      "name": "包内原始图片字节与构建器生成的 PNG 一致（原项资产）",
+      "passed": true,
+      "detail": "media sha256=b426b41357243d2912d8de72f472d302943141e4dadb2a26f004fa4127d57981"
+    },
+    {
+      "id": "H-internal1",
+      "name": "internal.html: 文件非空且为 HTML",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-internal-toc-_Toc_Chapter1",
+      "name": "internal.html: 目录链接 #_Toc_Chapter1 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', 'https://portal.intranet.example/knowledge/link-visibility', '#_Toc_Chapter3', 'https://portal.intranet.example/knowledge/link-visibility', 'https://public.example.org/approved/cc0-figure', 'https://public.example.org/approved/cc0-figure', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-internal-toc-_Toc_Chapter2",
+      "name": "internal.html: 目录链接 #_Toc_Chapter2 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', 'https://portal.intranet.example/knowledge/link-visibility', '#_Toc_Chapter3', 'https://portal.intranet.example/knowledge/link-visibility', 'https://public.example.org/approved/cc0-figure', 'https://public.example.org/approved/cc0-figure', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-internal-toc-_Toc_Chapter3",
+      "name": "internal.html: 目录链接 #_Toc_Chapter3 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', 'https://portal.intranet.example/knowledge/link-visibility', '#_Toc_Chapter3', 'https://portal.intranet.example/knowledge/link-visibility', 'https://public.example.org/approved/cc0-figure', 'https://public.example.org/approved/cc0-figure', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-internal-toc-_Toc_Appendix",
+      "name": "internal.html: 目录链接 #_Toc_Appendix 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', 'https://portal.intranet.example/knowledge/link-visibility', '#_Toc_Chapter3', 'https://portal.intranet.example/knowledge/link-visibility', 'https://public.example.org/approved/cc0-figure', 'https://public.example.org/approved/cc0-figure', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-internal-img-count",
+      "name": "internal.html: 恰好一张图片",
+      "passed": true,
+      "detail": "images=[{'alt': '公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）', 'src_prefix': 'data:image/png;base64,iVBORw0K', 'src_length': 578}]"
+    },
+    {
+      "id": "H-internal-img-alt",
+      "name": "internal.html: 图片替代文字与原项一致",
+      "passed": true,
+      "detail": "alt='公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）'"
+    },
+    {
+      "id": "H-internal-img-bytes",
+      "name": "internal.html: data URI 图片字节来自原 DOCX 媒体项",
+      "passed": true,
+      "detail": "decoded sha=b426b41357243d2912d8de72f472d302943141e4dadb2a26f004fa4127d57981"
+    },
+    {
+      "id": "H-internal-text-nav",
+      "name": "internal.html: 获准公开文字仍在结果中（nav）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-internal-text-public-link",
+      "name": "internal.html: 获准公开文字仍在结果中（public-link）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-internal-text-caption",
+      "name": "internal.html: 获准公开文字仍在结果中（caption）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-internal-text-alt",
+      "name": "internal.html: 获准公开文字仍在结果中（alt）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-internal-portal-rel",
+      "name": "internal.html: 内部版保留门户关系/字段目的地（2 处）",
+      "passed": true,
+      "detail": "count=2"
+    },
+    {
+      "id": "H-internal-public-rel",
+      "name": "internal.html: 内部版保留公开条目目的地（图片点击+链接文字，2 处）",
+      "passed": true,
+      "detail": "count=2"
+    },
+    {
+      "id": "H-internal-image-wrapped",
+      "name": "internal.html: 内部版图片仍是指向公开目的地的活链接",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external1",
+      "name": "external.html: 文件非空且为 HTML",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-toc-_Toc_Chapter1",
+      "name": "external.html: 目录链接 #_Toc_Chapter1 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-external-toc-_Toc_Chapter2",
+      "name": "external.html: 目录链接 #_Toc_Chapter2 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-external-toc-_Toc_Chapter3",
+      "name": "external.html: 目录链接 #_Toc_Chapter3 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-external-toc-_Toc_Appendix",
+      "name": "external.html: 目录链接 #_Toc_Appendix 存在且有同名书签 id",
+      "passed": true,
+      "detail": "hrefs=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1'] ids=['_Toc_Appendix', '_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3']"
+    },
+    {
+      "id": "H-external-img-count",
+      "name": "external.html: 恰好一张图片",
+      "passed": true,
+      "detail": "images=[{'alt': '公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）', 'src_prefix': 'data:image/png;base64,iVBORw0K', 'src_length': 578}]"
+    },
+    {
+      "id": "H-external-img-alt",
+      "name": "external.html: 图片替代文字与原项一致",
+      "passed": true,
+      "detail": "alt='公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）'"
+    },
+    {
+      "id": "H-external-img-bytes",
+      "name": "external.html: data URI 图片字节来自原 DOCX 媒体项",
+      "passed": true,
+      "detail": "decoded sha=b426b41357243d2912d8de72f472d302943141e4dadb2a26f004fa4127d57981"
+    },
+    {
+      "id": "H-external-text-nav",
+      "name": "external.html: 获准公开文字仍在结果中（nav）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-text-public-link",
+      "name": "external.html: 获准公开文字仍在结果中（public-link）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-text-caption",
+      "name": "external.html: 获准公开文字仍在结果中（caption）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-text-alt",
+      "name": "external.html: 获准公开文字仍在结果中（alt）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-no-offsite-href",
+      "name": "external.html: 外发版所有 href 均为文件内锚点，无站外目的地",
+      "passed": true,
+      "detail": "off-site hrefs=[]"
+    },
+    {
+      "id": "H-external-no-url-text",
+      "name": "external.html: 外发版原始 URL 字符串均已收起",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-anchors-resolve",
+      "name": "external.html: 每个锚点 href 都能在同文件找到书签 id",
+      "passed": true,
+      "detail": "unresolved=[]"
+    },
+    {
+      "id": "H-external-nav-collapsed",
+      "name": "external.html: 两处导航文字不再带活链接",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "H-external-public-text-collapsed",
+      "name": "external.html: 公开链接文字保留但目的地已收起",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-internal1",
+      "name": "internal.md: 文件非空 Markdown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-internal-bookmark-_Toc_Chapter1",
+      "name": "internal.md: 书签锚点 <a id=\"_Toc_Chapter1\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-internal-bookmark-_Toc_Chapter2",
+      "name": "internal.md: 书签锚点 <a id=\"_Toc_Chapter2\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-internal-bookmark-_Toc_Chapter3",
+      "name": "internal.md: 书签锚点 <a id=\"_Toc_Chapter3\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-internal-bookmark-_Toc_Appendix",
+      "name": "internal.md: 书签锚点 <a id=\"_Toc_Appendix\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-internal-toc-_Toc_Chapter1",
+      "name": "internal.md: Markdown 目录链接 #_Toc_Chapter1 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-internal-toc-_Toc_Chapter2",
+      "name": "internal.md: Markdown 目录链接 #_Toc_Chapter2 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-internal-toc-_Toc_Chapter3",
+      "name": "internal.md: Markdown 目录链接 #_Toc_Chapter3 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-internal-toc-_Toc_Appendix",
+      "name": "internal.md: Markdown 目录链接 #_Toc_Appendix 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-internal-img-count",
+      "name": "internal.md: 恰好一张 Markdown 图片",
+      "passed": true,
+      "detail": "images=[{'alt': '公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）', 'src_length': 578}]"
+    },
+    {
+      "id": "M-internal-img-alt",
+      "name": "internal.md: Markdown 图片替代文字与原项一致",
+      "passed": true,
+      "detail": "alt='公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）'"
+    },
+    {
+      "id": "M-internal-img-bytes",
+      "name": "internal.md: Markdown data URI 图片字节来自原 DOCX 媒体项",
+      "passed": true,
+      "detail": "decoded sha=b426b41357243d2912d8de72f472d302943141e4dadb2a26f004fa4127d57981"
+    },
+    {
+      "id": "M-internal-text-nav",
+      "name": "internal.md: 获准公开文字仍在 Markdown 中（nav）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-internal-text-public-link",
+      "name": "internal.md: 获准公开文字仍在 Markdown 中（public-link）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-internal-text-caption",
+      "name": "internal.md: 获准公开文字仍在 Markdown 中（caption）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-internal-text-alt",
+      "name": "internal.md: 获准公开文字仍在 Markdown 中（alt）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-internal-portal-links",
+      "name": "internal.md: 内部版保留门户目的地链接（2 处）",
+      "passed": true,
+      "detail": "count=2"
+    },
+    {
+      "id": "M-internal-public-links",
+      "name": "internal.md: 内部版保留公开目的地链接（图片外层+文字，2 处）",
+      "passed": true,
+      "detail": "count=2"
+    },
+    {
+      "id": "M-external1",
+      "name": "external.md: 文件非空 Markdown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-bookmark-_Toc_Chapter1",
+      "name": "external.md: 书签锚点 <a id=\"_Toc_Chapter1\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-external-bookmark-_Toc_Chapter2",
+      "name": "external.md: 书签锚点 <a id=\"_Toc_Chapter2\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-external-bookmark-_Toc_Chapter3",
+      "name": "external.md: 书签锚点 <a id=\"_Toc_Chapter3\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-external-bookmark-_Toc_Appendix",
+      "name": "external.md: 书签锚点 <a id=\"_Toc_Appendix\"></a> 存在",
+      "passed": true,
+      "detail": "ids=['_Toc_Chapter1', '_Toc_Chapter2', '_Toc_Chapter3', '_Toc_Appendix']"
+    },
+    {
+      "id": "M-external-toc-_Toc_Chapter1",
+      "name": "external.md: Markdown 目录链接 #_Toc_Chapter1 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-external-toc-_Toc_Chapter2",
+      "name": "external.md: Markdown 目录链接 #_Toc_Chapter2 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-external-toc-_Toc_Chapter3",
+      "name": "external.md: Markdown 目录链接 #_Toc_Chapter3 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-external-toc-_Toc_Appendix",
+      "name": "external.md: Markdown 目录链接 #_Toc_Appendix 指向已有书签",
+      "passed": true,
+      "detail": "targets=['#_Toc_Chapter1', '#_Toc_Chapter2', '#_Toc_Chapter3', '#_Toc_Appendix', '#_Toc_Chapter3', '#_Toc_Chapter1']"
+    },
+    {
+      "id": "M-external-img-count",
+      "name": "external.md: 恰好一张 Markdown 图片",
+      "passed": true,
+      "detail": "images=[{'alt': '公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）', 'src_length': 578}]"
+    },
+    {
+      "id": "M-external-img-alt",
+      "name": "external.md: Markdown 图片替代文字与原项一致",
+      "passed": true,
+      "detail": "alt='公开许可示意图：蓝色方块代表显式关系链接，绿色三角代表字段链接（图片本身按 CC0 1.0 授权）'"
+    },
+    {
+      "id": "M-external-img-bytes",
+      "name": "external.md: Markdown data URI 图片字节来自原 DOCX 媒体项",
+      "passed": true,
+      "detail": "decoded sha=b426b41357243d2912d8de72f472d302943141e4dadb2a26f004fa4127d57981"
+    },
+    {
+      "id": "M-external-text-nav",
+      "name": "external.md: 获准公开文字仍在 Markdown 中（nav）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-text-public-link",
+      "name": "external.md: 获准公开文字仍在 Markdown 中（public-link）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-text-caption",
+      "name": "external.md: 获准公开文字仍在 Markdown 中（caption）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-text-alt",
+      "name": "external.md: 获准公开文字仍在 Markdown 中（alt）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-no-http-targets",
+      "name": "external.md: 外发版 Markdown 已无任何 http(s) 目的地",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-no-url-text",
+      "name": "external.md: 外发版原始 URL 字符串均已收起",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "M-external-anchors-resolve",
+      "name": "external.md: 每个 Markdown 锚点目标都有对应书签",
+      "passed": true,
+      "detail": "unresolved=[]"
+    },
+    {
+      "id": "M-external-image-standalone",
+      "name": "external.md: 外发版图片不再被站外链接包裹（独立图片语法）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "id": "R-internal.html",
+      "name": "重新转换源 DOCX 可复现已提交的 internal.html（源文件可重复使用）",
+      "passed": true,
+      "detail": "reproduced 2532 chars vs committed 2532"
+    },
+    {
+      "id": "R-external.html",
+      "name": "重新转换源 DOCX 可复现已提交的 external.html（源文件可重复使用）",
+      "passed": true,
+      "detail": "reproduced 2266 chars vs committed 2266"
+    },
+    {
+      "id": "R-internal.md",
+      "name": "重新转换源 DOCX 可复现已提交的 internal.md（源文件可重复使用）",
+      "passed": true,
+      "detail": "reproduced 2286 chars vs committed 2286"
+    },
+    {
+      "id": "R-external.md",
+      "name": "重新转换源 DOCX 可复现已提交的 external.md（源文件可重复使用）",
+      "passed": true,
+      "detail": "reproduced 2052 chars vs committed 2052"
+    }
+  ]
+}
