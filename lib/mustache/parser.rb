@@ -86,6 +86,26 @@ EOF
 
     attr_reader :otag, :ctag
 
+    # Source positions recorded while parsing, only populated when the
+    # `:source_position` option is enabled. Each entry is an ordered Hash
+    # describing one recognized tag, including the delimiters that were active
+    # when it was read. Reset on every call to `#compile`.
+    attr_reader :positions
+
+    # Maps a tag sigil (the character following the opening delimiter) to the
+    # record type used in `#positions`.
+    POSITION_TYPES = {
+      '#' => :section,
+      '^' => :inverted_section,
+      '/' => :close,
+      '=' => :delimiter,
+      '!' => :comment,
+      '<' => :partial,
+      '>' => :partial,
+      '{' => :utag,
+      '&' => :utag
+    }.freeze
+
     # Accepts an options hash which does nothing but may be used in
     # the future.
     def initialize(options = {})
@@ -95,6 +115,7 @@ EOF
         @partial_resolver = options[:partial_resolver]
         raise ArgumentError.new "Missing or invalid partial_resolver" unless @partial_resolver.respond_to? :call
       end
+      @option_source_position = options[:source_position] == true
 
       # Initialize default tags
       self.otag ||= '{{'
@@ -127,6 +148,7 @@ EOF
       # Keeps information about opened sections.
       @sections = []
       @result = [:multi]
+      @positions = []
       @scanner = StringScanner.new(template)
 
       # Scan until the end of the template.
@@ -174,6 +196,11 @@ EOF
       return unless @scanner.scan @otag_regex
       padding = @scanner[1] || ''
 
+      # The opening delimiter starts after any padding captured on the same
+      # line. When a tag is not at the start of a line the padding is kept as
+      # static text, so it must not count as part of the tag's source span.
+      tag_start = pre_match_position + padding.length
+
       # Don't touch the preceding whitespace unless we're matching the start
       # of a new line.
       unless start_of_line
@@ -198,6 +225,10 @@ EOF
       fetch = [:mustache, :fetch, content.split('.')]
       prev = @result
 
+      # Capture the delimiters active for *this* tag before dispatching, since
+      # a set-delimiter tag (`=`) changes `@otag`/`@ctag` during the dispatch.
+      active_otag, active_ctag = @otag, @ctag
+
       dispatch_based_on_type(type, content, fetch, padding, pre_match_position)
 
       # The closing } in unescaped tags is just a hack for
@@ -210,6 +241,10 @@ EOF
       @scanner.skip(regexp(type)) if type
 
       find_closing_tag(@scanner, current_ctag_regex)
+
+      if @option_source_position
+        record_position(type, content, fetch, tag_start, @scanner.pos, active_otag, active_ctag)
+      end
 
       # If this tag was the only non-whitespace content on this line, strip
       # the remaining whitespace.  If not, but we've been hanging on to padding
@@ -258,6 +293,25 @@ EOF
 
     def offset
       position[0, 2]
+    end
+
+    # Builds an ordered, serializable description of a tag that was just
+    # parsed. Positions are byte offsets into the (BINARY encoded) source and
+    # therefore match the `[lineno, column]` offsets already stored on tokens.
+    # `active_otag`/`active_ctag` are the delimiters in force while the tag was
+    # read, which for a set-delimiter tag are the previous delimiters.
+    def record_position(type, content, fetch, start_byte, end_byte, active_otag, active_ctag)
+      @positions << {
+        type: POSITION_TYPES.fetch(type, :etag),
+        line: offset[0],
+        column: offset[1],
+        start: start_byte,
+        end: end_byte,
+        otag: active_otag,
+        ctag: active_ctag,
+        content: content,
+        fetch: fetch[2]
+      }
     end
 
     # Returns [lineno, column, line]

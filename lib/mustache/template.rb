@@ -59,6 +59,30 @@ class Mustache
       Parser.new(@options).compile(src)
     end
 
+    # Produces a verifiable audit of where the template actually reads data.
+    #
+    # Because customers may change delimiters in the middle of a template to
+    # keep example text intact, a naive scan for `{{ ... }}` cannot tell which
+    # occurrences are real reads and which have become plain body text. This
+    # walks the positions emitted by the parser while it compiled the source,
+    # so it knows:
+    #
+    # * every tag that genuinely reads a field, the field path it reads and
+    #   the exact source span it occupies (`#data_reads`);
+    # * every delimiter boundary, i.e. where the active delimiters change
+    #   (`#delimiter_changes`);
+    # * every `{{ ... }}` span that is *not* a tag under the active delimiters
+    #   and is therefore literal body text (`#literal_tags`).
+    #
+    # The audit is memoized in its own cache. It never touches the compiled
+    # `#render` method, so calling it neither compiles the template nor
+    # invalidates the render cache, and rendering never clears the audit.
+    #
+    # @return [Mustache::Template::Audit]
+    def audit
+      @audit ||= Audit.build(@source, audit_positions)
+    end
+
     # Returns an array of tags.
     #
     # Tags that belong to sections will be of the form `section1.tag`.
@@ -122,6 +146,139 @@ class Mustache
         else
           recursor(token, section, &block)
         end
+      end
+    end
+
+    private
+
+    # Parses the source once with source-position tracking enabled and returns
+    # the parser's ordered tag positions. Kept separate from `#tokens` so the
+    # audit never depends on (or disturbs) the render compilation path.
+    def audit_positions
+      options = (@options || {}).merge(source_position: true)
+      parser = Parser.new(options)
+      parser.compile(@source)
+      parser.positions
+    end
+
+    # An Audit is the verifiable result of walking a template's source
+    # positions. It is a plain, serializable value object with no behavior
+    # beyond convenience readers so it can be rendered directly by a preview.
+    class Audit
+      # Tags that read a value from the context at render time.
+      attr_reader :data_reads
+
+      # Set-delimiter tags, describing a boundary at which delimiters change.
+      attr_reader :delimiter_changes
+
+      # `{{ ... }}` spans that are ordinary body text because `{{ }}` is not
+      # the active delimiter at that point in the template.
+      attr_reader :literal_tags
+
+      # Every parser-recorded position, in source order.
+      attr_reader :positions
+
+      def initialize(data_reads, delimiter_changes, literal_tags, positions)
+        @data_reads = data_reads
+        @delimiter_changes = delimiter_changes
+        @literal_tags = literal_tags
+        @positions = positions
+      end
+
+      # Distinct field paths actually read, in first-use order.
+      def fields
+        @data_reads.map { |read| read[:field] }.uniq
+      end
+
+      # Builds an Audit from raw source and the parser's recorded positions.
+      def self.build(source, positions)
+        data_reads = []
+        delimiter_changes = []
+
+        positions.each do |record|
+          case record[:type]
+          when :etag, :utag, :section, :inverted_section, :partial
+            data_reads << data_read(record)
+          when :delimiter
+            delimiter_changes << delimiter_change(record)
+          end
+        end
+
+        new(data_reads, delimiter_changes, literals(source, positions), positions)
+      end
+
+      def self.data_read(record)
+        {
+          type: record[:type],
+          field: record[:fetch].join('.'),
+          line: record[:line],
+          column: record[:column],
+          start: record[:start],
+          end: record[:end],
+          otag: record[:otag],
+          ctag: record[:ctag]
+        }
+      end
+
+      def self.delimiter_change(record)
+        otag, ctag = record[:content].split(' ', 2)
+        {
+          line: record[:line],
+          column: record[:column],
+          start: record[:start],
+          end: record[:end],
+          previous_otag: record[:otag],
+          previous_ctag: record[:ctag],
+          otag: otag,
+          ctag: ctag
+        }
+      end
+
+      # Finds every `{{ ... }}` span in the source that does not overlap a
+      # real, parser-recognized tag (including set-delimiter tags). Such spans
+      # can only be literal text: if `{{ }}` were the active delimiter the
+      # parser would have consumed them.
+      def self.literals(source, positions)
+        recognized = positions.map { |record| record[:start]...record[:end] }
+
+        byte_source = source.to_s.dup.force_encoding("BINARY")
+        scanner = StringScanner.new(byte_source)
+        results = []
+
+        until scanner.eos?
+          break if scanner.scan_until(/\{\{/).nil?
+
+          opening_end = scanner.pos
+          next if scanner.scan_until(/\}\}/).nil?
+
+          span = (opening_end - 2)...scanner.pos
+          inner = byte_source.byteslice(opening_end...(scanner.pos - 2))
+          line, column = line_and_column(byte_source, span.begin)
+
+          results << {
+            line: line,
+            column: column,
+            start: span.begin,
+            end: span.end,
+            text: byte_source.byteslice(span).force_encoding(source.encoding),
+            inner: inner.force_encoding(source.encoding)
+          } unless recognized.any? { |range| range.cover?(span.begin) || span.cover?(range.begin) }
+        end
+
+        results
+      end
+
+      # Converts a byte offset into 1-based line and byte-based column numbers,
+      # matching the parser's `[lineno, column]` convention. The column points
+      # at the opening delimiter, so line one column zero is the first column.
+      def self.line_and_column(byte_source, byte_offset)
+        return [1, 0] if byte_offset.zero?
+
+        before = byte_source.byteslice(0, byte_offset).to_s
+        lines = before.split("\n", -1)
+        column = lines.last.size - 1
+        column = 0 if lines.one? && column < 0
+        [lines.size, column]
       end
     end
   end
