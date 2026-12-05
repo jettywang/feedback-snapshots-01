@@ -1182,6 +1182,86 @@ Introspection:
          is assumed.
       :param kwargs: Arbitrary parameters for import-specific functionality.
 
+Approval-gated column migrations
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The default ``DataSet.thaw()`` / ``Table.insert()`` path infers new columns from
+the incoming rows and applies the corresponding ``SchemaMigrator`` DDL
+immediately. That is convenient for ad-hoc tables, but teams ingesting
+historical CSV batches from several suppliers often need column expansion to
+be an explicit, reviewed migration step: old supplier files keep using their
+own header dialects, while a field added by a newer supplier must not alter the
+formal table until it has been approved.
+
+``playhouse.dataset_approval`` provides that governed workflow on top of
+``DataSet`` and ``SchemaMigrator``. The default ``DataSet`` behavior is
+unchanged, so existing ``thaw`` calls and older programs keep working.
+
+* ``MappingRegistry`` holds versioned per-supplier header-to-column mappings
+  (for example a legacy Chinese CSV header ``送货单号`` mapping to
+  ``delivery_no``).
+* ``ApprovalWorkflow.plan_batch`` diffs the batch headers against the
+  **physical** table columns (via ``Database.get_columns`` /
+  ``PRAGMA table_info``). Each unresolved header becomes a ``ColumnProposal``
+  with an inferred field type, the proposed ``ADD COLUMN`` DDL and a
+  matching ``DROP COLUMN`` rollback proposal.
+* Planning persists a ``planned`` migration step and a
+  ``pending_approval`` diagnostic finding. The formal schema is not modified.
+* ``ApprovalWorkflow.approve`` records an explicit decision (approver, note,
+  timestamp and the stored rollback proposal) before any DDL runs.
+* ``ApprovalWorkflow.apply`` runs the approved
+  ``SchemaMigrator.add_column`` operation inside a transactional migration
+  context and refreshes the ``DataSet`` model cache.
+* ``ApprovalWorkflow.load_batch`` loads rows through the supplier mapping and
+  the confirmed formal columns only. Unapproved headers are captured as
+  diagnostics (with sample values and occurrence counts) and never inserted
+  into the formal table.
+* ``ApprovalWorkflow.rollback`` executes the stored inverse proposal for an
+  applied step.
+
+The decisions, diagnostics and mappings are kept in three SQLite bookkeeping
+tables in the same database: ``dataset_migration_step``,
+``dataset_column_finding`` and ``dataset_column_mapping``.
+
+.. code-block:: python
+
+   from playhouse.dataset import DataSet
+   from playhouse.dataset_approval import ApprovalWorkflow, MappingRegistry
+
+   ds = DataSet('sqlite:///supplier.db')
+   registry = MappingRegistry.load('supplier_mappings.json')
+   workflow = ApprovalWorkflow(ds, mappings=registry)
+
+   # Diff the real table against the next supplier batch.
+   plan = workflow.plan_batch('supplier_delivery', 'SUP-02-2026.csv',
+                              supplier_id='SUP-02',
+                              source_batch='batch-2026')
+   step_id = plan.new_columns[0].step_id  # e.g. tax_reg_no
+
+   # Explicit approval happens before the DDL or the data write.
+   workflow.approve(step_id, approver='ops-lead', note='Approved')
+   workflow.apply(step_id)
+   workflow.load_batch('supplier_delivery', 'SUP-02-2026.csv',
+                       supplier_id='SUP-02')
+
+   # A later batch with an unapproved column loads its mapped core fields;
+   # the extra column remains in dataset_column_finding as pending_approval.
+   workflow.plan_batch('supplier_delivery', 'SUP-03-2026.csv',
+                       supplier_id='SUP-03')
+   workflow.load_batch('supplier_delivery', 'SUP-03-2026.csv',
+                       supplier_id='SUP-03')
+
+A runnable end-to-end scenario with fixture CSVs, mappings and assertion
+checks lives in ``scenario/``::
+
+    .venv/bin/python scenario/run_approval_scenario.py
+
+It writes ``scenario/out/supplier_intake.db`` (formal schema, business rows and
+migration ledger), ``scenario/out/rollback_check.db`` (a copy used to execute
+the rollback proposal) and ``scenario/out/migration_report.json`` (the full
+plan/decision/snapshot evidence). The behavior is covered by
+``tests/dataset_approval.py``.
+
 
 .. _extra-fields:
 

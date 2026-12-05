@@ -188,6 +188,29 @@ class DataSet(object):
         return count
 
 
+def guess_field_type(value):
+    """Guess the peewee field class for a single incoming value.
+
+    The inference is deliberately conservative and shared by the implicit
+    ``Table`` migration path and the approval-gated planning workflow in
+    :mod:`playhouse.dataset_approval`, so both paths propose the same column
+    type for the same observed data.
+    """
+    if isinstance(value, str):
+        return TextField
+    if isinstance(value, (datetime.date, datetime.datetime)):
+        return DateTimeField
+    elif value is True or value is False:
+        return BooleanField
+    elif isinstance(value, int):
+        return IntegerField
+    elif isinstance(value, float):
+        return FloatField
+    elif isinstance(value, Decimal):
+        return DecimalField
+    return TextField
+
+
 class Table(object):
     def __init__(self, dataset, name, model_class):
         self.dataset = dataset
@@ -224,19 +247,7 @@ class Table(object):
         self.dataset._database.execute(index)
 
     def _guess_field_type(self, value):
-        if isinstance(value, str):
-            return TextField
-        if isinstance(value, (datetime.date, datetime.datetime)):
-            return DateTimeField
-        elif value is True or value is False:
-            return BooleanField
-        elif isinstance(value, int):
-            return IntegerField
-        elif isinstance(value, float):
-            return FloatField
-        elif isinstance(value, Decimal):
-            return DecimalField
-        return TextField
+        return guess_field_type(value)
 
     @property
     def columns(self):

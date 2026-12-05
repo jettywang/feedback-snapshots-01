@@ -1,0 +1,45 @@
+{
+  "description": "供方 CSV 表头到正式表 supplier_delivery 列的版本化映射。每个历史供方保留各自的表头方言；映射只描述已确认的正式字段，未批准的新列不进入任何映射。",
+  "formal_table": "supplier_delivery",
+  "mappings": [
+    {
+      "supplier_id": "SUP-01",
+      "mapping_version": "legacy-2023",
+      "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+      "header_map": {
+        "送货单号": "delivery_no",
+        "供应商编码": "supplier_code",
+        "商品编码": "sku",
+        "商品名称": "product_name",
+        "数量": "quantity",
+        "送货日期": "delivered_on"
+      }
+    },
+    {
+      "supplier_id": "SUP-02",
+      "mapping_version": "csv-2025-base",
+      "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+      "header_map": {
+        "delivery_no": "delivery_no",
+        "supplier_code": "supplier_code",
+        "sku": "sku",
+        "product_name": "product_name",
+        "quantity": "quantity",
+        "delivered_on": "delivered_on"
+      }
+    },
+    {
+      "supplier_id": "SUP-03",
+      "mapping_version": "legacy-2026",
+      "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+      "header_map": {
+        "单号": "delivery_no",
+        "供方": "supplier_code",
+        "货号": "sku",
+        "品名": "product_name",
+        "件数": "quantity",
+        "日期": "delivered_on"
+      }
+    }
+  ]
+}

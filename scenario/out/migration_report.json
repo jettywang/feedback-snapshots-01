@@ -1,0 +1,2478 @@
+{
+  "question_id": "FB-20261205-WORK-58522",
+  "title": "导入数据触发列迁移的审批 - 分阶段迁移场景证据",
+  "generated_at": "2026-12-05T17:53:33+00:00",
+  "formal_table": "supplier_delivery",
+  "db_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/out/supplier_intake.db",
+  "rollback_check_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/out/rollback_check.db",
+  "fixtures": {
+    "mappings": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/fixtures/mappings/supplier_mappings.json",
+    "historical_batch": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/fixtures/csv/historical_SUP-01_2023.csv",
+    "approved_batch": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/fixtures/csv/approved_SUP-02_2026.csv",
+    "pending_batch": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/fixtures/csv/pending_SUP-03_2026.csv"
+  },
+  "plans": {
+    "historical": {
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2023-historical",
+      "supplier_id": "SUP-01",
+      "mapping_versions": [
+        "legacy-2023"
+      ],
+      "headers": [
+        "送货单号",
+        "供应商编码",
+        "商品编码",
+        "商品名称",
+        "数量",
+        "送货日期"
+      ],
+      "existing_columns": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on"
+      ],
+      "resolved_headers": {
+        "送货单号": "delivery_no",
+        "供应商编码": "supplier_code",
+        "商品编码": "sku",
+        "商品名称": "product_name",
+        "数量": "quantity",
+        "送货日期": "delivered_on"
+      },
+      "new_columns": []
+    },
+    "approved_batch": {
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2026-approved-tax",
+      "supplier_id": "SUP-02",
+      "mapping_versions": [
+        "csv-2025-base"
+      ],
+      "headers": [
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on",
+        "tax_reg_no"
+      ],
+      "existing_columns": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on"
+      ],
+      "resolved_headers": {
+        "delivery_no": "delivery_no",
+        "supplier_code": "supplier_code",
+        "sku": "sku",
+        "product_name": "product_name",
+        "quantity": "quantity",
+        "delivered_on": "delivered_on"
+      },
+      "new_columns": [
+        {
+          "raw_header": "tax_reg_no",
+          "column_name": "tax_reg_no",
+          "field_type": "TextField",
+          "samples": [
+            "91310000MA1FL2XQ4A",
+            "91310000MA1FL2XQ4A",
+            "91320100MA2H8K7P2B"
+          ],
+          "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+          "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+          "step_id": "MIG-19aa4d04e3ac"
+        }
+      ]
+    },
+    "pending_batch": {
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2026-pending-quality",
+      "supplier_id": "SUP-03",
+      "mapping_versions": [
+        "legacy-2026"
+      ],
+      "headers": [
+        "单号",
+        "供方",
+        "货号",
+        "品名",
+        "件数",
+        "日期",
+        "quality_cert_code"
+      ],
+      "existing_columns": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on",
+        "tax_reg_no"
+      ],
+      "resolved_headers": {
+        "单号": "delivery_no",
+        "供方": "supplier_code",
+        "货号": "sku",
+        "品名": "product_name",
+        "件数": "quantity",
+        "日期": "delivered_on"
+      },
+      "new_columns": [
+        {
+          "raw_header": "quality_cert_code",
+          "column_name": "quality_cert_code",
+          "field_type": "TextField",
+          "samples": [
+            "QC-2026-7781",
+            "QC-2026-7782",
+            "QC-2026-7783"
+          ],
+          "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"quality_cert_code\" TEXT",
+          "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+          "step_id": "MIG-892b44fec5f1"
+        }
+      ]
+    }
+  },
+  "load_results": {
+    "historical": {
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2023-historical",
+      "supplier_id": "SUP-01",
+      "rows_seen": 3,
+      "rows_loaded": 3,
+      "columns_written": [
+        "delivered_on",
+        "delivery_no",
+        "product_name",
+        "quantity",
+        "sku",
+        "supplier_code"
+      ],
+      "ignored_headers": [],
+      "diagnostic_headers": []
+    },
+    "approved_batch": {
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2026-approved-tax",
+      "supplier_id": "SUP-02",
+      "rows_seen": 3,
+      "rows_loaded": 3,
+      "columns_written": [
+        "delivered_on",
+        "delivery_no",
+        "product_name",
+        "quantity",
+        "sku",
+        "supplier_code",
+        "tax_reg_no"
+      ],
+      "ignored_headers": [],
+      "diagnostic_headers": []
+    },
+    "pending_batch": {
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2026-pending-quality",
+      "supplier_id": "SUP-03",
+      "rows_seen": 3,
+      "rows_loaded": 3,
+      "columns_written": [
+        "delivered_on",
+        "delivery_no",
+        "product_name",
+        "quantity",
+        "sku",
+        "supplier_code"
+      ],
+      "ignored_headers": [
+        "quality_cert_code"
+      ],
+      "diagnostic_headers": [
+        "quality_cert_code"
+      ]
+    }
+  },
+  "decisions": {
+    "approved_step": {
+      "step_id": "MIG-19aa4d04e3ac",
+      "seq": 1,
+      "table_name": "supplier_delivery",
+      "column_name": "tax_reg_no",
+      "raw_header": "tax_reg_no",
+      "supplier_id": "SUP-02",
+      "source_batch": "batch-2026-approved-tax",
+      "field_type": "TextField",
+      "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+      "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+      "status": "applied",
+      "approver": "ops-lead@supply-team",
+      "approval_note": "SUP-02 统一社会信用代码为供方合规字段；批准新增可空列，按“批准→迁移→导入”分阶段执行，并保留 DROP COLUMN 回滚提议。",
+      "decided_at": "2026-12-05T17:53:33+00:00",
+      "applied_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+      "applied_at": "2026-12-05T17:53:33+00:00",
+      "rollback_executed_sql": null,
+      "rolled_back_at": null,
+      "created_at": "2026-12-05T17:53:33+00:00",
+      "updated_at": "2026-12-05T17:53:33+00:00",
+      "samples": [
+        "91310000MA1FL2XQ4A",
+        "91310000MA1FL2XQ4A",
+        "91320100MA2H8K7P2B"
+      ],
+      "rollback_proposal": {
+        "step_id": "MIG-19aa4d04e3ac",
+        "table_name": "supplier_delivery",
+        "column_name": "tax_reg_no",
+        "change": "add_column",
+        "rollback_operations": [
+          {
+            "op": "drop_column",
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no"
+          }
+        ],
+        "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "approved_by": "ops-lead@supply-team",
+        "generated_at": "2026-12-05T17:53:33+00:00"
+      }
+    },
+    "approval_decision": {
+      "step_id": "MIG-19aa4d04e3ac",
+      "seq": 1,
+      "table_name": "supplier_delivery",
+      "column_name": "tax_reg_no",
+      "raw_header": "tax_reg_no",
+      "supplier_id": "SUP-02",
+      "source_batch": "batch-2026-approved-tax",
+      "field_type": "TextField",
+      "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+      "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+      "status": "approved",
+      "approver": "ops-lead@supply-team",
+      "approval_note": "SUP-02 统一社会信用代码为供方合规字段；批准新增可空列，按“批准→迁移→导入”分阶段执行，并保留 DROP COLUMN 回滚提议。",
+      "decided_at": "2026-12-05T17:53:33+00:00",
+      "applied_ddl": null,
+      "applied_at": null,
+      "rollback_executed_sql": null,
+      "rolled_back_at": null,
+      "created_at": "2026-12-05T17:53:33+00:00",
+      "updated_at": "2026-12-05T17:53:33+00:00",
+      "samples": [
+        "91310000MA1FL2XQ4A",
+        "91310000MA1FL2XQ4A",
+        "91320100MA2H8K7P2B"
+      ],
+      "rollback_proposal": {
+        "step_id": "MIG-19aa4d04e3ac",
+        "table_name": "supplier_delivery",
+        "column_name": "tax_reg_no",
+        "change": "add_column",
+        "rollback_operations": [
+          {
+            "op": "drop_column",
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no"
+          }
+        ],
+        "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "approved_by": "ops-lead@supply-team",
+        "generated_at": "2026-12-05T17:53:33+00:00"
+      }
+    },
+    "pending_step": {
+      "step_id": "MIG-892b44fec5f1",
+      "seq": 2,
+      "table_name": "supplier_delivery",
+      "column_name": "quality_cert_code",
+      "raw_header": "quality_cert_code",
+      "supplier_id": "SUP-03",
+      "source_batch": "batch-2026-pending-quality",
+      "field_type": "TextField",
+      "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"quality_cert_code\" TEXT",
+      "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+      "status": "planned",
+      "approver": null,
+      "approval_note": null,
+      "decided_at": null,
+      "applied_ddl": null,
+      "applied_at": null,
+      "rollback_executed_sql": null,
+      "rolled_back_at": null,
+      "created_at": "2026-12-05T17:53:33+00:00",
+      "updated_at": "2026-12-05T17:53:33+00:00",
+      "samples": [
+        "QC-2026-7781",
+        "QC-2026-7782",
+        "QC-2026-7783"
+      ],
+      "rollback_proposal": {
+        "step_id": "MIG-892b44fec5f1",
+        "table_name": "supplier_delivery",
+        "column_name": "quality_cert_code",
+        "change": "add_column",
+        "rollback_operations": [
+          {
+            "op": "drop_column",
+            "table_name": "supplier_delivery",
+            "column_name": "quality_cert_code"
+          }
+        ],
+        "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+        "approved_by": null,
+        "generated_at": "2026-12-05T17:53:33+00:00"
+      }
+    }
+  },
+  "rollback_verification": {
+    "step_id": "MIG-19aa4d04e3ac",
+    "proposal_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+    "executed_sql_on_copy": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+    "sql_matches_proposal": true,
+    "copy_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/out/rollback_check.db",
+    "tax_reg_no_present_after_rollback": false,
+    "row_count_after_rollback": 9,
+    "approved_batch_rows_intact": true
+  },
+  "stages": [
+    {
+      "name": "00_initial",
+      "label": "初始正式表与映射登记",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 0,
+        "steps": [],
+        "findings": [],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "01_legacy_loaded",
+      "label": "历史批次按旧映射导入完成",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 3,
+        "steps": [],
+        "findings": [],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "02_plan_approved_batch",
+      "label": "获准批次差异已计划、尚未批准",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 3,
+        "steps": [
+          {
+            "step_id": "MIG-19aa4d04e3ac",
+            "seq": 1,
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no",
+            "raw_header": "tax_reg_no",
+            "supplier_id": "SUP-02",
+            "source_batch": "batch-2026-approved-tax",
+            "field_type": "TextField",
+            "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+            "status": "planned",
+            "approver": null,
+            "approval_note": null,
+            "decided_at": null,
+            "applied_ddl": null,
+            "applied_at": null,
+            "rollback_executed_sql": null,
+            "rolled_back_at": null,
+            "created_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ],
+            "rollback_proposal": {
+              "step_id": "MIG-19aa4d04e3ac",
+              "table_name": "supplier_delivery",
+              "column_name": "tax_reg_no",
+              "change": "add_column",
+              "rollback_operations": [
+                {
+                  "op": "drop_column",
+                  "table_name": "supplier_delivery",
+                  "column_name": "tax_reg_no"
+                }
+              ],
+              "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+              "approved_by": null,
+              "generated_at": "2026-12-05T17:53:33+00:00"
+            }
+          }
+        ],
+        "findings": [
+          {
+            "finding_id": "FND-5845e92e45d9",
+            "table_name": "supplier_delivery",
+            "source_batch": "batch-2026-approved-tax",
+            "supplier_id": "SUP-02",
+            "raw_header": "tax_reg_no",
+            "canonical_name": "tax_reg_no",
+            "inferred_type": "TextField",
+            "occurrence_rows": 3,
+            "status": "pending_approval",
+            "step_id": "MIG-19aa4d04e3ac",
+            "first_seen_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ]
+          }
+        ],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03_approved_before_ddl",
+      "label": "已批准但未应用：结构不变",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 3,
+        "steps": [
+          {
+            "step_id": "MIG-19aa4d04e3ac",
+            "seq": 1,
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no",
+            "raw_header": "tax_reg_no",
+            "supplier_id": "SUP-02",
+            "source_batch": "batch-2026-approved-tax",
+            "field_type": "TextField",
+            "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+            "status": "approved",
+            "approver": "ops-lead@supply-team",
+            "approval_note": "SUP-02 统一社会信用代码为供方合规字段；批准新增可空列，按“批准→迁移→导入”分阶段执行，并保留 DROP COLUMN 回滚提议。",
+            "decided_at": "2026-12-05T17:53:33+00:00",
+            "applied_ddl": null,
+            "applied_at": null,
+            "rollback_executed_sql": null,
+            "rolled_back_at": null,
+            "created_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ],
+            "rollback_proposal": {
+              "step_id": "MIG-19aa4d04e3ac",
+              "table_name": "supplier_delivery",
+              "column_name": "tax_reg_no",
+              "change": "add_column",
+              "rollback_operations": [
+                {
+                  "op": "drop_column",
+                  "table_name": "supplier_delivery",
+                  "column_name": "tax_reg_no"
+                }
+              ],
+              "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+              "approved_by": "ops-lead@supply-team",
+              "generated_at": "2026-12-05T17:53:33+00:00"
+            }
+          }
+        ],
+        "findings": [
+          {
+            "finding_id": "FND-5845e92e45d9",
+            "table_name": "supplier_delivery",
+            "source_batch": "batch-2026-approved-tax",
+            "supplier_id": "SUP-02",
+            "raw_header": "tax_reg_no",
+            "canonical_name": "tax_reg_no",
+            "inferred_type": "TextField",
+            "occurrence_rows": 3,
+            "status": "approved",
+            "step_id": "MIG-19aa4d04e3ac",
+            "first_seen_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ]
+          }
+        ],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "04_migration_applied",
+      "label": "批准列已进入物理表",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "tax_reg_no",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 3,
+        "steps": [
+          {
+            "step_id": "MIG-19aa4d04e3ac",
+            "seq": 1,
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no",
+            "raw_header": "tax_reg_no",
+            "supplier_id": "SUP-02",
+            "source_batch": "batch-2026-approved-tax",
+            "field_type": "TextField",
+            "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+            "status": "applied",
+            "approver": "ops-lead@supply-team",
+            "approval_note": "SUP-02 统一社会信用代码为供方合规字段；批准新增可空列，按“批准→迁移→导入”分阶段执行，并保留 DROP COLUMN 回滚提议。",
+            "decided_at": "2026-12-05T17:53:33+00:00",
+            "applied_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "applied_at": "2026-12-05T17:53:33+00:00",
+            "rollback_executed_sql": null,
+            "rolled_back_at": null,
+            "created_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ],
+            "rollback_proposal": {
+              "step_id": "MIG-19aa4d04e3ac",
+              "table_name": "supplier_delivery",
+              "column_name": "tax_reg_no",
+              "change": "add_column",
+              "rollback_operations": [
+                {
+                  "op": "drop_column",
+                  "table_name": "supplier_delivery",
+                  "column_name": "tax_reg_no"
+                }
+              ],
+              "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+              "approved_by": "ops-lead@supply-team",
+              "generated_at": "2026-12-05T17:53:33+00:00"
+            }
+          }
+        ],
+        "findings": [
+          {
+            "finding_id": "FND-5845e92e45d9",
+            "table_name": "supplier_delivery",
+            "source_batch": "batch-2026-approved-tax",
+            "supplier_id": "SUP-02",
+            "raw_header": "tax_reg_no",
+            "canonical_name": "tax_reg_no",
+            "inferred_type": "TextField",
+            "occurrence_rows": 3,
+            "status": "approved",
+            "step_id": "MIG-19aa4d04e3ac",
+            "first_seen_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ]
+          }
+        ],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2026-with-tax",
+            "description": "SUP-02 列迁移获批后的映射版本，纳入 tax_reg_no。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code",
+              "tax_reg_no": "tax_reg_no"
+            },
+            "source_batch": "batch-2026-approved-tax",
+            "approved_step_id": "MIG-19aa4d04e3ac",
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "05_approved_rows_loaded",
+      "label": "获准批次业务行已保存",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "tax_reg_no",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 6,
+        "steps": [
+          {
+            "step_id": "MIG-19aa4d04e3ac",
+            "seq": 1,
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no",
+            "raw_header": "tax_reg_no",
+            "supplier_id": "SUP-02",
+            "source_batch": "batch-2026-approved-tax",
+            "field_type": "TextField",
+            "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+            "status": "applied",
+            "approver": "ops-lead@supply-team",
+            "approval_note": "SUP-02 统一社会信用代码为供方合规字段；批准新增可空列，按“批准→迁移→导入”分阶段执行，并保留 DROP COLUMN 回滚提议。",
+            "decided_at": "2026-12-05T17:53:33+00:00",
+            "applied_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "applied_at": "2026-12-05T17:53:33+00:00",
+            "rollback_executed_sql": null,
+            "rolled_back_at": null,
+            "created_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ],
+            "rollback_proposal": {
+              "step_id": "MIG-19aa4d04e3ac",
+              "table_name": "supplier_delivery",
+              "column_name": "tax_reg_no",
+              "change": "add_column",
+              "rollback_operations": [
+                {
+                  "op": "drop_column",
+                  "table_name": "supplier_delivery",
+                  "column_name": "tax_reg_no"
+                }
+              ],
+              "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+              "approved_by": "ops-lead@supply-team",
+              "generated_at": "2026-12-05T17:53:33+00:00"
+            }
+          }
+        ],
+        "findings": [
+          {
+            "finding_id": "FND-5845e92e45d9",
+            "table_name": "supplier_delivery",
+            "source_batch": "batch-2026-approved-tax",
+            "supplier_id": "SUP-02",
+            "raw_header": "tax_reg_no",
+            "canonical_name": "tax_reg_no",
+            "inferred_type": "TextField",
+            "occurrence_rows": 3,
+            "status": "approved",
+            "step_id": "MIG-19aa4d04e3ac",
+            "first_seen_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ]
+          }
+        ],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2026-with-tax",
+            "description": "SUP-02 列迁移获批后的映射版本，纳入 tax_reg_no。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code",
+              "tax_reg_no": "tax_reg_no"
+            },
+            "source_batch": "batch-2026-approved-tax",
+            "approved_step_id": "MIG-19aa4d04e3ac",
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "06_pending_diagnostic_only",
+      "label": "待核对输入：核心行入库，新列仅入诊断",
+      "state": {
+        "table_name": "supplier_delivery",
+        "columns": [
+          {
+            "cid": 0,
+            "name": "id",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 1
+          },
+          {
+            "cid": 1,
+            "name": "delivery_no",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 2,
+            "name": "supplier_code",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 3,
+            "name": "sku",
+            "type": "TEXT",
+            "notnull": true,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 4,
+            "name": "product_name",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 5,
+            "name": "quantity",
+            "type": "INTEGER",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 6,
+            "name": "delivered_on",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          },
+          {
+            "cid": 7,
+            "name": "tax_reg_no",
+            "type": "TEXT",
+            "notnull": false,
+            "default": null,
+            "pk": 0
+          }
+        ],
+        "row_count": 9,
+        "steps": [
+          {
+            "step_id": "MIG-19aa4d04e3ac",
+            "seq": 1,
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no",
+            "raw_header": "tax_reg_no",
+            "supplier_id": "SUP-02",
+            "source_batch": "batch-2026-approved-tax",
+            "field_type": "TextField",
+            "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+            "status": "applied",
+            "approver": "ops-lead@supply-team",
+            "approval_note": "SUP-02 统一社会信用代码为供方合规字段；批准新增可空列，按“批准→迁移→导入”分阶段执行，并保留 DROP COLUMN 回滚提议。",
+            "decided_at": "2026-12-05T17:53:33+00:00",
+            "applied_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+            "applied_at": "2026-12-05T17:53:33+00:00",
+            "rollback_executed_sql": null,
+            "rolled_back_at": null,
+            "created_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ],
+            "rollback_proposal": {
+              "step_id": "MIG-19aa4d04e3ac",
+              "table_name": "supplier_delivery",
+              "column_name": "tax_reg_no",
+              "change": "add_column",
+              "rollback_operations": [
+                {
+                  "op": "drop_column",
+                  "table_name": "supplier_delivery",
+                  "column_name": "tax_reg_no"
+                }
+              ],
+              "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+              "approved_by": "ops-lead@supply-team",
+              "generated_at": "2026-12-05T17:53:33+00:00"
+            }
+          },
+          {
+            "step_id": "MIG-892b44fec5f1",
+            "seq": 2,
+            "table_name": "supplier_delivery",
+            "column_name": "quality_cert_code",
+            "raw_header": "quality_cert_code",
+            "supplier_id": "SUP-03",
+            "source_batch": "batch-2026-pending-quality",
+            "field_type": "TextField",
+            "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"quality_cert_code\" TEXT",
+            "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+            "status": "planned",
+            "approver": null,
+            "approval_note": null,
+            "decided_at": null,
+            "applied_ddl": null,
+            "applied_at": null,
+            "rollback_executed_sql": null,
+            "rolled_back_at": null,
+            "created_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "QC-2026-7781",
+              "QC-2026-7782",
+              "QC-2026-7783"
+            ],
+            "rollback_proposal": {
+              "step_id": "MIG-892b44fec5f1",
+              "table_name": "supplier_delivery",
+              "column_name": "quality_cert_code",
+              "change": "add_column",
+              "rollback_operations": [
+                {
+                  "op": "drop_column",
+                  "table_name": "supplier_delivery",
+                  "column_name": "quality_cert_code"
+                }
+              ],
+              "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+              "approved_by": null,
+              "generated_at": "2026-12-05T17:53:33+00:00"
+            }
+          }
+        ],
+        "findings": [
+          {
+            "finding_id": "FND-036cd3d6c2cf",
+            "table_name": "supplier_delivery",
+            "source_batch": "batch-2026-pending-quality",
+            "supplier_id": "SUP-03",
+            "raw_header": "quality_cert_code",
+            "canonical_name": "quality_cert_code",
+            "inferred_type": "TextField",
+            "occurrence_rows": 3,
+            "status": "pending_approval",
+            "step_id": "MIG-892b44fec5f1",
+            "first_seen_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "QC-2026-7781",
+              "QC-2026-7782",
+              "QC-2026-7783"
+            ]
+          },
+          {
+            "finding_id": "FND-5845e92e45d9",
+            "table_name": "supplier_delivery",
+            "source_batch": "batch-2026-approved-tax",
+            "supplier_id": "SUP-02",
+            "raw_header": "tax_reg_no",
+            "canonical_name": "tax_reg_no",
+            "inferred_type": "TextField",
+            "occurrence_rows": 3,
+            "status": "approved",
+            "step_id": "MIG-19aa4d04e3ac",
+            "first_seen_at": "2026-12-05T17:53:33+00:00",
+            "updated_at": "2026-12-05T17:53:33+00:00",
+            "samples": [
+              "91310000MA1FL2XQ4A",
+              "91310000MA1FL2XQ4A",
+              "91320100MA2H8K7P2B"
+            ]
+          }
+        ],
+        "mappings": [
+          {
+            "supplier_id": "SUP-01",
+            "mapping_version": "legacy-2023",
+            "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+            "header_map": {
+              "供应商编码": "supplier_code",
+              "商品名称": "product_name",
+              "商品编码": "sku",
+              "数量": "quantity",
+              "送货单号": "delivery_no",
+              "送货日期": "delivered_on"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2025-base",
+            "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-03",
+            "mapping_version": "legacy-2026",
+            "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+            "header_map": {
+              "件数": "quantity",
+              "供方": "supplier_code",
+              "单号": "delivery_no",
+              "品名": "product_name",
+              "日期": "delivered_on",
+              "货号": "sku"
+            },
+            "source_batch": null,
+            "approved_step_id": null,
+            "created_at": "2026-12-05T17:53:33+00:00"
+          },
+          {
+            "supplier_id": "SUP-02",
+            "mapping_version": "csv-2026-with-tax",
+            "description": "SUP-02 列迁移获批后的映射版本，纳入 tax_reg_no。",
+            "header_map": {
+              "delivered_on": "delivered_on",
+              "delivery_no": "delivery_no",
+              "product_name": "product_name",
+              "quantity": "quantity",
+              "sku": "sku",
+              "supplier_code": "supplier_code",
+              "tax_reg_no": "tax_reg_no"
+            },
+            "source_batch": "batch-2026-approved-tax",
+            "approved_step_id": "MIG-19aa4d04e3ac",
+            "created_at": "2026-12-05T17:53:33+00:00"
+          }
+        ]
+      }
+    }
+  ],
+  "final_schema": [
+    {
+      "cid": 0,
+      "name": "id",
+      "type": "INTEGER",
+      "notnull": 0,
+      "dflt_value": null,
+      "pk": 1
+    },
+    {
+      "cid": 1,
+      "name": "delivery_no",
+      "type": "TEXT",
+      "notnull": 1,
+      "dflt_value": null,
+      "pk": 0
+    },
+    {
+      "cid": 2,
+      "name": "supplier_code",
+      "type": "TEXT",
+      "notnull": 1,
+      "dflt_value": null,
+      "pk": 0
+    },
+    {
+      "cid": 3,
+      "name": "sku",
+      "type": "TEXT",
+      "notnull": 1,
+      "dflt_value": null,
+      "pk": 0
+    },
+    {
+      "cid": 4,
+      "name": "product_name",
+      "type": "TEXT",
+      "notnull": 0,
+      "dflt_value": null,
+      "pk": 0
+    },
+    {
+      "cid": 5,
+      "name": "quantity",
+      "type": "INTEGER",
+      "notnull": 0,
+      "dflt_value": null,
+      "pk": 0
+    },
+    {
+      "cid": 6,
+      "name": "delivered_on",
+      "type": "TEXT",
+      "notnull": 0,
+      "dflt_value": null,
+      "pk": 0
+    },
+    {
+      "cid": 7,
+      "name": "tax_reg_no",
+      "type": "TEXT",
+      "notnull": 0,
+      "dflt_value": null,
+      "pk": 0
+    }
+  ],
+  "final_business_rows": [
+    {
+      "id": 1,
+      "delivery_no": "DL-2023-0001",
+      "supplier_code": "SUP-01",
+      "sku": "SKU-A100",
+      "product_name": "不锈钢法兰 DN50",
+      "quantity": 120,
+      "delivered_on": "2023-03-12",
+      "tax_reg_no": null
+    },
+    {
+      "id": 2,
+      "delivery_no": "DL-2023-0002",
+      "supplier_code": "SUP-01",
+      "sku": "SKU-A101",
+      "product_name": "碳钢螺栓 M12",
+      "quantity": 480,
+      "delivered_on": "2023-03-14",
+      "tax_reg_no": null
+    },
+    {
+      "id": 3,
+      "delivery_no": "DL-2023-0003",
+      "supplier_code": "SUP-01",
+      "sku": "SKU-A102",
+      "product_name": "丁腈密封圈",
+      "quantity": 2000,
+      "delivered_on": "2023-04-02",
+      "tax_reg_no": null
+    },
+    {
+      "id": 4,
+      "delivery_no": "DL-2026-1001",
+      "supplier_code": "SUP-02",
+      "sku": "SKU-B200",
+      "product_name": "伺服电机 750W",
+      "quantity": 6,
+      "delivered_on": "2026-01-08",
+      "tax_reg_no": "91310000MA1FL2XQ4A"
+    },
+    {
+      "id": 5,
+      "delivery_no": "DL-2026-1002",
+      "supplier_code": "SUP-02",
+      "sku": "SKU-B201",
+      "product_name": "行星减速器",
+      "quantity": 4,
+      "delivered_on": "2026-01-09",
+      "tax_reg_no": "91310000MA1FL2XQ4A"
+    },
+    {
+      "id": 6,
+      "delivery_no": "DL-2026-1003",
+      "supplier_code": "SUP-02",
+      "sku": "SKU-B202",
+      "product_name": "弹性联轴器",
+      "quantity": 30,
+      "delivered_on": "2026-01-10",
+      "tax_reg_no": "91320100MA2H8K7P2B"
+    },
+    {
+      "id": 7,
+      "delivery_no": "DL-2026-2001",
+      "supplier_code": "SUP-03",
+      "sku": "SKU-C300",
+      "product_name": "深沟球轴承 6208",
+      "quantity": 24,
+      "delivered_on": "2026-02-01",
+      "tax_reg_no": null
+    },
+    {
+      "id": 8,
+      "delivery_no": "DL-2026-2002",
+      "supplier_code": "SUP-03",
+      "sku": "SKU-C301",
+      "product_name": "液压电磁阀",
+      "quantity": 12,
+      "delivered_on": "2026-02-02",
+      "tax_reg_no": null
+    },
+    {
+      "id": 9,
+      "delivery_no": "DL-2026-2003",
+      "supplier_code": "SUP-03",
+      "sku": "SKU-C302",
+      "product_name": "氟橡胶密封套件",
+      "quantity": 60,
+      "delivered_on": "2026-02-03",
+      "tax_reg_no": null
+    }
+  ],
+  "ledger_steps": [
+    {
+      "step_id": "MIG-19aa4d04e3ac",
+      "seq": 1,
+      "table_name": "supplier_delivery",
+      "column_name": "tax_reg_no",
+      "raw_header": "tax_reg_no",
+      "supplier_id": "SUP-02",
+      "source_batch": "batch-2026-approved-tax",
+      "field_type": "TextField",
+      "status": "applied",
+      "approver": "ops-lead@supply-team",
+      "decided_at": "2026-12-05T17:53:33+00:00",
+      "applied_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+      "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+      "rollback_proposal_json": "{\"step_id\": \"MIG-19aa4d04e3ac\", \"table_name\": \"supplier_delivery\", \"column_name\": \"tax_reg_no\", \"change\": \"add_column\", \"rollback_operations\": [{\"op\": \"drop_column\", \"table_name\": \"supplier_delivery\", \"column_name\": \"tax_reg_no\"}], \"rollback_sql\": \"ALTER TABLE \\\"supplier_delivery\\\" DROP COLUMN \\\"tax_reg_no\\\"\", \"approved_by\": \"ops-lead@supply-team\", \"generated_at\": \"2026-12-05T17:53:33+00:00\"}",
+      "rollback_executed_sql": null,
+      "rolled_back_at": null
+    },
+    {
+      "step_id": "MIG-892b44fec5f1",
+      "seq": 2,
+      "table_name": "supplier_delivery",
+      "column_name": "quality_cert_code",
+      "raw_header": "quality_cert_code",
+      "supplier_id": "SUP-03",
+      "source_batch": "batch-2026-pending-quality",
+      "field_type": "TextField",
+      "status": "planned",
+      "approver": null,
+      "decided_at": null,
+      "applied_ddl": null,
+      "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+      "rollback_proposal_json": "{\"step_id\": \"MIG-892b44fec5f1\", \"table_name\": \"supplier_delivery\", \"column_name\": \"quality_cert_code\", \"change\": \"add_column\", \"rollback_operations\": [{\"op\": \"drop_column\", \"table_name\": \"supplier_delivery\", \"column_name\": \"quality_cert_code\"}], \"rollback_sql\": \"ALTER TABLE \\\"supplier_delivery\\\" DROP COLUMN \\\"quality_cert_code\\\"\", \"approved_by\": null, \"generated_at\": \"2026-12-05T17:53:33+00:00\"}",
+      "rollback_executed_sql": null,
+      "rolled_back_at": null
+    }
+  ],
+  "diagnostic_findings": [
+    {
+      "finding_id": "FND-5845e92e45d9",
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2026-approved-tax",
+      "supplier_id": "SUP-02",
+      "raw_header": "tax_reg_no",
+      "canonical_name": "tax_reg_no",
+      "inferred_type": "TextField",
+      "samples_json": "[\"91310000MA1FL2XQ4A\", \"91310000MA1FL2XQ4A\", \"91320100MA2H8K7P2B\"]",
+      "occurrence_rows": 3,
+      "status": "approved",
+      "step_id": "MIG-19aa4d04e3ac",
+      "first_seen_at": "2026-12-05T17:53:33+00:00",
+      "updated_at": "2026-12-05T17:53:33+00:00"
+    },
+    {
+      "finding_id": "FND-036cd3d6c2cf",
+      "table_name": "supplier_delivery",
+      "source_batch": "batch-2026-pending-quality",
+      "supplier_id": "SUP-03",
+      "raw_header": "quality_cert_code",
+      "canonical_name": "quality_cert_code",
+      "inferred_type": "TextField",
+      "samples_json": "[\"QC-2026-7781\", \"QC-2026-7782\", \"QC-2026-7783\"]",
+      "occurrence_rows": 3,
+      "status": "pending_approval",
+      "step_id": "MIG-892b44fec5f1",
+      "first_seen_at": "2026-12-05T17:53:33+00:00",
+      "updated_at": "2026-12-05T17:53:33+00:00"
+    }
+  ],
+  "mapping_registry": [
+    {
+      "supplier_id": "SUP-01",
+      "mapping_version": "legacy-2023",
+      "description": "历史供方 SUP-01 2023 年老版 CSV：中文表头，旧版导入程序一直按此映射读入。",
+      "header_map_json": "{\"供应商编码\": \"supplier_code\", \"商品名称\": \"product_name\", \"商品编码\": \"sku\", \"数量\": \"quantity\", \"送货单号\": \"delivery_no\", \"送货日期\": \"delivered_on\"}",
+      "source_batch": null,
+      "approved_step_id": null,
+      "created_at": "2026-12-05T17:53:33+00:00"
+    },
+    {
+      "supplier_id": "SUP-02",
+      "mapping_version": "csv-2025-base",
+      "description": "供方 SUP-02 2025 年起使用的英文表头（列扩充获批前的基线映射）。",
+      "header_map_json": "{\"delivered_on\": \"delivered_on\", \"delivery_no\": \"delivery_no\", \"product_name\": \"product_name\", \"quantity\": \"quantity\", \"sku\": \"sku\", \"supplier_code\": \"supplier_code\"}",
+      "source_batch": null,
+      "approved_step_id": null,
+      "created_at": "2026-12-05T17:53:33+00:00"
+    },
+    {
+      "supplier_id": "SUP-03",
+      "mapping_version": "legacy-2026",
+      "description": "供方 SUP-03 2026 年待核对批次使用的中文短表头方言。",
+      "header_map_json": "{\"件数\": \"quantity\", \"供方\": \"supplier_code\", \"单号\": \"delivery_no\", \"品名\": \"product_name\", \"日期\": \"delivered_on\", \"货号\": \"sku\"}",
+      "source_batch": null,
+      "approved_step_id": null,
+      "created_at": "2026-12-05T17:53:33+00:00"
+    },
+    {
+      "supplier_id": "SUP-02",
+      "mapping_version": "csv-2026-with-tax",
+      "description": "SUP-02 列迁移获批后的映射版本，纳入 tax_reg_no。",
+      "header_map_json": "{\"delivered_on\": \"delivered_on\", \"delivery_no\": \"delivery_no\", \"product_name\": \"product_name\", \"quantity\": \"quantity\", \"sku\": \"sku\", \"supplier_code\": \"supplier_code\", \"tax_reg_no\": \"tax_reg_no\"}",
+      "source_batch": "batch-2026-approved-tax",
+      "approved_step_id": "MIG-19aa4d04e3ac",
+      "created_at": "2026-12-05T17:53:33+00:00"
+    }
+  ],
+  "checks": [
+    {
+      "label": "正式表初始为 7 个基础列（旧程序字段）",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on"
+      ]
+    },
+    {
+      "label": "三份历史供方映射已落库并可确认",
+      "ok": true,
+      "detail": [
+        "SUP-01:legacy-2023",
+        "SUP-02:csv-2025-base",
+        "SUP-03:legacy-2026"
+      ]
+    },
+    {
+      "label": "历史批次与正式表无列差异（6 个中文表头全部命中映射）",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "label": "历史批次 6 个表头均解析到正式列",
+      "ok": true,
+      "detail": {
+        "送货单号": "delivery_no",
+        "供应商编码": "supplier_code",
+        "商品编码": "sku",
+        "商品名称": "product_name",
+        "数量": "quantity",
+        "送货日期": "delivered_on"
+      }
+    },
+    {
+      "label": "历史记录写入 3 行",
+      "ok": true,
+      "detail": {
+        "table_name": "supplier_delivery",
+        "source_batch": "batch-2023-historical",
+        "supplier_id": "SUP-01",
+        "rows_seen": 3,
+        "rows_loaded": 3,
+        "columns_written": [
+          "delivered_on",
+          "delivery_no",
+          "product_name",
+          "quantity",
+          "sku",
+          "supplier_code"
+        ],
+        "ignored_headers": [],
+        "diagnostic_headers": []
+      }
+    },
+    {
+      "label": "正式表业务行数 = 3",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "label": "旧映射正确读出送货单号",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "delivery_no": "DL-2023-0001",
+          "supplier_code": "SUP-01",
+          "sku": "SKU-A100",
+          "product_name": "不锈钢法兰 DN50",
+          "quantity": 120,
+          "delivered_on": "2023-03-12"
+        },
+        {
+          "id": 2,
+          "delivery_no": "DL-2023-0002",
+          "supplier_code": "SUP-01",
+          "sku": "SKU-A101",
+          "product_name": "碳钢螺栓 M12",
+          "quantity": 480,
+          "delivered_on": "2023-03-14"
+        },
+        {
+          "id": 3,
+          "delivery_no": "DL-2023-0003",
+          "supplier_code": "SUP-01",
+          "sku": "SKU-A102",
+          "product_name": "丁腈密封圈",
+          "quantity": 2000,
+          "delivered_on": "2023-04-02"
+        }
+      ]
+    },
+    {
+      "label": "数量列按 INTEGER 转换为整数",
+      "ok": true,
+      "detail": [
+        120,
+        480,
+        2000
+      ]
+    },
+    {
+      "label": "SUP-02 批次仅发现 1 个新列 tax_reg_no",
+      "ok": true,
+      "detail": [
+        "tax_reg_no"
+      ]
+    },
+    {
+      "label": "候选列名与表头一致",
+      "ok": true,
+      "detail": {
+        "raw_header": "tax_reg_no",
+        "column_name": "tax_reg_no",
+        "field_type": "TextField",
+        "samples": [
+          "91310000MA1FL2XQ4A",
+          "91310000MA1FL2XQ4A",
+          "91320100MA2H8K7P2B"
+        ],
+        "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT",
+        "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "step_id": "MIG-19aa4d04e3ac"
+      }
+    },
+    {
+      "label": "类型推断为 TEXT（CSV 字符串采样）",
+      "ok": true,
+      "detail": "TextField"
+    },
+    {
+      "label": "计划给出 ADD COLUMN DDL",
+      "ok": true,
+      "detail": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT"
+    },
+    {
+      "label": "计划同时给出回滚提议 DROP COLUMN",
+      "ok": true,
+      "detail": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\""
+    },
+    {
+      "label": "差异已登记为待批准迁移步骤",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "label": "计划阶段不改动正式表结构（仍为 7 列）",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on"
+      ]
+    },
+    {
+      "label": "迁移步骤状态变为 approved",
+      "ok": true,
+      "detail": "approved"
+    },
+    {
+      "label": "批准人、批准时间与理由已记录",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "label": "持久化回滚提议与计划 DDL 的逆操作一致",
+      "ok": true,
+      "detail": {
+        "step_id": "MIG-19aa4d04e3ac",
+        "table_name": "supplier_delivery",
+        "column_name": "tax_reg_no",
+        "change": "add_column",
+        "rollback_operations": [
+          {
+            "op": "drop_column",
+            "table_name": "supplier_delivery",
+            "column_name": "tax_reg_no"
+          }
+        ],
+        "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "approved_by": "ops-lead@supply-team",
+        "generated_at": "2026-12-05T17:53:33+00:00"
+      }
+    },
+    {
+      "label": "回滚提议包含 drop_column 操作",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "label": "仅批准尚未执行 DDL：正式表仍为 7 列",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on"
+      ]
+    },
+    {
+      "label": "迁移步骤状态变为 applied",
+      "ok": true,
+      "detail": "applied"
+    },
+    {
+      "label": "记录实际执行的 ADD COLUMN DDL",
+      "ok": true,
+      "detail": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"tax_reg_no\" TEXT"
+    },
+    {
+      "label": "SQLite 物理表已出现 tax_reg_no 列",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on",
+        "tax_reg_no"
+      ]
+    },
+    {
+      "label": "新列为可空 TEXT（分阶段先加可空列）",
+      "ok": true,
+      "detail": {
+        "cid": 7,
+        "name": "tax_reg_no",
+        "type": "TEXT",
+        "notnull": false,
+        "default": null,
+        "pk": 0
+      }
+    },
+    {
+      "label": "获批列已作为新映射版本登记，旧版本映射保留",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "label": "SUP-02 批次写入 3 行",
+      "ok": true,
+      "detail": {
+        "table_name": "supplier_delivery",
+        "source_batch": "batch-2026-approved-tax",
+        "supplier_id": "SUP-02",
+        "rows_seen": 3,
+        "rows_loaded": 3,
+        "columns_written": [
+          "delivered_on",
+          "delivery_no",
+          "product_name",
+          "quantity",
+          "sku",
+          "supplier_code",
+          "tax_reg_no"
+        ],
+        "ignored_headers": [],
+        "diagnostic_headers": []
+      }
+    },
+    {
+      "label": "导入写入了获批新列",
+      "ok": true,
+      "detail": [
+        "delivered_on",
+        "delivery_no",
+        "product_name",
+        "quantity",
+        "sku",
+        "supplier_code",
+        "tax_reg_no"
+      ]
+    },
+    {
+      "label": "获准批次无被忽略表头",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "label": "正式表业务行总数 = 6",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "label": "首行税号正确落库",
+      "ok": true,
+      "detail": {
+        "id": 4,
+        "delivery_no": "DL-2026-1001",
+        "supplier_code": "SUP-02",
+        "sku": "SKU-B200",
+        "product_name": "伺服电机 750W",
+        "quantity": 6,
+        "delivered_on": "2026-01-08",
+        "tax_reg_no": "91310000MA1FL2XQ4A"
+      }
+    },
+    {
+      "label": "第三行税号正确落库",
+      "ok": true,
+      "detail": {
+        "id": 6,
+        "delivery_no": "DL-2026-1003",
+        "supplier_code": "SUP-02",
+        "sku": "SKU-B202",
+        "product_name": "弹性联轴器",
+        "quantity": 30,
+        "delivered_on": "2026-01-10",
+        "tax_reg_no": "91320100MA2H8K7P2B"
+      }
+    },
+    {
+      "label": "历史行在新列上保持 NULL（旧记录不受迁移影响）",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "label": "SUP-03 批次仅 1 个未映射新列 quality_cert_code",
+      "ok": true,
+      "detail": [
+        "quality_cert_code"
+      ]
+    },
+    {
+      "label": "待审批列确认为 quality_cert_code",
+      "ok": true,
+      "detail": {
+        "raw_header": "quality_cert_code",
+        "column_name": "quality_cert_code",
+        "field_type": "TextField",
+        "samples": [
+          "QC-2026-7781",
+          "QC-2026-7782",
+          "QC-2026-7783"
+        ],
+        "proposal_ddl": "ALTER TABLE \"supplier_delivery\" ADD COLUMN \"quality_cert_code\" TEXT",
+        "rollback_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\"",
+        "step_id": "MIG-892b44fec5f1"
+      }
+    },
+    {
+      "label": "待核对批次的核心字段仍按 SUP-03 映射写入 3 行",
+      "ok": true,
+      "detail": {
+        "table_name": "supplier_delivery",
+        "source_batch": "batch-2026-pending-quality",
+        "supplier_id": "SUP-03",
+        "rows_seen": 3,
+        "rows_loaded": 3,
+        "columns_written": [
+          "delivered_on",
+          "delivery_no",
+          "product_name",
+          "quantity",
+          "sku",
+          "supplier_code"
+        ],
+        "ignored_headers": [
+          "quality_cert_code"
+        ],
+        "diagnostic_headers": [
+          "quality_cert_code"
+        ]
+      }
+    },
+    {
+      "label": "未批准表头被挡在正式写入之外",
+      "ok": true,
+      "detail": [
+        "quality_cert_code"
+      ]
+    },
+    {
+      "label": "正式表结构不含待审批列 quality_cert_code",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on",
+        "tax_reg_no"
+      ]
+    },
+    {
+      "label": "已批准列 tax_reg_no 仍在正式表中",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on",
+        "tax_reg_no"
+      ]
+    },
+    {
+      "label": "正式表业务行总数 = 9",
+      "ok": true,
+      "detail": 9
+    },
+    {
+      "label": "SUP-03 三行核心业务键齐全",
+      "ok": true,
+      "detail": [
+        "DL-2026-2001",
+        "DL-2026-2002",
+        "DL-2026-2003"
+      ]
+    },
+    {
+      "label": "中文短表头映射正确读入（货号/件数/日期）",
+      "ok": true,
+      "detail": {
+        "id": 7,
+        "delivery_no": "DL-2026-2001",
+        "supplier_code": "SUP-03",
+        "sku": "SKU-C300",
+        "product_name": "深沟球轴承 6208",
+        "quantity": 24,
+        "delivered_on": "2026-02-01",
+        "tax_reg_no": null
+      }
+    },
+    {
+      "label": "待审批列保存为 1 条诊断记录",
+      "ok": true,
+      "detail": [
+        {
+          "finding_id": "FND-036cd3d6c2cf",
+          "table_name": "supplier_delivery",
+          "source_batch": "batch-2026-pending-quality",
+          "supplier_id": "SUP-03",
+          "raw_header": "quality_cert_code",
+          "canonical_name": "quality_cert_code",
+          "inferred_type": "TextField",
+          "occurrence_rows": 3,
+          "status": "pending_approval",
+          "step_id": "MIG-892b44fec5f1",
+          "first_seen_at": "2026-12-05T17:53:33+00:00",
+          "updated_at": "2026-12-05T17:53:33+00:00",
+          "samples": [
+            "QC-2026-7781",
+            "QC-2026-7782",
+            "QC-2026-7783"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "诊断状态为 pending_approval 并关联待批步骤",
+      "ok": true,
+      "detail": "pending_approval"
+    },
+    {
+      "label": "诊断保留待审批列的样例值可追查",
+      "ok": true,
+      "detail": [
+        "QC-2026-7781",
+        "QC-2026-7782",
+        "QC-2026-7783"
+      ]
+    },
+    {
+      "label": "诊断记录覆盖 3 行出现次数",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "label": "已映射的旧方言表头不产生待批诊断",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "label": "待核对步骤保持 planned（未被批准/应用）",
+      "ok": true,
+      "detail": "planned"
+    },
+    {
+      "label": "待批步骤也已预存回滚提议",
+      "ok": true,
+      "detail": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"quality_cert_code\""
+    },
+    {
+      "label": "副本上执行的回滚 SQL 与持久化提议完全一致",
+      "ok": true,
+      "detail": {
+        "step_id": "MIG-19aa4d04e3ac",
+        "proposal_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "executed_sql_on_copy": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "sql_matches_proposal": true,
+        "copy_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/out/rollback_check.db",
+        "tax_reg_no_present_after_rollback": false,
+        "row_count_after_rollback": 9,
+        "approved_batch_rows_intact": true
+      }
+    },
+    {
+      "label": "回滚后副本表结构移除 tax_reg_no",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on"
+      ]
+    },
+    {
+      "label": "回滚 DROP COLUMN 不删除业务行（9 行仍在，6 行 2026 单完整）",
+      "ok": true,
+      "detail": {
+        "step_id": "MIG-19aa4d04e3ac",
+        "proposal_sql": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "executed_sql_on_copy": "ALTER TABLE \"supplier_delivery\" DROP COLUMN \"tax_reg_no\"",
+        "sql_matches_proposal": true,
+        "copy_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58522/workspace/scenario/out/rollback_check.db",
+        "tax_reg_no_present_after_rollback": false,
+        "row_count_after_rollback": 9,
+        "approved_batch_rows_intact": true
+      }
+    },
+    {
+      "label": "主库最终结构与决定吻合：含已批准列、不含待批列",
+      "ok": true,
+      "detail": [
+        "id",
+        "delivery_no",
+        "supplier_code",
+        "sku",
+        "product_name",
+        "quantity",
+        "delivered_on",
+        "tax_reg_no"
+      ]
+    },
+    {
+      "label": "主库业务行保持 9 行",
+      "ok": true,
+      "detail": 9
+    },
+    {
+      "label": "主库迁移台账状态与每步决定吻合",
+      "ok": true,
+      "detail": [
+        [
+          "tax_reg_no",
+          "applied"
+        ],
+        [
+          "quality_cert_code",
+          "planned"
+        ]
+      ]
+    }
+  ],
+  "all_passed": true
+}
