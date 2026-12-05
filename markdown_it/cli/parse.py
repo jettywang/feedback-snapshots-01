@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Iterable, Sequence
+import json
 import sys
 
 from markdown_it import __version__
 from markdown_it.main import MarkdownIt
+from markdown_it.provenance import ReferenceProvenance
 
 version_str = f"markdown-it-py [version {__version__}]"
 
@@ -26,13 +28,50 @@ def main(args: Sequence[str] | None = None) -> int:
     md = MarkdownIt()
     if namespace.enable_tables:
         md.enable("table")
-    if namespace.filenames:
+    if namespace.provenance:
+        convert_provenance(namespace.filenames)
+    elif namespace.filenames:
         convert(namespace.filenames, md)
     elif namespace.stdin:
         convert_stdin(md)
     else:
         interactive(md)
     return 0
+
+
+def convert_provenance(filenames: Iterable[str]) -> None:
+    """Print reference-provenance ledger JSON for each input file.
+
+    With no filenames, read Markdown from standard input and print one ledger.
+    """
+    filenames = list(filenames)
+    tool = ReferenceProvenance(MarkdownIt())
+    if not filenames:
+        try:
+            _, ledger = tool.record(sys.stdin.read())
+        except OSError:
+            sys.stderr.write("Cannot read Markdown from the standard input.\n")
+            sys.exit(1)
+        print(ledger.to_json())
+        return
+    for filename in filenames:
+        try:
+            with open(filename, encoding="utf8", errors="ignore") as fin:
+                text = fin.read()
+        except OSError:
+            sys.stderr.write(f'Cannot open file "{filename}".\n')
+            sys.exit(1)
+        _, ledger = tool.record(text)
+        if len(filenames) == 1:
+            print(ledger.to_json())
+        else:
+            print(
+                json.dumps(
+                    {"file": filename, "ledger": ledger.to_dict()},
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
 
 
 def convert(filenames: Iterable[str], md: MarkdownIt | None = None) -> None:
@@ -127,6 +166,14 @@ Batch:
     )
     parser.add_argument(
         "--enable-tables", action="store_true", help="enable table parsing"
+    )
+    parser.add_argument(
+        "--provenance",
+        action="store_true",
+        help=(
+            "record optional reference provenance (occurrence positions, actual "
+            "targets and definition sources) and print the ledger as JSON"
+        ),
     )
     parser.add_argument(
         "filenames", nargs="*", help="specify an optional list of files to convert"

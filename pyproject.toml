@@ -103,6 +103,12 @@ extend-ignore = ["E731", "ISC001", "ISC003", "N802", "N803", "N806", "N816", "RU
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 
+[tool.ruff.lint.per-file-ignores]
+# The provenance acceptance fixture and verification report intentionally use
+# Chinese full-width punctuation in string literals.
+"tests/test_api/test_reference_provenance.py" = ["RUF001"]
+"scripts/verify_reference_provenance.py" = ["RUF001"]
+
 [tool.mypy]
 show_error_codes = true
 warn_unused_ignores = true

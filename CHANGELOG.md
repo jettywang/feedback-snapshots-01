@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+### ✨ New
+
+* ✨ Add optional reference-provenance recording and a lookback tool (`markdown_it.provenance`): opt-in `ReferenceProvenance.record` builds a stable ledger of every citation occurrence with independent source positions, the link's actual target and the definition source effective at parse time; `ProvenancePackage` bundles the ledger with cut selections and token pieces for JSON save/reopen and rearrangement, and `ProvenanceLookback` reconciles restored anchors and text-only views back to the original occurrence and definition. Records distinguish `resolved`/`inline`, `definition_filtered`, `text_only` and `unresolved` evidence states. The CLI gains `markdown-it --provenance` ledger JSON output, with end-to-end coverage in `tests/test_api/test_reference_provenance.py` and `scripts/verify_reference_provenance.py`. Recording is inert unless the opt-in event sink is used; default parsing and rendering are unchanged.
+
 ## 4.3.0 - 2026-11-10
 
 This release fixes two quadratic-time parsing paths that let crafted input stall rendering for minutes (security),

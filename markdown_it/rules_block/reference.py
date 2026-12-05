@@ -160,6 +160,10 @@ def reference(state: StateBlock, startLine: int, _endLine: int, silent: bool) ->
     if "references" not in state.env:
         state.env["references"] = {}
 
+    # Optional reference provenance recording (see markdown_it.provenance).
+    # The sink is only present when the opt-in recorder drives the parse.
+    prov_events = state.env.get("reference_provenance_events")
+
     state.line = nextLine
 
     # note, this is not part of markdown-it JS, but is useful for renderers
@@ -173,7 +177,8 @@ def reference(state: StateBlock, startLine: int, _endLine: int, silent: bool) ->
         }
         token.map = [startLine, state.line]
 
-    if label not in state.env["references"]:
+    is_effective = label not in state.env["references"]
+    if is_effective:
         state.env["references"][label] = {
             "title": title,
             "href": href,
@@ -186,6 +191,21 @@ def reference(state: StateBlock, startLine: int, _endLine: int, silent: bool) ->
                 "href": href,
                 "label": label,
                 "map": [startLine, state.line],
+            }
+        )
+
+    if prov_events is not None:
+        prov_events.append(
+            {
+                "stage": "definition",
+                "norm_label": label,
+                "raw_label": string[1:labelEnd],
+                "href": href,
+                "title": title,
+                "map": [startLine, state.line],
+                "start_offset": state.bMarks[startLine] + state.tShift[startLine],
+                "label_end_rel": labelEnd,
+                "effective": is_effective,
             }
         )
 

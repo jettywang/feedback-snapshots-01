@@ -101,7 +101,8 @@ Render markdown to HTML with markdown-it-py from the
 command-line:
 
 ```console
-usage: markdown-it [-h] [-v] [--stdin] [--enable-tables] [filenames ...]
+usage: markdown-it [-h] [-v] [--stdin] [--enable-tables] [--provenance]
+                   [filenames ...]
 
 Parse one or more markdown files, convert each to HTML, and print to stdout
 
@@ -113,6 +114,9 @@ options:
   -v, --version    show program's version number and exit
   --stdin          read Markdown from standard input
   --enable-tables  enable table parsing
+  --provenance     record optional reference provenance (occurrence positions,
+                   actual targets and definition sources) and print the ledger
+                   as JSON
 
 Interactive:
 
