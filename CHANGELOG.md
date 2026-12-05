@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+### ✨ New
+
+* ✨ Add an opt-in `markdown_it.incremental` package for incrementally updating a parsed preview after line-based edits. `IncrementalMarkdown.from_source(md, source)` keeps a stable integer identifier per top-level block so review anchors survive edits, and `apply_edit(start_line, end_line, replacement)` re-parses only the blocks the edit can affect (including blocks whose reference-link definitions changed), while `undo()` restores the previous identifiers. Every incremental result is checked internally against an independent full `md.parse`/`md.render` of the same source, and the ordinary `MarkdownIt.parse`/`render` API is unchanged.
+
 ## 4.3.0 - 2026-11-10
 
 This release fixes two quadratic-time parsing paths that let crafted input stall rendering for minutes (security),
