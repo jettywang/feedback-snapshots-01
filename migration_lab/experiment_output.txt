@@ -1,0 +1,153 @@
+
+==========================================================================
+0. Two same-named, different-value synthetic views
+--------------------------------------------------------------------------
+view A #flavor => "A-VIEW-METHOD"
+view B #flavor => "B-VIEW-METHOD"
+A pushed Hash can carry the SAME key flavor with a different value.
+
+==========================================================================
+1. THREE CONTRASTS (view entry). Hash frame on top defines same key.
+--------------------------------------------------------------------------
+
+### 1a EAGER  - helper renders raw with its own context
+   | BEFORE
+   | BIZ flavor=HELPER-CHOSE-A ; VIEW-PARTIAL[flavor=HELPER-CHOSE-A]
+   | AFTER
+  helper mode       : eager
+  raw fragment in   : "BIZ flavor={{flavor}} ; {{> shared_partial}}\n"
+  tag               : "eager"
+  context_obj_id    : 24
+  stack_top_to_bottom: ["Hash16[flavor=\"HASH-FRAME-VALUE\"]", "#<LabView A>"]
+  flavor_resolved   : "HASH-FRAME-VALUE"
+  helper chose ctx  : {flavor: "HELPER-CHOSE-A"}
+  text produced     : "BIZ flavor=HELPER-CHOSE-A ; VIEW-PARTIAL[flavor=HELPER-CHOSE-A]\n"
+  helper call count : 1
+   - partial(:shared_partial) -> resolved by A view object
+
+### 1b PRESERVE RAW - engine re-renders returned text (ctx.dup)
+   | BEFORE
+   | PRESERVED{BIZ flavor=HASH-FRAME-VALUE ; VIEW-PARTIAL[flavor=HASH-FRAME-VALUE]
+   | }AFTER
+  helper mode       : preserve
+  raw fragment in   : "BIZ flavor={{flavor}} ; {{> shared_partial}}\n"
+  tag               : "preserve"
+  context_obj_id    : 32
+  stack_top_to_bottom: ["Hash16[flavor=\"HASH-FRAME-VALUE\"]", "#<LabView A>"]
+  flavor_resolved   : "HASH-FRAME-VALUE"
+  text produced     : "PRESERVED{BIZ flavor={{flavor}} ; {{> shared_partial}}\n}"
+  helper call count : 1
+   - partial(:shared_partial) -> resolved by A view object
+
+### 1c FALSE BRANCH - section body skipped, helper never runs
+   | BEFORE
+   | AFTER
+  helper call count : 0
+
+==========================================================================
+2. THE TWO ENTRY POINTS - which context / calling object each uses
+--------------------------------------------------------------------------
+
+### 2a VIEW ENTRY: view.render(template, hash)  (subclass view)
+   | BEFORE
+   | PRESERVED{BIZ flavor=HASH-FRAME-VALUE ; VIEW-PARTIAL[flavor=HASH-FRAME-VALUE]
+   | }AFTER
+  helper mode       : preserve
+  raw fragment in   : "BIZ flavor={{flavor}} ; {{> shared_partial}}\n"
+  tag               : "preserve"
+  context_obj_id    : 40
+  stack_top_to_bottom: ["Hash16[flavor=\"HASH-FRAME-VALUE\"]", "#<LabView A>"]
+  flavor_resolved   : "HASH-FRAME-VALUE"
+  text produced     : "PRESERVED{BIZ flavor={{flavor}} ; {{> shared_partial}}\n}"
+  helper call count : 1
+   - partial(:shared_partial) -> resolved by A view object
+  => section + partial both resolve flavor against the SAME context stack;
+     nearest frame wins: Hash('HASH-FRAME-VALUE') shadows the view method.
+
+### 2b HASH ENTRY: Mustache.render(template, hash)  (no subclass view)
+   | BEFORE
+   | PRESERVED{BIZ flavor=HASH-FRAME-VALUE ; DISK-PARTIAL[flavor=HASH-FRAME-VALUE]
+   | }AFTER
+  helper call count : 1
+  => helper is a bare Proc in the Hash; no LabView methods exist, and the
+     partial is the generic Mustache file resolver (DISK-PARTIAL), not the
+     subclass override (VIEW-PARTIAL). Same-named value comes only from Hash.
+  => with no template_path the same call silently renders the partial ''.
+
+### 2c Context used for the post-helper re-render is ctx.dup
+  original ctx object_id : 48
+  dup      ctx object_id : 56  (different object)
+  @stack array identical?: true
+  dup flavor resolves to : "A-VIEW-METHOD" (same values, shallow copy)
+
+==========================================================================
+3. REUSE ONE TEMPLATE INSTANCE across two projects
+--------------------------------------------------------------------------
+shared Mustache::Template object_id: 64 (identical for A & B)
+
+### PROJECT A
+   | BEFORE
+   | PRESERVED{BIZ flavor=A-HASH-FRAME ; VIEW-PARTIAL[flavor=A-HASH-FRAME]
+   | }AFTER
+  helper mode       : preserve
+  raw fragment in   : "BIZ flavor={{flavor}} ; {{> shared_partial}}\n"
+  tag               : "preserve"
+  context_obj_id    : 80
+  stack_top_to_bottom: ["Hash72[flavor=\"A-HASH-FRAME\"]", "#<LabView A>"]
+  flavor_resolved   : "A-HASH-FRAME"
+  text produced     : "PRESERVED{BIZ flavor={{flavor}} ; {{> shared_partial}}\n}"
+  helper call count : 1
+   - partial(:shared_partial) -> resolved by A view object
+
+### PROJECT B
+   | BEFORE
+   | PRESERVED{BIZ flavor=B-HASH-FRAME ; VIEW-PARTIAL[flavor=B-HASH-FRAME]
+   | }AFTER
+  helper mode       : preserve
+  raw fragment in   : "BIZ flavor={{flavor}} ; {{> shared_partial}}\n"
+  tag               : "preserve"
+  context_obj_id    : 96
+  stack_top_to_bottom: ["Hash88[flavor=\"B-HASH-FRAME\"]", "#<LabView B>"]
+  flavor_resolved   : "B-HASH-FRAME"
+  text produced     : "PRESERVED{BIZ flavor={{flavor}} ; {{> shared_partial}}\n}"
+  helper call count : 1
+   - partial(:shared_partial) -> resolved by B view object
+
+### 3b Same projects, but NO colliding hash -> the view method value wins
+  PROJECT A: "BEFORE\nPRESERVED{BIZ flavor=A-VIEW-METHOD ; VIEW-PARTIAL[flavor=A-VIEW-METHOD]\n}AFTER\n"
+  PROJECT B: "BEFORE\nPRESERVED{BIZ flavor=B-VIEW-METHOD ; VIEW-PARTIAL[flavor=B-VIEW-METHOD]\n}AFTER\n"
+
+==========================================================================
+4. REPEATED CALLS - does the real business helper run more than once?
+--------------------------------------------------------------------------
+
+### 4a No memoization: same view rendered 3 times
+  helper body executions after 3 renders: 3 (a fresh Proc each render)
+
+### 4b Memoized Proc (fixture/lambda.rb pattern): same view rendered 3 times
+  helper body executions after 3 renders: 1 (cached Proc reused)
+
+### 4c Within ONE render: re-rendering the returned text does NOT re-call it
+  helper body executions for one render: 1 (section Proc once; ctx.dup render is separate)
+
+### 4d Multiple occurrences of the section in ONE template = one call each
+  helper body executions with 2 sections: 2 (per occurrence, no framework dedup)
+
+==========================================================================
+5. SAME FINAL STRING != SAME CALL CHAIN
+--------------------------------------------------------------------------
+  eager output    : "result=[SAME]"
+  preserve output : "result=[SAME]"
+  byte-equal?     : true
+  chains differ: eager ran an extra view#render with a helper-chosen context;
+  preserve only returned raw source and let the engine resolve via ctx.dup.
+
+==========================================================================
+6. LAMBDA CONTRACT - default dynamic vs static_lambdas (migration precondition)
+--------------------------------------------------------------------------
+  dynamic helper ARG : "raw-{{flavor}}-tag"  (unrendered raw source)
+  static  helper ARG : "raw-STA-tag"  (already rendered text)
+  default dynamic out : "GOT[raw-DYN-tag]+DYN"
+  static_lambdas out  : "GOT[raw-STA-tag]+{{flavor}}"  (new {{flavor}} left as literal -> not re-rendered)
+  => default dynamic: receives UNRENDERED raw, return IS re-rendered (migration target).
+  => static: receives PRE-RENDERED text, return is NOT re-rendered (incompatible contract).
