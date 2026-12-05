@@ -100,6 +100,27 @@ cp.with { |conn| conn.get('some-count') }
 
 Like `shutdown`, `reload` will block until all connections are checked in and closed.
 
+### Failure-and-recovery drill
+
+A re-runnable, fully local drill exercises a `reload` whose cleanup callback raises
+after some idle connections were already closed, while one old-generation lease is
+still held by another thread. It reconciles the cleaned / still-finalizable /
+must-not-issue objects via a cleanup ledger, clears the stuck reload gate with a
+safe recovery reload, routes the crossing lease through `discard_current_connection`,
+and guards every new borrow by config generation. It runs both orderings (first
+post-recovery borrow before the last old lease returns, and the reverse) plus a
+poisoned-queue guard self-test, asserting no old object reaches a new job and no old
+object is cleaned twice.
+
+```sh
+ruby drills/reload_generation/run_drill.rb
+```
+
+See `drills/reload_generation/README.md` for the recovery runbook, safety-gate
+criteria and generated logs (`drills/reload_generation/logs/drill.log` and
+`drill.jsonl`). The same invariants run as a Minitest case in
+`test/test_reload_generation_drill.rb`.
+
 ## Reap
 
 You can call `reap` periodically on the ConnectionPool instance to close connections that were created but have not been used for a certain amount of time. This can be useful in environments where connections are expensive.

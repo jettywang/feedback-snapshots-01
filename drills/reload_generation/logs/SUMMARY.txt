@@ -1,0 +1,61 @@
+连接池换代失败与恢复演练 — 裁决摘要
+run_id: 20261206-030052  ruby: 4.0.7  connection_pool: 3.0.3
+总体结论: PASS（全部不变量成立）
+
+[PASS] A-borrow-first (borrow_after_recovery_before_last_old_return)
+   - OK   round1_cleanup_raised_after_some_idle_closed :: error=ReloadDrill::CleanupCallbackError cleanup_invocations=3
+   - OK   stock_reload_gate_left_stuck_after_raising_callback :: shutdown_block_present=true
+   - OK   new_borrow_refused_while_gate_stuck :: ConnectionPool::PoolShuttingDownError
+   - OK   recovery_sweep_retry_is_idempotent :: ["A-C-002=>close_count=1", "A-C-003=>close_count=1", "A-C-004=>close_count=1"]
+   - OK   A_first_borrow_adopts_gen2 :: A-C-005 gen2
+   - OK   A_second_borrow_reuses_gen2 :: A-C-005 gen2
+   - OK   holder_returned_expected_old_client :: returned=A-C-001 expected=A-C-001
+   - OK   last_old_lease_closed_exactly_once :: A-C-001 closed=true close_count=1
+   - OK   all_gen1_clients_closed :: ["A-C-001:closed", "A-C-002:closed", "A-C-003:closed", "A-C-004:closed"]
+   - OK   no_double_cleanup_on_gen1 :: ["A-C-001=>close_count=1", "A-C-002=>close_count=1", "A-C-003=>close_count=1", "A-C-004=>close_count=1"]
+   - OK   idle_queue_contains_only_current_generation :: ["gen2"]
+   - OK   no_old_generation_use_after_cutover :: []
+   - OK   no_lease_left_registered :: {}
+   - OK   ordering_A_borrow_precedes_last_return :: borrow_seq=57 return_seq=73
+   markers: {"first_new_borrow_seq":57,"first_new_borrow_client":"A-C-005","first_new_borrow_gen":2,"last_old_return_seq":73,"last_old_return_client":"A-C-001","config_advance_seq":54}
+
+[PASS] B-return-first (last_old_lease_return_before_first_borrow)
+   - OK   round1_cleanup_raised_after_some_idle_closed :: error=ReloadDrill::CleanupCallbackError cleanup_invocations=3
+   - OK   stock_reload_gate_left_stuck_after_raising_callback :: shutdown_block_present=true
+   - OK   new_borrow_refused_while_gate_stuck :: ConnectionPool::PoolShuttingDownError
+   - OK   recovery_sweep_retry_is_idempotent :: ["B-C-003=>close_count=1", "B-C-004=>close_count=1", "B-C-002=>close_count=1"]
+   - OK   holder_returned_expected_old_client :: returned=B-C-001 expected=B-C-001
+   - OK   last_old_lease_closed_exactly_once :: B-C-001 closed=true close_count=1
+   - OK   B_first_borrow_adopts_gen2 :: B-C-005 gen2
+   - OK   B_second_borrow_reuses_gen2 :: B-C-005 gen2
+   - OK   all_gen1_clients_closed :: ["B-C-001:closed", "B-C-002:closed", "B-C-003:closed", "B-C-004:closed"]
+   - OK   no_double_cleanup_on_gen1 :: ["B-C-001=>close_count=1", "B-C-002=>close_count=1", "B-C-003=>close_count=1", "B-C-004=>close_count=1"]
+   - OK   idle_queue_contains_only_current_generation :: ["gen2"]
+   - OK   no_old_generation_use_after_cutover :: []
+   - OK   no_lease_left_registered :: {}
+   - OK   ordering_B_last_return_precedes_borrow :: borrow_seq=149 return_seq=142
+   markers: {"first_new_borrow_seq":149,"first_new_borrow_client":"B-C-005","first_new_borrow_gen":2,"last_old_return_seq":142,"last_old_return_client":"B-C-001","config_advance_seq":146}
+
+[PASS] C-guard-self-test (generation-guard-quarantine-self-test)
+   - OK   C_guard_refused_poisoned_old :: G-C-001 gen1 refused
+   - OK   C_poisoned_quarantined_via_discard :: quarantined G-C-001
+   - OK   C_poisoned_closed_exactly_once :: G-C-001 closed=true close_count=1
+   - OK   C_job_ran_on_new_generation :: job client=G-C-002 gen2 attempts=2
+   - OK   C_queue_only_gen2 :: ["gen2"]
+   - OK   all_gen1_clients_closed :: ["G-C-001:closed"]
+   - OK   no_double_cleanup_on_gen1 :: ["G-C-001=>close_count=1"]
+   - OK   idle_queue_contains_only_current_generation :: ["gen2"]
+   - OK   no_old_generation_use_after_cutover :: []
+   - OK   no_lease_left_registered :: {}
+   markers: {"poison_refuse_seq":178,"quarantine_seq":181,"gen2_job_borrow_seq":183}
+
+新配置(gen2)可安全开放的判据：(1) 第一轮清理异常已捕获并记录；
+(2) 台账把 gen1 对象分为已清理/待收尾/跨代租约三类且全部有终态处置；
+(3) 恢复 reload 成功清除 TimedStack 残留的 shutdown 闸门；
+(4) 配置代数指针推进到 gen2，所有新借用经 GenerationGuard 校验；
+(5) 跨代旧租约走 discard 归还路径，绝不重新入队。
+顺序 A 证明：空闲旧对象对账完成、最后一个旧租约仍在其他线程持有期间，
+即可对新作业开放 gen2（服务闸门），旧租约归还时恰好关闭一次；
+顺序 B 证明：若策略要求全部旧资源回收后再切流，则在最后一个旧租约归还并
+关闭后开放（回收闸门），首次借用仍只拿到 gen2。顺序 C 证明任何绕过归还
+策略而误入空闲栈的旧连接都会被守卫拒绝并隔离，不会发给新作业。

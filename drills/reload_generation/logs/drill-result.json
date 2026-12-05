@@ -1,0 +1,363 @@
+{
+  "run_id": "20261206-030052",
+  "finished_at": "2026-12-06T03:00:52.617+08:00",
+  "ruby": "4.0.7",
+  "platform": "arm64-darwin25",
+  "connection_pool_version": "3.0.3",
+  "all_passed": true,
+  "safety_gate_conclusion": "新配置(gen2)可安全开放的判据：(1) 第一轮清理异常已捕获并记录；\n(2) 台账把 gen1 对象分为已清理/待收尾/跨代租约三类且全部有终态处置；\n(3) 恢复 reload 成功清除 TimedStack 残留的 shutdown 闸门；\n(4) 配置代数指针推进到 gen2，所有新借用经 GenerationGuard 校验；\n(5) 跨代旧租约走 discard 归还路径，绝不重新入队。\n顺序 A 证明：空闲旧对象对账完成、最后一个旧租约仍在其他线程持有期间，\n即可对新作业开放 gen2（服务闸门），旧租约归还时恰好关闭一次；\n顺序 B 证明：若策略要求全部旧资源回收后再切流，则在最后一个旧租约归还并\n关闭后开放（回收闸门），首次借用仍只拿到 gen2。顺序 C 证明任何绕过归还\n策略而误入空闲栈的旧连接都会被守卫拒绝并隔离，不会发给新作业。",
+  "scenarios": [
+    {
+      "name": "A-borrow-first",
+      "ordering": "borrow_after_recovery_before_last_old_return",
+      "passed": true,
+      "markers": {
+        "first_new_borrow_seq": 57,
+        "first_new_borrow_client": "A-C-005",
+        "first_new_borrow_gen": 2,
+        "last_old_return_seq": 73,
+        "last_old_return_client": "A-C-001",
+        "config_advance_seq": 54
+      },
+      "checks": [
+        {
+          "name": "round1_cleanup_raised_after_some_idle_closed",
+          "passed": true,
+          "detail": "error=ReloadDrill::CleanupCallbackError cleanup_invocations=3"
+        },
+        {
+          "name": "stock_reload_gate_left_stuck_after_raising_callback",
+          "passed": true,
+          "detail": "shutdown_block_present=true"
+        },
+        {
+          "name": "new_borrow_refused_while_gate_stuck",
+          "passed": true,
+          "detail": "ConnectionPool::PoolShuttingDownError"
+        },
+        {
+          "name": "recovery_sweep_retry_is_idempotent",
+          "passed": true,
+          "detail": "[\"A-C-002=>close_count=1\", \"A-C-003=>close_count=1\", \"A-C-004=>close_count=1\"]"
+        },
+        {
+          "name": "A_first_borrow_adopts_gen2",
+          "passed": true,
+          "detail": "A-C-005 gen2"
+        },
+        {
+          "name": "A_second_borrow_reuses_gen2",
+          "passed": true,
+          "detail": "A-C-005 gen2"
+        },
+        {
+          "name": "holder_returned_expected_old_client",
+          "passed": true,
+          "detail": "returned=A-C-001 expected=A-C-001"
+        },
+        {
+          "name": "last_old_lease_closed_exactly_once",
+          "passed": true,
+          "detail": "A-C-001 closed=true close_count=1"
+        },
+        {
+          "name": "all_gen1_clients_closed",
+          "passed": true,
+          "detail": [
+            "A-C-001:closed",
+            "A-C-002:closed",
+            "A-C-003:closed",
+            "A-C-004:closed"
+          ]
+        },
+        {
+          "name": "no_double_cleanup_on_gen1",
+          "passed": true,
+          "detail": [
+            "A-C-001=>close_count=1",
+            "A-C-002=>close_count=1",
+            "A-C-003=>close_count=1",
+            "A-C-004=>close_count=1"
+          ]
+        },
+        {
+          "name": "idle_queue_contains_only_current_generation",
+          "passed": true,
+          "detail": [
+            "gen2"
+          ]
+        },
+        {
+          "name": "no_old_generation_use_after_cutover",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_lease_left_registered",
+          "passed": true,
+          "detail": {}
+        },
+        {
+          "name": "ordering_A_borrow_precedes_last_return",
+          "passed": true,
+          "detail": "borrow_seq=57 return_seq=73"
+        }
+      ],
+      "ledger_clients": [
+        {
+          "id": "A-C-001",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "A-C-002",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "A-C-003",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "A-C-004",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "A-C-005",
+          "generation": 2,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 2
+        }
+      ]
+    },
+    {
+      "name": "B-return-first",
+      "ordering": "last_old_lease_return_before_first_borrow",
+      "passed": true,
+      "markers": {
+        "first_new_borrow_seq": 149,
+        "first_new_borrow_client": "B-C-005",
+        "first_new_borrow_gen": 2,
+        "last_old_return_seq": 142,
+        "last_old_return_client": "B-C-001",
+        "config_advance_seq": 146
+      },
+      "checks": [
+        {
+          "name": "round1_cleanup_raised_after_some_idle_closed",
+          "passed": true,
+          "detail": "error=ReloadDrill::CleanupCallbackError cleanup_invocations=3"
+        },
+        {
+          "name": "stock_reload_gate_left_stuck_after_raising_callback",
+          "passed": true,
+          "detail": "shutdown_block_present=true"
+        },
+        {
+          "name": "new_borrow_refused_while_gate_stuck",
+          "passed": true,
+          "detail": "ConnectionPool::PoolShuttingDownError"
+        },
+        {
+          "name": "recovery_sweep_retry_is_idempotent",
+          "passed": true,
+          "detail": "[\"B-C-003=>close_count=1\", \"B-C-004=>close_count=1\", \"B-C-002=>close_count=1\"]"
+        },
+        {
+          "name": "holder_returned_expected_old_client",
+          "passed": true,
+          "detail": "returned=B-C-001 expected=B-C-001"
+        },
+        {
+          "name": "last_old_lease_closed_exactly_once",
+          "passed": true,
+          "detail": "B-C-001 closed=true close_count=1"
+        },
+        {
+          "name": "B_first_borrow_adopts_gen2",
+          "passed": true,
+          "detail": "B-C-005 gen2"
+        },
+        {
+          "name": "B_second_borrow_reuses_gen2",
+          "passed": true,
+          "detail": "B-C-005 gen2"
+        },
+        {
+          "name": "all_gen1_clients_closed",
+          "passed": true,
+          "detail": [
+            "B-C-001:closed",
+            "B-C-002:closed",
+            "B-C-003:closed",
+            "B-C-004:closed"
+          ]
+        },
+        {
+          "name": "no_double_cleanup_on_gen1",
+          "passed": true,
+          "detail": [
+            "B-C-001=>close_count=1",
+            "B-C-002=>close_count=1",
+            "B-C-003=>close_count=1",
+            "B-C-004=>close_count=1"
+          ]
+        },
+        {
+          "name": "idle_queue_contains_only_current_generation",
+          "passed": true,
+          "detail": [
+            "gen2"
+          ]
+        },
+        {
+          "name": "no_old_generation_use_after_cutover",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_lease_left_registered",
+          "passed": true,
+          "detail": {}
+        },
+        {
+          "name": "ordering_B_last_return_precedes_borrow",
+          "passed": true,
+          "detail": "borrow_seq=149 return_seq=142"
+        }
+      ],
+      "ledger_clients": [
+        {
+          "id": "B-C-001",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "B-C-002",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "B-C-003",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "B-C-004",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        },
+        {
+          "id": "B-C-005",
+          "generation": 2,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 2
+        }
+      ]
+    },
+    {
+      "name": "C-guard-self-test",
+      "ordering": "generation-guard-quarantine-self-test",
+      "passed": true,
+      "markers": {
+        "poison_refuse_seq": 178,
+        "quarantine_seq": 181,
+        "gen2_job_borrow_seq": 183
+      },
+      "checks": [
+        {
+          "name": "C_guard_refused_poisoned_old",
+          "passed": true,
+          "detail": "G-C-001 gen1 refused"
+        },
+        {
+          "name": "C_poisoned_quarantined_via_discard",
+          "passed": true,
+          "detail": "quarantined G-C-001"
+        },
+        {
+          "name": "C_poisoned_closed_exactly_once",
+          "passed": true,
+          "detail": "G-C-001 closed=true close_count=1"
+        },
+        {
+          "name": "C_job_ran_on_new_generation",
+          "passed": true,
+          "detail": "job client=G-C-002 gen2 attempts=2"
+        },
+        {
+          "name": "C_queue_only_gen2",
+          "passed": true,
+          "detail": "[\"gen2\"]"
+        },
+        {
+          "name": "all_gen1_clients_closed",
+          "passed": true,
+          "detail": [
+            "G-C-001:closed"
+          ]
+        },
+        {
+          "name": "no_double_cleanup_on_gen1",
+          "passed": true,
+          "detail": [
+            "G-C-001=>close_count=1"
+          ]
+        },
+        {
+          "name": "idle_queue_contains_only_current_generation",
+          "passed": true,
+          "detail": [
+            "gen2"
+          ]
+        },
+        {
+          "name": "no_old_generation_use_after_cutover",
+          "passed": true,
+          "detail": []
+        },
+        {
+          "name": "no_lease_left_registered",
+          "passed": true,
+          "detail": {}
+        }
+      ],
+      "ledger_clients": [
+        {
+          "id": "G-C-001",
+          "generation": 1,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 0
+        },
+        {
+          "id": "G-C-002",
+          "generation": 2,
+          "closed": true,
+          "close_count": 1,
+          "use_count": 1
+        }
+      ]
+    }
+  ]
+}

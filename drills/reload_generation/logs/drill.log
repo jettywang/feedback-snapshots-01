@@ -1,0 +1,202 @@
+[001] 03:00:52.609 -                          runner-main              RUN_START ruby=4.0.7 platform=arm64-darwin25 gem=connection_pool 3.0.3 scenarios=[A-borrow-first,B-return-first,C-guard-self-test]
+[002] 03:00:52.609 A-borrow-first             runner-main              SCENARIO_START ordering=borrow_after_recovery_before_last_old_return
+[003] 03:00:52.609 A-borrow-first             A-borrow-first/old-lease-holder CLIENT_FACTORY_CREATE client_id=A-C-001 gen=1 endpoint=old-config-db.local:5432 created_seq=1
+[004] 03:00:52.610 A-borrow-first             A-borrow-first/old-lease-holder LEASE_ACQUIRED client_id=A-C-001 gen=1
+[005] 03:00:52.610 A-borrow-first             A-borrow-first/old-lease-holder BORROW job=cross-generation-lease client_id=A-C-001 gen=1 route=checkout holder=true
+[006] 03:00:52.610 A-borrow-first             A-borrow-first/old-lease-holder CLIENT_USE client_id=A-C-001 gen=1 action=in-flight-old-job-before-reload use_no=1 result=OK
+[007] 03:00:52.610 A-borrow-first             runner-main              TOPOLOGY_HOLDER_READY holder_client=A-C-001 gen=1
+[008] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-1 CLIENT_FACTORY_CREATE client_id=A-C-002 gen=1 endpoint=old-config-db.local:5432 created_seq=2
+[009] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-1 BORROW job=warmup-1 client_id=A-C-002 gen=1 route=checkout
+[010] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-1 CLIENT_USE client_id=A-C-002 gen=1 action=warmup-before-reload-1 use_no=1 result=OK
+[011] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-2 CLIENT_FACTORY_CREATE client_id=A-C-003 gen=1 endpoint=old-config-db.local:5432 created_seq=3
+[012] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-2 BORROW job=warmup-2 client_id=A-C-003 gen=1 route=checkout
+[013] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-2 CLIENT_USE client_id=A-C-003 gen=1 action=warmup-before-reload-2 use_no=1 result=OK
+[014] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-3 CLIENT_FACTORY_CREATE client_id=A-C-004 gen=1 endpoint=old-config-db.local:5432 created_seq=4
+[015] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-3 BORROW job=warmup-3 client_id=A-C-004 gen=1 route=checkout
+[016] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-3 CLIENT_USE client_id=A-C-004 gen=1 action=warmup-before-reload-3 use_no=1 result=OK
+[017] 03:00:52.610 A-borrow-first             runner-main              TOPOLOGY_WARM_ALL_CHECKED_OUT warm_client_ids=[A-C-002,A-C-003,A-C-004]
+[018] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-3 RETURN job=warmup-3 client_id=A-C-004 gen=1 route=queue
+[019] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-2 RETURN job=warmup-2 client_id=A-C-003 gen=1 route=queue
+[020] 03:00:52.610 A-borrow-first             A-borrow-first/warm-idle-1 RETURN job=warmup-1 client_id=A-C-002 gen=1 route=queue
+[021] 03:00:52.610 A-borrow-first             runner-main              TOPOLOGY_READY idle_client_ids=[A-C-002,A-C-003,A-C-004] leased_client_id=A-C-001 created_count=4 pool_idle=3 pool_available=3
+[022] 03:00:52.610 A-borrow-first             runner-main              RELOAD_CALL_START method=ConnectionPool#reload pool_size=4 cleanup=on-call close callback + injected fault
+[023] 03:00:52.610 A-borrow-first             runner-main              CLEANUP_INVOKE round=1 call_no=1 client_id=A-C-002 gen=1
+[024] 03:00:52.610 A-borrow-first             runner-main              CLIENT_CLOSE client_id=A-C-002 gen=1 reason=first-round reload cleanup source=oncall-reload-block close_count=1
+[025] 03:00:52.610 A-borrow-first             runner-main              CLEANUP_CALLBACK_CLOSED round=1 call_no=1 client_id=A-C-002
+[026] 03:00:52.610 A-borrow-first             runner-main              CLEANUP_INVOKE round=1 call_no=2 client_id=A-C-003 gen=1
+[027] 03:00:52.610 A-borrow-first             runner-main              CLIENT_CLOSE client_id=A-C-003 gen=1 reason=first-round reload cleanup source=oncall-reload-block close_count=1
+[028] 03:00:52.610 A-borrow-first             runner-main              CLEANUP_CALLBACK_CLOSED round=1 call_no=2 client_id=A-C-003
+[029] 03:00:52.610 A-borrow-first             runner-main              CLEANUP_INVOKE round=1 call_no=3 client_id=A-C-004 gen=1
+[030] 03:00:52.610 A-borrow-first             runner-main              CLEANUP_FAULT_RAISED round=1 call_no=3 client_id=A-C-004 fault=injected-callback-crash-before-close error_class=ReloadDrill::CleanupCallbackError message=injected cleanup callback failure after two idle objects closed
+[031] 03:00:52.610 A-borrow-first             runner-main              RELOAD_CALL_FAILED error_class=ReloadDrill::CleanupCallbackError message=injected cleanup callback failure after two idle objects closed backtrace=[/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/drills/reload_generation/lib/recovery.rb:73:in 'ReloadDrill::RoundOneCleanup#call',/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/drills/reload_generation/lib/drill_runner.rb:145:in 'block in ReloadDrill::Scenario#run_first_round!',/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/lib/connection_pool/timed_stack.rb:189:in 'ConnectionPool::TimedStack#shutdown_connections',/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/lib/connection_pool/timed_stack.rb:99:in 'block in ConnectionPool::TimedStack#shutdown']
+[032] 03:00:52.610 A-borrow-first             runner-main              GATE_DIAGNOSTIC_AFTER_FAILURE shutdown_block_present=true idle=0 available=3 created_count=1
+[033] 03:00:52.610 A-borrow-first             runner-main              POST_FAILURE_BORROW_REFUSED error_class=ConnectionPool::PoolShuttingDownError message=ConnectionPool::PoolShuttingDownError
+[034] 03:00:52.610 A-borrow-first             runner-main              DRILL_ASSERTION check=round1_cleanup_raised_after_some_idle_closed passed=true detail=error=ReloadDrill::CleanupCallbackError cleanup_invocations=3
+[035] 03:00:52.611 A-borrow-first             runner-main              DRILL_ASSERTION check=stock_reload_gate_left_stuck_after_raising_callback passed=true detail=shutdown_block_present=true
+[036] 03:00:52.611 A-borrow-first             runner-main              DRILL_ASSERTION check=new_borrow_refused_while_gate_stuck passed=true detail=ConnectionPool::PoolShuttingDownError
+[037] 03:00:52.611 A-borrow-first             runner-main              RECOVERY_STEP step_no=1 step=R1_capture_failed_round status=recorded error_class=ReloadDrill::CleanupCallbackError message=injected cleanup callback failure after two idle objects closed cleanup_invocations=3 gate_block_stuck=true
+[038] 03:00:52.611 A-borrow-first             runner-main              INVENTORY_CLASSIFICATION old_generation=1 already_cleaned=[A-C-002,A-C-003] finalizable_idle=[A-C-004] leased_crossing=[{client_id:A-C-001,thread:A-borrow-first/old-lease-holder}] must_not_issue=[A-C-001,A-C-002,A-C-003,A-C-004]
+[039] 03:00:52.611 A-borrow-first             runner-main              RECOVERY_STEP step_no=2 step=R2_classify_old_resources status=classified already_cleaned_size=2 finalizable_idle_size=1 leased_crossing_size=1 must_not_issue_size=4
+[040] 03:00:52.611 A-borrow-first             runner-main              CLIENT_CLOSE client_id=A-C-004 gen=1 reason=recovery closes object whose round-1 callback crashed source=recovery-ledger-sweep-R3 close_count=1
+[041] 03:00:52.611 A-borrow-first             runner-main              LEDGER_FINALIZE client_id=A-C-004 gen=1 source=recovery-ledger-sweep-R3 reason=recovery closes object whose round-1 callback crashed close_performed=true
+[042] 03:00:52.611 A-borrow-first             runner-main              RECOVERY_STEP step_no=3 step=R3_finalize_remaining_idle_old status=done finalized_ids=[A-C-004]
+[043] 03:00:52.613 A-borrow-first             runner-main              CLIENT_CLOSE_DUPLICATE_SKIP client_id=A-C-002 gen=1 reason=recovery retry probe (at-least-once sweep) source=recovery-retry-idempotency-probe-R3b close_count=1
+[044] 03:00:52.613 A-borrow-first             runner-main              LEDGER_FINALIZE client_id=A-C-002 gen=1 source=recovery-retry-idempotency-probe-R3b reason=recovery retry probe (at-least-once sweep) close_performed=false
+[045] 03:00:52.613 A-borrow-first             runner-main              CLIENT_CLOSE_DUPLICATE_SKIP client_id=A-C-003 gen=1 reason=recovery retry probe (at-least-once sweep) source=recovery-retry-idempotency-probe-R3b close_count=1
+[046] 03:00:52.613 A-borrow-first             runner-main              LEDGER_FINALIZE client_id=A-C-003 gen=1 source=recovery-retry-idempotency-probe-R3b reason=recovery retry probe (at-least-once sweep) close_performed=false
+[047] 03:00:52.613 A-borrow-first             runner-main              CLIENT_CLOSE_DUPLICATE_SKIP client_id=A-C-004 gen=1 reason=recovery retry probe (at-least-once sweep) source=recovery-retry-idempotency-probe-R3b close_count=1
+[048] 03:00:52.613 A-borrow-first             runner-main              LEDGER_FINALIZE client_id=A-C-004 gen=1 source=recovery-retry-idempotency-probe-R3b reason=recovery retry probe (at-least-once sweep) close_performed=false
+[049] 03:00:52.613 A-borrow-first             runner-main              RECOVERY_STEP step_no=4 step=R3b_idempotent_retry_probe status=safe retried_ids=[A-C-002,A-C-003,A-C-004] double_close_ids=[]
+[050] 03:00:52.613 A-borrow-first             runner-main              DRILL_ASSERTION check=recovery_sweep_retry_is_idempotent passed=true detail=["A-C-002=>close_count=1", "A-C-003=>close_count=1", "A-C-004=>close_count=1"]
+[051] 03:00:52.614 A-borrow-first             runner-main              RECOVERY_STEP step_no=5 step=R4_clear_reload_gate status=start shutdown_block_present_before=true
+[052] 03:00:52.614 A-borrow-first             runner-main              RECOVERY_RELOAD_DRAIN drained_from_stack=0
+[053] 03:00:52.614 A-borrow-first             runner-main              RECOVERY_STEP step_no=6 step=R4_clear_reload_gate status=cleared shutdown_block_present_after=false drained_from_stack=0
+[054] 03:00:52.614 A-borrow-first             runner-main              CONFIG_ADVANCE from_gen=1 to_gen=2 from_version=cfg-v1-old to_version=cfg-v2-new endpoint=new-config-db.local:5432 gate=service-gate: idle old reconciled + crossing lease bound to discard; first borrow precedes last old lease return
+[055] 03:00:52.614 A-borrow-first             runner-main              SAFETY_GATE_EVALUATED gate_seq=54 new_config_generation=2 open=true basis=service-gate: idle old reconciled + crossing lease bound to discard; first borrow precedes last old lease return
+[056] 03:00:52.614 A-borrow-first             runner-main              CLIENT_FACTORY_CREATE client_id=A-C-005 gen=2 endpoint=new-config-db.local:5432 created_seq=5
+[057] 03:00:52.614 A-borrow-first             runner-main              BORROW job=new-job-1 client_id=A-C-005 gen=2 attempt=1 route=checkout
+[058] 03:00:52.614 A-borrow-first             runner-main              GENERATION_GUARD_OK job=new-job-1 client_id=A-C-005 gen=2 expected_gen=2
+[059] 03:00:52.614 A-borrow-first             runner-main              CLIENT_USE client_id=A-C-005 gen=2 action=ordering-A-first-borrow-after-recovery use_no=1 result=OK
+[060] 03:00:52.614 A-borrow-first             runner-main              NEW_JOB_WORK job=new-job-1 client_id=A-C-005 gen=2 result=fake-result(ordering-A-first-borrow-after-recovery)@A-C-005#gen2
+[061] 03:00:52.614 A-borrow-first             runner-main              RETURN job=new-job-1 client_id=A-C-005 gen=2 route=queue
+[062] 03:00:52.614 A-borrow-first             runner-main              DRILL_ASSERTION check=A_first_borrow_adopts_gen2 passed=true detail=A-C-005 gen2
+[063] 03:00:52.614 A-borrow-first             runner-main              BORROW job=new-job-2 client_id=A-C-005 gen=2 attempt=1 route=checkout
+[064] 03:00:52.614 A-borrow-first             runner-main              GENERATION_GUARD_OK job=new-job-2 client_id=A-C-005 gen=2 expected_gen=2
+[065] 03:00:52.614 A-borrow-first             runner-main              CLIENT_USE client_id=A-C-005 gen=2 action=ordering-A-reuse-gen2-idle use_no=2 result=OK
+[066] 03:00:52.614 A-borrow-first             runner-main              NEW_JOB_WORK job=new-job-2 client_id=A-C-005 gen=2 result=fake-result(ordering-A-reuse-gen2-idle)@A-C-005#gen2
+[067] 03:00:52.614 A-borrow-first             runner-main              RETURN job=new-job-2 client_id=A-C-005 gen=2 route=queue
+[068] 03:00:52.614 A-borrow-first             runner-main              DRILL_ASSERTION check=A_second_borrow_reuses_gen2 passed=true detail=A-C-005 gen2
+[069] 03:00:52.614 A-borrow-first             runner-main              OLD_LEASE_RELEASE_SIGNAL client_id=A-C-001
+[070] 03:00:52.614 A-borrow-first             A-borrow-first/old-lease-holder LEASE_RELEASED_FROM_REGISTRY client_id=A-C-001 gen=1
+[071] 03:00:52.614 A-borrow-first             A-borrow-first/old-lease-holder CLIENT_CLOSE client_id=A-C-001 gen=1 reason=last old lease returned: discard and close, never requeue source=old-lease-discard-return-R5 close_count=1
+[072] 03:00:52.614 A-borrow-first             A-borrow-first/old-lease-holder LEDGER_FINALIZE client_id=A-C-001 gen=1 source=old-lease-discard-return-R5 reason=last old lease returned: discard and close, never requeue close_performed=true
+[073] 03:00:52.614 A-borrow-first             A-borrow-first/old-lease-holder RETURN job=cross-generation-lease client_id=A-C-001 gen=1 route=discard close_count=1 closed=true
+[074] 03:00:52.614 A-borrow-first             runner-main              DRILL_ASSERTION check=holder_returned_expected_old_client passed=true detail=returned=A-C-001 expected=A-C-001
+[075] 03:00:52.614 A-borrow-first             runner-main              DRILL_ASSERTION check=last_old_lease_closed_exactly_once passed=true detail=A-C-001 closed=true close_count=1
+[076] 03:00:52.614 A-borrow-first             runner-main              INVARIANT_CHECK check=all_gen1_clients_closed passed=true detail=[A-C-001:closed,A-C-002:closed,A-C-003:closed,A-C-004:closed]
+[077] 03:00:52.614 A-borrow-first             runner-main              INVARIANT_CHECK check=no_double_cleanup_on_gen1 passed=true detail=[A-C-001=>close_count=1,A-C-002=>close_count=1,A-C-003=>close_count=1,A-C-004=>close_count=1]
+[078] 03:00:52.614 A-borrow-first             runner-main              INVARIANT_CHECK check=idle_queue_contains_only_current_generation passed=true detail=[gen2]
+[079] 03:00:52.614 A-borrow-first             runner-main              INVARIANT_CHECK check=no_old_generation_use_after_cutover passed=true detail=[]
+[080] 03:00:52.614 A-borrow-first             runner-main              INVARIANT_CHECK check=no_lease_left_registered passed=true detail={}
+[081] 03:00:52.614 A-borrow-first             runner-main              DRILL_ASSERTION check=ordering_A_borrow_precedes_last_return passed=true detail=borrow_seq=57 return_seq=73
+[082] 03:00:52.614 A-borrow-first             runner-main              CLIENT_CLOSE client_id=A-C-005 gen=2 reason=drill teardown: close remaining (new-gen idle) connections source=teardown-shutdown close_count=1
+[083] 03:00:52.614 A-borrow-first             runner-main              LEDGER_FINALIZE client_id=A-C-005 gen=2 source=teardown-shutdown reason=drill teardown: close remaining (new-gen idle) connections close_performed=true
+[084] 03:00:52.614 A-borrow-first             runner-main              SCENARIO_TEARDOWN_COMPLETE
+[085] 03:00:52.614 A-borrow-first             runner-main              SCENARIO_VERDICT passed=true checks_total=14 checks_failed=0
+[086] 03:00:52.614 B-return-first             runner-main              SCENARIO_START ordering=last_old_lease_return_before_first_borrow
+[087] 03:00:52.614 B-return-first             B-return-first/old-lease-holder CLIENT_FACTORY_CREATE client_id=B-C-001 gen=1 endpoint=old-config-db.local:5432 created_seq=1
+[088] 03:00:52.614 B-return-first             B-return-first/old-lease-holder LEASE_ACQUIRED client_id=B-C-001 gen=1
+[089] 03:00:52.614 B-return-first             B-return-first/old-lease-holder BORROW job=cross-generation-lease client_id=B-C-001 gen=1 route=checkout holder=true
+[090] 03:00:52.614 B-return-first             B-return-first/old-lease-holder CLIENT_USE client_id=B-C-001 gen=1 action=in-flight-old-job-before-reload use_no=1 result=OK
+[091] 03:00:52.614 B-return-first             runner-main              TOPOLOGY_HOLDER_READY holder_client=B-C-001 gen=1
+[092] 03:00:52.614 B-return-first             B-return-first/warm-idle-1 CLIENT_FACTORY_CREATE client_id=B-C-002 gen=1 endpoint=old-config-db.local:5432 created_seq=2
+[093] 03:00:52.614 B-return-first             B-return-first/warm-idle-1 BORROW job=warmup-1 client_id=B-C-002 gen=1 route=checkout
+[094] 03:00:52.614 B-return-first             B-return-first/warm-idle-1 CLIENT_USE client_id=B-C-002 gen=1 action=warmup-before-reload-1 use_no=1 result=OK
+[095] 03:00:52.614 B-return-first             B-return-first/warm-idle-2 CLIENT_FACTORY_CREATE client_id=B-C-003 gen=1 endpoint=old-config-db.local:5432 created_seq=3
+[096] 03:00:52.614 B-return-first             B-return-first/warm-idle-2 BORROW job=warmup-2 client_id=B-C-003 gen=1 route=checkout
+[097] 03:00:52.615 B-return-first             B-return-first/warm-idle-2 CLIENT_USE client_id=B-C-003 gen=1 action=warmup-before-reload-2 use_no=1 result=OK
+[098] 03:00:52.615 B-return-first             B-return-first/warm-idle-3 CLIENT_FACTORY_CREATE client_id=B-C-004 gen=1 endpoint=old-config-db.local:5432 created_seq=4
+[099] 03:00:52.615 B-return-first             B-return-first/warm-idle-3 BORROW job=warmup-3 client_id=B-C-004 gen=1 route=checkout
+[100] 03:00:52.615 B-return-first             B-return-first/warm-idle-3 CLIENT_USE client_id=B-C-004 gen=1 action=warmup-before-reload-3 use_no=1 result=OK
+[101] 03:00:52.615 B-return-first             runner-main              TOPOLOGY_WARM_ALL_CHECKED_OUT warm_client_ids=[B-C-002,B-C-003,B-C-004]
+[102] 03:00:52.615 B-return-first             B-return-first/warm-idle-1 RETURN job=warmup-1 client_id=B-C-002 gen=1 route=queue
+[103] 03:00:52.615 B-return-first             B-return-first/warm-idle-2 RETURN job=warmup-2 client_id=B-C-003 gen=1 route=queue
+[104] 03:00:52.615 B-return-first             B-return-first/warm-idle-3 RETURN job=warmup-3 client_id=B-C-004 gen=1 route=queue
+[105] 03:00:52.615 B-return-first             runner-main              TOPOLOGY_READY idle_client_ids=[B-C-002,B-C-003,B-C-004] leased_client_id=B-C-001 created_count=4 pool_idle=3 pool_available=3
+[106] 03:00:52.615 B-return-first             runner-main              RELOAD_CALL_START method=ConnectionPool#reload pool_size=4 cleanup=on-call close callback + injected fault
+[107] 03:00:52.615 B-return-first             runner-main              CLEANUP_INVOKE round=1 call_no=1 client_id=B-C-004 gen=1
+[108] 03:00:52.615 B-return-first             runner-main              CLIENT_CLOSE client_id=B-C-004 gen=1 reason=first-round reload cleanup source=oncall-reload-block close_count=1
+[109] 03:00:52.615 B-return-first             runner-main              CLEANUP_CALLBACK_CLOSED round=1 call_no=1 client_id=B-C-004
+[110] 03:00:52.615 B-return-first             runner-main              CLEANUP_INVOKE round=1 call_no=2 client_id=B-C-003 gen=1
+[111] 03:00:52.615 B-return-first             runner-main              CLIENT_CLOSE client_id=B-C-003 gen=1 reason=first-round reload cleanup source=oncall-reload-block close_count=1
+[112] 03:00:52.615 B-return-first             runner-main              CLEANUP_CALLBACK_CLOSED round=1 call_no=2 client_id=B-C-003
+[113] 03:00:52.615 B-return-first             runner-main              CLEANUP_INVOKE round=1 call_no=3 client_id=B-C-002 gen=1
+[114] 03:00:52.615 B-return-first             runner-main              CLEANUP_FAULT_RAISED round=1 call_no=3 client_id=B-C-002 fault=injected-callback-crash-before-close error_class=ReloadDrill::CleanupCallbackError message=injected cleanup callback failure after two idle objects closed
+[115] 03:00:52.615 B-return-first             runner-main              RELOAD_CALL_FAILED error_class=ReloadDrill::CleanupCallbackError message=injected cleanup callback failure after two idle objects closed backtrace=[/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/drills/reload_generation/lib/recovery.rb:73:in 'ReloadDrill::RoundOneCleanup#call',/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/drills/reload_generation/lib/drill_runner.rb:145:in 'block in ReloadDrill::Scenario#run_first_round!',/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/lib/connection_pool/timed_stack.rb:189:in 'ConnectionPool::TimedStack#shutdown_connections',/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/lib/connection_pool/timed_stack.rb:99:in 'block in ConnectionPool::TimedStack#shutdown']
+[116] 03:00:52.615 B-return-first             runner-main              GATE_DIAGNOSTIC_AFTER_FAILURE shutdown_block_present=true idle=0 available=3 created_count=1
+[117] 03:00:52.615 B-return-first             runner-main              POST_FAILURE_BORROW_REFUSED error_class=ConnectionPool::PoolShuttingDownError message=ConnectionPool::PoolShuttingDownError
+[118] 03:00:52.615 B-return-first             runner-main              DRILL_ASSERTION check=round1_cleanup_raised_after_some_idle_closed passed=true detail=error=ReloadDrill::CleanupCallbackError cleanup_invocations=3
+[119] 03:00:52.615 B-return-first             runner-main              DRILL_ASSERTION check=stock_reload_gate_left_stuck_after_raising_callback passed=true detail=shutdown_block_present=true
+[120] 03:00:52.615 B-return-first             runner-main              DRILL_ASSERTION check=new_borrow_refused_while_gate_stuck passed=true detail=ConnectionPool::PoolShuttingDownError
+[121] 03:00:52.615 B-return-first             runner-main              RECOVERY_STEP step_no=1 step=R1_capture_failed_round status=recorded error_class=ReloadDrill::CleanupCallbackError message=injected cleanup callback failure after two idle objects closed cleanup_invocations=3 gate_block_stuck=true
+[122] 03:00:52.615 B-return-first             runner-main              INVENTORY_CLASSIFICATION old_generation=1 already_cleaned=[B-C-003,B-C-004] finalizable_idle=[B-C-002] leased_crossing=[{client_id:B-C-001,thread:B-return-first/old-lease-holder}] must_not_issue=[B-C-001,B-C-002,B-C-003,B-C-004]
+[123] 03:00:52.615 B-return-first             runner-main              RECOVERY_STEP step_no=2 step=R2_classify_old_resources status=classified already_cleaned_size=2 finalizable_idle_size=1 leased_crossing_size=1 must_not_issue_size=4
+[124] 03:00:52.615 B-return-first             runner-main              CLIENT_CLOSE client_id=B-C-002 gen=1 reason=recovery closes object whose round-1 callback crashed source=recovery-ledger-sweep-R3 close_count=1
+[125] 03:00:52.615 B-return-first             runner-main              LEDGER_FINALIZE client_id=B-C-002 gen=1 source=recovery-ledger-sweep-R3 reason=recovery closes object whose round-1 callback crashed close_performed=true
+[126] 03:00:52.615 B-return-first             runner-main              RECOVERY_STEP step_no=3 step=R3_finalize_remaining_idle_old status=done finalized_ids=[B-C-002]
+[127] 03:00:52.615 B-return-first             runner-main              CLIENT_CLOSE_DUPLICATE_SKIP client_id=B-C-002 gen=1 reason=recovery retry probe (at-least-once sweep) source=recovery-retry-idempotency-probe-R3b close_count=1
+[128] 03:00:52.615 B-return-first             runner-main              LEDGER_FINALIZE client_id=B-C-002 gen=1 source=recovery-retry-idempotency-probe-R3b reason=recovery retry probe (at-least-once sweep) close_performed=false
+[129] 03:00:52.615 B-return-first             runner-main              CLIENT_CLOSE_DUPLICATE_SKIP client_id=B-C-003 gen=1 reason=recovery retry probe (at-least-once sweep) source=recovery-retry-idempotency-probe-R3b close_count=1
+[130] 03:00:52.615 B-return-first             runner-main              LEDGER_FINALIZE client_id=B-C-003 gen=1 source=recovery-retry-idempotency-probe-R3b reason=recovery retry probe (at-least-once sweep) close_performed=false
+[131] 03:00:52.615 B-return-first             runner-main              CLIENT_CLOSE_DUPLICATE_SKIP client_id=B-C-004 gen=1 reason=recovery retry probe (at-least-once sweep) source=recovery-retry-idempotency-probe-R3b close_count=1
+[132] 03:00:52.615 B-return-first             runner-main              LEDGER_FINALIZE client_id=B-C-004 gen=1 source=recovery-retry-idempotency-probe-R3b reason=recovery retry probe (at-least-once sweep) close_performed=false
+[133] 03:00:52.615 B-return-first             runner-main              RECOVERY_STEP step_no=4 step=R3b_idempotent_retry_probe status=safe retried_ids=[B-C-002,B-C-003,B-C-004] double_close_ids=[]
+[134] 03:00:52.615 B-return-first             runner-main              DRILL_ASSERTION check=recovery_sweep_retry_is_idempotent passed=true detail=["B-C-003=>close_count=1", "B-C-004=>close_count=1", "B-C-002=>close_count=1"]
+[135] 03:00:52.615 B-return-first             runner-main              RECOVERY_STEP step_no=5 step=R4_clear_reload_gate status=start shutdown_block_present_before=true
+[136] 03:00:52.615 B-return-first             runner-main              RECOVERY_RELOAD_DRAIN drained_from_stack=0
+[137] 03:00:52.615 B-return-first             runner-main              RECOVERY_STEP step_no=6 step=R4_clear_reload_gate status=cleared shutdown_block_present_after=false drained_from_stack=0
+[138] 03:00:52.615 B-return-first             runner-main              OLD_LEASE_RELEASE_SIGNAL client_id=B-C-001
+[139] 03:00:52.615 B-return-first             B-return-first/old-lease-holder LEASE_RELEASED_FROM_REGISTRY client_id=B-C-001 gen=1
+[140] 03:00:52.615 B-return-first             B-return-first/old-lease-holder CLIENT_CLOSE client_id=B-C-001 gen=1 reason=last old lease returned: discard and close, never requeue source=old-lease-discard-return-R5 close_count=1
+[141] 03:00:52.615 B-return-first             B-return-first/old-lease-holder LEDGER_FINALIZE client_id=B-C-001 gen=1 source=old-lease-discard-return-R5 reason=last old lease returned: discard and close, never requeue close_performed=true
+[142] 03:00:52.615 B-return-first             B-return-first/old-lease-holder RETURN job=cross-generation-lease client_id=B-C-001 gen=1 route=discard close_count=1 closed=true
+[143] 03:00:52.615 B-return-first             runner-main              DRILL_ASSERTION check=holder_returned_expected_old_client passed=true detail=returned=B-C-001 expected=B-C-001
+[144] 03:00:52.615 B-return-first             runner-main              DRILL_ASSERTION check=last_old_lease_closed_exactly_once passed=true detail=B-C-001 closed=true close_count=1
+[145] 03:00:52.615 B-return-first             runner-main              LAST_OLD_LEASE_TERMINAL_BEFORE_CUTOVER client_id=B-C-001
+[146] 03:00:52.615 B-return-first             runner-main              CONFIG_ADVANCE from_gen=1 to_gen=2 from_version=cfg-v1-old to_version=cfg-v2-new endpoint=new-config-db.local:5432 gate=reclamation-gate: every gen1 object closed; last old lease returned before first borrow
+[147] 03:00:52.615 B-return-first             runner-main              SAFETY_GATE_EVALUATED gate_seq=146 new_config_generation=2 open=true basis=reclamation-gate: every gen1 object closed; last old lease returned before first borrow
+[148] 03:00:52.615 B-return-first             runner-main              CLIENT_FACTORY_CREATE client_id=B-C-005 gen=2 endpoint=new-config-db.local:5432 created_seq=5
+[149] 03:00:52.615 B-return-first             runner-main              BORROW job=new-job-1 client_id=B-C-005 gen=2 attempt=1 route=checkout
+[150] 03:00:52.616 B-return-first             runner-main              GENERATION_GUARD_OK job=new-job-1 client_id=B-C-005 gen=2 expected_gen=2
+[151] 03:00:52.616 B-return-first             runner-main              CLIENT_USE client_id=B-C-005 gen=2 action=ordering-B-first-borrow-after-recovery use_no=1 result=OK
+[152] 03:00:52.616 B-return-first             runner-main              NEW_JOB_WORK job=new-job-1 client_id=B-C-005 gen=2 result=fake-result(ordering-B-first-borrow-after-recovery)@B-C-005#gen2
+[153] 03:00:52.616 B-return-first             runner-main              RETURN job=new-job-1 client_id=B-C-005 gen=2 route=queue
+[154] 03:00:52.616 B-return-first             runner-main              DRILL_ASSERTION check=B_first_borrow_adopts_gen2 passed=true detail=B-C-005 gen2
+[155] 03:00:52.616 B-return-first             runner-main              BORROW job=new-job-2 client_id=B-C-005 gen=2 attempt=1 route=checkout
+[156] 03:00:52.616 B-return-first             runner-main              GENERATION_GUARD_OK job=new-job-2 client_id=B-C-005 gen=2 expected_gen=2
+[157] 03:00:52.616 B-return-first             runner-main              CLIENT_USE client_id=B-C-005 gen=2 action=ordering-B-reuse-gen2-idle use_no=2 result=OK
+[158] 03:00:52.616 B-return-first             runner-main              NEW_JOB_WORK job=new-job-2 client_id=B-C-005 gen=2 result=fake-result(ordering-B-reuse-gen2-idle)@B-C-005#gen2
+[159] 03:00:52.616 B-return-first             runner-main              RETURN job=new-job-2 client_id=B-C-005 gen=2 route=queue
+[160] 03:00:52.617 B-return-first             runner-main              DRILL_ASSERTION check=B_second_borrow_reuses_gen2 passed=true detail=B-C-005 gen2
+[161] 03:00:52.617 B-return-first             runner-main              INVARIANT_CHECK check=all_gen1_clients_closed passed=true detail=[B-C-001:closed,B-C-002:closed,B-C-003:closed,B-C-004:closed]
+[162] 03:00:52.617 B-return-first             runner-main              INVARIANT_CHECK check=no_double_cleanup_on_gen1 passed=true detail=[B-C-001=>close_count=1,B-C-002=>close_count=1,B-C-003=>close_count=1,B-C-004=>close_count=1]
+[163] 03:00:52.617 B-return-first             runner-main              INVARIANT_CHECK check=idle_queue_contains_only_current_generation passed=true detail=[gen2]
+[164] 03:00:52.617 B-return-first             runner-main              INVARIANT_CHECK check=no_old_generation_use_after_cutover passed=true detail=[]
+[165] 03:00:52.617 B-return-first             runner-main              INVARIANT_CHECK check=no_lease_left_registered passed=true detail={}
+[166] 03:00:52.617 B-return-first             runner-main              DRILL_ASSERTION check=ordering_B_last_return_precedes_borrow passed=true detail=borrow_seq=149 return_seq=142
+[167] 03:00:52.617 B-return-first             runner-main              CLIENT_CLOSE client_id=B-C-005 gen=2 reason=drill teardown: close remaining (new-gen idle) connections source=teardown-shutdown close_count=1
+[168] 03:00:52.617 B-return-first             runner-main              LEDGER_FINALIZE client_id=B-C-005 gen=2 source=teardown-shutdown reason=drill teardown: close remaining (new-gen idle) connections close_performed=true
+[169] 03:00:52.617 B-return-first             runner-main              SCENARIO_TEARDOWN_COMPLETE
+[170] 03:00:52.617 B-return-first             runner-main              SCENARIO_VERDICT passed=true checks_total=14 checks_failed=0
+[171] 03:00:52.617 C-guard-self-test          runner-main              SCENARIO_START ordering=generation-guard-quarantine
+[172] 03:00:52.617 C-guard-self-test          runner-main              SCENARIO_GUARD_START purpose=poisoned idle old connection must be refused and quarantined
+[173] 03:00:52.617 C-guard-self-test          runner-main              CLIENT_FACTORY_CREATE client_id=G-C-001 gen=1 endpoint=old-config-db.local:5432 created_seq=1
+[174] 03:00:52.617 C-guard-self-test          runner-main              POISON_OLD_INJECTED client_id=G-C-001 gen=1 note=simulates an old lease wrongly re-queued after cutover
+[175] 03:00:52.617 C-guard-self-test          runner-main              CONFIG_ADVANCE from_gen=1 to_gen=2 from_version=cfg-v1-old to_version=cfg-v2-new endpoint=new-config-db.local:5432 gate=guard-self-test: generation guard must reject any queued gen1
+[176] 03:00:52.617 C-guard-self-test          runner-main              SAFETY_GATE_EVALUATED gate_seq=175 new_config_generation=2 open=true basis=guard-self-test: generation guard must reject any queued gen1
+[177] 03:00:52.617 C-guard-self-test          runner-main              BORROW job=guard-self-test-job client_id=G-C-001 gen=1 attempt=1 route=checkout
+[178] 03:00:52.617 C-guard-self-test          runner-main              GENERATION_GUARD_REFUSE job=guard-self-test-job client_id=G-C-001 gen=1 expected_gen=2 action=refuse-and-quarantine
+[179] 03:00:52.617 C-guard-self-test          runner-main              CLIENT_CLOSE client_id=G-C-001 gen=1 reason=generation guard refused old connection source=generation-guard-quarantine close_count=1
+[180] 03:00:52.617 C-guard-self-test          runner-main              LEDGER_FINALIZE client_id=G-C-001 gen=1 source=generation-guard-quarantine reason=generation guard refused old connection close_performed=true
+[181] 03:00:52.617 C-guard-self-test          runner-main              GUARD_QUARANTINE_CHECKIN job=guard-self-test-job client_id=G-C-001 gen=1 attempt=1 route=discard
+[182] 03:00:52.617 C-guard-self-test          runner-main              CLIENT_FACTORY_CREATE client_id=G-C-002 gen=2 endpoint=new-config-db.local:5432 created_seq=2
+[183] 03:00:52.617 C-guard-self-test          runner-main              BORROW job=guard-self-test-job client_id=G-C-002 gen=2 attempt=2 route=checkout
+[184] 03:00:52.617 C-guard-self-test          runner-main              GENERATION_GUARD_OK job=guard-self-test-job client_id=G-C-002 gen=2 expected_gen=2
+[185] 03:00:52.617 C-guard-self-test          runner-main              CLIENT_USE client_id=G-C-002 gen=2 action=must-not-receive-old-generation use_no=1 result=OK
+[186] 03:00:52.617 C-guard-self-test          runner-main              NEW_JOB_WORK job=guard-self-test-job client_id=G-C-002 gen=2 result=fake-result(must-not-receive-old-generation)@G-C-002#gen2
+[187] 03:00:52.617 C-guard-self-test          runner-main              RETURN job=guard-self-test-job client_id=G-C-002 gen=2 route=queue
+[188] 03:00:52.617 C-guard-self-test          runner-main              DRILL_ASSERTION check=C_guard_refused_poisoned_old passed=true detail=G-C-001 gen1 refused
+[189] 03:00:52.617 C-guard-self-test          runner-main              DRILL_ASSERTION check=C_poisoned_quarantined_via_discard passed=true detail=quarantined G-C-001
+[190] 03:00:52.617 C-guard-self-test          runner-main              DRILL_ASSERTION check=C_poisoned_closed_exactly_once passed=true detail=G-C-001 closed=true close_count=1
+[191] 03:00:52.617 C-guard-self-test          runner-main              DRILL_ASSERTION check=C_job_ran_on_new_generation passed=true detail=job client=G-C-002 gen2 attempts=2
+[192] 03:00:52.617 C-guard-self-test          runner-main              DRILL_ASSERTION check=C_queue_only_gen2 passed=true detail=["gen2"]
+[193] 03:00:52.617 C-guard-self-test          runner-main              INVARIANT_CHECK check=all_gen1_clients_closed passed=true detail=[G-C-001:closed]
+[194] 03:00:52.617 C-guard-self-test          runner-main              INVARIANT_CHECK check=no_double_cleanup_on_gen1 passed=true detail=[G-C-001=>close_count=1]
+[195] 03:00:52.617 C-guard-self-test          runner-main              INVARIANT_CHECK check=idle_queue_contains_only_current_generation passed=true detail=[gen2]
+[196] 03:00:52.617 C-guard-self-test          runner-main              INVARIANT_CHECK check=no_old_generation_use_after_cutover passed=true detail=[]
+[197] 03:00:52.617 C-guard-self-test          runner-main              INVARIANT_CHECK check=no_lease_left_registered passed=true detail={}
+[198] 03:00:52.617 C-guard-self-test          runner-main              CLIENT_CLOSE client_id=G-C-002 gen=2 reason=drill teardown: close remaining (new-gen idle) connections source=teardown-shutdown close_count=1
+[199] 03:00:52.617 C-guard-self-test          runner-main              LEDGER_FINALIZE client_id=G-C-002 gen=2 source=teardown-shutdown reason=drill teardown: close remaining (new-gen idle) connections close_performed=true
+[200] 03:00:52.617 C-guard-self-test          runner-main              SCENARIO_TEARDOWN_COMPLETE
+[201] 03:00:52.617 C-guard-self-test          runner-main              SCENARIO_VERDICT passed=true checks_total=10 checks_failed=0
+[202] 03:00:52.618 -                          runner-main              RUN_FINISH all_passed=true passed_scenarios=3 total_scenarios=3 result_json=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58528/workspace-002/drills/reload_generation/logs/drill-result.json
