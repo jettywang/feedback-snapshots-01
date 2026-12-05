@@ -834,4 +834,344 @@ class TestConnectionPool < Minitest::Test
       refute_equal obj.object_id, result.object_id # was copied across Ractor boundary
     end
   end
+
+  class HandoffWaitRecorder
+    def initialize(entries)
+      @entries = entries
+      @condition = Thread::ConditionVariable.new
+    end
+
+    def wait(mutex, timeout = nil)
+      @entries << timeout
+      @condition.wait(mutex, timeout)
+    end
+
+    def broadcast
+      @condition.broadcast
+    end
+  end
+
+  # Records every wait, fetched connection and checkin, and lets a test
+  # advance the pop deadline and hold a checkin open so the handoff between
+  # "connection taken" and "block runs" can be driven by events, not sleeps.
+  class HandoffTimedStack < ConnectionPool::TimedStack
+    attr_reader :wait_entries, :fetches, :pushes
+    attr_accessor :push_gate_owner
+
+    def initialize(**kwargs, &block)
+      @clock = 0.0
+      @wait_entries = Queue.new
+      @fetches = Queue.new
+      @pushes = Queue.new
+      @push_gate = Queue.new
+      @push_gate_owner = nil
+      @fetch_history = []
+      @push_history = []
+      super
+      @resource = HandoffWaitRecorder.new(@wait_entries)
+    end
+
+    def current_time
+      @clock
+    end
+
+    def advance_time(seconds)
+      @clock += seconds
+    end
+
+    def wake_waiters
+      @mutex.synchronize { @resource.broadcast }
+    end
+
+    def release_push
+      @push_gate << true
+    end
+
+    def reset_history
+      @fetch_history.clear
+      @push_history.clear
+      @wait_entries.clear
+      @fetches.clear
+      @pushes.clear
+      nil
+    end
+
+    def fetch_history
+      @fetch_history.dup
+    end
+
+    def push_history
+      @push_history.dup
+    end
+
+    def pop(**kwargs)
+      connection = super
+      @fetch_history << connection
+      @fetches << connection
+      connection
+    end
+
+    def push(object, **kwargs)
+      @push_history << object
+      @pushes << object
+      @push_gate.pop if @push_gate_owner == Thread.current
+      super
+    end
+  end
+
+  def build_handoff_pool(timeout: 1)
+    created = []
+    factory = proc {
+      created << Object.new
+      created.last
+    }
+    pool = ConnectionPool.new(size: 1, timeout: timeout, &factory)
+    stack = HandoffTimedStack.new(size: 1, &factory)
+    pool.instance_variable_set(:@available, stack)
+    [pool, stack, created]
+  end
+
+  def take_event(queue, label)
+    value = queue.pop(timeout: 5)
+    flunk("timed out waiting for #{label}") if value.nil?
+    value
+  end
+
+  def start_waiter(outcome)
+    Thread.new do
+      yield
+    rescue Exception => e
+      outcome << e
+    end
+  end
+
+  def join_waiter(waiter)
+    return if waiter.join(5)
+
+    waiter.kill
+    waiter.join
+    flunk("waiter did not finish")
+  end
+
+  def test_timeout_before_fetch_preserves_original_for_next_borrower
+    pool, stack, created = build_handoff_pool
+    original = pool.checkout
+    stack.reset_history
+
+    outcome = Queue.new
+    block_ran = false
+    waiter = start_waiter(outcome) do
+      pool.with(timeout: 1) { block_ran = true }
+    end
+
+    wait_time = take_event(stack.wait_entries, "pool wait")
+    assert_in_delta 1.0, wait_time, 1e-9
+
+    stack.advance_time(1.0)
+    stack.wake_waiters
+    join_waiter(waiter)
+
+    error = outcome.pop
+    assert_kind_of ConnectionPool::TimeoutError, error
+    refute block_ran
+    assert_empty stack.fetch_history
+    assert_equal 1, created.size
+
+    pool.checkin
+    assert_equal [original], stack.push_history
+    assert_equal 1, pool.available
+    assert_equal 1, pool.idle
+
+    next_conn = pool.checkout(timeout: 0)
+    assert_same original, next_conn
+    assert_equal 1, created.size
+    assert_equal 0, pool.available
+    pool.checkin
+    assert_equal 1, pool.idle
+    assert_equal 1, pool.available
+  end
+
+  def test_timeout_before_fetch_then_discard_creates_replacement
+    pool, stack, created = build_handoff_pool
+    original = pool.checkout
+    stack.reset_history
+
+    outcome = Queue.new
+    waiter = start_waiter(outcome) do
+      pool.with(timeout: 1) { flunk "timed-out waiter must not run" }
+    end
+
+    take_event(stack.wait_entries, "pool wait")
+    stack.advance_time(1.0)
+    stack.wake_waiters
+    join_waiter(waiter)
+
+    error = outcome.pop
+    assert_kind_of ConnectionPool::TimeoutError, error
+    assert_empty stack.fetch_history
+
+    pool.discard_current_connection
+    pool.checkin
+    assert_equal 1, created.size
+    assert_equal 1, pool.available
+    assert_equal 0, pool.idle
+    assert_empty stack.push_history
+
+    replacement = pool.checkout(timeout: 0)
+    refute_same original, replacement
+    assert_same created.last, replacement
+    assert_equal 2, created.size
+    assert_equal 0, pool.available
+    pool.checkin
+    assert_equal 1, pool.idle
+    assert_equal 1, pool.available
+  end
+
+  def test_timeout_after_fetch_before_block_returns_fetched_connection
+    pool, stack, created = build_handoff_pool
+    original = pool.checkout
+    stack.reset_history
+
+    outcome = Queue.new
+    work_finished = false
+    work_gate = Queue.new
+    waiter = start_waiter(outcome) do
+      pool.with(timeout: 1) do
+        work_gate.pop
+        work_finished = true
+      end
+    end
+
+    take_event(stack.wait_entries, "pool wait")
+
+    stack.advance_time(1.0)
+    waiter.raise(Timeout::Error, "caller deadline")
+    assert waiter.pending_interrupt?(Exception)
+
+    pool.checkin
+    fetched = take_event(stack.fetches, "fetch")
+    assert_same original, fetched
+    assert_equal [original], stack.fetch_history
+
+    join_waiter(waiter)
+    error = outcome.pop
+    assert_kind_of Timeout::Error, error
+    refute_kind_of ConnectionPool::TimeoutError, error
+    assert_equal "caller deadline", error.message
+    refute work_finished
+
+    assert_equal [original, original], stack.push_history
+    assert_equal 1, created.size
+    assert_equal 1, pool.available
+    assert_equal 1, pool.idle
+
+    next_conn = pool.checkout(timeout: 0)
+    assert_same original, next_conn
+    assert_equal 0, pool.available
+    assert_equal 0, pool.idle
+    pool.checkin
+    assert_equal 1, pool.idle
+    assert_equal 1, pool.available
+  ensure
+    work_gate << true if work_gate
+  end
+
+  def test_timeout_after_successful_call_leaves_connection_available
+    pool, stack, created = build_handoff_pool
+    original = pool.checkout
+    stack.reset_history
+
+    outcome = Queue.new
+    block_finished = false
+    block_gate = Queue.new
+    waiter = start_waiter(outcome) do
+      pool.with(timeout: 1) do
+        block_gate.pop
+        block_finished = true
+      end
+    end
+    stack.push_gate_owner = waiter
+
+    take_event(stack.wait_entries, "pool wait")
+    pool.checkin
+    main_push = take_event(stack.pushes, "main checkin")
+    assert_same original, main_push
+
+    fetched = take_event(stack.fetches, "fetch")
+    assert_same original, fetched
+
+    block_gate << true
+    waiter_push = take_event(stack.pushes, "waiter checkin")
+    assert_same original, waiter_push
+    assert_equal 0, pool.idle
+
+    waiter.raise(Timeout::Error, "caller deadline")
+    assert waiter.pending_interrupt?(Exception)
+    stack.release_push
+    join_waiter(waiter)
+
+    error = outcome.pop
+    assert_kind_of Timeout::Error, error
+    refute_kind_of ConnectionPool::TimeoutError, error
+    assert_equal "caller deadline", error.message
+    assert block_finished
+
+    assert_equal [original, original], stack.push_history
+    assert_equal 1, created.size
+    assert_equal 1, pool.available
+    assert_equal 1, pool.idle
+
+    next_conn = pool.checkout(timeout: 0)
+    assert_same original, next_conn
+    assert_equal 1, created.size
+    pool.checkin
+    assert_equal 1, pool.idle
+  ensure
+    block_gate << true if block_gate
+  end
+
+  def test_block_timeout_is_not_reported_as_pool_wait_timeout
+    pool, stack, created = build_handoff_pool(timeout: 10)
+    original = pool.checkout
+    pool.checkin
+    stack.reset_history
+
+    outcome = Queue.new
+    block_started = false
+    block_finished = false
+    block_gate = Queue.new
+    waiter = start_waiter(outcome) do
+      pool.with do
+        block_started = true
+        Timeout.timeout(0.02, Timeout::Error, "block deadline") do
+          block_gate.pop
+        end
+        block_finished = true
+      end
+    end
+
+    take_event(stack.fetches, "fetch")
+
+    join_waiter(waiter)
+    error = outcome.pop
+    assert_kind_of Timeout::Error, error
+    refute_kind_of ConnectionPool::TimeoutError, error
+    assert_equal "block deadline", error.message
+    refute block_finished
+    assert block_started
+    skip_maxitest_extra_threads
+
+    assert_equal [original], stack.push_history
+    assert_equal 1, created.size
+    assert_equal 1, pool.available
+    assert_equal 1, pool.idle
+
+    next_conn = pool.checkout(timeout: 0)
+    assert_same original, next_conn
+    assert_equal 1, created.size
+    pool.checkin
+    assert_equal 1, pool.idle
+  ensure
+    block_gate << true if block_gate
+  end
 end
