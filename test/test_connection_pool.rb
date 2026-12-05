@@ -56,6 +56,106 @@ class TestConnectionPool < Minitest::Test
     end
   end
 
+  # A legitimate client that provides the registered health check through a
+  # dynamic method. Every probe and call is recorded so the test can tell
+  # probing apart from actual execution.
+  class DynamicHealthClient
+    attr_reader :label, :probes, :health_calls, :business_calls
+
+    def initialize(label)
+      @label = label
+      @probes = []
+      @health_calls = 0
+      @business_calls = []
+    end
+
+    def business_report
+      @business_calls << :business_report
+      "business-#{@label}"
+    end
+
+    def respond_to?(method, include_all = false)
+      @probes << method
+      super
+    end
+
+    def respond_to_missing?(method, _include_all = false)
+      method == :health_check
+    end
+
+    def method_missing(method, *args, **kwargs, &block)
+      if method == :health_check
+        @health_calls += 1
+        "healthy-#{@label}"
+      else
+        super
+      end
+    end
+  end
+
+  # A client with ordinary business methods but no health check, neither as a
+  # real method nor through dynamic dispatch.
+  class PlainBusinessClient
+    attr_reader :label, :probes, :business_calls
+
+    def initialize(label)
+      @label = label
+      @probes = []
+      @business_calls = []
+    end
+
+    def business_report
+      @business_calls << :business_report
+      "business-#{@label}"
+    end
+
+    def respond_to?(method, include_all = false)
+      @probes << method
+      super
+    end
+  end
+
+  # Supplies a controlled sequence of clients so a probe can be served by one
+  # object and a later borrow by a different, differently capable object.
+  class SequencedClientFactory
+    def initialize(clients)
+      @clients = clients.dup
+      @created = []
+    end
+
+    def call
+      client = @clients.shift
+      raise "test factory created more clients than planned" unless client
+
+      @created << client
+      client
+    end
+
+    attr_reader :created
+  end
+
+  # Counts checkout/checkin entries without changing pool behavior, so tests
+  # can assert the real borrow/return traffic behind the wrapper entries.
+  class CountingPool < ConnectionPool
+    attr_reader :checkout_count, :checkin_count
+
+    def initialize(**options, &block)
+      @checkout_count = 0
+      @checkin_count = 0
+      super(**options, &block)
+    end
+
+    def checkout(**kwargs)
+      @checkout_count += 1
+      super
+    end
+
+    def checkin(**kwargs)
+      @checkin_count += 1
+      super
+    end
+  end
+
   def use_pool(pool, size)
     Array.new(size) {
       Thread.new do
@@ -737,6 +837,207 @@ class TestConnectionPool < Minitest::Test
     wrapper.do_work("wrapped")
 
     assert_equal ["with", "wrapped"], recorder.calls
+  end
+
+  def test_monitoring_registered_check_probe_and_call_share_rule
+    client = DynamicHealthClient.new("capable")
+    pool = CountingPool.new(size: 1, timeout: 1) { client }
+    monitor = ConnectionPool::Wrapper.new(pool: pool, monitoring_methods: [:health_check])
+
+    assert_equal [:health_check], monitor.monitoring_methods
+    assert_same pool, monitor.wrapped_pool
+
+    # The probe borrows the current object and confirms the dynamic method;
+    # probing must not execute the health check itself.
+    assert monitor.respond_to?(:health_check)
+    assert_equal [:health_check], client.probes
+    assert_equal 0, client.health_calls
+    assert_equal 1, pool.checkout_count
+    assert_equal 1, pool.checkin_count
+    assert_equal 1, pool.idle
+
+    # The real call goes through the same registered rule, borrows again and
+    # invokes the dynamic check on the same current object.
+    assert_equal "healthy-capable", monitor.health_check
+    assert_equal 1, client.health_calls
+    assert_equal 2, pool.checkout_count
+    assert_equal 2, pool.checkin_count
+    assert_equal 1, pool.idle
+  end
+
+  def test_monitoring_unregistered_business_method_never_borrows_or_forwards
+    client = DynamicHealthClient.new("internal")
+    pool = CountingPool.new(size: 1) { client }
+    monitor = ConnectionPool::Wrapper.monitoring([:health_check], pool: pool)
+
+    assert_equal [:health_check], monitor.monitoring_methods
+
+    checkout_count = pool.checkout_count
+    refute monitor.respond_to?(:business_report)
+    assert_equal checkout_count, pool.checkout_count
+    assert_equal [], client.business_calls
+
+    error = assert_raises(NoMethodError) { monitor.business_report }
+    assert_match(/monitoring permission allows only/, error.message)
+    assert_equal checkout_count, pool.checkout_count
+    assert_equal [], client.business_calls
+    assert_equal 0, client.probes.size
+
+    # An explicitly empty permission list grants no client methods at all.
+    locked = ConnectionPool::Wrapper.new(pool: pool, monitoring_methods: [])
+    refute locked.respond_to?(:health_check)
+    assert_raises(NoMethodError) { locked.health_check }
+    assert_equal checkout_count, pool.checkout_count
+    assert_equal 0, client.health_calls
+  end
+
+  def test_monitoring_does_not_cache_probe_across_client_replacement
+    first = DynamicHealthClient.new("previous")
+    second = PlainBusinessClient.new("replacement")
+    factory = SequencedClientFactory.new([first, second])
+    pool = CountingPool.new(size: 1, timeout: 1) { factory.call }
+    monitor = ConnectionPool::Wrapper.monitoring([:health_check], pool: pool)
+    app = ConnectionPool::Wrapper.new(pool: pool)
+
+    # First probe is served by the previous, health-capable object.
+    assert monitor.respond_to?(:health_check)
+    assert_equal [:health_check], first.probes
+    assert_equal 0, first.health_calls
+    assert_equal [first], factory.created
+    assert_equal 1, pool.idle
+
+    # Unregistered business methods are blocked at the monitoring entry
+    # without any borrow, even while the capable client is still pooled.
+    before = pool.checkout_count
+    refute monitor.respond_to?(:business_report)
+    assert_raises(NoMethodError) { monitor.business_report }
+    assert_equal before, pool.checkout_count
+    assert_equal [], first.business_calls
+
+    # The pool replaces the probed client before the real monitoring call.
+    discarded = []
+    pool.with do |connection|
+      assert_same first, connection
+      pool.discard_current_connection { |client| discarded << client }
+    end
+    assert_equal [first], discarded
+    assert_equal 0, pool.idle
+
+    # The registered call borrows the replacement, which cannot answer the
+    # check; the earlier true probe must not be cached as a permanent ability.
+    call_checkouts = pool.checkout_count
+    call_checkins = pool.checkin_count
+    assert_raises(NoMethodError) { monitor.health_check }
+    assert_equal call_checkouts + 1, pool.checkout_count
+    assert_equal call_checkins + 1, pool.checkin_count
+    assert_equal [first, second], factory.created
+    assert_equal 0, first.health_calls
+    assert_equal [:health_check], second.probes
+    assert_equal 1, pool.idle # the failed call still checked the connection back in
+
+    # Probing again evaluates the current object and now reports unavailable.
+    probe_checkouts = pool.checkout_count
+    refute monitor.respond_to?(:health_check)
+    assert_equal probe_checkouts + 1, pool.checkout_count
+    assert_equal [:health_check, :health_check], second.probes
+    assert_equal [first, second], factory.created
+
+    # The internal application keeps the unrestricted full proxy on the same
+    # pool and reaches the ordinary business method on the current object.
+    probe_before = pool.checkout_count
+    assert app.respond_to?(:business_report)
+    assert_equal probe_before + 1, pool.checkout_count
+
+    call_before = pool.checkout_count
+    assert_equal "business-replacement", app.business_report
+    assert_equal call_before + 1, pool.checkout_count
+    assert_equal [:business_report], second.business_calls
+
+    # The full proxy remains truthful about the replacement's capabilities.
+    refute app.respond_to?(:health_check)
+    assert_raises(NoMethodError) { app.health_check }
+    assert_equal 1, pool.idle
+  end
+
+  def test_monitoring_wait_failure_preserves_timeout_and_return
+    client = DynamicHealthClient.new("held")
+    factory = SequencedClientFactory.new([client])
+    pool = CountingPool.new(size: 1, timeout: 0.05) { factory.call }
+    monitor = ConnectionPool::Wrapper.monitoring([:health_check], pool: pool)
+
+    started = Queue.new
+    release = Queue.new
+    holder = Thread.new do
+      pool.with do |connection|
+        assert_same client, connection
+        started.push(true)
+        release.pop
+      end
+    end
+    started.pop
+
+    begin
+      probe_error = assert_raises(ConnectionPool::TimeoutError) do
+        monitor.respond_to?(:health_check)
+      end
+      assert_kind_of Timeout::Error, probe_error
+
+      call_error = assert_raises(ConnectionPool::TimeoutError) do
+        monitor.health_check
+      end
+      assert_kind_of Timeout::Error, call_error
+    ensure
+      release.push(true)
+      holder.join
+    end
+
+    # Timed-out borrows create no extra connections and leave no lease held.
+    assert_equal [client], factory.created
+    assert_equal 1, pool.idle
+    assert_equal 1, pool.available
+
+    # Existing timeout/return behavior leaves the pool fully usable.
+    assert_equal "healthy-held", monitor.health_check
+    assert_equal 1, client.health_calls
+    assert_equal 1, pool.idle
+  end
+
+  def test_monitoring_permission_option_works_through_wrap_and_string_names
+    wrapper = ConnectionPool.wrap(size: 1, timeout: 1, monitoring_methods: [:health_check, "ping"]) do
+      DynamicHealthClient.new("wrapped")
+    end
+
+    assert_equal [:health_check, :ping], wrapper.monitoring_methods
+    assert wrapper.respond_to?(:health_check)
+    # A registered name is still confirmed live: this client has no :ping.
+    refute wrapper.respond_to?(:ping)
+
+    default = ConnectionPool::Wrapper.new { DynamicHealthClient.new("default") }
+    assert_nil default.monitoring_methods
+    assert_equal "business-default", default.business_report
+  end
+
+  def test_monitoring_view_can_be_derived_from_full_proxy
+    app = ConnectionPool::Wrapper.new(size: 1, timeout: 1) { DynamicHealthClient.new("shared") }
+
+    monitor = app.monitoring([:health_check])
+    assert_kind_of ConnectionPool::Wrapper, monitor
+    assert_equal ConnectionPool::Wrapper, monitor.class
+    assert monitor.is_a?(ConnectionPool::Wrapper)
+    assert_includes monitor.inspect, "monitoring_methods=[:health_check]"
+    assert_equal monitor.inspect, monitor.to_s
+    assert_same app.wrapped_pool, monitor.wrapped_pool
+    assert_equal [:health_check], monitor.monitoring_methods
+
+    assert monitor.respond_to?(:health_check)
+    assert_equal "healthy-shared", monitor.health_check
+    refute monitor.respond_to?(:business_report)
+    assert_raises(NoMethodError) { monitor.business_report }
+
+    # The deriving wrapper remains the full proxy and is unaffected.
+    assert_nil app.monitoring_methods
+    assert app.respond_to?(:business_report)
+    assert_equal "business-shared", app.business_report
   end
 
   def test_stats_without_active_connection

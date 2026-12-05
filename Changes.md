@@ -1,5 +1,10 @@
 # connection_pool Changelog
 
+Unreleased
+----------
+
+- Add optional `:monitoring_methods` permission list to `ConnectionPool::Wrapper` (and `ConnectionPool::Wrapper.monitoring`). The `respond_to?` probe and the forwarded call now apply the same registered-method rule for the monitoring role and re-confirm the check on the connection borrowed for each operation, including dynamically implemented health checks and clients replaced after an earlier probe. Unregistered methods are rejected at the monitoring entry without borrowing; the default wrapper and internal application use remain the unrestricted full proxy, with existing timeout and check-in behavior unchanged.
+
 3.0.3
 ------
 

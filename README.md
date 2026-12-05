@@ -72,6 +72,39 @@ end
 
 Once you've ported your entire system to use `with`, you can remove `::Wrapper` and use `ConnectionPool` directly.
 
+### Monitoring permissions
+
+The wrapper forwards every method to a borrowed connection, which is the
+right default for application code. Monitoring or health-check code can be
+given a smaller, explicit permission set by passing the registered
+health-check methods as `monitoring_methods` (or using
+`ConnectionPool::Wrapper.monitoring`):
+
+``` ruby
+pool = ConnectionPool.new(size: 1, timeout: 5) { Client.new }
+
+# Internal application code keeps using the unrestricted full proxy.
+app = ConnectionPool::Wrapper.new(pool: pool)
+app.business_report
+
+# The monitoring role only reaches the registered health check.
+monitor = ConnectionPool::Wrapper.monitoring([:health_check], pool: pool)
+monitor.respond_to?(:health_check) # live probe on the current connection
+monitor.health_check                # borrows, confirms and calls the check
+monitor.business_report             # raises NoMethodError without borrowing
+```
+
+The `respond_to?` probe and the actual call enforce the same rule: a method
+must be registered for the monitoring role **and** the connection borrowed
+for that operation must still respond to it, including clients that define
+the health check dynamically. Probe results are never cached as a
+capability, so if the pool replaces a client between a probe and the call,
+the call is validated against the new current object. Methods outside the
+registered list are rejected at the monitoring entry before any connection
+is checked out, so ordinary business methods cannot trigger borrowing or
+forwarding through it. Borrow timeouts and connection check-in behavior are
+unchanged. Passing `monitoring_methods: []` grants no client methods;
+omitting the option keeps the original full-proxy behavior.
 
 ## Shutdown
 
