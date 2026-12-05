@@ -269,6 +269,65 @@ with open("document.docx", "rb") as docx_file:
 Comments will be appended to the end of the document,
 with links to the comments wrapped using the specified style mapping.
 
+### Style-map provenance and classification
+
+The generated HTML is not reliable evidence of where a paragraph came from.
+A paragraph with a Word style may be mapped to a `<p>`,
+and a paragraph with no style at all may also be a `<p>`.
+If a mapping is changed or removed,
+the paragraph's appearance may not change at all.
+
+Every result therefore includes an `audit` object with:
+
+* `mappings`: the combined mapping table, in consideration order.
+  Each entry records `source` (`custom` from `style_map`,
+  `embedded` from the document, or `default` from Mammoth),
+  the exact `text`, whether the entry is `enabled`,
+  and its zero-based `priority` in the combined map.
+  Disabled entries keep their original priority so a later audit can see exactly what was turned off.
+
+* `paragraphs`: one record per converted paragraph, containing:
+
+  * `style_id` and `style_name`: the Word style read from the document.
+    `style_resolution` is `document` when a name was read with the ID,
+    `style-id-only` when the style was referenced but its definition was not read,
+    and `none` when no style was attached.
+
+  * `matched_mapping`, `mapping_source` and `mapping_priority`: the rule that actually won, where it came from, and its position.
+    When no rule matched, `fallback` is `True` and `fallback_mapping` names the built-in normal default.
+    A built-in default is never reported as an approved mapping.
+
+  * `mapping_candidates`: every non-default mapping that was considered,
+    plus the default mapping when it won.
+    Each candidate has a `reason` such as `first match`,
+    `matched after a higher-priority rule`, `did not match`, or `disabled by caller`.
+
+  * `node_type`, `node_is_fresh` and `html_path`: the node type that downstream conversion actually used,
+    independently of the Word style.
+    `html_path` also shows the CSS classes on each path element,
+    so two paragraphs can be told apart even when their tag name is the same.
+
+  * `label`, `label_evidence`, `level` and `level_evidence`: the publication classification.
+    It is derived only from the original Word style (`style-name` first, then `style-id`).
+    Known internal note labels such as `Internal Note`, `InternalNote` and `内部备注` classify as
+    `internal`. Labels without an approved publication level are `unclassified` and must be
+    confirmed by a person. A mapping rule or an output tag never changes the level.
+
+* `options`: which mapping sources were enabled for this conversion.
+
+* `warnings`: the messages raised during this conversion.
+
+The same data is available as JSON from the CLI:
+
+```sh
+mammoth document.docx output.html --audit=audit.json
+```
+
+Use `--disable-style-mapping 'EXACT MAPPING TEXT'` (repeatable) from the CLI,
+or the `disabled_style_mappings` argument from the API,
+to disable a mapping for one run.
+The disabled entry is still visible in the audit with `enabled: false`.
+
 ### API
 
 #### `mammoth.convert_to_html(fileobj, **kwargs)`
@@ -289,6 +348,20 @@ Converts the source document to HTML.
 * `include_default_style_map`: by default, the style map passed in `style_map` is combined with the default style map.
   To stop using the default style map altogether,
   pass `include_default_style_map=False`.
+
+* `disabled_style_mappings`: a list of exact mapping lines to disable.
+  A disabled mapping keeps its place and priority in the audit trail,
+  but is skipped when matching.
+  This is useful when a mapping comes from an embedded style map or from a shared site configuration
+  and should be turned off for one conversion without editing its source.
+  For instance:
+
+  ```python
+  result = mammoth.convert_to_html(
+      docx_file,
+      disabled_style_mappings=["p[style-name='Internal Note'] => p"],
+  )
+  ```
 
 * `external_file_access`: source documents may reference files outside of the source document.
   Access to any such external files is disabled by default.
@@ -316,6 +389,9 @@ Converts the source document to HTML.
   * `value`: the generated HTML
 
   * `messages`: any messages, such as errors and warnings, generated during the conversion
+
+  * `audit`: provenance for this conversion.
+    See [Style-map provenance and classification](#style-map-provenance-and-classification).
 
 #### `mammoth.convert_to_markdown(fileobj, **kwargs)`
 

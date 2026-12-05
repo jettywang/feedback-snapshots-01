@@ -6,7 +6,7 @@ from functools import partial
 
 import cobble
 
-from . import documents, results, html_paths, images, writers, html
+from . import audit, documents, results, html_paths, images, writers, html
 from .docx.files import InvalidFileReferenceError
 from .lists import find_index
 
@@ -16,7 +16,8 @@ def convert_document_element_to_html(element,
         convert_image=None,
         id_prefix=None,
         output_format=None,
-        ignore_empty_paragraphs=True):
+        ignore_empty_paragraphs=True,
+        paragraph_fallback=None):
 
     if style_map is None:
         style_map = []
@@ -44,13 +45,14 @@ def convert_document_element_to_html(element,
         ignore_empty_paragraphs=ignore_empty_paragraphs,
         note_references=[],
         comments=comments,
+        paragraph_fallback=paragraph_fallback,
     )
     context = _ConversionContext(is_table_header=False)
     nodes = converter.visit(element, context)
 
     writer = writers.writer(output_format)
     html.write(writer, html.collapse(html.strip_empty(nodes)))
-    return results.Result(writer.as_string(), messages)
+    return results.Result(writer.as_string(), messages, audit=converter.style_audit())
 
 
 @cobble.data
@@ -62,13 +64,16 @@ class _ConversionContext(object):
 
 
 class _DocumentConverter(documents.element_visitor(args=1)):
-    def __init__(self, messages, style_map, convert_image, id_prefix, ignore_empty_paragraphs, note_references, comments):
+    def __init__(self, messages, style_map, convert_image, id_prefix, ignore_empty_paragraphs, note_references, comments, paragraph_fallback=None):
         self._messages = messages
         self._style_map = style_map
+        self._paragraph_fallback = paragraph_fallback or "p => p:fresh (built-in default; no style-map rule matched)"
         self._id_prefix = id_prefix
         self._ignore_empty_paragraphs = ignore_empty_paragraphs
         self._note_references = note_references
         self._referenced_comments = []
+        self._paragraph_audit = []
+        self._paragraph_index = 0
         self._convert_image = convert_image
         self._comments = comments
 
@@ -102,7 +107,8 @@ class _DocumentConverter(documents.element_visitor(args=1)):
             else:
                 return [html.force_write] + content
 
-        html_path = self._find_html_path_for_paragraph(paragraph)
+        html_path, style = self._find_html_path_and_style_for_paragraph(paragraph)
+        self._record_paragraph(paragraph, html_path, style, content_for_text=paragraph.children)
         return html_path.wrap(children)
 
 
@@ -110,9 +116,9 @@ class _DocumentConverter(documents.element_visitor(args=1)):
         nodes = lambda: self._visit_all(run.children, context)
         paths = []
         if run.highlight is not None:
-            style = self._find_style(Highlight(color=run.highlight), "highlight")
-            if style is not None:
-                paths.append(style.html_path)
+            entry = self._find_style(Highlight(color=run.highlight), "highlight")
+            if entry is not None:
+                paths.append(_style_html_path(entry))
         if run.is_small_caps:
             paths.append(self._find_style_for_run_property("small_caps"))
         if run.is_all_caps:
@@ -138,9 +144,9 @@ class _DocumentConverter(documents.element_visitor(args=1)):
 
 
     def _find_style_for_run_property(self, element_type, default=None):
-        style = self._find_style(None, element_type)
-        if style is not None:
-            return style.html_path
+        entry = self._find_style(None, element_type)
+        if entry is not None:
+            return _style_html_path(entry)
         elif default is not None:
             return html_paths.element(default, fresh=False)
         else:
@@ -188,7 +194,7 @@ class _DocumentConverter(documents.element_visitor(args=1)):
     _default_table_path = html_paths.path([html_paths.element(["table"], fresh=True)])
 
     def visit_table(self, table, context):
-        return self._find_html_path(table, "table", self._default_table_path) \
+        return self._find_html_path(table, "table", self._default_table_path)[0] \
             .wrap(lambda: self._convert_table_children(table, context))
 
     def _convert_table_children(self, table, context):
@@ -237,9 +243,9 @@ class _DocumentConverter(documents.element_visitor(args=1)):
 
 
     def _find_html_path_for_break(self, break_):
-        style = self._find_style(break_, "break")
-        if style is not None:
-            return style.html_path
+        entry = self._find_style(break_, "break")
+        if entry is not None:
+            return _style_html_path(entry)
         elif break_.break_type == "line":
             return html_paths.path([html_paths.element("br", fresh=True)])
         else:
@@ -291,7 +297,7 @@ class _DocumentConverter(documents.element_visitor(args=1)):
             None,
             "comment_reference",
             default=html_paths.ignore,
-        )
+        )[0]
 
         return html_path.wrap(nodes)
 
@@ -324,18 +330,18 @@ class _DocumentConverter(documents.element_visitor(args=1)):
         ]
 
 
-    def _find_html_path_for_paragraph(self, paragraph):
+    def _find_html_path_and_style_for_paragraph(self, paragraph):
         default = html_paths.path([html_paths.element("p", fresh=True)])
         return self._find_html_path(paragraph, "paragraph", default, warn_unrecognised=True)
 
     def _find_html_path_for_run(self, run):
-        return self._find_html_path(run, "run", default=html_paths.empty, warn_unrecognised=True)
+        return self._find_html_path(run, "run", default=html_paths.empty, warn_unrecognised=True)[0]
 
 
     def _find_html_path(self, element, element_type, default, warn_unrecognised=False):
-        style = self._find_style(element, element_type)
-        if style is not None:
-            return style.html_path
+        entry = self._find_style(element, element_type)
+        if entry is not None:
+            return _style_html_path(entry), entry
 
         if warn_unrecognised and getattr(element, "style_id", None) is not None:
             self._messages.append(results.warning(
@@ -343,13 +349,87 @@ class _DocumentConverter(documents.element_visitor(args=1)):
                     element_type, element.style_name, element.style_id)
             ))
 
-        return default
+        return default, None
 
     def _find_style(self, element, element_type):
-        for style in self._style_map:
-            document_matcher = style.document_matcher
+        for entry in self._style_map:
+            if entry is None or not _style_entry_is_enabled(entry):
+                continue
+            document_matcher = _style_document_matcher(entry)
             if _document_matcher_matches(document_matcher, element, element_type):
-                return style
+                return entry
+
+
+    def style_audit(self):
+        return audit.style_audit(
+            mappings=list(self._style_map),
+            paragraphs=list(self._paragraph_audit),
+        )
+
+
+    def _record_paragraph(self, paragraph, html_path, entry, content_for_text):
+        classification = audit.classify_style(paragraph.style_id, paragraph.style_name)
+        self._paragraph_audit.append(audit.ParagraphStyleAudit(
+            index=self._paragraph_index,
+            text="".join(_extract_text(child) for child in content_for_text),
+            style_id=paragraph.style_id,
+            style_name=paragraph.style_name,
+            matched_mapping=None if entry is None else _style_entry_text(entry),
+            mapping_source="fallback" if entry is None else _style_entry_source(entry),
+            mapping_priority=None if entry is None else _style_entry_priority(entry),
+            mapping_candidates=self._mapping_candidates(paragraph, "paragraph", entry),
+            fallback=entry is None,
+            fallback_mapping=self._paragraph_fallback if entry is None else None,
+            node_type=audit.node_type_of(html_path),
+            node_is_fresh=audit.node_is_fresh(html_path),
+            html_path=audit.describe_html_path(html_path),
+            label=classification.label,
+            label_evidence=classification.label_evidence,
+            level=classification.level,
+            level_evidence=classification.level_evidence,
+            style_resolution=audit.infer_style_resolution(
+                paragraph.style_id,
+                paragraph.style_name,
+            ),
+        ))
+        self._paragraph_index += 1
+
+    def _mapping_candidates(self, element, element_type, matched_entry):
+        candidates = []
+        found_match = False
+        for entry in self._style_map:
+            if entry is None:
+                continue
+            if not _style_entry_is_enabled(entry):
+                reason = "disabled by caller"
+                matched = False
+            elif entry is matched_entry:
+                reason = "first match"
+                matched = True
+                found_match = True
+            elif found_match:
+                reason = "not considered after a higher-priority rule"
+                matched = False
+            elif _document_matcher_matches(_style_document_matcher(entry), element, element_type):
+                reason = "matched, but a higher-priority rule also matched"
+                matched = False
+            else:
+                reason = "did not match"
+                matched = False
+            if _style_entry_source(entry) == "default" and not matched:
+                # The long built-in map is summarised in the audit; the
+                # complete table is available from result.audit.mappings.
+                continue
+            candidates.append(audit.MappingCandidate(
+                source=_style_entry_source(entry),
+                text=_style_entry_text(entry),
+                priority=_style_entry_priority(entry),
+                enabled=_style_entry_is_enabled(entry),
+                matched=matched,
+                reason=reason,
+            ))
+        return candidates
+
 
     def _note_html_id(self, note):
         return self._referent_html_id(note.note_type, note.note_id)
@@ -406,3 +486,38 @@ def _comment_author_label(comment):
 
 
 _up_arrow = "↑"
+
+
+def _style_entry_is_enabled(entry):
+    return getattr(entry, "enabled", True)
+
+
+def _style_entry_source(entry):
+    return getattr(entry, "source", None)
+
+
+def _style_entry_text(entry):
+    return getattr(entry, "text", None)
+
+
+def _style_entry_priority(entry):
+    return getattr(entry, "priority", None)
+
+
+def _style_document_matcher(entry):
+    # StyleMapEntry carries a parsed Style; raw Style objects are still
+    # accepted for callers of the low-level conversion function.
+    return getattr(entry, "style", entry).document_matcher
+
+
+def _style_html_path(entry):
+    return getattr(entry, "style", entry).html_path
+
+
+def _extract_text(element):
+    if isinstance(element, documents.Text):
+        return element.value
+    elif isinstance(element, documents.Tab):
+        return "\t"
+    else:
+        return "".join(_extract_text(child) for child in getattr(element, "children", []))

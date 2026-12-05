@@ -1,11 +1,13 @@
 import argparse
 import io
+import json
 import os
 import shutil
 import sys
 
 import mammoth
 from . import writers
+from .audit import audit_as_dict
 
 
 def main():
@@ -31,10 +33,14 @@ def main():
             style_map=style_map,
             convert_image=convert_image,
             output_format=args.output_format,
+            disabled_style_mappings=args.disable_style_mapping or None,
         )
         for message in result.messages:
             sys.stderr.write(message.message)
             sys.stderr.write("\n")
+
+        if args.audit:
+            _write_audit(args.audit, result)
 
         _write_output(output_path, result.value)
 
@@ -54,6 +60,12 @@ class ImageWriter(object):
         self._image_number += 1
 
         return {"src": image_filename}
+
+
+def _write_audit(path, result):
+    with io.open(path, "w", encoding="utf-8") as fileobj:
+        json.dump(audit_as_dict(result.audit), fileobj, ensure_ascii=False, indent=2)
+        fileobj.write("\n")
 
 
 def _write_output(path, contents):
@@ -95,7 +107,18 @@ def _parse_args():
     parser.add_argument(
         "--style-map",
         required=False,
-        help="File containg a style map.")
+        help="File containing a style map.")
+    parser.add_argument(
+        "--disable-style-mapping",
+        action="append",
+        default=[],
+        metavar="MAPPING",
+        help="Disable a style mapping by its exact text (for example, a line from an embedded or site style map). May be repeated.")
+    parser.add_argument(
+        "--audit",
+        required=False,
+        metavar="AUDIT-PATH",
+        help="Write a JSON audit of Word styles, mapping decisions, node types and publication levels.")
     return parser.parse_args()
 
 

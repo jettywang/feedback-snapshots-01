@@ -1,3 +1,16 @@
+# 1.14.0
+
+* Add style-map provenance to results: each conversion records the Word style
+  that was read, the mapping rule and source that actually won (custom,
+  embedded or default), its original priority, the node type finally produced,
+  and a publication level derived only from the original Word style label.
+
+* Add the `disabled_style_mappings` option and `--disable-style-mapping` CLI
+  flag to turn off an exact mapping for one conversion while keeping it visible
+  in the audit with `enabled: false`.
+
+* Add `--audit` to the CLI to write the provenance report as JSON.
+
 # 1.13.0
 
 * Read the children of w:customXml elements.
