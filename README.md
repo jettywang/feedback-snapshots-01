@@ -155,6 +155,11 @@ end
 cp.idle # => 1
 ```
 
+Note that `available` alone does not distinguish a pool that can still create
+connections from a fully used or a shut-down pool. For the capacity decision
+rules, the lifecycle signals, and a reproducible sampling recipe, see
+[Capacity Monitoring](docs/capacity_monitoring.md).
+
 ## Upgrading from ConnectionPool 2
 
 * Support for Ruby <3.2 has been removed.
