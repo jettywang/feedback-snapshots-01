@@ -15,3 +15,6 @@ benchmarks/*.html
 
 vendor/bundle
 .bundle
+
+# Diagnostic output (raw inputs and full exception text stay local)
+/diagnostics/

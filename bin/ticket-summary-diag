@@ -1,0 +1,481 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Shared, non-invasive diagnostic for blank `ticket.summary` output.
+#
+# It does NOT change the default rendering path: every normal-mode render is
+# produced by an unmodified Mustache. We only prepend a tracing module onto the
+# per-instance Context to record which context frame each compiled tag actually
+# reads, and we re-render the same inputs with `raise_on_context_miss` to
+# capture the real strict-mode exception.
+#
+# Shareable output uses fixed field codes and level numbers only. Raw input
+# objects and full exception text are written to the maintenance file.
+
+require 'json'
+require 'optparse'
+require 'fileutils'
+
+LIB_ROOT = File.expand_path(File.join(__dir__, '..', 'lib'))
+$LOAD_PATH.unshift(LIB_ROOT)
+require 'mustache'
+
+# ---------------------------------------------------------------------------
+# Fixed field codes (shared vocabulary; stable across reports)
+# ---------------------------------------------------------------------------
+module Code
+  # What the compiled tag is.
+  TAG = { dot: 'T-DOT', bare: 'T-BARE' }.freeze
+
+  # Where in the rendered structure the slot lives.
+  SLOT = {
+    root: 'S-ROOT',
+    loop: 'S-LOOP',
+    partial: 'S-PART'
+  }.freeze
+
+  # State of the ticket object itself (first hop of `ticket.summary`).
+  TICKET = {
+    present: 'K-PRESENT',   # ticket resolved to a non-nil object
+    absent: 'K-ABSENT',     # no ticket key anywhere on the reachable stack
+    nilval: 'K-NIL',        # ticket key present but value is nil
+    na: 'K-NA'              # not applicable: bare tag performs no ticket hop
+  }.freeze
+
+  # State of the summary field (second hop), relative to the resolved ticket.
+  SUMMARY = {
+    value: 'F-VALUE',       # key present with a non-empty value
+    empty: 'F-EMPTY',       # key present, explicitly set to ""
+    missing: 'F-MISSING'    # resolved ticket has no summary key
+  }.freeze
+
+  # Strict-mode outcome for the individual slot.
+  STRICT = {
+    ok: 'X-OK',             # rendered without raising
+    miss: 'X-MISS',         # Mustache::ContextMiss
+    level: 'X-LEVEL'        # Mustache::ContextLevelViolation
+  }.freeze
+end
+
+# Level notation (frame numbering inside the context stack at lookup time).
+# L0 = current/innermost frame (the active loop item or partial frame),
+# L1 = enclosing data hash, L2 = root view data, L3 = the Mustache view.
+# A multi-hop lookup records the frame that actually supplied each hop.
+LEVEL_PREFIX = 'L'
+
+# Reason codes explaining why a slot rendered blank in normal mode.
+REASON = {
+  none: 'R-NONE',                 # not blank
+  explicit_empty: 'R-EMPTY',      # summary explicitly "" on the resolved object
+  missing_inner: 'R-MISS-INNER',  # inner object lacks summary; nothing further up
+  walk_to_parent: 'R-PARENT-VAL', # dot form resolved on a parent frame (no blank)
+  bare_no_key: 'R-BARE-MISS',     # bare {{summary}} found no summary on the stack
+  ticket_absent: 'R-NO-TICKET',   # ticket itself missing, so the whole chain is nil
+  ticket_nil: 'R-TICKET-NIL'      # ticket present but nil
+}.freeze
+
+# ---------------------------------------------------------------------------
+# Tracing module: observes, never alters, Context#fetch and Context#find.
+# ---------------------------------------------------------------------------
+module ContextTracer
+  def trace
+    @diag_trace ||= []
+  end
+
+  # The Context already exists when this module is prepended, so its
+  # initializer never runs. Bind the original implementations lazily instead;
+  # frame detection then avoids re-entering the traced methods.
+  def original_fetch
+    @diag_original_fetch ||= Mustache::Context.instance_method(:fetch).bind(self)
+  end
+
+  def original_find
+    @diag_original_find ||= Mustache::Context.instance_method(:find).bind(self)
+  end
+
+  # Frame index is measured from the top of the stack, so the innermost frame
+  # (active loop item / partial frame) is always 0 and the view is the tail.
+  def fetch(name, default = :__raise)
+    result = original_fetch.call(name, default)
+    frame_index = @stack.index do |frame|
+      next false if frame == self
+
+      original_find.call(frame, name, :__missing) != :__missing
+    end
+    trace << {
+      op: :fetch, key: name.to_sym,
+      frame_index: frame_index,
+      result_class: result == :__missing ? nil : result.class.name
+    }
+    result
+  end
+
+  def find(obj, key, default = nil)
+    result = original_find.call(obj, key, default)
+    trace << {
+      op: :find, key: key.to_sym,
+      value_class: result == :__missing ? nil : result.class.name
+    }
+    result
+  end
+end
+
+# One Mustache template reused in three structural positions. The dot and bare
+# forms are exercised separately so the strict exception can be attributed to a
+# single compiled tag.
+TEMPLATES = {
+  root_dot:     '[{{ticket.summary}}]',
+  loop_dot:     '{{#tickets}}[{{ticket.summary}}]{{/tickets}}',
+  loop_bare:    '{{#tickets}}[{{summary}}]{{/tickets}}',
+  part_dot:     '{{#tickets}}[{{> ticketrow_dot}}]{{/tickets}}',
+  part_bare:    '{{#tickets}}[{{> ticketrow_bare}}]{{/tickets}}'
+}.freeze
+
+PARTIALS = {
+  ticketrow_dot: '{{ticket.summary}}',
+  ticketrow_bare: '{{summary}}'
+}.freeze
+
+SLOT_FOR = {
+  root_dot: :root,
+  loop_dot: :loop,
+  loop_bare: :loop,
+  part_dot: :partial,
+  part_bare: :partial
+}.freeze
+
+TAG_FOR = {
+  root_dot: :dot,
+  loop_dot: :dot,
+  part_dot: :dot,
+  loop_bare: :bare,
+  part_bare: :bare
+}.freeze
+
+DiagnosticSlot = Struct.new(:template_key, :body, :level_read, :ticket_state,
+                            :summary_state, :normal_body, :strict_outcome,
+                            :strict_error_class, :reason, keyword_init: true) do
+  def blank?
+    normal_body.empty?
+  end
+end
+
+# Holds full maintenance-side detail for one input scenario.
+MaintenanceRecord = Struct.new(:scenario, :input, :slots, :strict_errors,
+                               keyword_init: true)
+
+class TicketSummaryDiagnostic
+  def initialize(security_level:)
+    @security_level = security_level
+  end
+
+  # Fixed input families requested for the diagnosis.
+  def self.scenarios
+    {
+      # Parent carries the value; the inner loop item has no ticket at all.
+      parent_value: {
+        ticket: { summary: 'PARENT-SUMMARY' },
+        tickets: [{ id: 'A1' }]
+      },
+      # Parent carries a value; inner item has a same-named ticket whose
+      # summary is explicitly empty.
+      inner_empty: {
+        ticket: { summary: 'PARENT-SUMMARY' },
+        tickets: [{ id: 'B1', ticket: { summary: '' } }]
+      },
+      # Parent carries a value; inner item only has an incomplete ticket object
+      # (no summary key).
+      inner_incomplete: {
+        ticket: { summary: 'PARENT-SUMMARY' },
+        tickets: [{ id: 'C1', ticket: { id: 'C1T' } }]
+      },
+      # Control case: no ticket provided anywhere.
+      no_ticket: {
+        tickets: [{ id: 'D1' }]
+      }
+    }
+  end
+
+  def run
+    self.class.scenarios.map do |name, input|
+      slots = TEMPLATES.map do |key, tpl|
+        evaluate_slot(key, tpl, deep_dup(input))
+      end
+      MaintenanceRecord.new(
+        scenario: name,
+        input: deep_dup(input),
+        slots: slots,
+        strict_errors: slots.each_with_object({}) do |slot, memo|
+          next if slot.strict_error_class.nil?
+          memo[slot.template_key] = {
+            class: slot.strict_error_class,
+            full_text: full_strict_text(slot.template_key, deep_dup(input))
+          }
+        end
+      )
+    end
+  end
+
+  private
+
+  def build_view(tpl, input, strict:)
+    # Set the level on a dedicated subclass. The instance writer is shadowed by
+    # the class default because the reader is `class_level || @iv` and the
+    # default class level (2) is truthy; only a class-level value takes effect.
+    view_class = Class.new(Mustache)
+    view_class.context_access_security_level = @security_level
+    view = view_class.new
+    view.raise_on_context_miss = strict
+    view.template = tpl
+    view.define_singleton_method(:partial) { |n, _indent = ''| PARTIALS[n.to_sym].to_s }
+    input.each { |k, v| view[k] = v }
+    view.context.singleton_class.prepend(ContextTracer) unless strict
+    view
+  end
+
+  def evaluate_slot(key, tpl, input)
+    normal_view = build_view(tpl, input, strict: false)
+    body = strip_brackets(normal_view.render)
+    trace = normal_view.context.trace
+
+    strict_view = build_view(tpl, input, strict: true)
+    strict_outcome, error_class = render_strict(strict_view)
+
+    ticket_state = classify_ticket(trace, TAG_FOR[key])
+    summary_state = classify_summary(trace, TAG_FOR[key], body)
+    level_read = resolution_levels(trace, TAG_FOR[key])
+    reason = derive_reason(key, body, ticket_state, summary_state, trace)
+
+    DiagnosticSlot.new(
+      template_key: key,
+      body: body,
+      level_read: level_read,
+      ticket_state: ticket_state,
+      summary_state: summary_state,
+      normal_body: body,
+      strict_outcome: strict_outcome,
+      strict_error_class: error_class,
+      reason: reason
+    )
+  end
+
+  def render_strict(view)
+    view.render
+    [Code::STRICT[:ok], nil]
+  rescue Mustache::ContextLevelViolation => e
+    [Code::STRICT[:level], e.class.name]
+  rescue Mustache::ContextMiss => e
+    [Code::STRICT[:miss], e.class.name]
+  end
+
+  def full_strict_text(key, input)
+    view = build_view(TEMPLATES[key], input, strict: true)
+    view.render
+    nil
+  rescue => e
+    "#{e.class}: #{e.message}"
+  end
+
+  # --- classification helpers -------------------------------------------
+
+  def classify_ticket(trace, tag)
+    # Only the dot form compiles a `ticket` hop. The bare `{{summary}}` tag
+    # never looks up ticket, so it is reported as not applicable rather than
+    # mislabelled as an absent ticket.
+    return 'K-NA' if tag == :bare
+
+    ticket_fetch = trace.find { |t| t[:op] == :fetch && t[:key] == :ticket }
+    return Code::TICKET[:absent] if ticket_fetch.nil? || ticket_fetch[:frame_index].nil?
+    return Code::TICKET[:nilval] if ticket_fetch[:result_class] == 'NilClass'
+
+    Code::TICKET[:present]
+  end
+
+  def classify_summary(trace, tag, body)
+    if tag == :bare
+      # Bare `{{summary}}` compiles to one fetch walking the whole stack.
+      record = fetch_from(trace, :summary)
+      return Code::SUMMARY[:missing] if record.nil? || record[:frame_index].nil?
+
+      return state_from_class(record[:result_class], body)
+    end
+
+    # Dot form: summary is the second hop, resolved by find() on the ticket.
+    summary_find = trace.reverse.find { |t| t[:op] == :find && t[:key] == :summary }
+    return Code::SUMMARY[:missing] if summary_find.nil?
+
+    state_from_class(summary_find[:value_class], body)
+  end
+
+  def state_from_class(klass, body)
+    case klass
+    when 'NilClass', nil then Code::SUMMARY[:missing]
+    when 'String' then body.empty? ? Code::SUMMARY[:empty] : Code::SUMMARY[:value]
+    else Code::SUMMARY[:value]
+    end
+  end
+
+  def fetch_from(trace, key)
+    trace.reverse.find { |t| t[:op] == :fetch && t[:key] == key.to_sym }
+  end
+
+  # Frame that supplied each hop, expressed with the Ln level notation.
+  def resolution_levels(trace, tag)
+    levels = {}
+    trace.each do |t|
+      if t[:op] == :fetch && t[:frame_index]
+        levels[t[:key]] = "#{LEVEL_PREFIX}#{t[:frame_index]}"
+      end
+    end
+
+    if tag == :dot
+      # Attribute the summary hop to the frame that supplied its ticket object.
+      ticket = fetch_from(trace, :ticket)
+      levels[:summary] = "#{LEVEL_PREFIX}#{ticket[:frame_index]}" if ticket && ticket[:frame_index]
+    end
+    levels
+  end
+
+  def derive_reason(key, body, ticket_state, summary_state, trace)
+    tag = TAG_FOR[key]
+
+    if !body.empty? && tag == :dot
+      # Non-blank dot output. Inside a loop/partial, a ticket resolved from any
+      # frame above the innermost one is a parent-context fallback rather than
+      # the current loop object. The root slot has no loop frame, so it is a
+      # normal same-context read.
+      ticket = fetch_from(trace, :ticket)
+      inside_loop = SLOT_FOR[key] != :root
+      if inside_loop && ticket && ticket[:frame_index] && ticket[:frame_index] > 0
+        return REASON[:walk_to_parent]
+      end
+      return REASON[:none]
+    end
+
+    return REASON[:none] unless body.empty?
+
+    if tag == :bare
+      # Bare form has no ticket hop; a blank always means no reachable summary.
+      return REASON[:bare_no_key]
+    end
+
+    return REASON[:ticket_absent] if ticket_state == Code::TICKET[:absent]
+    return REASON[:ticket_nil] if ticket_state == Code::TICKET[:nilval]
+    return REASON[:explicit_empty] if summary_state == Code::SUMMARY[:empty]
+
+    REASON[:missing_inner]
+  end
+
+  def strip_brackets(rendered)
+    rendered.delete_prefix('[').delete_suffix(']')
+  end
+
+  def deep_dup(obj)
+    case obj
+    when Hash then obj.transform_values { |v| deep_dup(v) }
+    when Array then obj.map { |v| deep_dup(v) }
+    else obj
+    end
+  end
+end
+
+# ---------------------------------------------------------------------------
+# Report rendering
+# ---------------------------------------------------------------------------
+class Report
+  def initialize(records, security_level)
+    @records = records
+    @security_level = security_level
+  end
+
+  # Shareable: codes and levels only, no input values or exception prose.
+  def shareable
+    lines = []
+    lines << "ticket.summary blank-output diagnostic (security level #{@security_level})"
+    lines << "codes: TAG #{slim(Code::TAG)} | TICKET #{slim(Code::TICKET)} | " \
+             "SUMMARY #{slim(Code::SUMMARY)} | STRICT #{slim(Code::STRICT)} | REASON #{slim(REASON)}"
+    lines << "level: L0 innermost/loop-item, L1 enclosing data, L2 root data, L3 view"
+    lines << ''
+    @records.each do |rec|
+      lines << "SCENARIO #{rec.scenario}"
+      rec.slots.each do |slot|
+        lines << format(
+          '  %-9s %-7s %-8s blank=%-5s ticket=%-10s summary=%-10s strict=%-7s levels=%s reason=%s',
+          Code::SLOT[SLOT_FOR[slot.template_key]],
+          Code::TAG[TAG_FOR[slot.template_key]],
+          slot.template_key,
+          slot.blank?,
+          slot.ticket_state,
+          slot.summary_state,
+          slot.strict_outcome,
+          compact_levels(slot.level_read),
+          slot.reason
+        )
+      end
+      lines << ''
+    end
+    lines.join("\n")
+  end
+
+  # Maintenance side: full input objects and complete exception text.
+  def maintenance
+    File.join('diagnostics', 'ticket-summary-maintenance.json')
+  end
+
+  def maintenance_payload
+    @records.map do |rec|
+      {
+        scenario: rec.scenario,
+        input: rec.input,
+        slots: rec.slots.map do |s|
+          {
+            template_key: s.template_key,
+            rendered_body: s.normal_body,
+            level_read: s.level_read,
+            ticket_state: s.ticket_state,
+            summary_state: s.summary_state,
+            strict_outcome: s.strict_outcome,
+            reason: s.reason
+          }
+        end,
+        strict_errors: rec.strict_errors
+      }
+    end
+  end
+
+  private
+
+  def slim(enum)
+    enum.values.uniq.join('/')
+  end
+
+  def compact_levels(levels)
+    levels.map { |k, v| "#{k}=#{v}" }.join(',')
+  end
+end
+
+def run_cli(args)
+  options = { security_level: 2, out: 'diagnostics' }
+  OptionParser.new do |opts|
+    opts.banner = 'Usage: bin/ticket-summary-diag [options]'
+    opts.on('-l', '--security-level N', Integer, 'context_access_security_level (default 2)') do |n|
+      options[:security_level] = n
+    end
+    opts.on('-o', '--out DIR', 'maintenance output directory (default diagnostics)') do |dir|
+      options[:out] = dir
+    end
+  end.parse!(args)
+
+  diagnostic = TicketSummaryDiagnostic.new(security_level: options[:security_level])
+  records = diagnostic.run
+  report = Report.new(records, options[:security_level])
+
+  puts report.shareable
+
+  FileUtils.mkdir_p(options[:out])
+  path = File.join(options[:out], 'ticket-summary-maintenance.json')
+  File.write(path, JSON.pretty_generate(report.maintenance_payload))
+  warn "\nmaintenance detail (raw inputs + full exception text): #{path}"
+end
+
+run_cli(ARGV) if __FILE__ == $PROGRAM_NAME
