@@ -8456,6 +8456,52 @@ def _normalize_model_select(fields_or_models):
     return fields
 
 
+HYBRID_JOIN_BINDINGS_ATTR = '_peewee_hybrid_join_bindings'
+
+
+def _collect_hybrid_join_bindings(*clauses):
+    # Hybrid descriptors tag the root of their class-level SQL expression
+    # with a tuple of HybridJoinBinding objects.  Operators and function calls
+    # wrap that root, so the expression tree is walked to recover every
+    # binding referenced by the query's clauses.  Expression nodes can refer
+    # back to their source aliases (which cache field aliases), so node
+    # identity is tracked to break cycles.
+    bindings = []
+    seen_bindings = set()
+    visited_nodes = set()
+
+    def walk(node):
+        if isinstance(node, Node):
+            # Nested queries compile (and apply their own hybrid bindings)
+            # through their own ``__sql__`` hook; do not pull their bindings
+            # into this query's FROM clause.
+            if isinstance(node, BaseQuery):
+                return
+            node_id = id(node)
+            if node_id in visited_nodes:
+                return
+            visited_nodes.add(node_id)
+            tagged = node.__dict__.get(HYBRID_JOIN_BINDINGS_ATTR)
+            if tagged:
+                for binding in tagged:
+                    marker = id(binding)
+                    if marker not in seen_bindings:
+                        seen_bindings.add(marker)
+                        bindings.append(binding)
+            for value in vars(node).values():
+                walk(value)
+        elif isinstance(node, (list, tuple, set, frozenset)):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+
+    for clause in clauses:
+        walk(clause)
+    return bindings
+
+
 class ModelSelect(BaseModelSelect, Select):
     def __init__(self, model, fields_or_models, is_default=False):
         self.model = self._join_ctx = model
@@ -8687,6 +8733,61 @@ class ModelSelect(BaseModelSelect, Select):
             if dest == rm:
                 return self
         return self.switch(lm).join(rm, on=on, **join_kwargs).switch(join_ctx)
+
+    def _append_hybrid_join_binding(self, binding):
+        source = binding.resolve_source()
+        # Reuse an equivalent aliased join the caller already added.
+        for item in self._from_list:
+            if isinstance(item, Join) and item.rhs is source:
+                return
+        if not self._from_list:
+            raise ValueError(
+                'Cannot apply a hybrid join binding without a source.')
+        on = binding.on
+        if on is None:
+            # Derive the structural correlation from the foreign key between
+            # the query's root model/alias and the binding's association.
+            on, _attr, _constructor, _join_ctx = self._normalize_join(
+                self.model, source, None, None)
+            if on is None:
+                raise ValueError(
+                    'Hybrid join binding for %r requires an explicit on= '
+                    'clause (no foreign key could be derived).' % (source,))
+        # Append a SQL-only Join node (bypassing ModelSelect graph hydration
+        # bookkeeping): the hybrid expression is the sole consumer of the
+        # association columns.
+        lhs = self._from_list.pop()
+        self._from_list.append(Join(lhs, source, binding.join_type, on))
+
+    def _apply_hybrid_join_bindings(self):
+        bindings = _collect_hybrid_join_bindings(
+            self._where, self._returning, self._order_by, self._having,
+            self._group_by)
+        for binding in bindings:
+            self._append_hybrid_join_binding(binding)
+
+    def __sql__(self, ctx):
+        # Materialize aliased association joins declared by hybrid properties
+        # referenced by this query before the FROM/WHERE clauses are compiled.
+        self._apply_hybrid_join_bindings()
+        return super(ModelSelect, self).__sql__(ctx)
+
+    @Node.copy
+    def with_hybrid_joins(self, *hybrids):
+        # Explicit entry point for the aliased associations declared on hybrid
+        # descriptors. Referencing a bound hybrid in where()/select()/order_by()
+        # already applies its joins automatically; this is for projection-only
+        # or indirectly-built expressions. Accepts either the descriptor
+        # (``Model.__dict__['name']``) or the tagged class-level expression
+        # (``Model.name``).
+        for hybrid in hybrids:
+            bindings = getattr(hybrid, '_join_bindings', None)
+            if bindings is None:
+                bindings = hybrid.__dict__.get(HYBRID_JOIN_BINDINGS_ATTR) \
+                    if isinstance(hybrid, Node) else None
+            for binding in bindings or ():
+                self._append_hybrid_join_binding(binding)
+        return self
 
     def convert_dict_to_node(self, qdict):
         accum = []

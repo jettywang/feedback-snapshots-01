@@ -593,16 +593,76 @@ This query is equivalent to the following SQL:
    FROM "interval" AS t1
    WHERE ((ABS("t1"."end" - "t1"."start") / 2) < 3)
 
+Hybrid properties that depend on a related table
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When the Python getter reads an association (for example a role/grant table)
+but the SQL expression must filter on that same association, declare the
+aliased join on the hybrid with :meth:`hybrid_property.join`.  The alias
+handle is created with ``RelatedModel.alias('name')`` and is shared by the SQL
+expression and the join declaration.  Queries referencing the hybrid in their
+WHERE/SELECT/ORDER BY/HAVING clauses have the aliased join added
+automatically (once per query); the join defaults to ``LEFT OUTER`` so records
+without an association row are retained.
+
+.. code-block:: python
+
+   grant_alias = ReviewGrant.alias('review_grant')
+
+   class WorkOrder(Model):
+       code = CharField()
+
+       @hybrid_property
+       def can_review(self):
+           return any(g.role in ('reviewer', 'lead') and g.status == 'active'
+                      for g in self.review_grants)
+
+       @can_review.expression
+       def can_review(cls):
+           match = (grant_alias.role.in_(('reviewer', 'lead')) &
+                    grant_alias.status.in_(('active',)))
+           # Normalize SQL NULL (missing LEFT JOIN row) to a strict boolean.
+           return Case(None, [(match, True)], default=False)
+
+   # Declare the aliased association the SQL expression depends on.
+   WorkOrder.can_review.join(
+       grant_alias,
+       on=(grant_alias.work_order == WorkOrder.id))
+
+   # No manual .join() is needed: the alias LEFT OUTER JOIN is compiled in.
+   WorkOrder.select().where(WorkOrder.can_review)
+
+The structural foreign-key condition belongs in the ``on`` clause; the
+permission predicate belongs in the hybrid SQL expression.  Because a
+``LEFT OUTER JOIN`` yields NULL columns for a missing relation, the SQL
+expression should normalize three-valued logic (``Case(..., default=False)``
+or ``COALESCE(..., 0)``) so the class-level value has the same strict
+``bool`` domain as the instance getter.  Use
+:meth:`ModelSelect.with_hybrid_joins` to apply the declared joins explicitly
+when projecting the alias columns directly.  Hybrids without a ``join``
+declaration behave exactly as before, and an identical alias join added
+manually is deduplicated.
+
 .. class:: hybrid_property(fget, fset=None, fdel=None, expr=None)
 
    Decorator for defining a property with separate instance and class
    behaviors. Use ``@prop.expression`` to specify the SQL form when it
-   differs from the Python form.
+   differs from the Python form. Use ``prop.join(target, on=None,
+   join_type=JOIN.LEFT_OUTER, alias=None)`` to declare an aliased
+   association required by the SQL expression; :class:`ModelSelect` applies
+   the binding automatically when the hybrid is referenced.
 
 .. class:: hybrid_method(func, expr=None)
 
    Decorator for defining a method with separate instance and class
-   behaviors. Use ``@method.expression`` to specify the SQL form.
+   behaviors. Use ``@method.expression`` to specify the SQL form, and
+   ``method.join(...)`` to declare an aliased association for the generated
+   expression.
+
+.. class:: HybridJoinBinding(target, on=None, join_type=JOIN.LEFT_OUTER, alias=None)
+
+   Declarative description of the aliased association backing a hybrid SQL
+   expression.  Usually created via :meth:`hybrid_property.join`.
 
 
 .. _kv:

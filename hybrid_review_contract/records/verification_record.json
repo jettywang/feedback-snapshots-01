@@ -1,0 +1,332 @@
+{
+  "question_id": "FB-20261205-WORK-58525",
+  "title": "混合属性的角色过滤在 Python 和 SQL 对齐",
+  "generated_at": "2026-12-05T18:15:21.485256+00:00",
+  "versions": {
+    "python": "3.12.11",
+    "peewee": "4.5.3",
+    "sqlite": "3.50.4"
+  },
+  "checklist": {
+    "required_permission": "workorder.review",
+    "role_permissions": {
+      "reviewer": [
+        "workorder.review"
+      ],
+      "lead": [
+        "workorder.approve",
+        "workorder.review"
+      ],
+      "intern": []
+    },
+    "effective_statuses": [
+      "active"
+    ],
+    "authorized_roles": [
+      "reviewer",
+      "lead"
+    ],
+    "alias": "review_grant",
+    "join_type": "LEFT OUTER",
+    "python_contract": "any association row matches the checklist -> strict bool",
+    "sql_contract": "CASE WHEN <checklist predicate over aliased join> THEN TRUE ELSE FALSE END"
+  },
+  "sql": {
+    "filter": {
+      "sql": "SELECT \"t1\".\"id\", \"t1\".\"code\", \"t1\".\"title\" FROM \"workorder\" AS \"t1\" LEFT OUTER JOIN \"reviewgrant\" AS \"review_grant\" ON (\"review_grant\".\"work_order_id\" = \"t1\".\"id\") WHERE CASE WHEN ((\"review_grant\".\"role\" IN (?, ?)) AND (\"review_grant\".\"status\" IN (?))) THEN ? ELSE ? END ORDER BY \"t1\".\"code\"",
+      "params": [
+        "reviewer",
+        "lead",
+        "active",
+        true,
+        false
+      ]
+    },
+    "scalar_projection": {
+      "sql": "SELECT \"t1\".\"code\", CASE WHEN ((\"review_grant\".\"role\" IN (?, ?)) AND (\"review_grant\".\"status\" IN (?))) THEN ? ELSE ? END AS \"sql_can_review\" FROM \"workorder\" AS \"t1\" LEFT OUTER JOIN \"reviewgrant\" AS \"review_grant\" ON (\"review_grant\".\"work_order_id\" = \"t1\".\"id\") ORDER BY \"t1\".\"code\"",
+      "params": [
+        "reviewer",
+        "lead",
+        "active",
+        true,
+        false
+      ]
+    },
+    "join_evidence": {
+      "sql": "SELECT \"t1\".\"code\", \"t1\".\"id\" AS \"work_order_id\", \"review_grant\".\"id\" AS \"grant_id\", \"review_grant\".\"role\" AS \"role\", \"review_grant\".\"status\" AS \"status\" FROM \"workorder\" AS \"t1\" LEFT OUTER JOIN \"reviewgrant\" AS \"review_grant\" ON (\"review_grant\".\"work_order_id\" = \"t1\".\"id\") ORDER BY \"t1\".\"code\", \"review_grant\".\"id\"",
+      "params": []
+    }
+  },
+  "python_positive_codes": [
+    "WO-G1-GRANTED",
+    "WO-G4-LEAD",
+    "WO-G6-MULTI-GRANT"
+  ],
+  "sql_selected_codes": [
+    "WO-G1-GRANTED",
+    "WO-G4-LEAD",
+    "WO-G6-MULTI-GRANT"
+  ],
+  "sets_agree": true,
+  "cases": [
+    {
+      "code": "WO-G1-GRANTED",
+      "title": "G1 有关联且获准",
+      "group": "associated_authorized",
+      "group_zh": "有关联且获准",
+      "expected": true,
+      "association_input": [
+        {
+          "id": 1,
+          "role": "reviewer",
+          "status": "active"
+        }
+      ],
+      "seeded_association_input": [
+        {
+          "id": 1,
+          "work_order_id": 1,
+          "role": "reviewer",
+          "status": "active"
+        }
+      ],
+      "python_value": true,
+      "sql_scalar_values": [
+        1
+      ],
+      "sql_scalar": 1,
+      "sql_selected": true,
+      "joined_rows": [
+        {
+          "code": "WO-G1-GRANTED",
+          "work_order_id": 1,
+          "grant_id": 1,
+          "role": "reviewer",
+          "status": "active"
+        }
+      ],
+      "python_matches_expected": true,
+      "sql_matches_expected": true,
+      "channels_agree": true,
+      "aligned": true,
+      "explanation": "关联行 [{'id': 1, 'work_order_id': 1, 'role': 'reviewer', 'status': 'active'}] 命中权限清单（角色在 ('reviewer', 'lead') 且状态为 ('active',)）；Python 任一关联命中即 True，SQL 的 CASE 归一化为 1 且 WHERE 选中该工单，两条路径一致。"
+    },
+    {
+      "code": "WO-G2-MISSING",
+      "title": "G2 关系缺失",
+      "group": "relation_missing",
+      "group_zh": "关系缺失",
+      "expected": false,
+      "association_input": [],
+      "seeded_association_input": [],
+      "python_value": false,
+      "sql_scalar_values": [
+        0
+      ],
+      "sql_scalar": 0,
+      "sql_selected": false,
+      "joined_rows": [
+        {
+          "code": "WO-G2-MISSING",
+          "work_order_id": 2,
+          "grant_id": null,
+          "role": null,
+          "status": null
+        }
+      ],
+      "python_matches_expected": true,
+      "sql_matches_expected": true,
+      "channels_agree": true,
+      "aligned": true,
+      "explanation": "没有任何 ReviewGrant 关联行；LEFT OUTER JOIN 后关联列全部为 NULL（实际 join 行 grant_id=[None]），SQL 合取为三值 NULL，CASE ELSE 归一化为 0；Python 遍历空关联得到 False。两边取值相同，差异仅在取证层面：本案例缺少许可来源行。"
+    },
+    {
+      "code": "WO-G3-UNAUTHORIZED",
+      "title": "G3 已有关系但未获准",
+      "group": "relation_unauthorized",
+      "group_zh": "已有关系但未获准",
+      "expected": false,
+      "association_input": [
+        {
+          "id": 2,
+          "role": "intern",
+          "status": "active"
+        }
+      ],
+      "seeded_association_input": [
+        {
+          "id": 2,
+          "work_order_id": 3,
+          "role": "intern",
+          "status": "active"
+        }
+      ],
+      "python_value": false,
+      "sql_scalar_values": [
+        0
+      ],
+      "sql_scalar": 0,
+      "sql_selected": false,
+      "joined_rows": [
+        {
+          "code": "WO-G3-UNAUTHORIZED",
+          "work_order_id": 3,
+          "grant_id": 2,
+          "role": "intern",
+          "status": "active"
+        }
+      ],
+      "python_matches_expected": true,
+      "sql_matches_expected": true,
+      "channels_agree": true,
+      "aligned": true,
+      "explanation": "存在关联行 [{'id': 2, 'work_order_id': 3, 'role': 'intern', 'status': 'active'}]，但按权限清单独立判定不命中（角色/状态不在获准组合内）；Python 分类为 relation_unauthorized 且取值 False；SQL 谓词对真实列计算为假（非 NULL），CASE 归一化为 0，WHERE 不选中。与“关系缺失”取值相同，但 join 现场保留了未获准的许可来源行，可据此解释差异。"
+    },
+    {
+      "code": "WO-G4-LEAD",
+      "title": "G4 组长角色获准",
+      "group": "associated_authorized",
+      "group_zh": "有关联且获准",
+      "expected": true,
+      "association_input": [
+        {
+          "id": 3,
+          "role": "lead",
+          "status": "active"
+        }
+      ],
+      "seeded_association_input": [
+        {
+          "id": 3,
+          "work_order_id": 4,
+          "role": "lead",
+          "status": "active"
+        }
+      ],
+      "python_value": true,
+      "sql_scalar_values": [
+        1
+      ],
+      "sql_scalar": 1,
+      "sql_selected": true,
+      "joined_rows": [
+        {
+          "code": "WO-G4-LEAD",
+          "work_order_id": 4,
+          "grant_id": 3,
+          "role": "lead",
+          "status": "active"
+        }
+      ],
+      "python_matches_expected": true,
+      "sql_matches_expected": true,
+      "channels_agree": true,
+      "aligned": true,
+      "explanation": "关联行 [{'id': 3, 'work_order_id': 4, 'role': 'lead', 'status': 'active'}] 命中权限清单（角色在 ('reviewer', 'lead') 且状态为 ('active',)）；Python 任一关联命中即 True，SQL 的 CASE 归一化为 1 且 WHERE 选中该工单，两条路径一致。"
+    },
+    {
+      "code": "WO-G5-PENDING",
+      "title": "G5 复核员待生效",
+      "group": "relation_unauthorized",
+      "group_zh": "已有关系但未获准",
+      "expected": false,
+      "association_input": [
+        {
+          "id": 4,
+          "role": "reviewer",
+          "status": "pending"
+        }
+      ],
+      "seeded_association_input": [
+        {
+          "id": 4,
+          "work_order_id": 5,
+          "role": "reviewer",
+          "status": "pending"
+        }
+      ],
+      "python_value": false,
+      "sql_scalar_values": [
+        0
+      ],
+      "sql_scalar": 0,
+      "sql_selected": false,
+      "joined_rows": [
+        {
+          "code": "WO-G5-PENDING",
+          "work_order_id": 5,
+          "grant_id": 4,
+          "role": "reviewer",
+          "status": "pending"
+        }
+      ],
+      "python_matches_expected": true,
+      "sql_matches_expected": true,
+      "channels_agree": true,
+      "aligned": true,
+      "explanation": "存在关联行 [{'id': 4, 'work_order_id': 5, 'role': 'reviewer', 'status': 'pending'}]，但按权限清单独立判定不命中（角色/状态不在获准组合内）；Python 分类为 relation_unauthorized 且取值 False；SQL 谓词对真实列计算为假（非 NULL），CASE 归一化为 0，WHERE 不选中。与“关系缺失”取值相同，但 join 现场保留了未获准的许可来源行，可据此解释差异。"
+    },
+    {
+      "code": "WO-G6-MULTI-GRANT",
+      "title": "G6 多条关联一条获准",
+      "group": "associated_authorized",
+      "group_zh": "有关联且获准",
+      "expected": true,
+      "association_input": [
+        {
+          "id": 5,
+          "role": "intern",
+          "status": "active"
+        },
+        {
+          "id": 6,
+          "role": "reviewer",
+          "status": "active"
+        }
+      ],
+      "seeded_association_input": [
+        {
+          "id": 5,
+          "work_order_id": 6,
+          "role": "intern",
+          "status": "active"
+        },
+        {
+          "id": 6,
+          "work_order_id": 6,
+          "role": "reviewer",
+          "status": "active"
+        }
+      ],
+      "python_value": true,
+      "sql_scalar_values": [
+        0,
+        1
+      ],
+      "sql_scalar": 1,
+      "sql_selected": true,
+      "joined_rows": [
+        {
+          "code": "WO-G6-MULTI-GRANT",
+          "work_order_id": 6,
+          "grant_id": 5,
+          "role": "intern",
+          "status": "active"
+        },
+        {
+          "code": "WO-G6-MULTI-GRANT",
+          "work_order_id": 6,
+          "grant_id": 6,
+          "role": "reviewer",
+          "status": "active"
+        }
+      ],
+      "python_matches_expected": true,
+      "sql_matches_expected": true,
+      "channels_agree": true,
+      "aligned": true,
+      "explanation": "关联行 [{'id': 5, 'work_order_id': 6, 'role': 'intern', 'status': 'active'}, {'id': 6, 'work_order_id': 6, 'role': 'reviewer', 'status': 'active'}] 命中权限清单（角色在 ('reviewer', 'lead') 且状态为 ('active',)）；Python 任一关联命中即 True，SQL 的 CASE 归一化为 1 且 WHERE 选中该工单，两条路径一致。"
+    }
+  ],
+  "aligned": true
+}
