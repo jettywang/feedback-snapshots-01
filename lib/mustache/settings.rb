@@ -10,6 +10,7 @@ class Mustache
     @template_file = nil
     @raise_on_context_miss = nil
     @context_access_security_level = 2
+    @allowed_fields = nil
   end
 
   def self.initialize_settings
@@ -20,6 +21,7 @@ class Mustache
     @template_file = nil
     @raise_on_context_miss = nil
     @context_access_security_level = 2
+    @allowed_fields = nil
   end
 
   initialize_settings
@@ -249,6 +251,42 @@ class Mustache
 
   def context_access_security_level=(integer)
     @context_access_security_level = integer
+  end
+
+
+  #
+  # Allowed fields
+  #
+  # Limits which record fields a render is permitted to read. A nil value
+  # (the default) leaves field access unrestricted, so static notifications and
+  # existing lambda behavior are unchanged. Set it to an array of field names to
+  # activate a per-render scope, for example a public notification that may only
+  # read its `summary`.
+  #
+  # The scope lives on the render context, so dynamic sections and registered
+  # text helpers that get re-rendered through a duplicated context inherit the
+  # same approved fields instead of falling back to the full backend view.
+
+  def self.allowed_fields
+    @allowed_fields
+  end
+
+  def self.allowed_fields=(fields)
+    @allowed_fields = fields
+  end
+
+  # Instance level version of `Mustache.allowed_fields`
+  def allowed_fields
+    if instance_variable_defined?(:@allowed_fields) && !@allowed_fields.nil?
+      @allowed_fields
+    else
+      self.class.allowed_fields
+    end
+  end
+
+  def allowed_fields=(fields)
+    @allowed_fields = fields
+    context.restrict_to_fields(fields)
   end
 
 

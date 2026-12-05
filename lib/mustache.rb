@@ -130,6 +130,8 @@ class Mustache
       templateify(data)
     end
 
+    context.restrict_to_fields(allowed_fields)
+
     return tpl.render(context) if ctx == {}
 
     begin
@@ -160,6 +162,18 @@ class Mustache
   # and want access to the hash currently being iterated over.
   def context
     @context ||= Context.new(self)
+  end
+
+  # Record fields that were actually read through the most recent render's
+  # approved scope. See Mustache::Context#accessed_fields.
+  def accessed_fields
+    context.accessed_fields
+  end
+
+  # Record fields whose reads were refused by the most recent render's scope.
+  # See Mustache::Context#denied_fields.
+  def denied_fields
+    context.denied_fields
   end
 
   # Given a file name and an optional context, attempts to load and

@@ -14,6 +14,52 @@ class Mustache
     def initialize(mustache)
       @stack = [mustache]
       @partial_template_cache = {}
+      initial = mustache.respond_to?(:allowed_fields) ? mustache.allowed_fields : nil
+      @allowed_fields = normalize_fields(initial)
+      @accessed_fields = []
+      @denied_fields = []
+    end
+
+    # Restricts the data fields that may be read while rendering to the
+    # given names. Pass nil to remove the restriction. The scope is kept
+    # on the context itself, so any duplicated context used to re-render
+    # a dynamic section or lambda inherits the same approved fields.
+    #
+    # @param [Array<String,Symbol>,nil] fields Approved field names, or nil.
+    # @return [Context] Returns the Context.
+    def restrict_to_fields(fields)
+      @allowed_fields = normalize_fields(fields)
+      self
+    end
+
+    # Is field access limited to an explicit allow list?
+    #
+    # @return [Boolean] true when an approved field scope is active.
+    def field_restricted?
+      !@allowed_fields.nil?
+    end
+
+    # Whether the named field falls inside the currently approved scope.
+    # Without an active scope every field is considered allowed.
+    #
+    # @param [String,Symbol] field The field to check.
+    # @return [Boolean] true when the field may be read.
+    def allows_field?(field)
+      !field_restricted? || @allowed_fields.include?(field.to_s)
+    end
+
+    # Names of the fields that were actually read through an approved scope.
+    #
+    # @return [Array<String>] Distinct approved field names that were read.
+    def accessed_fields
+      @accessed_fields.uniq
+    end
+
+    # Names of the fields whose reads were refused by the active scope.
+    #
+    # @return [Array<String>] Distinct out-of-scope field names that were requested.
+    def denied_fields
+      @denied_fields.uniq
     end
 
     # A {{>partial}} tag translates into a call to the context's
@@ -109,6 +155,8 @@ class Mustache
     # If no second parameter is passed (or raise_on_context_miss is
     # set to true), will raise a ContextMiss exception on miss.
     def fetch(name, default = :__raise)
+      gate_field_access!(name)
+
       @stack.each do |frame|
         # Prevent infinite recursion.
         next if frame == self
@@ -175,6 +223,42 @@ class Mustache
 
 
     private
+
+    # Enforces the approved field scope for a top-level key lookup.
+    # Registered text helpers are presentation methods rather than record
+    # fields, so they remain callable; a helper's own data reads still pass
+    # through here and stay inside the approved scope.
+    def gate_field_access!(name)
+      field = name.to_s
+      return if !field_restricted? || registered_helper?(field)
+
+      if allows_field?(field)
+        @accessed_fields << field
+      else
+        @denied_fields << field
+        raise ContextMiss.new("Field '#{field}' is outside the approved field scope")
+      end
+    end
+
+    # A registered helper is a user-defined view method, i.e. a method the
+    # view responds to that is not part of the Mustache framework itself. This
+    # covers helpers inherited from a parent view class while still treating
+    # plain framework methods as ordinary access.
+    def registered_helper?(field)
+      view = mustache_in_stack
+      return false unless view.is_a?(Mustache)
+
+      symbol = field.to_sym
+      view.respond_to?(symbol) &&
+        view.class.instance_methods.include?(symbol) &&
+        !Mustache.instance_methods.include?(symbol)
+    end
+
+    def normalize_fields(fields)
+      return nil if fields.nil?
+
+      Array(fields).map { |field| field.to_s }
+    end
 
     # Fetches a hash key if it exists, or returns the given default.
     def find_in_hash(obj, key, default)
