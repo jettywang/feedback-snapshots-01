@@ -1,8 +1,16 @@
 from . import docx, conversion, options, images, transforms, underline
 from .raw_text import extract_raw_text_from_element
 from .docx.style_map import write_style_map, read_style_map
+from . import revisions
 
-__all__ = ["convert_to_html", "extract_raw_text", "images", "transforms", "underline"]
+__all__ = [
+    "convert_to_html",
+    "extract_raw_text",
+    "images",
+    "transforms",
+    "underline",
+    "revisions",
+]
 
 
 _undefined = object()

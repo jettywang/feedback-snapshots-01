@@ -431,6 +431,47 @@ For instance:
   such as running Mammoth in a separate thread with a timeout,
   to prevent denial-of-service attacks.
 
+### Revision-aware public publication
+
+Tracked revisions (`w:ins`, `w:del`, move revisions, and paragraph/row
+revision marks) can contain inline text, annotated table rows and images.
+When a document is forwarded to different downstream systems (HTML and a
+full-text index), review decisions must be applied before any public exit
+is produced so that deferred material cannot leak through HTML, index
+text, image callbacks or derived links.
+
+`mammoth.revisions.publish_revision_view(fileobj, decisions)` resolves
+`word/document.xml` against a mapping of revision ids (`w:id`) to
+decisions (`"approved"`, `"rejected"` or `"pending"`; Chinese aliases
+such as `核准`, `退回` and `暂缓` are also accepted), rebuilds a public
+DOCX whose only changed part is `word/document.xml`, and then runs the
+ordinary Mammoth HTML and raw-text exits on that resolved package.
+Visibility follows the revision node that owns each node and the effective
+relationships of the resolved tree: an image shared by an approved
+reference and a withheld revision is still converted because the visible
+reference resolves to the same part, while an image referenced only by
+withheld nodes never triggers its image callback. Revision nodes without
+a usable id or without a decision raise `UnknownRevisionIdentityError`
+and no public view is produced (`strict_identity=False` gives a
+fail-closed preview that withholds unidentified content).
+
+The returned `PublicationResult` contains `public_html`,
+`public_index_text`, `public_docx`, the recorded `image_calls`, an audit
+`report` (per-revision actions and per-relationship visibility), and
+`internal` artifacts that retain the original source hash, the original
+baseline HTML/index conversion and the internal image callbacks.
+
+The synthetic acceptance scenario and its per-exit leakage assertions
+and internal integrity comparison live in
+`tests/revisions_tests.py` and `recipes/revision_publication_check.py`
+(the latter writes an evidence bundle under `$TMPDIR` and exits non-zero
+on any failed assertion):
+
+```sh
+.venv/bin/python -m pytest tests/revisions_tests.py -q
+.venv/bin/python recipes/revision_publication_check.py
+```
+
 ### Document transforms
 
 **The API for document transforms should be considered unstable,
