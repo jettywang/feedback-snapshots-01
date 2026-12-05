@@ -15,6 +15,8 @@ from . import fields
 MODULES.append(fields)
 from . import manytomany
 MODULES.append(manytomany)
+from . import membership
+MODULES.append(membership)
 from . import models
 MODULES.append(models)
 from . import model_sql

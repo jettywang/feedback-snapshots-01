@@ -7,6 +7,9 @@ https://github.com/coleifer/peewee/releases
 
 ## master
 
+* Add `playhouse.membership`, an `EffectiveManyToManyField` and
+  `MembershipService` for role- and validity-aware team relations with
+  pending invitations and atomic batch approval.
 * Implementations for [pgvector](https://docs.peewee-orm.com/en/latest/peewee/postgres.html#pgvector)
   and [sqlite-vec](https://docs.peewee-orm.com/en/latest/peewee/sqlite.html#sqlite-vec)
   extensions.

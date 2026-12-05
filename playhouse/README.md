@@ -36,6 +36,7 @@ The `playhouse` namespace contains numerous extensions to Peewee. These include 
 * [Signals](http://docs.peewee-orm.com/en/latest/peewee/playhouse.html#signals): pre/post-save, pre/post-delete, pre-init.
 * [Dataset](http://docs.peewee-orm.com/en/latest/peewee/playhouse.html#dataset): high-level API for working with databases popuarlized by the [project of the same name](https://dataset.readthedocs.io/).
 * [Key/Value Store](http://docs.peewee-orm.com/en/latest/peewee/playhouse.html#kv): key/value store using SQLite. Supports *smart indexing*, for *Pandas*-style queries.
+* [Team memberships](http://docs.peewee-orm.com/en/latest/peewee/orm_utils.html#membership): role and time-window-aware many-to-many relations with pending invitations.
 
 ### Database management and framework support
 

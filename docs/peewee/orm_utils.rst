@@ -794,6 +794,74 @@ database instance.
       Remove all items from the key-value table.
 
 
+.. _membership:
+
+Team Memberships
+----------------
+
+.. module:: playhouse.membership
+
+``playhouse.membership`` adds role and time-window semantics to a
+:class:`ManyToManyField`. Identity remains in the member model; the through
+model stores role, ``starts_on``/``ends_on`` and approval state. Effective
+reads are approved rows whose ``[start, end)`` window contains a fixed moment,
+and are available from either side of the relation.
+
+.. code-block:: python
+
+   from playhouse.membership import EffectiveManyToManyField
+
+   class Member(Model):
+       name = CharField()
+
+   class Membership(Model):
+       member = ForeignKeyField(Member, backref='memberships')
+       team = ForeignKeyField(Team, backref='memberships')
+       role = CharField()
+       starts_on = DateTimeField()
+       ends_on = DateTimeField(null=True)
+       approved = BooleanField(default=False)
+
+   team_members = DeferredThroughModel()
+
+   class Team(Model):
+       name = CharField()
+       members = EffectiveManyToManyField(
+           Member, through_model=team_members,
+           start_field='starts_on', end_field='ends_on',
+           approved_field='approved')
+
+   team_members.set_model(Membership)
+
+   red.members             # effective members (approved + in window)
+   red.members.at(t)       # effective at fixed moment t
+   alice.teams.at(t)       # same window, reverse direction
+   red.members.all         # through rows, including expired/invited
+   red.members.pending     # unapproved through rows (admin view)
+   red.members.memberships # effective through rows (role/dates)
+
+   red.members.add(alice, role='admin', starts_on=t,
+                   ends_on=None, approved=True)
+   red.members.approve([invitation1, invitation2])  # atomic batch
+
+``approve()`` updates the whole batch in a transaction; if any row cannot be
+updated the transaction is rolled back and ``MembershipError`` is raised. A
+pending row is excluded from effective reads even when its window has started.
+Expired rows are never returned by effective reads.
+
+.. class:: EffectiveManyToManyField(model, start_field='starts_on', end_field='ends_on', approved_field=None, role_field='role', approved_value=True, pending_value=None, **kwargs)
+
+   An :class:`ManyToManyField` subclass. An explicit ``through_model`` is
+   required. ``approved_value`` identifies the approved state on the
+   through model (defaults to ``True`` for boolean fields).
+
+.. class:: MembershipService(through_model, member_fk='member', team_fk='team', start_field='starts_on', end_field='ends_on', approved_field='approved', role_field='role', approved_value=True, pending_value=None)
+
+   Service API equivalent for existing schemas that do not install a relation
+   descriptor: ``for_team()``, ``for_member()``, ``team_memberships()``,
+   ``member_memberships()``, ``pending_for_team()``, ``invite()`` and
+   ``approve()``.
+
 .. _signals:
 
 Signals
