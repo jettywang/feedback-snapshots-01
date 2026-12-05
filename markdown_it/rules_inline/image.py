@@ -6,6 +6,36 @@ from ..token import Token
 from .state_inline import StateInline
 
 
+class _LabelState:
+    """Build the child state that tokenizes an image's alt text.
+
+    The alt text is re-parsed as a document of its own.  This adapter slices the
+    parent's source mapping down to the label, so the child's ``src`` offsets
+    translate straight through to the author's document.
+    """
+
+    def __init__(self, parent: StateInline, start: int, end: int) -> None:
+        self.parent = parent
+        self.start = start
+        self.end = end
+
+    def __call__(
+        self, src: str, md: object, env: object, out: list[Token]
+    ) -> StateInline:
+        child = StateInline(src, md, env, out)  # type: ignore[arg-type]
+        parent = self.parent
+        if parent._src_offsets is not None:
+            child.set_source_spans(parent._src_offsets[self.start : self.end])
+        elif parent._src_offset is not None:
+            child.set_source_spans(
+                None, parent.original_src_range(self.start, self.end)[0]
+            )
+        else:
+            # The alt text was generated, not copied from the document.
+            child.set_source_spans(None, None)
+        return child
+
+
 def image(state: StateInline, silent: bool) -> bool:
     label = None
     href = ""
@@ -129,7 +159,16 @@ def image(state: StateInline, silent: bool) -> bool:
         content = state.src[labelStart:labelEnd]
 
         tokens: list[Token] = []
-        state.md.inline.parse(content, state.md, state.env, tokens)
+        if state.trace_spans():
+            state.md.inline.parse(
+                content,
+                state.md,
+                state.env,
+                tokens,
+                state_factory=_LabelState(state, labelStart, labelEnd),
+            )
+        else:
+            state.md.inline.parse(content, state.md, state.env, tokens)
 
         token = state.push("image", "img", 0)
         token.attrs = {"src": href, "alt": ""}

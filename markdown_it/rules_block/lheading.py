@@ -2,6 +2,7 @@
 import logging
 
 from ..common.utils import mdTrim
+from . import _spans
 from .state_block import StateBlock
 
 LOGGER = logging.getLogger(__name__)
@@ -66,7 +67,14 @@ def lheading(state: StateBlock, startLine: int, endLine: int, silent: bool) -> b
         # Didn't find valid underline
         return False
 
-    content = mdTrim(state.getLines(startLine, nextLine, state.blkIndent, False))
+    offsets: list[int] | None = None
+    if _spans.recording(state):
+        raw, offsets = state.getLinesWithOffsets(
+            startLine, nextLine, state.blkIndent, False
+        )
+    else:
+        raw = state.getLines(startLine, nextLine, state.blkIndent, False)
+    content = mdTrim(raw)
 
     state.line = nextLine + 1
 
@@ -78,6 +86,8 @@ def lheading(state: StateBlock, startLine: int, endLine: int, silent: bool) -> b
     token.content = content
     token.map = [startLine, state.line - 1]
     token.children = []
+    if offsets is not None:
+        _spans.record_offsets(state, token, raw, content, offsets)
 
     token = state.push("heading_close", "h" + str(level), -1)
     token.markup = marker

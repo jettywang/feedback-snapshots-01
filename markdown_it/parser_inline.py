@@ -209,10 +209,19 @@ class ParserInline:
             state.pushPending()
 
     def parse(
-        self, src: str, md: MarkdownIt, env: EnvType, tokens: list[Token]
+        self,
+        src: str,
+        md: MarkdownIt,
+        env: EnvType,
+        tokens: list[Token],
+        state_factory: Callable[[str, MarkdownIt, EnvType, list[Token]], StateInline]
+        | None = None,
     ) -> list[Token]:
         """Process input string and push inline tokens into `tokens`"""
-        state = StateInline(src, md, env, tokens)
+        if state_factory is None:
+            state = StateInline(src, md, env, tokens)
+        else:
+            state = state_factory(src, md, env, tokens)
         self.tokenize(state)
         rules2 = self.ruler2.getRules("")
         for rule in rules2:

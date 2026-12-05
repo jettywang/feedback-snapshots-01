@@ -217,6 +217,28 @@ class StateBlock(StateBase):
 
     def getLines(self, begin: int, end: int, indent: int, keepLastLF: bool) -> str:
         """Cut lines range from source."""
+        return self._getLines(begin, end, indent, keepLastLF, None)
+
+    def getLinesWithOffsets(
+        self, begin: int, end: int, indent: int, keepLastLF: bool
+    ) -> tuple[str, list[int]]:
+        """Cut lines range from source, with the source offset of each character.
+
+        The returned offset list has one entry per output character.  It is only
+        requested for source-evidence recording (:mod:`markdown_it.projection`);
+        :meth:`getLines` remains the plain fast path.
+        """
+        offsets: list[int] = []
+        return self._getLines(begin, end, indent, keepLastLF, offsets), offsets
+
+    def _getLines(
+        self,
+        begin: int,
+        end: int,
+        indent: int,
+        keepLastLF: bool,
+        offsets: list[int] | None,
+    ) -> str:
         line = begin
         if begin >= end:
             return ""
@@ -249,9 +271,14 @@ class StateBlock(StateBase):
             if lineIndent > indent:
                 # partially expanding tabs in code blocks, e.g '\t\tfoobar'
                 # with indent=2 becomes '  \tfoobar'
-                queue[i - 1] = (" " * (lineIndent - indent)) + self.src[first:last]
+                queue[i - 1] = " " * (lineIndent - indent) + self.src[first:last]
+                if offsets is not None:
+                    offsets.extend(first for _ in range(lineIndent - indent))
+                    offsets.extend(range(first, last))
             else:
                 queue[i - 1] = self.src[first:last]
+                if offsets is not None:
+                    offsets.extend(range(first, last))
 
             line += 1
             i += 1

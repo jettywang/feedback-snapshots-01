@@ -45,6 +45,8 @@ def autolink(state: StateInline, silent: bool) -> bool:
 
             token = state.push("text", "", 0)
             token.content = state.md.normalizeLinkText(url)
+            if state.trace_spans() and token.content == url:
+                state.push_text_span(token, start + 1, start + 1 + len(url))
 
             token = state.push("link_close", "a", -1)
             token.markup = "autolink"
@@ -66,6 +68,8 @@ def autolink(state: StateInline, silent: bool) -> bool:
 
             token = state.push("text", "", 0)
             token.content = state.md.normalizeLinkText(url)
+            if state.trace_spans() and token.content == url:
+                state.push_text_span(token, start + 1, start + 1 + len(url))
 
             token = state.push("link_close", "a", -1)
             token.markup = "autolink"

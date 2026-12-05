@@ -53,6 +53,10 @@ def linkify(state: StateInline, silent: bool) -> bool:
 
         token = state.push("text", "", 0)
         token.content = state.md.normalizeLinkText(url)
+        if state.trace_spans() and token.content == url:
+            state.push_text_span(
+                token, pos - len(proto), pos - len(proto) + len(url)
+            )
 
         token = state.push("link_close", "a", -1)
         token.markup = "linkify"

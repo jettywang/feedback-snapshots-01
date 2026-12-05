@@ -348,6 +348,40 @@ If you override `__init__` in a custom renderer, it must accept this parser argu
 `RendererHTML` itself accepts an optional `parser=None` argument and does not use or store it, so `RendererHTML()` is also valid when rendering tokens directly.
 The example above inherits this constructor unchanged.
 
+### Public projection (redaction)
+
++++
+
+A common publishing workflow keeps an internal archive and an externally shared
+copy of the same Markdown source.  An editor marks a field in the *original*
+document, and the public copy should remove exactly that field, leaving every
+other occurrence (a second mention, a code span or a link destination) intact.
+The typographer may already have expanded entities (`&nbsp;`), curled quotes or
+replaced `(c)` with `©`, so matching the visible string is not reliable.
+
+`render_public` (and `parse_public`) map the marks back through the parser's
+source spans and collapse each selected range into a single placeholder.  Source
+ranges are character offsets into the original string; `find_source_range`
+turns a literal snippet into one.
+
+```python
+from markdown_it import MarkdownIt, find_source_range
+
+src = "公告：市场部与销售部合作，详见 `市场部` 说明。\n"
+md = MarkdownIt("commonmark", {"typographer": True}).enable("smartquotes")
+
+archive = md.render(src)
+mark = find_source_range(src, "市场部", occurrence=1)  # first mention only
+public = md.render_public(src, [mark])
+# "<p>公告：…与销售部合作，详见 <code>市场部</code> 说明。</p>\n"
+```
+
+Rewritten fragments such as an entity or a quote pair are atomic: a mark that
+touches any part of one collapses the whole visible fragment, never text outside
+it.  Code examples keep their normal escaping and wrapping; only the selected
+characters become the placeholder.  With no marks, `render_public` returns exactly
+what `render` returns, and the archive render is unaffected by any projection.
+
 Plugins can support multiple render types, using the `__output__` attribute (this is currently a Python only feature).
 
 ```{jupyter-execute}

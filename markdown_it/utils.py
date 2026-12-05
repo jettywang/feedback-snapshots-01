@@ -49,6 +49,14 @@ class OptionsType(TypedDict):
     """When True, rendered task list checkboxes are interactive (no disabled attribute)."""
     strikethrough_single_tilde: NotRequired[bool]
     """Allow single tilde ``~text~`` for strikethrough in addition to double."""
+    source_spans: NotRequired[bool]
+    """Record the original source offset(s) of every inline text character.
+
+    This is a Python only option used by :mod:`markdown_it.projection` to map
+    text that has been rewritten by the typographer (entities, replacements,
+    smart quotes) and merged by later core rules back to the author's original
+    document.  It is off by default so that normal parsing is unaffected.
+    """
 
 
 class PresetType(TypedDict):

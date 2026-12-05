@@ -289,6 +289,41 @@ class MarkdownIt:
         env = {} if env is None else env
         return self.renderer.render(self.parse(src, env), self.options, env)
 
+    def parse_public(
+        self,
+        src: str,
+        marks: Any,
+        placeholder: str = "…",
+        env: EnvType | None = None,
+    ) -> list[Token]:
+        """Parse ``src`` and return a public token stream with marked ranges collapsed.
+
+        The parser records source spans for this call only (the returned tokens
+        do not depend on the extra option afterwards).  ``marks`` is a source
+        range ``(start, end)``, a :class:`~markdown_it.projection.SourceRange`,
+        or an iterable of either; the ranges are character offsets into ``src``.
+        """
+        from .projection import parse_public
+
+        return parse_public(self, src, marks, placeholder, env)
+
+    def render_public(
+        self,
+        src: str,
+        marks: Any,
+        placeholder: str = "…",
+        env: EnvType | None = None,
+    ) -> Any:
+        """Render ``src`` as the public copy, collapsing the marked source ranges.
+
+        With no marks the result is byte-for-byte what :meth:`render` returns.
+        The archive copy is unaffected: nothing about the input parse or the
+        parser options is modified.
+        """
+        from .projection import render_public
+
+        return render_public(self, src, marks, placeholder, env)
+
     def parseInline(self, src: str, env: EnvType | None = None) -> list[Token]:
         """The same as [[MarkdownIt.parse]] but skip all block rules.
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections.abc import Callable
 import logging
 
+from .. import _sourcemap
+from . import _spans
 from .state_block import StateBlock
 
 LOGGER = logging.getLogger(__name__)
@@ -133,7 +135,14 @@ def make_fence_rule(
 
         token = state.push(token_type, "code", 0)
         token.info = params
-        token.content = state.getLines(startLine + 1, nextLine, length, True)
+        if _spans.recording(state):
+            content, offsets = state.getLinesWithOffsets(
+                startLine + 1, nextLine, length, True
+            )
+            token.content = content
+            token.meta[_sourcemap.OFFSETS_META_KEY] = offsets
+        else:
+            token.content = state.getLines(startLine + 1, nextLine, length, True)
         token.markup = markup
         token.map = [startLine, state.line]
 

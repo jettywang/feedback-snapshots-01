@@ -2,6 +2,8 @@
 
 import logging
 
+from .. import _sourcemap
+from . import _spans
 from .state_block import StateBlock
 
 LOGGER = logging.getLogger(__name__)
@@ -30,7 +32,18 @@ def code(state: StateBlock, startLine: int, endLine: int, silent: bool) -> bool:
     state.line = last
 
     token = state.push("code_block", "code", 0)
-    token.content = state.getLines(startLine, last, 4 + state.blkIndent, False) + "\n"
+    if _spans.recording(state):
+        content, offsets = state.getLinesWithOffsets(
+            startLine, last, 4 + state.blkIndent, False
+        )
+        token.content = content + "\n"
+        token.meta[_sourcemap.OFFSETS_META_KEY] = offsets + [
+            offsets[-1] + 1 if offsets else 0
+        ]
+    else:
+        token.content = (
+            state.getLines(startLine, last, 4 + state.blkIndent, False) + "\n"
+        )
     token.map = [startLine, state.line]
 
     return True

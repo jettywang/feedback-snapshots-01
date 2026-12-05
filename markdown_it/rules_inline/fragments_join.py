@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from .. import _sourcemap
 from .state_inline import StateInline
 
 
@@ -34,13 +37,28 @@ def fragments_join(state: StateInline) -> None:
             # in the size of the run because each step rebuilds the growing
             # prefix; "".join is O(L).
             parts = [state.tokens[curr].content]
+            groups = [state.tokens[curr].meta.pop(_sourcemap.TOKEN_SPANS_KEY, None)]
+            merged = state.tokens[curr]
             curr += 1
             while curr < maximum and state.tokens[curr].type == "text":
                 parts.append(state.tokens[curr].content)
+                groups.append(
+                    state.tokens[curr].meta.pop(_sourcemap.TOKEN_SPANS_KEY, None)
+                )
+                merged = state.tokens[curr]
                 curr += 1
-            merged = state.tokens[curr - 1]
             merged.content = "".join(parts)
             merged.level = level
+            kept: list[_sourcemap.Span] = []
+            position = 0
+            for part, group in zip(parts, groups):
+                item = _sourcemap.span_list(group)
+                if item and part:
+                    kept.extend(_sourcemap.shift_spans(item, position))
+                position += len(part)
+            kept = _sourcemap.normalise_spans(kept, len(merged.content))
+            if kept:
+                merged.meta[_sourcemap.TOKEN_SPANS_KEY] = kept
             state.tokens[last] = merged
             last += 1
             continue

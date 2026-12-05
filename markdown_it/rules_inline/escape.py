@@ -52,6 +52,8 @@ def escape(state: StateInline, silent: bool) -> bool:
         token.content = escapedStr if ch1 in _ESCAPED else origStr
         token.markup = origStr
         token.info = "escape"
+        if state.trace_spans():
+            state.push_text_span(token, pos, pos + len(escapedStr))
 
     state.pos = pos + 1
     return True

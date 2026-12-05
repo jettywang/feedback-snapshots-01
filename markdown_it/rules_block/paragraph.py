@@ -3,6 +3,7 @@
 import logging
 
 from ..common.utils import mdTrim
+from . import _spans
 from .state_block import StateBlock
 
 LOGGER = logging.getLogger(__name__)
@@ -48,7 +49,14 @@ def paragraph(state: StateBlock, startLine: int, endLine: int, silent: bool) -> 
 
         nextLine += 1
 
-    content = mdTrim(state.getLines(startLine, nextLine, state.blkIndent, False))
+    offsets: list[int] | None = None
+    if _spans.recording(state):
+        raw, offsets = state.getLinesWithOffsets(
+            startLine, nextLine, state.blkIndent, False
+        )
+    else:
+        raw = state.getLines(startLine, nextLine, state.blkIndent, False)
+    content = mdTrim(raw)
 
     state.line = nextLine
 
@@ -59,6 +67,8 @@ def paragraph(state: StateBlock, startLine: int, endLine: int, silent: bool) -> 
     token.content = content
     token.map = [startLine, state.line]
     token.children = []
+    if offsets is not None:
+        _spans.record_offsets(state, token, raw, content, offsets)
 
     token = state.push("paragraph_close", "p", -1)
 

@@ -8,6 +8,7 @@ For example, `\\:)` shouldn't be replaced with an emoji.
 
 from __future__ import annotations
 
+from .. import _sourcemap
 from ..token import Token
 from .state_core import StateCore
 
@@ -41,6 +42,10 @@ def _join_text_tokens(tokens: list[Token]) -> list[Token]:
             # in the size of the run because each step rebuilds the growing
             # prefix; "".join is O(L).
             parts = [new_tokens[-1].content, token.content]
+            pieces = [
+                new_tokens[-1].meta.pop(_sourcemap.TOKEN_SPANS_KEY, None),
+                token.meta.pop(_sourcemap.TOKEN_SPANS_KEY, None),
+            ]
             i += 1
             while i < len(tokens):
                 next_token = tokens[i]
@@ -49,8 +54,25 @@ def _join_text_tokens(tokens: list[Token]) -> list[Token]:
                 if next_token.type != "text":
                     break
                 parts.append(next_token.content)
+                pieces.append(next_token.meta.pop(_sourcemap.TOKEN_SPANS_KEY, None))
                 i += 1
             new_tokens[-1].content = "".join(parts)
+            # Align each piece to where its own content sits in the merged
+            # string.  A piece's span list may undershoot its length (smart
+            # quotes replace a two-character quote with one character across
+            # token boundaries), so the merged *content* is authoritative.
+            kept: list[_sourcemap.Span] = []
+            position = 0
+            for part, group in zip(parts, pieces):
+                item = _sourcemap.span_list(group)
+                if item and part:
+                    kept.extend(_sourcemap.shift_spans(item, position))
+                position += len(part)
+            kept = _sourcemap.normalise_spans(
+                kept, len(new_tokens[-1].content)
+            )
+            if kept:
+                new_tokens[-1].meta[_sourcemap.TOKEN_SPANS_KEY] = kept
         else:
             new_tokens.append(token)
             i += 1

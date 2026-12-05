@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
+from .. import _sourcemap
+from .._sourcemap import Span
 from ..common.utils import isMdAsciiPunct, isPunctChar, isWhiteSpace
 from ..ruler import StateBase
 from ..token import Token
@@ -66,6 +68,15 @@ class StateInline(StateBase):
         self._pending_buffer: list[str] = []
         self.pendingLevel = 0
 
+        # Optional mapping from `src` offsets to the original document (see
+        # markdown_it._sourcemap).  Only populated when the caller asked for
+        # source spans; otherwise every lookup is a no-op.
+        self._src_offset: int | None = 0
+        self._src_offsets: list[int] | None = None
+        self._mapped = True
+        self._pending_spans: list[Span] = []
+        self._trace = self.trace_spans()
+
         # Stores { start: end } pairs. Useful for backtrack
         # optimization of pairs parse (emphasis, strikes).
         self.cache: dict[int, int] = {}
@@ -87,6 +98,72 @@ class StateInline(StateBase):
         # Lazy cache of `terminator -> last index in src`, see
         # `html_terminator_last`.
         self._html_terminators: dict[str, int] | None = None
+
+    # -- optional source-span tracking -------------------------------------
+    def trace_spans(self) -> bool:
+        """Return whether this state records original-source spans."""
+        return _sourcemap.source_spans_enabled(self.md, self.env)
+
+    def set_source_spans(
+        self, offsets: list[int] | None = None, offset: int | None = 0
+    ) -> None:
+        """Set the mapping from ``self.src`` characters to the document.
+
+        ``offsets`` has one document offset per character of ``self.src``;
+        ``offset`` is the document offset of ``self.src[0]`` for the simple,
+        contiguous case.  ``offset=None`` marks the text as *generated* (it has
+        no place in the source), which disables span recording for this state.
+        """
+        self._src_offsets = offsets
+        self._mapped = offsets is not None or offset is not None
+        self._src_offset = 0 if offsets is not None else offset
+        self._trace = self._mapped and _sourcemap.source_spans_enabled(
+            self.md, self.env
+        )
+
+    def original_src_range(self, start: int, end: int) -> tuple[int, int]:
+        """Translate a ``src`` range to the document range it came from."""
+        if self._src_offsets is None:
+            base = self._src_offset or 0
+            return (base + start, base + end)
+        start = max(0, start)
+        end = min(end, len(self._src_offsets))
+        if not self._src_offsets or end <= start:
+            return (start, end)
+        lo = min(self._src_offsets[start:end])
+        hi = max(self._src_offsets[start:end]) + 1
+        if hi <= lo:
+            hi = lo + max(1, end - start)
+        return (lo, hi)
+
+    def push_text_span(self, token: Token, start: int, end: int) -> None:
+        """Give a non-pending text token its document span."""
+        if not self._trace or not self._mapped or end <= start:
+            return
+        src_start, src_end = self.original_src_range(start, end)
+        token.meta[_sourcemap.TOKEN_SPANS_KEY] = [
+            _sourcemap.place_span(0, len(token.content), src_start, src_end)
+        ]
+
+    def append_pending_span(self, start: int, end: int) -> None:
+        """Record that pending text appended from ``src[start:end]`` maps here."""
+        if not self._trace or not self._mapped or end <= start:
+            return
+        src_start, src_end = self.original_src_range(start, end)
+        out_start = _sourcemap.total_out_len(self._pending_spans)
+        self._pending_spans.append(
+            _sourcemap.place_span(out_start, end - start, src_start, src_end)
+        )
+
+    def attach_pending_spans(self, token: Token) -> None:
+        """Move the span map of the pending text onto its freshly pushed token."""
+        if self._pending_spans and token.content:
+            spans = _sourcemap.normalise_spans(
+                self._pending_spans, len(token.content)
+            )
+            if spans:
+                token.meta[_sourcemap.TOKEN_SPANS_KEY] = spans
+        self._pending_spans = []
 
     def html_terminator_last(self, term: str) -> int:
         """Index of the last occurrence of `term` in `self.src`, or -1.
@@ -136,6 +213,9 @@ class StateInline(StateBase):
         # `pending` before calling `super().__init__()`), and so a copied
         # state never shares a buffer with its original.
         self._pending_buffer = []
+        spans = getattr(self, "_pending_spans", None)
+        if spans:
+            self._pending_spans = _sourcemap.slice_spans(spans, 0, len(value))
 
     def __copy__(self) -> StateInline:
         """Shallow copy that does not share the pending text buffer."""
@@ -144,21 +224,40 @@ class StateInline(StateBase):
         new.__dict__.update(self.__dict__)
         new._pending = text
         new._pending_buffer = []
+        new._pending_spans = []
         return new
 
-    def append_pending(self, text: str) -> None:
+    def append_pending(self, text: str, start: int | None = None) -> None:
         """Append literal text to `pending`, in amortised O(1) time.
 
         Prefer this to ``state.pending += text`` on hot paths: it buffers the
         fragment rather than rebuilding the whole ``pending`` string per call.
+
+        ``start``, when given, is the ``src`` offset the appended text was
+        copied from; it is only needed for source-span recording.
         """
         self._pending_buffer.append(text)
+        if self._trace:
+            pos = start if start is not None else self.pos
+            if self._pending_spans:
+                before = _sourcemap.total_out_len(self._pending_spans)
+                after = len(self.pending)
+                if before != after:
+                    # A newer rule (e.g. emphasis markers pushed as tokens) has
+                    # produced content after these spans were recorded. Re-anchor
+                    # from `pending`'s current text and the caller's position.
+                    self._pending_spans = []
+                    anchor = max(0, pos - after)
+                    self.append_pending_span(anchor, anchor + after)
+            else:
+                self.append_pending_span(pos, pos + len(text))
 
     def pushPending(self) -> Token:
         token = Token("text", "", 0)
         token.content = self.pending
         token.level = self.pendingLevel
         self.tokens.append(token)
+        self.attach_pending_spans(token)
         self.pending = ""
         return token
 

@@ -2,6 +2,7 @@
 #
 from __future__ import annotations
 
+from .. import _sourcemap
 from .state_inline import Delimiter, StateInline
 
 
@@ -18,9 +19,13 @@ def tokenize(state: StateInline, silent: bool) -> bool:
 
     scanned = state.scanDelims(state.pos, marker == "*")
 
-    for _ in range(scanned.length):
+    for marker_index in range(scanned.length):
         token = state.push("text", "", 0)
         token.content = marker
+        if state.trace_spans():
+            state.push_text_span(
+                token, state.pos + marker_index, state.pos + marker_index + 1
+            )
         state.delimiters.append(
             Delimiter(
                 marker=ord(marker),
@@ -72,6 +77,7 @@ def _postProcess(state: StateInline, delimiters: list[Delimiter]) -> None:
         ch = chr(startDelim.marker)
 
         token = state.tokens[startDelim.token]
+        token.meta.pop(_sourcemap.TOKEN_SPANS_KEY, None)
         token.type = "strong_open" if isStrong else "em_open"
         token.tag = "strong" if isStrong else "em"
         token.nesting = 1
@@ -79,6 +85,7 @@ def _postProcess(state: StateInline, delimiters: list[Delimiter]) -> None:
         token.content = ""
 
         token = state.tokens[endDelim.token]
+        token.meta.pop(_sourcemap.TOKEN_SPANS_KEY, None)
         token.type = "strong_close" if isStrong else "em_close"
         token.tag = "strong" if isStrong else "em"
         token.nesting = -1

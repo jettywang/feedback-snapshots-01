@@ -6,6 +6,8 @@ import re
 
 from ..common.html_blocks import block_names
 from ..common.html_re import HTML_OPEN_CLOSE_TAG_STR
+from .. import _sourcemap
+from . import _spans
 from .state_block import StateBlock
 
 LOGGER = logging.getLogger(__name__)
@@ -101,6 +103,13 @@ def html_block(state: StateBlock, startLine: int, endLine: int, silent: bool) ->
 
     token = state.push("html_block", "", 0)
     token.map = [startLine, nextLine]
-    token.content = state.getLines(startLine, nextLine, state.blkIndent, True)
+    if _spans.recording(state):
+        content, offsets = state.getLinesWithOffsets(
+            startLine, nextLine, state.blkIndent, True
+        )
+        token.content = content
+        token.meta[_sourcemap.OFFSETS_META_KEY] = offsets
+    else:
+        token.content = state.getLines(startLine, nextLine, state.blkIndent, True)
 
     return True

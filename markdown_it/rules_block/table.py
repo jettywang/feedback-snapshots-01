@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import re
 
+from .. import _sourcemap
 from ..common.utils import charStrAt, isStrSpace, mdTrim
+from ..token import Token
+from . import _spans
 from .state_block import StateBlock
 
 headerLineRe = re.compile(r"^:?-+:?$")
@@ -173,6 +176,8 @@ def table(state: StateBlock, startLine: int, endLine: int, silent: bool) -> bool
         token.map = [startLine, startLine + 1]
         token.content = mdTrim(columns[i])
         token.children = []
+        if _spans.recording(state):
+            _record_cell_offset(state, token, lineText, columns, i, startLine)
 
         token = state.push("th_close", "th", -1)
 
@@ -231,6 +236,10 @@ def table(state: StateBlock, startLine: int, endLine: int, silent: bool) -> bool
             except IndexError:
                 token.content = ""
             token.children = []
+            if _spans.recording(state) and i < len(columns):
+                _record_cell_offset(
+                    state, token, getLine(state, nextLine), columns, i, nextLine
+                )
 
             token = state.push("td_close", "td", -1)
 
@@ -248,3 +257,41 @@ def table(state: StateBlock, startLine: int, endLine: int, silent: bool) -> bool
     state.parentType = oldParentType
     state.line = nextLine
     return True
+
+
+def _cell_spans(
+    line_text: str, columns: list[str]
+) -> list[tuple[int, int]]:
+    """Source spans of each cell's text, in ``line_text`` coordinates."""
+    spans: list[tuple[int, int]] = []
+    position = 0
+    for cell in columns:
+        index = line_text.find(cell, position)
+        if index < 0:
+            index = position
+        spans.append((index, index + len(cell)))
+        position = index + len(cell)
+    return spans
+
+
+def _record_cell_offset(
+    state: StateBlock,
+    token: Token,
+    line_text: str,
+    columns: list[str],
+    index: int,
+    line: int,
+) -> None:
+    """Record the document offset of a table cell's trimmed inline content."""
+    if index >= len(columns) or not columns[index] or not token.content:
+        return
+    spans = _cell_spans(line_text, columns)
+    span_start, span_end = spans[index]
+    lead = _sourcemap.trim_offset(
+        columns[index], token.content, _sourcemap.MD_TRIM_CHARS
+    )
+    start = state.bMarks[line] + span_start
+    offsets = list(range(start, state.bMarks[line] + span_end))[
+        lead : lead + len(token.content)
+    ]
+    token.meta[_sourcemap.OFFSETS_META_KEY] = offsets

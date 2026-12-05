@@ -1,6 +1,7 @@
 # ~~strike through~~ (and optionally ~single tilde~)
 from __future__ import annotations
 
+from .. import _sourcemap
 from .state_inline import Delimiter, StateInline
 
 
@@ -35,11 +36,15 @@ def tokenize(state: StateInline, silent: bool) -> bool:
             # matches GitHub's rendering, where ≥3 tildes are literal text.
             token = state.push("text", "", 0)
             token.content = ch * length
+            if state.trace_spans():
+                state.push_text_span(token, state.pos, state.pos + length)
             state.pos += scanned.length
             return True
 
         token = state.push("text", "", 0)
         token.content = ch * length
+        if state.trace_spans():
+            state.push_text_span(token, state.pos, state.pos + length)
         state.delimiters.append(
             Delimiter(
                 marker=ord(ch),
@@ -58,12 +63,16 @@ def tokenize(state: StateInline, silent: bool) -> bool:
         if length % 2:
             token = state.push("text", "", 0)
             token.content = ch
+            if state.trace_spans():
+                state.push_text_span(token, state.pos, state.pos + 1)
             length -= 1
 
         i = 0
         while i < length:
             token = state.push("text", "", 0)
             token.content = ch + ch
+            if state.trace_spans():
+                state.push_text_span(token, state.pos + i, state.pos + i + 2)
             state.delimiters.append(
                 Delimiter(
                     marker=ord(ch),
@@ -113,6 +122,7 @@ def _postProcess(state: StateInline, delimiters: list[Delimiter]) -> None:
         markup = state.tokens[startDelim.token].content
 
         token = state.tokens[startDelim.token]
+        token.meta.pop(_sourcemap.TOKEN_SPANS_KEY, None)
         token.type = "s_open"
         token.tag = "s"
         token.nesting = 1
@@ -120,6 +130,7 @@ def _postProcess(state: StateInline, delimiters: list[Delimiter]) -> None:
         token.content = ""
 
         token = state.tokens[endDelim.token]
+        token.meta.pop(_sourcemap.TOKEN_SPANS_KEY, None)
         token.type = "s_close"
         token.tag = "s"
         token.nesting = -1

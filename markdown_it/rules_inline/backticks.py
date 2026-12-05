@@ -1,4 +1,5 @@
 # Parse backticks
+from .. import _sourcemap
 from .state_inline import StateInline
 
 
@@ -65,10 +66,28 @@ def backtick(state: StateInline, silent: bool) -> bool:
                     ):
                         content = content[1:-1]
                     token.content = content
+                    if state.trace_spans():
+                        token.meta[_sourcemap.OFFSETS_META_KEY] = _code_offsets(
+                            state, pos, match_start, content
+                        )
                 state.pos = match_end
                 return True
 
     if not silent:
-        state.append_pending(marker)
+        state.append_pending(marker, start)
     state.pos = pos
     return True
+
+
+def _code_offsets(
+    state: StateInline, pos: int, match_start: int, content: str
+) -> list[int]:
+    """Document offsets of an inline code span's (unwrapped) display text."""
+    raw = state.src[pos:match_start].replace("\n", " ")
+    lead = raw.find(content) if content else 0
+    if lead < 0:
+        lead = 0
+    offsets = [
+        state.original_src_range(pos + i, pos + i + 1)[0] for i in range(len(raw))
+    ]
+    return offsets[lead : lead + len(content)]

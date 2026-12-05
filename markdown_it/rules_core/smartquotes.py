@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .. import _sourcemap
 from ..common.utils import charCodeAt, isMdAsciiPunct, isPunctChar, isWhiteSpace
 from ..token import Token
 from .state_core import StateCore
@@ -19,6 +20,18 @@ def replaceAt(string: str, index: int, ch: str) -> str:
     # But basically, the index will not be negative.
     assert index >= 0
     return string[:index] + ch + string[index + 1 :]
+
+
+def _replace_quote(token: Token, index: int, ch: str) -> str:
+    """Replace a quote character, carrying the token's source spans along."""
+    spans = _sourcemap.span_list(token.meta.get(_sourcemap.TOKEN_SPANS_KEY))
+    if not spans:
+        return replaceAt(token.content, index, ch)
+    content, new_spans = _sourcemap.replace_char_with_spans(
+        token.content, spans, index, ch
+    )
+    token.meta[_sourcemap.TOKEN_SPANS_KEY] = new_spans
+    return content
 
 
 def process_inlines(tokens: list[Token], state: StateCore) -> None:
@@ -131,8 +144,8 @@ def process_inlines(tokens: list[Token], state: StateCore) -> None:
             if not canOpen and not canClose:
                 # middle of word
                 if isSingle:
-                    token.content = replaceAt(
-                        token.content, t.start(0) + lastIndex, APOSTROPHE
+                    token.content = _replace_quote(
+                        token, t.start(0) + lastIndex, APOSTROPHE
                     )
                 continue
 
@@ -155,11 +168,11 @@ def process_inlines(tokens: list[Token], state: StateCore) -> None:
                         # replace token.content *before* tokens[item.token].content,
                         # because, if they are pointing at the same token, replaceAt
                         # could mess up indices when quote length != 1
-                        token.content = replaceAt(
-                            token.content, t.start(0) + lastIndex, closeQuote
+                        token.content = _replace_quote(
+                            token, t.start(0) + lastIndex, closeQuote
                         )
-                        tokens[item["token"]].content = replaceAt(
-                            tokens[item["token"]].content, item["pos"], openQuote
+                        tokens[item["token"]].content = _replace_quote(
+                            tokens[item["token"]], item["pos"], openQuote
                         )
 
                         pos += len(closeQuote) - 1
@@ -186,8 +199,8 @@ def process_inlines(tokens: list[Token], state: StateCore) -> None:
                     }
                 )
             elif canClose and isSingle:
-                token.content = replaceAt(
-                    token.content, t.start(0) + lastIndex, APOSTROPHE
+                token.content = _replace_quote(
+                    token, t.start(0) + lastIndex, APOSTROPHE
                 )
 
 

@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+### ✨ New
+
+* ✨ Add opt-in source mapping and public projection (`markdown_it.render_public` / `parse_public`), so an editor's marks on the original Markdown can collapse exactly the selected fragment after entities, typographic replacements, smart quotes and text-join have rewritten it, while the archive render is unchanged
+
 ## 4.3.0 - 2026-11-10
 
 This release fixes two quadratic-time parsing paths that let crafted input stall rendering for minutes (security),

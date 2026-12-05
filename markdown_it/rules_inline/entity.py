@@ -1,6 +1,7 @@
 # Process html entity - &#123;, &#xAF;, &quot;, ...
 import re
 
+from .. import _sourcemap
 from ..common.entities import entities
 from ..common.utils import fromCodePoint, isValidEntityCode
 from .state_inline import StateInline
@@ -38,6 +39,15 @@ def entity(state: StateInline, silent: bool) -> bool:
                 )
                 token.markup = match.group(0)
                 token.info = "entity"
+                if state.trace_spans():
+                    src_start, src_end = state.original_src_range(
+                        pos, pos + len(match.group(0))
+                    )
+                    token.meta[_sourcemap.TOKEN_SPANS_KEY] = [
+                        _sourcemap.place_span(
+                            0, len(token.content), src_start, src_end
+                        )
+                    ]
 
             state.pos += len(match.group(0))
             return True
@@ -49,6 +59,15 @@ def entity(state: StateInline, silent: bool) -> bool:
                 token.content = entities[match.group(1)]
                 token.markup = match.group(0)
                 token.info = "entity"
+                if state.trace_spans():
+                    src_start, src_end = state.original_src_range(
+                        pos, pos + len(match.group(0))
+                    )
+                    token.meta[_sourcemap.TOKEN_SPANS_KEY] = [
+                        _sourcemap.place_span(
+                            0, len(token.content), src_start, src_end
+                        )
+                    ]
 
             state.pos += len(match.group(0))
             return True

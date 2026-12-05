@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 
+from .. import _sourcemap
 from ..common.utils import isStrSpace, mdTrim
+from . import _spans
 from .state_block import StateBlock
 
 LOGGER = logging.getLogger(__name__)
@@ -65,6 +67,11 @@ def heading(state: StateBlock, startLine: int, endLine: int, silent: bool) -> bo
     token.content = mdTrim(state.src[pos:maximum])
     token.map = [startLine, state.line]
     token.children = []
+    if _spans.recording(state):
+        token.meta[_sourcemap.OFFSETS_META_KEY] = list(range(pos, maximum))[
+            _sourcemap.trim_offset(
+                state.src[pos:maximum], token.content, _sourcemap.MD_TRIM_CHARS
+            ) : ][: len(token.content)]
 
     token = state.push("heading_close", "h" + str(level), -1)
     token.markup = "########"[:level]
