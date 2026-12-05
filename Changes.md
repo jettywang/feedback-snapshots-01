@@ -1,5 +1,16 @@
 # connection_pool Changelog
 
+Unreleased
+----------
+
+- Track nested checkouts per thread in a lease stack and register each
+  connection's spec (checkout kwargs) and return queue in `TimedStack`.
+- Add `nested_spec_policy:` to `ConnectionPool.new`. `:raise` rejects a nested
+  checkout with a different spec and `:independent` leases a separate
+  connection for it; the default (`nil`) keeps the historical reentrant
+  behavior. Unspecified and same-spec nested checkouts always reuse the
+  current connection.
+
 3.0.3
 ------
 

@@ -17,15 +17,20 @@
 #    ts.pop timeout: 5
 #    #=> raises ConnectionPool::TimeoutError after 5 seconds
 class ConnectionPool::TimedStack
-  attr_reader :max
+  attr_reader :max, :queues
 
   ##
   # Creates a new pool with +size+ connections that are created from the given
   # +block+.
+  #
+  # Connections are registered in separate queues keyed by the checkout
+  # options (their "spec"). Checkouts without options use the +nil+ key while
+  # each distinct options hash gets its own queue. The +size+ limit is shared
+  # across every queue.
   def initialize(size: 0, &block)
     @create_block = block
     @created = 0
-    @que = []
+    @queues = {nil => []}
     @max = size
     @mutex = Thread::Mutex.new
     @resource = Thread::ConditionVariable.new
@@ -123,19 +128,19 @@ class ConnectionPool::TimedStack
   ##
   # Returns +true+ if there are no available connections.
   def empty?
-    (@created - @que.length) >= @max
+    (@created - total_idle) >= @max
   end
 
   ##
-  # The number of connections available on the stack.
+  # The number of connections available on the stack across every spec queue.
   def length
-    @max - @created + @que.length
+    @max - @created + total_idle
   end
 
   ##
   # The number of connections created and available on the stack.
   def idle
-    @que.length
+    total_idle
   end
 
   ##
@@ -153,6 +158,26 @@ class ConnectionPool::TimedStack
     Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 
+  # Hash used to register each spec's return queue. Empty checkouts are keyed
+  # by +nil+, matching the kwargs stored against a checked-out connection.
+  def queue_for(**kwargs)
+    @queues[spec_for(**kwargs)] ||= []
+  end
+
+  def spec_for(**kwargs)
+    kwargs.empty? ? nil : kwargs
+  end
+
+  def total_idle
+    @queues.sum { |_spec, que| que.length }
+  end
+
+  def each_queue
+    @queues.each_value do |que|
+      yield que
+    end
+  end
+
   ##
   # This is an extension point for TimedStack and is called with a mutex.
   #
@@ -167,26 +192,31 @@ class ConnectionPool::TimedStack
   # This is an extension point for TimedStack and is called with a mutex.
   #
   # This method must returns true if a connection is available on the stack.
-  def connection_stored?(**_kwargs)
-    !@que.empty?
+  def connection_stored?(**kwargs)
+    !queue_for(**kwargs).empty?
   end
 
   ##
   # This is an extension point for TimedStack and is called with a mutex.
   #
   # This method must return a connection from the stack.
-  def fetch_connection(**_kwargs)
-    @que.pop&.first
+  def fetch_connection(**kwargs)
+    queue_for(**kwargs).pop&.first
   end
 
   ##
   # This is an extension point for TimedStack and is called with a mutex.
   #
   # This method must shut down all connections on the stack.
-  def shutdown_connections(**kwargs)
-    while (conn = try_fetch_connection(**kwargs))
-      @created -= 1 unless @created == 0
-      @shutdown_block.call(conn)
+  def shutdown_connections(**_kwargs)
+    each_queue do |que|
+      until que.empty?
+        conn = que.pop&.first
+        next unless conn
+
+        @created -= 1 unless @created == 0
+        @shutdown_block.call(conn)
+      end
     end
   end
 
@@ -194,25 +224,33 @@ class ConnectionPool::TimedStack
   # This is an extension point for TimedStack and is called with a mutex.
   #
   # This method returns the oldest idle connection if it has been idle for more than idle_seconds.
-  # This requires that the stack is kept in order of checked in time (oldest first).
+  # Each spec queue is drained independently, oldest connection first.
+  # This requires that the queues are kept in order of checked in time (oldest first).
   def reserve_idle_connection(idle_seconds)
-    return unless idle_connections?(idle_seconds)
+    @queues.each_value do |que|
+      next if que.empty?
+      next unless idle_connections?(idle_seconds, que)
 
-    @created -= 1 unless @created == 0
+      @created -= 1 unless @created == 0
 
-    # Most active elements are at the tail of the array.
-    # Most idle will be at the head so `shift` rather than `pop`.
-    @que.shift.first
+      # Most active elements are at the tail of the array.
+      # Most idle will be at the head so `shift` rather than `pop`.
+      return que.shift.first
+    end
+
+    nil
   end
 
   ##
   # This is an extension point for TimedStack and is called with a mutex.
   #
-  # Returns true if the first connection in the stack has been idle for more than idle_seconds
-  def idle_connections?(idle_seconds)
-    return unless connection_stored?
+  # Returns true if the oldest connection on the given queue has been idle
+  # for more than idle_seconds.
+  def idle_connections?(idle_seconds, que)
+    return if que.empty?
+
     # Most idle will be at the head so `first`
-    age = (current_time - @que.first.last)
+    age = (current_time - que.first.last)
     age > idle_seconds
   end
 
@@ -220,8 +258,8 @@ class ConnectionPool::TimedStack
   # This is an extension point for TimedStack and is called with a mutex.
   #
   # This method must return +obj+ to the stack.
-  def store_connection(obj, **_kwargs)
-    @que.push [obj, current_time]
+  def store_connection(obj, **kwargs)
+    queue_for(**kwargs).push [obj, current_time]
   end
 
   ##

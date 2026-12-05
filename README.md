@@ -136,6 +136,53 @@ pool.with do |conn|
 end
 ```
 
+## Nested Checkouts and Specs
+
+Helpers called inside a `with` block may check out a connection themselves.
+The pool tracks these nested checkouts per thread, so a nested call normally
+reuses the connection the calling thread already holds instead of borrowing a
+second one:
+
+```ruby
+pool.with do |conn|
+  pool.with { |inner| inner.equal?(conn) } # => true, reentrant on the same connection
+end
+```
+
+Keyword arguments passed to `checkout`/`with` act as a connection *spec* (for
+example a `role` that selects a daily-job queue versus an isolated-job queue).
+Each spec is registered in its own return queue inside the pool, so connections
+are always handed back to the queue matching the spec they were leased with.
+
+By default (`nested_spec_policy: nil`) the historical behavior is preserved:
+every nested checkout reuses the current connection regardless of its spec.
+Set a policy to make nested specs explicit:
+
+```ruby
+# Reject a nested checkout whose spec differs from the current connection.
+pool = ConnectionPool.new(nested_spec_policy: :raise) { Redis.new }
+
+# Lease a separate connection for a nested checkout with a different spec.
+pool = ConnectionPool.new(nested_spec_policy: :independent) { Redis.new }
+```
+
+With either policy, a nested checkout without arguments still reenters the
+current connection, and a nested checkout with the *same* spec keeps using it.
+Only a nested checkout with a *different* spec is affected: `:raise` fails with
+`ConnectionPool::Error`, while `:independent` borrows an additional connection
+that is returned to its own spec queue when the nested block closes. The outer
+lease and its eventual check-in continue to work exactly as before.
+
+```ruby
+pool.with(role: :daily) do |daily_conn|
+  pool.with(role: :daily) { |c| c.equal?(daily_conn) } # => true, same spec
+  pool.with { |c| c.equal?(daily_conn) }               # => true, no spec
+  pool.with(role: :isolated) do |isolated_conn|        # separate connection
+    isolated_conn.equal?(daily_conn)                   # => false
+  end
+end
+```
+
 ## Current State
 
 There are several methods that return information about a pool.

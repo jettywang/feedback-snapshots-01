@@ -7,6 +7,19 @@ class ConnectionPool
   class PoolShuttingDownError < ::ConnectionPool::Error; end
 
   class TimeoutError < ::Timeout::Error; end
+
+  # A single checked-out connection together with the spec (checkout kwargs)
+  # it was leased with. Frames are stacked per thread so nested checkouts can
+  # be tracked independently.
+  Lease = Struct.new(:conn, :spec, :count, keyword_init: true)
+  private_constant :Lease
+
+  # Policies controlling a nested checkout whose spec differs from the
+  # connection the calling thread already holds:
+  # - +:raise+ rejects the nested checkout with a ConnectionPool::Error
+  # - +:independent+ leases a separate connection for the nested spec
+  NESTED_SPEC_POLICIES = [nil, :raise, :independent].freeze
+  private_constant :NESTED_SPEC_POLICIES
 end
 
 # Generic connection pool class for sharing a limited number of objects or network connections
@@ -37,6 +50,10 @@ end
 # - :size - number of connections to pool, defaults to 5
 # - :timeout - amount of time to wait for a connection if none currently available, defaults to 5 seconds
 # - :auto_reload_after_fork - automatically drop all connections after fork, defaults to true
+# - :nested_spec_policy - how to treat a nested checkout whose keyword spec
+#   differs from the connection the calling thread already holds. +nil+ (the
+#   default) preserves historical reentrant behavior, +:raise+ rejects the
+#   nested checkout, and +:independent+ leases a separate connection for it.
 #
 class ConnectionPool
   # Built once: a Hash literal argument costs a Hash and its keyword copy per call.
@@ -48,19 +65,24 @@ class ConnectionPool
     Wrapper.new(**kwargs, &block)
   end
 
-  attr_reader :size
+  attr_reader :size, :nested_spec_policy
 
-  def initialize(timeout: 5, size: 5, auto_reload_after_fork: true, name: nil, &block)
+  def initialize(timeout: 5, size: 5, auto_reload_after_fork: true, name: nil, nested_spec_policy: nil, &block)
     raise ArgumentError, "Connection pool requires a block" unless block_given?
+
+    unless NESTED_SPEC_POLICIES.include?(nested_spec_policy)
+      raise ArgumentError,
+        "nested_spec_policy must be one of #{NESTED_SPEC_POLICIES.compact.inspect} (or nil)"
+    end
 
     @size = Integer(size)
     raise ArgumentError, "Connection pool size cannot be negative" if @size.negative?
 
+    @nested_spec_policy = nested_spec_policy
     @timeout = Float(timeout)
     @available = TimedStack.new(size: @size, &block)
     @key = :"pool-#{@available.object_id}"
-    @key_count = :"pool-#{@available.object_id}-count"
-    @key_kwargs = :"pool-#{@available.object_id}-kwargs"
+    @stack_key = :"pool-#{@available.object_id}-stack"
     @discard_key = :"pool-#{@available.object_id}-discard"
     INSTANCES[self] = self if auto_reload_after_fork && INSTANCES
   end
@@ -117,41 +139,52 @@ class ConnectionPool
   end
 
   def checkout(timeout: @timeout, **kwargs)
-    if ::Thread.current[@key]
-      ::Thread.current[@key_count] += 1
-      ::Thread.current[@key]
+    frame = current_lease
+
+    if frame
+      if reuse_current_lease?(frame.spec, kwargs)
+        frame.count += 1
+        return frame.conn
+      end
+
+      if @nested_spec_policy == :raise
+        raise ConnectionPool::Error,
+          "nested checkout spec #{kwargs.inspect} differs from current spec #{frame.spec.inspect}"
+      end
+
+      conn = @available.pop(timeout:, **kwargs)
     else
       conn = @available.pop(timeout:, **kwargs)
-      ::Thread.current[@key] = conn
-      ::Thread.current[@key_count] = 1
-      ::Thread.current[@key_kwargs] = kwargs
-      conn
     end
+
+    lease_stack.push(Lease.new(conn: conn, spec: kwargs, count: 1))
+    ::Thread.current[@key] = conn
+    conn
   end
 
   def checkin(force: false)
-    if ::Thread.current[@key]
-      if ::Thread.current[@key_count] == 1 || force
-        begin
-          if ::Thread.current[@discard_key]
-            begin
-              @available.decrement_created
-              ::Thread.current[@discard_key].call(::Thread.current[@key])
-            rescue
-              nil
-            ensure
-              ::Thread.current[@discard_key] = nil
-            end
-          else
-            @available.push(::Thread.current[@key], **::Thread.current[@key_kwargs])
-          end
-        ensure
+    stack = lease_stack
+
+    if (frame = stack.last)
+      if force
+        # A forced checkin (e.g. after fork) releases every lease the thread
+        # still holds, returning each connection to its registered spec queue.
+        while (current = stack.pop)
+          release_lease(current)
+        end
+        ::Thread.current[@key] = nil
+        ::Thread.current[@stack_key] = nil
+      elsif frame.count == 1
+        release_lease(frame)
+        stack.pop
+        if (outer = stack.last)
+          ::Thread.current[@key] = outer.conn
+        else
           ::Thread.current[@key] = nil
-          ::Thread.current[@key_count] = nil
-          ::Thread.current[@key_kwargs] = nil
+          ::Thread.current[@stack_key] = nil
         end
       else
-        ::Thread.current[@key_count] -= 1
+        frame.count -= 1
       end
     elsif !force
       raise ConnectionPool::Error, "no connections are checked out"
@@ -159,6 +192,40 @@ class ConnectionPool
 
     nil
   end
+
+  private
+
+  def lease_stack
+    ::Thread.current[@stack_key] ||= []
+  end
+
+  def current_lease
+    lease_stack.last
+  end
+
+  # Without a configured policy the pool keeps its historical behavior and any
+  # nested checkout reuses the current connection. With a policy, reentry is
+  # limited to unspecified checkouts and checkouts whose spec matches the lease.
+  def reuse_current_lease?(current_spec, kwargs)
+    @nested_spec_policy.nil? || kwargs.empty? || kwargs.eql?(current_spec)
+  end
+
+  def release_lease(frame)
+    if ::Thread.current[@discard_key]
+      begin
+        @available.decrement_created
+        ::Thread.current[@discard_key].call(frame.conn)
+      rescue
+        nil
+      ensure
+        ::Thread.current[@discard_key] = nil
+      end
+    else
+      @available.push(frame.conn, **frame.spec)
+    end
+  end
+
+  public
 
   ##
   # Shuts down the ConnectionPool by passing each connection to +block+ and

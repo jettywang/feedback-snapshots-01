@@ -512,6 +512,152 @@ class TestConnectionPool < Minitest::Test
     refute_same @inner, pool.checkout
   end
 
+  def test_invalid_nested_spec_policy
+    error = assert_raises(ArgumentError) do
+      ConnectionPool.new(nested_spec_policy: :bogus) { Object.new }
+    end
+    assert_match(/nested_spec_policy/, error.message)
+  end
+
+  def test_nested_spec_policy_defaults_to_nil
+    pool = ConnectionPool.new { Object.new }
+
+    assert_nil pool.nested_spec_policy
+  end
+
+  def test_same_spec_nested_checkout_reuses_current_connection
+    pool = ConnectionPool.new(size: 2, nested_spec_policy: :raise) { Object.new }
+
+    pool.with(role: :daily) do |outer|
+      pool.with(role: :daily) do |inner|
+        assert_same outer, inner
+      end
+    end
+
+    assert_equal 2, pool.available
+  end
+
+  def test_unspecified_nested_checkout_reuses_current_connection
+    [:raise, :independent].each do |policy|
+      pool = ConnectionPool.new(size: 2, nested_spec_policy: policy) { Object.new }
+
+      pool.with(role: :daily) do |outer|
+        pool.with do |inner|
+          assert_same outer, inner
+        end
+      end
+
+      assert_equal 2, pool.available
+    end
+  end
+
+  def test_raise_nested_spec_policy_rejects_different_spec
+    pool = ConnectionPool.new(size: 2, nested_spec_policy: :raise) { Object.new }
+
+    pool.with(role: :daily) do |outer|
+      error = assert_raises(ConnectionPool::Error) do
+        pool.with(role: :isolated) { flunk "isolated checkout should be rejected" }
+      end
+      assert_match(/differs from current spec/, error.message)
+      # the rejected nested checkout never leaves the outer lease or pool stats
+      assert_equal 1, pool.available
+      # the outer lease is still usable via same-spec reentry
+      assert_same outer, pool.checkout(role: :daily)
+      pool.checkin
+    end
+
+    assert_equal 2, pool.available
+  end
+
+  def test_independent_nested_spec_policy_leases_separate_connection
+    pool = ConnectionPool.new(size: 5, nested_spec_policy: :independent) { Object.new }
+    daily = {role: :daily}
+    isolated = {role: :isolated}
+
+    pool.with(**daily) do |outer|
+      pool.with(**isolated) do |inner|
+        refute_same outer, inner
+        # while the isolated lease is current, nested checkouts reenter it
+        assert_same inner, pool.checkout
+        assert_same inner, pool.checkout(**isolated)
+        pool.checkin
+        pool.checkin
+      end
+
+      # once the isolated block closes, the current lease is the outer one again
+      assert_same outer, pool.checkout
+      pool.checkin
+    end
+
+    assert_equal 5, pool.available
+  end
+
+  def test_independent_nested_checkout_returns_each_spec_to_its_queue
+    pool = ConnectionPool.new(size: 5, nested_spec_policy: :independent) { Object.new }
+    stack = pool.instance_variable_get(:@available)
+    daily = {role: :daily}
+    isolated = {role: :isolated}
+
+    pool.with(**daily) do |outer|
+      pool.with(**daily) do |reentry|
+        assert_same outer, reentry
+      end
+
+      pool.with(**isolated) do |inner|
+        @isolated = inner
+        refute_same outer, inner
+      end
+
+      @outer = outer
+    end
+
+    assert_equal 1, stack.queues[daily].length
+    assert_equal 1, stack.queues[isolated].length
+    assert_same @outer, stack.queues[daily].first.first
+    assert_same @isolated, stack.queues[isolated].first.first
+    assert_empty stack.queues[nil]
+    assert_equal 2, stack.idle
+
+    daily_conn = pool.checkout(**daily)
+    isolated_conn = pool.checkout(**isolated)
+
+    assert_same @outer, daily_conn
+    assert_same @isolated, isolated_conn
+    assert_equal 0, stack.idle
+
+    pool.checkin
+    pool.checkin
+
+    assert_equal 2, stack.idle
+    assert_equal 5, pool.available
+  end
+
+  def test_independent_nested_checkin_restores_outer_lease
+    pool = ConnectionPool.new(size: 3, nested_spec_policy: :independent) { Object.new }
+
+    pool.with(role: :daily) do |outer|
+      pool.with(role: :isolated) do |inner|
+        refute_same outer, inner
+      end
+
+      assert_same outer, pool.checkout
+    end
+  end
+
+  def test_force_checkin_unwinds_stacked_independent_leases
+    pool = ConnectionPool.new(size: 3, nested_spec_policy: :independent) { Object.new }
+    stack = pool.instance_variable_get(:@available)
+
+    pool.checkout(role: :daily)
+    pool.checkout(role: :isolated)
+
+    pool.checkin(force: true)
+
+    assert_equal 3, pool.available
+    assert_equal 2, stack.idle
+    assert_raises(ConnectionPool::Error) { pool.checkin }
+  end
+
   def test_shutdown_is_executed_for_all_connections
     recorders = []
 

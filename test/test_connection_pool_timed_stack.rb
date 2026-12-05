@@ -403,4 +403,74 @@ class TestConnectionPoolTimedStack < Minitest::Test
 
     assert_equal 2, close_attempts
   end
+
+  def test_registers_separate_queue_per_spec
+    stack = ConnectionPool::TimedStack.new(size: 3) { Object.new }
+    daily = {role: :daily}
+    isolated = {role: :isolated}
+
+    daily_conn = stack.pop(**daily)
+    isolated_conn = stack.pop(**isolated)
+    plain_conn = stack.pop
+
+    stack.push(daily_conn, **daily)
+    stack.push(isolated_conn, **isolated)
+    stack.push(plain_conn)
+
+    assert_equal [nil, daily, isolated], stack.queues.keys
+    assert_same daily_conn, stack.queues[daily].first.first
+    assert_same isolated_conn, stack.queues[isolated].first.first
+    assert_same plain_conn, stack.queues[nil].first.first
+    assert_equal 3, stack.idle
+  end
+
+  def test_pop_prefers_connection_registered_for_the_same_spec
+    stack = ConnectionPool::TimedStack.new(size: 2) { Object.new }
+    daily = {role: :daily}
+    isolated = {role: :isolated}
+
+    daily_conn = stack.pop(**daily)
+    isolated_conn = stack.pop(**isolated)
+    stack.push(daily_conn, **daily)
+    stack.push(isolated_conn, **isolated)
+
+    assert_same daily_conn, stack.pop(**daily)
+    assert_same isolated_conn, stack.pop(**isolated)
+  end
+
+  def test_push_and_pop_round_trip_through_the_spec_queue
+    stack = ConnectionPool::TimedStack.new(size: 1) { Object.new }
+    spec = {role: :daily}
+
+    conn = stack.pop(**spec)
+    assert_empty stack
+
+    stack.push(conn, **spec)
+    assert_equal 1, stack.idle
+    assert_same conn, stack.pop(**spec)
+  end
+
+  def test_reap_and_shutdown_span_every_spec_queue
+    stack = ConnectionPool::TimedStack.new(size: 3) { Object.new }
+    daily = {role: :daily}
+    isolated = {role: :isolated}
+
+    stack.push(stack.pop(**daily), **daily)
+    stack.push(stack.pop(**isolated), **isolated)
+
+    reaped = []
+    stack.reap(idle_seconds: 0) { |conn| reaped << conn }
+
+    assert_equal 2, reaped.size
+    assert_equal 0, stack.idle
+
+    stack.push(stack.pop(**daily), **daily)
+    stack.push(stack.pop(**isolated), **isolated)
+
+    shut = []
+    stack.shutdown { |conn| shut << conn }
+
+    assert_equal 2, shut.size
+    assert_equal 0, stack.idle
+  end
 end
