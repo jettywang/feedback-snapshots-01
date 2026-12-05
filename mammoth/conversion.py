@@ -16,7 +16,8 @@ def convert_document_element_to_html(element,
         convert_image=None,
         id_prefix=None,
         output_format=None,
-        ignore_empty_paragraphs=True):
+        ignore_empty_paragraphs=True,
+        image_auditor=None):
 
     if style_map is None:
         style_map = []
@@ -26,6 +27,9 @@ def convert_document_element_to_html(element,
 
     if convert_image is None:
         convert_image = images.data_uri
+
+    if image_auditor is not None:
+        convert_image = image_auditor.wrap_convert_image(convert_image)
 
     if isinstance(element, documents.Document):
         comments = dict(
@@ -44,6 +48,7 @@ def convert_document_element_to_html(element,
         ignore_empty_paragraphs=ignore_empty_paragraphs,
         note_references=[],
         comments=comments,
+        image_auditor=image_auditor,
     )
     context = _ConversionContext(is_table_header=False)
     nodes = converter.visit(element, context)
@@ -62,7 +67,7 @@ class _ConversionContext(object):
 
 
 class _DocumentConverter(documents.element_visitor(args=1)):
-    def __init__(self, messages, style_map, convert_image, id_prefix, ignore_empty_paragraphs, note_references, comments):
+    def __init__(self, messages, style_map, convert_image, id_prefix, ignore_empty_paragraphs, note_references, comments, image_auditor=None):
         self._messages = messages
         self._style_map = style_map
         self._id_prefix = id_prefix
@@ -71,12 +76,31 @@ class _DocumentConverter(documents.element_visitor(args=1)):
         self._referenced_comments = []
         self._convert_image = convert_image
         self._comments = comments
+        self._image_auditor = image_auditor
 
     def visit_image(self, image, context):
         try:
-            return self._convert_image(image)
+            nodes = self._convert_image(image)
+            if self._image_auditor is not None:
+                self._image_auditor.mark_published(image, nodes)
+            return nodes
         except InvalidFileReferenceError as error:
             self._messages.append(results.warning(str(error)))
+            if self._image_auditor is not None:
+                self._image_auditor.mark_failed(image, error)
+            return []
+        except Exception as error:
+            # A failure producing one reference must not erase the evidence
+            # that its bytes had already been fetched, nor abort the other
+            # references. Record the failed callback stage and skip its output.
+            if self._image_auditor is None:
+                raise
+            self._messages.append(results.warning(
+                "Image conversion failed for reference {0}: {1}".format(
+                    _describe_image_reference(image), error,
+                )
+            ))
+            self._image_auditor.mark_failed(image, error)
             return []
 
     def visit_document(self, document, context):
@@ -403,6 +427,17 @@ def _document_matcher_matches(matcher, element, element_type):
 
 def _comment_author_label(comment):
     return comment.author_initials or ""
+
+
+def _describe_image_reference(image):
+    reference = image.reference
+    if reference is None:
+        return "<unknown>"
+    return "#{0} ({1} {2})".format(
+        reference.index,
+        reference.relationship_type,
+        reference.target,
+    )
 
 
 _up_arrow = "↑"

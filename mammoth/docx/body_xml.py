@@ -52,6 +52,7 @@ class _BodyReader(object):
 def _create_reader(numbering, content_types, relationships, styles, docx_file, files):
     current_instr_text = []
     complex_field_stack = []
+    image_reference_index = 0
 
     # When a paragraph is marked as deleted, its contents should be combined
     # with the following paragraph. See 17.13.5.15 del (Deleted Paragraph) of
@@ -559,13 +560,24 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
         return _ReadResult.concat(lists.map(lambda blip: _read_blip(blip, alt_text=alt_text, href=href), blips))
 
     def _read_blip(element, alt_text, href):
+        nonlocal image_reference_index
+
         blip_image = _find_blip_image(element)
 
         if blip_image is None:
             warning = results.warning("Could not find image file for a:blip element")
             return _empty_result_with_message(warning)
 
-        result = _read_image(blip_image, alt_text)
+        relationship_type, image_path, open_image = blip_image
+        reference = documents.ImageReference(
+            index=image_reference_index,
+            relationship_id=element.attributes.get("r:embed") or element.attributes.get("r:link"),
+            relationship_type=relationship_type,
+            target=image_path,
+        )
+        image_reference_index += 1
+
+        result = _read_image(image_path, open_image, alt_text, reference)
         if href is None:
             return result
         else:
@@ -574,10 +586,14 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
                 href=href,
             ))
 
-    def _read_image(image_file, alt_text):
-        image_path, open_image = image_file
+    def _read_image(image_path, open_image, alt_text, reference=None):
         content_type = content_types.find_content_type(image_path)
-        image = documents.image(alt_text=alt_text, content_type=content_type, open=open_image)
+        image = documents.image(
+            alt_text=alt_text,
+            content_type=content_type,
+            open=open_image,
+            reference=reference,
+        )
 
         if content_type in ["image/png", "image/gif", "image/jpeg", "image/svg+xml", "image/tiff"]:
             messages = []
@@ -607,7 +623,7 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
             else:
                 return contextlib.closing(image_file)
 
-        return image_path, open_image
+        return "embed", image_path, open_image
 
 
     def _find_linked_image(relationship_id):
@@ -616,16 +632,26 @@ def _create_reader(numbering, content_types, relationships, styles, docx_file, f
         def open_image():
             return files.open(image_path)
 
-        return image_path, open_image
+        return "link", image_path, open_image
 
     def read_imagedata(element):
+        nonlocal image_reference_index
+
         relationship_id = element.attributes.get("r:id")
         if relationship_id is None:
             warning = results.warning("A v:imagedata element without a relationship ID was ignored")
             return _empty_result_with_message(warning)
         else:
             title = element.attributes.get("o:title")
-            return _read_image(_find_embedded_image(relationship_id), title)
+            relationship_type, image_path, open_image = _find_embedded_image(relationship_id)
+            reference = documents.ImageReference(
+                index=image_reference_index,
+                relationship_id=relationship_id,
+                relationship_type=relationship_type,
+                target=image_path,
+            )
+            image_reference_index += 1
+            return _read_image(image_path, open_image, title, reference)
 
     def note_reference_reader(note_type):
         def note_reference(element):

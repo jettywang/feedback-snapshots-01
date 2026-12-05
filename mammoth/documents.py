@@ -113,10 +113,24 @@ class Tab(Element):
 
 
 @cobble.data
+class ImageReference(object):
+    # Zero-based position of the reference among the image references of a
+    # document part, in the order they appear in the markup.
+    index = cobble.field()
+    # Relationship ID the markup used to point at the image, if any.
+    relationship_id = cobble.field()
+    # How the reference resolves: "embed" for a packaged part, "link" for external.
+    relationship_type = cobble.field()
+    # Resolved target: the zip entry name for an embed, the URI for a link.
+    target = cobble.field()
+
+
+@cobble.data
 class Image(Element):
     alt_text = cobble.field()
     content_type = cobble.field()
     open = cobble.field()
+    reference = cobble.field(default=None)
 
 
 def document(children, notes=None, comments=None):

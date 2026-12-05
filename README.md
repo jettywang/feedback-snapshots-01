@@ -402,6 +402,52 @@ although the fidelity of the conversion depends entirely on LibreOffice.
 
 [wmf-libreoffice-recipe]: https://github.com/mwilliamson/python-mammoth/blob/master/recipes/wmf_images.py
 
+#### Auditing image references
+
+Each `image` also exposes a `reference` describing the original markup
+reference that pointed at it. This is useful when the same packaged image is
+legally referenced from more than one place: the references are distinct even
+though they resolve to the same bytes. The reference has the following
+properties:
+
+* `index`: zero-based position of the reference among the image references of
+  a document part, in the order they appear in the markup.
+* `relationship_id`: the relationship ID used by the markup, if any.
+* `relationship_type`: `"embed"` for a packaged part, `"link"` for an external image.
+* `target`: the resolved zip entry name for an embed, or the URI for a link.
+
+Pass an `image_auditor` to `convert_to_html` (or
+`convert_document_element_to_html`) to keep one checkable result per original
+reference. An auditor does not change the generated HTML on its own; it records
+what happened to each reference so a reviewer can tell whether an image was
+read even when its output later fails:
+
+```python
+auditor = mammoth.image_audit.ImageAuditor()
+
+result = mammoth.convert_to_html(docx_file, image_auditor=auditor)
+
+for image_result in auditor.results():
+    # image_result.reference      - the original reference (index, target, ...)
+    # image_result.stage          - farthest callback stage reached
+    # image_result.fetched        - whether the bytes were made available
+    # image_result.fetch_source   - "source" (physically read) or "cache" (reused)
+    # image_result.physically_read - whether the underlying source was read here
+    # image_result.physical_read_count - source reads so far (shared fetches count once)
+    # image_result.output_node_count - nodes the converter returned
+    # image_result.published      - whether a node reached the finished document
+    # image_result.error          - exception raised by the converter, if any
+    ...
+```
+
+The same image referenced twice is physically read from the source only once by
+default (`reuse_fetched=True`); the second reference reuses those bytes but
+keeps its own stage, output decision and `published` flag. If a converter
+raises for one reference after its bytes have been fetched, that reference is
+recorded at the `failed` stage with the error and `published=False`, a warning
+is added, and the other references still convert. Set `reuse_fetched=False` to
+force a separate physical read for every reference.
+
 ### Security
 
 Mammoth performs no sanitisation of the source document,
