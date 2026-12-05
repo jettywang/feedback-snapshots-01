@@ -155,6 +155,43 @@ end
 cp.idle # => 1
 ```
 
+## Pool Diagnostics
+
+A pool created with a `name:` is registered for diagnostics. This is useful
+when several applications share a work order and each owns a pool with the same
+logical name but its own detailed address.
+
+```ruby
+pool = ConnectionPool.new(name: "orders", size: 5, timeout: 2) { Redis.new }
+
+ConnectionPool.pool_diagnostics
+# {
+#   "orders" => [
+#     {
+#       id: "orders-0x3c", name: "orders", size: 5, timeout: 2.0,
+#       available: 5, idle: 0, checkouts: 0, checkins: 0, faults: []
+#     }
+#   ]
+# }
+```
+
+The returned report is frozen and safe to publish: it contains only
+configuration, counters and fault kinds/timestamps. Original exceptions and
+backtraces stay internal. Pools created without a name are never registered,
+and named pools disappear from the report once garbage collected.
+
+Three fault kinds keep the two timeout entry points distinguishable:
+
+- `:checkout_timeout` — the caller waited and never received a connection.
+  Raised both by direct `with`/`checkout` calls and by `Wrapper` proxies.
+- `:business_timeout` — the caller already held a connection and its own work
+  raised while inside the `with` block.
+- `:nested_checkout_timeout` — work holding one connection checked out another
+  pool (possibly registered under the same name) and that inner pool refused
+  the checkout. The fault's `origin` identifies the inner pool.
+
+Successful borrows update the checkout/checkin counters but never add a fault.
+
 ## Upgrading from ConnectionPool 2
 
 * Support for Ruby <3.2 has been removed.

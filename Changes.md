@@ -1,5 +1,17 @@
 # connection_pool Changelog
 
+HEAD
+----
+
+- Add publishable pool diagnostics. Pools created with `name:` are registered
+  and `ConnectionPool.pool_diagnostics` returns a frozen, sanitized snapshot of
+  their configuration, checkout/checkin counters and timeout faults. Timeout
+  faults distinguish a wait that never obtained a connection
+  (`:checkout_timeout`), a failure raised by the work while already holding a
+  connection (`:business_timeout`) and a nested checkout failure in another
+  same-named pool (`:nested_checkout_timeout`). Original exceptions are
+  preserved internally and never included in the public snapshot.
+
 3.0.3
 ------
 

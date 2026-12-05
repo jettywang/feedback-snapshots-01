@@ -6,8 +6,15 @@ class ConnectionPool
 
   class PoolShuttingDownError < ::ConnectionPool::Error; end
 
-  class TimeoutError < ::Timeout::Error; end
+  # Raised when a caller could not obtain a connection before the pool timeout
+  # elapsed. #origin_pool is internal bookkeeping (the pool that refused the
+  # checkout) and never appears in the public diagnostics snapshot.
+  class TimeoutError < ::Timeout::Error
+    attr_accessor :origin_pool
+  end
 end
+
+require_relative "connection_pool/diagnostics"
 
 # Generic connection pool class for sharing a limited number of objects or network connections
 # among many threads.  Note: pool elements are lazily created.
@@ -56,12 +63,14 @@ class ConnectionPool
     @size = Integer(size)
     raise ArgumentError, "Connection pool size cannot be negative" if @size.negative?
 
+    @name = name
     @timeout = Float(timeout)
     @available = TimedStack.new(size: @size, &block)
     @key = :"pool-#{@available.object_id}"
     @key_count = :"pool-#{@available.object_id}-count"
     @key_kwargs = :"pool-#{@available.object_id}-kwargs"
     @discard_key = :"pool-#{@available.object_id}-discard"
+    @diagnostics = Diagnostics.new(self, name || "anonymous", registered: !name.nil?)
     INSTANCES[self] = self if auto_reload_after_fork && INSTANCES
   end
 
@@ -75,6 +84,9 @@ class ConnectionPool
         Thread.handle_interrupt(IMMEDIATE_INTERRUPTS) do
           yield conn
         end
+      rescue => error
+        @diagnostics.record_held_failure(error)
+        raise
       ensure
         checkin
       end
@@ -121,7 +133,13 @@ class ConnectionPool
       ::Thread.current[@key_count] += 1
       ::Thread.current[@key]
     else
-      conn = @available.pop(timeout:, **kwargs)
+      begin
+        conn = @available.pop(timeout:, **kwargs)
+      rescue ConnectionPool::TimeoutError => error
+        @diagnostics.record_checkout_timeout(error)
+        raise
+      end
+      @diagnostics.record_checkout
       ::Thread.current[@key] = conn
       ::Thread.current[@key_count] = 1
       ::Thread.current[@key_kwargs] = kwargs
@@ -145,6 +163,7 @@ class ConnectionPool
           else
             @available.push(::Thread.current[@key], **::Thread.current[@key_kwargs])
           end
+          @diagnostics.record_checkin
         ensure
           ::Thread.current[@key] = nil
           ::Thread.current[@key_count] = nil

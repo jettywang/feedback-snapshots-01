@@ -32,6 +32,7 @@ class ConnectionPool
     silence_warnings do
       const_set(:INSTANCES, ObjectSpace::WeakMap.new)
     end
+    Diagnostics.reset_registry!
   end
 end
 
