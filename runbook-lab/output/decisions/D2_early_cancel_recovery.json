@@ -1,0 +1,99 @@
+{
+  "cycle_decision": {
+    "decision": "cancel_victim",
+    "rule": "cycle:abort-youngest-holder (latest first-acquire time)",
+    "snapshot_seq": null,
+    "cycle": [
+      "RW-A",
+      "WR-B",
+      "RW-A"
+    ],
+    "victim_task": "WR-B",
+    "evidence_edges": [
+      {
+        "from": "RW-A",
+        "to": "WR-B",
+        "waited_pool": "write-pool",
+        "wait_t": 0.000463,
+        "holder_task": "WR-B",
+        "object_id": "WRITE-01",
+        "acquired_t": 0.000409
+      },
+      {
+        "from": "WR-B",
+        "to": "RW-A",
+        "waited_pool": "source-pool",
+        "wait_t": 0.000509,
+        "holder_task": "RW-A",
+        "object_id": "SOURCE-01",
+        "acquired_t": 0.000296
+      }
+    ],
+    "target_leases": [
+      {
+        "pool": "write-pool",
+        "object_id": "WRITE-01",
+        "acquired_t": 0.000409,
+        "acquired_seq": 9
+      }
+    ],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      }
+    }
+  },
+  "final_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [],
+    "active_waits": [
+      {
+        "task": "WR-B",
+        "pool": "source-pool",
+        "t": 0.000509
+      }
+    ],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "outcome": "ok"
+    },
+    {
+      "outcome": "failed",
+      "error_class": "PoolLab::JobCancelled",
+      "message": "recovery: abort youngest cycle victim",
+      "producing_pool": null
+    }
+  ],
+  "cancel_t": 0.0907,
+  "passed": true
+}

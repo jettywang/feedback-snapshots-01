@@ -1,0 +1,152 @@
+{
+  "before_decision": {
+    "decision": "force_release_orphan",
+    "rule": "orphan:task-terminated-without-lease-release",
+    "snapshot_seq": null,
+    "orphans": [
+      {
+        "pool": "source-pool",
+        "object_id": "SOURCE-01",
+        "holder_task": "MAN-A",
+        "acquired_t": 0.000393,
+        "acquired_seq": 5,
+        "task_outcome": "failed",
+        "task_error_class": "PoolLab::PoolBorrowTimeout"
+      },
+      {
+        "pool": "write-pool",
+        "object_id": "WRITE-01",
+        "holder_task": "MAN-B",
+        "acquired_t": 0.000504,
+        "acquired_seq": 9,
+        "task_outcome": "failed",
+        "task_error_class": "PoolLab::PoolBorrowTimeout"
+      }
+    ],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      }
+    }
+  },
+  "after_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [],
+    "active_waits": [],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    }
+  },
+  "recovery_actions": [
+    {
+      "action": "admin_force_return",
+      "pool": "source-pool",
+      "object_id": "SOURCE-01",
+      "holder_task": "MAN-A",
+      "returned_object": "SOURCE-01",
+      "cap_after": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    },
+    {
+      "action": "admin_force_return",
+      "pool": "write-pool",
+      "object_id": "WRITE-01",
+      "holder_task": "MAN-B",
+      "returned_object": "WRITE-01",
+      "cap_after": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    }
+  ],
+  "replay_decision": {
+    "decision": "force_release_orphan",
+    "rule": "orphan:task-terminated-without-lease-release",
+    "snapshot_seq": 16,
+    "orphans": [
+      {
+        "pool": "source-pool",
+        "object_id": "SOURCE-01",
+        "holder_task": "MAN-A",
+        "acquired_t": 0.000393,
+        "acquired_seq": 5,
+        "task_outcome": "failed",
+        "task_error_class": "PoolLab::PoolBorrowTimeout"
+      },
+      {
+        "pool": "write-pool",
+        "object_id": "WRITE-01",
+        "holder_task": "MAN-B",
+        "acquired_t": 0.000504,
+        "acquired_seq": 9,
+        "task_outcome": "failed",
+        "task_error_class": "PoolLab::PoolBorrowTimeout"
+      }
+    ],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "outcome": "failed",
+      "error_class": "PoolLab::PoolBorrowTimeout",
+      "message": "borrow timeout on pool=write-pool after 0.25s (Waited 0.25 sec, 0/1 available)",
+      "producing_pool": "write-pool"
+    },
+    {
+      "outcome": "failed",
+      "error_class": "PoolLab::PoolBorrowTimeout",
+      "message": "borrow timeout on pool=source-pool after 0.25s (Waited 0.25 sec, 0/1 available)",
+      "producing_pool": "source-pool"
+    }
+  ],
+  "passed": true
+}

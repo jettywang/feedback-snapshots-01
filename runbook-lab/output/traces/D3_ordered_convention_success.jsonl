@@ -1,0 +1,26 @@
+{"seq":1,"t":0.021823,"drill":"D3_ordered_convention_success","event":"lab_start","pools":[{"name":"source-pool","role":"source","size":1,"default_timeout_s":2.0},{"name":"write-pool","role":"write","size":1,"default_timeout_s":2.0}]}
+{"seq":2,"t":0.021861,"drill":"D3_ordered_convention_success","event":"scenario_note","scenario":"BOTH call classes enforce global order source->write; same crossing gates"}
+{"seq":3,"t":0.021884,"drill":"D3_ordered_convention_success","event":"thread_start","task":"ORDER-A"}
+{"seq":4,"t":0.021953,"drill":"D3_ordered_convention_success","event":"checkout_attempt","task":"ORDER-A","pool":"source-pool","timeout_s":2.0,"style":"with"}
+{"seq":5,"t":0.022001,"drill":"D3_ordered_convention_success","event":"lease_acquired","task":"ORDER-A","pool":"source-pool","object_id":"SOURCE-01","cap":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":6,"t":0.022025,"drill":"D3_ordered_convention_success","event":"work_step","task":"ORDER-A","pool":"source-pool","object_id":"SOURCE-01","step":"source_read","detail":"report-slice"}
+{"seq":7,"t":0.022049,"drill":"D3_ordered_convention_success","event":"thread_start","task":"ORDER-B"}
+{"seq":8,"t":0.022108,"drill":"D3_ordered_convention_success","event":"checkout_attempt","task":"ORDER-B","pool":"source-pool","timeout_s":2.0,"style":"with"}
+{"seq":9,"t":0.112241,"drill":"D3_ordered_convention_success","event":"recovery_decision","phase":"ordered-peak","decision":{"decision":"none","rule":"no-cycle-no-orphan","snapshot_seq":null,"active_leases":[{"pool":"source-pool","object_id":"SOURCE-01","task":"ORDER-A"}],"active_waits":[{"task":"ORDER-B","pool":"source-pool","t":0.022108}],"capacity_now":{"source-pool":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1}}},"applied":false}
+{"seq":10,"t":0.112293,"drill":"D3_ordered_convention_success","event":"checkout_attempt","task":"ORDER-A","pool":"write-pool","timeout_s":2.0,"style":"with"}
+{"seq":11,"t":0.112341,"drill":"D3_ordered_convention_success","event":"lease_acquired","task":"ORDER-A","pool":"write-pool","object_id":"WRITE-01","cap":{"pool":"write-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":12,"t":0.11236,"drill":"D3_ordered_convention_success","event":"work_step","task":"ORDER-A","pool":"write-pool","object_id":"WRITE-01","step":"write_prepare","detail":"batch-1"}
+{"seq":13,"t":0.172396,"drill":"D3_ordered_convention_success","event":"work_step","task":"ORDER-A","pool":"write-pool","object_id":"WRITE-01","step":"write_committed","detail":"batch-1"}
+{"seq":14,"t":0.172442,"drill":"D3_ordered_convention_success","event":"lease_released","task":"ORDER-A","pool":"write-pool","object_id":"WRITE-01","reason":"normal_block_exit","cap":{"pool":"write-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":15,"t":0.172462,"drill":"D3_ordered_convention_success","event":"lease_released","task":"ORDER-A","pool":"source-pool","object_id":"SOURCE-01","reason":"normal_block_exit","cap":{"pool":"source-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":16,"t":0.172513,"drill":"D3_ordered_convention_success","event":"lease_acquired","task":"ORDER-B","pool":"source-pool","object_id":"SOURCE-01","cap":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":17,"t":0.172549,"drill":"D3_ordered_convention_success","event":"work_step","task":"ORDER-B","pool":"source-pool","object_id":"SOURCE-01","step":"source_read","detail":"report-slice"}
+{"seq":18,"t":0.172577,"drill":"D3_ordered_convention_success","event":"task_finished","task":"ORDER-A","outcome":"ok"}
+{"seq":19,"t":0.172595,"drill":"D3_ordered_convention_success","event":"checkout_attempt","task":"ORDER-B","pool":"write-pool","timeout_s":2.0,"style":"with"}
+{"seq":20,"t":0.172616,"drill":"D3_ordered_convention_success","event":"lease_acquired","task":"ORDER-B","pool":"write-pool","object_id":"WRITE-01","cap":{"pool":"write-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":21,"t":0.172633,"drill":"D3_ordered_convention_success","event":"work_step","task":"ORDER-B","pool":"write-pool","object_id":"WRITE-01","step":"write_prepare","detail":"batch-1"}
+{"seq":22,"t":0.232689,"drill":"D3_ordered_convention_success","event":"work_step","task":"ORDER-B","pool":"write-pool","object_id":"WRITE-01","step":"write_committed","detail":"batch-1"}
+{"seq":23,"t":0.232752,"drill":"D3_ordered_convention_success","event":"lease_released","task":"ORDER-B","pool":"write-pool","object_id":"WRITE-01","reason":"normal_block_exit","cap":{"pool":"write-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":24,"t":0.23278,"drill":"D3_ordered_convention_success","event":"lease_released","task":"ORDER-B","pool":"source-pool","object_id":"SOURCE-01","reason":"normal_block_exit","cap":{"pool":"source-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":25,"t":0.232808,"drill":"D3_ordered_convention_success","event":"task_finished","task":"ORDER-B","outcome":"ok"}
+{"seq":26,"t":0.232894,"drill":"D3_ordered_convention_success","event":"lab_end"}

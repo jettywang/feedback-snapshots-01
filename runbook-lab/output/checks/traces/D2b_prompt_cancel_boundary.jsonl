@@ -1,0 +1,13 @@
+{"seq":1,"t":0.000263,"drill":"D2b_prompt_cancel_boundary","event":"lab_start","pools":[{"name":"source-pool","role":"source","size":1,"default_timeout_s":1.0}]}
+{"seq":2,"t":0.000304,"drill":"D2b_prompt_cancel_boundary","event":"scenario_note","scenario":"prompt Thread#raise while task parks inside the held block (immediate interrupt region)"}
+{"seq":3,"t":0.000317,"drill":"D2b_prompt_cancel_boundary","event":"thread_start","task":"CANCEL-V"}
+{"seq":4,"t":0.000381,"drill":"D2b_prompt_cancel_boundary","event":"checkout_attempt","task":"CANCEL-V","pool":"source-pool","timeout_s":1.0,"style":"with"}
+{"seq":5,"t":0.000416,"drill":"D2b_prompt_cancel_boundary","event":"lease_acquired","task":"CANCEL-V","pool":"source-pool","object_id":"SOURCE-01","cap":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":6,"t":0.000428,"drill":"D2b_prompt_cancel_boundary","event":"work_step","task":"CANCEL-V","pool":"source-pool","object_id":"SOURCE-01","step":"first_lease_held_before_cancel_boundary","detail":null}
+{"seq":7,"t":0.110513,"drill":"D2b_prompt_cancel_boundary","event":"recovery_action","action":"thread_raise_cancel","target_task":"CANCEL-V","method":"Thread#raise(PoolLab::JobCancelled) at workflow boundary"}
+{"seq":8,"t":0.110667,"drill":"D2b_prompt_cancel_boundary","event":"lease_released","task":"CANCEL-V","pool":"source-pool","object_id":"SOURCE-01","reason":"exception:PoolLab::JobCancelled","error_message":"operator cancel at boundary","cap":{"pool":"source-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":9,"t":0.110732,"drill":"D2b_prompt_cancel_boundary","event":"task_finished","task":"CANCEL-V","outcome":"failed","error_class":"PoolLab::JobCancelled","message":"operator cancel at boundary","producing_pool":null}
+{"seq":10,"t":0.110779,"drill":"D2b_prompt_cancel_boundary","event":"checkout_attempt","task":"D2B-PROBE","pool":"source-pool","timeout_s":1.0,"style":"with"}
+{"seq":11,"t":0.110805,"drill":"D2b_prompt_cancel_boundary","event":"lease_acquired","task":"D2B-PROBE","pool":"source-pool","object_id":"SOURCE-01","cap":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":12,"t":0.110821,"drill":"D2b_prompt_cancel_boundary","event":"lease_released","task":"D2B-PROBE","pool":"source-pool","object_id":"SOURCE-01","reason":"normal_block_exit","cap":{"pool":"source-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":13,"t":0.110875,"drill":"D2b_prompt_cancel_boundary","event":"lab_end"}

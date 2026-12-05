@@ -1,0 +1,14 @@
+{"seq":1,"t":0.000133,"drill":"D0_single_pool_ok","event":"scenario_note","scenario":"single pool normal call, sequential reuse"}
+{"seq":2,"t":0.000184,"drill":"D0_single_pool_ok","event":"thread_start","task":"D0-call-1"}
+{"seq":3,"t":0.000253,"drill":"D0_single_pool_ok","event":"checkout_attempt","task":"D0-call-1","pool":"source-pool","timeout_s":1.0,"style":"with"}
+{"seq":4,"t":0.000294,"drill":"D0_single_pool_ok","event":"lease_acquired","task":"D0-call-1","pool":"source-pool","object_id":"SOURCE-01","cap":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":5,"t":0.000311,"drill":"D0_single_pool_ok","event":"work_step","task":"D0-call-1","pool":"source-pool","object_id":"SOURCE-01","step":"source_read","detail":"slice-1"}
+{"seq":6,"t":0.000325,"drill":"D0_single_pool_ok","event":"lease_released","task":"D0-call-1","pool":"source-pool","object_id":"SOURCE-01","reason":"normal_block_exit","cap":{"pool":"source-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":7,"t":0.000346,"drill":"D0_single_pool_ok","event":"task_finished","task":"D0-call-1","outcome":"ok"}
+{"seq":8,"t":0.000372,"drill":"D0_single_pool_ok","event":"thread_start","task":"D0-call-2"}
+{"seq":9,"t":0.000419,"drill":"D0_single_pool_ok","event":"checkout_attempt","task":"D0-call-2","pool":"source-pool","timeout_s":1.0,"style":"with"}
+{"seq":10,"t":0.000436,"drill":"D0_single_pool_ok","event":"lease_acquired","task":"D0-call-2","pool":"source-pool","object_id":"SOURCE-01","cap":{"pool":"source-pool","size":1,"available":0,"idle":0,"created":1},"style":"with"}
+{"seq":11,"t":0.000444,"drill":"D0_single_pool_ok","event":"work_step","task":"D0-call-2","pool":"source-pool","object_id":"SOURCE-01","step":"source_read","detail":"slice-2"}
+{"seq":12,"t":0.000454,"drill":"D0_single_pool_ok","event":"lease_released","task":"D0-call-2","pool":"source-pool","object_id":"SOURCE-01","reason":"normal_block_exit","cap":{"pool":"source-pool","size":1,"available":1,"idle":1,"created":1},"style":"with"}
+{"seq":13,"t":0.00047,"drill":"D0_single_pool_ok","event":"task_finished","task":"D0-call-2","outcome":"ok"}
+{"seq":14,"t":0.000525,"drill":"D0_single_pool_ok","event":"lab_end"}

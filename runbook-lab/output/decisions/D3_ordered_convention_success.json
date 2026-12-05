@@ -1,0 +1,62 @@
+{
+  "peak_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [
+      {
+        "pool": "source-pool",
+        "object_id": "SOURCE-01",
+        "task": "ORDER-A"
+      }
+    ],
+    "active_waits": [
+      {
+        "task": "ORDER-B",
+        "pool": "source-pool",
+        "t": 0.022108
+      }
+    ],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      }
+    }
+  },
+  "final_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [],
+    "active_waits": [],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "outcome": "ok"
+    },
+    {
+      "outcome": "ok"
+    }
+  ],
+  "passed": true
+}

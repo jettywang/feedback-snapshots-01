@@ -1,0 +1,131 @@
+{
+  "parked_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [
+      {
+        "pool": "source-pool",
+        "object_id": "SOURCE-01",
+        "task": "RW-A"
+      },
+      {
+        "pool": "write-pool",
+        "object_id": "WRITE-01",
+        "task": "WR-B"
+      }
+    ],
+    "active_waits": [],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      }
+    }
+  },
+  "peak_decision": {
+    "decision": "cancel_victim",
+    "rule": "cycle:abort-youngest-holder (latest first-acquire time)",
+    "snapshot_seq": null,
+    "cycle": [
+      "RW-A",
+      "WR-B",
+      "RW-A"
+    ],
+    "victim_task": "WR-B",
+    "evidence_edges": [
+      {
+        "from": "RW-A",
+        "to": "WR-B",
+        "waited_pool": "write-pool",
+        "wait_t": 0.000572,
+        "holder_task": "WR-B",
+        "object_id": "WRITE-01",
+        "acquired_t": 0.000499
+      },
+      {
+        "from": "WR-B",
+        "to": "RW-A",
+        "waited_pool": "source-pool",
+        "wait_t": 0.000609,
+        "holder_task": "RW-A",
+        "object_id": "SOURCE-01",
+        "acquired_t": 0.000384
+      }
+    ],
+    "target_leases": [
+      {
+        "pool": "write-pool",
+        "object_id": "WRITE-01",
+        "acquired_t": 0.000499,
+        "acquired_seq": 9
+      }
+    ],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 0,
+        "idle": 0,
+        "created": 1
+      }
+    }
+  },
+  "final_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [],
+    "active_waits": [],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      },
+      "write-pool": {
+        "pool": "write-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "task": "RW-A",
+      "outcome": "failed",
+      "error_class": "PoolLab::PoolBorrowTimeout",
+      "message": "borrow timeout on pool=write-pool after 0.25s (Waited 0.25 sec, 0/1 available)",
+      "producing_pool": "write-pool"
+    },
+    {
+      "task": "WR-B",
+      "outcome": "failed",
+      "error_class": "PoolLab::PoolBorrowTimeout",
+      "message": "borrow timeout on pool=source-pool after 0.25s (Waited 0.25 sec, 0/1 available)",
+      "producing_pool": "source-pool"
+    }
+  ],
+  "passed": true
+}

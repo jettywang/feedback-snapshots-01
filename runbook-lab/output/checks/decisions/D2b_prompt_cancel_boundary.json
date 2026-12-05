@@ -1,0 +1,26 @@
+{
+  "final_decision": {
+    "decision": "none",
+    "rule": "no-cycle-no-orphan",
+    "snapshot_seq": null,
+    "active_leases": [],
+    "active_waits": [],
+    "capacity_now": {
+      "source-pool": {
+        "pool": "source-pool",
+        "size": 1,
+        "available": 1,
+        "idle": 1,
+        "created": 1
+      }
+    }
+  },
+  "outcome": {
+    "outcome": "failed",
+    "error_class": "PoolLab::JobCancelled",
+    "message": "operator cancel at boundary",
+    "producing_pool": null
+  },
+  "cancel_to_release_s": 0.0002,
+  "passed": true
+}
