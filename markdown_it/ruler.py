@@ -60,6 +60,20 @@ class RuleOptionsType(TypedDict, total=False):
     alt: list[str]
 
 
+class RuleInfoType(TypedDict):
+    """Registration details of a single rule, as returned by the Ruler.
+
+    ``contexts`` lists every named chain the rule takes part in. An empty list
+    means the rule only runs in the default chain (``""``), i.e. the main
+    tokenizing pass. ``enabled`` is the single decision shared by every chain:
+    a disabled rule is compiled into none of them.
+    """
+
+    name: str
+    enabled: bool
+    contexts: list[str]
+
+
 RuleFuncTv = TypeVar("RuleFuncTv")
 """A rule function, whose signature is dependent on the state type."""
 
@@ -280,3 +294,43 @@ class Ruler(Generic[RuleFuncTv]):
     def get_active_rules(self) -> list[str]:
         """Return the active rule names."""
         return [r.name for r in self.__rules__ if r.enabled]
+
+    def getRule(self, ruleName: str) -> RuleInfoType:
+        """Return the registration details of a single rule.
+
+        :param ruleName: name of the rule to inspect.
+        :raises: KeyError if no rule is registered with *ruleName*.
+
+        The returned ``contexts`` are the rule's named chains (its ``alt``
+        list), not including the default chain. Every registered rule also runs
+        in the default chain while enabled, so a rule with empty ``contexts``
+        still participates in the main tokenizing pass. Because
+        :meth:`getRules` compiles each chain from the same ``enabled`` flag,
+        disabling a rule removes it from the default chain and from every named
+        chain (such as ``paragraph`` or ``blockquote`` terminators) at once.
+        """
+        index = self.__find__(ruleName)
+        if index == -1:
+            raise KeyError(f"Parser rule not found: {ruleName}")
+        rule = self.__rules__[index]
+        return {
+            "name": rule.name,
+            "enabled": rule.enabled,
+            "contexts": list(rule.alt),
+        }
+
+    def getRulesInfo(self) -> list[RuleInfoType]:
+        """Return registration details for every rule, in chain order.
+
+        This is the diagnostic counterpart of :meth:`get_all_rules`: it reports
+        each rule's enabled state and the named chains it belongs to, so a rule
+        can be checked in every context it may run without invoking the parser.
+        """
+        return [
+            {
+                "name": rule.name,
+                "enabled": rule.enabled,
+                "contexts": list(rule.alt),
+            }
+            for rule in self.__rules__
+        ]

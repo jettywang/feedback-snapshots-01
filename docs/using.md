@@ -116,6 +116,33 @@ Additionally `renderInline` runs the parser with all block syntax rules disabled
 md.renderInline("__*emphasise this*__")
 ```
 
+#### Inspecting where a rule is active
+
+Each parser keeps its rules in a `Ruler`. Besides the rule names returned by
+`get_all_rules()` / `get_active_rules()`, the ruler can describe the context in
+which a single rule runs. Every registered rule runs in the default chain (the
+main tokenizing pass) while enabled; rules such as `html_block` are additionally
+registered in named chains (`paragraph`, `blockquote`, ...) so that other blocks
+can ask them whether a line terminates the current block.
+
+```{jupyter-execute}
+md = MarkdownIt()
+md.block.ruler.getRule("html_block")
+```
+
+`getRulesInfo()` returns the same details for every rule in chain order.
+
+```{jupyter-execute}
+pprint(md.block.ruler.getRulesInfo()[:3])
+```
+
+The `enabled` flag is the single decision shared by every chain: disabling a rule
+removes it from the default chain and from each named terminator chain at once,
+while `enable()` / `disable()` leave the registered `contexts` untouched. A
+runnable example that registers a custom block in plain prose, from both a
+paragraph boundary and a nested block, and toggles it across edit/restricted
+sessions lives in [`examples/custom_block_registration.py`](../examples/custom_block_registration.py).
+
 ### Typographic components
 
 The `smartquotes` and `replacements` components are intended to improve typography:

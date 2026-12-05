@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+### ✨ New
+
+* ✨ Add `Ruler.getRule(name)` and `Ruler.getRulesInfo()` for diagnostics: they report a registered rule's enabled state and the named chains it runs in (its `alt` contexts), so it can be checked in every context without invoking the parser. The default tokenizing chain and named terminator chains (e.g. `paragraph`, `blockquote`) share one `enabled` decision, so disabling a rule removes it from all of them, and toggling it preserves its registration. See `examples/custom_block_registration.py` for a plain-prose custom block reached from both a paragraph boundary and a nested block.
+
 ## 4.3.0 - 2026-11-10
 
 This release fixes two quadratic-time parsing paths that let crafted input stall rendering for minutes (security),
