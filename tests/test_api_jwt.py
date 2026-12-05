@@ -24,6 +24,7 @@ from jwt.exceptions import (
     InvalidJTIError,
     InvalidSignatureError,
     InvalidSubjectError,
+    InvalidTokenTypeError,
     MissingRequiredClaimError,
 )
 from jwt.utils import base64url_decode
@@ -1229,7 +1230,158 @@ class TestJWT:
                 issuer=123,  # type: ignore[arg-type]
             )
 
-    # -------------------- Crit Header Tests --------------------
+    # -------------------- Token Type Tests --------------------
+
+    def _signed_typ_token(
+        self,
+        jwt: PyJWT,
+        payload: dict[str, object],
+        secret: str,
+        typ: str | None,
+    ) -> str:
+        return jwt.encode(payload, secret, algorithm="HS256", headers={"typ": typ})
+
+    def test_decode_complete_reports_verified_typ_decision(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        token = self._signed_typ_token(jwt, {"sub": "user"}, secret, "session+jwt")
+
+        decoded = jwt.decode_complete(
+            token, secret, algorithms=["HS256"], typ="session+jwt"
+        )
+
+        assert decoded["token_type"] == {
+            "expected": "session+jwt",
+            "actual": "session+jwt",
+            "verified": True,
+            "reason": "exact_match",
+        }
+        assert decoded["payload"] == {"sub": "user"}
+
+    def test_same_client_routes_each_typ_to_its_own_receiver(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        session_token = self._signed_typ_token(
+            jwt, {"sub": "user", "role": "member"}, secret, "session+jwt"
+        )
+        batch_token = self._signed_typ_token(
+            jwt, {"sub": "federation", "batch": True}, secret, "batch+jwt"
+        )
+
+        # Statement shapes overlap, so only the verified type separates them.
+        assert jwt.decode(
+            session_token, secret, algorithms=["HS256"], typ="session+jwt"
+        ) == {"sub": "user", "role": "member"}
+        assert jwt.decode(
+            batch_token, secret, algorithms=["HS256"], typ="batch+jwt"
+        ) == {"sub": "federation", "batch": True}
+
+        with pytest.raises(InvalidTokenTypeError):
+            jwt.decode(session_token, secret, algorithms=["HS256"], typ="batch+jwt")
+        with pytest.raises(InvalidTokenTypeError):
+            jwt.decode(batch_token, secret, algorithms=["HS256"], typ="session+jwt")
+
+    def test_compatibility_allowance_is_local_to_its_receiver(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        legacy_token = self._signed_typ_token(jwt, {"sub": "legacy"}, secret, None)
+
+        with pytest.raises(InvalidTokenTypeError):
+            jwt.decode(legacy_token, secret, algorithms=["HS256"], typ="session+jwt")
+
+        decoded = jwt.decode_complete(
+            legacy_token,
+            secret,
+            algorithms=["HS256"],
+            typ="session+jwt",
+            options={"allow_missing_typ": True},
+        )
+        assert decoded["token_type"]["reason"] == "missing_accepted"
+        assert decoded["token_type"]["verified"] is True
+        assert decoded["payload"] == {"sub": "legacy"}
+
+        # The explicit allowance did not leak into the strict receiver.
+        with pytest.raises(InvalidTokenTypeError):
+            jwt.decode(legacy_token, secret, algorithms=["HS256"], typ="session+jwt")
+
+    def test_default_decode_keeps_historical_behavior_without_typ(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "a" * 32
+        session_token = self._signed_typ_token(
+            jwt, {"sub": "user"}, secret, "session+jwt"
+        )
+        legacy_token = self._signed_typ_token(jwt, {"sub": "legacy"}, secret, None)
+
+        assert jwt.decode(session_token, secret, algorithms=["HS256"]) == {
+            "sub": "user"
+        }
+        assert jwt.decode(legacy_token, secret, algorithms=["HS256"]) == {
+            "sub": "legacy"
+        }
+        assert "token_type" not in jwt.decode_complete(
+            session_token, secret, algorithms=["HS256"]
+        )
+
+    def test_typ_is_checked_only_after_signature_verification(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        token = self._signed_typ_token(jwt, {"sub": "user"}, secret, "session+jwt")
+
+        with pytest.raises(InvalidSignatureError):
+            jwt.decode(token, "b" * 32, algorithms=["HS256"], typ="session+jwt")
+
+    def test_typ_mismatch_rejected_before_claims_are_returned(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        token = self._signed_typ_token(jwt, {"sub": "user"}, secret, "batch+jwt")
+
+        with pytest.raises(InvalidTokenTypeError, match="does not match"):
+            jwt.decode(token, secret, algorithms=["HS256"], typ="session+jwt")
+
+    def test_non_string_typ_header_is_rejected(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        token = jwt.encode(
+            {"sub": "user"}, secret, algorithm="HS256", headers={"typ": 1}
+        )
+
+        with pytest.raises(InvalidTokenTypeError):
+            jwt.decode(token, secret, algorithms=["HS256"], typ="session+jwt")
+
+    def test_typ_policy_does_not_leak_into_other_entrypoints(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        legacy_token = self._signed_typ_token(jwt, {"sub": "legacy"}, secret, None)
+
+        jwt.decode(
+            legacy_token,
+            secret,
+            algorithms=["HS256"],
+            typ="session+jwt",
+            options={"allow_missing_typ": True},
+        )
+
+        # Calls that do not ask for a type stay on the historical path.
+        assert jwt.decode(legacy_token, secret, algorithms=["HS256"]) == {
+            "sub": "legacy"
+        }
+        assert jwt.decode_complete(legacy_token, secret, algorithms=["HS256"])[
+            "payload"
+        ] == {"sub": "legacy"}
+
+    def test_typ_requires_verified_signature_by_default(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        token = self._signed_typ_token(jwt, {"sub": "user"}, secret, "session+jwt")
+
+        with pytest.raises(InvalidSignatureError):
+            jwt.decode(
+                token,
+                "b" * 32,
+                algorithms=["HS256"],
+                typ="session+jwt",
+                options={"allow_missing_typ": True},
+            )
+
+    def test_typ_policy_rejects_unverified_header(self, jwt: PyJWT) -> None:
+        secret = "a" * 32
+        token = self._signed_typ_token(jwt, {"sub": "user"}, secret, "session+jwt")
+
+        with pytest.raises(InvalidTokenTypeError, match="signature verification"):
+            jwt.decode(token, options={"verify_signature": False}, typ="session+jwt")
 
     def test_decode_rejects_token_with_unknown_crit_extension(self, jwt: PyJWT) -> None:
         """RFC 7515 §4.1.11: tokens with unsupported critical extensions MUST be rejected."""

@@ -18,6 +18,7 @@ from .exceptions import (
     InvalidIssuerError,
     InvalidJTIError,
     InvalidSubjectError,
+    InvalidTokenTypeError,
     MissingRequiredClaimError,
 )
 from .warnings import RemovedInPyjwt3Warning
@@ -33,7 +34,7 @@ if TYPE_CHECKING or bool(os.getenv("SPHINX_BUILD", "")):
 
     from .algorithms import AllowedPrivateKeys, AllowedPublicKeys
     from .api_jwk import PyJWK
-    from .types import FullOptions, Options, SigOptions
+    from .types import FullOptions, Options, SigOptions, TokenTypeDecision
 
     AllowedPrivateKeyTypes: TypeAlias = Union[AllowedPrivateKeys, PyJWK, str, bytes]
     AllowedPublicKeyTypes: TypeAlias = Union[AllowedPublicKeys, PyJWK, str, bytes]
@@ -59,6 +60,7 @@ class PyJWT:
             "verify_iss": True,
             "verify_sub": True,
             "verify_jti": True,
+            "allow_missing_typ": False,
             "require": [],
             "strict_aud": False,
             "enforce_minimum_key_length": False,
@@ -189,12 +191,21 @@ class PyJWT:
         issuer: str | Container[str] | None = None,
         subject: str | None = None,
         leeway: float | timedelta = 0,
+        typ: str | None = None,
         # kwargs
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Identical to ``jwt.decode`` except for return value which is a dictionary containing the token header (JOSE Header),
         the token payload (JWT Payload), and token signature (JWT Signature) on the keys "header", "payload",
         and "signature" respectively.
+
+        When ``typ`` is supplied the protected ``typ`` header is checked
+        after signature verification and before the payload is released. A
+        mismatch raises :py:class:`jwt.exceptions.InvalidTokenTypeError`.
+        Tokens without a ``typ`` header are accepted only when the receiver
+        explicitly opts into the compatible mode with
+        ``options={"allow_missing_typ": True}``; the allowance is local to
+        this call. The accepted decision is returned under ``token_type``.
 
         :param jwt: the token to be decoded
         :type jwt: str or bytes
@@ -226,9 +237,14 @@ class PyJWT:
         :type issuer: str or typing.Container[str] or None
         :param leeway: a time margin in seconds for the expiration check
         :type leeway: float or datetime.timedelta
+        :param typ: optional expected token type, checked against the
+            signature-protected ``typ`` header
+        :type typ: str or None
         :rtype: dict[str, typing.Any]
         :returns: Decoded JWT with the JOSE Header on the key ``header``, the JWS
          Payload on the key ``payload``, and the JWS Signature on the key ``signature``.
+         When a token type policy is active, the accepted decision is on the key
+         ``token_type``.
         """
         if kwargs:
             warnings.warn(
@@ -271,6 +287,15 @@ class PyJWT:
             options=sig_options,
             detached_payload=detached_payload,
         )
+
+        token_type = self._validate_token_type(
+            decoded["header"],
+            typ,
+            merged_options,
+            verify_signature=verify_signature,
+        )
+        if token_type is not None:
+            decoded["token_type"] = token_type
 
         payload = self._decode_payload(decoded)
 
@@ -318,6 +343,7 @@ class PyJWT:
         subject: str | None = None,
         issuer: str | Container[str] | None = None,
         leeway: float | timedelta = 0,
+        typ: str | None = None,
         # kwargs
         **kwargs: Any,
     ) -> dict[str, Any]:
@@ -356,6 +382,9 @@ class PyJWT:
         :type issuer: str or typing.Container[str] or None
         :param leeway: a time margin in seconds for the expiration check
         :type leeway: float or datetime.timedelta
+        :param typ: optional expected token type, checked against the
+            signature-protected ``typ`` header
+        :type typ: str or None
         :rtype: dict[str, typing.Any]
         :returns: the JWT claims
         """
@@ -377,9 +406,69 @@ class PyJWT:
             audience=audience,
             subject=subject,
             issuer=issuer,
+            typ=typ,
             leeway=leeway,
         )
         return cast(dict[str, Any], decoded["payload"])
+
+    def _validate_token_type(
+        self,
+        header: dict[str, Any],
+        expected: str | None,
+        options: FullOptions,
+        *,
+        verify_signature: bool,
+    ) -> TokenTypeDecision | None:
+        """Resolve the protected ``typ`` header against a receiver policy.
+
+        This runs only after the JWS layer has verified the signature, so the
+        type decision and the claims released to the caller come from the same
+        verified token. ``None`` means no token type policy was configured and
+        the caller keeps the historical behaviour.
+
+        A receiver that explicitly disables signature verification cannot
+        authenticate the header, so it does not get an accepted type decision.
+        """
+        if expected is None:
+            return None
+
+        if not isinstance(expected, str) or not expected:
+            raise TypeError("typ must be a non-empty string or None")
+
+        if not verify_signature:
+            raise InvalidTokenTypeError(
+                "Token type (typ) cannot be verified when signature "
+                "verification is disabled"
+            )
+
+        actual = header.get("typ")
+        if actual is not None and not isinstance(actual, str):
+            raise InvalidTokenTypeError("Token type header (typ) must be a string")
+
+        if actual == expected:
+            return {
+                "expected": expected,
+                "actual": actual,
+                "verified": True,
+                "reason": "exact_match",
+            }
+
+        if actual is None and options["allow_missing_typ"]:
+            return {
+                "expected": expected,
+                "actual": None,
+                "verified": True,
+                "reason": "missing_accepted",
+            }
+
+        if actual is None:
+            raise InvalidTokenTypeError(
+                f'Token is missing the "{expected}" token type (typ) header'
+            )
+
+        raise InvalidTokenTypeError(
+            f'Token type (typ) "{actual}" does not match expected "{expected}"'
+        )
 
     def _validate_claims(
         self,

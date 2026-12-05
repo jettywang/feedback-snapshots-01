@@ -101,6 +101,14 @@ class PyJWKClientConnectionError(PyJWKClientError):
     pass
 
 
+class InvalidTokenTypeError(InvalidTokenError):
+    """Raised when a token's protected ``typ`` header does not match the
+    expected token type, or when the expected type is missing and the
+    receiver has not enabled the legacy compatibility allowance."""
+
+    pass
+
+
 class InvalidSubjectError(InvalidTokenError):
     """Raised when a token's ``sub`` claim is not a string or doesn't match the expected ``subject``"""
 

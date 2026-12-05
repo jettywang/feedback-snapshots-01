@@ -473,6 +473,74 @@ If you wish to require one or more claims to be present in the claimset, you can
     ...
     Token is missing the "exp" claim
 
+Token Type Policy (``typ``)
+---------------------------
+
+A single issuer can sign more than one kind of credential, and those claims
+can overlap. When a receiver must only process one kind, pass the agreed value
+as ``typ`` to ``jwt.decode`` or ``jwt.decode_complete``. The check uses the
+signature-protected ``typ`` header and runs only after signature verification,
+so type and claims come from the same verified token:
+
+.. code-block:: pycon
+
+    >>> session = jwt.encode(
+    ...     {"sub": "user"},
+    ...     "secret",
+    ...     algorithm="HS256",
+    ...     headers={"typ": "session+jwt"},
+    ... )
+    >>> jwt.decode(session, "secret", algorithms=["HS256"], typ="session+jwt")
+    {'sub': 'user'}
+    >>> batch = jwt.encode(
+    ...     {"sub": "federation"},
+    ...     "secret",
+    ...     algorithm="HS256",
+    ...     headers={"typ": "batch+jwt"},
+    ... )
+    >>> try:
+    ...     jwt.decode(batch, "secret", algorithms=["HS256"], typ="session+jwt")
+    ... except jwt.InvalidTokenTypeError:
+    ...     print("wrong credential type")
+    ...
+    wrong credential type
+
+A mismatch or an absent ``typ`` raises
+:class:`~jwt.exceptions.InvalidTokenTypeError`. ``decode_complete`` also
+returns the accepted decision under ``token_type``, which reports the expected
+value, the actual header, and whether the receiver matched the type exactly
+(``exact_match``) or accepted an issuer that omits it (``missing_accepted``).
+
+Legacy issuers that never send ``typ`` can be admitted by an explicitly
+configured receiver. The allowance is local to that call and does not change
+the defaults of any other receiver:
+
+.. code-block:: pycon
+
+    >>> legacy = jwt.encode(
+    ...     {"sub": "legacy"},
+    ...     "secret",
+    ...     algorithm="HS256",
+    ...     headers={"typ": None},
+    ... )
+    >>> try:
+    ...     jwt.decode(legacy, "secret", algorithms=["HS256"], typ="session+jwt")
+    ... except jwt.InvalidTokenTypeError:
+    ...     print("strict receiver rejects missing typ")
+    ...
+    strict receiver rejects missing typ
+    >>> jwt.decode(
+    ...     legacy,
+    ...     "secret",
+    ...     algorithms=["HS256"],
+    ...     typ="session+jwt",
+    ...     options={"allow_missing_typ": True},
+    ... )
+    {'sub': 'legacy'}
+
+Calls that do not pass ``typ`` keep their historical behaviour, even when
+other calls on the same client use the policy.
+
 Retrieve RSA signing keys from a JWKS endpoint
 ----------------------------------------------
 

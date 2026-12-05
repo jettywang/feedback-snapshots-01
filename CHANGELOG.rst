@@ -17,6 +17,14 @@ Fixed
 Changed
 ~~~~~~~
 
+- Add a ``typ`` token type policy to ``jwt.decode`` and
+  ``jwt.decode_complete``. The protected ``typ`` header is checked only after
+  signature verification, a mismatch raises the new
+  ``InvalidTokenTypeError``, and ``decode_complete`` reports the accepted
+  decision as ``token_type``. Legacy issuers that omit ``typ`` are admitted
+  only by a receiver that explicitly sets ``allow_missing_typ``; calls that do
+  not pass ``typ`` keep their existing behaviour.
+
 - Add public ``jwt.decode`` regression coverage for AWS ALB-style padded
   ES256 tokens, including rejection of tampered payloads and signatures,
   in `#1211 <https://github.com/jpadilla/pyjwt/pull/1211>`__.
