@@ -1,0 +1,1289 @@
+{
+  "tmp_dir": "/tmp/claude-501/json-batch-verify-gwy8diin",
+  "scenarios": {
+    "naive": {
+      "tasks": 13,
+      "sql_total": 26,
+      "select": 13,
+      "update": 13,
+      "update_matched_rows": 13,
+      "distinct_evidence_paths": 12,
+      "collision_evidence_keys": [
+        "doc.a.b",
+        "doc.a.b"
+      ],
+      "final_dotted_key": "DOTTED_OLD",
+      "final_nested_path": "NESTED_NAIVE",
+      "evidence": [
+        {
+          "ref": "naive-dotted-key-intent",
+          "row_id": 1,
+          "evidence_path": "doc.a.b",
+          "op": "set"
+        },
+        {
+          "ref": "naive-nested-intent",
+          "row_id": 1,
+          "evidence_path": "doc.a.b",
+          "op": "set"
+        },
+        {
+          "ref": "n3",
+          "row_id": 1,
+          "evidence_path": "doc.items[0]",
+          "op": "set"
+        },
+        {
+          "ref": "n4",
+          "row_id": 1,
+          "evidence_path": "doc.items[2].qty",
+          "op": "set"
+        },
+        {
+          "ref": "n5",
+          "row_id": 1,
+          "evidence_path": "doc.items[1]",
+          "op": "set"
+        },
+        {
+          "ref": "n6",
+          "row_id": 1,
+          "evidence_path": "doc.to_null",
+          "op": "set"
+        },
+        {
+          "ref": "n7",
+          "row_id": 1,
+          "evidence_path": "doc.remove_me",
+          "op": "remove"
+        },
+        {
+          "ref": "n8",
+          "row_id": 1,
+          "evidence_path": "doc.created.deep",
+          "op": "set"
+        },
+        {
+          "ref": "n9",
+          "row_id": 2,
+          "evidence_path": "tags[1]",
+          "op": "set"
+        },
+        {
+          "ref": "n10",
+          "row_id": 2,
+          "evidence_path": "doc.items[0]",
+          "op": "remove"
+        },
+        {
+          "ref": "n11",
+          "row_id": 3,
+          "evidence_path": "leaf",
+          "op": "set"
+        },
+        {
+          "ref": "n12",
+          "row_id": 3,
+          "evidence_path": "already_null",
+          "op": "set"
+        },
+        {
+          "ref": "n13",
+          "row_id": 3,
+          "evidence_path": "never_there",
+          "op": "remove"
+        }
+      ]
+    },
+    "batch": {
+      "sql_count": 4,
+      "trace_sql_count": 4,
+      "statement_counts": {
+        "plan_select": 1,
+        "row_update": 3
+      },
+      "matched_update_rows": 3,
+      "counts": {
+        "applied": 11,
+        "skipped_unchanged": 1,
+        "skipped_already_absent": 1
+      },
+      "report": {
+        "policy": {
+          "on_condition_failure": "report",
+          "prune_unchanged": true
+        },
+        "sql_count": 4,
+        "statement_counts": {
+          "plan_select": 1,
+          "row_update": 3
+        },
+        "counts": {
+          "applied": 11,
+          "skipped_unchanged": 1,
+          "skipped_already_absent": 1
+        },
+        "statements": [
+          {
+            "seq": 1,
+            "kind": "plan_select",
+            "sql": "SELECT \"id\", \"payload\" FROM \"biz_record\" WHERE \"id\" IN (?,?,?)",
+            "params": [
+              1,
+              2,
+              3
+            ],
+            "rowcount": -1
+          },
+          {
+            "seq": 2,
+            "kind": "row_update",
+            "sql": "UPDATE \"biz_record\" SET \"payload\" = json_set(json_remove(json_set(json_set(json_set(json_set(json_set(json_set(\"payload\", ?, json(?)), ?, json(?)), ?, json(?)), ?, json(?)), ?, json(?)), ?, json(?)), ?), ?, json(?)) WHERE \"id\" = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ? AND json_type(\"payload\", ?) = 'integer' AND json_extract(\"payload\", ?) = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ?",
+            "params": [
+              "$.\"doc\".\"a.b\"",
+              "\"DOTTED_NEW\"",
+              "$.\"doc\".\"a\".\"b\"",
+              "\"NESTED_NEW\"",
+              "$.\"doc\".\"items\"[0]",
+              "\"zero-new\"",
+              "$.\"doc\".\"items\"[2].\"qty\"",
+              "10",
+              "$.\"doc\".\"items\"[1]",
+              "{\"name\": \"one-updated\"}",
+              "$.\"doc\".\"to_null\"",
+              "null",
+              "$.\"doc\".\"remove_me\"",
+              "$.\"doc\".\"created\".\"deep\"",
+              "42",
+              1,
+              "$.\"doc\".\"a.b\"",
+              "$.\"doc\".\"a.b\"",
+              "DOTTED_OLD",
+              "$.\"doc\".\"a\".\"b\"",
+              "$.\"doc\".\"a\".\"b\"",
+              "NESTED_OLD",
+              "$.\"doc\".\"items\"[0]",
+              "$.\"doc\".\"items\"[0]",
+              "zero",
+              "$.\"doc\".\"items\"[2].\"qty\"",
+              "$.\"doc\".\"items\"[2].\"qty\"",
+              1,
+              "$.\"doc\".\"items\"[1]",
+              "$.\"doc\".\"items\"[1]",
+              "one",
+              "$.\"doc\".\"to_null\"",
+              "$.\"doc\".\"to_null\"",
+              "WILL_BE_NULL"
+            ],
+            "rowcount": 1
+          },
+          {
+            "seq": 3,
+            "kind": "row_update",
+            "sql": "UPDATE \"biz_record\" SET \"payload\" = json_remove(json_set(\"payload\", ?, json(?)), ?) WHERE \"id\" = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ?",
+            "params": [
+              "$.\"tags\"[1]",
+              "\"y2\"",
+              "$.\"doc\".\"items\"[0]",
+              2,
+              "$.\"tags\"[1]",
+              "$.\"tags\"[1]",
+              "y"
+            ],
+            "rowcount": 1
+          },
+          {
+            "seq": 4,
+            "kind": "row_update",
+            "sql": "UPDATE \"biz_record\" SET \"payload\" = json_set(\"payload\", ?, json(?)) WHERE \"id\" = ? AND json_type(\"payload\", ?) = 'text' AND json_extract(\"payload\", ?) = ?",
+            "params": [
+              "$.\"leaf\"",
+              "\"v2\"",
+              3,
+              "$.\"leaf\"",
+              "$.\"leaf\"",
+              "v"
+            ],
+            "rowcount": 1
+          }
+        ],
+        "changes": [
+          {
+            "seq": 1,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc[\"a.b\"]",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "a.b"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "a.b"
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"a.b\"",
+            "canonical_path": "$.doc[\"a.b\"]",
+            "path_kind": "literal_dotted_key",
+            "old_state": "value",
+            "old_value": "DOTTED_OLD",
+            "intended_state": "value",
+            "intended_value": "DOTTED_NEW",
+            "shifts_array": false,
+            "expect_desc": "= 'DOTTED_OLD' (str)",
+            "ref": "B1-dotted-complete-key",
+            "label": "complete key whose name contains a dot",
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 2,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc.a.b",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "a"
+              },
+              {
+                "type": "key",
+                "name": "b"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "a"
+              ],
+              [
+                "k",
+                "b"
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"a\".\"b\"",
+            "canonical_path": "$.doc.a.b",
+            "path_kind": "nested_keys",
+            "old_state": "value",
+            "old_value": "NESTED_OLD",
+            "intended_state": "value",
+            "intended_value": "NESTED_NEW",
+            "shifts_array": false,
+            "expect_desc": "= 'NESTED_OLD' (str)",
+            "ref": "B2-nested-path",
+            "label": "nested doc.a.b",
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 3,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc.items[0]",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "items"
+              },
+              {
+                "type": "index",
+                "index": 0
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "items"
+              ],
+              [
+                "i",
+                0
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"items\"[0]",
+            "canonical_path": "$.doc.items[0]",
+            "path_kind": "mixed_nested_array",
+            "old_state": "value",
+            "old_value": "zero",
+            "intended_state": "value",
+            "intended_value": "zero-new",
+            "shifts_array": false,
+            "expect_desc": "= 'zero' (str)",
+            "ref": "B3-array-index",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 4,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc.items[2].qty",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "items"
+              },
+              {
+                "type": "index",
+                "index": 2
+              },
+              {
+                "type": "key",
+                "name": "qty"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "items"
+              ],
+              [
+                "i",
+                2
+              ],
+              [
+                "k",
+                "qty"
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"items\"[2].\"qty\"",
+            "canonical_path": "$.doc.items[2].qty",
+            "path_kind": "mixed_nested_array",
+            "old_state": "value",
+            "old_value": 1,
+            "intended_state": "value",
+            "intended_value": 10,
+            "shifts_array": false,
+            "expect_desc": "= 1 (int)",
+            "ref": "B4-array-then-key",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 5,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc.items[1]",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "items"
+              },
+              {
+                "type": "index",
+                "index": 1
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "items"
+              ],
+              [
+                "i",
+                1
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"items\"[1]",
+            "canonical_path": "$.doc.items[1]",
+            "path_kind": "mixed_nested_array",
+            "old_state": "value",
+            "old_value": "one",
+            "intended_state": "value",
+            "intended_value": {
+              "name": "one-updated"
+            },
+            "shifts_array": false,
+            "expect_desc": "= 'one' (str)",
+            "ref": "B5-array-item-to-object",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 6,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc.to_null",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "to_null"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "to_null"
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"to_null\"",
+            "canonical_path": "$.doc.to_null",
+            "path_kind": "nested_keys",
+            "old_state": "value",
+            "old_value": "WILL_BE_NULL",
+            "intended_state": "json_null",
+            "intended_value": null,
+            "shifts_array": false,
+            "expect_desc": "= 'WILL_BE_NULL' (str)",
+            "ref": "B6-write-json-null",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 7,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "remove",
+            "original_path": "doc.remove_me",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "remove_me"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "remove_me"
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"remove_me\"",
+            "canonical_path": "$.doc.remove_me",
+            "path_kind": "nested_keys",
+            "old_state": "value",
+            "old_value": {
+              "n": 7
+            },
+            "intended_state": "absent",
+            "intended_value": null,
+            "shifts_array": false,
+            "expect_desc": null,
+            "ref": "B7-delete-object",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 8,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 1,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "doc.created.deep",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "created"
+              },
+              {
+                "type": "key",
+                "name": "deep"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "created"
+              ],
+              [
+                "k",
+                "deep"
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"created\".\"deep\"",
+            "canonical_path": "$.doc.created.deep",
+            "path_kind": "nested_keys",
+            "old_state": "absent",
+            "old_value": null,
+            "intended_state": "value",
+            "intended_value": 42,
+            "shifts_array": false,
+            "expect_desc": null,
+            "ref": "B8-create-missing-nested",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 2
+          },
+          {
+            "seq": 9,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 2,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "tags[1]",
+            "segments": [
+              {
+                "type": "key",
+                "name": "tags"
+              },
+              {
+                "type": "index",
+                "index": 1
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "tags"
+              ],
+              [
+                "i",
+                1
+              ]
+            ],
+            "sqlite_path": "$.\"tags\"[1]",
+            "canonical_path": "$.tags[1]",
+            "path_kind": "mixed_nested_array",
+            "old_state": "value",
+            "old_value": "y",
+            "intended_state": "value",
+            "intended_value": "y2",
+            "shifts_array": false,
+            "expect_desc": "= 'y' (str)",
+            "ref": "B9-array-index",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 3
+          },
+          {
+            "seq": 10,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 2,
+            "field": "payload",
+            "operation": "remove",
+            "original_path": "doc.items[0]",
+            "segments": [
+              {
+                "type": "key",
+                "name": "doc"
+              },
+              {
+                "type": "key",
+                "name": "items"
+              },
+              {
+                "type": "index",
+                "index": 0
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "doc"
+              ],
+              [
+                "k",
+                "items"
+              ],
+              [
+                "i",
+                0
+              ]
+            ],
+            "sqlite_path": "$.\"doc\".\"items\"[0]",
+            "canonical_path": "$.doc.items[0]",
+            "path_kind": "mixed_nested_array",
+            "old_state": "value",
+            "old_value": {
+              "name": "a"
+            },
+            "intended_state": "absent",
+            "intended_value": null,
+            "shifts_array": true,
+            "expect_desc": null,
+            "ref": "B10-delete-array-item",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 3
+          },
+          {
+            "seq": 11,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 3,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "leaf",
+            "segments": [
+              {
+                "type": "key",
+                "name": "leaf"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "leaf"
+              ]
+            ],
+            "sqlite_path": "$.\"leaf\"",
+            "canonical_path": "$.leaf",
+            "path_kind": "single_key",
+            "old_state": "value",
+            "old_value": "v",
+            "intended_state": "value",
+            "intended_value": "v2",
+            "shifts_array": false,
+            "expect_desc": "= 'v' (str)",
+            "ref": "B11-scalar",
+            "label": null,
+            "status": "applied",
+            "matched_rows": 1,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": 4
+          },
+          {
+            "seq": 12,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 3,
+            "field": "payload",
+            "operation": "set",
+            "original_path": "already_null",
+            "segments": [
+              {
+                "type": "key",
+                "name": "already_null"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "already_null"
+              ]
+            ],
+            "sqlite_path": "$.\"already_null\"",
+            "canonical_path": "$.already_null",
+            "path_kind": "single_key",
+            "old_state": "json_null",
+            "old_value": null,
+            "intended_state": "json_null",
+            "intended_value": null,
+            "shifts_array": false,
+            "expect_desc": "null",
+            "ref": "B12-null-already-null-pruned",
+            "label": null,
+            "status": "skipped_unchanged",
+            "matched_rows": null,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": null
+          },
+          {
+            "seq": 13,
+            "table": "biz_record",
+            "pk_column": "id",
+            "row_id": 3,
+            "field": "payload",
+            "operation": "remove",
+            "original_path": "never_there",
+            "segments": [
+              {
+                "type": "key",
+                "name": "never_there"
+              }
+            ],
+            "path_identity": [
+              [
+                "k",
+                "never_there"
+              ]
+            ],
+            "sqlite_path": "$.\"never_there\"",
+            "canonical_path": "$.never_there",
+            "path_kind": "single_key",
+            "old_state": "absent",
+            "old_value": null,
+            "intended_state": "absent",
+            "intended_value": null,
+            "shifts_array": false,
+            "expect_desc": null,
+            "ref": "B13-remove-missing-pruned",
+            "label": null,
+            "status": "skipped_already_absent",
+            "matched_rows": null,
+            "actual_state": null,
+            "actual_value": null,
+            "reason": null,
+            "statement_seq": null
+          }
+        ]
+      }
+    },
+    "conflict": {
+      "counts": {
+        "applied": 1,
+        "condition_failed": 1
+      },
+      "statement_counts": {
+        "plan_select": 1,
+        "row_update": 2,
+        "recheck_select": 1
+      },
+      "records": [
+        {
+          "seq": 1,
+          "table": "biz_record",
+          "pk_column": "id",
+          "row_id": 1,
+          "field": "payload",
+          "operation": "set",
+          "original_path": "state",
+          "segments": [
+            {
+              "type": "key",
+              "name": "state"
+            }
+          ],
+          "path_identity": [
+            [
+              "k",
+              "state"
+            ]
+          ],
+          "sqlite_path": "$.\"state\"",
+          "canonical_path": "$.state",
+          "path_kind": "single_key",
+          "old_state": "value",
+          "old_value": "ready",
+          "intended_state": "value",
+          "intended_value": "processed",
+          "shifts_array": false,
+          "expect_desc": "= 'ready' (str)",
+          "ref": "C1-row1-ok",
+          "label": null,
+          "status": "applied",
+          "matched_rows": 1,
+          "actual_state": null,
+          "actual_value": null,
+          "reason": null,
+          "statement_seq": 2
+        },
+        {
+          "seq": 2,
+          "table": "biz_record",
+          "pk_column": "id",
+          "row_id": 5,
+          "field": "payload",
+          "operation": "set",
+          "original_path": "cfg.state",
+          "segments": [
+            {
+              "type": "key",
+              "name": "cfg"
+            },
+            {
+              "type": "key",
+              "name": "state"
+            }
+          ],
+          "path_identity": [
+            [
+              "k",
+              "cfg"
+            ],
+            [
+              "k",
+              "state"
+            ]
+          ],
+          "sqlite_path": "$.\"cfg\".\"state\"",
+          "canonical_path": "$.cfg.state",
+          "path_kind": "nested_keys",
+          "old_state": "value",
+          "old_value": "ready",
+          "intended_state": "value",
+          "intended_value": "processed",
+          "shifts_array": false,
+          "expect_desc": "= 'ready' (str)",
+          "ref": "C2-row5-conflict",
+          "label": null,
+          "status": "condition_failed",
+          "matched_rows": 0,
+          "actual_state": "value",
+          "actual_value": "changed-by-conn2",
+          "reason": "condition = 'ready' (str) no longer holds; current path state=value",
+          "statement_seq": 3
+        }
+      ]
+    },
+    "rollback": {
+      "partial_counts": {
+        "applied": 1,
+        "condition_failed": 1
+      },
+      "records": [
+        {
+          "seq": 1,
+          "table": "biz_record",
+          "pk_column": "id",
+          "row_id": 4,
+          "field": "payload",
+          "operation": "set",
+          "original_path": "rb.x",
+          "segments": [
+            {
+              "type": "key",
+              "name": "rb"
+            },
+            {
+              "type": "key",
+              "name": "x"
+            }
+          ],
+          "path_identity": [
+            [
+              "k",
+              "rb"
+            ],
+            [
+              "k",
+              "x"
+            ]
+          ],
+          "sqlite_path": "$.\"rb\".\"x\"",
+          "canonical_path": "$.rb.x",
+          "path_kind": "nested_keys",
+          "old_state": "value",
+          "old_value": 1,
+          "intended_state": "value",
+          "intended_value": 999,
+          "shifts_array": false,
+          "expect_desc": "= 1 (int)",
+          "ref": "D1-row4-will-rollback",
+          "label": null,
+          "status": "applied",
+          "matched_rows": 1,
+          "actual_state": null,
+          "actual_value": null,
+          "reason": null,
+          "statement_seq": 2
+        },
+        {
+          "seq": 2,
+          "table": "biz_record",
+          "pk_column": "id",
+          "row_id": 5,
+          "field": "payload",
+          "operation": "set",
+          "original_path": "cfg.state",
+          "segments": [
+            {
+              "type": "key",
+              "name": "cfg"
+            },
+            {
+              "type": "key",
+              "name": "state"
+            }
+          ],
+          "path_identity": [
+            [
+              "k",
+              "cfg"
+            ],
+            [
+              "k",
+              "state"
+            ]
+          ],
+          "sqlite_path": "$.\"cfg\".\"state\"",
+          "canonical_path": "$.cfg.state",
+          "path_kind": "nested_keys",
+          "old_state": "value",
+          "old_value": "ready",
+          "intended_state": "value",
+          "intended_value": "should-not-write",
+          "shifts_array": false,
+          "expect_desc": "= 'STALE-GUARD' (str)",
+          "ref": "D2-row5-stale-condition",
+          "label": null,
+          "status": "condition_failed",
+          "matched_rows": 0,
+          "actual_state": "value",
+          "actual_value": "ready",
+          "reason": "condition = 'STALE-GUARD' (str) no longer holds; current path state=value",
+          "statement_seq": 3
+        }
+      ],
+      "byte_identical_rows": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        8
+      ],
+      "mismatched_rows": []
+    }
+  },
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "check": "naive emits 2 SQL per leaf (SELECT+full UPDATE)",
+      "passed": true,
+      "detail": "total=26 tasks=13"
+    },
+    {
+      "check": "naive UPDATEs each match exactly one row",
+      "passed": true,
+      "detail": "matched=13"
+    },
+    {
+      "check": "naive evidence merges the dotted key with the nested path",
+      "passed": true,
+      "detail": "both intents reported as ['doc.a.b', 'doc.a.b']"
+    },
+    {
+      "check": "naive dotted-key write actually lands on the nested path (the bug)",
+      "passed": true,
+      "detail": "dotted='DOTTED_OLD' nested='NESTED_NAIVE'"
+    },
+    {
+      "check": "runner SQL count matches raw sqlite trace",
+      "passed": true,
+      "detail": "runner=4 trace=4"
+    },
+    {
+      "check": "batch issues 1 plan SELECT + 3 row UPDATEs (13 ops, 2 pruned)",
+      "passed": true,
+      "detail": "{'plan_select': 1, 'row_update': 3}"
+    },
+    {
+      "check": "each chained UPDATE matches exactly its target row",
+      "passed": true,
+      "detail": "matched_rows=3"
+    },
+    {
+      "check": "evidence statuses: 11 applied, 1 unchanged-null pruned, 1 already-absent pruned",
+      "passed": true,
+      "detail": "{'applied': 11, 'skipped_unchanged': 1, 'skipped_already_absent': 1}"
+    },
+    {
+      "check": "dotted key and nested path keep distinct evidence identities",
+      "passed": true,
+      "detail": "$.\"doc\".\"a.b\" vs $.\"doc\".\"a\".\"b\""
+    },
+    {
+      "check": "persisted exact path matches evidence: doc[\"a.b\"]@1 -> DOTTED_NEW",
+      "passed": true,
+      "detail": "got='DOTTED_NEW' expected='DOTTED_NEW'"
+    },
+    {
+      "check": "persisted exact path matches evidence: doc.a.b@1 -> NESTED_NEW",
+      "passed": true,
+      "detail": "got='NESTED_NEW' expected='NESTED_NEW'"
+    },
+    {
+      "check": "persisted exact path matches evidence: doc.items[0]@1 -> zero-new",
+      "passed": true,
+      "detail": "got='zero-new' expected='zero-new'"
+    },
+    {
+      "check": "persisted exact path matches evidence: doc.items[2].qty@1 -> 10",
+      "passed": true,
+      "detail": "got=10 expected=10"
+    },
+    {
+      "check": "persisted exact path matches evidence: doc.items[1]@1 -> {'name': 'one-updated'}",
+      "passed": true,
+      "detail": "json_type=object got={'name': 'one-updated'} expected={'name': 'one-updated'}"
+    },
+    {
+      "check": "persisted exact path matches evidence: doc.to_null@1 -> None",
+      "passed": true,
+      "detail": "json_type=null extract=None"
+    },
+    {
+      "check": "deleted object key absent: doc.remove_me@1",
+      "passed": true,
+      "detail": "json_type=None"
+    },
+    {
+      "check": "persisted exact path matches evidence: doc.created.deep@1 -> 42",
+      "passed": true,
+      "detail": "got=42 expected=42"
+    },
+    {
+      "check": "persisted exact path matches evidence: tags[1]@2 -> y2",
+      "passed": true,
+      "detail": "got='y2' expected='y2'"
+    },
+    {
+      "check": "array-item deletion shifts indices: doc.items[0]@2 parent length 2 -> 1",
+      "passed": true,
+      "detail": "removed={'name': 'a'} after=[{'name': 'b'}]"
+    },
+    {
+      "check": "persisted exact path matches evidence: leaf@3 -> v2",
+      "passed": true,
+      "detail": "got='v2' expected='v2'"
+    },
+    {
+      "check": "written None is explicit JSON null (json_type='null'), not missing",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "deleted object path reports json_type NULL and key is gone",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "never-targeted missing path stays absent",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "untouched subtree content identical",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "array deletion shifts remaining items correctly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "array item set to object keeps JSON object type",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "row 1 differs from seed exactly at reported paths",
+      "passed": true,
+      "detail": "deep equality after replaying 8 reported changes"
+    },
+    {
+      "check": "row 2 differs from seed exactly at reported paths",
+      "passed": true,
+      "detail": "deep equality after replaying 2 reported changes"
+    },
+    {
+      "check": "row 3 differs from seed exactly at reported paths",
+      "passed": true,
+      "detail": "deep equality after replaying 1 reported changes"
+    },
+    {
+      "check": "unselected row 4 stored bytes untouched",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "unselected row 5 stored bytes untouched",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "unselected row 8 stored bytes untouched",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "non-conflicting row still applies in the same batch",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "invalidated condition is reported as condition_failed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "failure record carries the concurrent actual value",
+      "passed": true,
+      "detail": "actual='changed-by-conn2'"
+    },
+    {
+      "check": "row1 write persisted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "conflicted row keeps the concurrent write (batch did not overwrite)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "zero-match UPDATE plus one recheck SELECT recorded",
+      "passed": true,
+      "detail": "{'plan_select': 1, 'row_update': 2, 'recheck_select': 1}"
+    },
+    {
+      "check": "raise policy surfaces BatchConditionError",
+      "passed": true,
+      "detail": "batch condition failed for: 5@cfg.state"
+    },
+    {
+      "check": "earlier row statement had matched and was marked applied",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "stale guard row is classified condition_failed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "all rows restored to seeded bytes after rollback",
+      "passed": true,
+      "detail": "mismatched rows=[]"
+    },
+    {
+      "check": "row4 value rolled back (rb.x=1, not 999)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "row5 untouched by the failed batch",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "naive_sql": 26,
+    "naive_tasks": 13,
+    "batch_sql": 4,
+    "batch_trace_sql": 4,
+    "batch_ops": 13,
+    "batch_applied": 11,
+    "checks_total": 44
+  }
+}

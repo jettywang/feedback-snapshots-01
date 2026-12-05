@@ -1,0 +1,109 @@
+JSON batch update chain verification
+Python 3.12.11 | SQLite 3.50.4 | temp dir /tmp/claude-501/json-batch-verify-gwy8diin
+
+==============================================================================
+Scenario A — legacy row-by-row leaf updates (baseline cost)
+==============================================================================
+  naive statements: total=26 SELECT=13 UPDATE=13; sum UPDATE rowcount=13
+  naive evidence paths for the two look-alike intents: ['doc.a.b', 'doc.a.b']
+  after naive run: literal key doc['a.b']='DOTTED_OLD' (still old? True); nested doc.a.b='NESTED_NAIVE'
+  [PASS] naive emits 2 SQL per leaf (SELECT+full UPDATE) — total=26 tasks=13
+  [PASS] naive UPDATEs each match exactly one row — matched=13
+  [PASS] naive evidence merges the dotted key with the nested path — both intents reported as ['doc.a.b', 'doc.a.b']
+  [PASS] naive dotted-key write actually lands on the nested path (the bug) — dotted='DOTTED_OLD' nested='NESTED_NAIVE'
+
+==============================================================================
+Scenario B — optimized batch chain (one chained UPDATE per row)
+==============================================================================
+| # | target | original path | compiled SQLite path | op | old state | intended | status | detail |
+|---|--------|---------------|----------------------|----|-----------|----------|--------|--------|
+| 1 | `biz_record.id=1` | `doc["a.b"]` | `$."doc"."a.b"` | set | DOTTED_OLD | DOTTED_NEW | applied |  |
+| 2 | `biz_record.id=1` | `doc.a.b` | `$."doc"."a"."b"` | set | NESTED_OLD | NESTED_NEW | applied |  |
+| 3 | `biz_record.id=1` | `doc.items[0]` | `$."doc"."items"[0]` | set | zero | zero-new | applied |  |
+| 4 | `biz_record.id=1` | `doc.items[2].qty` | `$."doc"."items"[2]."qty"` | set | 1 | 10 | applied |  |
+| 5 | `biz_record.id=1` | `doc.items[1]` | `$."doc"."items"[1]` | set | one | {"name": "one-updated"} | applied |  |
+| 6 | `biz_record.id=1` | `doc.to_null` | `$."doc"."to_null"` | set | WILL_BE_NULL | <json null> | applied |  |
+| 7 | `biz_record.id=1` | `doc.remove_me` | `$."doc"."remove_me"` | remove | {"n": 7} | null | applied |  |
+| 8 | `biz_record.id=1` | `doc.created.deep` | `$."doc"."created"."deep"` | set | absent | 42 | applied |  |
+| 9 | `biz_record.id=2` | `tags[1]` | `$."tags"[1]` | set | y | y2 | applied |  |
+| 10 | `biz_record.id=2` | `doc.items[0]` | `$."doc"."items"[0]` | remove | {"name": "a"} | null | applied |  |
+| 11 | `biz_record.id=3` | `leaf` | `$."leaf"` | set | v | v2 | applied |  |
+| 12 | `biz_record.id=3` | `already_null` | `$."already_null"` | set | json_null | <json null> | skipped_unchanged |  |
+| 13 | `biz_record.id=3` | `never_there` | `$."never_there"` | remove | absent | null | skipped_already_absent |  |
+
+  runner SQL count=4 ({'plan_select': 1, 'row_update': 3}); connection trace count=4
+    #1 plan_select  rowcount=-1 | SELECT "id", "payload" FROM "biz_record" WHERE "id" IN (?,?,?)
+    #2 row_update   rowcount=1 | UPDATE "biz_record" SET "payload" = json_set(json_remove(json_set(json_set(json_set(json_set(json_set(json_set("payload", ?, json(?)), ?, json(?)), ?, json(?)),...
+    #3 row_update   rowcount=1 | UPDATE "biz_record" SET "payload" = json_remove(json_set("payload", ?, json(?)), ?) WHERE "id" = ? AND json_type("payload", ?) = 'text' AND json_extract("payloa...
+    #4 row_update   rowcount=1 | UPDATE "biz_record" SET "payload" = json_set("payload", ?, json(?)) WHERE "id" = ? AND json_type("payload", ?) = 'text' AND json_extract("payload", ?) = ?
+  [PASS] runner SQL count matches raw sqlite trace — runner=4 trace=4
+  [PASS] batch issues 1 plan SELECT + 3 row UPDATEs (13 ops, 2 pruned) — {'plan_select': 1, 'row_update': 3}
+  [PASS] each chained UPDATE matches exactly its target row — matched_rows=3
+  [PASS] evidence statuses: 11 applied, 1 unchanged-null pruned, 1 already-absent pruned — {'applied': 11, 'skipped_unchanged': 1, 'skipped_already_absent': 1}
+
+  collision evidence:
+    dotted : original='doc["a.b"]' compiled=$."doc"."a.b" old='DOTTED_OLD' new='DOTTED_NEW' status=applied
+    nested : original='doc.a.b' compiled=$."doc"."a"."b" old='NESTED_OLD' new='NESTED_NEW' status=applied
+  [PASS] dotted key and nested path keep distinct evidence identities — $."doc"."a.b" vs $."doc"."a"."b"
+  [PASS] persisted exact path matches evidence: doc["a.b"]@1 -> DOTTED_NEW — got='DOTTED_NEW' expected='DOTTED_NEW'
+  [PASS] persisted exact path matches evidence: doc.a.b@1 -> NESTED_NEW — got='NESTED_NEW' expected='NESTED_NEW'
+  [PASS] persisted exact path matches evidence: doc.items[0]@1 -> zero-new — got='zero-new' expected='zero-new'
+  [PASS] persisted exact path matches evidence: doc.items[2].qty@1 -> 10 — got=10 expected=10
+  [PASS] persisted exact path matches evidence: doc.items[1]@1 -> {'name': 'one-updated'} — json_type=object got={'name': 'one-updated'} expected={'name': 'one-updated'}
+  [PASS] persisted exact path matches evidence: doc.to_null@1 -> None — json_type=null extract=None
+  [PASS] deleted object key absent: doc.remove_me@1 — json_type=None
+  [PASS] persisted exact path matches evidence: doc.created.deep@1 -> 42 — got=42 expected=42
+  [PASS] persisted exact path matches evidence: tags[1]@2 -> y2 — got='y2' expected='y2'
+  [PASS] array-item deletion shifts indices: doc.items[0]@2 parent length 2 -> 1 — removed={'name': 'a'} after=[{'name': 'b'}]
+  [PASS] persisted exact path matches evidence: leaf@3 -> v2 — got='v2' expected='v2'
+  [PASS] written None is explicit JSON null (json_type='null'), not missing
+  [PASS] deleted object path reports json_type NULL and key is gone
+  [PASS] never-targeted missing path stays absent
+  [PASS] untouched subtree content identical
+  [PASS] array deletion shifts remaining items correctly
+  [PASS] array item set to object keeps JSON object type
+  [PASS] row 1 differs from seed exactly at reported paths — deep equality after replaying 8 reported changes
+  [PASS] row 2 differs from seed exactly at reported paths — deep equality after replaying 2 reported changes
+  [PASS] row 3 differs from seed exactly at reported paths — deep equality after replaying 1 reported changes
+  [PASS] unselected row 4 stored bytes untouched
+  [PASS] unselected row 5 stored bytes untouched
+  [PASS] unselected row 8 stored bytes untouched
+
+==============================================================================
+Scenario C — two connections: guard fails on concurrent change
+==============================================================================
+  plan issued 1 statement(s): SELECT "id", "payload" FROM "biz_record" WHERE "id" IN (?,?)
+  connection 2 concurrently set row5 cfg.state=changed-by-conn2 and committed
+  report statuses: {'applied': 1, 'condition_failed': 1}
+    C1-row1-ok -> applied (actual_state=None actual_value=None) 
+    C2-row5-conflict -> condition_failed (actual_state=value actual_value='changed-by-conn2') condition = 'ready' (str) no longer holds; current path state=value
+  statements: [('plan_select', -1), ('row_update', 1), ('row_update', 0), ('recheck_select', -1)]
+  [PASS] non-conflicting row still applies in the same batch
+  [PASS] invalidated condition is reported as condition_failed
+  [PASS] failure record carries the concurrent actual value — actual='changed-by-conn2'
+  [PASS] row1 write persisted
+  [PASS] conflicted row keeps the concurrent write (batch did not overwrite)
+  [PASS] zero-match UPDATE plus one recheck SELECT recorded — {'plan_select': 1, 'row_update': 2, 'recheck_select': 1}
+
+==============================================================================
+Scenario D — controllable transaction: failure raises and rolls back
+==============================================================================
+  [PASS] raise policy surfaces BatchConditionError — batch condition failed for: 5@cfg.state
+  partial report inside rolled-back transaction: {'applied': 1, 'condition_failed': 1}
+    D1-row4-will-rollback -> applied (matched_rows=1) 
+    D2-row5-stale-condition -> condition_failed (matched_rows=0) condition = 'STALE-GUARD' (str) no longer holds; current path state=value
+  [PASS] earlier row statement had matched and was marked applied
+  [PASS] stale guard row is classified condition_failed
+  [PASS] all rows restored to seeded bytes after rollback — mismatched rows=[]
+  [PASS] row4 value rolled back (rb.x=1, not 999)
+  [PASS] row5 untouched by the failed batch
+
+==============================================================================
+Summary — SQL count / matched rows / boundary proof
+==============================================================================
+  legacy row-by-row : 26 SQL for 13 leaf ops (1 SELECT + 1 full UPDATE each); collision evidence merged
+  optimized batch   :  4 SQL for 13 ops / 11 applied paths (1 plan SELECT + 3 chained row UPDATEs); trace=4
+  every applied change was re-read through an independent connection at its exact compiled path; unselected rows are byte-identical; conflict and rollback scenarios reconciled.
+
+Evidence report written to /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58524/workspace/json_batch_verification_report.json
+ALL 44 CHECKS PASSED
