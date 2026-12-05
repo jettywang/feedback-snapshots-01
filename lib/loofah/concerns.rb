@@ -29,13 +29,13 @@ module Loofah
   #
   module ScrubBehavior
     module Node # :nodoc:
-      def scrub!(scrubber)
+      def scrub!(scrubber, options = {})
         #
         #  yes. this should be three separate methods. but nokogiri decorates (or not) based on
         #  whether the module name has already been included. and since documents get decorated just
         #  like their constituent nodes, we need to jam all the logic into a single module.
         #
-        scrubber = ScrubBehavior.resolve_scrubber(scrubber)
+        scrubber = ScrubBehavior.resolve_scrubber(scrubber, options)
         case self
         when Nokogiri::XML::Document
           scrubber.traverse(root) if root
@@ -49,15 +49,17 @@ module Loofah
     end
 
     module NodeSet # :nodoc:
-      def scrub!(scrubber)
-        each { |node| node.scrub!(scrubber) }
+      def scrub!(scrubber, options = {})
+        each { |node| node.scrub!(scrubber, options) }
         self
       end
     end
 
     class << self
-      def resolve_scrubber(scrubber) # :nodoc:
-        scrubber = Scrubbers::MAP[scrubber].new if Scrubbers::MAP[scrubber]
+      def resolve_scrubber(scrubber, options = {}) # :nodoc:
+        if (scrubber_class = Scrubbers::MAP[scrubber])
+          scrubber = options.empty? ? scrubber_class.new : scrubber_class.new(**options)
+        end
         unless scrubber.is_a?(Loofah::Scrubber)
           raise Loofah::ScrubberNotFound, "not a Scrubber or a scrubber name: #{scrubber.inspect}"
         end

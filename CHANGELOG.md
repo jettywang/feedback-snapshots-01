@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+* `Loofah::CSS::Policy` lets callers pass a channel-specific set of site-approved CSS properties and per-property value ranges to both style entries — `Loofah::Helpers.sanitize_css` for standalone CSS fields and the HTML node cleanup path (`Loofah::HTML5::Scrub.scrub_attributes` / `scrub_css_attribute`, plus the new `:css` scrubber and the `css_policy:` option on `:strip`, `:prune` and `:escape`). Policies are per-call immutable value objects and only narrow the existing default safety rules; the Crass parsing, shorthand filtering, rebuild and parse/stringify re-validation all still run, and value ranges are checked against the final re-parsed tokens so they remain effective for multi-component normal shorthands. Passing no policy preserves the previous default behavior.
+
 ## 2.25.3 / 2026-11-01
 
 ### Security

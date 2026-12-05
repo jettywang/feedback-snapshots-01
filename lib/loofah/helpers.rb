@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "css"
+
 module Loofah
   module Helpers
     class << self
@@ -31,8 +33,26 @@ module Loofah
       #    Loofah::Helpers.sanitize_css("display:block;background-image:url(http://example.com/foo.jpg)")
       #    # => "display: block;"
       #
-      def sanitize_css(style_string)
-        ::Loofah::HTML5::Scrub.scrub_css(style_string)
+      #  An optional +policy+ (a Loofah::CSS::Policy, a Hash of
+      #  +:properties+ and +:values+, or keyword options) carries the
+      #  site-approved properties and value ranges for this CSS output
+      #  channel. The policy only narrows Loofah's default safety rules; the
+      #  usual Crass parsing and generated-result validation still run.
+      #
+      #    policy = Loofah::CSS::Policy.new(
+      #      properties: %w[color background-color],
+      #      values: { "color" => %w[#1f6feb #da3633], "background-color" => %w[#ffffff] }
+      #    )
+      #    Loofah::Helpers.sanitize_css("color:#1f6feb; color:red;", policy)
+      #    # => "color:#1f6feb;"
+      #
+      def sanitize_css(style_string, policy = nil, **policy_options)
+        if policy.nil? && policy_options.empty?
+          ::Loofah::HTML5::Scrub.scrub_css(style_string)
+        else
+          policy_object = ::Loofah::CSS::Policy.coerce(policy) || policy_options
+          ::Loofah::HTML5::Scrub.scrub_css(style_string, policy_object)
+        end
       end
 
       #
@@ -96,8 +116,12 @@ module Loofah
           Loofah::Helpers.sanitize(html)
         end
 
-        def sanitize_css(style_string, *args)
-          Loofah::Helpers.sanitize_css(style_string)
+        def sanitize_css(style_string, *args, **kwargs)
+          if args.empty? && kwargs.empty?
+            Loofah::Helpers.sanitize_css(style_string)
+          else
+            Loofah::Helpers.sanitize_css(style_string, *args, **kwargs)
+          end
         end
       end
 

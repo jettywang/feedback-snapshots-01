@@ -112,7 +112,8 @@ module Loofah
     #     => "ohai! <div>div is safe</div> but foo is <b>not</b>"
     #
     class Strip < Scrubber
-      def initialize # rubocop:disable Lint/MissingSuper
+      def initialize(options = {})
+        super
         @direction = :bottom_up
       end
 
@@ -135,7 +136,8 @@ module Loofah
     #     => "ohai! <div>div is safe</div> "
     #
     class Prune < Scrubber
-      def initialize # rubocop:disable Lint/MissingSuper
+      def initialize(options = {})
+        super
         @direction = :top_down
       end
 
@@ -157,7 +159,8 @@ module Loofah
     #     => "ohai! <div>div is safe</div> &lt;foo&gt;but foo is &lt;b&gt;not&lt;/b&gt;&lt;/foo&gt;"
     #
     class Escape < Scrubber
-      def initialize # rubocop:disable Lint/MissingSuper
+      def initialize(options = {})
+        super
         @direction = :top_down
       end
 
@@ -209,6 +212,31 @@ module Loofah
         end
         node.remove
         STOP
+      end
+    end
+
+    #
+    #  === Loofah::Scrubbers::CSS / scrub!(:css)
+    #
+    #  Scrubs only the +style+ attribute on every element with Loofah's CSS
+    #  safety pipeline. Pass a Loofah::CSS::Policy via +:css_policy+ to apply
+    #  a channel's site-approved properties and value ranges; without a
+    #  policy the default CSS safelist is used.
+    #
+    #     policy = Loofah::CSS::Policy.new(properties: %w[color font-weight])
+    #     Loofah.html5_fragment(markup).scrub!(:css, css_policy: policy)
+    #
+    #  This is the HTML-node-cleanup counterpart to
+    #  Loofah::Helpers.sanitize_css for standalone CSS fields. It can also
+    #  be chained after another scrubber, for example to narrow the styles
+    #  of an already-cleaned draft.
+    #
+    class CSS < Scrubber
+      def scrub(node)
+        return CONTINUE unless node.type == Nokogiri::XML::Node::ELEMENT_NODE
+
+        HTML5::Scrub.scrub_css_attribute(node, css_policy)
+        CONTINUE
       end
     end
 
@@ -406,6 +434,7 @@ module Loofah
     #  A hash that maps a symbol (like +:prune+) to the appropriate Scrubber (Loofah::Scrubbers::Prune).
     #
     MAP = {
+      css: CSS,
       escape: Escape,
       prune: Prune,
       whitewash: Whitewash,

@@ -48,11 +48,19 @@ module Loofah
     # method is assumed to have been implemented.
     attr_reader :block
 
+    # The per-channel CSS approval policy applied to +style+ attributes
+    # while this scrubber runs the HTML5lib attribute scrubber, or +nil+
+    # to use Loofah's default CSS safety rules.
+    attr_reader :css_policy
+
     #
     #  Options may include
     #    :direction => :top_down (the default)
     #  or
     #    :direction => :bottom_up
+    #
+    #  and
+    #    :css_policy => a Loofah::CSS::Policy (or a Hash accepted by it)
     #
     #  For top_down traversals, if the block returns
     #  Loofah::Scrubber::STOP, then the traversal will be terminated
@@ -70,6 +78,7 @@ module Loofah
 
       @direction = direction
       @block = block
+      @css_policy = Loofah::CSS::Policy.coerce(options[:css_policy])
     end
 
     #
@@ -106,7 +115,7 @@ module Loofah
       case node.type
       when Nokogiri::XML::Node::ELEMENT_NODE
         if HTML5::Scrub.allowed_element?(node.name)
-          HTML5::Scrub.scrub_attributes(node)
+          HTML5::Scrub.scrub_attributes(node, css_policy)
           return Scrubber::CONTINUE
         end
       when Nokogiri::XML::Node::TEXT_NODE, Nokogiri::XML::Node::CDATA_SECTION_NODE

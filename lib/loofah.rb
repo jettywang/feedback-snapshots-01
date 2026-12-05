@@ -14,6 +14,7 @@ require_relative "loofah/version"
 require_relative "loofah/metahelpers"
 require_relative "loofah/elements"
 
+require_relative "loofah/css"
 require_relative "loofah/html5/safelist"
 require_relative "loofah/html5/libxml2_workarounds"
 require_relative "loofah/html5/scrub"

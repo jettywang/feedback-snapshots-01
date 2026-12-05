@@ -68,7 +68,7 @@ module Loofah
         end
 
         #  alternative implementation of the html5lib attribute scrubbing algorithm
-        def scrub_attributes(node)
+        def scrub_attributes(node, css_policy = nil)
           node.attribute_nodes.each do |attr_node|
             attr_name = prefixed_attribute_name(attr_node)
 
@@ -84,7 +84,7 @@ module Loofah
             scrub_attribute_value(node, attr_node, attr_name)
           end
 
-          scrub_css_attribute(node)
+          scrub_css_attribute(node, css_policy)
 
           node.attribute_nodes.each do |attr_node|
             if attr_node.value !~ /[^[:space:]]/ && attr_node.name !~ DATA_ATTRIBUTE_NAME
@@ -128,12 +128,30 @@ module Loofah
           false
         end
 
-        def scrub_css_attribute(node)
+        def scrub_css_attribute(node, css_policy = nil)
           style = node.attributes["style"]
-          style.value = scrub_css(style.value) if style
+          return unless style
+
+          scrubbed = scrub_css(style.value, css_policy)
+          if scrubbed.empty?
+            # An emptied style attribute carries no declarations; drop it so
+            # re-reading the node sees the same result as the full attribute
+            # scrubber's blank-attribute cleanup.
+            node.remove_attribute("style")
+          else
+            style.value = scrubbed
+          end
         end
 
-        def scrub_css(style)
+        # Scrub a CSS declaration string (the contents of a +style+ attribute
+        # or a standalone CSS field). When +css_policy+ is a
+        # Loofah::CSS::Policy (or a Hash accepted by it), the site-approved
+        # properties and value ranges narrow the default safelist; the
+        # library's own parsing, rebuilding and re-validation still run.
+        def scrub_css(style, css_policy = nil, **policy_options)
+          policy = Loofah::CSS::Policy.coerce(css_policy)
+          policy ||= Loofah::CSS::Policy.new(**policy_options) unless policy_options.empty?
+
           style_tree = Crass.parse_properties(style)
           sanitized_tree = []
 
@@ -145,6 +163,7 @@ module Loofah
             next unless SafeList::ALLOWED_CSS_PROPERTIES.include?(name) ||
               SafeList::ALLOWED_SVG_PROPERTIES.include?(name) ||
               SafeList::SHORTHAND_CSS_PROPERTIES.include?(name.split("-").first)
+            next if policy && !policy.allows_property?(name)
 
             value = node[:children].filter_map do |child|
               case child[:node]
@@ -181,6 +200,10 @@ module Loofah
             sanitized_node = Crass.parse_properties(propstring).first
             next unless Crass::Parser.stringify(sanitized_node) == propstring
             next if css_property_unsafe?(sanitized_node)
+            # The site's value ranges are checked against this final
+            # re-parsed node, so they apply to the exact tokens the rebuilt
+            # shorthand or declaration will expose to the browser.
+            next if policy && !policy.allows_values?(name, sanitized_node)
 
             sanitized_tree << sanitized_node << CRASS_SEMICOLON
           end

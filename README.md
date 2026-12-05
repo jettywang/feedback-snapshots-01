@@ -287,6 +287,58 @@ Loofah has two "view helpers": `Loofah::Helpers.sanitize` and `Loofah::Helpers.s
 
 These are not required automatically. You must require `loofah/helpers` to use them.
 
+### CSS Channels with Site-Approved Properties and Ranges
+
+Loofah sanitizes CSS declaration strings through one engine — `Loofah::HTML5::Scrub.scrub_css` — that is reached from both style entries:
+
+- the standalone CSS helper `Loofah::Helpers.sanitize_css`, used for CSS fields saved independently (for example a theme maintenance page's column colors);
+- the HTML node cleanup path `Loofah::HTML5::Scrub.scrub_attributes`, which scrubs every element's `style` attribute while sanitizing a report editor's body.
+
+Callers can give each channel its own `Loofah::CSS::Policy` describing the properties the site approves and the value ranges allowed for each property. The policy is per call, so the two channels never share or leak permissions, and a policy only narrows Loofah's default safety rules: the default property/function/URL checks, Crass rebuilding, and the parse/stringify re-validation of the generated declaration all still run. A policy can never relax a default restriction.
+
+```ruby
+palette = %w[#1f6feb #da3633 #2da44e #bf8700 #ffffff #d0d7de]
+
+theme_policy = Loofah::CSS::Policy.new(
+  properties: %w[color background-color border-color font-family font border],
+  values: {
+    "color" => palette,
+    "background-color" => palette,
+    "border-color" => palette,
+    "font-family" => [/^[A-Za-z][\w -]+$/, /^'[^']+'$/, "serif"],
+    "border" => [1..24, "solid", *palette], # numeric Range applies to "1px"
+  },
+)
+
+# Standalone CSS field (theme configuration), independent of the editor body.
+Loofah::Helpers.sanitize_css("color:#1f6feb; color:red; border:1px solid #1f6feb;", theme_policy)
+# => "color:#1f6feb;border:1px solid #1f6feb;"
+```
+
+Value matchers are checked against every significant token of the final re-parsed declaration, which keeps the policy effective for multi-component normal shorthands such as `border: 1px solid #1f6feb` and `font: italic 700 14px/1.5 Georgia, serif`: a `String` is an exact, case-insensitive token, a `Regexp` matches the token text, and a `Range` compares the token's numeric value. Punctuation separators (commas and the `/` in `14px/1.5`) are structural. A declaration is kept only when its property is approved and every value token is in range; otherwise the declaration is dropped. A property listed in `properties` without a `values` rule is gated by name only.
+
+For the HTML body channel, pass the editor's policy to the standard sanitizing scrubber (or to the style-only `:css` scrubber):
+
+```ruby
+editor_policy = Loofah::CSS::Policy.new(
+  properties: %w[font-weight font-style text-decoration],
+  values: {
+    "font-weight" => %w[normal bold 400 700],
+    "font-style" => %w[normal italic],
+    "text-decoration" => %w[none underline],
+  },
+)
+
+# Full HTML sanitization with the editor's inline-style scope.
+fragment = Loofah.html5_fragment(report_html)
+fragment.scrub!(Loofah::Scrubbers::Strip.new(css_policy: editor_policy))
+fragment.to_s
+
+# Or scrub only style attributes, e.g. when re-processing an already-cleaned draft.
+Loofah.html5_fragment(clean_draft).scrub!(:css, css_policy: editor_policy)
+```
+
+Policies are immutable value objects and may be rebuilt per publish. Re-running the same policy over its own output is stable (the cleaned declarations survive a second pass unchanged), and narrowing one channel on a later publish does not affect the other channel's output. Passing no policy preserves Loofah's historical default CSS behavior exactly.
 
 ## Requirements
 
