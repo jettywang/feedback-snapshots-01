@@ -473,6 +473,56 @@ If you wish to require one or more claims to be present in the claimset, you can
     ...
     Token is missing the "exp" claim
 
+Projecting Endpoint Permissions
+-------------------------------
+
+If your service already verifies tokens and the business code then reads
+permissions from the claims, you can ask PyJWT to hand back the operations the
+current endpoint actually received.  The projection is opt-in: pass a
+``jwt.PermissionPolicy`` as the ``permissions`` argument to
+``jwt.decode_complete`` and the result gains a ``permissions`` entry.  Plain
+``jwt.decode`` and ``jwt.decode_complete`` without the argument keep returning
+identity claims exactly as before.
+
+A policy names the endpoint's own ``allowed_operations`` and the permission
+claims it accepts.  The projected set is the token's grant intersected with
+``allowed_operations``, so neither an endpoint nor a token can widen the other:
+
+.. code-block:: python
+
+    import jwt
+
+    submit_endpoint = jwt.PermissionPolicy(
+        allowed_operations={"ticket:submit"},
+        claims=("scp", "scope"),
+    )
+
+    decoded = jwt.decode_complete(
+        token,
+        key,
+        algorithms=["HS256"],
+        permissions=submit_endpoint,
+    )
+    projection = decoded["permissions"]
+
+    projection.operations  # frozenset({'ticket:submit'}) or empty
+    projection.source  # "scp", "scope", or None when no claim was present
+    projection.representation  # "array", "string", "null", or None
+    decoded["payload"]  # unchanged verified identity claims
+
+Two claim representations are recognised: a space-delimited string (the
+legacy ``scope`` form) and an array of strings (the newer ``scp`` form).  Both
+may appear under either claim name.  ``claims`` fixes the precedence for a
+given endpoint; the default is ``("scp", "scope")``, so a pre-existing token
+that only carries the legacy ``scope`` string still projects correctly.
+
+Only the first present claim is used.  Its operations are never merged with a
+later claim, because that could grant more than one signed claim authorises.
+An explicitly empty claim (``scp: []`` or an empty ``scope`` string) projects
+to an empty set with ``source`` set, while a token with no approved claim at
+all projects to an empty set with ``source`` set to ``None``.  An endpoint
+allow-list can also be empty, which grants nothing.
+
 Retrieve RSA signing keys from a JWKS endpoint
 ----------------------------------------------
 

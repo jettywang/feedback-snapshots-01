@@ -20,6 +20,7 @@ from .exceptions import (
     InvalidSubjectError,
     MissingRequiredClaimError,
 )
+from .permissions import PermissionPolicy
 from .warnings import RemovedInPyjwt3Warning
 
 if TYPE_CHECKING or bool(os.getenv("SPHINX_BUILD", "")):
@@ -189,6 +190,7 @@ class PyJWT:
         issuer: str | Container[str] | None = None,
         subject: str | None = None,
         leeway: float | timedelta = 0,
+        permissions: PermissionPolicy | None = None,
         # kwargs
         **kwargs: Any,
     ) -> dict[str, Any]:
@@ -226,9 +228,16 @@ class PyJWT:
         :type issuer: str or typing.Container[str] or None
         :param leeway: a time margin in seconds for the expiration check
         :type leeway: float or datetime.timedelta
+        :param permissions: optional endpoint permission policy. When given, the
+            returned dictionary gains a ``permissions`` entry containing a
+            :py:class:`jwt.permissions.PermissionProjection` computed from the
+            verified claims and the endpoint's allowed operations.
+        :type permissions: jwt.permissions.PermissionPolicy or None
         :rtype: dict[str, typing.Any]
         :returns: Decoded JWT with the JOSE Header on the key ``header``, the JWS
          Payload on the key ``payload``, and the JWS Signature on the key ``signature``.
+         When ``permissions`` is supplied, the ``permissions`` key holds the
+         endpoint capability projection.
         """
         if kwargs:
             warnings.warn(
@@ -282,6 +291,9 @@ class PyJWT:
             leeway=leeway,
             subject=subject,
         )
+
+        if permissions is not None:
+            decoded["permissions"] = permissions.project(payload)
 
         decoded["payload"] = payload
         return decoded

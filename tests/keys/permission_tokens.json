@@ -1,0 +1,13 @@
+{
+  "algorithm": "HS256",
+  "key": "local-fixed-ticket-service-hmac-key-0123456789",
+  "comment": "Fixed local ticket-service tokens. Signed once with the given HMAC key; do not regenerate.",
+  "tokens": {
+    "read_and_submit_legacy_scope": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ1cm46dGlja2V0LWlkcCIsInN1YiI6ImFnZW50LTQyIiwicm9sZSI6ImRpc3BhdGNoZXIiLCJzY29wZSI6InRpY2tldDpyZWFkIHRpY2tldDpzdWJtaXQifQ.e0RynL6uopOByPTcfg3rrC6PNPQxmvBVsrIPCnghEzk",
+    "both_representations": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ1cm46dGlja2V0LWlkcCIsInN1YiI6ImFnZW50LTciLCJyb2xlIjoicmV2aWV3ZXIiLCJzY3AiOlsidGlja2V0OnJlYWQiLCJ0aWNrZXQ6c3VibWl0Il0sInNjb3BlIjoidGlja2V0OmFzc2lnbiJ9.GTrkt0GJJZj8sKbINQoDiThoUdGvOZK2D4ArZbKnQPo",
+    "explicitly_empty": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ1cm46dGlja2V0LWlkcCIsInN1YiI6ImFnZW50LTciLCJyb2xlIjoicmV2aWV3ZXIiLCJzY3AiOltdfQ.gapoTmdgkPx6VQvv2zTo20R9PD1oGIQ4EwbEnOJIZeI",
+    "missing": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ1cm46dGlja2V0LWlkcCIsInN1YiI6ImFnZW50LTkiLCJyb2xlIjoiYXVkaXRvciJ9.BgD0vZvzhwveSQiuaGkggglbJ7wSYFkdrHujnDp2O94",
+    "legacy_read_only": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ1cm46dGlja2V0LWlkcCIsInN1YiI6ImFnZW50LTMiLCJyb2xlIjoicmVhZGVyIiwic2NvcGUiOiJ0aWNrZXQ6cmVhZCJ9.eqv1Jl3hCgtslkzQZjX8PEH_O_OckD8ZGNxgVutQqaA",
+    "legacy_submit_only": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ1cm46dGlja2V0LWlkcCIsInN1YiI6ImFnZW50LTUiLCJyb2xlIjoiY2xlcmsiLCJzY29wZSI6InRpY2tldDpzdWJtaXQgdGlja2V0OnJlYWQifQ.tcqwYdUxkyFKnfXdmWawdBjqGSpu7ycCeisBhsMTo-c"
+  }
+}

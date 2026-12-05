@@ -21,6 +21,19 @@ Changed
   ES256 tokens, including rejection of tampered payloads and signatures,
   in `#1211 <https://github.com/jpadilla/pyjwt/pull/1211>`__.
 
+Added
+~~~~~
+
+- Add an opt-in endpoint permission projection.  Passing a
+  ``jwt.PermissionPolicy`` as the new ``permissions`` argument of
+  ``jwt.decode_complete`` adds a ``permissions`` result entry containing a
+  ``jwt.PermissionProjection``: the operations from one verified permission
+  claim (the legacy space-delimited ``scope`` string or the ``scp`` array,
+  selectable per endpoint) intersected with the endpoint's explicit allowed
+  operations.  A missing claim, an explicitly empty claim, and an omitted
+  allow-list all project to no operations, and claims are never unioned.
+  Plain ``jwt.decode`` and ``jwt.decode_complete`` behavior is unchanged.
+
 `v2.15.1 <https://github.com/jpadilla/pyjwt/compare/2.15.0...2.15.1>`__
 -----------------------------------------------------------------------
 

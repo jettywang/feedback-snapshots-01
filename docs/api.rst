@@ -7,7 +7,7 @@ API Reference
 
 .. autofunction:: decode(jwt, key="", algorithms=None, options=None, audience=None, issuer=None, leeway=0) -> dict[str, typing.Any]
 
-.. autofunction:: decode_complete(jwt, key="", algorithms=None, options=None, verify=None, detached_payload=None, audience=None, issuer=None, subject=None, leeway=0) -> dict[str, typing.Any]
+.. autofunction:: decode_complete(jwt, key="", algorithms=None, options=None, verify=None, detached_payload=None, audience=None, issuer=None, subject=None, leeway=0, permissions=None) -> dict[str, typing.Any]
 
 .. autoclass:: PyJWT
     :class-doc-from: init
@@ -32,6 +32,16 @@ API Reference
 
 .. autoclass:: PyJWKClient
     :class-doc-from: init
+    :members:
+
+Permission Projection
+----------------------
+
+.. autoclass:: jwt.permissions.PermissionPolicy
+    :class-doc-from: init
+    :members:
+
+.. autoclass:: jwt.permissions.PermissionProjection
     :members:
 
 .. note:: TODO: Finish documenting PyJWS class

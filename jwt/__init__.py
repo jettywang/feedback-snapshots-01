@@ -26,6 +26,7 @@ from .exceptions import (
     PyJWTError,
 )
 from .jwks_client import PyJWKClient
+from .permissions import PermissionPolicy, PermissionProjection
 from .warnings import InsecureKeyLengthWarning
 
 __version__ = "2.15.1"
@@ -49,6 +50,8 @@ __all__ = [
     "PyJWKClient",
     "PyJWK",
     "PyJWKSet",
+    "PermissionPolicy",
+    "PermissionProjection",
     "decode",
     "decode_complete",
     "encode",
