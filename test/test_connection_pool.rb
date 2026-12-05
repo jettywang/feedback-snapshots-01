@@ -56,6 +56,22 @@ class TestConnectionPool < Minitest::Test
     end
   end
 
+  class DiscardCloseError < StandardError
+  end
+
+  class EventedClient
+    attr_reader :id, :closed
+
+    def initialize(id)
+      @id = id
+      @closed = false
+    end
+
+    def close
+      @closed = true
+    end
+  end
+
   def use_pool(pool, size)
     Array.new(size) {
       Thread.new do
@@ -319,6 +335,183 @@ class TestConnectionPool < Minitest::Test
     assert_equal 1, pool.size
     assert_equal 0, pool.idle
     assert_equal 1, pool.available
+  end
+
+  def test_discard_receipt_reconciles_nested_counts_removal_recovery_and_close_error
+    clients = []
+    pool = ConnectionPool.new(size: 1, timeout: 5, auto_reload_after_fork: false) do
+      EventedClient.new(clients.size + 1).tap { |client| clients << client }
+    end
+
+    receipt = ConnectionPool::DiscardReceipt.new
+    original_error = DiscardCloseError.new("close callback failed")
+    old_client = nil
+    cleaner_clients = []
+    waiter_client = nil
+    waiter_error = nil
+
+    cleaner_entered = Thread::Queue.new
+    waiter_borrowed = Thread::Queue.new
+    release_waiter = Thread::Queue.new
+    waiter = nil
+
+    pool.with do |outer|
+      old_client = outer
+
+      # The second waiter is parked on the single slot while the outer and
+      # inner leases are both held by this thread.
+      waiter = Thread.new do
+        begin
+          pool.with(timeout: 5) do |client|
+            waiter_client = client
+            waiter_borrowed.push(client)
+            release_waiter.pop(timeout: 5)
+          end
+        rescue => error
+          waiter_error = error
+        end
+      end
+
+      pool.with do |inner|
+        assert_same outer, inner
+
+        # The inner layer only registers the discard and receipt. The local
+        # failure cleaner orders itself after the waiter borrows the replacement
+        # and then raises the original close failure.
+        pool.discard_current_connection(receipt: receipt) do |client|
+          cleaner_clients << client
+          cleaner_entered.push(client)
+          waiter_borrowed.pop(timeout: 5)
+          raise original_error
+        end
+      end
+
+      assert receipt.registered?
+      refute receipt.removed_from_pool?
+    end
+
+    assert waiter.alive?
+    assert_nil waiter_error
+
+    # The three operational states are distinguishable on the receipt.
+    assert_same receipt, pool.last_discard_receipt
+    assert receipt.removed_from_pool?
+    assert receipt.close_attempted?
+    assert receipt.close_pending?
+    refute receipt.close_confirmed?
+    assert_same original_error, receipt.close_error
+    assert_equal "close callback failed", receipt.close_error.message
+
+    # The receipt records the actually discarded object and the counts observed
+    # at the inner registration and the final outer removal.
+    assert_same old_client, receipt.discarded_object
+    assert_equal [old_client], cleaner_clients
+    counts = receipt.borrow_counts
+    assert_equal 2, counts[:registered_depth]
+    assert_equal 1, counts[:outer]
+    assert_equal 1, counts[:inner]
+    assert_equal 1, counts[:removal_depth]
+    assert_equal 2, receipt.borrow_depth
+    assert_equal 1, receipt.outer_borrow_count
+    assert_equal 1, receipt.inner_borrow_count
+
+    # Capacity recovered: the second waiter really borrowed a new object.
+    assert receipt.capacity_recovered?
+    assert_same waiter_client, receipt.recovered_object
+    refute_same old_client, waiter_client
+    assert_equal [old_client, waiter_client], clients
+
+    assert_same old_client, cleaner_entered.pop(timeout: 5)
+
+    release_waiter.push(:done)
+    waiter.join(5)
+    refute waiter.alive?
+    assert_nil waiter_error
+
+    assert_equal 1, pool.idle
+    assert_equal 1, pool.available
+    assert_equal 1, pool.size
+
+    # The old connection is never re-sent; the pool re-lends the replacement.
+    rechecked = pool.checkout
+    assert_same waiter_client, rechecked
+    refute_same old_client, rechecked
+    pool.checkin
+
+    summary = receipt.to_h
+    assert_equal true, summary[:removed_from_pool]
+    assert_equal true, summary[:close_pending]
+    assert_equal false, summary[:close_confirmed]
+    assert_equal true, summary[:capacity_recovered]
+    assert_equal "TestConnectionPool::DiscardCloseError", summary[:close_error_class]
+    assert_equal old_client.object_id, summary[:discarded_object_id]
+    assert_equal waiter_client.object_id, summary[:recovered_object_id]
+    assert_equal({ outer: 1, inner: 1, registered_depth: 2, removal_depth: 1 }, summary[:borrow_counts])
+  end
+
+  def test_discard_receipt_factory_confirms_successful_close_and_tracks_recovery
+    pool = ConnectionPool.new(timeout: 0, size: 1, auto_reload_after_fork: false) { EventedClient.new(1) }
+
+    receipt = nil
+    discarded = pool.with do |client|
+      receipt = pool.discard_current_connection_with_receipt { |c| c.close }
+      assert receipt.registered?
+      assert_nil receipt.discarded_object
+      client
+    end
+
+    assert receipt.removed_from_pool?
+    assert receipt.close_attempted?
+    assert receipt.close_confirmed?
+    refute receipt.close_pending?
+    assert_nil receipt.close_error
+    assert_same discarded, receipt.discarded_object
+    assert_predicate discarded, :closed
+    assert_equal 1, pool.size
+    assert_equal 1, pool.available
+    assert_equal 0, pool.idle
+
+    replacement = pool.checkout
+    refute_same discarded, replacement
+    assert_same replacement, receipt.recovered_object
+    assert receipt.capacity_recovered?
+    pool.checkin
+  end
+
+  def test_discard_receipt_without_opt_in_keeps_legacy_swallowing_behavior
+    pool = ConnectionPool.new(timeout: 0, size: 1, auto_reload_after_fork: false) { Object.new }
+    pool.checkout
+
+    pool.discard_current_connection { |_conn| raise DiscardCloseError, "legacy failure" }
+
+    # No receipt is attached: the cleaner error stays swallowed and the lease
+    # state is cleared exactly as in the historical behavior.
+    receipt_key = pool.instance_variable_get(:@discard_receipt_key)
+    assert_nil Thread.current[receipt_key]
+
+    pool.checkin
+
+    assert_equal 1, pool.available
+    assert_equal 0, pool.idle
+    assert_raises(ConnectionPool::Error) { pool.checkin }
+  end
+
+  def test_discard_receipt_single_layer_records_outer_count
+    pool = ConnectionPool.new(timeout: 0, size: 1, auto_reload_after_fork: false) { Object.new }
+    receipt = ConnectionPool::DiscardReceipt.new
+
+    old = pool.with do |conn|
+      pool.discard_current_connection(receipt: receipt) { |_c| nil }
+      conn
+    end
+
+    assert receipt.removed_from_pool?
+    assert receipt.close_confirmed?
+    assert_same old, receipt.discarded_object
+    assert_equal 1, receipt.borrow_depth
+    assert_equal 1, receipt.outer_borrow_count
+    assert_equal 0, receipt.inner_borrow_count
+    assert_equal 1, receipt.borrow_counts[:removal_depth]
   end
 
   def test_returns_value

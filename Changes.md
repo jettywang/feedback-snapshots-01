@@ -1,5 +1,20 @@
 # connection_pool Changelog
 
+Unreleased
+----------
+
+- Add optional `ConnectionPool::DiscardReceipt` status receipts for discards.
+  Pass `receipt:` to `discard_current_connection` or use
+  `discard_current_connection_with_receipt`; the receipt records the inner/outer
+  borrow counts at registration and final removal, the actually discarded
+  object, the original exception from a failing close cleaner, and the object
+  the recovering waiting borrower actually received. Removal, capacity
+  recovery and unconfirmed close remain separately observable. The default
+  discard behavior is unchanged when no receipt is supplied.
+- Add `acceptance/discard_receipt_acceptance.rb`, a deterministic scenario with
+  a nested borrow, a second waiting borrower and an event-ordered failing
+  cleaner.
+
 3.0.3
 ------
 

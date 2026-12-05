@@ -136,6 +136,70 @@ pool.with do |conn|
 end
 ```
 
+## Discard Receipts
+
+Discarding a broken connection happens in two stages. Marking the connection
+only records the intent (including inside a nested `with`); the object is
+actually removed from the pool when the outermost lease is checked in. The
+optional `ConnectionPool::DiscardReceipt` gives operations a reconciliation
+record for that hand-off, so a failed close callback no longer leaves the
+on-call engineer guessing whether capacity recovered:
+
+```ruby
+receipt = ConnectionPool::DiscardReceipt.new
+
+pool.with do |outer|
+  pool.with do |inner|
+    pool.discard_current_connection(receipt: receipt) do |conn|
+      conn.close # the local cleaner; if this raises, the error is captured
+    end
+  end
+end
+
+receipt.removed_from_pool?  # => true: the object left pool accounting
+receipt.close_pending?      # => true: the close cleaner raised, close unconfirmed
+receipt.close_error         # => the original exception raised by the cleaner
+receipt.capacity_recovered? # => true once a borrower took a replacement
+receipt.recovered_object    # => the exact object the recovering checkout got
+receipt.discarded_object    # => the old connection, for identity comparison
+receipt.borrow_counts       # => { outer: 1, inner: 1, registered_depth: 2, removal_depth: 1 }
+receipt.to_h                # => logging-friendly snapshot with object ids and error class
+```
+
+The receipt keeps the three operational facts separate:
+
+- **Removed from the pool** — the created slot was released (`decrement_created`)
+  and the discarded object was never re-queued. `receipt.removed_from_pool?` is
+  true and `receipt.discarded_object` identifies the object.
+- **Capacity recovered** — releasing the slot wakes waiting checkouts; the next
+  outer checkout records the object it actually received as
+  `receipt.recovered_object`. In a saturated single-slot pool that is the
+  second waiter's replacement, and it is guaranteed to differ from the
+  discarded object (the old connection is never re-sent).
+- **Close still pending confirmation** — if the clean-up block raises, the
+  exception is retained as `receipt.close_error` and `receipt.close_pending?`
+  stays true. Pool removal and waiter wake-up have already completed, so
+  capacity is healthy even though the underlying client's close outcome is
+  unknown and may need a manual follow-up.
+
+Use the `receipt:` keyword with `discard_current_connection`, or let the pool
+create one with `discard_current_connection_with_receipt`:
+
+```ruby
+receipt = pool.discard_current_connection_with_receipt { |conn| conn.close }
+# inspect receipt after the enclosing `with` block returns
+```
+
+The pool also keeps `pool.last_discard_receipt`, the most recently finalized
+receipt, for monitoring integrations that only have the pool handle.
+
+The receipt is opt-in. Without `receipt:` the discard path behaves exactly as
+before: clean-up errors are swallowed for backward compatibility and no
+receipt is allocated. A deterministic end-to-end scenario (nested borrow, a
+second waiting borrower and an event-ordered failing cleaner) lives in
+`acceptance/discard_receipt_acceptance.rb` and can be run with
+`ruby -Ilib acceptance/discard_receipt_acceptance.rb`.
+
 ## Current State
 
 There are several methods that return information about a pool.
