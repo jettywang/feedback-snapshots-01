@@ -1,3 +1,8 @@
+Changes for v2.12.3 (2026-12-06)
+================================
+
+-  Add ``TOTP.verify_and_confirm()`` to hand the actual matching timecode to a caller-provided atomic store
+
 Changes for v2.12.2 (2026-11-26)
 ================================
 

@@ -3,8 +3,10 @@
 import base64
 import datetime
 import hashlib
+import logging
 import os
 import sys
+import threading
 import time
 import unittest
 from typing import ClassVar
@@ -819,6 +821,206 @@ class GetTimeCodeTest(unittest.TestCase):
         totp = pyotp.TOTP("ABCDEFGHABCDEFGHABCDEFGH")
         with self.assertRaisesRegex(ValueError, "valid_window cannot be negative"):
             totp.verify_and_get_timecode("823229", for_time=200, valid_window=-1)
+
+
+class MemoryTimecodeStore:
+    """In-memory stand-in for a caller-provided atomic store."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.confirmed = {}
+        self.writes = []
+        self.request_receipts = {}
+        self.fail_after_write = None
+
+    def confirm(self, *, device, timecode, request_id):
+        with self.lock:
+            last = self.confirmed.get(device)
+            if last is not None and last >= timecode:
+                self.request_receipts[request_id] = pyotp.ConfirmationStatus.SUPERSEDED
+                return pyotp.ConfirmationStatus.SUPERSEDED
+            self.confirmed[device] = timecode
+            self.writes.append((device, timecode, request_id))
+            # The commit is durable even if the reply is lost below.
+            self.request_receipts[request_id] = pyotp.ConfirmationStatus.CONFIRMED
+            if self.fail_after_write == request_id:
+                raise ConnectionError("reply lost after commit")
+            return pyotp.ConfirmationStatus.CONFIRMED
+
+
+class VerifyAndConfirmTest(unittest.TestCase):
+    secret = "ABCDEFGHABCDEFGHABCDEFGH"
+
+    def setUp(self):
+        self.totp = pyotp.TOTP(self.secret)
+        self.store = MemoryTimecodeStore()
+        self.logs = []
+        self.logger = logging.getLogger("pyotp.totp")
+        handler = logging.Handler()
+        handler.emit = lambda record: self.logs.append(record.getMessage())
+        self.logger.addHandler(handler)
+        self.addCleanup(self.logger.removeHandler, handler)
+        self.addCleanup(self.logger.setLevel, self.logger.level)
+        self.logger.setLevel(logging.INFO)
+
+    def confirm(self, code, *, device="device-a", request_id="req-1", for_time=200, valid_window=0):
+        return self.totp.verify_and_confirm(
+            code,
+            device=device,
+            store=self.store,
+            request_id=request_id,
+            for_time=for_time,
+            valid_window=valid_window,
+        )
+
+    def test_four_outcomes_are_distinct(self):
+        # The OTP matches an allowed neighbor, and the store reports an outcome.
+        result = self.confirm("549250", device="device-a", request_id="req-older", for_time=200, valid_window=1)
+        self.assertEqual(result.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(result.timecode, 5)
+        self.assertEqual(result.matched_timecode, 5)
+        self.assertTrue(result.allowed)
+        self.assertTrue(result.confirmed)
+        self.assertEqual(result.device, "device-a")
+        self.assertEqual(result.request_id, "req-older")
+
+        # A second valid request for the same device and same step is superseded.
+        result = self.confirm("549250", device="device-a", request_id="req-duplicate", for_time=200, valid_window=1)
+        self.assertEqual(result.status, pyotp.ConfirmationStatus.SUPERSEDED)
+        self.assertEqual(result.timecode, 5)
+        self.assertFalse(result.allowed)
+        self.assertFalse(result)
+        self.assertEqual(self.store.confirmed["device-a"], 5)
+        self.assertEqual(self.store.writes, [("device-a", 5, "req-older")])
+
+        # A verification miss never reaches the store.
+        with self.assertRaises(pyotp.OTPVerificationError):
+            self.confirm("449527", for_time=200, valid_window=1)
+        self.assertEqual(self.store.writes, [("device-a", 5, "req-older")])
+
+    def test_out_of_order_submissions_keep_only_newer_step(self):
+        with patch("pyotp.totp.time.time", return_value=200):
+            newer = self.confirm("823229", device="device-a", request_id="req-new", valid_window=1)
+            older = self.confirm("549250", device="device-a", request_id="req-old", valid_window=1)
+        self.assertEqual(newer.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(newer.timecode, 6)
+        self.assertEqual(older.status, pyotp.ConfirmationStatus.SUPERSEDED)
+        self.assertEqual(older.timecode, 5)
+        self.assertTrue(newer.allowed)
+        self.assertFalse(older.allowed)
+        self.assertEqual(self.store.confirmed["device-a"], 6)
+        self.assertEqual([write[:2] for write in self.store.writes], [("device-a", 6)])
+
+    def test_reverse_submission_order(self):
+        # Same two valid requests, submitted older-first; the stale request wins
+        # only if it is genuinely the newer step, which it is not.
+        with patch("pyotp.totp.time.time", return_value=200):
+            older = self.confirm("549250", device="device-a", request_id="req-old", valid_window=1)
+            newer = self.confirm("823229", device="device-a", request_id="req-new", valid_window=1)
+        self.assertEqual(older.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(older.timecode, 5)
+        self.assertEqual(newer.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(newer.timecode, 6)
+        self.assertEqual(self.store.confirmed["device-a"], 6)
+        self.assertEqual([write[1] for write in self.store.writes], [5, 6])
+
+    def test_other_device_is_independent(self):
+        with patch("pyotp.totp.time.time", return_value=200):
+            same_step = self.confirm("823229", device="device-a", request_id="req-a", valid_window=1)
+            other_device = self.confirm("823229", device="device-b", request_id="req-b", valid_window=1)
+        self.assertEqual(same_step.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(other_device.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(self.store.confirmed, {"device-a": 6, "device-b": 6})
+        self.assertEqual([write[0] for write in self.store.writes], ["device-a", "device-b"])
+
+    def test_uncertain_reply_does_not_allow_login(self):
+        self.store.fail_after_write = "req-uncertain"
+        result = self.confirm("823229", device="device-a", request_id="req-uncertain", valid_window=0, for_time=200)
+        self.assertEqual(result.status, pyotp.ConfirmationStatus.UNCERTAIN)
+        self.assertEqual(result.timecode, 6)
+        self.assertFalse(result.allowed)
+        self.assertFalse(result)
+        # The write did commit; the caller must reconcile by request id.
+        self.assertEqual(self.store.confirmed["device-a"], 6)
+        self.assertEqual(self.store.writes, [("device-a", 6, "req-uncertain")])
+        self.assertEqual(self.store.request_receipts["req-uncertain"], pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(result.request_id, "req-uncertain")
+
+        # An older valid request for the same device is not a second confirmation.
+        with patch("pyotp.totp.time.time", return_value=200):
+            stale = self.confirm("549250", device="device-a", request_id="req-stale", valid_window=1)
+        self.assertEqual(stale.status, pyotp.ConfirmationStatus.SUPERSEDED)
+        self.assertEqual(stale.timecode, 5)
+        self.assertFalse(stale.allowed)
+        self.assertEqual(self.store.writes, [("device-a", 6, "req-uncertain")])
+
+        # Another device can confirm the same step independently.
+        other = self.confirm("823229", device="device-b", request_id="req-other", valid_window=0, for_time=200)
+        self.assertEqual(other.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(other.timecode, 6)
+        self.assertTrue(other.allowed)
+
+        # A later valid request for a newer step can still confirm.
+        with patch("pyotp.totp.time.time", return_value=230):
+            later = self.confirm("797869", device="device-a", request_id="req-later", for_time=230)
+        self.assertEqual(later.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(later.timecode, 7)
+        self.assertTrue(later.allowed)
+        self.assertEqual(
+            [write[:2] for write in self.store.writes],
+            [("device-a", 6), ("device-b", 6), ("device-a", 7)],
+        )
+
+    def test_boolean_store_replies(self):
+        class BooleanStore:
+            def __init__(self):
+                self.calls = []
+
+            def confirm(self, *, device, timecode, request_id):
+                self.calls.append((device, timecode, request_id))
+                return len(self.calls) == 1
+
+        store = BooleanStore()
+        accepted = self.totp.verify_and_confirm(
+            "823229", device="device-a", store=store, request_id="req-1", for_time=200
+        )
+        superseded = self.totp.verify_and_confirm(
+            "797869", device="device-a", store=store, request_id="req-2", for_time=230
+        )
+        self.assertEqual(accepted.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertTrue(accepted.allowed)
+        self.assertEqual(superseded.status, pyotp.ConfirmationStatus.SUPERSEDED)
+        self.assertFalse(superseded.allowed)
+        self.assertEqual(store.calls, [("device-a", 6, "req-1"), ("device-a", 7, "req-2")])
+
+    def test_logs_only_device_and_timecode(self):
+        self.store.fail_after_write = "req-uncertain"
+        self.confirm("823229", device="device-a", request_id="req-uncertain", for_time=200)
+        self.assertEqual(self.logs, ["device device-a timecode 6"])
+        for message in self.logs:
+            for forbidden in (self.totp.secret, "823229", "req-uncertain"):
+                self.assertNotIn(forbidden, message)
+
+        accepted = self.confirm("797869", device="device-a", request_id="req-later", for_time=230)
+        self.assertTrue(accepted.allowed)
+        self.assertEqual(self.logs, ["device device-a timecode 6", "device device-a timecode 7"])
+
+    def test_store_receives_device_and_request_identity(self):
+        class RecordingStore:
+            def __init__(self):
+                self.calls = []
+
+            def confirm(self, *, device, timecode, request_id):
+                self.calls.append((device, timecode, request_id))
+                return pyotp.ConfirmationStatus.CONFIRMED
+
+        store = RecordingStore()
+        result = self.totp.verify_and_confirm(
+            "549250", device="device-a", store=store, request_id="req-old", for_time=200, valid_window=1
+        )
+        self.assertEqual(result.status, pyotp.ConfirmationStatus.CONFIRMED)
+        self.assertEqual(result.timecode, 5)
+        self.assertEqual(store.calls, [("device-a", 5, "req-old")])
 
 
 class DigestFunctionTest(unittest.TestCase):

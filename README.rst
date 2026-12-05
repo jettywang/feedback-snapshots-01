@@ -86,6 +86,40 @@ last accepted timecode.
 ``verify_and_get_timecode()`` raises ``pyotp.OTPVerificationError`` (a subclass of ``pyotp.PyOTPError``) if the OTP
 does not match within the allowed window. Successful verification always returns an integer timecode.
 
+For a built-in confirmation step, pass a caller-supplied atomic store to ``TOTP.verify_and_confirm()``. The store
+must implement ``confirm(device=..., timecode=..., request_id=...)``, compare the supplied timecode with the last
+confirmed one for that device, and advance it under a single atomic operation. ``verify_and_confirm()`` returns a
+``ConfirmationResult`` whose ``timecode`` is the actual matching step and whose ``status`` is one of
+``ConfirmationStatus.CONFIRMED``, ``SUPERSEDED``, or ``UNCERTAIN``. Grant access only when ``result.allowed`` is true.
+``SUPERSEDED`` means a newer timecode was already confirmed for that device. ``UNCERTAIN`` means the store may have
+committed but its reply could not be read; it must not be treated as confirmed, and the caller can reconcile it later
+by looking up the request's ``request_id``.
+
+.. code:: python
+
+    import pyotp
+
+    class DbStore:
+        def __init__(self, db):
+            self.db = db
+
+        def confirm(self, *, device, timecode, request_id):
+            with self.db:
+                updated = self.db.execute(
+                    "UPDATE totp_devices SET last_timecode = ?, request_id = ? "
+                    "WHERE device = ? AND (last_timecode IS NULL OR last_timecode < ?)",
+                    (timecode, request_id, device, timecode),
+                )
+            return pyotp.ConfirmationStatus.CONFIRMED if updated.rowcount == 1 else pyotp.ConfirmationStatus.SUPERSEDED
+
+    result = totp.verify_and_confirm(otp, device=device_id, store=DbStore(db), request_id=request_id)
+    if not result.allowed:
+        ...  # reject; for UNCERTAIN, reconcile with the stored request_id
+
+``verify_and_confirm()`` only logs the device identifier and the actual matching timecode. It never logs the OTP
+or the request identifier. OTP mismatches raise ``pyotp.OTPVerificationError`` before the store is called, so a
+request that does not match within the allowed window never reaches storage.
+
 The check and update must be atomic, so two concurrent requests cannot both accept the same timecode. For example,
 the following function uses a ``sqlite3.Connection`` named ``db`` and a ``totp_credentials`` table with one existing
 row per credential, an ``id`` primary key, and a nullable integer ``last_timecode`` column. Initialize

@@ -2,15 +2,94 @@ from __future__ import annotations
 
 import calendar
 import datetime
+import enum
 import hashlib
+import logging
 import time
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Protocol
 
 from . import utils
 from .exceptions import OTPVerificationError
 from .otp import OTP
 
+logger = logging.getLogger(__name__)
+
 _TIMESTAMP_LIMIT = 253402300800  # 10000-01-01 00:00:00 UTC, exclusive.
+
+
+class ConfirmationStatus(str, enum.Enum):
+    """Outcome of handing a matched timecode to a caller-provided atomic store."""
+
+    CONFIRMED = "confirmed"
+    SUPERSEDED = "superseded"
+    UNCERTAIN = "uncertain"
+
+
+class TimecodeStore(Protocol):
+    """
+    Atomic storage for confirmed TOTP timecodes.
+
+    Implementations must compare ``timecode`` with the last confirmed timecode
+    for ``device`` and update it only when ``timecode`` is greater. The update
+    and comparison must be atomic so concurrent requests cannot both confirm
+    the same timecode. Implementations should persist ``request_id`` alongside
+    the timecode so callers can reconcile an uncertain receipt later.
+    """
+
+    def confirm(self, *, device: str, timecode: int, request_id: str) -> ConfirmationStatus | bool | None:
+        """
+        Atomically compare ``timecode`` with the last confirmed timecode for ``device``.
+
+        :returns: :attr:`ConfirmationStatus.CONFIRMED` or ``True`` when the store
+            advanced the device's timecode; :attr:`ConfirmationStatus.SUPERSEDED`
+            or ``False`` when a newer or equal timecode is already stored; or
+            :attr:`ConfirmationStatus.UNCERTAIN` or ``None`` when the outcome
+            cannot be determined
+        """
+
+
+@dataclass(frozen=True)
+class ConfirmationResult:
+    """A verified TOTP timecode and the atomic store's decision about it."""
+
+    device: str
+    timecode: int
+    request_id: str
+    status: ConfirmationStatus
+
+    @property
+    def matched_timecode(self) -> int:
+        """The actual timecode matched by the OTP within the allowed window."""
+        return self.timecode
+
+    @property
+    def confirmed(self) -> bool:
+        """Whether the atomic store confirmed this timecode."""
+        return self.allowed
+
+    @property
+    def allowed(self) -> bool:
+        """Whether the caller may treat this request as confirmed."""
+        return self.status is ConfirmationStatus.CONFIRMED
+
+    def __bool__(self) -> bool:
+        return self.allowed
+
+
+def _normalize_confirmation(reply: object) -> ConfirmationStatus:
+    if isinstance(reply, ConfirmationStatus) and reply is not ConfirmationStatus.UNCERTAIN:
+        return reply
+    if reply is True:
+        return ConfirmationStatus.CONFIRMED
+    if reply is False:
+        return ConfirmationStatus.SUPERSEDED
+    if isinstance(reply, str):
+        try:
+            return ConfirmationStatus(reply.lower())
+        except ValueError:
+            pass
+    return ConfirmationStatus.UNCERTAIN
 
 
 class TOTP(OTP):
@@ -149,6 +228,77 @@ class TOTP(OTP):
             if utils.strings_equal(str(otp), str(self.generate_otp(timecode + i))):
                 return timecode + i
         raise OTPVerificationError("OTP verification failed")
+
+    def verify_and_confirm(
+        self,
+        otp: str,
+        *,
+        device: str,
+        store: TimecodeStore,
+        request_id: str,
+        for_time: int | float | datetime.datetime | None = None,
+        valid_window: int = 0,
+    ) -> ConfirmationResult:
+        """
+        Verifies the OTP and atomically confirms its matching timecode for a device.
+
+        This is the optional stateful counterpart to :meth:`verify_and_get_timecode`.
+        It verifies the OTP within the allowed window, then passes the actual
+        matching timecode to ``store``. The store is responsible for atomically
+        advancing the last confirmed timecode for ``device``; a timecode is
+        accepted only if it is greater than the previously confirmed one.
+
+        The ``request_id`` is handed to the store so that an application can
+        reconcile an uncertain store receipt by looking the request up later.
+        It is never written to logs.
+
+        .. caution::
+
+            Always gate authentication on :attr:`ConfirmationResult.allowed`
+            (or the result's truth value). A result with
+            :attr:`ConfirmationStatus.UNCERTAIN` means the store may or may not
+            have accepted the timecode and must not grant access. A result with
+            :attr:`ConfirmationStatus.SUPERSEDED` means a newer timecode was
+            already confirmed.
+
+        Unix timestamps are measured in seconds since 1970-01-01 00:00:00 UTC.
+        Naive datetimes are interpreted as local time, respecting ``fold``.
+
+        :param otp: the OTP to check against
+        :param device: caller-defined stable identifier for the credential's device
+        :param store: atomic storage implementing :class:`TimecodeStore`
+        :param request_id: caller's existing request identifier, stored for reconciliation
+        :param for_time: Unix timestamp (int or float) or datetime to check OTP at (defaults to now)
+        :param valid_window: extends the validity to this many counter ticks before and after the current one
+        :returns: the actual matching timecode and the store's confirmation decision
+        :raises pyotp.exceptions.OTPVerificationError: if the OTP does not match within the valid window
+        :raises ValueError: if valid_window is negative or for_time is invalid
+        """
+        if for_time is None:
+            for_time = time.time()
+
+        if valid_window < 0:
+            raise ValueError("valid_window cannot be negative")
+
+        matched_timecode = self.verify_and_get_timecode(otp, for_time=for_time, valid_window=valid_window)
+
+        try:
+            if callable(getattr(store, "confirm", None)):
+                reply = store.confirm(device=device, timecode=matched_timecode, request_id=request_id)
+            elif callable(store):
+                reply = store(device=device, timecode=matched_timecode, request_id=request_id)
+            else:
+                reply = None
+            status = _normalize_confirmation(reply)
+        except Exception:
+            # The store may have committed before its reply was lost. Do not grant
+            # access; the caller can reconcile using request_id.
+            logger.warning("device %s timecode %d", device, matched_timecode)
+            status = ConfirmationStatus.UNCERTAIN
+        else:
+            logger.info("device %s timecode %d", device, matched_timecode)
+
+        return ConfirmationResult(device=device, timecode=matched_timecode, request_id=request_id, status=status)
 
     def provisioning_uri(self, name: str | None = None, *, issuer_name: str | None = None, **kwargs: Any) -> str:
         """

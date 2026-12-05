@@ -12,7 +12,7 @@ from .compat import random
 from .exceptions import OTPVerificationError, PyOTPError
 from .hotp import HOTP
 from .otp import OTP
-from .totp import TOTP
+from .totp import ConfirmationResult, ConfirmationStatus, TOTP, TimecodeStore
 
 
 def random_base32(length: int = 32, chars: Sequence[str] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") -> str:
