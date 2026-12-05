@@ -1,0 +1,3 @@
+name,logical_pos,src_id_at_pos,anchor_src,grade_attribution,allowed_content,expected_html
+合并下游数据（续行落点）,"(r=2,c=0)",R2C0,R1C0,A级（由锚点 R1C0 的 vMerge 决定，与列位置本身无关）,仅保留锚点文本「A级」；续行 R2C0 的「续行占位-应被丢弃」不得出现在 HTML,"<td rowspan=""3"">A级</td> 覆盖 r=1..3,c=0"
+旁边普通格（同列不同身份）,"(r=3,c=1)",R3C1,R3C1,无独立分级；不因其与 R1C1 同列而继承 A级，分级只能由第0列锚点回溯,保留自身原文「整改回函」，colspan=rowspan=1，HTML 为普通 <td>,<td>整改回函</td>

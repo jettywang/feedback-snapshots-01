@@ -1,0 +1,119 @@
+<!doctype html><html lang='zh'><head><meta charset='utf-8'><title>合并单元格分级归属验收</title><style>
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:24px;color:#1f2933}
+h1{font-size:20px}h2{font-size:16px;margin-top:28px;border-left:4px solid #2b6cb0;padding-left:8px}
+table{border-collapse:collapse;margin:12px 0;font-size:13px}
+th,td{border:1px solid #7b8794;padding:6px 10px;vertical-align:top;text-align:left}
+th{background:#e6f0fb}.grade{background:#fff3cd;font-weight:700}
+.continue-cell{background:#f1f1f1;color:#999}
+.span-cell{background:#e8f5e9}.coord{font-family:Menlo,Consolas,monospace;background:#f5f7fa}
+.ok{color:#1a7f37;font-weight:700}.drop{color:#b00020;font-weight:700}
+pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto;font-size:12px;line-height:1.5}
+.small{color:#666;font-size:12px}
+</style></head><body><h1>审核表合并单元格 · 分级归属验收</h1><p class='small'>本文件为单文件离线报告；原始 docx、转换 HTML、索引、原稿 XML 同目录可复查。</p><h2>1. 可在本地读的短表（原稿视角，含 src_id）</h2><table><thead><tr><th>项目<div class='small'>R0C0</div></th><th>项目<div class='small'>R0C1</div></th><th>审批人<div class='small'>R0C2</div></th><th>意见<div class='small'>R0C3</div></th></tr></thead><tbody><tr><td class='grade'>A级<div class='small'>R1C0｜跨行锚点</div></td><td class=''>准入材料<div class='small'>R1C1｜普通格</div></td><td class=''>王敏<div class='small'>R1C2｜普通格</div></td><td class=''>通过<div class='small'>R1C3｜普通格</div></td></tr><tr><td class='continue-cell'>续行占位-应被丢弃<div class='small'>R2C0｜续行（被吸收）</div></td><td class=''>现场核验<div class='small'>R2C1｜普通格</div></td><td class='span-cell'>复核组（跨两列排版）<div class='small'>R2C2｜横向合并×2</div></td></tr><tr><td class='continue-cell'>&nbsp;<div class='small'>R3C0｜续行（被吸收）</div></td><td class=''>整改回函<div class='small'>R3C1｜普通格</div></td><td class=''>李昂<div class='small'>R3C2｜普通格</div></td><td class=''>有条件通过<div class='small'>R3C3｜普通格</div></td></tr><tr><td class='grade'>B级<div class='small'>R4C0｜跨行锚点</div></td><td class='span-cell'>B级合并说明（跨三列排版，不携带分级）<div class='small'>R4C1｜横向合并×3</div></td></tr><tr><td class='continue-cell'>&nbsp;<div class='small'>R5C0｜续行（被吸收）</div></td><td class=''>备案抽查<div class='small'>R5C1｜普通格</div></td><td class=''>陈璐<div class='small'>R5C2｜普通格</div></td><td class=''>备查<div class='small'>R5C3｜普通格</div></td></tr></tbody></table><h2>2. mammoth 转换出的实际标准 HTML 表</h2><pre>&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th&gt;
+        &lt;p&gt;
+          项目
+        &lt;/p&gt;
+      &lt;/th&gt;
+      &lt;th&gt;
+        &lt;p&gt;
+          项目
+        &lt;/p&gt;
+      &lt;/th&gt;
+      &lt;th&gt;
+        &lt;p&gt;
+          审批人
+        &lt;/p&gt;
+      &lt;/th&gt;
+      &lt;th&gt;
+        &lt;p&gt;
+          意见
+        &lt;/p&gt;
+      &lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td rowspan=&quot;3&quot;&gt;
+        &lt;p&gt;
+          A级
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          准入材料
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          王敏
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          通过
+        &lt;/p&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          现场核验
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td colspan=&quot;2&quot;&gt;
+        &lt;p&gt;
+          复核组（跨两列排版）
+        &lt;/p&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          整改回函
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          李昂
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          有条件通过
+        &lt;/p&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td rowspan=&quot;2&quot;&gt;
+        &lt;p&gt;
+          B级
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td colspan=&quot;3&quot;&gt;
+        &lt;p&gt;
+          B级合并说明（跨三列排版，不携带分级）
+        &lt;/p&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          备案抽查
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          陈璐
+        &lt;/p&gt;
+      &lt;/td&gt;
+      &lt;td&gt;
+        &lt;p&gt;
+          备查
+        &lt;/p&gt;
+      &lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;</pre><h2>3. 逻辑网格索引（跨行数据在索引里如何计算）</h2><table><thead><tr><th>逻辑行 r</th><th>列 c=0</th><th>列 c=1</th><th>列 c=2</th><th>列 c=3</th></tr></thead><tbody><tr><td class='coord'>r=0</td><td class=' coord'>逻辑(0,0)<br>锚点 R0C0<br>文本：项目</td><td class=' coord'>逻辑(0,1)<br>锚点 R0C1<br>文本：项目</td><td class=' coord'>逻辑(0,2)<br>锚点 R0C2<br>文本：审批人</td><td class=' coord'>逻辑(0,3)<br>锚点 R0C3<br>文本：意见</td></tr><tr><td class='coord'>r=1</td><td class='grade coord' rowspan=3>逻辑(1,0)<br>锚点 R1C0<br>文本：A级<br><span class='drop'>吸收续行文字：续行占位-应被丢弃</span></td><td class=' coord'>逻辑(1,1)<br>锚点 R1C1<br>文本：准入材料</td><td class=' coord'>逻辑(1,2)<br>锚点 R1C2<br>文本：王敏</td><td class=' coord'>逻辑(1,3)<br>锚点 R1C3<br>文本：通过</td></tr><tr><td class='coord'>r=2</td><td class='small coord'>（被 R1C0 覆盖）</td><td class=' coord'>逻辑(2,1)<br>锚点 R2C1<br>文本：现场核验</td><td class='span-cell coord' colspan=2>逻辑(2,2)<br>锚点 R2C2<br>文本：复核组（跨两列排版）</td><td class='small coord'>（被 R2C2 覆盖）</td></tr><tr><td class='coord'>r=3</td><td class='small coord'>（被 R1C0 覆盖）</td><td class=' coord'>逻辑(3,1)<br>锚点 R3C1<br>文本：整改回函</td><td class=' coord'>逻辑(3,2)<br>锚点 R3C2<br>文本：李昂</td><td class=' coord'>逻辑(3,3)<br>锚点 R3C3<br>文本：有条件通过</td></tr><tr><td class='coord'>r=4</td><td class='grade coord' rowspan=2>逻辑(4,0)<br>锚点 R4C0<br>文本：B级<br><span class='drop'>吸收续行文字：</span></td><td class='span-cell coord' colspan=3>逻辑(4,1)<br>锚点 R4C1<br>文本：B级合并说明（跨三列排版，不携带分级）</td><td class='small coord'>（被 R4C1 覆盖）</td><td class='small coord'>（被 R4C1 覆盖）</td></tr><tr><td class='coord'>r=5</td><td class='small coord'>（被 R4C0 覆盖）</td><td class=' coord'>逻辑(5,1)<br>锚点 R5C1<br>文本：备案抽查</td><td class=' coord'>逻辑(5,2)<br>锚点 R5C2<br>文本：陈璐</td><td class=' coord'>逻辑(5,3)<br>锚点 R5C3<br>文本：备查</td></tr></tbody></table><h2>4. 独立坐标核对表</h2><table><thead><tr><th>核对项</th><th>逻辑坐标</th><th>该位置原稿 tc</th><th>归属锚点</th><th>分级归属判定</th><th>允许保留的内容</th><th>HTML 预期</th></tr></thead><tbody><tr><td>合并下游数据（续行落点）</td><td class='coord'>(r=2,c=0)</td><td class='coord'>R2C0</td><td class='coord'>R1C0</td><td>A级（由锚点 R1C0 的 vMerge 决定，与列位置本身无关）</td><td>仅保留锚点文本「A级」；续行 R2C0 的「续行占位-应被丢弃」不得出现在 HTML</td><td class='coord'>&lt;td rowspan=&quot;3&quot;&gt;A级&lt;/td&gt; 覆盖 r=1..3,c=0</td></tr><tr><td>旁边普通格（同列不同身份）</td><td class='coord'>(r=3,c=1)</td><td class='coord'>R3C1</td><td class='coord'>R3C1</td><td>无独立分级；不因其与 R1C1 同列而继承 A级，分级只能由第0列锚点回溯</td><td>保留自身原文「整改回函」，colspan=rowspan=1，HTML 为普通 &lt;td&gt;</td><td class='coord'>&lt;td&gt;整改回函&lt;/td&gt;</td></tr></tbody></table><p class='small'>规则：索引按单元实际落在的逻辑位置 (r,c) 核对；分级归属沿 vMerge 回到锚点 src_id，审批身份以 src_id 回 word_document.xml 核对；标题文本允许重复（两个「项目」），列位置相同不等于同一分类；横向 gridSpan 仅排版，不产生分级。</p></body></html>
