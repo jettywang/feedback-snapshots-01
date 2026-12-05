@@ -393,6 +393,42 @@ or IRC:
 
 [#{ on Freenode][irc]
 
+## Notification escaping migration
+
+The optional `mustache/notification` layer renders notification templates
+under a switchable escaping policy without changing the templates themselves.
+
+* `:legacy` (default) keeps the historical convention exactly: `{{tag}}`
+  escapes, `{{{tag}}}` emits raw text, so every existing template still
+  produces the same output.
+* `:strict` renders user supplied report text and unproven legacy data as
+  visible text, while fragments registered in an approved layout registry
+  keep their layout role and may contribute markup.
+
+Rendering decisions follow the provenance of each value, not its visible
+text, so report text and an approved layout fragment carrying identical
+text are handled differently. The policy is read at render time, so a
+compiled and cached template follows the current policy when the setting is
+switched or rolled back.
+
+```ruby
+require 'mustache/notification'
+
+registry = Mustache::Notification::LayoutRegistry.new
+registry.register(:layout_slot, '<b>approved</b>')
+
+renderer = Mustache::Notification::Renderer.new(policy: :strict, registry: registry)
+renderer.render(template, data,
+                sources: { layout_slot: :layout, report_slot: :report },
+                partials: { footer: footer_template })
+```
+
+`Renderer#render` is the normal HTML entry; `Renderer#render_preview` is the
+extended entry whose result also retains the original unescaped input and its
+provenance for internal preview. See
+`examples/notification_escape_migration.rb` for a full switch/rollback
+rehearsal and `test/notification_test.rb` for the covered behavior.
+
 ## Meta
 
 * Code: `git clone https://github.com/mustache/mustache.git`
