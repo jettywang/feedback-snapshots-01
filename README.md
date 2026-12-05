@@ -30,6 +30,7 @@ Active Record extensions for HTML sanitization are available in the [`loofah-act
 * Other common HTML transformations are built-in:
   * Add the _nofollow_ attribute to all hyperlinks.
   * Add the _target=\_blank_ attribute to all hyperlinks.
+  * Apply a channel-aware external-link policy (`Loofah::Scrubbers::ChannelLink`) that opens registered external links in a new window with `rel="noopener"` on the public channel, and withdraws those windowing attributes again on an internal channel without touching author-declared rel tokens.
   * Remove _unprintable_ characters from text nodes.
 * Some specialized HTML transformations are also built-in:
   * Where `<br><br>` exists inside a `p` tag, close the `p` and open a new one.
@@ -252,6 +253,33 @@ Loofah.html5_fragment("<span>hello</span> <script>alert('OHAI')</script>") \
       .scrub!(:prune) \
       .scrub!(span2div).to_s
 # => "<div>hello</div> "
+```
+
+### Channel-Aware Links
+
+`Loofah::Scrubbers::ChannelLink` implements a link policy for content that may be published through
+more than one channel. On the `:public` channel, only links whose host is in `external_hosts` open
+in a new window, and each of those links receives `target="_blank"` together with `rel="noopener"`,
+while existing rel tokens such as `nofollow` and `ugc` are preserved. On the `:internal` channel,
+no link opens in a new window, and a document previously scrubbed for `:public` is rolled back: the
+windowing attributes the public scrubber added are withdrawn again, leaving author-declared rel
+tokens and tokens appended by other scrubbers in place. Relative links, anchor links and
+unregistered hosts always navigate in the same window.
+
+``` ruby
+public_scrubber = Loofah::Scrubbers::ChannelLink.new(
+  channel: :public, external_hosts: ["partner.example.com"]
+)
+internal_scrubber = Loofah::Scrubbers::ChannelLink.new(
+  channel: :internal, external_hosts: ["partner.example.com"]
+)
+
+html = '<a href="https://partner.example.com/press">press</a><a href="/local">local</a>'
+published = Loofah.html5_fragment(html).scrub!(public_scrubber).to_html
+# => '<a href="https://partner.example.com/press" ... target="_blank" rel="noopener">press</a><a href="/local">local</a>'
+
+Loofah.html5_fragment(published).scrub!(internal_scrubber).to_html
+# => '<a href="https://partner.example.com/press">press</a><a href="/local">local</a>'
 ```
 
 ### Shorthand

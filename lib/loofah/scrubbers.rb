@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uri"
+
 module Loofah
   #
   #  Loofah provides some built-in scrubbers for sanitizing with
@@ -304,6 +306,116 @@ module Loofah
 
         append_attribute(node, "rel", "noreferrer")
         STOP
+      end
+    end
+
+    #
+    #  === Loofah::Scrubbers::ChannelLink
+    #
+    #  Channel-aware link policy for reports that may be published through more than one channel.
+    #
+    #  - +:public+ only opens registered external links in a new window. Each of those links gets
+    #    +target="_blank"+ together with +rel="noopener"+. Existing rel tokens (for example
+    #    +nofollow+ or +ugc+) and any other author-declared attributes are preserved.
+    #  - +:internal+ never opens a link in a new window. It also rolls back a document previously
+    #    scrubbed for +:public+ (the same manuscript may be re-published through another channel):
+    #    the windowing attributes the public scrubber added are withdrawn again, while rel tokens
+    #    declared by the author or appended by other scrubbers are left in place.
+    #
+    #  Provenance is recorded in +data-*+ attributes, so a later scrub on another channel withdraws
+    #  exactly the attributes this scrubber added. Relative links, anchor links and unregistered
+    #  hosts are never touched and keep navigating in the same window.
+    #
+    #     markup = '<a href="https://partner.example.com/">partner</a><a href="/local">local</a>'
+    #     Loofah.html5_fragment(markup).scrub!(
+    #       Loofah::Scrubbers::ChannelLink.new(channel: :public, external_hosts: ["partner.example.com"])
+    #     )
+    #
+    class ChannelLink < Scrubber
+      MARKER_TARGET_ATTRIBUTE = "data-loofah-target"
+      MARKER_REL_ATTRIBUTE = "data-loofah-rel"
+      WINDOW_REL_TOKEN = "noopener"
+
+      CHANNELS = [:internal, :public].freeze
+
+      def initialize(channel:, external_hosts: []) # rubocop:disable Lint/MissingSuper
+        unless CHANNELS.include?(channel)
+          raise ArgumentError, "channel #{channel.inspect} must be one of #{CHANNELS.inspect}"
+        end
+
+        @channel = channel
+        @external_hosts = Array(external_hosts).map { |host| host.to_s.downcase }
+        @direction = :top_down
+      end
+
+      def scrub(node)
+        return CONTINUE unless anchor?(node)
+
+        @channel == :public ? apply_public_policy(node) : rollback_public_policy(node)
+        STOP
+      end
+
+      private
+
+      def anchor?(node)
+        node.type == Nokogiri::XML::Node::ELEMENT_NODE && node.name == "a"
+      end
+
+      def apply_public_policy(node)
+        return if marked?(node)
+        return unless registered_external_link?(node)
+
+        node.set_attribute(MARKER_TARGET_ATTRIBUTE, node["target"] || "")
+        node.set_attribute(MARKER_REL_ATTRIBUTE, node["rel"] || "")
+        node.set_attribute("target", "_blank")
+        append_attribute(node, "rel", WINDOW_REL_TOKEN)
+      end
+
+      def rollback_public_policy(node)
+        return unless marked?(node)
+
+        restore_target(node)
+        withdraw_window_rel(node)
+        node.remove_attribute(MARKER_TARGET_ATTRIBUTE)
+        node.remove_attribute(MARKER_REL_ATTRIBUTE)
+      end
+
+      def marked?(node)
+        !node[MARKER_TARGET_ATTRIBUTE].nil?
+      end
+
+      def restore_target(node)
+        original_target = node[MARKER_TARGET_ATTRIBUTE]
+        if original_target.empty?
+          node.remove_attribute("target")
+        else
+          node.set_attribute("target", original_target)
+        end
+      end
+
+      # Removes only the noopener token this scrubber appended. When the author already declared
+      # noopener, the rel attribute is left untouched. Tokens appended by other scrubbers after the
+      # public scrub are preserved because only the single windowing token is withdrawn.
+      def withdraw_window_rel(node)
+        baseline_tokens = node[MARKER_REL_ATTRIBUTE].split(/\s+/)
+        return if baseline_tokens.include?(WINDOW_REL_TOKEN)
+
+        remaining_tokens = (node["rel"] || "").split(/\s+/) - [WINDOW_REL_TOKEN]
+        if remaining_tokens.empty?
+          node.remove_attribute("rel")
+        else
+          node.set_attribute("rel", remaining_tokens.join(" "))
+        end
+      end
+
+      def registered_external_link?(node)
+        href = node["href"]
+        return false if href.nil? || href.empty? || href.start_with?("#")
+
+        uri = URI.parse(href)
+        !uri.host.nil? && @external_hosts.include?(uri.host.downcase)
+      rescue URI::InvalidURIError
+        false
       end
     end
 

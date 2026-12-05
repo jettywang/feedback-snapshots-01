@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+* `Loofah::Scrubbers::ChannelLink` applies a channel-aware external-link policy. On the `:public` channel it adds `target="_blank"` and `rel="noopener"` only to links whose host is registered in `external_hosts`, preserving existing rel tokens such as `nofollow` and `ugc`. On the `:internal` channel it withdraws the windowing attributes recorded on a previously public-scrubbed document, restoring the original `target` and removing only the appended `noopener`, so author-declared rel tokens and tokens added by other scrubbers are not removed. Relative links, anchor links and unregistered hosts are never touched.
+
 ## 2.25.3 / 2026-11-01
 
 ### Security
