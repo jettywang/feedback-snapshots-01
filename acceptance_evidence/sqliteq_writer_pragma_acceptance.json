@@ -1,0 +1,961 @@
+{
+  "case_id": "FB-20261205-WORK-58518",
+  "title": "SqliteQueueDatabase 后台 writer 启动/暂停/重连 PRAGMA 验收演练",
+  "generated_at": "2026-12-06T01:37:17",
+  "environment": {
+    "python": "3.12.11",
+    "sqlite": "3.50.4",
+    "peewee": "4.5.3"
+  },
+  "temp_db_path": "/tmp/claude-501/sqliteq-writer-accept-59i32lbw/maintenance_ledger.db",
+  "approved_pragmas": {
+    "foreign_keys": 1,
+    "busy_timeout": 5000
+  },
+  "faulty_pragmas_injection": {
+    "foreign_keys": 0,
+    "busy_timeout": 123
+  },
+  "check_scope": {
+    "pragma_keys": [
+      "foreign_keys",
+      "busy_timeout"
+    ],
+    "read_check_is_read_only": true,
+    "note": "验收检查只执行 PRAGMA 读语句；业务值仅来自账本写入节拍。"
+  },
+  "read_side": {
+    "role": "duty-read-connection",
+    "database_class": "peewee.SqliteDatabase",
+    "connection_id": 4409900336,
+    "thread": {
+      "ident": 8480365952,
+      "name": "MainThread"
+    },
+    "parameters": {
+      "foreign_keys": 1,
+      "busy_timeout": 5000
+    },
+    "pragma_matches_approved": true,
+    "row_snapshots": [
+      {
+        "phase": "before-first-write",
+        "rows": []
+      },
+      {
+        "phase": "after-first-write",
+        "rows": [
+          {
+            "id": 1,
+            "action": "startup-baseline",
+            "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+            "created_at": "2026-12-06 01:37:17.829869"
+          }
+        ]
+      },
+      {
+        "phase": "during-pause",
+        "rows": [
+          {
+            "id": 1,
+            "action": "startup-baseline",
+            "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+            "created_at": "2026-12-06 01:37:17.829869"
+          }
+        ]
+      },
+      {
+        "phase": "after-failed-resume",
+        "rows": [
+          {
+            "id": 1,
+            "action": "startup-baseline",
+            "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+            "created_at": "2026-12-06 01:37:17.829869"
+          }
+        ]
+      },
+      {
+        "phase": "after-successful-resume",
+        "rows": [
+          {
+            "id": 1,
+            "action": "startup-baseline",
+            "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+            "created_at": "2026-12-06 01:37:17.829869"
+          },
+          {
+            "id": 2,
+            "action": "good-resume-write",
+            "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+            "created_at": "2026-12-06 01:37:17.861081"
+          }
+        ]
+      }
+    ],
+    "final_rows": [
+      {
+        "id": 1,
+        "action": "startup-baseline",
+        "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+        "created_at": "2026-12-06 01:37:17.829869"
+      },
+      {
+        "id": 2,
+        "action": "good-resume-write",
+        "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+        "created_at": "2026-12-06 01:37:17.861081"
+      }
+    ]
+  },
+  "writer_side": {
+    "database_class": "tests.test_sqliteq_writer_pragma_acceptance.LedgerQueueDatabase",
+    "writer_class": "AcceptanceWriter(playhouse.sqliteq.Writer)",
+    "writer_thread": {
+      "ident": 6184644608,
+      "name": "Thread-1 (run_writer)"
+    },
+    "connection_lifecycle": [
+      {
+        "seq": 1,
+        "profile": "approved",
+        "connection_id": 4410791376,
+        "thread": "Thread-1 (run_writer)",
+        "observed_pragmas": {
+          "foreign_keys": 1,
+          "busy_timeout": 5000
+        }
+      },
+      {
+        "seq": 2,
+        "profile": "faulty",
+        "connection_id": 4410793776,
+        "thread": "Thread-1 (run_writer)",
+        "observed_pragmas": {
+          "foreign_keys": 0,
+          "busy_timeout": 123
+        }
+      },
+      {
+        "seq": 3,
+        "profile": "approved",
+        "connection_id": 4410795216,
+        "thread": "Thread-1 (run_writer)",
+        "observed_pragmas": {
+          "foreign_keys": 1,
+          "busy_timeout": 5000
+        }
+      }
+    ],
+    "close_log": [
+      {
+        "conn_id": 4410791376,
+        "thread_ident": 6184644608,
+        "thread_name": "Thread-1 (run_writer)"
+      },
+      {
+        "conn_id": 4410793776,
+        "thread_ident": 6184644608,
+        "thread_name": "Thread-1 (run_writer)"
+      },
+      {
+        "conn_id": 4410795216,
+        "thread_ident": 6184644608,
+        "thread_name": "Thread-1 (run_writer)"
+      }
+    ],
+    "execute_binding_log": [
+      {
+        "seq": 1,
+        "sql": "INSERT INTO \"maintenance_ledger_entry\" (\"action\", \"note\", \"created_at\") VALUES (?, ?, ?)",
+        "params": [
+          "startup-baseline",
+          "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "2026-12-06 01:37:17.829869"
+        ],
+        "conn_id": 4410791376,
+        "thread_ident": 6184644608,
+        "thread_name": "Thread-1 (run_writer)"
+      },
+      {
+        "seq": 2,
+        "sql": "INSERT INTO \"maintenance_ledger_entry\" (\"action\", \"note\", \"created_at\") VALUES (?, ?, ?)",
+        "params": [
+          "good-resume-write",
+          "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+          "2026-12-06 01:37:17.861081"
+        ],
+        "conn_id": 4410795216,
+        "thread_ident": 6184644608,
+        "thread_name": "Thread-1 (run_writer)"
+      }
+    ]
+  },
+  "writer_generations": [
+    {
+      "generation": 1,
+      "role": "startup-approved",
+      "profile": "approved",
+      "connection_id": 4410791376,
+      "writer_thread": {
+        "ident": 6184644608,
+        "name": "Thread-1 (run_writer)"
+      },
+      "applied_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "writer_read_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "acceptance_read_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "mismatches": [],
+      "verdict": "approved",
+      "next_write": {
+        "action": "startup-baseline",
+        "model": "MaintenanceLedgerEntry.create",
+        "sql": "INSERT INTO \"maintenance_ledger_entry\" (\"action\", \"note\", \"created_at\") VALUES (?, ?, ?)",
+        "executed_connection_id": 4410791376,
+        "binding_match": true,
+        "row_id": 1
+      }
+    },
+    {
+      "generation": 2,
+      "role": "failed-reconnect-rejected",
+      "profile": "faulty",
+      "connection_id": 4410793776,
+      "writer_thread": {
+        "ident": 6184644608,
+        "name": "Thread-1 (run_writer)"
+      },
+      "applied_pragmas": {
+        "foreign_keys": 0,
+        "busy_timeout": 123
+      },
+      "writer_read_pragmas": {
+        "foreign_keys": 0,
+        "busy_timeout": 123
+      },
+      "acceptance_read_pragmas": {
+        "foreign_keys": 0,
+        "busy_timeout": 123
+      },
+      "mismatches": [
+        {
+          "pragma": "foreign_keys",
+          "approved": 1,
+          "actual": 0
+        },
+        {
+          "pragma": "busy_timeout",
+          "approved": 5000,
+          "actual": 123
+        }
+      ],
+      "verdict": "rejected",
+      "resume_failure_observed": true,
+      "pending_todo": {
+        "sql": "INSERT INTO maintenance_ledger_entry (action, note, created_at) VALUES (?, ?, ?)",
+        "params": [
+          "bad-resume-pending",
+          "不合格恢复窗口中的待办，必须被拦截",
+          "2026-12-06 01:37:17"
+        ],
+        "outcome": "rejected",
+        "error_type": "WriterConnectionRejected",
+        "error": "Writer 新连接未通过 PRAGMA 验收，待办未在该连接执行: foreign_keys: approved=1 actual=0; busy_timeout: approved=5000 actual=123",
+        "mismatches": [
+          {
+            "pragma": "foreign_keys",
+            "approved": 1,
+            "actual": 0
+          },
+          {
+            "pragma": "busy_timeout",
+            "approved": 5000,
+            "actual": 123
+          }
+        ],
+        "committed": false
+      },
+      "post_rejection_probe": {
+        "raised": "WriterPaused"
+      },
+      "drain_records": [
+        {
+          "op": "QUERY",
+          "sql": "INSERT INTO maintenance_ledger_entry (action, note, created_at) VALUES (?, ?, ?)"
+        }
+      ]
+    },
+    {
+      "generation": 3,
+      "role": "approved-reconnect",
+      "profile": "approved",
+      "connection_id": 4410795216,
+      "writer_thread": {
+        "ident": 6184644608,
+        "name": "Thread-1 (run_writer)"
+      },
+      "applied_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "writer_read_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "acceptance_read_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "mismatches": [],
+      "verdict": "approved",
+      "next_write": {
+        "action": "good-resume-write",
+        "model": "MaintenanceLedgerEntry.create",
+        "sql": "INSERT INTO \"maintenance_ledger_entry\" (\"action\", \"note\", \"created_at\") VALUES (?, ?, ?)",
+        "executed_connection_id": 4410795216,
+        "binding_match": true,
+        "row_id": 2
+      }
+    }
+  ],
+  "pause_phase": {
+    "pause_returned": true,
+    "paused_request": {
+      "action": "paused-request",
+      "raised": "WriterPaused",
+      "message": ""
+    },
+    "convention": "playhouse.sqliteq.Writer.wait_unpause 对暂停期间 QUERY 回执 WriterPaused",
+    "rows_after_pause": [
+      {
+        "id": 1,
+        "action": "startup-baseline",
+        "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+        "created_at": "2026-12-06 01:37:17.829869"
+      }
+    ]
+  },
+  "new_reader": {
+    "reader": "fresh sqlite3.connect (independent new reader)",
+    "connection_id": 4410795936,
+    "observed_pragmas": {
+      "foreign_keys": 0,
+      "busy_timeout": 10000
+    },
+    "rows": [
+      {
+        "id": 1,
+        "action": "startup-baseline",
+        "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+        "created_at": "2026-12-06 01:37:17.829869"
+      },
+      {
+        "id": 2,
+        "action": "good-resume-write",
+        "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+        "created_at": "2026-12-06 01:37:17.861081"
+      }
+    ],
+    "row_actions": [
+      "startup-baseline",
+      "good-resume-write"
+    ]
+  },
+  "standin_negative_control": {
+    "read_side": {
+      "conn_id": 4410796416,
+      "thread_ident": 8480365952,
+      "thread_name": "MainThread",
+      "pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      }
+    },
+    "read_pragma_matches": true,
+    "writer_conn_id": 4410798096,
+    "writer_thread": {
+      "ident": 6201470976,
+      "name": "Thread-2 (run_writer)"
+    },
+    "controls": [
+      {
+        "name": "read-connection-standin",
+        "standin_conn_id": 4410796416,
+        "writer_conn_id": 4410798096,
+        "pragma_report": {
+          "foreign_keys": 1,
+          "busy_timeout": 5000
+        },
+        "pragma_matches": true,
+        "binding_matches": false,
+        "verdict": "REJECTED",
+        "error": "连接身份未绑定: 受检连接 id=4410796416（线程 MainThread）不是 Writer 实际连接 id=4410798096；读连接替身即使 PRAGMA 正确也不能通过 Writer 验收"
+      },
+      {
+        "name": "faulty-pragma-standin",
+        "standin_conn_id": 4410798816,
+        "writer_conn_id": 4410798096,
+        "pragma_report": {
+          "foreign_keys": 0,
+          "busy_timeout": 10
+        },
+        "pragma_matches": false,
+        "mismatches": [
+          {
+            "pragma": "foreign_keys",
+            "approved": 1,
+            "actual": 0
+          },
+          {
+            "pragma": "busy_timeout",
+            "approved": 5000,
+            "actual": 10
+          }
+        ],
+        "binding_matches": false,
+        "verdict": "REJECTED",
+        "error": "PRAGMA 与批准值不符: [{\"pragma\": \"foreign_keys\", \"approved\": 1, \"actual\": 0}, {\"pragma\": \"busy_timeout\", \"approved\": 5000, \"actual\": 10}]"
+      }
+    ],
+    "real_writer_connection_accepted": true
+  },
+  "timeline": [
+    {
+      "t_seconds": 0.001,
+      "phase": "setup",
+      "event": "临时库与账本表就绪",
+      "db": "/tmp/claude-501/sqliteq-writer-accept-59i32lbw/maintenance_ledger.db"
+    },
+    {
+      "t_seconds": 0.002,
+      "phase": "read-side",
+      "event": "值班读连接 PRAGMA 验收通过",
+      "conn_id": 4409900336,
+      "pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "thread": "MainThread"
+    },
+    {
+      "t_seconds": 0.002,
+      "phase": "writer-start",
+      "event": "后台 Writer 线程已启动"
+    },
+    {
+      "t_seconds": 0.017,
+      "phase": "writer-start",
+      "event": "启动验收通过，Writer 进入队列处理",
+      "writer_conn_id": 4410791376,
+      "writer_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "acceptance_pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      },
+      "profile": "approved"
+    },
+    {
+      "t_seconds": 0.018,
+      "phase": "first-write",
+      "event": "第一次写入完成并被读端看到",
+      "row_id": 1,
+      "executed_conn_id": 4410791376,
+      "binding_match": true
+    },
+    {
+      "t_seconds": 0.018,
+      "phase": "pause",
+      "event": "Writer 已暂停并关闭启动连接",
+      "closed_conn_ids": [
+        4410791376
+      ]
+    },
+    {
+      "t_seconds": 0.018,
+      "phase": "pause",
+      "event": "暂停期间请求按队列约定结束",
+      "outcome": "WriterPaused"
+    },
+    {
+      "t_seconds": 0.033,
+      "phase": "bad-resume",
+      "event": "不合格新连接已建立，待办已入队等待验收裁决",
+      "new_conn_id": 4410793776,
+      "actual_pragmas": {
+        "foreign_keys": 0,
+        "busy_timeout": 123
+      },
+      "mismatches": [
+        {
+          "pragma": "foreign_keys",
+          "approved": 1,
+          "actual": 0
+        },
+        {
+          "pragma": "busy_timeout",
+          "approved": 5000,
+          "actual": 123
+        }
+      ]
+    },
+    {
+      "t_seconds": 0.033,
+      "phase": "bad-resume",
+      "event": "恢复验收失败，待办被拦截，Writer 回到暂停",
+      "decision": "rejected",
+      "pending": "rejected",
+      "parked_probe": "WriterPaused"
+    },
+    {
+      "t_seconds": 0.048,
+      "phase": "good-resume",
+      "event": "正确参数恢复验收通过",
+      "writer_conn_id": 4410795216,
+      "pragmas": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      }
+    },
+    {
+      "t_seconds": 0.049,
+      "phase": "good-resume",
+      "event": "恢复后写入落盘并被读端看到",
+      "row_id": 2,
+      "executed_conn_id": 4410795216,
+      "binding_match": true
+    },
+    {
+      "t_seconds": 0.049,
+      "phase": "new-reader",
+      "event": "全新读者核对到持久行",
+      "rows": [
+        {
+          "id": 1,
+          "action": "startup-baseline",
+          "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "created_at": "2026-12-06 01:37:17.829869"
+        },
+        {
+          "id": 2,
+          "action": "good-resume-write",
+          "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+          "created_at": "2026-12-06 01:37:17.861081"
+        }
+      ],
+      "reader_conn_id": 4410795936
+    },
+    {
+      "t_seconds": 0.066,
+      "phase": "standin-control",
+      "event": "读连接替身反例演练完成",
+      "read_standin": "REJECTED",
+      "faulty_standin": "REJECTED"
+    },
+    {
+      "t_seconds": 0.066,
+      "phase": "teardown",
+      "event": "Writer 已停止，读连接已关闭"
+    }
+  ],
+  "assertions": [
+    {
+      "name": "读连接 PRAGMA 符合批准值",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "演练开始时账本为空",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "启动连接 Writer 线程回读参数符合批准值",
+      "ok": true,
+      "detail": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      }
+    },
+    {
+      "name": "启动连接验收方独立复核符合批准值",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "启动报告连接与连接留痕一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "首次写入返回主键",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "首次写入执行在刚通过检查的连接上",
+      "ok": true,
+      "detail": {
+        "write_conn_id": 4410791376,
+        "inspected_conn_id": 4410791376
+      }
+    },
+    {
+      "name": "首次写入由 Writer 线程执行",
+      "ok": true,
+      "detail": {
+        "exec_thread": "Thread-1 (run_writer)",
+        "writer_thread": "Thread-1 (run_writer)"
+      }
+    },
+    {
+      "name": "读端能看到首次写入的行",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "action": "startup-baseline",
+          "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "created_at": "2026-12-06 01:37:17.829869"
+        }
+      ]
+    },
+    {
+      "name": "暂停后旧 Writer 连接已关闭留痕",
+      "ok": true,
+      "detail": [
+        {
+          "conn_id": 4410791376,
+          "thread_ident": 6184644608,
+          "thread_name": "Thread-1 (run_writer)"
+        },
+        {
+          "conn_id": 4410793776,
+          "thread_ident": 6184644608,
+          "thread_name": "Thread-1 (run_writer)"
+        },
+        {
+          "conn_id": 4410795216,
+          "thread_ident": 6184644608,
+          "thread_name": "Thread-1 (run_writer)"
+        }
+      ]
+    },
+    {
+      "name": "暂停期间写入以现有队列约定 WriterPaused 结束",
+      "ok": true,
+      "detail": {
+        "action": "paused-request",
+        "raised": "WriterPaused",
+        "message": ""
+      }
+    },
+    {
+      "name": "暂停期间失败请求未提交业务值，账本仍只有首行",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "action": "startup-baseline",
+          "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "created_at": "2026-12-06 01:37:17.829869"
+        }
+      ]
+    },
+    {
+      "name": "演练注入确实造成参数不符",
+      "ok": true,
+      "detail": [
+        {
+          "pragma": "foreign_keys",
+          "approved": 1,
+          "actual": 0
+        },
+        {
+          "pragma": "busy_timeout",
+          "approved": 5000,
+          "actual": 123
+        }
+      ]
+    },
+    {
+      "name": "Writer 线程回读同样观察到不符",
+      "ok": true,
+      "detail": {
+        "foreign_keys": 0,
+        "busy_timeout": 123
+      }
+    },
+    {
+      "name": "Writer 完成不合格连接关闭与待办排空",
+      "ok": true,
+      "detail": "state=waiting-unpause"
+    },
+    {
+      "name": "待办在不合格连接上被拦截并给出处理结果",
+      "ok": true,
+      "detail": {
+        "sql": "INSERT INTO maintenance_ledger_entry (action, note, created_at) VALUES (?, ?, ?)",
+        "params": [
+          "bad-resume-pending",
+          "不合格恢复窗口中的待办，必须被拦截",
+          "2026-12-06 01:37:17"
+        ],
+        "outcome": "rejected",
+        "error_type": "WriterConnectionRejected",
+        "error": "Writer 新连接未通过 PRAGMA 验收，待办未在该连接执行: foreign_keys: approved=1 actual=0; busy_timeout: approved=5000 actual=123",
+        "mismatches": [
+          {
+            "pragma": "foreign_keys",
+            "approved": 1,
+            "actual": 0
+          },
+          {
+            "pragma": "busy_timeout",
+            "approved": 5000,
+            "actual": 123
+          }
+        ],
+        "committed": false
+      }
+    },
+    {
+      "name": "验收失败后不合格连接已关闭",
+      "ok": true,
+      "detail": [
+        {
+          "conn_id": 4410791376,
+          "thread_ident": 6184644608,
+          "thread_name": "Thread-1 (run_writer)"
+        },
+        {
+          "conn_id": 4410793776,
+          "thread_ident": 6184644608,
+          "thread_name": "Thread-1 (run_writer)"
+        },
+        {
+          "conn_id": 4410795216,
+          "thread_ident": 6184644608,
+          "thread_name": "Thread-1 (run_writer)"
+        }
+      ]
+    },
+    {
+      "name": "闸门记录了待办排空处理",
+      "ok": true,
+      "detail": [
+        [
+          {
+            "op": "QUERY",
+            "sql": "INSERT INTO maintenance_ledger_entry (action, note, created_at) VALUES (?, ?, ?)"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "恢复失败后 Writer 未放行写入（仍按暂停约定拒绝）",
+      "ok": true,
+      "detail": {
+        "raised": "WriterPaused"
+      }
+    },
+    {
+      "name": "不合格恢复及其待办均未产生业务行",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "action": "startup-baseline",
+          "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "created_at": "2026-12-06 01:37:17.829869"
+        }
+      ]
+    },
+    {
+      "name": "再次恢复的新连接参数符合批准值（Writer 回读）",
+      "ok": true,
+      "detail": {
+        "foreign_keys": 1,
+        "busy_timeout": 5000
+      }
+    },
+    {
+      "name": "再次恢复的新连接参数符合批准值（验收独立复核）",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "第三次连接身份与留痕一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复后写入返回主键",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "恢复后写入执行在刚通过检查的新连接上",
+      "ok": true,
+      "detail": {
+        "write_conn_id": 4410795216,
+        "inspected_conn_id": 4410795216
+      }
+    },
+    {
+      "name": "成功恢复后读端看到两行且顺序正确",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "action": "startup-baseline",
+          "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "created_at": "2026-12-06 01:37:17.829869"
+        },
+        {
+          "id": 2,
+          "action": "good-resume-write",
+          "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+          "created_at": "2026-12-06 01:37:17.861081"
+        }
+      ]
+    },
+    {
+      "name": "全新读者看到且仅看到两条已批准写入的行",
+      "ok": true,
+      "detail": [
+        {
+          "id": 1,
+          "action": "startup-baseline",
+          "note": "启动验收通过后，Writer 实际连接上的第一项账本写入",
+          "created_at": "2026-12-06 01:37:17.829869"
+        },
+        {
+          "id": 2,
+          "action": "good-resume-write",
+          "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入",
+          "created_at": "2026-12-06 01:37:17.861081"
+        }
+      ]
+    },
+    {
+      "name": "读连接替身被 Writer 验收拒绝（身份不绑定）",
+      "ok": true,
+      "detail": {
+        "name": "read-connection-standin",
+        "standin_conn_id": 4410796416,
+        "writer_conn_id": 4410798096,
+        "pragma_report": {
+          "foreign_keys": 1,
+          "busy_timeout": 5000
+        },
+        "pragma_matches": true,
+        "binding_matches": false,
+        "verdict": "REJECTED",
+        "error": "连接身份未绑定: 受检连接 id=4410796416（线程 MainThread）不是 Writer 实际连接 id=4410798096；读连接替身即使 PRAGMA 正确也不能通过 Writer 验收"
+      }
+    },
+    {
+      "name": "参数不合格替身被拒绝",
+      "ok": true,
+      "detail": {
+        "name": "faulty-pragma-standin",
+        "standin_conn_id": 4410798816,
+        "writer_conn_id": 4410798096,
+        "pragma_report": {
+          "foreign_keys": 0,
+          "busy_timeout": 10
+        },
+        "pragma_matches": false,
+        "mismatches": [
+          {
+            "pragma": "foreign_keys",
+            "approved": 1,
+            "actual": 0
+          },
+          {
+            "pragma": "busy_timeout",
+            "approved": 5000,
+            "actual": 10
+          }
+        ],
+        "binding_matches": false,
+        "verdict": "REJECTED",
+        "error": "PRAGMA 与批准值不符: [{\"pragma\": \"foreign_keys\", \"approved\": 1, \"actual\": 0}, {\"pragma\": \"busy_timeout\", \"approved\": 5000, \"actual\": 10}]"
+      }
+    },
+    {
+      "name": "真正 Writer 连接通过同一道验收",
+      "ok": true,
+      "detail": {
+        "read_side": {
+          "conn_id": 4410796416,
+          "thread_ident": 8480365952,
+          "thread_name": "MainThread",
+          "pragmas": {
+            "foreign_keys": 1,
+            "busy_timeout": 5000
+          }
+        },
+        "read_pragma_matches": true,
+        "writer_conn_id": 4410798096,
+        "writer_thread": {
+          "ident": 6201470976,
+          "name": "Thread-2 (run_writer)"
+        },
+        "controls": [
+          {
+            "name": "read-connection-standin",
+            "standin_conn_id": 4410796416,
+            "writer_conn_id": 4410798096,
+            "pragma_report": {
+              "foreign_keys": 1,
+              "busy_timeout": 5000
+            },
+            "pragma_matches": true,
+            "binding_matches": false,
+            "verdict": "REJECTED",
+            "error": "连接身份未绑定: 受检连接 id=4410796416（线程 MainThread）不是 Writer 实际连接 id=4410798096；读连接替身即使 PRAGMA 正确也不能通过 Writer 验收"
+          },
+          {
+            "name": "faulty-pragma-standin",
+            "standin_conn_id": 4410798816,
+            "writer_conn_id": 4410798096,
+            "pragma_report": {
+              "foreign_keys": 0,
+              "busy_timeout": 10
+            },
+            "pragma_matches": false,
+            "mismatches": [
+              {
+                "pragma": "foreign_keys",
+                "approved": 1,
+                "actual": 0
+              },
+              {
+                "pragma": "busy_timeout",
+                "approved": 5000,
+                "actual": 10
+              }
+            ],
+            "binding_matches": false,
+            "verdict": "REJECTED",
+            "error": "PRAGMA 与批准值不符: [{\"pragma\": \"foreign_keys\", \"approved\": 1, \"actual\": 0}, {\"pragma\": \"busy_timeout\", \"approved\": 5000, \"actual\": 10}]"
+          }
+        ],
+        "real_writer_connection_accepted": true
+      }
+    }
+  ],
+  "overall": "PASS"
+}

@@ -1,0 +1,31 @@
+Unable to import APSW extension tests, skipping.
+Unable to import cysqlite tests, skipping.
+Unable to import flask tests, skipping.
+Unable to import postgres extension tests, skipping.
+Unable to import SQLCipher extension tests, skipping.
+Unable to import asyncio tests, skipping.
+Unable to import pydantic tests, skipping.
+[  0.001s] setup      临时库与账本表就绪 {"db": "/tmp/claude-501/sqliteq-writer-accept-59i32lbw/maintenance_ledger.db"}
+[  0.002s] read-side  值班读连接 PRAGMA 验收通过 {"conn_id": 4409900336, "pragmas": {"foreign_keys": 1, "busy_timeout": 5000}, "thread": "MainThread"}
+[  0.002s] writer-start 后台 Writer 线程已启动 
+[  0.017s] writer-start 启动验收通过，Writer 进入队列处理 {"writer_conn_id": 4410791376, "writer_pragmas": {"foreign_keys": 1, "busy_timeout": 5000}, "acceptance_pragmas": {"foreign_keys": 1, "busy_timeout": 5000}, "profile": "approved"}
+[  0.018s] first-write 第一次写入完成并被读端看到 {"row_id": 1, "executed_conn_id": 4410791376, "binding_match": true}
+[  0.018s] pause      Writer 已暂停并关闭启动连接 {"closed_conn_ids": [4410791376]}
+[  0.018s] pause      暂停期间请求按队列约定结束 {"outcome": "WriterPaused"}
+[  0.033s] bad-resume 不合格新连接已建立，待办已入队等待验收裁决 {"new_conn_id": 4410793776, "actual_pragmas": {"foreign_keys": 0, "busy_timeout": 123}, "mismatches": [{"pragma": "foreign_keys", "approved": 1, "actual": 0}, {"pragma": "busy_timeout", "approved": 5000, "actual": 123}]}
+[  0.033s] bad-resume 恢复验收失败，待办被拦截，Writer 回到暂停 {"decision": "rejected", "pending": "rejected", "parked_probe": "WriterPaused"}
+[  0.048s] good-resume 正确参数恢复验收通过 {"writer_conn_id": 4410795216, "pragmas": {"foreign_keys": 1, "busy_timeout": 5000}}
+[  0.049s] good-resume 恢复后写入落盘并被读端看到 {"row_id": 2, "executed_conn_id": 4410795216, "binding_match": true}
+[  0.049s] new-reader 全新读者核对到持久行 {"rows": [{"id": 1, "action": "startup-baseline", "note": "启动验收通过后，Writer 实际连接上的第一项账本写入", "created_at": "2026-12-06 01:37:17.829869"}, {"id": 2, "action": "good-resume-write", "note": "用正确设置再次恢复后，新 Writer 连接上的第一项写入", "created_at": "2026-12-06 01:37:17.861081"}], "reader_conn_id": 4410795936}
+[  0.066s] standin-control 读连接替身反例演练完成 {"read_standin": "REJECTED", "faulty_standin": "REJECTED"}
+[  0.066s] teardown   Writer 已停止，读连接已关闭 
+证据已保存: /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58518/workspace/acceptance_evidence/sqliteq_writer_pragma_acceptance.json
+
+==== 验收结论: PASS ====
+证据文件: /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58518/workspace/acceptance_evidence/sqliteq_writer_pragma_acceptance.json
+临时数据库: /tmp/claude-501/sqliteq-writer-accept-59i32lbw/maintenance_ledger.db
+读端连接 id=4409900336 参数={'foreign_keys': 1, 'busy_timeout': 5000}
+Writer 第1代连接 id=4410791376 剖面=approved 裁决=approved
+Writer 第2代连接 id=4410793776 剖面=faulty 裁决=rejected
+Writer 第3代连接 id=4410795216 剖面=approved 裁决=approved
+新读者看到的行: ['startup-baseline', 'good-resume-write']
