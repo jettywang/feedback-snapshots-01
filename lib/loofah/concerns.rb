@@ -120,6 +120,21 @@ module Loofah
     def to_text(options = {})
       Loofah.remove_extraneous_whitespace(dup.scrub!(:newline_block_elements).text(options))
     end
+
+    #
+    #  Returns a TextEvidence::Report that explains where every character of #to_text came from.
+    #
+    #  The report's +text+ is identical to #to_text called with the same options, but each span
+    #  names the source node, its path, and whether the characters were literal text, a generated
+    #  block or line-break newline, or a newline left by whitespace collapsing.
+    #
+    #    report = Loofah.html5_fragment("<p>alpha</p><p>beta</p>").to_text_evidence
+    #    report.text                      # => "\nalpha\n\nbeta\n"
+    #    report.generated_spans.length    # => 4
+    #
+    def to_text_evidence(options = {})
+      Loofah::TextEvidence.analyze(self, options)
+    end
   end
 
   module DocumentDecorator # :nodoc:
