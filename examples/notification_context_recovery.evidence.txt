@@ -1,0 +1,122 @@
+
+========================================================================
+0. 环境
+========================================================================
+  ruby      : 4.0.7 (arm64-darwin25)
+  mustache  : 1.1.3 @ /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/template.rb
+  复用实例  : RecoveryEvidence::Renderer（同一 @context / 同一已编译模板跨调用复用）
+  本地替身  : RecoveryEvidence::MaterialFeed（T-002 注入正常资料中断）
+
+========================================================================
+1. 初始 Context 栈（复用前）
+========================================================================
+  [STACK initial] depth=1: mustache:RecoveryEvidence::Renderer
+
+========================================================================
+2. 第一封 N-0001 首次渲染：处理到第二个工单 T-002 的内层渲染
+========================================================================
+  --- 实际抛出的最初错误（调用者保留同一对象，不包装、不替换）---
+  class     : RecoveryEvidence::Interruption (RecoveryEvidence::Interruption)
+  object_id : 416
+  ticket    : T-002 / source=material-feed-double
+  message   : 正常资料中断（受控错误）[material-feed-double] 工单T-002: 资料源返回中断，资料包缺失（本地替身）
+  backtrace :
+    examples/notification_context_recovery.rb:39:in 'RecoveryEvidence::MaterialFeed#material_title'
+    examples/notification_context_recovery.rb:52:in 'RecoveryEvidence::TicketMaterial#material_title'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/context.rb:169:in 'Method#call'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/context.rb:169:in 'Mustache::Context#find'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/context.rb:116:in 'block in Mustache::Context#fetch'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/context.rb:112:in 'Array#each'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/context.rb:112:in 'Mustache::Context#fetch'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/context.rb:94:in 'Mustache::Context#[]'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/template.rb:163:in 'block in render'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/template.rb:122:in 'Array#map'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/template.rb:122:in 'render'
+    /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58510/workspace/lib/mustache/template.rb:44:in 'Mustache::Template#render'
+  替身资料调用顺序: ["T-001", "T-002"]
+  --- 受控错误抛出瞬间的真实栈（替身快照，栈顶在前）---
+    1) material:T-002
+    2) hash[materials,summary,ticket_id]
+    3) hash[notification_id,notification_title,tickets]
+    4) mustache:RecoveryEvidence::Renderer
+  --- 调用者边界 rescue 之后的栈 ---
+  [STACK after-rescue] depth=1: mustache:RecoveryEvidence::Renderer
+  --- 本阶段 push/pop 栈事件时间线 ---
+    PUSH depth=2  hash[notification_id,notification_title,tickets]
+    PUSH depth=3  hash[materials,summary,ticket_id]
+    PUSH depth=4  material:T-001
+    POP  depth=3  material:T-001
+    POP  depth=2  hash[materials,summary,ticket_id]
+    PUSH depth=3  hash[materials,summary,ticket_id]
+    PUSH depth=4  material:T-002
+    POP  depth=3  material:T-002
+    POP  depth=2  hash[materials,summary,ticket_id]
+    POP  depth=1  hash[notification_id,notification_title,tickets]
+  PASS  第一封在 T-002 内层抛出受控错误
+  PASS  错误真实经过 Mustache 栈查找链路
+  PASS  抛错瞬间栈包含内层资料帧/失败工单帧/外层/复用实例
+  PASS  rescue 后失败分支数据已退出，栈只剩复用实例帧
+  PASS  rescue 后通过上下文查找取不到失败工单字段
+  PASS  失败阶段 push/pop 完全配对（ensure 释放生效）
+
+========================================================================
+3. 调用者决定继续外层：第一封外层恢复后的普通消息（实际渲染文本）
+========================================================================
+  <<< 渲染输出开始
+  | 【反馈管家通知中心】第一封：工单进度通知（外层已恢复）（通知号 N-0001）
+  | - 工单 T-001｜工单T-001的处理摘要
+  |   资料行：《T-001 验收资料包》
+  | - 工单 T-002｜工单T-002的处理摘要（资料中断，已登记恢复）
+  |   资料行：资料暂时中断，恢复后补发
+  | 共用客服：notify@feedback.example
+  >>> 渲染输出结束
+  [STACK after-recovered] depth=1: mustache:RecoveryEvidence::Renderer
+  PASS  外层已有共用值（品牌/客服邮箱）仍正常渲染
+  PASS  外层恢复消息保留第一封身份与 T-001 正常资料
+  PASS  失败工单以安全降级文案续跑外层
+  PASS  普通消息未泄漏受控异常类型/原始异常文案
+  PASS  外层恢复渲染后栈平衡
+  PASS  恢复阶段 push/pop 配对
+
+========================================================================
+4. 下一封通知 N-0002：同一 Mustache 实例的完整正常渲染
+========================================================================
+  <<< 渲染输出开始
+  | 【反馈管家通知中心】第二封：账户安全提醒（通知号 N-0002）
+  | - 工单 T-003｜工单T-003的处理摘要
+  |   资料行：《T-003 验收资料包》
+  | - 工单 T-004｜工单T-004的处理摘要
+  |   资料行：《T-004 验收资料包》
+  | 共用客服：notify@feedback.example
+  >>> 渲染输出结束
+  [STACK after-next] depth=1: mustache:RecoveryEvidence::Renderer
+  --- 下一封渲染期的栈探针文本（{{stack_path}} 实际渲染结果，转义后）---
+  | 栈探针：hash[notification_id,notification_title,tickets] &gt; mustache:RecoveryEvidence::Renderer
+  [STACK after-probe] depth=1: mustache:RecoveryEvidence::Renderer
+  PASS  下一封只渲染自身工单 T-003/T-004 与共用配置
+  PASS  下一封文本不含第一封/失败分支任何数据
+  PASS  下一封渲染后栈只剩复用实例帧
+  PASS  栈探针证明下一封渲染期查找栈无失败残留帧
+  PASS  探针渲染后栈仍平衡
+  PASS  下一封阶段 push/pop 配对
+
+========================================================================
+5. 对照：一次完整正常通知（N-0099，逐字文本契约）
+========================================================================
+  <<< 渲染输出开始
+  | 【反馈管家通知中心】完整正常通知对照（通知号 N-0099）
+  | - 工单 T-001｜工单T-001的处理摘要
+  |   资料行：《T-001 验收资料包》
+  | - 工单 T-002｜工单T-002的处理摘要
+  |   资料行：《T-002 验收资料包》
+  | 共用客服：notify@feedback.example
+  >>> 渲染输出结束
+  PASS  完整正常通知与期望文本逐字一致
+
+========================================================================
+6. 最初错误留存复核
+========================================================================
+  PASS  最初错误对象在全程结束后仍是同一对象且未被包装/覆盖
+
+[验收检查] 20/20 通过
+结果：ALL CHECKS PASSED —— 失败分支数据已退出，外层值可继续，下一封上下文干净。

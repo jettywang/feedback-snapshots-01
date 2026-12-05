@@ -1,0 +1,71 @@
+================================================================
+验收测试运行回执 — UID 58510 / FB-20261205-WORK-58510
+产物: test/notification_context_recovery_test.rb
+      examples/notification_context_recovery.rb
+      examples/notification_context_recovery.evidence.txt
+修复: lib/mustache/generator.rb（section 的 ctx.push/ctx.pop 改为 ensure 配对释放）
+生成时间: 2026-12-06 01:09:22 CST
+================================================================
+
+########## A. 抓错能力验证：临时还原 generator.rb 修复（stock v1.1.3 生成代码）##########
+命令: .feedback/bundle-env exec ruby -Ilib -Itest test/notification_context_recovery_test.rb
+（下列为还原后实跑输出，exit=1；随后已恢复修复）
+----------------------------------------------------------------
+Run options: --seed 40884
+
+# Running:
+
+.FF
+
+Finished in 0.025559s, 117.3755 runs/s, 860.7536 assertions/s.
+
+  1) Failure:
+NotificationContextRecoveryTest#test_first_failure_then_outer_recovery_then_next_notification [test/notification_context_recovery_test.rb:203]:
+--- expected
++++ actual
+@@ -1 +1 @@
+-["mustache:NotificationRecoveryRenderer"]
++["hash[materials,summary,ticket_id]", "hash[notification_id,notification_title,tickets]", "mustache:NotificationRecoveryRenderer"]
+
+
+  2) Failure:
+NotificationContextRecoveryTest#test_repeated_interruptions_do_not_accumulate_stack_frames [test/notification_context_recovery_test.rb:271]:
+第 1 次中断后栈未复原.
+--- expected
++++ actual
+@@ -1 +1 @@
+-["mustache:NotificationRecoveryRenderer"]
++["hash[materials,summary,ticket_id]", "hash[notification_id,notification_title,tickets]", "mustache:NotificationRecoveryRenderer"]
+
+
+3 runs, 22 assertions, 2 failures, 0 errors, 0 skips
+
+########## B. 应用 generator.rb 修复后：新增验收测试 ##########
+命令: .feedback/bundle-env exec ruby -Ilib -Itest test/notification_context_recovery_test.rb
+----------------------------------------------------------------
+Run options: --seed 26453
+
+# Running:
+
+...
+
+Finished in 0.004378s, 685.2444 runs/s, 21699.4061 assertions/s.
+
+3 runs, 95 assertions, 0 failures, 0 errors, 0 skips
+
+########## C. 仓库全量测试 test/*_test.rb（含新增文件，单进程）##########
+命令: .feedback/bundle-env exec ruby -Ilib -Itest -e 'Dir["test/*_test.rb"].each { |p| require_relative p }'
+----------------------------------------------------------------
+....
+
+Finished in 0.142221s, 1729.7024 runs/s, 2664.8667 assertions/s.
+
+246 runs, 379 assertions, 0 failures, 0 errors, 0 skips
+
+########## D. 任务固定基线（question.json baseline_argv）##########
+命令: .feedback/bundle-env exec ruby -Ilib -Itest -e 'ARGV.each { |path| require_relative path }' test/mustache_test.rb test/partial_test.rb
+----------------------------------------------------------------
+
+Finished in 0.025333s, 3394.7815 runs/s, 4381.6366 assertions/s.
+
+86 runs, 111 assertions, 0 failures, 0 errors, 0 skips
