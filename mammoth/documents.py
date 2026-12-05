@@ -235,6 +235,12 @@ class Notes(object):
     def find_note(self, note_type, note_id):
         return self._notes[(note_type, note_id)]
 
+    def has_note(self, note_type, note_id):
+        return (note_type, note_id) in self._notes
+
+    def __iter__(self):
+        return iter(self._notes.values())
+
     def resolve(self, reference):
         return self.find_note(reference.note_type, reference.note_id)
 

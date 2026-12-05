@@ -509,6 +509,56 @@ import mammoth.transforms
 runs = mammoth.transforms.get_descendants_of_type(paragraph, documents.Run);
 ```
 
+### Evidence review records
+
+**The evidence review API should be considered unstable,
+and may change between any versions.**
+
+When several DOCX conversions are filed under the same review record,
+`mammoth.evidence` lets an investigator follow any rendered footnote or endnote
+citation back to the original note, and record which part of that note was
+actually released. The original identity (source file, note type and note id),
+the note type and the citation order are all preserved. The rendering
+`id_prefix` only changes the generated HTML anchors: changing it never rewrites
+the retained identity, so re-rendering with a different prefix keeps the
+evidence intact.
+
+```python
+import mammoth
+from mammoth import evidence, docx
+from mammoth.docx_builder import DocxBuilder, FOOTNOTE
+
+fileobj = (
+    DocxBuilder()
+    .add_paragraph("Opening", [(FOOTNOTE, "1")])
+    .add_paragraph("Again", [(FOOTNOTE, "1"), (FOOTNOTE, "7")])  # 7 is undefined
+    .add_note(FOOTNOTE, "1", "Shared source note.")
+    .to_bytes()
+)
+
+document = docx.read(fileobj).value
+first = evidence.convert_source_document(document, "report-v1.docx", "v1-")
+second = evidence.convert_source_document(document, "report-v2.docx", "v2-")
+
+record = evidence.build_review_record(
+    name="case-1",
+    converted_documents=[first, second],
+    document_by_source={"report-v1.docx": document, "report-v2.docx": document},
+    # Notes whose body was not fully released can still be logged as existing.
+    release_states={("report-v1.docx", FOOTNOTE, "1"): evidence.EXISTENCE_ONLY},
+)
+
+record.find_annotation("report-v1.docx", FOOTNOTE, "1")  # original note evidence
+record.missing_citations()  # references whose source note cannot be found
+record.rerender("new-")     # different anchors, identities unchanged
+```
+
+`ConvertedDocument.citations` lists every citation in document order, including
+duplicate numbering (the same note cited more than once) and citations whose
+source entry is missing. `missing_citations()` reports any reference that has no
+matching source note rather than failing the conversion. See
+`recipes/evidence_review.py` for a runnable example.
+
 ## Writing style maps
 
 A style map is made up of a number of style mappings separated by new lines.

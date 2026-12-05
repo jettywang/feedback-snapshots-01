@@ -1,3 +1,15 @@
+# Unreleased
+
+* Add `mammoth.evidence`, an experimental module for review records that ties
+  footnote and endnote citations in converted documents back to their original
+  notes. It preserves the source file, note type, note id and citation order,
+  keeps annotation identity independent of the rendering `id_prefix`, allows
+  unreleased notes to be recorded as existing, and reports citations whose
+  source note cannot be found instead of failing the conversion.
+
+* Add `mammoth.docx_builder`, a small standard-library DOCX builder for
+  constructing footnotes/endnotes fixtures in memory.
+
 # 1.13.0
 
 * Read the children of w:customXml elements.
