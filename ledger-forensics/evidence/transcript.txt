@@ -1,0 +1,104 @@
+============================================================================================
+跨月账本绑定取证：查询生成 / 临时绑定 / 真实执行 / 恢复后再查 四阶段分离
+============================================================================================
+Python 3.12.11 | Peewee 4.5.3 (/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/peewee.py) | sqlite3 3.50.4
+证据目录: /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence
+
+【SETUP_SEED】两个本地账本已建立并写入互不相同的真实行（独立 sqlite3 复核）：
+  十月账本 ledger_2026_10.db: [(1, 'MONTH_CLOSE', 100000, '十月月末结账·主营收入'), (2, 'DAILY', 326, '十月日常记账·办公用品'), (3, 'MONTH_CLOSE', 58400, '十月月末结账·结转成本')]
+  十一月账本 ledger_2026_11.db: [(1, 'MONTH_CLOSE', 210000, '十一月月末结账·主营收入'), (2, 'DAILY', 1580, '十一月日常记账·差旅报销'), (3, 'MONTH_CLOSE', 76200, '十一月月末结账·结转成本')]
+
+--------------------------------------------------------------------------------------------
+【S1_GENERATE_ONLY】只构造/编译查询计划：不执行、不打开新的读取
+--------------------------------------------------------------------------------------------
+  初始绑定: ledger_forensics.month_2026_10.LedgerEntry -> db_id=4355374544 (ledger_2026_10.db)
+  初始绑定: ledger_forensics.month_2026_11.LedgerEntry -> db_id=4355593792 (ledger_2026_11.db)
+  同名 SQL（两月逐字一致）: SELECT "t1"."id", "t1"."month", "t1"."entry_code", "t1"."memo", "t1"."amount" FROM "ledger_entry" AS "t1" WHERE ("t1"."entry_code" = ?) ORDER BY "t1"."id"
+  SQL 哈希: oct=2c455485a0501319 nov=2c455485a0501319
+  故障日志复刻: '[background-query] model=LedgerEntry' / '[background-query] model=LedgerEntry'
+  未执行计划已建档: pending_plan_id=0x103c24aa0 sql_sha=939e00a1fb0960bd（本脚本后续绝不调用它执行）
+  S1 阶段真实 SQL 执行事件数: 0（构造与 .sql() 编译不经过游标）
+    [PASS] S1 仅生成查询：零真实执行事件 — sql_execution@S1=0
+    [PASS] S1 两个同名模型生成的 SQL 与参数逐字相同
+    [PASS] S1 只打模型名的日志对两月不可区分
+    [PASS] S1 查询对象均无已附着游标（尚未执行）
+
+--------------------------------------------------------------------------------------------
+【S2_ENTER_TEMP_BINDING】进入十一月绑定上下文 db_nov.bind_ctx([OctLedger])
+--------------------------------------------------------------------------------------------
+  进入前 OctLedger 有效绑定 db_id=4355374544 (shared=4355374544, threadlocal=4355374544)
+  进入后 OctLedger 有效绑定 db_id=4355593792 == db_nov id=4355593792? True
+  ThreadSafe 两层存储: 共享默认 db_id=4355374544 （仍指向十月），本线程 threadlocal db_id=4355593792（指向十一月）
+  进入上下文触发的 SQL 执行事件数: 0（bind 只改元数据）
+    [PASS] S2 上下文内 OctLedger 有效绑定临时切到十一月库
+    [PASS] S2 进入绑定上下文本身不产生 SQL 访问
+
+--------------------------------------------------------------------------------------------
+【S3_REAL_EXECUTION】同一批同名 SQL 在真实连接上执行，采集连接/文件/真实行
+--------------------------------------------------------------------------------------------
+  ▶ 对照① 十一月原生计划（生成与运行同在十一月绑定）  [E1_nov_native_plan]
+    计划模型: ledger_forensics.month_2026_11.LedgerEntry (class_id=36926236688) 表=ledger_entry plan_id=0x103c24860
+    出生绑定(构造期快照): db_id=4355593792 target=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db sql_sha=2c455485a0501319
+    真实执行事件 seq=14 阶段=S3_REAL_EXECUTION db=ledger_2026_11 db_id=4355593792 conn_id=0x1038ea5c0
+    PRAGMA database_list 指向: ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db']
+    查到真实行 2 行:
+      - (1, '2026-11', 'MONTH_CLOSE', '十一月月末结账·主营收入', 210000)
+      - (3, '2026-11', 'MONTH_CLOSE', '十一月月末结账·结转成本', 76200)
+  ▶ 对照② 十月旧计划在十一月上下文里普通执行（出生捕获优先）  [E2_oct_plan_plain_inside_tmp]
+    计划模型: ledger_forensics.month_2026_10.LedgerEntry (class_id=36926233616) 表=ledger_entry plan_id=0x103a392b0
+    出生绑定(构造期快照): db_id=4355374544 target=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db sql_sha=2c455485a0501319
+    真实执行事件 seq=17 阶段=S3_REAL_EXECUTION db=ledger_2026_10 db_id=4355374544 conn_id=0x1038ea4d0
+    PRAGMA database_list 指向: ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db']
+    查到真实行 2 行:
+      - (1, '2026-10', 'MONTH_CLOSE', '十月月末结账·主营收入', 100000)
+      - (3, '2026-10', 'MONTH_CLOSE', '十月月末结账·结转成本', 58400)
+  ▶ 关键③ 十月生成的计划被移交十一月真实连接执行（生成月≠读取月）  [E3_oct_plan_cross_handed_to_nov]
+    计划模型: ledger_forensics.month_2026_10.LedgerEntry (class_id=36926233616) 表=ledger_entry plan_id=0x103a392b0
+    出生绑定(构造期快照): db_id=4355374544 target=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db sql_sha=2c455485a0501319
+    执行时显式移交: exec_db_id=4355593792 (plan.execute(db) / db.execute(plan) 路径)
+    真实执行事件 seq=20 阶段=S3_REAL_EXECUTION db=ledger_2026_11 db_id=4355593792 conn_id=0x1038ea5c0
+    PRAGMA database_list 指向: ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db']
+    查到真实行 2 行:
+      - (1, '2026-11', 'MONTH_CLOSE', '十一月月末结账·主营收入', 210000)
+      - (3, '2026-11', 'MONTH_CLOSE', '十一月月末结账·结转成本', 76200)
+  ▶ 对照④ 临时绑定内新构造的计划（构造即绑定十一月）  [E4_fresh_plan_born_inside_tmp]
+    计划模型: ledger_forensics.month_2026_10.LedgerEntry (class_id=36926233616) 表=ledger_entry plan_id=0x103c24920
+    出生绑定(构造期快照): db_id=4355593792 target=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db sql_sha=2c455485a0501319
+    真实执行事件 seq=23 阶段=S3_REAL_EXECUTION db=ledger_2026_11 db_id=4355593792 conn_id=0x1038ea5c0
+    PRAGMA database_list 指向: ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db']
+    查到真实行 2 行:
+      - (1, '2026-11', 'MONTH_CLOSE', '十一月月末结账·主营收入', 210000)
+      - (3, '2026-11', 'MONTH_CLOSE', '十一月月末结账·结转成本', 76200)
+
+--------------------------------------------------------------------------------------------
+【S4_RESTORE_REQUERY】bind_ctx 退出，绑定恢复后重新查询
+--------------------------------------------------------------------------------------------
+  退出后 OctLedger 有效绑定 db_id=4355374544 == db_oct id=4355374544? True
+    [PASS] S4 退出 bind_ctx 后模型绑定恢复为十月库
+    [PASS] S4 退出上下文本身不产生 SQL 访问
+  ▶ 恢复后再查：应重新读到十月账本真实行  [S4_oct_requery_after_restore]
+    计划模型: ledger_forensics.month_2026_10.LedgerEntry (class_id=36926233616) 表=ledger_entry plan_id=0x103c24d70
+    出生绑定(构造期快照): db_id=4355374544 target=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db sql_sha=2c455485a0501319
+    真实执行事件 seq=27 阶段=S4_RESTORE_REQUERY db=ledger_2026_10 db_id=4355374544 conn_id=0x1038ea4d0
+    PRAGMA database_list 指向: ['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db']
+    查到真实行 2 行:
+      - (1, '2026-10', 'MONTH_CLOSE', '十月月末结账·主营收入', 100000)
+      - (3, '2026-10', 'MONTH_CLOSE', '十月月末结账·结转成本', 58400)
+
+--------------------------------------------------------------------------------------------
+【PENDING_PLAN_VOUCHER】仍未执行的计划在凭证上的状态
+--------------------------------------------------------------------------------------------
+  pending_plan_id=0x103c24aa0 voucher_state=PLAN_GENERATED_NOT_EXECUTED
+  executed=False execution_events=[] connection=None rows=None
+    [PASS] 未执行计划全程无游标附着、无执行事件
+    [PASS] E1 十一月原生计划读到十一月两行 — files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db'] amounts=[210000, 76200]
+    [PASS] E2 十月旧计划普通执行仍读十月两行（出生绑定捕获） — files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db'] amounts=[100000, 58400]
+    [PASS] E3 十月生成计划移交十一月连接后读到十一月行（生成月≠读取月） — birth=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db exec_files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db']
+    [PASS] E4 临时绑定内新建计划读到十一月两行 — files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db'] amounts=[210000, 76200]
+    [PASS] S4 恢复后再查读到十月两行 — files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db'] amounts=[100000, 58400]
+    [PASS] 每次审计分发恰好产生一个真实 SQL 执行事件
+    [PASS] 两个账本文件各自的连接 id 在多次执行中保持稳定（同一持久连接）
+
+============================================================================================
+不变量校验: 16/16 通过；报告: /Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/audit_report.json
+============================================================================================

@@ -1,0 +1,364 @@
+{
+  "question_id": "FB-20261205-WORK-58520",
+  "generated_at": "2026-12-06T01:23:25.937210+08:00",
+  "environment": {
+    "python": "3.12.11",
+    "peewee_version": "4.5.3",
+    "peewee_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/peewee.py",
+    "sqlite_version": "3.50.4",
+    "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace"
+  },
+  "ledgers": {
+    "october": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+    "november": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db"
+  },
+  "naive_log_lines": [
+    "[background-query] model=LedgerEntry",
+    "[background-query] model=LedgerEntry"
+  ],
+  "same_sql_and_params": true,
+  "execution_evidence": [
+    {
+      "label": "E1_nov_native_plan",
+      "stage": "S3_REAL_EXECUTION",
+      "model_qualname": "ledger_forensics.month_2026_11.LedgerEntry",
+      "plan_id": 4358031456,
+      "birth_binding_db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db",
+      "exec_db_override": null,
+      "execution_event_seqs": [
+        14
+      ],
+      "connections": [
+        {
+          "event_seq": 14,
+          "db_label": "ledger_2026_11",
+          "db_obj_id": 4355593792,
+          "db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db",
+          "conn_obj_id": 4354647488,
+          "pragma_database_list": [
+            {
+              "seq": 0,
+              "name": "main",
+              "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db"
+            }
+          ],
+          "sql": "SELECT \"t1\".\"id\", \"t1\".\"month\", \"t1\".\"entry_code\", \"t1\".\"memo\", \"t1\".\"amount\" FROM \"ledger_entry\" AS \"t1\" WHERE (\"t1\".\"entry_code\" = ?) ORDER BY \"t1\".\"id\"",
+          "params": [
+            "MONTH_CLOSE"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "month": "2026-11",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十一月月末结账·主营收入",
+          "amount": 210000
+        },
+        {
+          "id": 3,
+          "month": "2026-11",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十一月月末结账·结转成本",
+          "amount": 76200
+        }
+      ]
+    },
+    {
+      "label": "E2_oct_plan_plain_inside_tmp",
+      "stage": "S3_REAL_EXECUTION",
+      "model_qualname": "ledger_forensics.month_2026_10.LedgerEntry",
+      "plan_id": 4356018864,
+      "birth_binding_db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+      "exec_db_override": null,
+      "execution_event_seqs": [
+        17
+      ],
+      "connections": [
+        {
+          "event_seq": 17,
+          "db_label": "ledger_2026_10",
+          "db_obj_id": 4355374544,
+          "db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+          "conn_obj_id": 4354647248,
+          "pragma_database_list": [
+            {
+              "seq": 0,
+              "name": "main",
+              "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db"
+            }
+          ],
+          "sql": "SELECT \"t1\".\"id\", \"t1\".\"month\", \"t1\".\"entry_code\", \"t1\".\"memo\", \"t1\".\"amount\" FROM \"ledger_entry\" AS \"t1\" WHERE (\"t1\".\"entry_code\" = ?) ORDER BY \"t1\".\"id\"",
+          "params": [
+            "MONTH_CLOSE"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "month": "2026-10",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十月月末结账·主营收入",
+          "amount": 100000
+        },
+        {
+          "id": 3,
+          "month": "2026-10",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十月月末结账·结转成本",
+          "amount": 58400
+        }
+      ]
+    },
+    {
+      "label": "E3_oct_plan_cross_handed_to_nov",
+      "stage": "S3_REAL_EXECUTION",
+      "model_qualname": "ledger_forensics.month_2026_10.LedgerEntry",
+      "plan_id": 4356018864,
+      "birth_binding_db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+      "exec_db_override": 4355593792,
+      "execution_event_seqs": [
+        20
+      ],
+      "connections": [
+        {
+          "event_seq": 20,
+          "db_label": "ledger_2026_11",
+          "db_obj_id": 4355593792,
+          "db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db",
+          "conn_obj_id": 4354647488,
+          "pragma_database_list": [
+            {
+              "seq": 0,
+              "name": "main",
+              "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db"
+            }
+          ],
+          "sql": "SELECT \"t1\".\"id\", \"t1\".\"month\", \"t1\".\"entry_code\", \"t1\".\"memo\", \"t1\".\"amount\" FROM \"ledger_entry\" AS \"t1\" WHERE (\"t1\".\"entry_code\" = ?) ORDER BY \"t1\".\"id\"",
+          "params": [
+            "MONTH_CLOSE"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "month": "2026-11",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十一月月末结账·主营收入",
+          "amount": 210000
+        },
+        {
+          "id": 3,
+          "month": "2026-11",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十一月月末结账·结转成本",
+          "amount": 76200
+        }
+      ]
+    },
+    {
+      "label": "E4_fresh_plan_born_inside_tmp",
+      "stage": "S3_REAL_EXECUTION",
+      "model_qualname": "ledger_forensics.month_2026_10.LedgerEntry",
+      "plan_id": 4358031648,
+      "birth_binding_db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db",
+      "exec_db_override": null,
+      "execution_event_seqs": [
+        23
+      ],
+      "connections": [
+        {
+          "event_seq": 23,
+          "db_label": "ledger_2026_11",
+          "db_obj_id": 4355593792,
+          "db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db",
+          "conn_obj_id": 4354647488,
+          "pragma_database_list": [
+            {
+              "seq": 0,
+              "name": "main",
+              "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db"
+            }
+          ],
+          "sql": "SELECT \"t1\".\"id\", \"t1\".\"month\", \"t1\".\"entry_code\", \"t1\".\"memo\", \"t1\".\"amount\" FROM \"ledger_entry\" AS \"t1\" WHERE (\"t1\".\"entry_code\" = ?) ORDER BY \"t1\".\"id\"",
+          "params": [
+            "MONTH_CLOSE"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "month": "2026-11",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十一月月末结账·主营收入",
+          "amount": 210000
+        },
+        {
+          "id": 3,
+          "month": "2026-11",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十一月月末结账·结转成本",
+          "amount": 76200
+        }
+      ]
+    },
+    {
+      "label": "S4_oct_requery_after_restore",
+      "stage": "S4_RESTORE_REQUERY",
+      "model_qualname": "ledger_forensics.month_2026_10.LedgerEntry",
+      "plan_id": 4358032752,
+      "birth_binding_db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+      "exec_db_override": null,
+      "execution_event_seqs": [
+        27
+      ],
+      "connections": [
+        {
+          "event_seq": 27,
+          "db_label": "ledger_2026_10",
+          "db_obj_id": 4355374544,
+          "db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+          "conn_obj_id": 4354647248,
+          "pragma_database_list": [
+            {
+              "seq": 0,
+              "name": "main",
+              "file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db"
+            }
+          ],
+          "sql": "SELECT \"t1\".\"id\", \"t1\".\"month\", \"t1\".\"entry_code\", \"t1\".\"memo\", \"t1\".\"amount\" FROM \"ledger_entry\" AS \"t1\" WHERE (\"t1\".\"entry_code\" = ?) ORDER BY \"t1\".\"id\"",
+          "params": [
+            "MONTH_CLOSE"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "month": "2026-10",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十月月末结账·主营收入",
+          "amount": 100000
+        },
+        {
+          "id": 3,
+          "month": "2026-10",
+          "entry_code": "MONTH_CLOSE",
+          "memo": "十月月末结账·结转成本",
+          "amount": 58400
+        }
+      ]
+    }
+  ],
+  "pending_plan_voucher": {
+    "plan_id": 4358032032,
+    "plan_class": "peewee.ModelSelect",
+    "model_name": "LedgerEntry",
+    "model_qualname": "ledger_forensics.month_2026_10.LedgerEntry",
+    "model_class_id": 36926233616,
+    "table_name": "ledger_entry",
+    "birth_binding_db_obj_id": 4355374544,
+    "birth_binding_db_target": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db",
+    "sql_text": "SELECT \"t1\".\"id\", \"t1\".\"month\", \"t1\".\"entry_code\", \"t1\".\"memo\", \"t1\".\"amount\" FROM \"ledger_entry\" AS \"t1\" WHERE (\"t1\".\"entry_code\" = ?) ORDER BY \"t1\".\"id\"",
+    "sql_params": [
+      "DAILY"
+    ],
+    "sql_sha256_16": "939e00a1fb0960bd",
+    "cursor_wrapper_attached": false,
+    "constructed_stage": "S1_GENERATE_ONLY",
+    "dispatched_to_executor": false,
+    "executed": false,
+    "execution_event_seqs": [],
+    "connection": null,
+    "observed_rows": null,
+    "voucher_state": "PLAN_GENERATED_NOT_EXECUTED",
+    "voucher_rule": "未执行计划在取证凭证上只能登记为‘计划已生成、从未执行’：保留模型限定名、类 id、表名、SQL 文本与哈希、构造期出生绑定作为线索；不得登记真实连接 id、账本文件、行数或执行时间，也不得计为一次账本访问。"
+  },
+  "checks": [
+    {
+      "name": "S1 仅生成查询：零真实执行事件",
+      "ok": true,
+      "detail": "sql_execution@S1=0"
+    },
+    {
+      "name": "S1 两个同名模型生成的 SQL 与参数逐字相同",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S1 只打模型名的日志对两月不可区分",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S1 查询对象均无已附着游标（尚未执行）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S2 上下文内 OctLedger 有效绑定临时切到十一月库",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S2 进入绑定上下文本身不产生 SQL 访问",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S4 退出 bind_ctx 后模型绑定恢复为十月库",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S4 退出上下文本身不产生 SQL 访问",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未执行计划全程无游标附着、无执行事件",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E1 十一月原生计划读到十一月两行",
+      "ok": true,
+      "detail": "files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db'] amounts=[210000, 76200]"
+    },
+    {
+      "name": "E2 十月旧计划普通执行仍读十月两行（出生绑定捕获）",
+      "ok": true,
+      "detail": "files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db'] amounts=[100000, 58400]"
+    },
+    {
+      "name": "E3 十月生成计划移交十一月连接后读到十一月行（生成月≠读取月）",
+      "ok": true,
+      "detail": "birth=/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db exec_files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db']"
+    },
+    {
+      "name": "E4 临时绑定内新建计划读到十一月两行",
+      "ok": true,
+      "detail": "files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_11.db'] amounts=[210000, 76200]"
+    },
+    {
+      "name": "S4 恢复后再查读到十月两行",
+      "ok": true,
+      "detail": "files=['/Users/apple/Documents/用户反馈项目/run-control/launch-20261206-0000/jobs/58520/workspace/ledger-forensics/evidence/ledger_2026_10.db'] amounts=[100000, 58400]"
+    },
+    {
+      "name": "每次审计分发恰好产生一个真实 SQL 执行事件",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "两个账本文件各自的连接 id 在多次执行中保持稳定（同一持久连接）",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "all_checks_passed": true
+}
