@@ -1,5 +1,15 @@
 # Change Log
 
+## Unreleased
+
+### ✨ New
+
+* ✨ Add an explicit fence-info field convention in `markdown_it.renderer` (`FenceInfo` and `parse_fence_info`): the public fence path decomposes `token.info` into the public language name, sanitized public attrs and editor-only `retrieval-tags`; the `highlight(content, language, public_attrs)` callback and the renderer-generated attributes now follow the same public decision, so internal retrieval tags never reach the public callback or public HTML. The editor-internal preview is available via `env={"fence_scope": "internal"}` (or the `fence_preview` render rule), which keeps the original tags as `data-retrieval-tags` and `data-fence-info` attributes. Rendering stays pure with respect to the shared token, so public and internal products can be interleaved from one parsed token stream in any order. Regression coverage is in `tests/test_api/test_fence_field_convention.py`.
+
+### 📚 Documentation
+
+* 📚 Document the fenced-code field convention, the three highlighter return paths (complete `<pre>`, content fragment, default escaping fallback), and the internal preview scope in `docs/using.md`.
+
 ## 4.3.0 - 2026-11-10
 
 This release fixes two quadratic-time parsing paths that let crafted input stall rendering for minutes (security),

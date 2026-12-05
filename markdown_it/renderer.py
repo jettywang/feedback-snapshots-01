@@ -8,13 +8,139 @@ rules if you create plugin and adds new token types.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 import inspect
+import re
 from typing import Any, ClassVar, Protocol
 
 from .common.utils import MD_TRIM_RE, escapeHtml, mdTrim, unescapeAll
 from .token import Token
 from .utils import EnvType, OptionsDict
+
+#: ``env`` key that selects the fence rendering scope.
+FENCE_SCOPE_ENV_KEY = "fence_scope"
+#: Scope value for the editor-internal preview, which retains retrieval tags.
+FENCE_SCOPE_INTERNAL = "internal"
+#: Reserved info-field key (and exported data-attribute name) for the editor's
+#: internal retrieval tags. It is never part of the public language contract.
+FENCE_RETRIEVAL_TAGS_KEY = "retrieval-tags"
+#: Data attribute carrying the parsed internal retrieval tags in preview output.
+FENCE_RETRIEVAL_TAGS_ATTR = "data-retrieval-tags"
+#: Data attribute carrying the complete normalized info string in preview output.
+FENCE_INFO_ATTR = "data-fence-info"
+
+#: Recognises the reserved retrieval-tag field inside a fence info suffix.
+#: The key may be written ``retrieval-tags`` / ``retrieval_tags`` (or the short
+#: ``tags`` alias); the value is a quoted string or a bare whitespace-free token.
+_FENCE_TAG_FIELD_RE = re.compile(
+    r"(?<![\w-])"
+    r"(?:retrieval[_\-]tags|tags)"
+    r"\s*[:=]\s*"
+    r'(?P<value>"[^"]*"|\'[^\']*\'|[^\s]+)',
+    flags=re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class FenceInfo:
+    """Explicit field decomposition of a fence token's ``info`` string.
+
+    The first whitespace-delimited word is the public language name (CommonMark
+    convention). The reserved :data:`FENCE_RETRIEVAL_TAGS_KEY` field holds the
+    editor-only retrieval tags. Everything else is the legacy public attribute
+    text (the third ``highlight`` argument, ``langAttrs``).
+
+    Instances are immutable and derived purely from ``token.info``; rendering a
+    fence never writes these fields back onto the shared token.
+    """
+
+    language: str
+    """Public language name (first info token), e.g. ``"python"``."""
+
+    public_attrs: str
+    """Approved remainder of the info string after internal tag fields are removed."""
+
+    retrieval_tags: tuple[str, ...]
+    """Internal retrieval tags parsed from the reserved field, in source order."""
+
+    raw_info: str
+    """The trimmed, entity-unescaped original info string."""
+
+    has_tag_field: bool
+    """Whether the info string contained the reserved retrieval-tag field."""
+
+
+def parse_fence_info(info: str) -> FenceInfo:
+    """Split a fence ``token.info`` string into explicit public/internal fields.
+
+    The language split keeps the upstream
+    ``MD_TRIM_RE.split(info, maxsplit=1)`` semantics, so ordinary suffixes such
+    as ``"b  c  d"`` are returned verbatim as :attr:`FenceInfo.public_attrs` when
+    they do not use the reserved tag field.
+
+    :param info: The raw ``Token.info`` value of a ``fence`` token.
+    """
+    raw = mdTrim(unescapeAll(info)) if info else ""
+    if not raw:
+        return FenceInfo(
+            language="",
+            public_attrs="",
+            retrieval_tags=(),
+            raw_info="",
+            has_tag_field=False,
+        )
+
+    arr = MD_TRIM_RE.split(raw, maxsplit=1)
+    language = arr[0]
+    remainder = arr[1] if len(arr) == 2 else ""
+
+    tag_matches = list(_FENCE_TAG_FIELD_RE.finditer(remainder))
+    if not tag_matches:
+        # No explicit internal-tag field: preserve the legacy attrs text exactly.
+        return FenceInfo(
+            language=language,
+            public_attrs=remainder,
+            retrieval_tags=(),
+            raw_info=raw,
+            has_tag_field=False,
+        )
+
+    tags: list[str] = []
+    for match in tag_matches:
+        value = match.group("value")
+        if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+            value = value[1:-1]
+        tags.extend(part.strip() for part in value.split(",") if part.strip())
+
+    public_attrs = MD_TRIM_RE.sub(" ", _FENCE_TAG_FIELD_RE.sub("", remainder)).strip()
+    return FenceInfo(
+        language=language,
+        public_attrs=public_attrs,
+        retrieval_tags=tuple(tags),
+        raw_info=raw,
+        has_tag_field=True,
+    )
+
+
+def fence_scope_is_internal(env: EnvType | Mapping[str, Any] | None) -> bool:
+    """Return whether a render ``env`` requests the editor-internal fence preview.
+
+    The canonical switch is ``env={"fence_scope": "internal"}``. Truthy
+    ``internal_preview`` / ``fence_preview="internal"`` and a nested
+    ``env={"fence": {"scope": "internal"}}`` are accepted as aliases.
+    """
+    if not env:
+        return False
+    if env.get(FENCE_SCOPE_ENV_KEY) == FENCE_SCOPE_INTERNAL:
+        return True
+    if env.get("fence_preview") == FENCE_SCOPE_INTERNAL or env.get("internal_preview"):
+        return True
+    fence_env = env.get("fence")
+    return (
+        isinstance(fence_env, Mapping)
+        and fence_env.get("scope") == FENCE_SCOPE_INTERNAL
+    )
 
 
 class RendererProtocol(Protocol):
@@ -282,22 +408,28 @@ class RendererHTML(RendererProtocol):
         options: OptionsDict,
         env: EnvType,
     ) -> str:
-        token = tokens[idx]
-        info = mdTrim(unescapeAll(token.info)) if token.info else ""
-        langName = ""
-        langAttrs = ""
+        """Render a fenced code block through the public field convention.
 
-        if info:
-            # Not ``str.split()``: it splits on the Python whitespace set,
-            # which is wider than the one upstream uses here.
-            arr = MD_TRIM_RE.split(info, maxsplit=1)
-            langName = arr[0]
-            if len(arr) == 2:
-                langAttrs = arr[1]
+        The info line is decomposed once by :func:`parse_fence_info`. The public
+        highlighter receives only the approved public fields
+        ``(content, language, public_attrs)``; internal retrieval tags are stripped
+        from those arguments and from every renderer-produced attribute. A
+        highlighter may still return a complete ``<pre>`` element, which bypasses
+        the default wrapper exactly as in upstream markdown-it.
+
+        Rendering is pure with respect to ``tokens``: class injection happens on
+        a throwaway token copy, so the same parsed token stream can be rendered
+        again through :meth:`fence_preview` or another public path in any order.
+        """
+        token = tokens[idx]
+        fence_info = parse_fence_info(token.info)
+
+        if fence_scope_is_internal(env):
+            return self.fence_preview(tokens, idx, options, env)
 
         if options.highlight:
             highlighted = options.highlight(
-                token.content, langName, langAttrs
+                token.content, fence_info.language, fence_info.public_attrs
             ) or escapeHtml(token.content)
         else:
             highlighted = escapeHtml(token.content)
@@ -308,10 +440,10 @@ class RendererHTML(RendererProtocol):
         # If language exists, inject class gently, without modifying original token.
         # May be, one day we will add .deepClone() for token and simplify this part, but
         # now we prefer to keep things local.
-        if info:
+        if fence_info.raw_info:
             # Fake token just to render attributes
             tmpToken = Token(type="", tag="", nesting=0, attrs=token.attrs.copy())
-            tmpToken.attrJoin("class", options.langPrefix + langName)
+            tmpToken.attrJoin("class", options.langPrefix + fence_info.language)
 
             return (
                 "<pre><code"
@@ -326,6 +458,40 @@ class RendererHTML(RendererProtocol):
             + self.renderAttrs(token)
             + ">"
             + highlighted
+            + "</code></pre>\n"
+        )
+
+    def fence_preview(
+        self,
+        tokens: Sequence[Token],
+        idx: int,
+        options: OptionsDict,
+        env: EnvType,
+    ) -> str:
+        """Render the editor-internal preview of a fenced code block.
+
+        This is the internal counterpart of :meth:`fence`. The code body is escaped
+        verbatim and the original info fields remain available to the editor via
+        ``data-retrieval-tags`` and ``data-fence-info`` attributes (plus the public
+        language class). It never invokes the public ``highlight`` callback and
+        never mutates the shared token.
+        """
+        token = tokens[idx]
+        fence_info = parse_fence_info(token.info)
+
+        # Throwaway token: attribute injection must not rewrite the parsed token.
+        tmpToken = Token(type="", tag="", nesting=0, attrs=token.attrs.copy())
+        if fence_info.language:
+            tmpToken.attrJoin("class", options.langPrefix + fence_info.language)
+        tmpToken.attrSet("data-fence-scope", FENCE_SCOPE_INTERNAL)
+        tmpToken.attrSet(FENCE_RETRIEVAL_TAGS_ATTR, ",".join(fence_info.retrieval_tags))
+        tmpToken.attrSet(FENCE_INFO_ATTR, fence_info.raw_info)
+
+        return (
+            "<pre><code"
+            + self.renderAttrs(tmpToken)
+            + ">"
+            + escapeHtml(token.content)
             + "</code></pre>\n"
         )
 

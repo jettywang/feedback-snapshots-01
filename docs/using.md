@@ -416,6 +416,74 @@ md.add_render_rule("link_open", render_blank_link)
 print(md.render("[a]\n\n[a]: b"))
 ```
 
+### Fenced code fields and highlighting
+
+The fence info line is decomposed into explicit fields by
+[`parse_fence_info`](https://github.com/executablebooks/markdown-it-py/blob/master/markdown_it/renderer.py)
+(`markdown_it.renderer.FenceInfo`):
+
+- the first whitespace-delimited word is the **public language name**, e.g.
+  `python` in ```` ```python ... ````;
+- the reserved `retrieval-tags=` field carries editor-only **internal retrieval
+  tags** (comma-separated values; `retrieval_tags=` and the short `tags=` alias
+  are also accepted, and values may be quoted);
+- any remaining text is the legacy public attribute suffix (`langAttrs`).
+
+```python
+from markdown_it.renderer import parse_fence_info
+
+info = parse_fence_info("python retrieval-tags=doc-42,search-index")
+info.language          # "python"   -> the only public language field
+info.public_attrs      # ""         -> tag field removed
+info.retrieval_tags    # ("doc-42", "search-index")  -> internal only
+info.raw_info          # the complete original info string
+```
+
+The public fence rule applies one decision to both the highlight callback and
+the exported attributes: the registered highlighter is called as
+`highlight(content, language, public_attrs)` — internal tags never appear in the
+callback arguments — and the renderer-generated wrapper only adds the public
+`class="<langPrefix><language>"`. The code body (`token.content`) is never
+rewritten, even when it contains the same text as the tags.
+
+The callback may return:
+
+1. a complete `<pre>...</pre>` element, which is used as-is (the default wrapper
+   is skipped, matching upstream markdown-it);
+2. an inner content fragment, which is wrapped in
+   `<pre><code class="language-<language>">…</code></pre>`;
+3. an empty/falsy string (or no `highlight` option), in which case the escaped
+   code body is wrapped with the language class.
+
+Rendering never mutates the parsed token: class injection uses a throwaway token
+copy, so one `tokens = md.parse(src)` stream can be rendered repeatedly in any
+order through the public paths and the internal preview without one product
+changing the other.
+
+The editor-facing **internal preview** keeps the original tags. Request it per
+render through the `env` mapping (the same token stream is reused):
+
+```python
+tokens = md.parse(markdown_source)
+
+public_html = md.renderer.render(tokens, md.options, {})
+internal_html = md.renderer.render(
+    tokens, md.options, {"fence_scope": "internal"}
+)
+# <pre><code class="language-python" data-fence-scope="internal"
+#   data-retrieval-tags="doc-42,search-index"
+#   data-fence-info="python retrieval-tags=doc-42,search-index">…code…</code></pre>
+```
+
+The same product is available directly as the `fence_preview` render rule
+(`md.renderer.rules["fence_preview"](tokens, idx, options, env)`) or via the
+`internal_preview=True` / `fence_preview="internal"` env aliases. The internal
+path escapes the code verbatim and exposes the tags as `data-retrieval-tags`
+and the complete normalized info line as `data-fence-info`; it does not invoke
+the public highlight callback. Info strings that do not use the reserved tag
+field keep the historical three-argument `highlight(content, lang, attrs)`
+behaviour, including any spacing in the attribute suffix.
+
 (md/markdown-renderer)=
 
 ### Markdown renderer
