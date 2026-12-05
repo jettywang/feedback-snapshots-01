@@ -585,3 +585,77 @@ is not built into pyjwt.
     digest = alg_obj.compute_hash_digest(access_token)
     at_hash = base64.urlsafe_b64encode(digest[: (len(digest) // 2)]).rstrip("=")
     assert at_hash == payload["at_hash"]
+
+Projecting Verified Claims for Outbound Events
+----------------------------------------------
+
+After ``jwt.decode`` or ``jwt.decode_complete`` has verified a token, the
+complete claim set is trusted but often wider than the audience of an
+outbound event bus.  ``jwt.projection`` provides an explicit, allowlist-only
+field projection so that the application -- not the library -- decides which
+claims may leave the trust boundary.
+
+Paths are explicit routes through the verified claims.  A path that ends at
+a mapping or list approves the whole block (the subtree is deep-copied as a
+unit); a path that ends at a scalar approves only that leaf.  Present
+``None`` values and empty lists keep their shape, and every emitted value is
+deep-copied, so mutating an outgoing event never writes back to the verified
+payload or to another view produced from the same authentication.
+
+.. code-block:: python
+
+    import jwt
+    from jwt import ClaimProjector
+
+    verified = jwt.decode_complete(
+        token,
+        key=public_key,
+        algorithms=["EdDSA"],
+        audience="internal-event-bus",
+        issuer="accounts.example",
+    )
+
+    # One verification result feeds two outlets with different clearance:
+    #   * the shared public bus gets leaf-scoped business fields only;
+    #   * the restricted internal audit view approves the whole profile
+    #     block and is returned read-only.
+    projector = ClaimProjector(
+        {
+            "public-event": [
+                "iss", "sub", "aud", "iat", "exp", "jti",
+                "account_status",
+                "profile.display_name",   # approved leaf
+                "profile.avatar_url",     # may be None; null is preserved
+                "profile.tags",           # approved list field (whole list)
+                "profile.aliases",        # may be []; empty list is preserved
+            ],
+            "internal-audit": jwt.ProjectionPolicy(
+                name="internal-audit",
+                paths=[
+                    "iss", "sub", "aud", "iat", "exp", "jti",
+                    "roles",               # approved top-level list
+                    "profile",             # explicit whole-block approval
+                    "internal.clearance",  # approved leaf inside a block
+                ],
+                readonly=True,
+            ),
+        }
+    )
+
+    public_event = projector.project("public-event", verified)
+    internal_view = projector.project("internal-audit", verified)
+
+    # The original verified payload stays available for normal identity
+    # checks and is never modified by projection or by event consumers.
+    assert verified["payload"]["sub"] == public_event["sub"] == internal_view["sub"]
+
+A standalone, dependency-light acceptance drill that signs two accounts
+with locally generated material, interleaves verification, publishes the
+projected events to an in-process bus with another subscriber, and checks
+empty states, authentication correlation and mutation isolation lives at
+``scripts/acceptance_field_projection.py``::
+
+    .venv/bin/python scripts/acceptance_field_projection.py
+
+See :mod:`jwt.projection` for the full API, including ``project_claims``,
+``project_verified``, ``ProjectionPolicy`` and ``freeze_projection``.

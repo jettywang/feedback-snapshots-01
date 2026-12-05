@@ -34,6 +34,13 @@ API Reference
     :class-doc-from: init
     :members:
 
+Claim Projection
+----------------
+
+.. automodule:: jwt.projection
+    :members:
+    :show-inheritance:
+
 .. note:: TODO: Finish documenting PyJWS class
 .. module:: jwt.api_jws
 

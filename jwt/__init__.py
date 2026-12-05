@@ -26,6 +26,18 @@ from .exceptions import (
     PyJWTError,
 )
 from .jwks_client import PyJWKClient
+from .projection import (
+    IDENTITY_CLAIM_PATHS,
+    ClaimProjector,
+    ProjectionError,
+    ProjectionPolicy,
+    ReadOnlyDict,
+    ReadOnlyList,
+    freeze_projection,
+    normalize_path,
+    project_claims,
+    project_verified,
+)
 from .warnings import InsecureKeyLengthWarning
 
 __version__ = "2.15.1"
@@ -52,6 +64,17 @@ __all__ = [
     "decode",
     "decode_complete",
     "encode",
+    # Field projection after verification
+    "project_claims",
+    "project_verified",
+    "normalize_path",
+    "freeze_projection",
+    "ClaimProjector",
+    "ProjectionPolicy",
+    "ProjectionError",
+    "ReadOnlyDict",
+    "ReadOnlyList",
+    "IDENTITY_CLAIM_PATHS",
     "get_unverified_header",
     "register_algorithm",
     "unregister_algorithm",
