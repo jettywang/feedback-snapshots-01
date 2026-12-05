@@ -58,6 +58,9 @@ Types
 .. autoclass:: jwt.types.Options
     :members:
     :undoc-members:
+.. autoclass:: jwt.types.AudienceDecision
+    :members:
+    :undoc-members:
 
 Warnings
 ----------

@@ -33,7 +33,7 @@ if TYPE_CHECKING or bool(os.getenv("SPHINX_BUILD", "")):
 
     from .algorithms import AllowedPrivateKeys, AllowedPublicKeys
     from .api_jwk import PyJWK
-    from .types import FullOptions, Options, SigOptions
+    from .types import AudienceDecision, FullOptions, Options, SigOptions
 
     AllowedPrivateKeyTypes: TypeAlias = Union[AllowedPrivateKeys, PyJWK, str, bytes]
     AllowedPublicKeyTypes: TypeAlias = Union[AllowedPublicKeys, PyJWK, str, bytes]
@@ -61,6 +61,7 @@ class PyJWT:
             "verify_jti": True,
             "require": [],
             "strict_aud": False,
+            "strict_aud_set": False,
             "enforce_minimum_key_length": False,
         }
 
@@ -189,6 +190,7 @@ class PyJWT:
         issuer: str | Container[str] | None = None,
         subject: str | None = None,
         leeway: float | timedelta = 0,
+        audience_decision: dict[str, Any] | None = None,
         # kwargs
         **kwargs: Any,
     ) -> dict[str, Any]:
@@ -226,6 +228,10 @@ class PyJWT:
         :type issuer: str or typing.Container[str] or None
         :param leeway: a time margin in seconds for the expiration check
         :type leeway: float or datetime.timedelta
+        :param audience_decision: optional mapping that receives the audience
+            decision taken for this token (the real ``aud`` claim, the
+            expected audiences, the effective matches, and the policy used).
+        :type audience_decision: dict[str, typing.Any] or None
         :rtype: dict[str, typing.Any]
         :returns: Decoded JWT with the JOSE Header on the key ``header``, the JWS
          Payload on the key ``payload``, and the JWS Signature on the key ``signature``.
@@ -274,7 +280,7 @@ class PyJWT:
 
         payload = self._decode_payload(decoded)
 
-        self._validate_claims(
+        decision = self._validate_claims(
             payload,
             merged_options,
             audience=audience,
@@ -282,6 +288,15 @@ class PyJWT:
             leeway=leeway,
             subject=subject,
         )
+
+        if decision is not None:
+            if audience_decision is not None:
+                audience_decision.clear()
+                audience_decision.update(decision)
+            if audience_decision is not None or merged_options.get(
+                "strict_aud_set", False
+            ):
+                decoded["audience"] = dict(decision)
 
         decoded["payload"] = payload
         return decoded
@@ -318,6 +333,7 @@ class PyJWT:
         subject: str | None = None,
         issuer: str | Container[str] | None = None,
         leeway: float | timedelta = 0,
+        audience_decision: dict[str, Any] | None = None,
         # kwargs
         **kwargs: Any,
     ) -> dict[str, Any]:
@@ -356,6 +372,10 @@ class PyJWT:
         :type issuer: str or typing.Container[str] or None
         :param leeway: a time margin in seconds for the expiration check
         :type leeway: float or datetime.timedelta
+        :param audience_decision: optional mapping that receives the audience
+            decision taken for this token (the real ``aud`` claim, the
+            expected audiences, the effective matches, and the policy used).
+        :type audience_decision: dict[str, typing.Any] or None
         :rtype: dict[str, typing.Any]
         :returns: the JWT claims
         """
@@ -378,6 +398,7 @@ class PyJWT:
             subject=subject,
             issuer=issuer,
             leeway=leeway,
+            audience_decision=audience_decision,
         )
         return cast(dict[str, Any], decoded["payload"])
 
@@ -389,7 +410,7 @@ class PyJWT:
         issuer: Container[str] | str | None = None,
         subject: str | None = None,
         leeway: float | timedelta = 0,
-    ) -> None:
+    ) -> AudienceDecision | None:
         if isinstance(leeway, timedelta):
             leeway = leeway.total_seconds()
 
@@ -412,9 +433,13 @@ class PyJWT:
         if options["verify_iss"]:
             self._validate_iss(payload, issuer)
 
+        audience_decision: AudienceDecision | None = None
         if options["verify_aud"]:
-            self._validate_aud(
-                payload, audience, strict=options.get("strict_aud", False)
+            audience_decision = self._validate_aud(
+                payload,
+                audience,
+                strict=options.get("strict_aud", False),
+                exact=options.get("strict_aud_set", False),
             )
 
         if options["verify_sub"]:
@@ -422,6 +447,8 @@ class PyJWT:
 
         if options["verify_jti"]:
             self._validate_jti(payload)
+
+        return audience_decision
 
     def _validate_required_claims(
         self,
@@ -518,10 +545,16 @@ class PyJWT:
         audience: str | Iterable[str] | None,
         *,
         strict: bool = False,
-    ) -> None:
+        exact: bool = False,
+    ) -> AudienceDecision:
         if audience is None:
             if "aud" not in payload or not payload["aud"]:
-                return
+                return {
+                    "policy": "unchecked" if "aud" not in payload else "exact",
+                    "matched": False,
+                    "claims": payload.get("aud"),
+                    "expected": None,
+                }
             # Application did not specify an audience, but
             # the token has the 'aud' claim
             raise InvalidAudienceError("Invalid audience")
@@ -532,6 +565,10 @@ class PyJWT:
             raise MissingRequiredClaimError("aud")
 
         audience_claims = payload["aud"]
+
+        # Keep the claim exactly as it appeared for the audit record, even if
+        # matching below normalises a single string to a one-item list.
+        raw_audience_claims = audience_claims
 
         # In strict mode, we forbid list matching: the supplied audience
         # must be a string, and it must exactly match the audience claim.
@@ -547,7 +584,13 @@ class PyJWT:
             if audience != audience_claims:
                 raise InvalidAudienceError("Audience doesn't match (strict)")
 
-            return
+            return {
+                "policy": "strict",
+                "matched": True,
+                "matched_audience": audience_claims,
+                "claims": audience_claims,
+                "expected": audience,
+            }
 
         if isinstance(audience_claims, str):
             audience_claims = [audience_claims]
@@ -559,8 +602,45 @@ class PyJWT:
         if isinstance(audience, str):
             audience = [audience]
 
+        # In exact-set mode, the token must name precisely the approved
+        # combination. Order is irrelevant; every supplied value must be
+        # present and no other value may be. This is evaluated before the
+        # ordinary "any match" rule so that a partially overlapping claim
+        # cannot slip through.
+        if exact:
+            expected = list(audience)
+            if len(expected) != len(set(expected)):
+                raise InvalidAudienceError("Duplicate expected audiences (exact set)")
+            claims_set = set(audience_claims)
+            if len(claims_set) != len(audience_claims):
+                raise InvalidAudienceError("Duplicate audience claims (exact set)")
+            if claims_set != set(expected):
+                raise InvalidAudienceError("Audience set doesn't match (exact set)")
+            matched = sorted(claims_set & set(expected))
+            return {
+                "policy": "exact_set",
+                "matched": True,
+                "matched_audience": matched[0] if len(matched) == 1 else matched,
+                "claims": raw_audience_claims,
+                "expected": expected,
+                "source": "claim",
+            }
+
         if all(aud not in audience_claims for aud in audience):
             raise InvalidAudienceError("Audience doesn't match")
+
+        matched_audiences = [aud for aud in audience if aud in audience_claims]
+        return {
+            "policy": "any",
+            "matched": True,
+            "matched_audience": (
+                matched_audiences[0]
+                if len(matched_audiences) == 1
+                else matched_audiences
+            ),
+            "claims": raw_audience_claims,
+            "expected": list(audience),
+        }
 
     def _validate_iss(
         self, payload: dict[str, Any], issuer: Container[str] | str | None

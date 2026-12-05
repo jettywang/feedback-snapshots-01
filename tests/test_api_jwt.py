@@ -1081,6 +1081,267 @@ class TestJWT:
             algorithms=["HS256"],
         )
 
+    # -------------------- Exact Audience Set Tests --------------------
+
+    def test_decode_exact_audience_set_accepts_reordered_combination(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode(
+            {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]}, secret
+        )
+
+        decoded = jwt.decode(
+            jwt_message,
+            secret,
+            audience=["urn:reviewer", "urn:workdesk"],
+            options={"strict_aud_set": True},
+            algorithms=["HS256"],
+        )
+
+        assert decoded["aud"] == ["urn:workdesk", "urn:reviewer"]
+
+    def test_decode_exact_audience_set_accepts_single_string_claim(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode({"some": "payload", "aud": "urn:workdesk"}, secret)
+
+        jwt.decode(
+            jwt_message,
+            secret,
+            audience="urn:workdesk",
+            options={"strict_aud_set": True},
+            algorithms=["HS256"],
+        )
+
+    @pytest.mark.parametrize(
+        "audience",
+        [
+            ["urn:workdesk"],
+            ["urn:workdesk", "urn:reviewer", "urn:extra"],
+            ["urn:workdesk", "urn:reviewer", "urn:workdesk"],
+        ],
+    )
+    def test_decode_exact_audience_set_rejects_partial_or_duplicate_expected(
+        self, jwt: PyJWT, audience: list[str]
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode(
+            {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]}, secret
+        )
+
+        with pytest.raises(InvalidAudienceError):
+            jwt.decode(
+                jwt_message,
+                secret,
+                audience=audience,
+                options={"strict_aud_set": True},
+                algorithms=["HS256"],
+            )
+
+    def test_decode_exact_audience_set_rejects_duplicate_claim(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode(
+            {"some": "payload", "aud": ["urn:workdesk", "urn:workdesk"]}, secret
+        )
+
+        with pytest.raises(InvalidAudienceError, match="Duplicate audience claims"):
+            jwt.decode(
+                jwt_message,
+                secret,
+                audience=["urn:workdesk"],
+                options={"strict_aud_set": True},
+                algorithms=["HS256"],
+            )
+
+    def test_decode_complete_exact_audience_set_reads_back_claimed_audience(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        claims = {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]}
+        jwt_message = jwt.encode(claims, secret)
+
+        decoded = jwt.decode_complete(
+            jwt_message,
+            secret,
+            audience=["urn:reviewer", "urn:workdesk"],
+            options={"strict_aud_set": True},
+            algorithms=["HS256"],
+        )
+
+        assert decoded["payload"] == claims
+        assert decoded["audience"] == {
+            "policy": "exact_set",
+            "matched": True,
+            "matched_audience": ["urn:reviewer", "urn:workdesk"],
+            "claims": ["urn:workdesk", "urn:reviewer"],
+            "expected": ["urn:reviewer", "urn:workdesk"],
+            "source": "claim",
+        }
+
+    def test_decode_exact_audience_set_writes_audience_decision(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode(
+            {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]}, secret
+        )
+        audience_decision: dict[str, object] = {}
+
+        decoded = jwt.decode(
+            jwt_message,
+            secret,
+            audience=["urn:reviewer", "urn:workdesk"],
+            options={"strict_aud_set": True},
+            algorithms=["HS256"],
+            audience_decision=audience_decision,
+        )
+
+        assert decoded["aud"] == ["urn:workdesk", "urn:reviewer"]
+        assert audience_decision["policy"] == "exact_set"
+        assert audience_decision["matched"] is True
+        assert audience_decision["matched_audience"] == [
+            "urn:reviewer",
+            "urn:workdesk",
+        ]
+        assert audience_decision["claims"] == ["urn:workdesk", "urn:reviewer"]
+
+    def test_decode_exact_audience_set_keeps_single_value_read_back(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode({"some": "payload", "aud": "urn:workdesk"}, secret)
+
+        decoded = jwt.decode_complete(
+            jwt_message,
+            secret,
+            audience="urn:workdesk",
+            options={"strict_aud_set": True},
+            algorithms=["HS256"],
+        )
+
+        assert decoded["audience"]["matched_audience"] == "urn:workdesk"
+        assert decoded["audience"]["claims"] == "urn:workdesk"
+
+    def test_decode_exact_audience_set_shared_token_split_between_entries(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        shared = jwt.encode(
+            {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]}, secret
+        )
+
+        # The dedicated workdesk entry demands the complete approved pair.
+        dedicated = jwt.decode(
+            shared,
+            secret,
+            audience=["urn:reviewer", "urn:workdesk"],
+            options={"strict_aud_set": True},
+            algorithms=["HS256"],
+        )
+        # The reviewer entry only expects its own single audience and therefore
+        # accepts the same shared token under the ordinary any-of rule.
+        reviewer = jwt.decode(
+            shared,
+            secret,
+            audience="urn:reviewer",
+            algorithms=["HS256"],
+        )
+
+        assert dedicated["aud"] == ["urn:workdesk", "urn:reviewer"]
+        assert reviewer["aud"] == ["urn:workdesk", "urn:reviewer"]
+
+    def test_decode_exact_audience_set_rejects_foreign_credential(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode(
+            {"some": "payload", "aud": ["urn:other-product"]}, secret
+        )
+
+        with pytest.raises(InvalidAudienceError, match="Audience set doesn't match"):
+            jwt.decode(
+                jwt_message,
+                secret,
+                audience=["urn:workdesk", "urn:reviewer"],
+                options={"strict_aud_set": True},
+                algorithms=["HS256"],
+            )
+
+    def test_decode_exact_audience_set_preserves_other_claim_validation(
+        self, jwt: PyJWT, payload: dict[str, object]
+    ) -> None:
+        secret = "secret"
+        payload["aud"] = ["urn:workdesk", "urn:reviewer"]
+        payload["iss"] = "urn:issuer"
+        jwt_message = jwt.encode(payload, secret)
+
+        with pytest.raises(InvalidIssuerError):
+            jwt.decode(
+                jwt_message,
+                secret,
+                audience=["urn:workdesk", "urn:reviewer"],
+                issuer="urn:other-issuer",
+                options={"strict_aud_set": True},
+                algorithms=["HS256"],
+            )
+
+        expired = jwt.encode(
+            {
+                "aud": ["urn:workdesk", "urn:reviewer"],
+                "exp": utc_timestamp() - 1,
+            },
+            secret,
+        )
+        with pytest.raises(ExpiredSignatureError):
+            jwt.decode(
+                expired,
+                secret,
+                audience=["urn:workdesk", "urn:reviewer"],
+                options={"strict_aud_set": True},
+                algorithms=["HS256"],
+            )
+
+    def test_decode_exact_audience_set_does_not_change_default_complete_shape(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode({"some": "payload"}, secret)
+
+        decoded = jwt.decode_complete(jwt_message, secret, algorithms=["HS256"])
+
+        assert set(decoded) == {"header", "payload", "signature"}
+
+    def test_decode_exact_audience_set_option_on_instance(self) -> None:
+        jwt = PyJWT(options={"strict_aud_set": True})
+        assert jwt.options["strict_aud_set"] is True
+        assert jwt.options["strict_aud"] is False
+
+        token = jwt.encode({"aud": ["urn:a", "urn:b"]}, "a" * 32, algorithm="HS256")
+        jwt.decode(token, "a" * 32, audience=["urn:b", "urn:a"], algorithms=["HS256"])
+
+        with pytest.raises(InvalidAudienceError):
+            jwt.decode(token, "a" * 32, audience=["urn:a"], algorithms=["HS256"])
+
+    def test_decode_exact_audience_set_respects_verify_aud_off(
+        self, jwt: PyJWT
+    ) -> None:
+        secret = "secret"
+        jwt_message = jwt.encode({"some": "payload", "aud": ["urn:a"]}, secret)
+
+        decoded = jwt.decode(
+            jwt_message,
+            secret,
+            audience=["urn:a", "urn:b"],
+            options={"verify_aud": False, "strict_aud_set": True},
+            algorithms=["HS256"],
+        )
+
+        assert decoded["aud"] == ["urn:a"]
+
     # -------------------- Sub Claim Tests --------------------
 
     def test_encode_decode_sub_claim(self, jwt: PyJWT) -> None:

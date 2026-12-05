@@ -21,6 +21,18 @@ Changed
   ES256 tokens, including rejection of tampered payloads and signatures,
   in `#1211 <https://github.com/jpadilla/pyjwt/pull/1211>`__.
 
+Added
+~~~~~
+
+- Add the ``strict_aud_set`` option, which requires the token's ``aud`` claim
+  to list exactly the approved combination of audiences in any order, and an
+  optional ``audience_decision`` argument for ``jwt.decode`` and
+  ``jwt.decode_complete`` that records the real claim, expected values,
+  matched audiences, and policy used. ``decode_complete`` also exposes the
+  decision under the ``"audience"`` key when requested or when
+  ``strict_aud_set`` is enabled. Existing single-audience and ``strict_aud``
+  matching is unchanged.
+
 `v2.15.1 <https://github.com/jpadilla/pyjwt/compare/2.15.0...2.15.1>`__
 -----------------------------------------------------------------------
 

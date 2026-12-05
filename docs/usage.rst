@@ -338,6 +338,83 @@ Use of this claim is OPTIONAL.
 
 If the audience claim is incorrect, `jwt.InvalidAudienceError` will be raised.
 
+Approved audience combinations
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Ordinarily the ``audience`` parameter means "the token lists at least one of
+these recipients". Some integrations need a stronger agreement: the token must
+list *exactly* the approved combination of audiences, and the order in which
+the identity service wrote them must not matter. Enable the
+``strict_aud_set`` option for that:
+
+.. code-block:: pycon
+
+    >>> payload = {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]}
+    >>> token = jwt.encode(payload, "secret")
+    >>> jwt.decode(
+    ...     token,
+    ...     "secret",
+    ...     audience=["urn:reviewer", "urn:workdesk"],
+    ...     options={"strict_aud_set": True},
+    ...     algorithms=["HS256"],
+    ... )
+    {'some': 'payload', 'aud': ['urn:workdesk', 'urn:reviewer']}
+
+A claim naming a subset, a superset, a duplicate value, or any unrelated
+audience is rejected. A single-string claim is treated as a one-element
+combination, so both of these succeed:
+
+.. code-block:: pycon
+
+    >>> payload = {"some": "payload", "aud": "urn:workdesk"}
+    >>> token = jwt.encode(payload, "secret")
+    >>> jwt.decode(
+    ...     token, "secret", audience="urn:workdesk",
+    ...     options={"strict_aud_set": True}, algorithms=["HS256"],
+    ... )
+    {'some': 'payload', 'aud': 'urn:workdesk'}
+
+Existing behaviour is unchanged unless the option is enabled: a plain
+``audience`` string still matches any token that names it, a list still means
+"any of these", and ``strict_aud`` still requires one exact string. The
+policies are independent, so one entry point can demand an approved
+combination while another continues to accept the same shared token under the
+ordinary single-audience rule.
+
+Reading back the decision
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``decode_complete`` records the audience decision under the ``"audience"`` key
+when the caller asks for it with the ``audience_decision`` argument (or when
+``strict_aud_set`` is enabled). ``decode`` accepts the same argument and fills
+the mapping supplied by the caller:
+
+.. code-block:: pycon
+
+    >>> token = jwt.encode(
+    ...     {"some": "payload", "aud": ["urn:workdesk", "urn:reviewer"]},
+    ...     "secret",
+    ... )
+    >>> decision = {}
+    >>> payload = jwt.decode(
+    ...     token,
+    ...     "secret",
+    ...     audience=["urn:reviewer", "urn:workdesk"],
+    ...     options={"strict_aud_set": True},
+    ...     algorithms=["HS256"],
+    ...     audience_decision=decision,
+    ... )
+    >>> sorted(decision["expected"])
+    ['urn:reviewer', 'urn:workdesk']
+
+The decision contains the real ``aud`` claim from the token (``claims``), the
+normalised ``expected`` values, the values that satisfied the check
+(``matched_audience``), the ``policy`` used (``"any"``, ``"strict"``,
+``"exact_set"``, or ``"exact"``/``"unchecked"`` when no audience was checked),
+and a ``matched`` boolean. It describes the token that was actually verified,
+so a dedicated entry point and a shared entry point can each record which
+recipient purpose the same signed credential served.
+
 Issued At Claim (iat)
 ~~~~~~~~~~~~~~~~~~~~~
 
