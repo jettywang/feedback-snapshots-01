@@ -254,6 +254,46 @@ Loofah.html5_fragment("<span>hello</span> <script>alert('OHAI')</script>") \
 # => "<div>hello</div> "
 ```
 
+### Generating Multiple Outputs from One Document
+
+`scrub!` mutates the document it is called on and returns that same document.
+If you parse one manuscript and generate several finished products from it --
+for example a text-only version and a structure-preserving version of a customer
+service article -- run each generation on its own copy with `scrub` (no bang),
+which duplicates the receiver first and scrubs the copy:
+
+``` ruby
+manuscript = Loofah.html5_fragment(
+  "<article><p>Hello <strong>world</strong></p></article>"
+)
+
+# A text-only rule unwraps elements bottom-up so their words are kept.
+text_only = Loofah::Scrubber.new(direction: :bottom_up) do |node|
+  next unless node.element?
+
+  node.before(node.children)
+  node.remove
+end
+
+text_view = manuscript.scrub(text_only)         # manuscript is unchanged
+structure_view = manuscript.scrub(:whitewash)   # an independent structure view
+```
+
+Each scrubber callback receives nodes that belong to the returned view, so
+recording or mutating a callback node only affects that product. Generating the
+views in either order, editing one finished product afterwards, or retrying a
+generation after a scrubber raises cannot change the shared manuscript or the
+other view. Callers that explicitly want the parsed tree updated in place keep
+using `scrub!`:
+
+``` ruby
+manuscript.scrub!(:whitewash) # mutates and returns `manuscript`
+```
+
+See `docs/dual-output-views.md` and
+`test/integration/test_article_dual_views.rb` for the full order-independence,
+node-identity and failure-retry regression.
+
 ### Shorthand
 
 The class methods `Loofah.scrub_html5_fragment` and `Loofah.scrub_html5_document` (and the corresponding HTML4 methods) are shorthand.

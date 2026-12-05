@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+* Add `Loofah::ScrubBehavior::Node#scrub`, the non-mutating counterpart to `#scrub!`. It duplicates the receiver and runs the scrubber on the independent copy, so several finished products (for example a text-only view and a structure-preserving view) can be generated from one parsed manuscript in either order without sharing or consuming the mutable tree. Scrubber callbacks receive nodes belonging to the selected view, edits to one product stay isolated from the others, and a scrubber that raises leaves the original manuscript reusable for a retry. Explicit `#scrub!` in-place behavior is unchanged. See `docs/dual-output-views.md` and `test/integration/test_article_dual_views.rb`.
+
 ## 2.25.3 / 2026-11-01
 
 ### Security

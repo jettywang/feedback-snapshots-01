@@ -46,6 +46,34 @@ module Loofah
         end
         self
       end
+
+      #
+      #  Returns an independently scrubbed copy of the receiver, leaving the
+      #  original document, document fragment, or node unchanged.
+      #
+      #  +scrub+ is the non-mutating counterpart to +scrub!+. It duplicates
+      #  the receiver first and runs the scrubber on that copy, so every node
+      #  handed to a scrubber callback belongs to the returned view. This is
+      #  the safe way to produce several finished products from one parsed
+      #  manuscript -- for example a text-only version and a structure-preserving
+      #  version -- in either order: generating one product cannot consume or
+      #  rewrite the tree another product is built from, a scrubber that raises
+      #  only damages the discarded copy, and the same manuscript can be
+      #  scrubbed again after a failure.
+      #
+      #  Callers that explicitly want the parsed tree updated in place should
+      #  keep using +scrub!+, which mutates and returns the receiver.
+      #
+      #    manuscript = Loofah.html5_fragment(article_html)
+      #    text_view = manuscript.scrub(text_only_scrubber)
+      #    structure_view = manuscript.scrub(:whitewash)
+      #    manuscript.scrub!(:strip) # explicit in-place operation
+      #
+      def scrub(scrubber)
+        view = dup
+        view.scrub!(scrubber)
+        view
+      end
     end
 
     module NodeSet # :nodoc:
