@@ -7,6 +7,19 @@ This project adheres to `Semantic Versioning <https://semver.org/>`__.
 `Unreleased <https://github.com/jpadilla/pyjwt/compare/2.15.1...HEAD>`__
 -------------------------------------------------------------------------
 
+Added
+~~~~~
+
+- Add ``jwt.key_inventory.KeyInventory`` for importing JWKs from several named
+  registration sources. It inspects each key's ``use``/``key_ops`` claims
+  (``inspect_claims``), combines them with explicit local purpose approvals,
+  and only exposes keys that both advertise signature use and are locally
+  approved for verification as candidates, each carrying a ``KeyProvenance``
+  record. Duplicate ``kid`` values across sources keep the first adopted key;
+  later ones are retained as duplicates. ``KeyInventory.report()`` returns a
+  redacted view that never includes secret JWK members. Add the matching
+  ``KeyInventoryError`` and a read-only ``PyJWK.jwk_data`` property.
+
 Fixed
 ~~~~~
 

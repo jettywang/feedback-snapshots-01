@@ -93,6 +93,13 @@ class PyJWKSetError(PyJWTError):
     pass
 
 
+class KeyInventoryError(PyJWKError):
+    """Raised when a key inventory operation cannot be satisfied, such as
+    requesting a verification candidate that was never approved."""
+
+    pass
+
+
 class PyJWKClientError(PyJWTError):
     pass
 

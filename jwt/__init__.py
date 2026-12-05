@@ -18,6 +18,7 @@ from .exceptions import (
     InvalidKeyError,
     InvalidSignatureError,
     InvalidTokenError,
+    KeyInventoryError,
     MissingRequiredClaimError,
     PyJWKClientConnectionError,
     PyJWKClientError,
@@ -26,6 +27,15 @@ from .exceptions import (
     PyJWTError,
 )
 from .jwks_client import PyJWKClient
+from .key_inventory import (
+    InventoryEntry,
+    KeyClaimReport,
+    KeyInventory,
+    KeyProvenance,
+    PURPOSE_INTERNAL,
+    PURPOSE_VERIFY,
+    inspect_claims,
+)
 from .warnings import InsecureKeyLengthWarning
 
 __version__ = "2.15.1"
@@ -49,6 +59,13 @@ __all__ = [
     "PyJWKClient",
     "PyJWK",
     "PyJWKSet",
+    "KeyInventory",
+    "KeyProvenance",
+    "InventoryEntry",
+    "KeyClaimReport",
+    "inspect_claims",
+    "PURPOSE_VERIFY",
+    "PURPOSE_INTERNAL",
     "decode",
     "decode_complete",
     "encode",
@@ -69,6 +86,7 @@ __all__ = [
     "InvalidKeyError",
     "InvalidSignatureError",
     "InvalidTokenError",
+    "KeyInventoryError",
     "MissingRequiredClaimError",
     "PyJWKClientConnectionError",
     "PyJWKClientError",

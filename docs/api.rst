@@ -30,6 +30,10 @@ API Reference
 .. autoclass:: PyJWKSet
     :members:
 
+.. automodule:: jwt.key_inventory
+    :members: KeyInventory, KeyProvenance, InventoryEntry, KeyClaimReport, inspect_claims
+    :undoc-members:
+
 .. autoclass:: PyJWKClient
     :class-doc-from: init
     :members:

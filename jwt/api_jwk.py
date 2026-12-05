@@ -121,6 +121,14 @@ class PyJWK:
         return self._jwk_data.get("kty", None)
 
     @property
+    def jwk_data(self) -> JWKDict:
+        """The decoded JWK dictionary backing this key.
+
+        :rtype: dict[str, typing.Any]
+        """
+        return self._jwk_data
+
+    @property
     def key_id(self) -> str | None:
         """The `kid` property from the JWK.
 
