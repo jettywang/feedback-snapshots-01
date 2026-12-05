@@ -63,6 +63,23 @@ class FakePooledDatabase(PooledDatabase, FakeDatabase):
         self.conn_key = lambda conn: conn
 
 
+class RecordingPooledDatabase(FakePooledDatabase):
+    # Records the real borrow/close actions (in order) so tests can assert
+    # exactly when a connection is checked out and when it is truly closed.
+    def __init__(self, *args, **kwargs):
+        self.events = []
+        super(RecordingPooledDatabase, self).__init__(*args, **kwargs)
+
+    def _connect(self):
+        conn = super(RecordingPooledDatabase, self)._connect()
+        self.events.append(('borrow', conn))
+        return conn
+
+    def _close_raw(self, conn):
+        self.events.append(('close', conn))
+        super(RecordingPooledDatabase, self)._close_raw(conn)
+
+
 def push_conn(db, timestamp, conn):
     # Push a connection onto the pool heap with a proper monotonic counter.
     db._heap_counter += 1
@@ -692,6 +709,131 @@ class TestPooledDatabase(BaseTestCase):
 
         db.init('testing', timeout=0)
         self.assertEqual(db._wait_timeout, float('inf'))
+
+
+class TestMaintenanceWindow(BaseTestCase):
+    # Regression tests for retiring connections during a maintenance window.
+    # All sequencing uses control points (threading.Event) instead of sleeps,
+    # and the RecordingPooledDatabase event log pins down the real order of
+    # borrows, transaction outcomes, and actual driver closes.
+    def setUp(self):
+        super(TestMaintenanceWindow, self).setUp()
+        self.db = RecordingPooledDatabase('testing')
+
+    def _start_worker(self, fail):
+        # Worker borrows a connection, parks inside an open transaction at
+        # the "release" control point, then commits (or rolls back) and
+        # returns the connection to the pool.
+        control = dict((name, threading.Event())
+                       for name in ('borrowed', 'release', 'done'))
+        db = self.db
+
+        def worker():
+            db.connect()
+            conn = db.connection()
+            control['borrowed'].set()
+            try:
+                control['release'].wait(timeout=5)
+                try:
+                    with db.transaction():
+                        if fail:
+                            raise RuntimeError('force rollback')
+                except RuntimeError:
+                    db.events.append(('rollback', conn))
+                else:
+                    db.events.append(('commit', conn))
+            finally:
+                db.close()
+                control['done'].set()
+
+        t = threading.Thread(target=worker)
+        t.start()
+        self.assertTrue(control['borrowed'].wait(timeout=2))
+        return t, control
+
+    def _run_drain(self, fail):
+        db = self.db
+        t, control = self._start_worker(fail)
+
+        # Conn 1 is checked out by the worker and sits inside a transaction.
+        self.assertEqual(db.events, [('borrow', 1)])
+        self.assertEqual(list(db._in_use.keys()), [1])
+
+        # An unrelated idle connection (2) is reclaimed immediately by the
+        # maintenance pass, while the in-transaction conn 1 is untouched.
+        db.connect()
+        self.assertEqual(db.connection(), 2)
+        db.close()
+        db.close_idle()
+        self.assertEqual(db.events, [
+            ('borrow', 1),
+            ('borrow', 2),
+            ('close', 2),
+        ])
+
+        # During the window: no new borrow of conn 1 and no close of it.
+        self.assertEqual(list(db._in_use.keys()), [1])
+        self.assertNotIn(('close', 1), db.events)
+
+        # Open the gate: the existing transaction exits, then the connection
+        # is returned to the pool (still not closed).
+        control['release'].set()
+        self.assertTrue(control['done'].wait(timeout=2))
+        t.join()
+
+        outcome = 'rollback' if fail else 'commit'
+        self.assertEqual(db.events, [
+            ('borrow', 1),
+            ('borrow', 2),
+            ('close', 2),
+            (outcome, 1),
+        ])
+        self.assertEqual(len(db._connections), 1)
+        self.assertEqual(db._connections[0][2], 1)
+
+        # Retirement of conn 1 truly completes only now, after the
+        # transaction exited and the connection was drained from the pool.
+        db.close_idle()
+        self.assertEqual(db.events[-1], ('close', 1))
+        self.assertEqual(db._connections, [])
+        self.assertEqual(db._in_use, {})
+
+    def test_drain_retires_connection_after_commit(self):
+        self._run_drain(fail=False)
+
+    def test_drain_retires_connection_after_rollback(self):
+        self._run_drain(fail=True)
+
+    def test_emergency_close_all_retires_immediately(self):
+        db = self.db
+        t, control = self._start_worker(fail=False)
+        self.assertEqual(db.events, [('borrow', 1)])
+        self.assertEqual(list(db._in_use.keys()), [1])
+
+        # Emergency stop does not wait for the open transaction: conn 1 is
+        # closed for real while the worker is still parked inside it.
+        db.close_all()
+        self.assertEqual(db.events, [('borrow', 1), ('close', 1)])
+        self.assertEqual(db._in_use, {})
+        self.assertEqual(db._connections, [])
+
+        # A new borrow gets a fresh connection, never the retired one.
+        db.connect()
+        self.assertEqual(db.connection(), 2)
+        db.close()
+
+        # The in-flight transaction still exits cleanly, and the worker's
+        # late close() of the retired conn is a no-op (no double close).
+        control['release'].set()
+        self.assertTrue(control['done'].wait(timeout=2))
+        t.join()
+
+        self.assertEqual(db.events, [
+            ('borrow', 1),
+            ('close', 1),  # Retired before the transaction exited.
+            ('borrow', 2),
+            ('commit', 1),
+        ])
 
 
 class TestPooledDatabaseIntegration(ModelTestCase):
