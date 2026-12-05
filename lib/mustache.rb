@@ -1,6 +1,8 @@
 require 'mustache/enumerable'
 require 'mustache/template'
 require 'mustache/context'
+require 'mustache/context_miss'
+require 'mustache/publication'
 require 'mustache/settings'
 require 'mustache/utils'
 
@@ -85,16 +87,20 @@ class Mustache
   # @option options [String] view_path
   def initialize(options = {})
     @options = options
-    
+
     initialize_settings
+
+    if options.is_a?(Hash) && options.key?(:publication_policy)
+      @publication_policy = PublicationPolicy.coerce(options[:publication_policy])
+    end
   end
 
   # Instantiates an instance of this class and calls `render` with
   # the passed args.
   #
   # @return A rendered String version of a template.
-  def self.render(*args)
-    new.render(*args)
+  def self.render(*args, **kwargs)
+    new.render(*args, **kwargs)
   end
 
   # Parses our fancy pants template file and returns normal file with
@@ -112,13 +118,25 @@ class Mustache
   #                           If a Hash is given, we'll try to figure
   #                           out the template from the class.
   # @param [Hash] ctx A Hash context if `data` is a String template.
+  # @param [PublicationPolicy,Symbol,String,Hash,Proc] publication An optional
+  #                           layer-aware publication declaration for this
+  #                           render (e.g. `publication: :external` or a
+  #                           {Mustache::PublicationPolicy}). When omitted
+  #                           the view's `publication_policy` setting is used.
   # @return [String] Returns a rendered version of a template.
-  def render(data = template, ctx = {})
+  def render(data = template, ctx = {}, publication: nil, **context_keywords)
     case data
     when Hash
       ctx = data
     when Symbol
       self.template_name = data
+    end
+
+    # Historically `render(template, key: value)` style calls reached the
+    # splat-based class entry and were treated as the context hash. Keep that
+    # working: any non-declared keywords are context entries.
+    if context_keywords.any?
+      ctx = (ctx.is_a?(Hash) ? ctx : {}).merge(context_keywords)
     end
 
     tpl = case data
@@ -130,13 +148,21 @@ class Mustache
       templateify(data)
     end
 
-    return tpl.render(context) if ctx == {}
+    policy = PublicationPolicy.coerce(publication)
+    previous_override = context.publication_override
+    context.publication_override = policy if policy
 
     begin
-      context.push(ctx)
-      tpl.render(context)
+      return tpl.render(context) if ctx == {}
+
+      begin
+        context.push(ctx)
+        tpl.render(context)
+      ensure
+        context.pop
+      end
     ensure
-      context.pop
+      context.publication_override = previous_override if policy
     end
   end
 

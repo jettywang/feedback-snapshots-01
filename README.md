@@ -298,6 +298,78 @@ Finally, our template might look like this:
     </ul>
 
 
+## Publication Boundaries
+
+Mustache walks the context stack from the innermost layer outward, so a tag
+such as `{{summary}}` is answered by the first layer that actually contains the
+key. An explicit empty string (`summary: ""`) is a real hit and stops the
+walk; a missing key continues to the parent. Dotted tags (`{{route.owner}}`)
+resolve their first segment through that stack walk and the remaining
+segments inside the value the previous segment produced.
+
+When a notification is rendered for an external channel, the integration can
+declare which of those actually-hit layers and path segments are allowed to be
+published. The decision is bound to the real source of each value rather than
+the tag name. With no policy attached, rendering keeps the classic stack
+fallback exactly as before.
+
+Declare a policy on a view class, an instance, or a single render:
+
+```ruby
+class NotificationView < Mustache
+  self.publication_policy = Mustache::PublicationPolicy.external(
+    allowed_layers: [:ticket],          # labeled record layers may publish
+    allowed_segments: [:service_name],  # explicitly approved parent fields
+    denied_segments: [:duty_note]       # duty-only notes never leave
+  )
+end
+
+# Label the iterated records as publication layers.
+tickets = [
+  Mustache::ContextLayer.new(ticket_hash, label: :ticket),
+  # ...
+]
+
+NotificationView.render(template, { tickets: tickets, duty_note: "..." })
+```
+
+The same declaration works as a rule over the resolved source, which is handy
+with plain hashes:
+
+```ruby
+policy = Mustache::PublicationPolicy.external do |source|
+  # source.path          # [:summary] or [:route, :owner]
+  # source.layer_label   # :ticket for a ContextLayer frame
+  # source.frame         # the stack layer that supplied the first segment
+  # source.terminal_key  # :owner
+  source.layer_label == :ticket || source.terminal_key == :service_name
+end
+
+view = Mustache.new
+view.template = template
+view.render(data, publication: policy)   # or Mustache.render(template, data, publication: policy)
+```
+
+An internal/intranet policy (`Mustache::PublicationPolicy.internal`) preserves
+the full parent fallback, so approved parent data remains readable inside the
+network while the external policy withholds unapproved parent-only values.
+Denied values render as empty (the same result as a missing key); pass
+`strict: true` to raise `Mustache::PublicationDenied` instead.
+
+Every adjudication is recorded on the policy trace so each rendered value can
+be explained from its actual layer and path segments:
+
+```ruby
+policy.trace.explanations
+# => "ALLOWED [3] tag=summary source=layer:ticket ... value=\"打印机离线\" ..."
+# => "DENIED [9] tag=summary source=Hash stack_index=1 ... -- not covered by ..."
+```
+
+A complete three-record + nested-partial walkthrough with assertions lives in
+`examples/notification_publication.rb` (`ruby examples/notification_publication.rb check`)
+and `test/publication_test.rb`.
+
+
 ## Integrations
 
 ### Sinatra

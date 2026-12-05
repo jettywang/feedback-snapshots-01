@@ -102,6 +102,174 @@ class Mustache
       false
     end
 
+    # Render-scoped publication policy override (set by
+    # `Mustache#render(publication: ...)`). `nil` means fall back to the
+    # policy configured on the Mustache view in the stack.
+    attr_reader :publication_override
+
+    def publication_override=(policy)
+      @publication_override = policy
+    end
+
+    # The {Mustache::PublicationPolicy} governing lookups in this context,
+    # or `nil` when no publication declaration is in effect (classic
+    # Mustache behavior).
+    #
+    # A render-scoped override wins. Otherwise the stack is searched for the
+    # nearest Mustache frame that declares a policy, so a policy configured on
+    # the owning notification view still applies inside nested view frames and
+    # partials sharing this context.
+    def publication_policy
+      return @publication_override if @publication_override
+
+      @stack.each do |frame|
+        next unless frame.is_a?(Mustache)
+
+        policy = frame.publication_policy
+        return policy if policy
+      end
+      nil
+    end
+
+    # Entry point used by compiled output tags (`{{name}}`, `{{{name}}}` and
+    # dotted paths such as `{{route.owner}}`).
+    #
+    # Without a publication policy this is exactly the historical generated
+    # lookup: `ctx[name]` for a single segment, or the segment reduction over
+    # {#find} for dotted paths. With a policy, each resolution is traced to
+    # the layer that actually hit and adjudicated before the value is
+    # returned for interpolation.
+    #
+    # @param names [Array<String,Symbol>] the parsed tag path segments.
+    # @return [Object] the value to interpolate, or nil when withheld/missing.
+    def resolve_path(names)
+      keys = Array(names)
+      return current if keys.empty?
+
+      policy = publication_policy
+      return classic_resolve_path(keys) if policy.nil?
+
+      resolution = resolve_source(keys)
+      decision = policy.adjudicate(resolution)
+
+      if resolution.found? && decision.allowed?
+        resolution.value
+      elsif resolution.found? && decision.denied?
+        raise_publication_denied(resolution, decision, policy)
+        nil
+      else
+        raise_context_miss_for(keys) if mustache_in_stack.raise_on_context_miss?
+        nil
+      end
+    end
+
+    # Resolve a tag path and return a {Mustache::SourceResolution} carrying
+    # the actual hit layer and every path segment's source. This is the
+    # explainability/diagnostic entry point; it does not render anything.
+    def resolve_source(names)
+      keys = Array(names).map { |name| name.to_sym }
+
+      return SourceResolution.new(
+        path: [], segments: [], value: current, frame: @stack.first,
+        frame_index: 0, found: true
+      ) if keys.empty?
+
+      first_key = keys.first
+      hit_frame = nil
+      hit_index = nil
+      first_value = :__missing
+
+      @stack.each_with_index do |frame, index|
+        # Prevent infinite recursion.
+        next if frame == self
+
+        candidate = find(publication_target(frame), first_key, :__missing)
+        next if :__missing == candidate
+
+        hit_frame = frame
+        hit_index = index
+        first_value = candidate
+        break
+      end
+
+      first_segment =
+        if hit_frame
+          PathSegment.new(key: first_key,
+                          container: publication_target(hit_frame),
+                          value: first_value, found: true, frame: hit_frame)
+        else
+          PathSegment.new(key: first_key, container: nil, value: nil, found: false)
+        end
+      segment_records = [first_segment]
+
+      value = first_value
+      fully_found = !hit_frame.nil?
+
+      keys[1..].each do |segment_key|
+        if value.nil? || value == false
+          segment_records << PathSegment.new(key: segment_key, container: value,
+                                             value: nil, found: false)
+          fully_found = false
+          value = nil
+          next
+        end
+
+        container = publication_target(value)
+        candidate = find(container, segment_key, :__missing)
+
+        if :__missing == candidate
+          segment_records << PathSegment.new(key: segment_key, container: container,
+                                             value: nil, found: false)
+          fully_found = false
+          value = nil
+        else
+          segment_records << PathSegment.new(key: segment_key, container: container,
+                                             value: candidate, found: true)
+          value = candidate
+        end
+      end
+
+      SourceResolution.new(
+        path: keys,
+        segments: segment_records,
+        value: fully_found ? value : nil,
+        frame: hit_frame,
+        frame_index: hit_index,
+        found: fully_found
+      )
+    end
+
+    # The pre-publication generated lookup, preserved verbatim for renders
+    # that declare no policy.
+    def classic_resolve_path(names)
+      keys = Array(names).map { |name| name.to_sym }
+      return current if keys.empty?
+
+      initial, *rest = keys
+      return self[initial] if rest.empty?
+
+      rest.reduce(self[initial]) { |value, key| value && find(value, key) }
+    end
+
+    # Unwrap a {Mustache::ContextLayer} marker so lookups run against the
+    # labeled layer's underlying object while provenance keeps the wrapper.
+    def publication_target(frame)
+      frame.is_a?(ContextLayer) ? frame.object : frame
+    end
+
+    def raise_publication_denied(resolution, decision, policy)
+      return unless policy.strict? || mustache_in_stack.raise_on_context_miss?
+
+      raise PublicationDenied.new(
+        "Publication denied for #{resolution.path.map(&:to_s).join('.')}: " \
+        "#{decision.reason} (actual source: #{resolution.layer_descriptor})"
+      )
+    end
+
+    def raise_context_miss_for(keys)
+      raise ContextMiss.new("Can't find #{keys.map(&:to_s).join('.')} in #{@stack.inspect}")
+    end
+
     # Similar to Hash#fetch, finds a value by `name` in the context's
     # stack. You may specify the default return value by passing a
     # second parameter.

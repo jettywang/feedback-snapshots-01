@@ -167,7 +167,7 @@ class Mustache
     # An unescaped tag.
     def on_utag(name, offset)
       ev(<<-compiled)
-        v = #{compile!(name)}
+        v = #{compile_output_fetch(name)}
         if v.is_a?(Proc)
           v = #{@option_static_lambdas ? 'v.call' : 'Mustache::Template.new(v.call.to_s).render(ctx.dup)'}
         end
@@ -178,12 +178,25 @@ class Mustache
     # An escaped tag.
     def on_etag(name, offset)
       ev(<<-compiled)
-        v = #{compile!(name)}
+        v = #{compile_output_fetch(name)}
         if v.is_a?(Proc)
           v = #{@option_static_lambdas ? 'v.call' : 'Mustache::Template.new(v.call.to_s).render(ctx.dup)'}
         end
         ctx.escape(v)
       compiled
+    end
+
+    # Compile an output-tag fetch expression. Output interpolations go through
+    # `Context#resolve_path` so a declared publication policy can adjudicate
+    # the layer that actually hit and each dotted path segment. Section
+    # control expressions still use {#on_fetch} and its classic stack lookup.
+    def compile_output_fetch(name)
+      if name.is_a?(Array) && name[0] == :mustache && name[1] == :fetch
+        segments = name[2].map { |segment| segment.to_sym }
+        "ctx.resolve_path(#{segments.inspect})"
+      else
+        compile!(name)
+      end
     end
 
     def on_fetch(names)

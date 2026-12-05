@@ -22,6 +22,17 @@ class Mustache
   #
   class ContextLevelViolation < ContextMiss;  end
 
+  # A PublicationDenied is raised when a layer-aware PublicationPolicy
+  # refuses to publish a value that the context lookup actually hit, and the
+  # policy is strict (or `raise_on_context_miss` is enabled).
+  #
+  # For example, an external notification render declares that the parent
+  # layer's duty-only note must not leave the intranet; with a strict policy
+  # the `{{duty_note}}` tag raises this instead of rendering empty.
+  #
+  # It is a subclass of ContextMiss so existing rescue clauses keep working.
+  class PublicationDenied < ContextMiss; end
+
   class Context
     # Raises ContextLevelViolation or returns default depending on raise_on_context_miss
     #

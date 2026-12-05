@@ -10,6 +10,7 @@ class Mustache
     @template_file = nil
     @raise_on_context_miss = nil
     @context_access_security_level = 2
+    @publication_policy = nil
   end
 
   def self.initialize_settings
@@ -20,6 +21,7 @@ class Mustache
     @template_file = nil
     @raise_on_context_miss = nil
     @context_access_security_level = 2
+    @publication_policy = nil
   end
 
   initialize_settings
@@ -249,6 +251,46 @@ class Mustache
 
   def context_access_security_level=(integer)
     @context_access_security_level = integer
+  end
+
+
+  #
+  # Publication policy (layer-aware outbound rendering)
+  #
+
+  # Declares how context layers and path segments may be published when this
+  # view renders a notification, for example an external/外发 channel that
+  # must not fall back to a parent layer's duty-only instructions.
+  #
+  # The value is a {Mustache::PublicationPolicy}, or anything
+  # {Mustache::PublicationPolicy.coerce} accepts (a channel symbol such as
+  # `:external`, a rule callable, or a declaration hash).
+  #
+  # When `nil` (the default) Mustache keeps its classic stack lookup and no
+  # publication filtering or tracing is performed.
+  #
+  # @example Declare an external render on a view class
+  #   class NotificationView < Mustache
+  #     self.publication_policy = Mustache::PublicationPolicy.external do |source|
+  #       source.layer_label == :ticket || source.terminal_key == :service_name
+  #     end
+  #   end
+  def self.publication_policy
+    @publication_policy
+  end
+
+  def self.publication_policy=(policy)
+    @publication_policy = PublicationPolicy.coerce(policy)
+  end
+
+  # Instance level version of `Mustache.publication_policy`. An instance
+  # setting wins over the class setting.
+  def publication_policy
+    @publication_policy || self.class.publication_policy
+  end
+
+  def publication_policy=(policy)
+    @publication_policy = PublicationPolicy.coerce(policy)
   end
 
 
