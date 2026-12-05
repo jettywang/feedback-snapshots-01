@@ -6,13 +6,20 @@ from .api_jws import (
     register_algorithm,
     unregister_algorithm,
 )
-from .api_jwt import PyJWT, decode, decode_complete, encode
+from .api_jwt import (
+    DATETIME_POLICY_INTEGER_SECONDS,
+    PyJWT,
+    decode,
+    decode_complete,
+    encode,
+)
 from .exceptions import (
     DecodeError,
     ExpiredSignatureError,
     ImmatureSignatureError,
     InvalidAlgorithmError,
     InvalidAudienceError,
+    InvalidClaimError,
     InvalidIssuedAtError,
     InvalidIssuerError,
     InvalidKeyError,
@@ -56,6 +63,8 @@ __all__ = [
     "register_algorithm",
     "unregister_algorithm",
     "get_algorithm_by_name",
+    # Datetime policies
+    "DATETIME_POLICY_INTEGER_SECONDS",
     # Warnings
     "InsecureKeyLengthWarning",
     # Exceptions
@@ -64,6 +73,7 @@ __all__ = [
     "ImmatureSignatureError",
     "InvalidAlgorithmError",
     "InvalidAudienceError",
+    "InvalidClaimError",
     "InvalidIssuedAtError",
     "InvalidIssuerError",
     "InvalidKeyError",

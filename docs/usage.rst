@@ -352,6 +352,53 @@ Issued At Claim (iat)
     >>> token = jwt.encode({"iat": 1371720939}, "secret")
     >>> token = jwt.encode({"iat": datetime.datetime.now(tz=timezone.utc)}, "secret")
 
+Integer-second datetime policy
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default, datetime values for the ``iat``, ``nbf`` and ``exp`` claims are
+converted to integer seconds by truncating the fractional part. That means a
+``nbf`` of ``12:00:00.900`` becomes ``12:00:00``, so the issued token can be
+accepted almost a second *before* the approved start.
+
+Pass ``datetime_policy=jwt.DATETIME_POLICY_INTEGER_SECONDS`` to
+``jwt.encode()`` to opt into a conservative integer-second convention shared
+by all three claims:
+
+* ``nbf`` is rounded **up**, so the token never becomes valid before the
+  approved start;
+* ``iat`` and ``exp`` are rounded **down**, so the token is never marked as
+  issued early and never stays valid past the approved expiry.
+
+The rounded validity window therefore always stays inside the approved
+window. If rounding collapses the window to an empty interval, or if the
+rounded claims contradict each other (for example ``iat`` is not before
+``exp``), ``jwt.encode()`` raises ``jwt.InvalidClaimError`` *before* anything
+is signed and the original payload is left untouched. Integer and float claim
+values are passed through unchanged, but are still checked for ordering.
+
+.. code-block:: pycon
+
+    >>> from datetime import datetime, timedelta, timezone
+    >>> start = datetime(2026, 12, 6, 12, 0, 0, 200000, tzinfo=timezone.utc)
+    >>> payload = {
+    ...     "nbf": start,
+    ...     "exp": start + timedelta(seconds=2, milliseconds=700),
+    ... }
+    >>> token = jwt.encode(
+    ...     payload,
+    ...     "secret",
+    ...     algorithm="HS256",
+    ...     datetime_policy=jwt.DATETIME_POLICY_INTEGER_SECONDS,
+    ... )
+    >>> jwt.decode(token, options={"verify_signature": False})["nbf"] - int(
+    ...     start.timestamp()
+    ... )
+    1
+
+Omitting the argument (or passing ``datetime_policy=None``) keeps the
+historical truncating behavior and does not reject contradictory claim
+ordering.
+
 Subject Claim (sub)
 ~~~~~~~~~~~~~~~~~~~
 

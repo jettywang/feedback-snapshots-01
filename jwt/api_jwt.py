@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import warnings
 from calendar import timegm
 from collections.abc import Container, Iterable, Sequence
+
+# ``datetime`` stays a patchable module-level binding for the validation
+# clock; ``datetime_cls`` is the immutable stdlib class used for isinstance
+# checks so that tests can freeze time without breaking claim conversion.
 from datetime import datetime, timedelta, timezone
+from datetime import datetime as datetime_cls
 from typing import TYPE_CHECKING, Any, Union, cast
 
 from .api_jws import PyJWS, _ALGORITHM_UNSET, _jws_global_obj
@@ -14,6 +20,7 @@ from .exceptions import (
     ExpiredSignatureError,
     ImmatureSignatureError,
     InvalidAudienceError,
+    InvalidClaimError,
     InvalidIssuedAtError,
     InvalidIssuerError,
     InvalidJTIError,
@@ -21,6 +28,14 @@ from .exceptions import (
     MissingRequiredClaimError,
 )
 from .warnings import RemovedInPyjwt3Warning
+
+# Optional ``datetime_policy`` for :meth:`PyJWT.encode`: convert datetime
+# time claims to conservative integer seconds. ``nbf`` is rounded up and
+# ``iat``/``exp`` are rounded down, so the integer validity window never
+# starts before the approved instant nor extends past the approved expiry.
+DATETIME_POLICY_INTEGER_SECONDS = "integer_seconds"
+_DATETIME_POLICIES = frozenset({DATETIME_POLICY_INTEGER_SECONDS})
+_TIME_CLAIMS = ("exp", "iat", "nbf")
 
 if TYPE_CHECKING or bool(os.getenv("SPHINX_BUILD", "")):
     import sys
@@ -37,6 +52,63 @@ if TYPE_CHECKING or bool(os.getenv("SPHINX_BUILD", "")):
 
     AllowedPrivateKeyTypes: TypeAlias = Union[AllowedPrivateKeys, PyJWK, str, bytes]
     AllowedPublicKeyTypes: TypeAlias = Union[AllowedPublicKeys, PyJWK, str, bytes]
+
+
+def _datetime_to_timestamp(value: datetime_cls) -> float:
+    """Return the POSIX timestamp of ``value``.
+
+    Naive datetimes are assumed to be UTC, matching the historical
+    ``timegm(value.utctimetuple())`` interpretation; aware datetimes are
+    converted from their own time zone.
+    """
+    if value.tzinfo is None:
+        # Treat naive datetimes as UTC, as the legacy conversion did.
+        return timegm(value.utctimetuple())
+    return value.timestamp()
+
+
+def _integer_second_claim(claim: str, value: datetime_cls) -> int:
+    """Round a datetime claim to an integer second conservatively.
+
+    The lower-bound claim ``nbf`` is rounded up so the token cannot be
+    accepted before the approved start. The upper-bound claims ``iat``
+    and ``exp`` are rounded down, so the token is never marked as issued
+    before it actually was and never stays valid past the approved expiry.
+    """
+    timestamp = _datetime_to_timestamp(value)
+    if claim == "nbf":
+        return math.ceil(timestamp)
+    return math.floor(timestamp)
+
+
+def _validate_time_claim_order(payload: dict[str, Any], policy: str) -> None:
+    """Reject claims whose integer values are contradictory.
+
+    All three time claims share the same integer-second convention. If the
+    rounded values collapse the validity window (``nbf >= exp``) or put the
+    claims out of order (``iat`` after ``nbf``/``exp``), explain the reason
+    before anything is signed.
+    """
+    numbers = {
+        claim: payload[claim]
+        for claim in _TIME_CLAIMS
+        if isinstance(payload.get(claim), int) and not isinstance(payload[claim], bool)
+    }
+
+    def _raise(first: str, second: str, relation: str) -> None:
+        raise InvalidClaimError(
+            f"Cannot encode payload with datetime_policy={policy!r}: "
+            f"the integer-second {first} claim ({numbers[first]}) is "
+            f"{relation} the {second} claim ({numbers[second]}), so the "
+            "token would have an empty or contradictory validity window."
+        )
+
+    if "iat" in numbers and "nbf" in numbers and numbers["iat"] > numbers["nbf"]:
+        _raise("iat", "nbf", "later than")
+    if "iat" in numbers and "exp" in numbers and numbers["iat"] >= numbers["exp"]:
+        _raise("iat", "exp", "not earlier than")
+    if "nbf" in numbers and "exp" in numbers and numbers["nbf"] >= numbers["exp"]:
+        _raise("nbf", "exp", "not earlier than")
 
 
 class PyJWT:
@@ -97,6 +169,7 @@ class PyJWT:
         headers: dict[str, Any] | None = None,
         json_encoder: type[json.JSONEncoder] | None = None,
         sort_headers: bool = True,
+        datetime_policy: str | None = None,
     ) -> str:
         """Encode the ``payload`` as JSON Web Token.
 
@@ -116,11 +189,25 @@ class PyJWT:
         :type headers: dict[str, typing.Any] or None
         :param json_encoder: custom JSON encoder for ``payload`` and ``headers``
         :type json_encoder: json.JSONEncoder or None
+        :param datetime_policy: how datetime ``iat``/``nbf``/``exp`` claims are
+            converted to the integer seconds JWT requires. ``None`` (the
+            default) keeps the historical truncating conversion and does not
+            validate claim ordering. ``"integer_seconds"``
+            (:data:`jwt.DATETIME_POLICY_INTEGER_SECONDS`) rounds ``nbf`` up and
+            ``iat``/``exp`` down, so the rounded validity window never starts
+            before the approved start nor extends past the approved expiry;
+            :class:`jwt.InvalidClaimError` is raised before signing if the
+            rounded window is empty or the claims contradict each other.
+            Integer and float claim values are left untouched.
+        :type datetime_policy: str or None
 
         :rtype: str
         :returns: a JSON Web Token
 
         :raises TypeError: if ``payload`` is not a ``dict``
+        :raises ValueError: if ``datetime_policy`` is not a supported policy
+        :raises InvalidClaimError: if ``datetime_policy`` rounding leaves an
+            empty validity window or contradictory time claims
         """
         # Check that we get a dict
         if not isinstance(payload, dict):
@@ -129,12 +216,26 @@ class PyJWT:
                 "JSON objects as payloads."
             )
 
+        if datetime_policy is not None and datetime_policy not in _DATETIME_POLICIES:
+            raise ValueError(
+                f"Unsupported datetime_policy {datetime_policy!r}. "
+                f"Supported policies: {sorted(_DATETIME_POLICIES)}."
+            )
+
         # Payload
         payload = payload.copy()
-        for time_claim in ["exp", "iat", "nbf"]:
-            # Convert datetime to a intDate value in known time-format claims
-            if isinstance(payload.get(time_claim), datetime):
-                payload[time_claim] = timegm(payload[time_claim].utctimetuple())
+        for time_claim in _TIME_CLAIMS:
+            value = payload.get(time_claim)
+            if not isinstance(value, datetime_cls):
+                continue
+            if datetime_policy == DATETIME_POLICY_INTEGER_SECONDS:
+                payload[time_claim] = _integer_second_claim(time_claim, value)
+            else:
+                # Convert datetime to a intDate value in known time-format claims
+                payload[time_claim] = timegm(value.utctimetuple())
+
+        if datetime_policy == DATETIME_POLICY_INTEGER_SECONDS:
+            _validate_time_claim_order(payload, datetime_policy)
 
         # Issue #1039, iss being set to non-string
         if "iss" in payload and not isinstance(payload["iss"], str):

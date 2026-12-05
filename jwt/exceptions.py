@@ -111,3 +111,11 @@ class InvalidJTIError(InvalidTokenError):
     """Raised when a token's ``jti`` claim is not a string"""
 
     pass
+
+
+class InvalidClaimError(PyJWTError):
+    """Raised when payload claims are inconsistent and cannot be signed,
+    e.g. when integer-second rounding leaves no validity window or puts
+    the time claims (``iat``, ``nbf``, ``exp``) in the wrong order."""
+
+    pass

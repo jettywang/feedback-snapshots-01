@@ -21,6 +21,18 @@ Changed
   ES256 tokens, including rejection of tampered payloads and signatures,
   in `#1211 <https://github.com/jpadilla/pyjwt/pull/1211>`__.
 
+Added
+~~~~~
+
+- Add an optional ``datetime_policy`` argument to ``jwt.encode``. The
+  ``jwt.DATETIME_POLICY_INTEGER_SECONDS`` policy converts datetime ``iat``,
+  ``nbf`` and ``exp`` claims with one conservative integer-second convention
+  (``nbf`` rounded up, ``iat``/``exp`` rounded down) so the rounded validity
+  window never starts before the approved start nor extends past the approved
+  expiry. The new ``jwt.InvalidClaimError`` is raised before signing when the
+  rounded window is empty or the claims contradict each other. The default
+  behavior is unchanged.
+
 `v2.15.1 <https://github.com/jpadilla/pyjwt/compare/2.15.0...2.15.1>`__
 -----------------------------------------------------------------------
 
