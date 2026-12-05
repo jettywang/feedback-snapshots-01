@@ -4,6 +4,8 @@ from peewee import *
 from peewee import Alias
 from peewee import CompoundSelectQuery
 from peewee import Metadata
+from peewee import _binding_override
+from peewee import _BINDING_MISSING
 
 
 _clone_set = lambda s: set(s) if s else set()
@@ -299,7 +301,15 @@ class ThreadSafeDatabaseMetadata(Metadata):
         super(ThreadSafeDatabaseMetadata, self).__init__(*args, **kwargs)
 
     def _get_db(self):
+        # A request-scoped ``bind_ctx`` layer (context-local) takes
+        # precedence so nested/interleaved bindings resolve per execution
+        # context even though the thread-local below remains the fallback for
+        # direct ``Model.bind()`` swaps.
+        override = _binding_override(self)
+        if override is not _BINDING_MISSING:
+            return override
         return getattr(self._local, 'database', self._database)
+
     def _set_db(self, db):
         if self._database is None:
             self._database = db

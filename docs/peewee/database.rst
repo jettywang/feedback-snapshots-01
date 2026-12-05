@@ -363,6 +363,19 @@ the :class:`~playhouse.shortcuts.ThreadSafeDatabaseMetadata`.
        class Meta:
            model_metadata_class = ThreadSafeDatabaseMetadata
 
+The :meth:`Model.bind_ctx` and :meth:`Database.bind_ctx` context managers
+additionally scope a temporary switch to the active execution context
+(thread or asyncio task) and restore the caller's binding when the block
+leaves, including when an exception propagates through it.  Every model
+reached through foreign keys and back-references is switched and restored
+as part of the same graph, and nested contexts restore only their parent
+binding.  Two requests in one process can therefore temporarily bind the
+same model classes to different customer databases while interleaving
+prefetch/relationship queries without overwriting each other's connection.
+Explicit :meth:`Model.bind` and :meth:`Database.bind` calls retain their
+process-wide semantics; ``ThreadSafeDatabaseMetadata`` remains the option
+for a permanent runtime swap that must be isolated per thread.
+
 Connecting via URL
 ------------------
 

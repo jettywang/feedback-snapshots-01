@@ -17,6 +17,13 @@ https://github.com/coleifer/peewee/releases
   Fixes partial indexes on a boolean under psycopg3.
 * `SchemaMigrator.add_column_default()` inlines its value under psycopg3,
   which cannot bind parameters in DDL.
+* `Model.bind_ctx` and `Database.bind_ctx` now resolve the temporary
+  database through a context-local scope and restore the entire
+  relationship graph to the caller's binding on exit, including nested
+  contexts and exceptional exits.  Concurrent requests (threads or asyncio
+  tasks) that share model classes can temporarily bind different databases
+  without overwriting each other's relationships; explicit `Model.bind()`
+  / `Database.bind()` calls keep their existing semantics.
 
 [View commits](https://github.com/coleifer/peewee/compare/4.5.3...master)
 

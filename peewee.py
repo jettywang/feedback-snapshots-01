@@ -9,6 +9,7 @@ from functools import wraps
 from inspect import isclass
 import calendar
 import collections
+import contextvars
 import datetime
 import decimal
 import hashlib
@@ -7272,6 +7273,24 @@ class SchemaManager(object):
             self.drop_sequences()
 
 
+# Context-local stack of temporary database bindings.  Each layer maps a
+# ``Metadata`` instance to the database it is temporarily bound to.  Because
+# the stack lives in a :mod:`contextvars` variable, concurrent requests in
+# separate threads (and interleaved asyncio tasks) never overwrite one
+# another's effective binding, while nested contexts still push and pop in
+# order.  The shared ``Metadata.database`` attribute remains the fallback for
+# explicit/permanent ``Model.bind()`` calls.
+_binding_scope = contextvars.ContextVar('peewee_binding_scope', default=())
+_BINDING_MISSING = object()
+
+
+def _binding_override(meta):
+    for layer in reversed(_binding_scope.get()):
+        if meta in layer:
+            return layer[meta]
+    return _BINDING_MISSING
+
+
 class Metadata(object):
     def __init__(self, model, database=None, table_name=None, indexes=None,
                  primary_key=None, constraints=None, schema=None,
@@ -7534,6 +7553,21 @@ class Metadata(object):
 
         return indexes
 
+    @property
+    def database(self):
+        # A temporary, request-scoped binding (see ``_BoundModelsContext``)
+        # takes precedence over the process-wide configured database.  The
+        # override is resolved from the current execution context, so parallel
+        # requests/threads each see their own switch.
+        override = _binding_override(self)
+        if override is not _BINDING_MISSING:
+            return override
+        return self._database
+
+    @database.setter
+    def database(self, database):
+        self._database = database
+
     def set_database(self, database):
         self.database = database
         self.model._schema.database = database
@@ -7702,27 +7736,93 @@ class ModelBase(type):
 
 class _BoundModelsContext(_callable_context_manager):
     def __init__(self, models, database, bind_refs, bind_backrefs):
-        self.models = models
+        self.models = tuple(models)
         self.database = database
         self.bind_refs = bind_refs
         self.bind_backrefs = bind_backrefs
+        self._snapshot = ()
+        self._scope_token = None
+        self._active = False
 
     def _build_ctx(self):
         return type(self)(self.models, self.database, self.bind_refs,
                           self.bind_backrefs)
 
-    def __enter__(self):
-        self._orig_database = []
+    def _affected_models(self):
+        # Every model whose database the recursive bind may switch: the root
+        # models plus the refs/backrefs reachable through metadata.
+        affected = []
+        seen = set()
         for model in self.models:
-            self._orig_database.append(model._meta.database)
-            model.bind(self.database, self.bind_refs, self.bind_backrefs,
-                       _exclude=set(self.models))
+            if model not in seen:
+                seen.add(model)
+                affected.append(model)
+        if self.bind_refs or self.bind_backrefs:
+            for model in self.models:
+                for _, related, _ in model._meta.model_graph(
+                        refs=self.bind_refs, backrefs=self.bind_backrefs):
+                    if related not in seen:
+                        seen.add(related)
+                        affected.append(related)
+        return affected
+
+    def _push_scope(self, affected):
+        bindings = {model._meta: self.database for model in affected}
+        self._scope_token = _binding_scope.set(
+            _binding_scope.get() + (bindings,))
+
+    def _pop_scope(self):
+        if self._scope_token is not None:
+            _binding_scope.reset(self._scope_token)
+            self._scope_token = None
+
+    def _restore_snapshot(self):
+        # Restore each affected model to the database it resolved to when the
+        # context was entered (the caller's binding), unwinding in reverse so
+        # overlapping graph changes behave like a stack.  A failure while
+        # restoring one model must not skip the remaining models.
+        first_error = None
+        for model, database in reversed(self._snapshot):
+            try:
+                model.bind(database, bind_refs=False, bind_backrefs=False)
+            except Exception as exc:
+                if first_error is None:
+                    first_error = exc
+        return first_error
+
+    def __enter__(self):
+        affected = self._affected_models()
+        self._snapshot = tuple((model, model._meta.database)
+                               for model in affected)
+        # Publish the switch in a context-local scope as well.  The recursive
+        # ``Model.bind`` below keeps the established metadata/schema side
+        # effects, while the scope ensures concurrent requests sharing the
+        # same model classes resolve their own database.
+        self._push_scope(affected)
+        try:
+            for model in self.models:
+                model.bind(self.database, self.bind_refs, self.bind_backrefs,
+                           _exclude=set(self.models))
+        except BaseException:
+            self._pop_scope()
+            self._restore_snapshot()
+            self._snapshot = ()
+            raise
+        self._active = True
         return self.models
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        for model, db in zip(self.models, self._orig_database):
-            model.bind(db, self.bind_refs, self.bind_backrefs,
-                       _exclude=set(self.models))
+        if not self._active:
+            return False
+        self._active = False
+        # Leave the request scope before restoring the shared/thread-local
+        # metadata, so restoration observes the caller's underlying binding.
+        self._pop_scope()
+        restore_error = self._restore_snapshot()
+        self._snapshot = ()
+        if restore_error is not None:
+            raise restore_error
+        return False
 
 
 class Model(Node, metaclass=ModelBase):
