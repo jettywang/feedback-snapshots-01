@@ -6,18 +6,312 @@ import operator
 import uuid
 from decimal import Decimal
 from functools import reduce
+import re
 from urllib.parse import urlparse
 
 from peewee import *
 from peewee import _StringField
+from peewee import Alias
+from peewee import BaseQuery
+from peewee import ColumnBase
+from peewee import CompoundSelectQuery
+from peewee import CTE
+from peewee import is_model
+from peewee import Join
+from peewee import ModelAlias
+from peewee import Node
+from peewee import RawQuery
+from peewee import SelectBase
+from peewee import WrappedNode
 from playhouse.db_url import connect
 from playhouse.migrate import migrate
 from playhouse.migrate import SchemaMigrator
 from playhouse.reflection import Introspector
 
 
+class ExportPermissionError(PermissionError, ValueError):
+    """Raised when an export would read from an unauthorized table."""
+
+
+_SQL_SOURCE_RX = re.compile(
+    r'(?i)(?:^\s|\b)FROM\s+[\w"`\[\]\.]+|'
+    r'\bJOIN\s+[\w"`\[\]\.]+')
+
+
+def _raw_sql_sources(node):
+    sql = getattr(node, 'sql', None)
+    if sql is None:
+        sql = getattr(node, '_sql', None)
+    if not isinstance(sql, str):
+        return set()
+
+    sources = set()
+    for match in _SQL_SOURCE_RX.findall(sql):
+        name = match.split()[-1].strip('"`[]')
+        if name and name != '*':
+            sources.add(name)
+    return sources
+
+
+def _query_table_name(source):
+    """Return the name of the table a single query source reads from."""
+    if isinstance(source, str):
+        return source
+
+    if is_model(source):
+        return source._meta.table_name
+
+    if isinstance(source, ModelAlias):
+        return source.model._meta.table_name
+
+    model = getattr(source, '_model', None)
+    if model is not None:
+        table_name = getattr(model._meta, 'table_name', None)
+        if table_name is not None:
+            return table_name
+
+    table_name = getattr(source, '__name__', None)
+    if isinstance(table_name, str):
+        return table_name
+
+    table_name = getattr(source, 'name', None)
+    if isinstance(table_name, str):
+        return table_name
+
+    model = getattr(source, 'model', None)
+    if model is not None:
+        return model._meta.table_name
+
+    return None
+
+
+def _source_database(source):
+    database = getattr(source, '_database', None)
+    if database is not None:
+        return database
+
+    model = getattr(source, 'model', None)
+    if model is None:
+        model = getattr(source, '_model', None)
+    if is_model(source):
+        model = source
+    if model is not None:
+        return getattr(model._meta, 'database', None)
+
+    return None
+
+
+def _query_sources(node, seen=None, databases=None):
+    """Collect the tables actually read by a query or expression node.
+
+    Tables reachable through CTEs, aliases, derived tables and compound
+    queries are reported too, because each one is read by the statement.
+    """
+    if seen is None:
+        seen = set()
+    if databases is None:
+        databases = set()
+    if isinstance(node, (str, bytes)) or node is None:
+        return set()
+
+    if isinstance(node, (list, tuple, set)):
+        sources = set()
+        for item in node:
+            sources.update(_query_sources(item, seen, databases))
+        return sources
+
+    node_id = id(node)
+    if node_id in seen:
+        return set()
+    seen.add(node_id)
+
+    sources = set()
+
+    # Models and concrete table sources are the actual tables a statement
+    # reads.  Check them before any generic query/expression handling.
+    if isinstance(node, (Table, ModelAlias)) or is_model(node):
+        table_name = _query_table_name(node)
+        if table_name is not None:
+            sources.add(table_name)
+        source_db = _source_database(node)
+        if source_db is not None:
+            databases.add(source_db)
+        return sources
+
+    if isinstance(node, BaseQuery):
+        node_db = getattr(node, '_database', None)
+        if node_db is not None:
+            databases.add(node_db)
+        cte_list = getattr(node, '_cte_list', None)
+        if cte_list:
+            for cte in cte_list:
+                sources.update(_query_sources(cte, seen, databases))
+
+    if isinstance(node, CTE):
+        return _query_sources(node._query, seen, databases)
+
+    if isinstance(node, CompoundSelectQuery):
+        return (_query_sources(node.lhs, seen, databases) |
+                _query_sources(node.rhs, seen, databases))
+
+    if isinstance(node, SelectBase):
+        for source in getattr(node, '_from_list', ()) or ():
+            sources.update(_query_sources(source, seen, databases))
+        # Subqueries can also appear in the projection or any clause that is
+        # evaluated by the statement, so inspect them all.
+        for attr in ('_where', '_having', '_returning', '_group_by',
+                     '_order_by', '_windows'):
+            value = getattr(node, attr, None)
+            if value is not None:
+                sources.update(_query_sources(value, seen, databases))
+        return sources
+
+    if isinstance(node, RawQuery) or isinstance(node, SQL):
+        # Raw SQL cannot be fully parsed, but a clause naming a FROM/JOIN
+        # table is attributable and must be authorized.  Unattributable raw
+        # queries are refused by ExportPolicy.check().
+        sources.update(_raw_sql_sources(node))
+        return sources
+
+    if isinstance(node, Join):
+        return (_query_sources(node.lhs, seen, databases) |
+                _query_sources(node.rhs, seen, databases))
+
+    if isinstance(node, Alias):
+        return _query_sources(node.node, seen, databases)
+
+    if isinstance(node, WrappedNode):
+        return _query_sources(node.node, seen, databases)
+
+    if isinstance(node, Field):
+        model = getattr(node, 'model', None)
+        if model is not None:
+            return {model._meta.table_name}
+        return sources
+
+    if isinstance(node, Column) and isinstance(node, ColumnBase):
+        field = getattr(node, 'field', None)
+        if field is not None and isinstance(field, Field):
+            return {field.model._meta.table_name}
+        return sources
+
+    if isinstance(node, Node):
+        # Inspect composite nodes (e.g. function calls, expressions) for
+        # table references and nested queries.  A field may also carry a
+        # subquery-like operand in composite expressions, so inspect all
+        # node attributes before falling back to the field's own table.
+        child_sources = set()
+        for key, value in vars(node).items():
+            if key in ('_database',):
+                continue
+            if isinstance(value, (Node, list, tuple, set)):
+                child_sources.update(_query_sources(value, seen, databases))
+        sources.update(child_sources)
+        return sources
+
+    return sources
+
+
+def _get_query_sources(query):
+    if isinstance(query, (list, tuple, set)):
+        sources = set()
+        for item in query:
+            sources.update(_get_query_sources(item))
+        return sources
+    if not isinstance(query, Node):
+        return set()
+    sources = _query_sources(query)
+    return sources
+
+
+def _get_query_databases(query):
+    if not isinstance(query, Node):
+        return set()
+    databases = set()
+    _query_sources(query, databases=databases)
+    return databases
+
+
+class ExportPolicy(object):
+    """Allow CSV/JSON exports only when every read table is registered.
+
+    The policy is evaluated against the table sources of the query that is
+    actually executed, not against a caller-supplied label or a prepared
+    header.  A single policy is shared by all export formats.  When the
+    policy is associated with a Dataset it is bound to that database, so a
+    same-named table in another database is not covered by the same
+    authorization.
+    """
+
+    def __init__(self, allowed_tables=None, database=None):
+        self._allowed = set()
+        self._database = database
+        if allowed_tables is not None:
+            if isinstance(allowed_tables, str):
+                self.allow(allowed_tables)
+            else:
+                self.allow(*allowed_tables)
+
+    @property
+    def allowed_tables(self):
+        return set(self._allowed)
+
+    @property
+    def database(self):
+        return self._database
+
+    def bind(self, database):
+        if database is None:
+            return self
+        if self._database is None:
+            self._database = database
+        elif self._database is not database:
+            raise ExportPermissionError(
+                'Export policy is bound to a different database.')
+        return self
+
+    def allow(self, *tables):
+        for table in tables:
+            name = _query_table_name(table) if not isinstance(table, str) else table
+            if name is not None:
+                self._allowed.add(name)
+        return self
+
+    def deny(self, *tables):
+        for table in tables:
+            name = _query_table_name(table) if not isinstance(table, str) else table
+            self._allowed.discard(name)
+        return self
+
+    def is_allowed(self, table):
+        name = _query_table_name(table) if not isinstance(table, str) else table
+        return name in self._allowed
+
+    def check(self, query, database=None):
+        if database is not None:
+            self.bind(database)
+
+        sources = _get_query_sources(query)
+        if isinstance(query, RawQuery) or not sources:
+            raise ExportPermissionError(
+                'Export authorization cannot be established for this query.')
+
+        if self._database is not None:
+            databases = _get_query_databases(query)
+            if any(db is not self._database for db in databases):
+                raise ExportPermissionError(
+                    'Export authorization is bound to a different database.')
+
+        unauthorized = sources - self._allowed
+        if unauthorized:
+            names = ', '.join(sorted(unauthorized))
+            raise ExportPermissionError(
+                'Export is not authorized for table(s): %s.' % names)
+        return sources
+
 class DataSet(object):
-    def __init__(self, url, include_views=False, **kwargs):
+    def __init__(self, url, include_views=False, export_policy=None,
+                 allowed_export_tables=None, **kwargs):
         if isinstance(url, Database):
             self._database = url
             self._database_path = self._database.database
@@ -30,6 +324,14 @@ class DataSet(object):
 
         # Open a connection if one does not already exist.
         self._database.connect(reuse_if_open=True)
+
+        # Export authorization is evaluated against the tables actually read
+        # by the query being exported.  Policies are bound to this database,
+        # so a same-named table elsewhere cannot reuse the registration.
+        self._export_policy = self._normalize_export_policy(export_policy)
+        if self._export_policy is not None:
+            self._export_policy.bind(self._database)
+        self._allowed_export_tables = allowed_export_tables
 
         # Introspect the database and generate models.
         self._introspector = Introspector.from_database(self._database)
@@ -150,22 +452,59 @@ class DataSet(object):
             raise ValueError('Unsupported format "%s". Use one of %s.' % (
                 format, valid_formats))
 
+    @property
+    def export_policy(self):
+        if self._export_policy is None:
+            if self._allowed_export_tables is not None:
+                self._export_policy = ExportPolicy(self._allowed_export_tables,
+                                                  self._database)
+            else:
+                return None
+        return self._export_policy
+
+    @export_policy.setter
+    def export_policy(self, policy):
+        self._export_policy = self._normalize_export_policy(policy)
+
+    @staticmethod
+    def _normalize_export_policy(policy):
+        if policy is None or isinstance(policy, ExportPolicy):
+            return policy
+        return ExportPolicy(policy)
+
+    def check_export(self, query, policy=None):
+        policy = self.export_policy if policy is None else policy
+        policy = self._normalize_export_policy(policy)
+        if policy is not None:
+            policy.check(query, database=self._database)
+
     def freeze(self, query, format='csv', filename=None, file_obj=None,
                encoding='utf8', iso8601_datetimes=False, base64_bytes=False,
-               **kwargs):
+               export_policy=None, **kwargs):
         self._check_arguments(filename, file_obj, format, self._export_formats)
+        policy = self.export_policy if export_policy is None else export_policy
+        policy = self._normalize_export_policy(policy)
+
+        # Authorize before opening an output file or touching rows, so a
+        # denied export cannot leave a partial artifact behind.
+        if policy is not None:
+            policy.check(query, database=self._database)
+
         if filename:
             file_obj = open(filename, 'w', encoding=encoding)
 
-        exporter = self._export_formats[format](
-            query,
-            iso8601_datetimes=iso8601_datetimes,
-            base64_bytes=base64_bytes)
+        try:
+            exporter = self._export_formats[format](
+                query,
+                exporter_policy=policy,
+                exporter_database=self._database,
+                iso8601_datetimes=iso8601_datetimes,
+                base64_bytes=base64_bytes)
 
-        exporter.export(file_obj, **kwargs)
-
-        if filename:
-            file_obj.close()
+            exporter.export(file_obj, **kwargs)
+        finally:
+            if filename:
+                file_obj.close()
 
     def thaw(self, table, format='csv', filename=None, file_obj=None,
              strict=False, encoding='utf8', iso8601_datetimes=False,
@@ -329,10 +668,18 @@ class Table(object):
 
 
 class Exporter(object):
-    def __init__(self, query, iso8601_datetimes=False, base64_bytes=False):
+    def __init__(self, query, iso8601_datetimes=False, base64_bytes=False,
+                 exporter_policy=None, exporter_database=None):
         self.query = query
         self.iso8601_datetimes = iso8601_datetimes
         self.base64_bytes = base64_bytes
+        self.exporter_policy = exporter_policy
+        self.exporter_database = exporter_database
+
+    def _check_export(self):
+        if self.exporter_policy is not None:
+            self.exporter_policy.check(
+                self.query, database=self.exporter_database)
 
     def _export_value(self, value):
         if isinstance(value, _datetime_types):
@@ -362,6 +709,7 @@ class JSONExporter(Exporter):
         return default
 
     def export(self, file_obj, **kwargs):
+        self._check_export()
         json.dump(
             list(self.query),
             file_obj,
@@ -371,6 +719,7 @@ class JSONExporter(Exporter):
 
 class CSVExporter(Exporter):
     def export(self, file_obj, header=True, **kwargs):
+        self._check_export()
         writer = csv.writer(file_obj, **kwargs)
         tuples = self.query.tuples().execute()
         tuples.initialize()

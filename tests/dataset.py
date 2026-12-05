@@ -8,6 +8,9 @@ from io import StringIO
 
 from peewee import *
 from playhouse.dataset import DataSet
+from playhouse.dataset import ExportPermissionError
+from playhouse.dataset import ExportPolicy
+from playhouse.dataset import _get_query_sources
 
 from .base import ModelTestCase
 from .base import TestModel
@@ -742,3 +745,194 @@ class TestDataSet(ModelTestCase):
 
         ref2 = self.dataset['new_table']
         self.assertEqual(list(ref2.all()), [{'id': 1, 'data': 'foo'}])
+
+    def test_export_policy_blocks_unauthorized_table_both_formats(self):
+        from playhouse.dataset import ExportPermissionError
+        from playhouse.dataset import ExportPolicy
+
+        self.dataset.query(
+            'CREATE TABLE "public_report" (value TEXT)')
+        self.dataset.query(
+            'CREATE TABLE "private_report" (value TEXT)')
+        self.dataset['public_report'].insert(value='public')
+        self.dataset['private_report'].insert(value='private')
+
+        public = self.dataset['public_report']
+        private = self.dataset['private_report']
+        policy = ExportPolicy(['public_report'])
+        restricted = DataSet(self.dataset._database, export_policy=policy)
+
+        for fmt in ('csv', 'json'):
+            buf = StringIO()
+            restricted.freeze(public.all(), fmt, file_obj=buf)
+            if fmt == 'csv':
+                self.assertEqual(buf.getvalue().splitlines(), [
+                    'value',
+                    'public'])
+            else:
+                self.assertEqual(json.loads(buf.getvalue()),
+                                 [{'value': 'public'}])
+
+            buf = StringIO()
+            with self.assertRaises(ExportPermissionError):
+                restricted.freeze(private.all(), fmt, file_obj=buf)
+            self.assertEqual(buf.getvalue(), '')
+
+        # The policy does not change ordinary internal reads.
+        self.assertEqual(list(private.all()),
+                         [{'value': 'private'}])
+
+        # Without a policy, exports retain their previous behavior.
+        for fmt in ('csv', 'json'):
+            buf = StringIO()
+            self.dataset.freeze(private.all(), fmt, file_obj=buf)
+            self.assertTrue(buf.getvalue())
+
+    def test_export_policy_checks_actual_sources(self):
+        self.dataset.query(
+            'CREATE TABLE "allowed" (value TEXT)')
+        self.dataset.query(
+            'CREATE TABLE "forbidden" (value TEXT)')
+        self.dataset['allowed'].insert(value='a')
+        self.dataset['forbidden'].insert(value='b')
+
+        allowed = self.dataset['allowed'].model_class
+        forbidden = self.dataset['forbidden'].model_class
+        policy = ExportPolicy(['allowed'])
+
+        alias = allowed.alias('a')
+        self.assertEqual(_get_query_sources(alias.select()), {'allowed'})
+        join = allowed.select().join(
+            forbidden, on=(allowed.value == forbidden.value))
+        compound = allowed.select() | forbidden.select()
+        subquery = allowed.select().where(
+            allowed.value.in_(forbidden.select(forbidden.value)))
+
+        # Subquery in projection and ORDER BY is a real source read too.
+        correlated = allowed.select().where(
+            allowed.value.in_(forbidden.select(forbidden.value)))
+        projected = allowed.select(
+            allowed.value,
+            forbidden.select(forbidden.value).alias('other'))
+        ordered = allowed.select().order_by(
+            forbidden.select(forbidden.value))
+
+        for query in (correlated, projected, ordered):
+            with self.assertRaises(ExportPermissionError):
+                policy.check(query)
+
+    def test_export_policy_evaluates_query_at_execution(self):
+        from playhouse.dataset import ExportPermissionError
+        from playhouse.dataset import ExportPolicy
+
+        self.dataset.query(
+            'CREATE TABLE "allowed" (value TEXT)')
+        self.dataset.query(
+            'CREATE TABLE "forbidden" (value TEXT)')
+        self.dataset['allowed'].insert(value='a')
+        self.dataset['forbidden'].insert(value='b')
+
+        allowed = self.dataset['allowed'].model_class
+        forbidden = self.dataset['forbidden'].model_class
+        policy = ExportPolicy(['allowed'])
+
+        # A query built against the allowed table can have its source
+        # changed before it is exported.  Authorization must follow the
+        # source actually read, not the model used to prepare it.
+        prepared_query = allowed.select().dicts()
+        changed = prepared_query.from_(forbidden)
+
+        for fmt in ('csv', 'json'):
+            buf = StringIO()
+            with self.assertRaises(ExportPermissionError):
+                self.dataset.freeze(changed, fmt, file_obj=buf,
+                                    export_policy=policy)
+            self.assertEqual(buf.getvalue(), '')
+
+        # A prepared header does not authorize the later data read.
+        self.dataset.query(
+            'CREATE VIEW "prepared" AS SELECT value FROM "forbidden"')
+        try:
+            prepared = self.dataset['prepared']
+            self.assertTrue(prepared.columns)
+            for fmt in ('csv', 'json'):
+                buf = StringIO()
+                with self.assertRaises(ExportPermissionError):
+                    self.dataset.freeze(prepared.all(), fmt, file_obj=buf,
+                                        export_policy=policy)
+        finally:
+            self.dataset.query('DROP VIEW "prepared"')
+
+    def test_export_policy_is_bound_to_actual_database(self):
+        first = SqliteDatabase(':memory:')
+        second = SqliteDatabase(':memory:')
+        for db, value in ((first, 'first'), (second, 'second')):
+            db.execute_sql('CREATE TABLE "report" (value TEXT)')
+            db.execute_sql('INSERT INTO "report" (value) VALUES (?)',
+                           (value,))
+
+        first_ds = DataSet(first)
+        second_ds = DataSet(second)
+        for ds, value in ((first_ds, 'first'), (second_ds, 'second')):
+            policy = ExportPolicy(['report'], database=ds._database)
+            table = ds['report']
+            for fmt in ('csv', 'json'):
+                buf = StringIO()
+                ds.freeze(table.all(), fmt, file_obj=buf,
+                          export_policy=policy)
+                self.assertTrue(value in buf.getvalue())
+
+        # A policy bound to one database cannot authorize a same-named table
+        # in another database.
+        first_policy = ExportPolicy(['report'], database=first)
+        other = second_ds['report']
+        with self.assertRaises(ExportPermissionError):
+            first_ds.freeze(other.all(), 'csv', file_obj=StringIO(),
+                            export_policy=first_policy)
+
+    def test_export_policy_rejects_embedded_raw_sql_source(self):
+        self.dataset.query(
+            'CREATE TABLE "safe" (value TEXT)')
+        self.dataset.query(
+            'CREATE TABLE "hidden" (value TEXT)')
+        self.dataset['hidden'].insert(value='secret')
+
+        policy = ExportPolicy(['safe'])
+        safe = self.dataset['safe'].model_class
+
+        # A raw expression that does not read a table remains usable.
+        aggregate = safe.select(SQL('COUNT(*) AS total'))
+        policy.check(aggregate)
+
+        embedded = safe.select(
+            SQL('(SELECT value FROM hidden) AS leaked'))
+
+        for fmt in ('csv', 'json'):
+            buf = StringIO()
+            with self.assertRaises(ExportPermissionError):
+                self.dataset.freeze(embedded, fmt, file_obj=buf,
+                                    export_policy=policy)
+            self.assertEqual(buf.getvalue(), '')
+
+    def test_export_policy_accepts_table_names(self):
+
+        self.dataset.query(
+            'CREATE TABLE "one" (value TEXT)')
+        self.dataset.query(
+            'CREATE TABLE "two" (value TEXT)')
+
+        policy = ExportPolicy()
+        policy.allow('one')
+        self.assertTrue(policy.is_allowed('one'))
+        self.assertFalse(policy.is_allowed('two'))
+
+        query = self.dataset['two'].all()
+        with self.assertRaises(ExportPermissionError):
+            policy.check(query)
+
+        # A per-call override can narrow the dataset policy.
+        broad = DataSet(self.dataset._database)
+        buf = StringIO()
+        broad.freeze(query, 'csv', file_obj=buf,
+                     export_policy=ExportPolicy(['two']))
+        self.assertTrue('value' in buf.getvalue())

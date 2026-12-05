@@ -1000,6 +1000,32 @@ Export and import data:
    # Import a JSON file to a new table.
    db.thaw('new_table', format='json', filename='json-data.json')
 
+Export authorization:
+
+.. code-block:: python
+
+   from playhouse.dataset import ExportPolicy
+
+   # Only the registered tables may be exported.  The decision is made
+   # against the tables the query actually reads, so every format (CSV,
+   # JSON and TSV) shares the same authorization.
+   policy = ExportPolicy(['user'])
+   db = DataSet('sqlite:///data.db', export_policy=policy)
+
+   db.freeze(db['user'].all(), format='csv', filename='users.csv')
+
+   # Reading an unregistered table remains available internally:
+   for row in db['audit'].all():
+       print(row)
+
+   # A per-call policy can narrow the dataset-wide policy:
+   db.freeze(db['audit'].all(), format='json', file_obj=sys.stdout,
+             export_policy=ExportPolicy(['audit']))
+
+An unauthorized export raises :class:`ExportPermissionError`.  Queries whose
+source tables cannot be determined, such as raw SQL, are refused when an
+export policy is configured.
+
 .. note::
     Caveats when importing and inserting data:
 
@@ -1037,10 +1063,13 @@ Introspection:
    # 2
 
 
-.. class:: DataSet(url, include_views=False, **kwargs)
+.. class:: DataSet(url, include_views=False, export_policy=None, allowed_export_tables=None, **kwargs)
 
    :param url: :ref:`db-url` or a :class:`Database` instance.
    :param bool include_views: Expose database views as tables.
+   :param export_policy: An :class:`ExportPolicy` applied to every export.
+   :param allowed_export_tables: A collection of table names permitted for
+       export. Used when *export_policy* is not provided.
    :param kwargs: additional keyword arguments passed to
        :meth:`~playhouse.reflection.Introspector.generate_models` when
        introspecting the db.
@@ -1066,7 +1095,7 @@ Introspection:
 
       Return a context manager representing a transaction.
 
-   .. method:: freeze(query, format='csv', filename=None, file_obj=None, encoding='utf8', iso8601_datetimes=False, base64_bytes=False, **kwargs)
+   .. method:: freeze(query, format='csv', filename=None, file_obj=None, encoding='utf8', iso8601_datetimes=False, base64_bytes=False, export_policy=None, **kwargs)
 
       :param query: A :class:`SelectQuery`, generated using :meth:`~Table.all` or :meth:`~Table.find`.
       :param format: Output format. By default, *csv* and *json* are supported.
@@ -1076,9 +1105,12 @@ Introspection:
       :param bool iso8601_datetimes: Encode datetimes and dates in ISO 8601 format.
       :param bool base64_bytes: Encode binary data as base64. By default hex
          is used.
+      :param export_policy: Per-call :class:`ExportPolicy` override.
       :param kwargs: Arbitrary parameters for export-specific functionality.
 
-      Export data to a file.
+      Export data to a file. If the query reads any table that is not
+      registered with the export policy, :class:`ExportPermissionError` is
+      raised before rows are written.
 
    .. method:: thaw(table, format='csv', filename=None, file_obj=None, strict=False, encoding='utf8', iso8601_datetimes=False, base64_bytes=False, **kwargs)
 
@@ -1101,6 +1133,52 @@ Introspection:
                close()
 
       Open or close the underlying database connection.
+
+.. class:: ExportPolicy(allowed_tables=None, database=None)
+
+   :param allowed_tables: Optional iterable of table names (or model/table
+       objects) permitted for export.
+   :param database: Optional database instance this policy is bound to.
+
+   Authorizes exports based on the tables a query actually reads.  The same
+   policy is consulted by every export format, including CSV, JSON and TSV.
+   Authorization is evaluated when the export executes, so changing a
+   query's source after it was prepared is detected.  A policy used by a
+   :class:`DataSet` is bound to that dataset's database, so a same-named
+   table in a different database does not inherit the authorization.  Raw
+   SQL cannot be attributed to a table and is therefore refused when a
+   policy is active.
+
+   .. attribute:: allowed_tables
+
+      A copy of the currently registered table names.
+
+   .. method:: allow(*tables)
+
+      Register one or more table names (or model/table objects) as
+      exportable. Returns the policy.
+
+   .. method:: deny(*tables)
+
+      Remove one or more tables from the exportable set. Returns the policy.
+
+   .. method:: is_allowed(table)
+
+      Return whether the table is registered for export.
+
+   .. method:: check(query, database=None)
+
+      Verify that every table read by the query is registered. Raises
+      :class:`ExportPermissionError` otherwise, and returns the set of
+      source tables on success. If *database* is given and the policy is not
+      already bound, the policy becomes bound to it; a query reading from a
+      different database is refused.
+
+.. class:: ExportPermissionError
+
+   Subclass of :class:`PermissionError` (and :class:`ValueError`) raised when
+   an export would read an unauthorized or unattributable table.
+
 
 .. class:: Table(dataset, name, model_class)
 
