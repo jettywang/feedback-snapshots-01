@@ -1,4 +1,6 @@
 require_relative 'helper'
+require 'fileutils'
+require 'tmpdir'
 
 class PartialTest < Minitest::Test
   def test_view_partial
@@ -157,6 +159,104 @@ end_partial
 
   def test_partials_render_returned_strings
     assert_equal "ok", MiddleThing.render('{{> some_partial }}')
+  end
+
+  def test_cached_footer_and_nested_partial_follow_the_current_template_root
+    with_app_templates do |root, app_a, app_b|
+      klass = Class.new(Mustache)
+      klass.template_name = 'footer'
+
+      app_a_footer = "A footer\n{{> legal}}\n"
+      app_a_legal = "A legal\n"
+      app_b_footer = "B footer\n{{> legal}}\n"
+      app_b_legal = "B legal\n"
+
+      # A: first read from A's root.
+      klass.template_path = app_a
+      view_a = klass.new
+      assert_template_state view_a, app_a, app_a_footer, app_a_legal, "A footer\nA legal\n"
+      first_a_footer = view_a.template
+      first_a_legal = partial_template(view_a, app_a, app_a_legal)
+
+      # B: load B's footer and its own same-name nested fragment.
+      klass.template_path = app_b
+      view_b = klass.new
+      assert_template_state view_b, app_b, app_b_footer, app_b_legal, "B footer\nB legal\n"
+
+      # The cached A footer still carries A's root, so rendering it while
+      # the current root is B must use A's fragment and A's cached partial.
+      assert_template_state view_a, app_a, app_a_footer, app_a_legal, "A footer\nA legal\n"
+      assert_same first_a_footer, view_a.template
+      assert_same first_a_legal, partial_template(view_a, app_a, app_a_legal)
+
+      # A: return to A. The first A templates are reused.
+      klass.template_path = app_a
+      assert_template_state view_a, app_a, app_a_footer, app_a_legal, "A footer\nA legal\n"
+      assert_same first_a_footer, view_a.template
+      assert_same first_a_legal, partial_template(view_a, app_a, app_a_legal)
+    end
+  end
+
+  def test_cached_footer_does_not_fall_back_to_the_other_app_root
+    with_app_templates(only: 'B') do |root, app_a, app_b|
+      klass = Class.new(Mustache)
+      klass.template_name = 'footer'
+
+      # Only B has footer and legal.
+      klass.template_path = app_b
+      view_b = klass.new
+      assert_template_state view_b, app_b, "B footer\n{{> legal}}\n", "B legal\n", "B footer\nB legal\n"
+
+      # A has no footer or legal. The approved B copy must not cover for A.
+      klass.template_path = app_a
+      view_a = klass.new
+
+      assert_nil view_a.template_file
+      assert_nil view_a.partial_file('legal', app_a)
+      assert_raises TypeError do
+        view_a.render
+      end
+      assert_equal "", view_a.context.partial('legal', '', app_a)
+
+      # B's approved footer and nested fragment remain usable.
+      assert_template_state view_b, app_b, "B footer\n{{> legal}}\n", "B legal\n", "B footer\nB legal\n"
+    end
+  end
+
+  private
+
+  def with_app_templates(only: nil)
+    Dir.mktmpdir('mustache-app-roots') do |root|
+      app_a = File.join(root, 'A')
+      app_b = File.join(root, 'B')
+      FileUtils.mkdir_p([app_a, app_b])
+
+      unless only == 'A'
+        File.write(File.join(app_b, 'footer.mustache'), "B footer\n{{> legal}}\n")
+        File.write(File.join(app_b, 'legal.mustache'), "B legal\n")
+      end
+
+      unless only == 'B'
+        File.write(File.join(app_a, 'footer.mustache'), "A footer\n{{> legal}}\n")
+        File.write(File.join(app_a, 'legal.mustache'), "A legal\n")
+      end
+
+      yield root, app_a, app_b
+    end
+  end
+
+  def assert_template_state(view, app, footer, legal, body)
+    assert_equal File.join(app, 'footer.mustache'), view.template.template_file
+    assert_equal app, view.template.template_root
+    assert_equal footer, view.template.source
+    assert_equal File.join(app, 'legal.mustache'), view.partial_file('legal', app)
+    assert_equal body, view.render
+    assert_equal legal, partial_template(view, app, legal).source
+  end
+
+  def partial_template(view, root, source)
+    cache = view.context.instance_variable_get(:@partial_template_cache)
+    cache[[root, File.join(root, 'legal.mustache'), source]]
   end
 end
 

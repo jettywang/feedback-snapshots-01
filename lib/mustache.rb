@@ -179,19 +179,26 @@ class Mustache
   # {{mustaches}}.
   #
   # Call `render` if you need to process it.
-  def self.partial(name)
-    self.new.partial(name)
+  def self.partial(name, root = nil)
+    self.new.partial(name, root)
   end
 
   # Override this in your subclass if you want to do fun things like
   # reading templates from a database. It will be rendered by the
   # context, so all you need to do is return a string.
-  def partial(name)
-    partialpath = template_path.map{|p| "#{p}/#{name}.#{template_extension}" }.find{|pf| File.readable? pf}
+  def partial(name, root = nil)
+    partialpath = partial_file(name, root)
 
     raise RuntimeError.new("Can't find partial #{name}") if not partialpath and raise_on_context_miss?
 
     partialpath ? File.read(partialpath) : ""
+  end
+
+  # Resolve the absolute path for a partial within the given root, or
+  # within the current template search path when no root is supplied.
+  def partial_file(name, root = nil)
+    path = root ? [root] : template_path
+    path.map{|p| "#{p}/#{name}.#{template_extension}" }.find{|pf| File.readable? pf}
   end
 
   # Override this to provide custom escaping.
@@ -303,8 +310,8 @@ class Mustache
     obj.is_a?(Template) ? obj : Template.new(obj, options)
   end
 
-  def templateify(obj)
-    opts = {:partial_resolver => self.method(:partial)}
+  def templateify(obj, options = {})
+    opts = {:partial_resolver => self.method(:partial)}.merge(options)
     opts.merge!(@options) if @options.is_a?(Hash)
     self.class.templateify(obj, opts)
   end

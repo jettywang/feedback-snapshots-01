@@ -161,7 +161,7 @@ class Mustache
     # which calls a partial at runtime instead of expanding and
     # including the partial's body to allow for recursive partials.
     def on_partial(name, offset, indentation)
-      ev("ctx.partial(#{name.to_sym.inspect}, #{indentation.inspect})")
+      ev("ctx.partial(#{name.to_sym.inspect}, #{indentation.inspect}, #{@options[:template_root].inspect})")
     end
 
     # An unescaped tag.

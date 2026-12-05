@@ -23,19 +23,41 @@ class Mustache
     # representing your profile page or some other template) responds
     # to `partial`, we call it and render the result.
     #
-    def partial(name, indentation = '')
+    def partial(name, indentation = '', root = nil)
       # Look for the first Mustache in the stack.
       mustache = mustache_in_stack
 
+      if root && mustache.method(:partial).owner == Mustache
+        # Resolve and read the partial from the root bound to the template
+        # that contained this tag. Never fall back to another application.
+        partial_file = mustache.partial_file(name, root)
+        if partial_file
+          template_root = File.dirname(partial_file)
+          part = File.read(partial_file).to_s
+        else
+          template_root = nil
+          part = ""
+          raise RuntimeError.new("Can't find partial #{name}") if mustache.raise_on_context_miss?
+        end
+      else
+        # Preserve custom `partial` overrides that return template strings.
+        partial_file = nil
+        template_root = root
+        part = mustache.partial(name).to_s
+      end
+
       # Indent the partial template by the given indentation.
-      part = mustache.partial(name).to_s.gsub(/^/, indentation)
+      part = part.gsub(/^/, indentation)
 
       # Get a template object for the partial and render the result.
-      template_for_partial(part).render(self)
+      template_for_partial(part, template_root, partial_file).render(self)
     end
 
-    def template_for_partial(partial)
-      @partial_template_cache[partial] ||= Template.new(partial)
+    def template_for_partial(partial, template_root = nil, template_file = nil)
+      key = [template_root, template_file, partial]
+      @partial_template_cache[key] ||= Template.new(partial,
+                                                    :template_root => template_root,
+                                                    :template_file => template_file)
     end
 
     # Find the first Mustache in the stack.

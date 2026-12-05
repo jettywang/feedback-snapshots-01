@@ -15,13 +15,15 @@ class Mustache
   #
   # >> Mustache.render(template, hash)
   class Template
-    attr_reader :source
+    attr_reader :source, :template_file, :template_root
 
     # Expects a Mustache template as a string along with a template
     # path, which it uses to find partials. Options may be passed.
     def initialize(source, options = {})
       @source = source
       @options = options
+      @template_file = options[:template_file]
+      @template_root = options[:template_root]
     end
 
     # Renders the `@source` Mustache template using the given

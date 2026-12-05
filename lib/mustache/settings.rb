@@ -168,7 +168,7 @@ class Mustache
   #  with a string.
 
   def self.template
-    @template ||= templateify(File.read(template_file))
+    @template ||= template_from_file(template_file)
   end
 
   def self.template=(template)
@@ -181,7 +181,7 @@ class Mustache
 
     # If they sent any instance-level options use that instead of the class's.
     if @template_path || @template_extension || @template_name || @template_file
-      @template = templateify(File.read(template_file))
+      @template = template_from_file(template_file)
     else
       @template = self.class.template
     end
@@ -189,6 +189,18 @@ class Mustache
 
   def template=(template)
     @template = templateify(template)
+  end
+
+  def self.template_from_file(file)
+    templateify(File.read(file),
+                :template_file => file,
+                :template_root => File.dirname(file))
+  end
+
+  def template_from_file(file)
+    templateify(File.read(file),
+                :template_file => file,
+                :template_root => File.dirname(file))
   end
 
 
