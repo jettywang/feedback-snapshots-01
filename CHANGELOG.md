@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+### ✨ New
+
+* Add `markdown_it.keyboard_link_budget`, a reusable keyboard-link quota convention for Markdown notification output. The quota is allocated from the real focus order of a rendered DOM probe (via a stdlib HTML/DOM focus oracle) instead of from `link_open` token counts, so links that a local render extension downgrades to text, decorative anchors kept in the DOM with `tabindex="-1"`, link-shaped text in code spans/fences, and nested-list/line-break reading order are all handled correctly. `tests/test_keyboard_link_budget.py` locks the scenario across independent page/inline renders and swapped local-rule registration order, and includes a token-count-only stub that the shared contract rejects.
+
 ## 4.3.0 - 2026-11-10
 
 This release fixes two quadratic-time parsing paths that let crafted input stall rendering for minutes (security),
