@@ -1,0 +1,46 @@
+python: /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58592/workspace/.venv/bin/python 3.12.11
+setuptools: 84.2.1 /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58592/workspace/.venv/lib/python3.12/site-packages/setuptools/__init__.py
+setuptools_scm dist: 0.0.1.dev2796+g00dbccc88
+setuptools_scm module: /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58592/workspace/setuptools-scm/src/setuptools_scm/__init__.py
+vcs_versioning dist: 0.2.0.dev2796+pre.tag.g00dbccc88
+vcs_versioning module: /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58592/workspace/vcs-versioning/src/vcs_versioning/__init__.py
+
+[entry_points] setuptools.file_finders
+  - setuptools_scm -> setuptools_scm._integration.file_finders:find_files
+
+[entry_points] setuptools.finalize_distribution_options
+  - keywords -> setuptools.dist:Distribution._finalize_setup_keywords
+  - parent_finalize -> setuptools.dist:_Distribution.finalize_options
+  - setuptools_scm -> setuptools_scm._integration.setuptools:infer_version
+
+[entry_points] distutils.setup_keywords
+  - dependency_links -> setuptools.dist:assert_string_list
+  - eager_resources -> setuptools.dist:assert_string_list
+  - entry_points -> setuptools.dist:check_entry_points
+  - exclude_package_data -> setuptools.dist:check_package_data
+  - extras_require -> setuptools.dist:check_extras
+  - include_package_data -> setuptools.dist:assert_bool
+  - install_requires -> setuptools.dist:check_requirements
+  - namespace_packages -> setuptools.dist:check_nsp
+  - package_data -> setuptools.dist:check_package_data
+  - packages -> setuptools.dist:check_packages
+  - python_requires -> setuptools.dist:check_specifier
+  - setup_requires -> setuptools.dist:check_requirements
+  - use_2to3 -> setuptools.dist:invalid_unless_false
+  - zip_safe -> setuptools.dist:assert_bool
+  - use_scm_version -> setuptools_scm._integration.setuptools:version_keyword
+
+[entry_points] setuptools_scm.files_command
+  - .git -> vcs_versioning._file_finders._git:git_find_files
+  - .hg -> vcs_versioning._file_finders._hg:hg_find_files
+  - .jj -> vcs_versioning._file_finders._jj:jj_find_files
+
+[entry_points] setuptools_scm.files_command_fallback
+  - .git_archival.txt -> vcs_versioning._file_finders._git:git_archive_find_files
+  - .hg_archival.txt -> vcs_versioning._file_finders._hg:hg_archive_find_files
+
+[entry_points] vcs_versioning.discover_workdir
+  - egg-info -> setuptools_scm._integration._discover:discover_egg_info_metadata
+  - archival -> vcs_versioning._fallback_workdir:discover_archival
+  - hg-git -> vcs_versioning._backends._discover_vcs:discover
+  - pkginfo -> vcs_versioning._fallback_workdir:discover_pkginfo

@@ -1,0 +1,5 @@
+HEAD:alpha/src/alpha_chain/common.py                    a6ecf98bdeaeaecb8930b9687cc258ae4b0d55ec9b084bb317d26f319f183988
+HEAD:beta/src/beta_chain/common.py                      bab3c9a14968b22f0f0bbb2eb2f7b8d1790e483a1c7617ab34b17b5faca9b068
+HEAD:alpha/alpha_local_note.txt                         c6390208294fd6e34771bae193ab10c11f6cd0e0a379873e6f18b5437e928417
+HEAD:alpha/src/alpha_chain/data/alpha_blob.bin          7bca23191a37101b3b1865ad535dd1b4dede196984d8dec62410d0d00c460c10
+HEAD:beta/src/beta_chain/data/beta_blob.bin             808b85b72349cd560a040957ccd057d60b5b8288265193fd6f6296c22c640749

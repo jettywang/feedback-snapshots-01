@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beta-chain-demo"
+dynamic = ["version"]
+description = "Beta subpackage in the shared-tag setuptools-scm audit fixture"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Chain Forensics Fixture" }]
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"beta_chain" = ["data/*.txt", "data/*.bin"]
+
+[tool.setuptools_scm]
+# beta/pyproject.toml is one level below the shared Git root.
+root = ".."

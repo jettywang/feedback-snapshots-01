@@ -1,0 +1,2 @@
+UNTRACKED_SCRATCH_MARKER
+This file is never added to Git; the tracked-file finder must not list it.

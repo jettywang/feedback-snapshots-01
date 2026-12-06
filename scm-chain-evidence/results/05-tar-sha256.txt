@@ -1,0 +1,2 @@
+cdd8f76d292f366f78070b84216f56a0746b80d315dc06acaab2d0b6509ab4ce  /tmp/claude-501/scm-chain-58592/dist/alpha/alpha_chain_demo-1.0.0.tar.gz
+4bf6502e84e877857777e8871159be3808879937c8cc968f05feba395ed5b88a  /tmp/claude-501/scm-chain-58592/dist/beta/beta_chain_demo-1.0.0.tar.gz

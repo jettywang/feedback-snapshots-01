@@ -1,0 +1,3 @@
+BETA_DATA_TXT_PAYLOAD_0002
+line-two beta deterministic content
+sha-control: beta-data

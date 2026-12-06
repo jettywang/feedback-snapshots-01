@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+setup.py
+src/alpha_chain/__init__.py
+src/alpha_chain/common.py
+src/alpha_chain/data/alpha_blob.bin
+src/alpha_chain/data/alpha_data.txt
+src/alpha_chain_demo.egg-info/PKG-INFO
+src/alpha_chain_demo.egg-info/SOURCES.txt
+src/alpha_chain_demo.egg-info/dependency_links.txt
+src/alpha_chain_demo.egg-info/scm_file_list.json
+src/alpha_chain_demo.egg-info/scm_version.json
+src/alpha_chain_demo.egg-info/top_level.txt

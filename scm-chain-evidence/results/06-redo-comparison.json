@@ -1,0 +1,60 @@
+{
+  "alpha": {
+    "orig_tar": "/private/tmp/claude-501/scm-chain-58592/dist/alpha/alpha_chain_demo-1.0.0.tar.gz",
+    "redo_tar": "/private/tmp/claude-501/scm-chain-58592/rebuild-dist/alpha/alpha_chain_demo-1.0.0.tar.gz",
+    "orig_file_members": 15,
+    "redo_file_members": 15,
+    "only_in_original": [],
+    "only_in_rebuild": [],
+    "byte_identical_members": 14,
+    "byte_different_members": [
+      {
+        "member": "alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info/SOURCES.txt",
+        "orig": "f042a38ec26b032de2600a172f3302a4daa32c89f9f90cb66d7c29c48344e5a6",
+        "redo": "7834899d48b756ce273e3b5469c0e2a86bc85eb3e83ae1244d36b380076bb9e1"
+      }
+    ],
+    "common_py_member": [
+      "alpha_chain_demo-1.0.0/src/alpha_chain/common.py"
+    ],
+    "common_py_orig_sha": "a6ecf98bdeaeaecb8930b9687cc258ae4b0d55ec9b084bb317d26f319f183988",
+    "common_py_git_blob_sha": "a6ecf98bdeaeaecb8930b9687cc258ae4b0d55ec9b084bb317d26f319f183988",
+    "common_py_matches_git": true,
+    "blob_member": [
+      "alpha_chain_demo-1.0.0/src/alpha_chain/data/alpha_blob.bin"
+    ],
+    "blob_orig_sha": "7bca23191a37101b3b1865ad535dd1b4dede196984d8dec62410d0d00c460c10",
+    "blob_git_sha": "7bca23191a37101b3b1865ad535dd1b4dede196984d8dec62410d0d00c460c10",
+    "blob_matches_git": true,
+    "redo_common_matches_orig": true
+  },
+  "beta": {
+    "orig_tar": "/private/tmp/claude-501/scm-chain-58592/dist/beta/beta_chain_demo-1.0.0.tar.gz",
+    "redo_tar": "/private/tmp/claude-501/scm-chain-58592/rebuild-dist/beta/beta_chain_demo-1.0.0.tar.gz",
+    "orig_file_members": 15,
+    "redo_file_members": 15,
+    "only_in_original": [],
+    "only_in_rebuild": [],
+    "byte_identical_members": 14,
+    "byte_different_members": [
+      {
+        "member": "beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/SOURCES.txt",
+        "orig": "a60c0dec1ca963cbe00bfed3c1a5aedec51c3fe7b421d89fdfa355b321d34afd",
+        "redo": "acc2bebdf27281c7568c13beb8b03db710c84b0f6f91cc9d1221148a6abf66e3"
+      }
+    ],
+    "common_py_member": [
+      "beta_chain_demo-1.0.0/src/beta_chain/common.py"
+    ],
+    "common_py_orig_sha": "bab3c9a14968b22f0f0bbb2eb2f7b8d1790e483a1c7617ab34b17b5faca9b068",
+    "common_py_git_blob_sha": "bab3c9a14968b22f0f0bbb2eb2f7b8d1790e483a1c7617ab34b17b5faca9b068",
+    "common_py_matches_git": true,
+    "blob_member": [
+      "beta_chain_demo-1.0.0/src/beta_chain/data/beta_blob.bin"
+    ],
+    "blob_orig_sha": "808b85b72349cd560a040957ccd057d60b5b8288265193fd6f6296c22c640749",
+    "blob_git_sha": "808b85b72349cd560a040957ccd057d60b5b8288265193fd6f6296c22c640749",
+    "blob_matches_git": true,
+    "redo_common_matches_orig": true
+  }
+}

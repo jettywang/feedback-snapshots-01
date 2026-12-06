@@ -1,0 +1,7 @@
+EXPORT_IGNORE_CONTROL_FILE
+control-path: alpha/alpha_local_note.txt
+control-marker: ALPHA_EXPORT_IGNORE_CONTROL_0001
+This file is tracked by Git (visible to `git ls-files`) but carries
+`export-ignore` in .gitattributes, so `git archive` skips it and the
+setuptools-scm git file finder excludes it via
+`ls-files :(exclude,attr:export-ignore)`.

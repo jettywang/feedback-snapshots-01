@@ -1,0 +1,15 @@
+3cfc490eb94b8f8c021f4fa3c612cc3d6be44bf31078f253459b1b1e11a1236e  ./beta_chain_demo-1.0.0/PKG-INFO
+250086ab0287e056c8449851aa355c38e12361dc600efc167087166783e94430  ./beta_chain_demo-1.0.0/README.md
+b6d5059ae4d3146f3513a5c4b476140fe1e61649942542749e10631f5eb90cfd  ./beta_chain_demo-1.0.0/pyproject.toml
+1c473cbaee8da5fc46e7f0158794af5cea4414c34a3cf3f180c2001f5e38bd3e  ./beta_chain_demo-1.0.0/setup.cfg
+843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7  ./beta_chain_demo-1.0.0/setup.py
+7d36fa5b579f2341eebc2db8a96835fc95caeb4ac902b62a30aa4f7aa701e015  ./beta_chain_demo-1.0.0/src/beta_chain/__init__.py
+bab3c9a14968b22f0f0bbb2eb2f7b8d1790e483a1c7617ab34b17b5faca9b068  ./beta_chain_demo-1.0.0/src/beta_chain/common.py
+808b85b72349cd560a040957ccd057d60b5b8288265193fd6f6296c22c640749  ./beta_chain_demo-1.0.0/src/beta_chain/data/beta_blob.bin
+d1957a2420d227fb190d495ec2889cdbd47b4068a593aa54275d1bb0bc0b5e16  ./beta_chain_demo-1.0.0/src/beta_chain/data/beta_data.txt
+3cfc490eb94b8f8c021f4fa3c612cc3d6be44bf31078f253459b1b1e11a1236e  ./beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/PKG-INFO
+a60c0dec1ca963cbe00bfed3c1a5aedec51c3fe7b421d89fdfa355b321d34afd  ./beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/SOURCES.txt
+01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  ./beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/dependency_links.txt
+c1af3954e5fac1f7c43b7f04c754a207fcfc9984d5e8df2020d98e1cd598e369  ./beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/scm_file_list.json
+9af3719ef5759b25191e09fa083e26e64eb573c57919adb69ffb31c9fac800de  ./beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/scm_version.json
+a0516d180c8bf88a72dab01339ffec5186398d1427cab548a36872b9e8c11212  ./beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/top_level.txt

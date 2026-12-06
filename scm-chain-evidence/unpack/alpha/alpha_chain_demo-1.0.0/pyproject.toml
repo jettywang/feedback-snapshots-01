@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alpha-chain-demo"
+dynamic = ["version"]
+description = "Alpha subpackage in the shared-tag setuptools-scm audit fixture"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Chain Forensics Fixture" }]
+license = { text = "MIT" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"alpha_chain" = ["data/*.txt", "data/*.bin"]
+
+[tool.setuptools_scm]
+# alpha/pyproject.toml is one level below the shared Git root.
+root = ".."

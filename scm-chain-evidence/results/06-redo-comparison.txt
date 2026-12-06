@@ -1,0 +1,24 @@
+===== alpha =====
+  members orig=15 redo=15
+  only_in_original=[]
+  only_in_rebuild =[]
+  byte-identical common members: 14; different: 1
+    DIFF alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info/SOURCES.txt
+        orig=f042a38ec26b032d redo=7834899d48b756ce
+  common.py ['alpha_chain_demo-1.0.0/src/alpha_chain/common.py']
+    tar=a6ecf98bdeaeaecb8930b9687cc258ae4b0d55ec9b084bb317d26f319f183988
+    git=a6ecf98bdeaeaecb8930b9687cc258ae4b0d55ec9b084bb317d26f319f183988 match=True
+    redo==orig: True
+  blob match git: True
+===== beta =====
+  members orig=15 redo=15
+  only_in_original=[]
+  only_in_rebuild =[]
+  byte-identical common members: 14; different: 1
+    DIFF beta_chain_demo-1.0.0/src/beta_chain_demo.egg-info/SOURCES.txt
+        orig=a60c0dec1ca963cb redo=acc2bebdf27281c7
+  common.py ['beta_chain_demo-1.0.0/src/beta_chain/common.py']
+    tar=bab3c9a14968b22f0f0bbb2eb2f7b8d1790e483a1c7617ab34b17b5faca9b068
+    git=bab3c9a14968b22f0f0bbb2eb2f7b8d1790e483a1c7617ab34b17b5faca9b068 match=True
+    redo==orig: True
+  blob match git: True

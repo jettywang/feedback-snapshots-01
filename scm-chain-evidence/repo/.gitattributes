@@ -1,0 +1,3 @@
+# Audit control: the tracked file below is excluded from `git archive`
+# and from setuptools-scm's export-ignore-aware tracked-file listing.
+alpha/alpha_local_note.txt export-ignore

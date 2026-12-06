@@ -1,0 +1,11 @@
+{
+  "files": [
+    "README.md",
+    "pyproject.toml",
+    "setup.py",
+    "src/alpha_chain/__init__.py",
+    "src/alpha_chain/common.py",
+    "src/alpha_chain/data/alpha_blob.bin",
+    "src/alpha_chain/data/alpha_data.txt"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "cwd": "/private/tmp/claude-501/scm-chain-58592/repo/alpha",
+  "repo": "/private/tmp/claude-501/scm-chain-58592/repo",
+  "get_version_default_root_dot": {
+    "ERROR": "LookupError: setuptools-scm was unable to detect version for /private/tmp/claude-501/scm-chain-58592/repo/alpha.\n\nHowever, a repository was found in a parent directory: /private/tmp/claude-501/scm-chain-58592/repo\n\nTo fix this, you have a few options:\n\n1. Use the 'relative_to' parameter to specify the file as reference:\n   setuptools_scm.get_version(relative_to=__file__)\n\n2. Enable parent directory search in your configuration:\n   [tool.setuptools_scm]\n   search_parent_directories = true\n\n3. Change your working directory to the repository root: /private/tmp/claude-501/scm-chain-58592/repo\n\n4. Set the root explicitly in your configuration:\n   [tool.setuptools_scm]\n   root = \"/private/tmp/claude-501/scm-chain-58592/repo\"\n\nFor more information, see: https://setuptools-scm.readthedocs.io/latest/config/"
+  },
+  "get_version_root_dotdot": "1.0.0",
+  "hook_config": {
+    "root_field": "..",
+    "relative_to": "pyproject.toml",
+    "scm_probe_root": "/private/tmp/claude-501/scm-chain-58592/repo",
+    "project_dir": "/private/tmp/claude-501/scm-chain-58592/repo/alpha",
+    "project_path": "alpha",
+    "search_parent_directories": false,
+    "tag_regex": "^(?:[\\w-]+-)?(?P<version>[vV]?\\d+(?:\\.\\d+){0,2}[^\\+]*)(?:\\+.*)?$"
+  },
+  "hook_workdir": {
+    "class": "vcs_versioning._backends._git.GitWorkdir",
+    "path": "/private/tmp/claude-501/scm-chain-58592/repo",
+    "project_root": "/private/tmp/claude-501/scm-chain-58592/repo/alpha"
+  },
+  "hook_scm_version": {
+    "tag": "1.0.0",
+    "distance": 0,
+    "node": "gfd303603415c5f679fee0969fea7ac4875134e33",
+    "dirty": false,
+    "branch": "main",
+    "formatted": "1.0.0"
+  },
+  "workdir_tracked_files": [
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/pyproject.toml",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/setup.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/__init__.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/common.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_blob.bin",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_data.txt"
+  ],
+  "finder_entry_value": "setuptools_scm._integration.file_finders:find_files",
+  "entry_finder_path_empty": [
+    "README.md",
+    "pyproject.toml",
+    "setup.py",
+    "src/alpha_chain/__init__.py",
+    "src/alpha_chain/common.py",
+    "src/alpha_chain/data/alpha_blob.bin",
+    "src/alpha_chain/data/alpha_data.txt"
+  ],
+  "entry_finder_warnings": [
+    "DeprecationWarning: The setuptools.file_finders entry point is deprecated and will be removed in a future major release. Configure setuptools-scm via [tool.setuptools_scm] in pyproject.toml, setuptools-scm[simple] in build-system.requires, or use_scm_version in setup.py; file inclusion will then use the workdir API instead."
+  ],
+  "walk_revctrl": [
+    "README.md",
+    "pyproject.toml",
+    "setup.py",
+    "src/alpha_chain/__init__.py",
+    "src/alpha_chain/common.py",
+    "src/alpha_chain/data/alpha_blob.bin",
+    "src/alpha_chain/data/alpha_data.txt"
+  ],
+  "walk_revctrl_warnings": [
+    "DeprecationWarning: The setuptools.file_finders entry point is deprecated and will be removed in a future major release. Configure setuptools-scm via [tool.setuptools_scm] in pyproject.toml, setuptools-scm[simple] in build-system.requires, or use_scm_version in setup.py; file inclusion will then use the workdir API instead."
+  ],
+  "backend_git_find_files_cwd": [
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/pyproject.toml",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/setup.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/__init__.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/common.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_blob.bin",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_data.txt"
+  ],
+  "backend_git_find_files_repo_root": [
+    "/private/tmp/claude-501/scm-chain-58592/repo/.gitattributes",
+    "/private/tmp/claude-501/scm-chain-58592/repo/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/ROOT_SHARED_NOTES.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/pyproject.toml",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/setup.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/__init__.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/common.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_blob.bin",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_data.txt",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/pyproject.toml",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/setup.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/__init__.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/common.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/data/beta_blob.bin",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/data/beta_data.txt"
+  ]
+}

@@ -1,0 +1,3 @@
+ALPHA_DATA_TXT_PAYLOAD_0001
+line-two alpha deterministic content
+sha-control: alpha-data

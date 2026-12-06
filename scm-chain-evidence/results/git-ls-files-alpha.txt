@@ -1,0 +1,8 @@
+alpha/README.md
+alpha/alpha_local_note.txt
+alpha/pyproject.toml
+alpha/setup.py
+alpha/src/alpha_chain/__init__.py
+alpha/src/alpha_chain/common.py
+alpha/src/alpha_chain/data/alpha_blob.bin
+alpha/src/alpha_chain/data/alpha_data.txt

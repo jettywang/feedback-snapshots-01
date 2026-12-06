@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: beta-chain-demo
+Version: 1.0.0
+Summary: Beta subpackage in the shared-tag setuptools-scm audit fixture
+Author: Chain Forensics Fixture
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+
+# beta-chain-demo
+
+BETA_PACKAGE_README_MARKER beta-readme-bytes-0002
+This sdist belongs exclusively to the beta subpackage.

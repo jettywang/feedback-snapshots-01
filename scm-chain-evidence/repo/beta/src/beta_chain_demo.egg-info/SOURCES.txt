@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+setup.py
+src/beta_chain/__init__.py
+src/beta_chain/common.py
+src/beta_chain/data/beta_blob.bin
+src/beta_chain/data/beta_data.txt
+src/beta_chain_demo.egg-info/PKG-INFO
+src/beta_chain_demo.egg-info/SOURCES.txt
+src/beta_chain_demo.egg-info/dependency_links.txt
+src/beta_chain_demo.egg-info/scm_file_list.json
+src/beta_chain_demo.egg-info/scm_version.json
+src/beta_chain_demo.egg-info/top_level.txt

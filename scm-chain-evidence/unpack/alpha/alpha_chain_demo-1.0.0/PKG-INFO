@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: alpha-chain-demo
+Version: 1.0.0
+Summary: Alpha subpackage in the shared-tag setuptools-scm audit fixture
+Author: Chain Forensics Fixture
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+
+# alpha-chain-demo
+
+ALPHA_PACKAGE_README_MARKER alpha-readme-bytes-0001
+This sdist belongs exclusively to the alpha subpackage.

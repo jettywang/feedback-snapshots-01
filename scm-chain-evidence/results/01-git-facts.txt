@@ -1,0 +1,18 @@
+### date: 2026-12-06T17:31:15Z
+### git: git version 2.50.1 (Apple Git-155)
+
+===== git rev-parse --show-toplevel (cwd=repo) =====
+/private/tmp/claude-501/scm-chain-58592/repo
+===== HEAD / tag =====
+fd303603415c5f679fee0969fea7ac4875134e33
+fd303603415c5f679fee0969fea7ac4875134e33
+commit
+fd303603415c5f679fee0969fea7ac4875134e33
+===== log --decorate =====
+fd30360 (HEAD -> main, tag: v1.0.0) Shared release baseline: alpha and beta subpackages
+===== status --porcelain =====
+?? alpha/UNTRACKED_SCRATCH.txt
+===== check-attr export-ignore (control) =====
+alpha/alpha_local_note.txt: export-ignore: set
+beta/src/beta_chain/common.py: export-ignore: unspecified
+.gitattributes: export-ignore: unspecified

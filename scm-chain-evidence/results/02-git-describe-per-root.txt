@@ -1,0 +1,45 @@
+===== cwd=/tmp/claude-501/scm-chain-58592/repo =====
+-- git rev-parse --show-toplevel:
+/private/tmp/claude-501/scm-chain-58592/repo
+-- git rev-parse HEAD:
+fd303603415c5f679fee0969fea7ac4875134e33
+-- git describe (default):
+v1.0.0
+-- setuptools-scm describe command:
+v1.0.0-0-gfd303603415c5f679fee0969fea7ac4875134e33
+===== cwd=/tmp/claude-501/scm-chain-58592/repo/alpha =====
+-- git rev-parse --show-toplevel:
+/private/tmp/claude-501/scm-chain-58592/repo
+-- git rev-parse HEAD:
+fd303603415c5f679fee0969fea7ac4875134e33
+-- git describe (default):
+v1.0.0
+-- setuptools-scm describe command:
+v1.0.0-0-gfd303603415c5f679fee0969fea7ac4875134e33
+===== cwd=/tmp/claude-501/scm-chain-58592/repo/beta =====
+-- git rev-parse --show-toplevel:
+/private/tmp/claude-501/scm-chain-58592/repo
+-- git rev-parse HEAD:
+fd303603415c5f679fee0969fea7ac4875134e33
+-- git describe (default):
+v1.0.0
+-- setuptools-scm describe command:
+v1.0.0-0-gfd303603415c5f679fee0969fea7ac4875134e33
+===== cwd=/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain =====
+-- git rev-parse --show-toplevel:
+/private/tmp/claude-501/scm-chain-58592/repo
+-- git rev-parse HEAD:
+fd303603415c5f679fee0969fea7ac4875134e33
+-- git describe (default):
+v1.0.0
+-- setuptools-scm describe command:
+v1.0.0-0-gfd303603415c5f679fee0969fea7ac4875134e33
+===== cwd=/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain =====
+-- git rev-parse --show-toplevel:
+/private/tmp/claude-501/scm-chain-58592/repo
+-- git rev-parse HEAD:
+fd303603415c5f679fee0969fea7ac4875134e33
+-- git describe (default):
+v1.0.0
+-- setuptools-scm describe command:
+v1.0.0-0-gfd303603415c5f679fee0969fea7ac4875134e33

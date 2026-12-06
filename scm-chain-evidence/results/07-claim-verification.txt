@@ -1,0 +1,51 @@
+CLAIM VERIFICATION: 48/48 passed
+
+[PASS] C1 HEAD is the shared v1.0.0 commit
+[PASS] C2 git root/describe from repo-root
+[PASS] C2 git root/describe from alpha
+[PASS] C2 git root/describe from beta
+[PASS] C3 control file is tracked
+[PASS] C4 control carries export-ignore=set
+[PASS] C5 git archive omits export-ignore control
+[PASS] C6 ls-files and archive differ only by control + dir entries
+[PASS] C7 CLI version root == 1.0.0
+[PASS] C7 CLI version alpha == 1.0.0
+[PASS] C7 CLI version beta == 1.0.0
+[PASS] C7 CLI version redo-alpha == 1.0.0
+[PASS] C7 CLI version redo-beta == 1.0.0
+[PASS] C7 CLI version console-alpha == 1.0.0
+[PASS] C8 hook version pipeline alpha
+[PASS] C9 hook resolves shared Git root for alpha
+[PASS] C10 registered EP finder scope alpha
+[PASS] C11 walk_revctrl matches EP finder alpha
+[PASS] C12 repo-root finder sees BOTH packages and drops control
+[PASS] C8 hook version pipeline beta
+[PASS] C9 hook resolves shared Git root for beta
+[PASS] C10 registered EP finder scope beta
+[PASS] C11 walk_revctrl matches EP finder beta
+[PASS] C12 repo-root finder sees BOTH packages and drops control
+[PASS] C13 alpha tar common.py bytes == Git HEAD blob
+[PASS] C14 alpha tar blob bytes == Git HEAD blob
+[PASS] C15 alpha tar contains own marker, not other package or control
+[PASS] C16 alpha PKG-INFO Name/Version
+[PASS] C17 alpha archived scm_version.json
+[PASS] C18 alpha archived scm_file_list matches finder set
+[PASS] C13 beta tar common.py bytes == Git HEAD blob
+[PASS] C14 beta tar blob bytes == Git HEAD blob
+[PASS] C15 beta tar contains own marker, not other package or control
+[PASS] C16 beta PKG-INFO Name/Version
+[PASS] C17 beta archived scm_version.json
+[PASS] C18 beta archived scm_file_list matches finder set
+[PASS] C19 same basename common.py has distinct archived bytes
+[PASS] C20 shared version record byte-identical in both archives
+[PASS] C21 alpha redo tar member set identical
+[PASS] C22 alpha redo reproduces all bytes except regenerated SOURCES.txt
+[PASS] C23 alpha unpacked redo uses archive PKG-INFO fallback (no git)
+[PASS] C24 alpha redo tar keeps marker isolation
+[PASS] C25 alpha unpacked sdist root is outside any Git worktree
+[PASS] C21 beta redo tar member set identical
+[PASS] C22 beta redo reproduces all bytes except regenerated SOURCES.txt
+[PASS] C23 beta unpacked redo uses archive PKG-INFO fallback (no git)
+[PASS] C24 beta redo tar keeps marker isolation
+[PASS] C25 beta unpacked sdist root is outside any Git worktree
+

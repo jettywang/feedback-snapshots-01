@@ -1,0 +1,60 @@
+{
+  "cwd": "/private/tmp/claude-501/scm-chain-58592/unpack/beta/beta_chain_demo-1.0.0",
+  "repo": "/private/tmp/claude-501/scm-chain-58592/repo",
+  "get_version_default_root_dot": "1.0.0",
+  "get_version_root_dotdot": {
+    "ERROR": "LookupError: setuptools-scm was unable to detect version for /private/tmp/claude-501/scm-chain-58592/unpack/beta.\n\nMake sure you're either building from a fully intact git repository or PyPI tarballs. Most other sources (such as GitHub's tarballs, a git checkout without the .git folder) don't contain the necessary metadata and will not work.\n\nFor example, if you're using pip, instead of https://github.com/user/proj/archive/master.zip use git+https://github.com/user/proj.git#egg=proj\n\nAlternatively, set the version in the environment with SETUPTOOLS_SCM_PRETEND_VERSION or VCS_VERSIONING_PRETEND_VERSION, as described in https://setuptools-scm.readthedocs.io/latest/config/\n\nNo distribution name is known here, so the per-distribution SETUPTOOLS_SCM_PRETEND_VERSION_FOR_<DIST> form cannot match; pass a dist name to use it."
+  },
+  "hook_config": {
+    "root_field": "..",
+    "relative_to": "pyproject.toml",
+    "scm_probe_root": "/private/tmp/claude-501/scm-chain-58592/unpack/beta",
+    "project_dir": "/private/tmp/claude-501/scm-chain-58592/unpack/beta/beta_chain_demo-1.0.0",
+    "project_path": "beta_chain_demo-1.0.0",
+    "search_parent_directories": false,
+    "tag_regex": "^(?:[\\w-]+-)?(?P<version>[vV]?\\d+(?:\\.\\d+){0,2}[^\\+]*)(?:\\+.*)?$"
+  },
+  "hook_workdir": {
+    "class": "vcs_versioning._fallback_workdir.PkgInfoWorkdir",
+    "path": "/private/tmp/claude-501/scm-chain-58592/unpack/beta/beta_chain_demo-1.0.0",
+    "project_root": "/private/tmp/claude-501/scm-chain-58592/unpack/beta/beta_chain_demo-1.0.0"
+  },
+  "hook_scm_version": {
+    "tag": "1.0.0",
+    "distance": 0,
+    "node": null,
+    "dirty": false,
+    "branch": null,
+    "formatted": "1.0.0"
+  },
+  "workdir_tracked_files": [],
+  "finder_entry_value": "setuptools_scm._integration.file_finders:find_files",
+  "entry_finder_path_empty": [],
+  "entry_finder_warnings": [
+    "DeprecationWarning: The setuptools.file_finders entry point is deprecated and will be removed in a future major release. Configure setuptools-scm via [tool.setuptools_scm] in pyproject.toml, setuptools-scm[simple] in build-system.requires, or use_scm_version in setup.py; file inclusion will then use the workdir API instead."
+  ],
+  "walk_revctrl": [],
+  "walk_revctrl_warnings": [
+    "DeprecationWarning: The setuptools.file_finders entry point is deprecated and will be removed in a future major release. Configure setuptools-scm via [tool.setuptools_scm] in pyproject.toml, setuptools-scm[simple] in build-system.requires, or use_scm_version in setup.py; file inclusion will then use the workdir API instead."
+  ],
+  "backend_git_find_files_cwd": [],
+  "backend_git_find_files_repo_root": [
+    "/private/tmp/claude-501/scm-chain-58592/repo/.gitattributes",
+    "/private/tmp/claude-501/scm-chain-58592/repo/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/ROOT_SHARED_NOTES.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/pyproject.toml",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/setup.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/__init__.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/common.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_blob.bin",
+    "/private/tmp/claude-501/scm-chain-58592/repo/alpha/src/alpha_chain/data/alpha_data.txt",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/README.md",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/pyproject.toml",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/setup.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/__init__.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/common.py",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/data/beta_blob.bin",
+    "/private/tmp/claude-501/scm-chain-58592/repo/beta/src/beta_chain/data/beta_data.txt"
+  ]
+}

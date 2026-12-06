@@ -1,0 +1,44 @@
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58592/workspace/.venv/lib/python3.12/site-packages/setuptools/config/_apply_pyprojecttoml.py:82: SetuptoolsDeprecationWarning: `project.license` as a TOML table is deprecated
+!!
+
+        ********************************************************************************
+        Please use a simple string containing a SPDX expression for `project.license`. You can also use `project.license-files`. (Both options available on setuptools>=77.0.0).
+
+        By 2027-Feb-18, you need to update your project and remove deprecated calls
+        or your builds will no longer be supported.
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+  corresp(dist, value, root_dir)
+running sdist
+running egg_info
+creating src/alpha_chain_demo.egg-info
+writing src/alpha_chain_demo.egg-info/PKG-INFO
+writing dependency_links to src/alpha_chain_demo.egg-info/dependency_links.txt
+writing top-level names to src/alpha_chain_demo.egg-info/top_level.txt
+writing manifest file 'src/alpha_chain_demo.egg-info/SOURCES.txt'
+writing manifest file 'src/alpha_chain_demo.egg-info/SOURCES.txt'
+running check
+creating alpha_chain_demo-1.0.0
+creating alpha_chain_demo-1.0.0/src/alpha_chain
+creating alpha_chain_demo-1.0.0/src/alpha_chain/data
+creating alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+copying files to alpha_chain_demo-1.0.0...
+copying README.md -> alpha_chain_demo-1.0.0
+copying pyproject.toml -> alpha_chain_demo-1.0.0
+copying setup.py -> alpha_chain_demo-1.0.0
+copying src/alpha_chain/__init__.py -> alpha_chain_demo-1.0.0/src/alpha_chain
+copying src/alpha_chain/common.py -> alpha_chain_demo-1.0.0/src/alpha_chain
+copying src/alpha_chain/data/alpha_blob.bin -> alpha_chain_demo-1.0.0/src/alpha_chain/data
+copying src/alpha_chain/data/alpha_data.txt -> alpha_chain_demo-1.0.0/src/alpha_chain/data
+copying src/alpha_chain_demo.egg-info/PKG-INFO -> alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+copying src/alpha_chain_demo.egg-info/SOURCES.txt -> alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+copying src/alpha_chain_demo.egg-info/dependency_links.txt -> alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+copying src/alpha_chain_demo.egg-info/scm_file_list.json -> alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+copying src/alpha_chain_demo.egg-info/scm_version.json -> alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+copying src/alpha_chain_demo.egg-info/top_level.txt -> alpha_chain_demo-1.0.0/src/alpha_chain_demo.egg-info
+Writing alpha_chain_demo-1.0.0/setup.cfg
+Creating tar archive
+removing 'alpha_chain_demo-1.0.0' (and everything under it)
