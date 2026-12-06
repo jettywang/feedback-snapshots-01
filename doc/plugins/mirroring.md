@@ -116,3 +116,16 @@ file.mirror_delete_background    # spawn mirror delete background job
 ```
 
 [mirroring]: https://github.com/shrinerb/shrine/blob/master/lib/shrine/plugins/mirroring.rb
+
+## Recoverable async state with version fencing
+
+The base plugin's background block hands the `UploadedFile` to your own job,
+but confirmation state and source-version binding are your responsibility.
+The [`mirror_recovery`][mirror_recovery] plugin builds on this registry to
+provide durable per-target mirror state: retries only touch unconfirmed
+targets, and an old task whose source key was reused for a new version is
+fenced instead of overwriting committed backups. See its
+[documentation][mirror_recovery] and the runnable scenario in
+`examples/mirror_recovery_scenario.rb`.
+
+[mirror_recovery]: /docs/plugins/mirror_recovery
