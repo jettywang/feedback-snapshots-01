@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 from typing import Any, ClassVar
+
+from .diagnostics import PARAM, STAGE
+from .exceptions import PyOTPValueError
+
+_PRODUCER = "pyotp.OTP"
 
 
 class OTP:
@@ -27,10 +33,22 @@ class OTP:
     ) -> None:
         self.digits = digits
         if not 6 <= digits <= 10:
-            raise ValueError("digits must be between 6 and 10")
+            raise PyOTPValueError(
+                "digits must be between 6 and 10",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.DIGITS,
+                reason="digits_constructor_range",
+                producer=_PRODUCER,
+            )
         self.digest = digest
         if digest in [hashlib.md5, hashlib.shake_128]:
-            raise ValueError("selected digest function must generate digest size greater than or equals to 18 bytes")
+            raise PyOTPValueError(
+                "selected digest function must generate digest size greater than or equals to 18 bytes",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.ALGORITHM,
+                reason="unsupported_digest",
+                producer=_PRODUCER,
+            )
         self.secret = s
         self.name = name or "Secret"
         self.issuer = issuer
@@ -43,10 +61,22 @@ class OTP:
             Usually either the counter, or the computed integer based on the Unix timestamp
         """
         if input < 0:
-            raise ValueError("input must be positive integer")
+            raise PyOTPValueError(
+                "input must be positive integer",
+                stage=STAGE.GENERATION,
+                param=PARAM.INPUT,
+                reason="negative_input",
+                producer=_PRODUCER,
+            )
         hasher = hmac.new(self.byte_secret(), self.int_to_bytestring(input), self.digest)
         if hasher.digest_size < 18:
-            raise ValueError("digest size is lower than 18 bytes, which will trigger error on otp generation")
+            raise PyOTPValueError(
+                "digest size is lower than 18 bytes, which will trigger error on otp generation",
+                stage=STAGE.GENERATION,
+                param=PARAM.ALGORITHM,
+                reason="digest_too_small",
+                producer=_PRODUCER,
+            )
         hmac_hash = bytearray(hasher.digest())
         offset = hmac_hash[-1] & 0xF
         code = (
@@ -68,9 +98,25 @@ class OTP:
         missing_padding = len(secret) % 8
         if missing_padding != 0:
             secret += "=" * (8 - missing_padding)
-        decoded = base64.b32decode(secret, casefold=True)
+        try:
+            decoded = base64.b32decode(secret, casefold=True)
+        except (binascii.Error, ValueError) as error:
+            raise PyOTPValueError(
+                "Secret is not valid Base32",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.SECRET,
+                reason="invalid_base32_secret",
+                producer=_PRODUCER,
+            ) from error
         if len(decoded) * 8 < self.min_secret_length_bits:
-            raise ValueError(f"Secrets must be at least {self.min_secret_length_bits} bits after decoding")
+            raise PyOTPValueError(
+                f"Secrets must be at least {self.min_secret_length_bits} bits after decoding",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.SECRET,
+                reason="secret_too_short",
+                producer=_PRODUCER,
+                details=(f"min_secret_length_bits={self.min_secret_length_bits}",),
+            )
         return decoded
 
     @staticmethod

@@ -3,6 +3,7 @@
 import base64
 import datetime
 import hashlib
+import io
 import os
 import sys
 import time
@@ -1053,6 +1054,156 @@ class ParseUriTest(unittest.TestCase):
         otp = pyotp.parse_uri("otpauth://totp/Big%20Corp:bob?secret=GEZDGNBVGY3TQOJQGEZDGNBV&issuer=Big%20Corp")
         self.assertEqual(otp.name, "bob")
         self.assertEqual(otp.issuer, "Big Corp")
+
+
+class DiagnosticHandoffTest(unittest.TestCase):
+    """Shared-field diagnostic handoff across generation, parsing and rejection."""
+
+    SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    SHORT_SECRET = "wrn3pqx5uqxqvnqr"
+    DEVICE = "shared-device-name"
+
+    def _registry(self):
+        # Synthetic registration table: two same-named devices exercise the two
+        # failure paths (path resolution failure and business rejection) plus one
+        # successful import.
+        return [
+            {
+                "device_id": self.DEVICE,
+                "kind": "path_failure",
+                "uri": "http://support.example/not-otpauth",
+            },
+            {
+                "device_id": self.DEVICE,
+                "kind": "business_rejection",
+                "uri": "otpauth://totp/Example?" + urlencode({"secret": self.SHORT_SECRET}),
+            },
+            {
+                "device_id": self.DEVICE,
+                "kind": "success",
+                "uri": "otpauth://totp/Example?" + urlencode({"secret": self.SECRET}),
+            },
+        ]
+
+    def _import_table(self):
+        recorder = pyotp.DiagnosticRecorder()
+        results = []
+        for entry in self._registry():
+            try:
+                otp = pyotp.observe_parse_uri(recorder, entry["device_id"], entry["uri"])
+            except ValueError as error:
+                results.append((entry["kind"], error))
+            else:
+                results.append((entry["kind"], otp))
+        return recorder, results
+
+    def test_synthetic_registry_records_three_outcomes(self):
+        recorder, results = self._import_table()
+        kinds = [kind for kind, _ in results]
+        self.assertEqual(kinds, ["path_failure", "business_rejection", "success"])
+
+        records = recorder.records
+        self.assertEqual(len(records), 3)
+        self.assertEqual(
+            [record.outcome for record in records],
+            [pyotp.OUTCOME.ERROR, pyotp.OUTCOME.ERROR, pyotp.OUTCOME.SUCCESS],
+        )
+        self.assertEqual([record.stage for record in records], ["parse", "construct", "parse"])
+        self.assertEqual(
+            [record.reason for record in records],
+            ["not_otpauth_scheme", "secret_too_short", "ok"],
+        )
+        self.assertEqual([record.param for record in records], ["scheme", "secret", "unknown"])
+
+    def test_records_only_expose_shared_fields_without_uri_secret_or_exception(self):
+        recorder, _ = self._import_table()
+        for record in recorder.records:
+            with self.subTest(reason=record.reason):
+                public = record.to_public_fields()
+                self.assertEqual(tuple(public), pyotp.SHARED_FIELDS)
+                # Frozen and confined to the fixed shared vocabulary.
+                self.assertIn(record.outcome, tuple(vars(pyotp.OUTCOME).values()))
+                ticket = pyotp.render_ticket(record)
+                serialized = repr(public) + ticket
+                for sensitive in (self.SECRET, self.SHORT_SECRET, "otpauth://", "http://", "Example"):
+                    self.assertNotIn(sensitive, serialized)
+
+    def test_written_ticket_matches_rendered_text_and_fields(self):
+        recorder, _ = self._import_table()
+        path_record = recorder.records[0]
+        ticket_path = os.path.join(os.path.dirname(__file__), ".ticket-path.txt")
+        self.addCleanup(lambda: os.path.exists(ticket_path) and os.unlink(ticket_path))
+        written = recorder.write_ticket(ticket_path, path_record)
+        with open(ticket_path, encoding="utf-8") as handle:
+            on_disk = handle.read()
+        # The actual written ticket text is what is checked at the public boundary.
+        self.assertEqual(written, on_disk)
+        self.assertEqual(written, pyotp.render_ticket(path_record))
+        self.assertIn("reason: not_otpauth_scheme", written)
+        self.assertIn("stage: parse", written)
+
+        buffer = io.StringIO()
+        recorder.write_ticket(buffer, recorder.records[1])
+        self.assertEqual(buffer.getvalue(), pyotp.render_ticket(recorder.records[1]))
+        self.assertIn("param: secret", buffer.getvalue())
+
+    def test_business_rejection_keeps_internal_exception_chain(self):
+        _, results = self._import_table()
+        error = results[1][1]
+        self.assertIsInstance(error, ValueError)
+        # The constructor rejection is wrapped by an internal exception chain that
+        # support tooling never copies into the shared record.
+        self.assertEqual(error.__pyotp_diagnostic__["reason"], "secret_too_short")
+        record = pyotp.record_from_exception(
+            "probe",
+            error,
+            stage=pyotp.STAGE.CONSTRUCT,
+            producer="probe",
+        )
+        self.assertEqual(record.reason, "secret_too_short")
+        self.assertNotIn("Error", pyotp.render_ticket(record))
+
+    def test_direct_arguments_and_reread_profile_share_device_reference(self):
+        recorder, results = self._import_table()
+        otp_from_profile = results[2][1]
+
+        # Switching to direct constructor arguments must produce an equivalent OTP.
+        otp_direct = pyotp.TOTP(self.SECRET, name="Secret")
+        self.assertEqual(otp_direct.at(0), otp_from_profile.at(0))
+        self.assertEqual(otp_direct.secret, otp_from_profile.secret)
+
+        # Re-reading the same material through a fresh recorder must not rewrite
+        # or delete the reasons already captured for this device.
+        success_uri = self._registry()[2]["uri"]
+        reread_recorder = pyotp.DiagnosticRecorder()
+        pyotp.observe_parse_uri(reread_recorder, self.DEVICE, success_uri)
+        self.assertEqual(reread_recorder.records[0].device_id, self.DEVICE)
+        self.assertEqual(
+            [record.device_id for record in recorder.records],
+            [self.DEVICE, self.DEVICE, self.DEVICE],
+        )
+        self.assertEqual(
+            [record.reason for record in recorder.records],
+            ["not_otpauth_scheme", "secret_too_short", "ok"],
+        )
+        self.assertIsNot(recorder.records, reread_recorder.records)
+
+    def test_verification_rejection_uses_same_field_rules(self):
+        recorder = pyotp.DiagnosticRecorder()
+        totp = pyotp.TOTP(self.SECRET)
+        with self.assertRaises(pyotp.OTPVerificationError):
+            with pyotp.diagnostic_span(
+                recorder,
+                self.DEVICE,
+                stage=pyotp.STAGE.VERIFICATION,
+                producer="business.verify",
+            ):
+                totp.verify_and_get_timecode("000000", for_time=100)
+        record = recorder.records[0]
+        self.assertEqual(record.stage, "verification")
+        self.assertEqual(record.param, "otp")
+        self.assertEqual(record.reason, "verification_failed")
+        self.assertNotIn(self.SECRET, pyotp.render_ticket(record))
 
 
 if __name__ == "__main__":

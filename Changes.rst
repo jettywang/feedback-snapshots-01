@@ -1,3 +1,14 @@
+Unreleased
+==========
+
+- Add a shared diagnostic handoff for otpauth import failures. Profile
+  generation (``build_uri``), URI parsing (``parse_uri``) and business
+  rejections (constructors and verification APIs) now report through the same
+  redacted field rules in ``pyotp.diagnostics``. Records capture the stage and
+  parameter category but never the original URI, secret, or exception object;
+  business code keeps its original configuration and the original exception
+  chain.
+
 Changes for v2.12.2 (2026-11-26)
 ================================
 

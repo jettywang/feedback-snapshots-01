@@ -4,7 +4,11 @@ import unicodedata
 from hmac import compare_digest
 from urllib.parse import quote, urlencode, urlparse
 
+from .diagnostics import PARAM, STAGE
+from .exceptions import PyOTPValueError
+
 _MAX_COMPARISON_LENGTH = 1024
+_PRODUCER = "pyotp.utils.build_uri"
 
 
 def build_uri(
@@ -69,11 +73,25 @@ def build_uri(
         url_args["period"] = period
     for k, v in kwargs.items():
         if not isinstance(v, str):
-            raise TypeError("All otpauth uri parameters must be strings")
+            error = TypeError("All otpauth uri parameters must be strings")
+            error.__pyotp_diagnostic__ = {
+                "stage": STAGE.BUILD,
+                "param": PARAM.UNKNOWN,
+                "reason": "non_string_parameter",
+                "producer": _PRODUCER,
+                "details": (),
+            }
+            raise error
         if k == "image":
             image_uri = urlparse(v)
             if image_uri.scheme != "https" or not image_uri.netloc or not image_uri.path:
-                raise ValueError(f"{image_uri} is not a valid url")
+                raise PyOTPValueError(
+                    f"{image_uri} is not a valid url",
+                    stage=STAGE.BUILD,
+                    param=PARAM.IMAGE,
+                    reason="invalid_image_url",
+                    producer=_PRODUCER,
+                )
         url_args[k] = v
 
     uri = base_uri.format(otp_type, label, urlencode(url_args).replace("+", "%20"))

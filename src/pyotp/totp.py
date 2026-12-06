@@ -7,10 +7,12 @@ import time
 from typing import Any
 
 from . import utils
-from .exceptions import OTPVerificationError
+from .diagnostics import PARAM, STAGE
+from .exceptions import OTPVerificationError, PyOTPValueError
 from .otp import OTP
 
 _TIMESTAMP_LIMIT = 253402300800  # 10000-01-01 00:00:00 UTC, exclusive.
+_PRODUCER = "pyotp.TOTP"
 
 
 class TOTP(OTP):
@@ -42,11 +44,23 @@ class TOTP(OTP):
         if digest is None:
             digest = hashlib.sha1
         elif digest in [hashlib.md5, hashlib.shake_128]:
-            raise ValueError("selected digest function must generate digest size greater than or equals to 18 bytes")
+            raise PyOTPValueError(
+                "selected digest function must generate digest size greater than or equals to 18 bytes",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.ALGORITHM,
+                reason="unsupported_digest",
+                producer=_PRODUCER,
+            )
 
         # NIST SP 800-63B-4 section 3.1.4.1 requires a new nonce at least every two minutes.
         if not 0 < interval <= 120:
-            raise ValueError("interval must be positive and at most 120 seconds")
+            raise PyOTPValueError(
+                "interval must be positive and at most 120 seconds",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.PERIOD,
+                reason="period_out_of_range",
+                producer=_PRODUCER,
+            )
         self.interval = interval
         super().__init__(s=s, digits=digits, digest=digest, name=name, issuer=issuer)
 
@@ -142,13 +156,25 @@ class TOTP(OTP):
             for_time = time.time()
 
         if valid_window < 0:
-            raise ValueError("valid_window cannot be negative")
+            raise PyOTPValueError(
+                "valid_window cannot be negative",
+                stage=STAGE.VERIFICATION,
+                param=PARAM.WINDOW,
+                reason="negative_window",
+                producer=_PRODUCER + ".verify_and_get_timecode",
+            )
 
         timecode = self.timecode(for_time)
         for i in range(-valid_window, valid_window + 1):
             if utils.strings_equal(str(otp), str(self.generate_otp(timecode + i))):
                 return timecode + i
-        raise OTPVerificationError("OTP verification failed")
+        raise OTPVerificationError(
+            "OTP verification failed",
+            stage=STAGE.VERIFICATION,
+            param=PARAM.OTP,
+            reason="verification_failed",
+            producer=_PRODUCER + ".verify_and_get_timecode",
+        )
 
     def provisioning_uri(self, name: str | None = None, *, issuer_name: str | None = None, **kwargs: Any) -> str:
         """
@@ -192,9 +218,21 @@ class TOTP(OTP):
                     # Preserve whole-second behavior without discarding fold.
                     timestamp = for_time.replace(microsecond=0).timestamp()
             except (OverflowError, OSError, ValueError) as error:
-                raise ValueError(error_message) from error
+                raise PyOTPValueError(
+                    error_message,
+                    stage=STAGE.VERIFICATION,
+                    param=PARAM.TIME,
+                    reason="time_out_of_range",
+                    producer=_PRODUCER + ".timecode",
+                ) from error
         else:
             timestamp = for_time
         if not 0 <= timestamp < _TIMESTAMP_LIMIT:
-            raise ValueError(error_message)
+            raise PyOTPValueError(
+                error_message,
+                stage=STAGE.VERIFICATION,
+                param=PARAM.TIME,
+                reason="time_out_of_range",
+                producer=_PRODUCER + ".timecode",
+            )
         return int(int(timestamp) / self.interval)

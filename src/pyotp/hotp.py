@@ -4,6 +4,8 @@ import hashlib
 from typing import Any
 
 from . import utils
+from .diagnostics import PARAM, STAGE
+from .exceptions import PyOTPValueError
 from .otp import OTP
 
 
@@ -33,7 +35,13 @@ class HOTP(OTP):
         if digest is None:
             digest = hashlib.sha1
         elif digest in [hashlib.md5, hashlib.shake_128]:
-            raise ValueError("selected digest function must generate digest size greater than or equals to 18 bytes")
+            raise PyOTPValueError(
+                "selected digest function must generate digest size greater than or equals to 18 bytes",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.ALGORITHM,
+                reason="unsupported_digest",
+                producer="pyotp.HOTP",
+            )
 
         self.initial_count = initial_count
         super().__init__(s=s, digits=digits, digest=digest, name=name, issuer=issuer)

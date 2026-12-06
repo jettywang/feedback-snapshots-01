@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 
+from ..diagnostics import PARAM, STAGE
+from ..exceptions import PyOTPValueError
 from ..totp import TOTP
 
 STEAM_CHARS = "23456789BCDFGHJKMNPQRTVWXY"  # steam's custom alphabet
@@ -27,7 +29,13 @@ class Steam(TOTP):
         """
         # NIST SP 800-63B-4 section 3.1.4.1 requires a new nonce at least every two minutes.
         if not 0 < interval <= 120:
-            raise ValueError("interval must be positive and at most 120 seconds")
+            raise PyOTPValueError(
+                "interval must be positive and at most 120 seconds",
+                stage=STAGE.CONSTRUCT,
+                param=PARAM.PERIOD,
+                reason="period_out_of_range",
+                producer="pyotp.contrib.Steam",
+            )
         self.interval = interval
         super().__init__(s=s, digits=10, digest=hashlib.sha1, name=name, issuer=issuer)
 
