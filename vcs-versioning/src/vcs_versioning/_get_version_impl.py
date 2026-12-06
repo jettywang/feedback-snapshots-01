@@ -33,6 +33,44 @@ EMPTY_TAG_REGEX_DEPRECATION = DeprecationWarning(
 log = logging.getLogger(__name__)
 
 
+@dataclasses.dataclass(frozen=True)
+class VersionFileWriteOutcome:
+    """Provenance for one configured version-file write attempt.
+
+    Returned by :func:`write_version_files` so integration layers can record
+    which configuration entry, phase and target produced each file without
+    re-deriving paths or hashing the result.  The outcomes are observational:
+    they never change where a file is written.
+    """
+
+    config_entry: str
+    """The configuration key that requested the write: ``write_to`` or ``version_file``."""
+
+    configured_path: str
+    """The path exactly as configured in ``pyproject.toml`` or overrides."""
+
+    target: str | None
+    """Absolute path the write resolved to, or ``None`` when skipped before resolution."""
+
+    version: str
+    """The version string rendered into the file."""
+
+    content_sha256: str | None
+    """SHA-256 of the written bytes, or ``None`` when nothing was written."""
+
+    written: bool
+    """Whether the version file was actually written."""
+
+    reason: str | None = None
+    """Machine-readable skip reason when ``written`` is False."""
+
+
+def _sha256_of(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def parse_version(config: Configuration) -> ScmVersion | None:
     """Backward-compat shim for setuptools-scm <=10.0.x.
 
@@ -160,15 +198,39 @@ def _warn_if_tracked(target: Path, root: Path, config: Configuration) -> bool:
 
 def write_version_files(
     config: Configuration, version: str, scm_version: ScmVersion
-) -> None:
+) -> list[VersionFileWriteOutcome]:
+    """Write every configured version file into the source tree.
+
+    This is the inference-phase entry point.  The legacy ``write_to`` target
+    is resolved relative to the project root and the new ``version_file``
+    target relative to the config file's parent; those destinations are
+    intentionally unchanged.
+
+    Returns one :class:`VersionFileWriteOutcome` per configured entry, in
+    ``write_to`` then ``version_file`` order, describing the resolved target
+    and the bytes written.
+    """
+    outcomes: list[VersionFileWriteOutcome] = []
     root = Path(config.absolute_root)
     if config.write_to is not None:
         from ._dump_version import dump_version
 
+        configured_path = str(config.write_to)
         write_to = Path(config.write_to)
         target = root / write_to if not write_to.is_absolute() else write_to
         if not _warn_if_tracked(target, root, config):
-            return
+            outcomes.append(
+                VersionFileWriteOutcome(
+                    config_entry="write_to",
+                    configured_path=configured_path,
+                    target=str(target),
+                    version=version,
+                    content_sha256=None,
+                    written=False,
+                    reason="target-outside-project-root",
+                )
+            )
+            return outcomes
 
         dump_version(
             root=config.root,
@@ -177,16 +239,38 @@ def write_version_files(
             write_to=config.write_to,
             template=config.write_to_template,
         )
+        outcomes.append(
+            VersionFileWriteOutcome(
+                config_entry="write_to",
+                configured_path=configured_path,
+                target=str(target),
+                version=version,
+                content_sha256=_sha256_of(target),
+                written=True,
+            )
+        )
     if config.version_file:
         from ._dump_version import write_version_to_path
 
+        configured_path = str(config.version_file)
         version_file = Path(config.version_file)
         assert not version_file.is_absolute(), f"{version_file=}"
         # todo: use a better name than fallback root
         assert config.relative_to is not None
         target = Path(config.relative_to).parent.joinpath(version_file)
         if not _warn_if_tracked(target, root, config):
-            return
+            outcomes.append(
+                VersionFileWriteOutcome(
+                    config_entry="version_file",
+                    configured_path=configured_path,
+                    target=str(target),
+                    version=version,
+                    content_sha256=None,
+                    written=False,
+                    reason="target-outside-project-root",
+                )
+            )
+            return outcomes
 
         write_version_to_path(
             target,
@@ -194,6 +278,18 @@ def write_version_files(
             version=version,
             scm_version=scm_version,
         )
+        outcomes.append(
+            VersionFileWriteOutcome(
+                config_entry="version_file",
+                configured_path=configured_path,
+                target=str(target),
+                version=version,
+                content_sha256=_sha256_of(target),
+                written=True,
+            )
+        )
+
+    return outcomes
 
 
 def _get_version(

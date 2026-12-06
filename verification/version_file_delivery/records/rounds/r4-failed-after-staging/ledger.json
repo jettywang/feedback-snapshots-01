@@ -1,0 +1,24 @@
+{
+  "record_count": 1,
+  "records": [
+    {
+      "artifact_member": null,
+      "build_target": "wheel",
+      "config_entry": "version_file",
+      "content_sha256": "5b7c70a7f9328c35f7a2c7af0a113796100fe60c00c248c7af3ddd9cee735c64",
+      "delivered_path": null,
+      "delivery": null,
+      "destination": "build-lib",
+      "phase": "build_py",
+      "reason": null,
+      "record_id": "vf-0001",
+      "relative_path": "demo_delivery/_version.py",
+      "requested_path": "src/demo_delivery/_version.py",
+      "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+      "sequence": 1,
+      "status": "written",
+      "version": "1.2.0"
+    }
+  ],
+  "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r4-failed-after-staging/ledger.json"
+}

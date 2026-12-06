@@ -1,0 +1,52 @@
+$ /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/bin/python /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/verification/version_file_delivery/build_driver.py editable /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b {"editable_mode": "compat"}
+
+--- stdout ---
+running editable_wheel
+creating /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info
+writing /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/PKG-INFO
+writing dependency_links to /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/dependency_links.txt
+writing top-level names to /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/top_level.txt
+writing manifest file '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/SOURCES.txt'
+writing manifest file '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/SOURCES.txt'
+creating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg-1.1.0.dist-info'
+creating /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg-1.1.0.dist-info/WHEEL
+running build_py
+running egg_info
+creating /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info
+writing /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/PKG-INFO
+writing dependency_links to /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/dependency_links.txt
+writing top-level names to /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/top_level.txt
+writing manifest file '/tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'
+writing manifest file '/tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'
+adding '__editable__.demo_delivery_pkg-1.1.0.pth'
+creating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' and adding '/tmp/claude-501/tmp6q4sk6r2demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' to it
+adding 'demo_delivery_pkg-1.1.0.dist-info/METADATA'
+adding 'demo_delivery_pkg-1.1.0.dist-info/WHEEL'
+adding 'demo_delivery_pkg-1.1.0.dist-info/top_level.txt'
+adding 'demo_delivery_pkg-1.1.0.dist-info/RECORD'
+VF_BUILD_RESULT ok demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl
+
+--- stderr ---
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/command/editable_wheel.py:375: SetuptoolsDeprecationWarning: Compat editable installs
+!!
+
+        ********************************************************************************
+        The 'compat' editable mode is transitional and will be removed
+        in future versions of `setuptools`.
+        Please adapt your code accordingly to use either the 'strict' or the
+        'lenient' modes.
+
+        See https://setuptools.pypa.io/en/latest/userguide/development_mode.html for details.
+        ********************************************************************************
+
+!!
+  mode = _EditableMode.convert(self.mode)
+
+        Editable install will be performed using .pth file to extend `sys.path` with:
+        ['src']
+        
+Options like `package-data`, `include/exclude-package-data` or
+`packages.find.exclude/include` may have no effect.
+
+
+--- returncode 0 ---

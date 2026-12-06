@@ -1,0 +1,42 @@
+{
+  "record_count": 2,
+  "records": [
+    {
+      "artifact_member": null,
+      "build_target": "unknown",
+      "config_entry": "write_to",
+      "content_sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+      "delivered_path": null,
+      "delivery": null,
+      "destination": "source-tree",
+      "phase": "inference",
+      "reason": null,
+      "record_id": "vf-0001",
+      "relative_path": null,
+      "requested_path": "src/demo_delivery/_version.py",
+      "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+      "sequence": 1,
+      "status": "written",
+      "version": "0.9.0"
+    },
+    {
+      "artifact_member": "demo_delivery/_version.py",
+      "build_target": "wheel",
+      "config_entry": "write_to",
+      "content_sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+      "delivered_path": null,
+      "delivery": "wheel",
+      "destination": "build-lib",
+      "phase": "build_py",
+      "reason": null,
+      "record_id": "vf-0002",
+      "relative_path": "demo_delivery/_version.py",
+      "requested_path": "src/demo_delivery/_version.py",
+      "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+      "sequence": 2,
+      "status": "delivered",
+      "version": "0.9.0"
+    }
+  ],
+  "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r1-legacy-write-to/ledger.json"
+}

@@ -1,0 +1,50 @@
+$ /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/bin/python /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/verification/version_file_delivery/build_driver.py wheel /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r4 
+
+--- stdout ---
+running bdist_wheel
+running build_py
+copying src/demo_delivery/_version.py -> build/lib/demo_delivery
+running egg_info
+writing src/demo_delivery_pkg.egg-info/PKG-INFO
+writing dependency_links to src/demo_delivery_pkg.egg-info/dependency_links.txt
+writing top-level names to src/demo_delivery_pkg.egg-info/top_level.txt
+writing manifest file 'src/demo_delivery_pkg.egg-info/SOURCES.txt'
+VF_BUILD_RESULT failed
+
+--- stderr ---
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/verification/version_file_delivery/build_driver.py", line 31, in main
+    wheel_name = build_wheel(out_dir, config_settings=settings)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py", line 438, in build_wheel
+    return _build(['bdist_wheel'])
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py", line 429, in _build
+    return self._build_with_temp_dir(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py", line 410, in _build_with_temp_dir
+    self.run_setup()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py", line 317, in run_setup
+    exec(code, locals())  # noqa: S102 # exec is intentional here
+    ^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 33, in <module>
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/__init__.py", line 117, in setup
+    return distutils.core.setup(**attrs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/core.py", line 168, in setup
+    return run_commands(dist)
+           ^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/core.py", line 184, in run_commands
+    dist.run_commands()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py", line 1028, in run_commands
+    self.run_command(cmd)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/dist.py", line 1106, in run_command
+    super().run_command(command)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py", line 1047, in run_command
+    cmd_obj.run()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/setuptools-scm/src/setuptools_scm/_integration/bdist_wheel.py", line 64, in run
+    super().run()
+  File "<string>", line 23, in run
+RuntimeError: VF_INJECTED_FAILURE: version file staged in build_lib at build/lib/demo_delivery/_version.py; wheel packaging aborted on purpose
+
+--- returncode 2 ---

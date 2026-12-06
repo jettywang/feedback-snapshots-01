@@ -1520,7 +1520,12 @@ def test_commands_registered_only_when_inference_produced_data(
     setuptools_integration.infer_version(dist, _given_pyproject_data=pyproject_data)
 
     if expect_registered:
-        assert set(dist.cmdclass) == {"build_py", "egg_info", "bdist_wheel"}
+        assert set(dist.cmdclass) == {
+            "build_py",
+            "egg_info",
+            "bdist_wheel",
+            "editable_wheel",
+        }
         assert dist.cmdclass["build_py"] is not _DistutilsBuildPy
         assert issubclass(dist.cmdclass["build_py"], _DistutilsBuildPy)
     else:
@@ -1552,6 +1557,13 @@ def test_commands_registered_only_when_inference_produced_data(
             _ForeignCommand,
             id="bdist_wheel",
         ),
+        pytest.param(
+            "_register_editable_wheel_command",
+            "editable_wheel",
+            "ScmEditableWheelRecordMixin",
+            _ForeignCommand,
+            id="editable_wheel",
+        ),
     ],
 )
 def test_command_wrapping_preserves_project_mro(
@@ -1572,11 +1584,17 @@ def test_command_wrapping_preserves_project_mro(
 
     from setuptools_scm._integration import bdist_wheel as bdist_wheel_module
     from setuptools_scm._integration import build_py as build_py_module
+    from setuptools_scm._integration import editable_wheel as editable_wheel_module
     from setuptools_scm._integration import egg_info as egg_info_module
 
     mixin = next(
         getattr(module, mixin_name)
-        for module in (build_py_module, egg_info_module, bdist_wheel_module)
+        for module in (
+            build_py_module,
+            egg_info_module,
+            bdist_wheel_module,
+            editable_wheel_module,
+        )
         if hasattr(module, mixin_name)
     )
 

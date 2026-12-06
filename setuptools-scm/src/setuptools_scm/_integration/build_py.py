@@ -26,12 +26,23 @@ if TYPE_CHECKING:
     from vcs_versioning._backends._scm_workdir import ScmWorkdir
     from vcs_versioning._fallback_workdir import FallbackWorkdir
 
+    from .build_py import _NotDiscovered
+    from .version_files import VersionFileLedger
+
     # Typing-only base for the mixin: it supplies the command attributes and
     # the ``super()`` targets the mixin uses, without placing setuptools'
     # ``build_py`` in the runtime MRO.  See ``ScmVersionFileMixin``.
     _MixinBase = _build_py
 else:
     _MixinBase = object
+
+from .version_files import DEST_BUILD_LIB
+from .version_files import PHASE_BUILD_PY
+from .version_files import STATUS_SKIPPED
+from .version_files import detect_build_target
+from .version_files import get_version_file_ledger
+from .version_files import posix_relative
+from .version_files import sha256_file
 
 log = logging.getLogger(__name__)
 
@@ -287,6 +298,10 @@ class ScmVersionFileMixin(_MixinBase):
         (e.g., ``version.h``) are skipped to avoid polluting the wheel with
         files that were never meant to be distributed.
 
+        Every attempt is recorded on the build-scoped version-file ledger as
+        a ``build_py`` phase / ``build-lib`` destination record, so the later
+        wheel or editable packaging phase can reconcile delivery against it.
+
         Returns a list of absolute paths to the files written, for use
         in get_outputs() so editable wheels include them.
         """
@@ -305,53 +320,121 @@ class ScmVersionFileMixin(_MixinBase):
 
         package_dir = getattr(self.distribution, "package_dir", None)
         packages: list[str] | None = getattr(self.distribution, "packages", None)
+        ledger = get_version_file_ledger(self.distribution)
+        build_target = (
+            detect_build_target(self.distribution) if ledger is not None else "unknown"
+        )
         written: list[str] = []
 
+        entries: list[tuple[str, str, str | None]] = []
         if config.write_to:
-            transformed_path = _transform_version_file_path(
-                str(config.write_to), package_dir
+            entries.append(
+                ("write_to", str(config.write_to), config.write_to_template)
             )
-            if not _is_inside_package(transformed_path, packages):
-                log.debug(
-                    "Skipping write_to=%s (transformed=%s): "
-                    "not inside any distribution package",
-                    config.write_to,
-                    transformed_path,
-                )
-            else:
-                target = self._write_single_version_file(
-                    build_lib=build_lib,
-                    relative_path=transformed_path,
-                    template=config.write_to_template,
-                    version=data.version,
-                    scm_version=data.scm_version,
-                )
-                if target is not None:
-                    written.append(target)
-
         if config.version_file:
-            transformed_path = _transform_version_file_path(
-                str(config.version_file), package_dir
+            entries.append(
+                (
+                    "version_file",
+                    str(config.version_file),
+                    config.version_file_template,
+                )
             )
-            if not _is_inside_package(transformed_path, packages):
-                log.debug(
-                    "Skipping version_file=%s (transformed=%s): "
-                    "not inside any distribution package",
-                    config.version_file,
-                    transformed_path,
-                )
-            else:
-                target = self._write_single_version_file(
-                    build_lib=build_lib,
-                    relative_path=transformed_path,
-                    template=config.version_file_template,
-                    version=data.version,
-                    scm_version=data.scm_version,
-                )
-                if target is not None:
-                    written.append(target)
+
+        for config_entry, configured_path, template in entries:
+            self._write_configured_version_file(
+                ledger=ledger,
+                build_target=build_target,
+                config_entry=config_entry,
+                configured_path=configured_path,
+                template=template,
+                package_dir=package_dir,
+                packages=packages,
+                build_lib=build_lib,
+                version=data.version,
+                scm_version=data.scm_version,
+                written=written,
+            )
 
         return written
+
+    def _write_configured_version_file(
+        self,
+        *,
+        ledger: VersionFileLedger | None,
+        build_target: str,
+        config_entry: str,
+        configured_path: str,
+        template: str | None,
+        package_dir: dict[str, str] | None,
+        packages: list[str] | None,
+        build_lib: Path,
+        version: str,
+        scm_version: ScmVersion | None,
+        written: list[str],
+    ) -> None:
+        """Write one configured entry and record its build-phase provenance."""
+        transformed_path = _transform_version_file_path(configured_path, package_dir)
+        relative_path = posix_relative(transformed_path)
+
+        if not _is_inside_package(transformed_path, packages):
+            log.debug(
+                "Skipping %s=%s (transformed=%s): "
+                "not inside any distribution package",
+                config_entry,
+                configured_path,
+                transformed_path,
+            )
+            if ledger is not None:
+                ledger.record(
+                    config_entry=config_entry,
+                    phase=PHASE_BUILD_PY,
+                    destination=DEST_BUILD_LIB,
+                    build_target=build_target,
+                    requested_path=configured_path,
+                    resolved_path=(build_lib / transformed_path).resolve(),
+                    version=version,
+                    status=STATUS_SKIPPED,
+                    relative_path=relative_path,
+                    reason="not-inside-distribution-package",
+                )
+            return
+
+        target = self._write_single_version_file(
+            build_lib=build_lib,
+            relative_path=transformed_path,
+            template=template,
+            version=version,
+            scm_version=scm_version,
+        )
+        if target is None:
+            if ledger is not None:
+                ledger.record(
+                    config_entry=config_entry,
+                    phase=PHASE_BUILD_PY,
+                    destination=DEST_BUILD_LIB,
+                    build_target=build_target,
+                    requested_path=configured_path,
+                    resolved_path=(build_lib / transformed_path).resolve(),
+                    version=version,
+                    status=STATUS_SKIPPED,
+                    relative_path=relative_path,
+                    reason="write-rejected-or-template-error",
+                )
+            return
+
+        written.append(target)
+        if ledger is not None:
+            ledger.record(
+                config_entry=config_entry,
+                phase=PHASE_BUILD_PY,
+                destination=DEST_BUILD_LIB,
+                build_target=build_target,
+                requested_path=configured_path,
+                resolved_path=Path(target).resolve(),
+                version=version,
+                relative_path=relative_path,
+                content_sha256=sha256_file(Path(target)),
+            )
 
     def _write_single_version_file(
         self,

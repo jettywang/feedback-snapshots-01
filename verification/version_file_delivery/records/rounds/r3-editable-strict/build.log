@@ -1,0 +1,50 @@
+$ /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/bin/python /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/verification/version_file_delivery/build_driver.py editable /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3 {"editable_mode": "strict"}
+
+--- stdout ---
+running editable_wheel
+creating /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg.egg-info
+writing /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg.egg-info/PKG-INFO
+writing dependency_links to /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg.egg-info/dependency_links.txt
+writing top-level names to /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg.egg-info/top_level.txt
+writing manifest file '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg.egg-info/SOURCES.txt'
+writing manifest file '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg.egg-info/SOURCES.txt'
+creating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg-1.1.0.dist-info'
+creating /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg-1.1.0.dist-info/WHEEL
+running build_py
+running egg_info
+creating /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info
+writing /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/PKG-INFO
+writing dependency_links to /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/dependency_links.txt
+writing top-level names to /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/top_level.txt
+writing manifest file '/tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'
+writing manifest file '/tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'
+symbolically linking /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/__init__.py -> /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery
+symbolically linking /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py -> /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery
+adding '__editable__.demo_delivery_pkg-1.1.0.pth'
+creating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' and adding '/tmp/claude-501/tmptl_ucc_mdemo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' to it
+adding 'demo_delivery_pkg-1.1.0.dist-info/METADATA'
+adding 'demo_delivery_pkg-1.1.0.dist-info/WHEEL'
+adding 'demo_delivery_pkg-1.1.0.dist-info/top_level.txt'
+adding 'demo_delivery_pkg-1.1.0.dist-info/RECORD'
+VF_BUILD_RESULT ok demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl
+
+--- stderr ---
+Strict editable install will be performed using a link tree.
+
+New or renamed files may not be automatically picked up without a new installation.
+
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/command/editable_wheel.py:354: InformationOnly: Editable installation.
+!!
+
+        ********************************************************************************
+        Strict editable installation performed using the auxiliary directory:
+            build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any
+
+        Please be careful to not remove this directory, otherwise you might not be able
+        to import/use your package.
+        ********************************************************************************
+
+!!
+  with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+
+--- returncode 0 ---

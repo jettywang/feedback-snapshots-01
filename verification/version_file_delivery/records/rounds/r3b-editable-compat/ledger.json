@@ -1,0 +1,42 @@
+{
+  "record_count": 2,
+  "records": [
+    {
+      "artifact_member": null,
+      "build_target": "unknown",
+      "config_entry": "version_file",
+      "content_sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+      "delivered_path": null,
+      "delivery": null,
+      "destination": "source-tree",
+      "phase": "inference",
+      "reason": null,
+      "record_id": "vf-0001",
+      "relative_path": null,
+      "requested_path": "src/demo_delivery/_version.py",
+      "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+      "sequence": 1,
+      "status": "written",
+      "version": "1.1.0"
+    },
+    {
+      "artifact_member": null,
+      "build_target": "editable-compat",
+      "config_entry": "version_file",
+      "content_sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+      "delivered_path": null,
+      "delivery": null,
+      "destination": "build-lib",
+      "phase": "build_py",
+      "reason": null,
+      "record_id": "vf-0002",
+      "relative_path": "demo_delivery/_version.py",
+      "requested_path": "src/demo_delivery/_version.py",
+      "resolved_path": "/private/tmp/claude-501/tmpgoz_8g92.build-lib/demo_delivery/_version.py",
+      "sequence": 2,
+      "status": "written",
+      "version": "1.1.0"
+    }
+  ],
+  "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r3b-editable-compat/ledger.json"
+}

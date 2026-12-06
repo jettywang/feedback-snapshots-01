@@ -139,6 +139,47 @@ def _register_bdist_wheel_command(dist: setuptools.Distribution) -> None:
     log.debug("Wrapped project bdist_wheel with setuptools_scm egg2dist mixin")
 
 
+def _register_editable_wheel_command(dist: setuptools.Distribution) -> None:
+    """Register the editable_wheel command that records version-file delivery.
+
+    Recording is additive and best-effort; older setuptools releases without
+    the PEP 660 ``editable_wheel`` command simply skip this registration.
+    """
+    try:
+        from .editable_wheel import ScmEditableWheelRecordMixin
+        from .editable_wheel import editable_wheel as scm_editable_wheel
+    except ImportError:
+        log.debug(
+            "editable_wheel unavailable; skipping editable delivery recording",
+            exc_info=True,
+        )
+        return
+
+    if not dist.cmdclass:
+        dist.cmdclass = {}
+
+    existing_editable_wheel = dist.cmdclass.get("editable_wheel")
+
+    if existing_editable_wheel is None:
+        dist.cmdclass["editable_wheel"] = scm_editable_wheel
+        log.debug("Registered setuptools_scm editable_wheel command")
+        return
+
+    project_editable_wheel = cast("type[setuptools.Command]", existing_editable_wheel)
+
+    if issubclass(project_editable_wheel, ScmEditableWheelRecordMixin):
+        return
+
+    wrapped = type(
+        "_SetuptoolsScmWrappedEditableWheel",
+        (ScmEditableWheelRecordMixin, project_editable_wheel),
+        {},
+    )
+
+    dist.cmdclass["editable_wheel"] = wrapped
+    log.debug("Wrapped project editable_wheel with setuptools_scm recording mixin")
+
+
 def _register_scm_commands(dist: setuptools.Distribution) -> None:
     """Register the build commands that consume version inference data.
 
@@ -150,6 +191,7 @@ def _register_scm_commands(dist: setuptools.Distribution) -> None:
     _register_build_py_command(dist)
     _register_egg_info_command(dist)
     _register_bdist_wheel_command(dist)
+    _register_editable_wheel_command(dist)
 
 
 def _log_hookstart(hook: str, dist: setuptools.Distribution) -> None:

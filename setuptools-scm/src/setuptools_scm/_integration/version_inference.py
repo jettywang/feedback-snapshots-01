@@ -4,6 +4,7 @@ import logging
 import sys
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Protocol
@@ -26,11 +27,18 @@ if TYPE_CHECKING:
     from vcs_versioning._worktree_discovery import AnyWorkdir
 
     from .build_py import _NotDiscovered
+    from .version_files import VersionFileLedger
 
 from .build_py import NOT_DISCOVERED
 from .build_py import VersionInferenceData
 from .build_py import set_version_inference_data
 from .pyproject_reading import should_infer
+from .version_files import DEST_SOURCE_TREE
+from .version_files import PHASE_INFERENCE
+from .version_files import STATUS_SKIPPED
+from .version_files import STATUS_WRITE_FAILED
+from .version_files import STATUS_WRITTEN
+from .version_files import get_version_file_ledger
 
 log = logging.getLogger(__name__)
 
@@ -80,6 +88,7 @@ def infer_version_with_config(
     overrides: dict[str, Any] | None = None,
     *,
     env: VcsEnvironment | None = None,
+    ledger: VersionFileLedger | None = None,
 ) -> VersionInferenceData:
     """Infer version and return VersionInferenceData.
 
@@ -91,6 +100,10 @@ def infer_version_with_config(
 
     Set SETUPTOOLS_SCM_WRITE_TO_SOURCE=0 to disable writing to the source tree
     (e.g., for read-only source directories like Bazel builds).
+
+    When ``ledger`` is provided, the inference-phase source-tree writes are
+    recorded on it with phase :data:`PHASE_INFERENCE` and destination
+    :data:`DEST_SOURCE_TREE`, scoped to the build that invoked inference.
 
     Returns:
         VersionInferenceData containing version, Configuration, ScmVersion, and workdir
@@ -144,13 +157,56 @@ def infer_version_with_config(
 
     if _should_write_to_source(config):
         try:
-            write_version_files(config, version=version_string, scm_version=scm_version)
+            outcomes = write_version_files(
+                config, version=version_string, scm_version=scm_version
+            )
         except OSError as e:
             log.warning(
                 "Could not write version file to source tree: %s. "
                 "The file will still be written to the build directory during build.",
                 e,
             )
+            if ledger is not None:
+                configured_entry = (
+                    "write_to" if config.write_to is not None else "version_file"
+                )
+                ledger.record(
+                    config_entry=configured_entry,
+                    phase=PHASE_INFERENCE,
+                    destination=DEST_SOURCE_TREE,
+                    build_target="unknown",
+                    requested_path=str(
+                        config.write_to
+                        if config.write_to is not None
+                        else config.version_file
+                    ),
+                    resolved_path="",
+                    version=version_string,
+                    status=STATUS_WRITE_FAILED,
+                    reason=f"OSError: {e}",
+                )
+        else:
+            if ledger is not None:
+                for outcome in outcomes:
+                    resolved = (
+                        Path(outcome.target).resolve()
+                        if outcome.target is not None
+                        else Path(outcome.configured_path).resolve()
+                    )
+                    ledger.record(
+                        config_entry=outcome.config_entry,
+                        phase=PHASE_INFERENCE,
+                        destination=DEST_SOURCE_TREE,
+                        build_target="unknown",
+                        requested_path=outcome.configured_path,
+                        resolved_path=resolved,
+                        version=outcome.version,
+                        status=(
+                            STATUS_WRITTEN if outcome.written else STATUS_SKIPPED
+                        ),
+                        content_sha256=outcome.content_sha256,
+                        reason=outcome.reason,
+                    )
 
     return VersionInferenceData(
         version=version_string,
@@ -195,12 +251,19 @@ class VersionInferenceConfig:
         Version files are written to the source tree by default (unless
         SETUPTOOLS_SCM_WRITE_TO_SOURCE=0). The version inference data is also
         stored on the distribution for build_py to write to the build directory.
+
+        A build-scoped :class:`~setuptools_scm._integration.version_files.VersionFileLedger`
+        is attached to ``dist`` so the inference-phase source writes and the
+        later build_py staging/delivery records share one ownership record for
+        this build.
         """
+        ledger = get_version_file_ledger(dist, create=True)
         data = infer_version_with_config(
             self.dist_name,
             self.pyproject_data,  # type: ignore[arg-type]
             self.overrides,
             env=self.env,
+            ledger=ledger,
         )
         # When normalize=False, wrap in setuptools.sic() to prevent
         # setuptools' _normalize_version from re-normalizing (stripping

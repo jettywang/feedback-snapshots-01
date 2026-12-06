@@ -172,6 +172,39 @@ alternative format such as plain-text (see ``version_file_template``)
 you most likely do _not_ need to write a separate version file; see
 the runtime discussion below for more details.
 
+### Where version files are written
+
+A version file can be produced at two phases of the *same* build, and the
+two locations answer different needs:
+
+- **Inference phase** (the ``finalize_distribution_options`` hook or
+  ``use_scm_version``): the file is written into the source tree at the
+  configured path.  This is the historical home of the deprecated
+  ``write_to`` option and of ``version_file`` when
+  [``write_to_source``](config.md) is enabled (currently the default,
+  which emits a ``DeprecationWarning``).  It is what makes a source checkout
+  and ``compat`` editable installs importable without a build step.
+- **``build_py`` phase**: each configured entry is rendered into the
+  command's build library (``build/lib``; a ``src/`` prefix is stripped for
+  src layouts).  Ordinary wheels package that staged copy, and strict
+  editable builds link it into the persistent
+  ``build/__editable__.<name>-<tag>/`` auxiliary directory that the editable
+  ``.pth`` points at.
+
+setuptools-scm keeps a build-scoped ledger of version-file generation: every
+write records its configuration entry (``write_to`` or ``version_file``),
+phase (``inference`` or ``build_py``), destination (``source-tree`` or
+``build-lib``), detected build target, resolved path, version and content
+hash.  A record is marked ``delivered`` only after the bytes are observed in
+the built wheel or in a strict editable auxiliary tree; a staged write from
+a build that later fails stays ``written`` and is never mistaken for a
+packaged file.
+
+Set ``SETUPTOOLS_SCM_VERSION_FILE_RECORD=/path/to/ledger.json`` to mirror the
+ledger of a subprocess-driven build to a JSON file.  The sink is refreshed
+after every record, so the record survives a failure that happens after the
+version file was staged.
+
 ## As cli tool
 
 If you need to confirm which version string is being generated

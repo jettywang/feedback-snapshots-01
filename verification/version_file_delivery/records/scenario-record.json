@@ -1,0 +1,682 @@
+{
+  "assertions": [
+    {
+      "detail": "rc=0, wheels=['/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r1/demo_delivery_pkg-0.9.0-py3-none-any.whl']",
+      "name": "r1 legacy write_to build succeeds",
+      "passed": true
+    },
+    {
+      "detail": "[[\"demo_delivery/_version.py\", \"0.9.0\"]]",
+      "name": "r1 wheel ships demo_delivery/_version.py with 0.9.0",
+      "passed": true
+    },
+    {
+      "detail": "{'path': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'relative': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'exists': True, 'version': '0.9.0', 'sha256': 'efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170', 'bytes': 528, 'relative_to_proj': 'src/demo_delivery/_version.py'}",
+      "name": "r1 legacy write_to wrote the source-tree file with 0.9.0",
+      "passed": true
+    },
+    {
+      "detail": "{'record_id': 'vf-0001', 'status': 'written', 'delivery': None, 'artifact_member': None, 'resolved_path': '/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'version': '0.9.0'}",
+      "name": "r1 ledger records inference write_to source-tree record",
+      "passed": true
+    },
+    {
+      "detail": "rc=0",
+      "name": "r2 version_file wheel build succeeds",
+      "passed": true
+    },
+    {
+      "detail": "[[\"demo_delivery/_version.py\", \"1.0.0\"]]",
+      "name": "r2 wheel strips src/ prefix and ships 1.0.0 at package path",
+      "passed": true
+    },
+    {
+      "detail": "{'path': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'relative': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'exists': True, 'version': '1.0.0', 'sha256': 'f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876', 'bytes': 528, 'relative_to_proj': 'src/demo_delivery/_version.py'}",
+      "name": "r2 source-tree file migrated to version_file content 1.0.0",
+      "passed": true
+    },
+    {
+      "detail": "inference={'record_id': 'vf-0001', 'status': 'written', 'delivery': None, 'artifact_member': None, 'resolved_path': '/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'version': '1.0.0'} build_py={'record_id': 'vf-0002', 'status': 'delivered', 'delivery': 'wheel', 'artifact_member': 'demo_delivery/_version.py', 'resolved_path': '/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py', 'version': '1.0.0'}",
+      "name": "r2 ledger separates inference(source) from build_py(staging)",
+      "passed": true
+    },
+    {
+      "detail": "rc=0, wheels=['/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl']",
+      "name": "r3 strict editable build succeeds",
+      "passed": true
+    },
+    {
+      "detail": "[[\"build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py\", \"1.1.0\"]]",
+      "name": "r3 strict editable aux tree carries _version.py 1.1.0",
+      "passed": true
+    },
+    {
+      "detail": "{'record_id': 'vf-0002', 'status': 'delivered', 'delivery': 'editable-aux', 'artifact_member': '__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py', 'resolved_path': '/private/tmp/claude-501/tmpc4_2f0ok.build-lib/demo_delivery/_version.py', 'version': '1.1.0'}",
+      "name": "r3 ledger marks build_py record delivered into editable aux",
+      "passed": true
+    },
+    {
+      "detail": "{\"version\": \"1.1.0\", \"version_file\": \"/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py\", \"spec_origin\": \"/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/__init__.py\", \"sys_path_0\": \"\"}",
+      "name": "r3 clean-venv editable import reports 1.1.0 from __editable__ aux",
+      "passed": true
+    },
+    {
+      "detail": "rc=0",
+      "name": "r3b compat editable build succeeds and pth points at src",
+      "passed": true
+    },
+    {
+      "detail": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src",
+      "name": "r3b compat editable .pth references the src layout directory",
+      "passed": true
+    },
+    {
+      "detail": "{\"version\": \"1.1.0\", \"version_file\": \"/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py\", \"spec_origin\": \"/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/__init__.py\", \"sys_path_0\": \"\"}",
+      "name": "r3b clean-venv compat import reads source-tree _version.py 1.1.0",
+      "passed": true
+    },
+    {
+      "detail": "rc=2, marker=True, wheels=[]",
+      "name": "r4 build fails normally with the injected post-write error",
+      "passed": true
+    },
+    {
+      "detail": "{'path': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py', 'relative': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py', 'exists': True, 'version': '1.2.0', 'sha256': '5b7c70a7f9328c35f7a2c7af0a113796100fe60c00c248c7af3ddd9cee735c64', 'bytes': 528, 'relative_to_proj': 'build/lib/demo_delivery/_version.py'}",
+      "name": "r4 staged _version.py 1.2.0 exists in the build temp directory",
+      "passed": true
+    },
+    {
+      "detail": "{'record_id': 'vf-0001', 'status': 'written', 'delivery': None, 'artifact_member': None, 'resolved_path': '/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py', 'version': '1.2.0'}",
+      "name": "r4 ledger records the staged write as written (never delivered)",
+      "passed": true
+    },
+    {
+      "detail": "[[\"build_py\", \"version_file\"]]",
+      "name": "r4 ledger has no inference source-write records (WRITE_TO_SOURCE=0)",
+      "passed": true
+    },
+    {
+      "detail": "r4={'path': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'relative': '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py', 'exists': True, 'version': '1.1.0', 'sha256': '09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b', 'bytes': 528, 'relative_to_proj': 'src/demo_delivery/_version.py'} r3_sha=09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+      "name": "r4 source tree still holds the previous r3 1.1.0 artifact",
+      "passed": true
+    },
+    {
+      "detail": "{\"packaged\": 3, \"written_not_packaged\": 1, \"stale_previous\": 1}",
+      "name": "classification has packaged / written-not-packaged / stale buckets",
+      "passed": true
+    }
+  ],
+  "build_python": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/bin/python",
+  "classification": {
+    "import_verified": [
+      {
+        "label": "r3-strict",
+        "ok": true,
+        "version": "1.1.0",
+        "version_file": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py"
+      },
+      {
+        "label": "r3b-compat",
+        "ok": true,
+        "version": "1.1.0",
+        "version_file": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py"
+      }
+    ],
+    "packaged": [
+      {
+        "artifact": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r1/demo_delivery_pkg-0.9.0-py3-none-any.whl",
+        "artifact_kind": "wheel",
+        "member": "demo_delivery/_version.py",
+        "round": "r1-legacy-write-to",
+        "sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+        "state": "packaged",
+        "version": "0.9.0"
+      },
+      {
+        "artifact": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r2/demo_delivery_pkg-1.0.0-py3-none-any.whl",
+        "artifact_kind": "wheel",
+        "member": "demo_delivery/_version.py",
+        "round": "r2-version-file-wheel",
+        "sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+        "state": "packaged",
+        "version": "1.0.0"
+      },
+      {
+        "artifact": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any",
+        "artifact_kind": "editable-aux",
+        "member": "__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+        "round": "r3-editable-strict",
+        "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+        "state": "packaged",
+        "version": "1.1.0"
+      }
+    ],
+    "stale_previous": [
+      {
+        "location": "source tree",
+        "note": "Last written by the successful r3 editable inference; r4 used SETUPTOOLS_SCM_WRITE_TO_SOURCE=0 and did not touch it.",
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+        "state": "stale-previous-artifact",
+        "version": "1.1.0"
+      }
+    ],
+    "written_not_packaged": [
+      {
+        "destination": "build-lib staging (temp build directory)",
+        "ledger_status": {
+          "artifact_member": null,
+          "delivery": null,
+          "record_id": "vf-0001",
+          "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "status": "written",
+          "version": "1.2.0"
+        },
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+        "relative_to_proj": "build/lib/demo_delivery/_version.py",
+        "round": "r4-failed-after-staging",
+        "sha256": "5b7c70a7f9328c35f7a2c7af0a113796100fe60c00c248c7af3ddd9cee735c64",
+        "state": "written-not-packaged",
+        "version": "1.2.0"
+      }
+    ]
+  },
+  "generated_at": "2026-12-07T02:23:13",
+  "import_checks": [
+    {
+      "label": "r3-strict",
+      "method": "fresh-venv-extracted-wheel",
+      "ok": true,
+      "parsed": {
+        "spec_origin": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/__init__.py",
+        "sys_path_0": "",
+        "version": "1.1.0",
+        "version_file": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "VF_IMPORT_VERSION 1.1.0\nVF_IMPORT_VERSION_FILE /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py\nVF_IMPORT_SPEC_ORIGIN /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/__init__.py\nVF_IMPORT_SYS_PATH_0 \n",
+      "venv_python": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/venvs/r3-strict/bin/python",
+      "wheel": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl"
+    },
+    {
+      "label": "r3b-compat",
+      "method": "fresh-venv-extracted-wheel",
+      "ok": true,
+      "parsed": {
+        "spec_origin": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/__init__.py",
+        "sys_path_0": "",
+        "version": "1.1.0",
+        "version_file": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "VF_IMPORT_VERSION 1.1.0\nVF_IMPORT_VERSION_FILE /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py\nVF_IMPORT_SPEC_ORIGIN /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/__init__.py\nVF_IMPORT_SYS_PATH_0 \n",
+      "venv_python": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/venvs/r3b-compat/bin/python",
+      "wheel": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl"
+    }
+  ],
+  "overall_passed": true,
+  "package": {
+    "distribution": "demo-delivery-pkg",
+    "import_name": "demo_delivery"
+  },
+  "root": "/tmp/claude-501/vf-version-file-delivery/20261207-022311",
+  "rounds": [
+    {
+      "build_tree_version_files": [
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative_to_proj": "build/lib/demo_delivery/_version.py",
+          "sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+          "version": "0.9.0"
+        }
+      ],
+      "expected_success": true,
+      "id": "r1-legacy-write-to",
+      "injected_marker_seen": false,
+      "kind": "wheel",
+      "ledger": {
+        "record_count": 2,
+        "records": [
+          {
+            "artifact_member": null,
+            "build_target": "unknown",
+            "config_entry": "write_to",
+            "content_sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+            "delivered_path": null,
+            "delivery": null,
+            "destination": "source-tree",
+            "phase": "inference",
+            "reason": null,
+            "record_id": "vf-0001",
+            "relative_path": null,
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+            "sequence": 1,
+            "status": "written",
+            "version": "0.9.0"
+          },
+          {
+            "artifact_member": "demo_delivery/_version.py",
+            "build_target": "wheel",
+            "config_entry": "write_to",
+            "content_sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+            "delivered_path": null,
+            "delivery": "wheel",
+            "destination": "build-lib",
+            "phase": "build_py",
+            "reason": null,
+            "record_id": "vf-0002",
+            "relative_path": "demo_delivery/_version.py",
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+            "sequence": 2,
+            "status": "delivered",
+            "version": "0.9.0"
+          }
+        ],
+        "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r1-legacy-write-to/ledger.json"
+      },
+      "ledger_sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r1-legacy-write-to/ledger.json",
+      "out_dir": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r1",
+      "returncode": 0,
+      "source_version_file": {
+        "bytes": 528,
+        "exists": true,
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative_to_proj": "src/demo_delivery/_version.py",
+        "sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+        "version": "0.9.0"
+      },
+      "stderr_tail": "",
+      "stdout_tail": "running bdist_wheel\nrunning build\nrunning build_py\ncreating build/lib/demo_delivery\ncopying src/demo_delivery/_version.py -> build/lib/demo_delivery\ncopying src/demo_delivery/__init__.py -> build/lib/demo_delivery\nrunning egg_info\ncreating src/demo_delivery_pkg.egg-info\nwriting src/demo_delivery_pkg.egg-info/PKG-INFO\nwriting dependency_links to src/demo_delivery_pkg.egg-info/dependency_links.txt\nwriting top-level names to src/demo_delivery_pkg.egg-info/top_level.txt\nwriting manifest file 'src/demo_delivery_pkg.egg-info/SOURCES.txt'\nwriting manifest file 'src/demo_delivery_pkg.egg-info/SOURCES.txt'\ninstalling to build/bdist.macosx-11.0-arm64/wheel\nrunning install\nrunning install_lib\ncreating build/bdist.macosx-11.0-arm64/wheel\ncreating build/bdist.macosx-11.0-arm64/wheel/demo_delivery\ncopying build/lib/demo_delivery/_version.py -> build/bdist.macosx-11.0-arm64/wheel/./demo_delivery\ncopying build/lib/demo_delivery/__init__.py -> build/bdist.macosx-11.0-arm64/wheel/./demo_delivery\nrunning install_egg_info\nCopying src/demo_delivery_pkg.egg-info to build/bdist.macosx-11.0-arm64/wheel/./demo_delivery_pkg-0.9.0-py3.12.egg-info\nrunning install_scripts\ncreating build/bdist.macosx-11.0-arm64/wheel/demo_delivery_pkg-0.9.0.dist-info/WHEEL\ncreating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r1/.tmp-tbh66mip/demo_delivery_pkg-0.9.0-py3-none-any.whl' and adding 'build/bdist.macosx-11.0-arm64/wheel' to it\nadding 'demo_delivery/__init__.py'\nadding 'demo_delivery/_version.py'\nadding 'demo_delivery_pkg-0.9.0.dist-info/METADATA'\nadding 'demo_delivery_pkg-0.9.0.dist-info/WHEEL'\nadding 'demo_delivery_pkg-0.9.0.dist-info/top_level.txt'\nadding 'demo_delivery_pkg-0.9.0.dist-info/RECORD'\nremoving build/bdist.macosx-11.0-arm64/wheel\nVF_BUILD_RESULT ok demo_delivery_pkg-0.9.0-py3-none-any.whl\n",
+      "wheel_paths": [
+        "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r1/demo_delivery_pkg-0.9.0-py3-none-any.whl"
+      ],
+      "wheels": [
+        {
+          "members": [
+            "demo_delivery/_version.py"
+          ],
+          "name": "demo_delivery_pkg-0.9.0-py3-none-any.whl",
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r1/demo_delivery_pkg-0.9.0-py3-none-any.whl",
+          "version_files": [
+            {
+              "bytes": 528,
+              "content": "# file generated by vcs-versioning\n# don't change, don't track in version control\nfrom __future__ import annotations\n\n__all__ = [\n    \"__version__\",\n    \"__version_tuple__\",\n    \"version\",\n    \"version_tuple\",\n    \"__commit_id__\",\n    \"commit_id\",\n]\n\nversion: str\n__version__: str\n__version_tuple__: tuple[int | str, ...]\nversion_tuple: tuple[int | str, ...]\ncommit_id: str | None\n__commit_id__: str | None\n\n__version__ = version = '0.9.0'\n__version_tuple__ = version_tuple = (0, 9, 0)\n\n__commit_id__ = commit_id = 'g634869a6b'\n",
+              "member": "demo_delivery/_version.py",
+              "sha256": "efe61615bb6b78551aad3c6f6759ccfe53af505c8efda64c630e690a9bcff170",
+              "version": "0.9.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "build_tree_version_files": [
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative_to_proj": "build/lib/demo_delivery/_version.py",
+          "sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+          "version": "1.0.0"
+        }
+      ],
+      "expected_success": true,
+      "id": "r2-version-file-wheel",
+      "injected_marker_seen": false,
+      "kind": "wheel",
+      "ledger": {
+        "record_count": 2,
+        "records": [
+          {
+            "artifact_member": null,
+            "build_target": "unknown",
+            "config_entry": "version_file",
+            "content_sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+            "delivered_path": null,
+            "delivery": null,
+            "destination": "source-tree",
+            "phase": "inference",
+            "reason": null,
+            "record_id": "vf-0001",
+            "relative_path": null,
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+            "sequence": 1,
+            "status": "written",
+            "version": "1.0.0"
+          },
+          {
+            "artifact_member": "demo_delivery/_version.py",
+            "build_target": "wheel",
+            "config_entry": "version_file",
+            "content_sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+            "delivered_path": null,
+            "delivery": "wheel",
+            "destination": "build-lib",
+            "phase": "build_py",
+            "reason": null,
+            "record_id": "vf-0002",
+            "relative_path": "demo_delivery/_version.py",
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+            "sequence": 2,
+            "status": "delivered",
+            "version": "1.0.0"
+          }
+        ],
+        "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r2-version-file-wheel/ledger.json"
+      },
+      "ledger_sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r2-version-file-wheel/ledger.json",
+      "out_dir": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r2",
+      "returncode": 0,
+      "source_version_file": {
+        "bytes": 528,
+        "exists": true,
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative_to_proj": "src/demo_delivery/_version.py",
+        "sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+        "version": "1.0.0"
+      },
+      "stderr_tail": "",
+      "stdout_tail": "running bdist_wheel\nrunning build\nrunning build_py\ncopying src/demo_delivery/_version.py -> build/lib/demo_delivery\nrunning egg_info\nwriting src/demo_delivery_pkg.egg-info/PKG-INFO\nwriting dependency_links to src/demo_delivery_pkg.egg-info/dependency_links.txt\nwriting top-level names to src/demo_delivery_pkg.egg-info/top_level.txt\nwriting manifest file 'src/demo_delivery_pkg.egg-info/SOURCES.txt'\ninstalling to build/bdist.macosx-11.0-arm64/wheel\nrunning install\nrunning install_lib\ncreating build/bdist.macosx-11.0-arm64/wheel\ncreating build/bdist.macosx-11.0-arm64/wheel/demo_delivery\ncopying build/lib/demo_delivery/_version.py -> build/bdist.macosx-11.0-arm64/wheel/./demo_delivery\ncopying build/lib/demo_delivery/__init__.py -> build/bdist.macosx-11.0-arm64/wheel/./demo_delivery\nrunning install_egg_info\nCopying src/demo_delivery_pkg.egg-info to build/bdist.macosx-11.0-arm64/wheel/./demo_delivery_pkg-1.0.0-py3.12.egg-info\nrunning install_scripts\ncreating build/bdist.macosx-11.0-arm64/wheel/demo_delivery_pkg-1.0.0.dist-info/WHEEL\ncreating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r2/.tmp-10ukj817/demo_delivery_pkg-1.0.0-py3-none-any.whl' and adding 'build/bdist.macosx-11.0-arm64/wheel' to it\nadding 'demo_delivery/__init__.py'\nadding 'demo_delivery/_version.py'\nadding 'demo_delivery_pkg-1.0.0.dist-info/METADATA'\nadding 'demo_delivery_pkg-1.0.0.dist-info/WHEEL'\nadding 'demo_delivery_pkg-1.0.0.dist-info/top_level.txt'\nadding 'demo_delivery_pkg-1.0.0.dist-info/RECORD'\nremoving build/bdist.macosx-11.0-arm64/wheel\nVF_BUILD_RESULT ok demo_delivery_pkg-1.0.0-py3-none-any.whl\n",
+      "wheel_paths": [
+        "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r2/demo_delivery_pkg-1.0.0-py3-none-any.whl"
+      ],
+      "wheels": [
+        {
+          "members": [
+            "demo_delivery/_version.py"
+          ],
+          "name": "demo_delivery_pkg-1.0.0-py3-none-any.whl",
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r2/demo_delivery_pkg-1.0.0-py3-none-any.whl",
+          "version_files": [
+            {
+              "bytes": 528,
+              "content": "# file generated by vcs-versioning\n# don't change, don't track in version control\nfrom __future__ import annotations\n\n__all__ = [\n    \"__version__\",\n    \"__version_tuple__\",\n    \"version\",\n    \"version_tuple\",\n    \"__commit_id__\",\n    \"commit_id\",\n]\n\nversion: str\n__version__: str\n__version_tuple__: tuple[int | str, ...]\nversion_tuple: tuple[int | str, ...]\ncommit_id: str | None\n__commit_id__: str | None\n\n__version__ = version = '1.0.0'\n__version_tuple__ = version_tuple = (1, 0, 0)\n\n__commit_id__ = commit_id = 'g846a387c6'\n",
+              "member": "demo_delivery/_version.py",
+              "sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+              "version": "1.0.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "build_tree_version_files": [
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "relative_to_proj": "build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+          "version": "1.1.0"
+        },
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative_to_proj": "build/lib/demo_delivery/_version.py",
+          "sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+          "version": "1.0.0"
+        }
+      ],
+      "expected_success": true,
+      "id": "r3-editable-strict",
+      "injected_marker_seen": false,
+      "kind": "editable",
+      "ledger": {
+        "record_count": 2,
+        "records": [
+          {
+            "artifact_member": null,
+            "build_target": "unknown",
+            "config_entry": "version_file",
+            "content_sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+            "delivered_path": null,
+            "delivery": null,
+            "destination": "source-tree",
+            "phase": "inference",
+            "reason": null,
+            "record_id": "vf-0001",
+            "relative_path": null,
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+            "sequence": 1,
+            "status": "written",
+            "version": "1.1.0"
+          },
+          {
+            "artifact_member": "__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+            "build_target": "editable-strict",
+            "config_entry": "version_file",
+            "content_sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+            "delivered_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+            "delivery": "editable-aux",
+            "destination": "build-lib",
+            "phase": "build_py",
+            "reason": null,
+            "record_id": "vf-0002",
+            "relative_path": "demo_delivery/_version.py",
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/tmpc4_2f0ok.build-lib/demo_delivery/_version.py",
+            "sequence": 2,
+            "status": "delivered",
+            "version": "1.1.0"
+          }
+        ],
+        "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r3-editable-strict/ledger.json"
+      },
+      "ledger_sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r3-editable-strict/ledger.json",
+      "out_dir": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3",
+      "returncode": 0,
+      "source_version_file": {
+        "bytes": 528,
+        "exists": true,
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative_to_proj": "src/demo_delivery/_version.py",
+        "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+        "version": "1.1.0"
+      },
+      "stderr_tail": "Strict editable install will be performed using a link tree.\n\nNew or renamed files may not be automatically picked up without a new installation.\n\n/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/command/editable_wheel.py:354: InformationOnly: Editable installation.\n!!\n\n        ********************************************************************************\n        Strict editable installation performed using the auxiliary directory:\n            build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any\n\n        Please be careful to not remove this directory, otherwise you might not be able\n        to import/use your package.\n        ********************************************************************************\n\n!!\n  with strategy, WheelFile(wheel_path, \"w\") as wheel_obj:\n",
+      "stdout_tail": "info/SOURCES.txt'\ncreating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg-1.1.0.dist-info'\ncreating /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg-1.1.0.dist-info/WHEEL\nrunning build_py\nrunning egg_info\ncreating /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info\nwriting /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/PKG-INFO\nwriting dependency_links to /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/dependency_links.txt\nwriting top-level names to /tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/top_level.txt\nwriting manifest file '/tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'\nwriting manifest file '/tmp/claude-501/tmp_ploe_m9.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'\nsymbolically linking /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/__init__.py -> /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery\nsymbolically linking /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py -> /private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery\nadding '__editable__.demo_delivery_pkg-1.1.0.pth'\ncreating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/.tmp-o59vjn7f/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' and adding '/tmp/claude-501/tmptl_ucc_mdemo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' to it\nadding 'demo_delivery_pkg-1.1.0.dist-info/METADATA'\nadding 'demo_delivery_pkg-1.1.0.dist-info/WHEEL'\nadding 'demo_delivery_pkg-1.1.0.dist-info/top_level.txt'\nadding 'demo_delivery_pkg-1.1.0.dist-info/RECORD'\nVF_BUILD_RESULT ok demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl\n",
+      "wheel_paths": [
+        "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl"
+      ],
+      "wheels": [
+        {
+          "editable_scripts": [
+            {
+              "content": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any\n",
+              "member": "__editable__.demo_delivery_pkg-1.1.0.pth"
+            }
+          ],
+          "members": [],
+          "name": "demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl",
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl",
+          "version_files": []
+        }
+      ]
+    },
+    {
+      "build_tree_version_files": [
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "relative_to_proj": "build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+          "version": "1.1.0"
+        },
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative_to_proj": "build/lib/demo_delivery/_version.py",
+          "sha256": "f0306ba8eb7667debf99f7d31f0050eea3553ecc496e49ce5d04d39c373f2876",
+          "version": "1.0.0"
+        }
+      ],
+      "expected_success": true,
+      "id": "r3b-editable-compat",
+      "injected_marker_seen": false,
+      "kind": "editable",
+      "ledger": {
+        "record_count": 2,
+        "records": [
+          {
+            "artifact_member": null,
+            "build_target": "unknown",
+            "config_entry": "version_file",
+            "content_sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+            "delivered_path": null,
+            "delivery": null,
+            "destination": "source-tree",
+            "phase": "inference",
+            "reason": null,
+            "record_id": "vf-0001",
+            "relative_path": null,
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+            "sequence": 1,
+            "status": "written",
+            "version": "1.1.0"
+          },
+          {
+            "artifact_member": null,
+            "build_target": "editable-compat",
+            "config_entry": "version_file",
+            "content_sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+            "delivered_path": null,
+            "delivery": null,
+            "destination": "build-lib",
+            "phase": "build_py",
+            "reason": null,
+            "record_id": "vf-0002",
+            "relative_path": "demo_delivery/_version.py",
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/tmpgoz_8g92.build-lib/demo_delivery/_version.py",
+            "sequence": 2,
+            "status": "written",
+            "version": "1.1.0"
+          }
+        ],
+        "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r3b-editable-compat/ledger.json"
+      },
+      "ledger_sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r3b-editable-compat/ledger.json",
+      "out_dir": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b",
+      "returncode": 0,
+      "source_version_file": {
+        "bytes": 528,
+        "exists": true,
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative_to_proj": "src/demo_delivery/_version.py",
+        "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+        "version": "1.1.0"
+      },
+      "stderr_tail": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/command/editable_wheel.py:375: SetuptoolsDeprecationWarning: Compat editable installs\n!!\n\n        ********************************************************************************\n        The 'compat' editable mode is transitional and will be removed\n        in future versions of `setuptools`.\n        Please adapt your code accordingly to use either the 'strict' or the\n        'lenient' modes.\n\n        See https://setuptools.pypa.io/en/latest/userguide/development_mode.html for details.\n        ********************************************************************************\n\n!!\n  mode = _EditableMode.convert(self.mode)\n\n        Editable install will be performed using .pth file to extend `sys.path` with:\n        ['src']\n        \nOptions like `package-data`, `include/exclude-package-data` or\n`packages.find.exclude/include` may have no effect.\n\n",
+      "stdout_tail": "y/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/dependency_links.txt\nwriting top-level names to /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/top_level.txt\nwriting manifest file '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/SOURCES.txt'\nwriting manifest file '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg.egg-info/SOURCES.txt'\ncreating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg-1.1.0.dist-info'\ncreating /tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg-1.1.0.dist-info/WHEEL\nrunning build_py\nrunning egg_info\ncreating /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info\nwriting /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/PKG-INFO\nwriting dependency_links to /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/dependency_links.txt\nwriting top-level names to /tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/top_level.txt\nwriting manifest file '/tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'\nwriting manifest file '/tmp/claude-501/tmpkc220ys_.build-temp/demo_delivery_pkg.egg-info/SOURCES.txt'\nadding '__editable__.demo_delivery_pkg-1.1.0.pth'\ncreating '/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/.tmp-c65hg09e/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' and adding '/tmp/claude-501/tmp6q4sk6r2demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl' to it\nadding 'demo_delivery_pkg-1.1.0.dist-info/METADATA'\nadding 'demo_delivery_pkg-1.1.0.dist-info/WHEEL'\nadding 'demo_delivery_pkg-1.1.0.dist-info/top_level.txt'\nadding 'demo_delivery_pkg-1.1.0.dist-info/RECORD'\nVF_BUILD_RESULT ok demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl\n",
+      "wheel_paths": [
+        "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl"
+      ],
+      "wheels": [
+        {
+          "editable_scripts": [
+            {
+              "content": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src\n",
+              "member": "__editable__.demo_delivery_pkg-1.1.0.pth"
+            }
+          ],
+          "members": [],
+          "name": "demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl",
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r3b/demo_delivery_pkg-1.1.0-0.editable-py3-none-any.whl",
+          "version_files": []
+        }
+      ]
+    },
+    {
+      "build_tree_version_files": [
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "relative_to_proj": "build/__editable__.demo_delivery_pkg-1.1.0-py3-none-any/demo_delivery/_version.py",
+          "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+          "version": "1.1.0"
+        },
+        {
+          "bytes": 528,
+          "exists": true,
+          "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+          "relative_to_proj": "build/lib/demo_delivery/_version.py",
+          "sha256": "5b7c70a7f9328c35f7a2c7af0a113796100fe60c00c248c7af3ddd9cee735c64",
+          "version": "1.2.0"
+        }
+      ],
+      "expected_success": false,
+      "id": "r4-failed-after-staging",
+      "injected_marker_seen": true,
+      "kind": "wheel",
+      "ledger": {
+        "record_count": 1,
+        "records": [
+          {
+            "artifact_member": null,
+            "build_target": "wheel",
+            "config_entry": "version_file",
+            "content_sha256": "5b7c70a7f9328c35f7a2c7af0a113796100fe60c00c248c7af3ddd9cee735c64",
+            "delivered_path": null,
+            "delivery": null,
+            "destination": "build-lib",
+            "phase": "build_py",
+            "reason": null,
+            "record_id": "vf-0001",
+            "relative_path": "demo_delivery/_version.py",
+            "requested_path": "src/demo_delivery/_version.py",
+            "resolved_path": "/private/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/build/lib/demo_delivery/_version.py",
+            "sequence": 1,
+            "status": "written",
+            "version": "1.2.0"
+          }
+        ],
+        "sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r4-failed-after-staging/ledger.json"
+      },
+      "ledger_sink": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/rounds/r4-failed-after-staging/ledger.json",
+      "out_dir": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/dist-r4",
+      "returncode": 2,
+      "source_version_file": {
+        "bytes": 528,
+        "exists": true,
+        "path": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative": "/tmp/claude-501/vf-version-file-delivery/20261207-022311/proj/src/demo_delivery/_version.py",
+        "relative_to_proj": "src/demo_delivery/_version.py",
+        "sha256": "09d874b98828bbffc27e96092e0d0f70b124b81e90f350a13511a1ef615e5a1b",
+        "version": "1.1.0"
+      },
+      "stderr_tail": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/verification/version_file_delivery/build_driver.py\", line 31, in main\n    wheel_name = build_wheel(out_dir, config_settings=settings)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py\", line 438, in build_wheel\n    return _build(['bdist_wheel'])\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py\", line 429, in _build\n    return self._build_with_temp_dir(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py\", line 410, in _build_with_temp_dir\n    self.run_setup()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/build_meta.py\", line 317, in run_setup\n    exec(code, locals())  # noqa: S102 # exec is intentional here\n    ^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 33, in <module>\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/__init__.py\", line 117, in setup\n    return distutils.core.setup(**attrs)  # type: ignore[return-value]\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/core.py\", line 168, in setup\n    return run_commands(dist)\n           ^^^^^^^^^^^^^^^^^^\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/core.py\", line 184, in run_commands\n    dist.run_commands()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py\", line 1028, in run_commands\n    self.run_command(cmd)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/dist.py\", line 1106, in run_command\n    super().run_command(command)\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py\", line 1047, in run_command\n    cmd_obj.run()\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace/setuptools-scm/src/setuptools_scm/_integration/bdist_wheel.py\", line 64, in run\n    super().run()\n  File \"<string>\", line 23, in run\nRuntimeError: VF_INJECTED_FAILURE: version file staged in build_lib at build/lib/demo_delivery/_version.py; wheel packaging aborted on purpose\n",
+      "stdout_tail": "running bdist_wheel\nrunning build_py\ncopying src/demo_delivery/_version.py -> build/lib/demo_delivery\nrunning egg_info\nwriting src/demo_delivery_pkg.egg-info/PKG-INFO\nwriting dependency_links to src/demo_delivery_pkg.egg-info/dependency_links.txt\nwriting top-level names to src/demo_delivery_pkg.egg-info/top_level.txt\nwriting manifest file 'src/demo_delivery_pkg.egg-info/SOURCES.txt'\nVF_BUILD_RESULT failed\n",
+      "wheel_paths": [],
+      "wheels": []
+    }
+  ],
+  "scenario": "version-file-delivery",
+  "workspace": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58596/workspace"
+}
