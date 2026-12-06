@@ -102,4 +102,121 @@ describe Rack::Session::Abstract::SessionHash do
   it "#stringify_keys returns hash or session hash with keys stringified" do
     assert_equal({ "foo" => :bar, "baz" => :qux, "x" => { y: 1 } }, hash.send(:stringify_keys, hash).to_h)
   end
+
+  describe "#field_paths" do
+    it "returns an empty array when the store declares no paths" do
+      assert_equal [], hash.field_paths
+      assert_equal false, hash.loaded?
+    end
+
+    it "exposes the paths declared by the store without loading the session" do
+      store = Class.new do
+        def field_paths
+          [[:prefs, :theme], [:prefs, :locale]]
+        end
+        def load_session(req)
+          ["id", {}]
+        end
+        def session_exists?(req)
+          true
+        end
+      end
+      session = @class.new(store.new, nil)
+
+      assert_equal [[:prefs, :theme], [:prefs, :locale]], session.field_paths
+      assert_equal false, session.loaded?
+    end
+  end
+
+  describe "#excerpt" do
+    it "builds a nested excerpt for the configured field paths" do
+      store = Class.new do
+        def field_paths
+          [[:prefs, :theme], [:prefs, :locale]]
+        end
+        def load_session(req)
+          ["id", { prefs: { theme: "dark", locale: "en", secret: "x" } }]
+        end
+        def session_exists?(req)
+          true
+        end
+      end
+      session = @class.new(store.new, nil)
+
+      assert_equal({ "prefs" => { "theme" => "dark", "locale" => "en" } }, session.excerpt)
+    end
+
+    it "accepts explicit paths that override the configured paths" do
+      assert_equal({ "x" => { "y" => 1 } }, hash.excerpt([:x, :y]))
+      assert_equal({ "foo" => :bar }, hash.excerpt(:foo))
+    end
+
+    it "keeps false values but omits present nil and missing fields" do
+      store = Class.new do
+        def load_session(req)
+          ["id", { note: nil, flag: false, nested: { blank: nil } }]
+        end
+        def session_exists?(req)
+          true
+        end
+      end
+      session = @class.new(store.new, nil)
+
+      result = session.excerpt(:note, :flag, [:nested, :blank], [:nested, :flag])
+
+      assert_equal({ "flag" => false }, result)
+      refute_includes result, "note"
+      refute_includes result, "nested"
+    end
+
+    it "omits fields that are missing at any depth without raising" do
+      assert_equal({}, hash.excerpt(:missing, [:x, :z, :deep], [:absent, :key]))
+    end
+
+    it "loads the session only once" do
+      loads = 0
+      store = Object.new
+      def store.session_exists?(req); true; end
+      store.define_singleton_method(:load_session) do |req|
+        @loads = (@loads || 0) + 1
+        ["id", { prefs: { theme: "dark", locale: "en" } }]
+      end
+      store.define_singleton_method(:loads) { @loads || 0 }
+
+      session = @class.new(store, nil)
+      session.excerpt([:prefs, :theme], [:prefs, :locale])
+      session.excerpt([:prefs, :theme])
+
+      assert_equal 1, store.loads
+    end
+
+    it "does not share nested objects with the session" do
+      result = hash.excerpt([:x, :y])
+      result["x"]["y"] = 999
+      result["x"]["formatted"] = "mutated"
+
+      assert_equal({ y: 1 }, hash["x"])
+    end
+
+    it "does not duplicate a string mutation back into the session" do
+      store = Class.new do
+        def load_session(req)
+          ["id", { name: "original" }]
+        end
+        def session_exists?(req)
+          true
+        end
+      end
+      session = @class.new(store.new, nil)
+
+      result = session.excerpt(:name)
+      result["name"].upcase!
+
+      assert_equal "original", session["name"]
+    end
+
+    it "returns an empty hash without loading when there are no paths" do
+      assert_equal({}, hash.excerpt)
+    end
+  end
 end

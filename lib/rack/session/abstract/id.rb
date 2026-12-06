@@ -132,6 +132,44 @@ module Rack
           @data.dup
         end
 
+        # The nested field paths that the application wants to render. This is
+        # metadata only: reading it never loads or touches the session store,
+        # so callers can learn which fields an excerpt will load without
+        # triggering an unrelated storage read.
+        def field_paths
+          if @store.respond_to?(:field_paths)
+            @store.field_paths
+          else
+            []
+          end
+        end
+
+        # Builds an independent, nested excerpt containing only the configured
+        # #field_paths (or the explicit paths given as arguments).
+        #
+        # The session is loaded at most once, regardless of how many fields are
+        # requested, and the returned structure is a deep copy. Mutating it can
+        # never leak back into the session through a shared nested object.
+        def excerpt(*paths)
+          paths = field_paths if paths.empty?
+
+          return {} if paths.empty?
+
+          load_for_read!
+
+          result = {}
+          paths.each do |path|
+            keys = Array(path)
+            next if keys.empty?
+
+            value = read_nested(@data, keys)
+            next if value.nil?
+
+            write_nested(result, keys.map(&:to_s), deep_dup(value))
+          end
+          result
+        end
+
         def update(hash)
           load_for_write!
           @data.update(stringify_keys(hash))
@@ -205,6 +243,54 @@ module Rack
           end
           hash
         end
+
+        # Follows +keys+ through nested hashes without raising. Each level is
+        # tried with the original key and then its string form, because only the
+        # top level of the session has its keys stringified. Returns nil when an
+        # intermediate value is missing or is not a hash.
+        def read_nested(data, keys)
+          keys.each do |key|
+            return nil unless data.respond_to?(:[])
+            data = fetch_nested_key(data, key)
+            return nil if data.nil?
+          end
+          data
+        end
+
+        def fetch_nested_key(data, key)
+          if data.respond_to?(:key?) && !data.key?(key) && data.key?(key.to_s)
+            data[key.to_s]
+          else
+            data[key]
+          end
+        end
+
+        # Writes +value+ at the nested location described by +keys+, reusing any
+        # intermediate hashes already created for a shared prefix.
+        def write_nested(result, keys, value)
+          target = result
+          keys[0...-1].each do |key|
+            target = (target[key] ||= {})
+          end
+          target[keys.last] = value
+        end
+
+        # Recursively copies hashes and arrays and duplicates strings so the
+        # excerpt shares no nested mutable object with the session.
+        def deep_dup(value)
+          case value
+          when Hash
+            value.each_with_object({}) do |(key, nested), copy|
+              copy[key] = deep_dup(nested)
+            end
+          when Array
+            value.map { |nested| deep_dup(nested) }
+          when String
+            value.dup
+          else
+            value
+          end
+        end
       end
 
       # ID sets up a basic framework for implementing an id based sessioning
@@ -225,6 +311,11 @@ module Rack
       #   :defer is set, it will be overridden and the cookie will be set.
       # * :sidbits sets the number of bits in length that a generated session
       #   id will be.
+      # * :fields declares the nested field paths shared by the application's
+      #   rendering pages. Each path is a top level key (Symbol/String) or an
+      #   Array for a nested route. It only configures SessionHash#field_paths
+      #   and SessionHash#excerpt; it is never stored in the session or sent in
+      #   the cookie.
       #
       # These options can be set on a per request basis, at the location of
       # <tt>env['rack.session.options']</tt>. Additionally the id of the
@@ -252,10 +343,11 @@ module Rack
           secure_random: ::SecureRandom
         }.freeze
 
-        attr_reader :key, :default_options, :sid_secure, :same_site
+        attr_reader :key, :default_options, :sid_secure, :same_site, :field_paths
 
         def initialize(app, options = {})
           @app = app
+          @field_paths = normalize_field_paths(options.delete(:fields))
           @default_options = self.class::DEFAULT_OPTIONS.merge(options)
           @key = @default_options.delete(:key)
           @assume_ssl = @default_options.delete(:assume_ssl)
@@ -287,6 +379,16 @@ module Rack
           @sidbits = @default_options[:sidbits]
           @sid_secure = @default_options[:secure_random]
           @sid_length = @sidbits / 4
+        end
+
+        # Accepts a single path or a list of paths. A path may be given as a
+        # Symbol/String (a top level key) or as an Array (a nested route).
+        def normalize_field_paths(paths)
+          return [] if paths.nil?
+
+          Array(paths).map do |path|
+            path.is_a?(Array) ? path.dup : [path]
+          end
         end
 
         # Generate a new session id using Ruby #rand.  The size of the
