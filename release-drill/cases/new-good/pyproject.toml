@@ -1,0 +1,21 @@
+# New-style integration (migration target):
+#   * PEP 621 [project] with dynamic = ["version"] (no static version)
+#   * the simple [tool.setuptools_scm] table configures discovery
+#   * version_file keeps the old "generated _version.py" behavior
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drillnew"
+description = "setuptools-scm migration drill - pyproject dynamic integration"
+readme = { content-type = "text/plain", text = "drill new" }
+requires-python = ">=3.9"
+authors = [{ name = "Release Drill" }]
+dynamic = ["version"]
+
+[tool.setuptools]
+packages = ["drillnew"]
+
+[tool.setuptools_scm]
+version_file = "drillnew/_version.py"

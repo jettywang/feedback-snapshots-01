@@ -1,0 +1,11 @@
+# Driver environment for bin/drill.py + bin/pep517_probe.py.
+# The fixture projects declare their own [build-system].requires; with PEP 517
+# build isolation those are installed per build. This list covers the
+# --no-isolation style two-phase probe used by the drill (and the optional
+# `python -m build` cross-check).
+setuptools>=68
+wheel>=0.42
+setuptools-scm>=8,<10
+pyproject-hooks>=1.2
+build>=1.0
+packaging>=20

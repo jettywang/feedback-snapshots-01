@@ -1,0 +1,18 @@
+{
+  "case": "new-stale",
+  "attempt": "attempt1-simple-no-version-file",
+  "wheel": "drillstale-1.2.3-py3-none-any.whl",
+  "sha256": "2bb9ef8ad061a280446c2e1bfdf47b13e28dae5bba0cbf56100aa7f1719df733",
+  "rejection": {
+    "gate_blockers": [
+      "version_file_version_matches_tag",
+      "runtime_import_version_matches_tag"
+    ],
+    "prep_metadata_version": "1.2.3",
+    "wheel_filename_version": "1.2.3",
+    "wheel_metadata_version": "1.2.3",
+    "version_file_version": "0.9.0",
+    "runtime_import_version": "0.9.0"
+  },
+  "reason": "version-string agreement is necessary but not sufficient; the packaged version file / runtime import disagreed with the tag"
+}

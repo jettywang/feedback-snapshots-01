@@ -1,0 +1,61 @@
+{
+  "label": "attempt1-prep-ok-wheel-fail",
+  "prep_rc": 0,
+  "prep_json": {
+    "ok": true,
+    "phase": "prep",
+    "dist_info": "drillmig-1.2.3.dist-info",
+    "metadata": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-broken/attempts/attempt1-prep-ok-wheel-fail/meta/drillmig-1.2.3.dist-info/METADATA",
+    "metadata_exists": true
+  },
+  "meta": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-broken/attempts/attempt1-prep-ok-wheel-fail/meta/drillmig-1.2.3.dist-info/METADATA",
+    "name": "drillmig",
+    "version": "1.2.3",
+    "found": true,
+    "dist_info": "drillmig-1.2.3.dist-info"
+  },
+  "logs": {
+    "prep": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-broken/attempts/attempt1-prep-ok-wheel-fail/logs/prep.log",
+    "wheel": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-broken/attempts/attempt1-prep-ok-wheel-fail/logs/wheel-after-injection.log"
+  },
+  "wheel_rc": 1,
+  "wheel_json": null,
+  "wheel_info": null,
+  "injected_fault": "added [tool.setuptools.package-dir] \"\" = \"src\" while the package stays flat at drillmig/ (half-finished src-layout migration)",
+  "wheel_error_excerpt": "running build_py\nerror: package directory 'src/drillmig' does not exist\nTraceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/bin/pep517_probe.py\", line 98, in <module>\n    raise SystemExit(main())\n  File \"/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_impl.py\", line 256, in build_wheel\n    return self._call_hook(\n           ^^^^^^^^^^^^^^^^\n  File \"/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_impl.py\", line 392, in _call_hook\n    self._subprocess_runner(\n  File \"/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_impl.py\", line 83, in default_subprocess_runner\n    check_call(cmd, cwd=cwd, env=env)\n  File \"/Users/apple/miniconda3/lib/python3.11/subprocess.py\", line 413, in check_call\n    raise CalledProcessError(retcode, cmd)\nsubprocess.CalledProcessError: Command '['/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/bin/python', '/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_in_process/_in_process.py', 'build_wheel', '/tmp/claude-501/tmpcjc482qz']' returned non-zero exit status 1.",
+  "gate": {
+    "releaseable": false,
+    "checks": [
+      {
+        "check": "prep_metadata_version_is_tag",
+        "ok": true,
+        "detail": "prep METADATA Version='1.2.3' expected '1.2.3'"
+      },
+      {
+        "check": "wheel_phase_exit_zero",
+        "ok": false,
+        "detail": "build_wheel probe rc=1"
+      },
+      {
+        "check": "wheel_artifact_present",
+        "ok": false,
+        "detail": "no wheel was produced/inspected"
+      }
+    ],
+    "blockers": [
+      "wheel_phase_exit_zero",
+      "wheel_artifact_present"
+    ]
+  },
+  "publish_snapshot_after": [
+    "legacy/MANIFEST.json",
+    "legacy/drilllegacy-1.2.3-py3-none-any.whl",
+    "legacy/setup-py-bdist/MANIFEST.json",
+    "legacy/setup-py-bdist/drilllegacy-1.2.3-py3-none-any.whl",
+    "new-good/MANIFEST.json",
+    "new-good/drillnew-1.2.3-py3-none-any.whl",
+    "new-good/python-build/MANIFEST.json",
+    "new-good/python-build/drillnew-1.2.3-py3-none-any.whl"
+  ]
+}

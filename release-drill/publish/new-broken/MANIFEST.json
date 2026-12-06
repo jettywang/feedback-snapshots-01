@@ -1,0 +1,14 @@
+{
+  "channel": "new-broken",
+  "updated_at": "2026-12-07T02:04:13",
+  "artifacts": [
+    {
+      "channel": "new-broken",
+      "relative_path": "new-broken/drillmig-1.2.3-py3-none-any.whl",
+      "wheel": "drillmig-1.2.3-py3-none-any.whl",
+      "sha256": "bcdde404c9475d97a404eb3763c359e51530218b8d753b93ae30278ade53a797",
+      "size_bytes": 3200,
+      "subdir": null
+    }
+  ]
+}

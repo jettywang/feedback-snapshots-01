@@ -1,0 +1,16 @@
+{
+  "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-stale/attempts/attempt1-simple-no-version-file/wheels/drillstale-1.2.3-py3-none-any.whl",
+  "wheel_name": "drillstale-1.2.3-py3-none-any.whl",
+  "filename_version": "1.2.3",
+  "zip_integrity_ok": true,
+  "wheel_metadata_file": "drillstale-1.2.3.dist-info/drillstale-1.2.3.dist-info/METADATA",
+  "wheel_metadata_version": "1.2.3",
+  "wheel_metadata_name": "drillstale",
+  "version_file_in_wheel": "drillstale/_version.py",
+  "version_file_version": "0.9.0",
+  "version_file_tuple": "(0, 9, 0)",
+  "version_file_head": "# Hand-maintained version file committed before the tag v1.2.3 migration.\n# The drill deliberately leaves this tracked and does NOT configure\n# version_file in pyproject, so the wheel ships this stale value.\n__version__ = \"0.9.0\"\n__version_tuple__ = (0, 9, 0)",
+  "runtime_rc": 0,
+  "runtime_version": "0.9.0",
+  "runtime_tail": "RUNTIME_VERSION=0.9.0"
+}

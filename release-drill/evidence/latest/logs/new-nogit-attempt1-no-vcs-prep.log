@@ -1,0 +1,112 @@
+[12/07/26 02:04:16] DEBUG    infer_version 4373275408           setuptools.py:45
+                             4373149968 {'name': None,                          
+                             'version': None, 'author': None,                   
+                             'author_email': None,                              
+                             'maintainer': None,                                
+                             'maintainer_email': None, 'url':                   
+                             None, 'license': None,                             
+                             'description': None,                               
+                             'long_description': Ellipsis,                      
+                             'keywords': None, 'platforms':                     
+                             None, 'classifiers': None,                         
+                             'download_url': None, 'provides':                  
+                             None, 'requires': None,                            
+                             'obsoletes': None}                                 
+                    DEBUG    dist name: drillnotag             _overrides.py:286
+                    DEBUG    check absolute root=.                _config.py:124
+                             relative_to=pyproject.toml                         
+                    DEBUG    file pyproject.toml                  _config.py:143
+                    DEBUG    version_from_ep                  _entrypoints.py:53
+                             setuptools_scm.parse_scm in                        
+                             /Users/apple/Documents/用户反馈                    
+                             项目/run-control/launch-20261207                   
+                             -0000/jobs/58593/workspace/relea                   
+                             se-drill/work/runs/20261207-0204                   
+                             05/new-nogit/proj                                  
+                    DEBUG    looking for ep                       discover.py:65
+                             setuptools_scm.parse_scm in                        
+                             /Users/apple/Documents/用户反馈项目/               
+                             run-control/launch-20261207-0000/job               
+                             s/58593/workspace/release-drill/work               
+                             /runs/20261207-020405/new-nogit/proj               
+                    DEBUG    version_from_ep                  _entrypoints.py:53
+                             setuptools_scm.parse_scm_fallbac                   
+                             k in .                                             
+                    DEBUG    looking for ep                       discover.py:65
+                             setuptools_scm.parse_scm_fallback in               
+                             .                                                  
+                    DEBUG    found ep                             discover.py:72
+                             EntryPoint(name='pyproject.toml',                  
+                             value='setuptools_scm.fallbacks:fall               
+                             back_version',                                     
+                             group='setuptools_scm.parse_scm_fall               
+                             back') in .                                        
+                    DEBUG    EntryPoint(name='pyproject.toml' _entrypoints.py:57
+                             ,                                                  
+                             value='setuptools_scm.fallbacks:                   
+                             fallback_version',                                 
+                             group='setuptools_scm.parse_scm_                   
+                             fallback') found None                              
+                    DEBUG    dist name: drillnotag             _overrides.py:171
+                    DEBUG    check absolute root=.                _config.py:124
+                             relative_to=pyproject.toml                         
+                    DEBUG    file pyproject.toml                  _config.py:143
+Traceback (most recent call last):
+  File "/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_in_process/_in_process.py", line 389, in <module>
+    main()
+  File "/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_in_process/_in_process.py", line 373, in main
+    json_out["return_val"] = hook(**hook_input["kwargs"])
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_in_process/_in_process.py", line 175, in prepare_metadata_for_build_wheel
+    return hook(metadata_directory, config_settings)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/build_meta.py", line 374, in prepare_metadata_for_build_wheel
+    self.run_setup()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/build_meta.py", line 317, in run_setup
+    exec(code, locals())
+  File "<string>", line 1, in <module>
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/__init__.py", line 117, in setup
+    return distutils.core.setup(**attrs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/_distutils/core.py", line 148, in setup
+    _setup_distribution = dist = klass(attrs)
+                                 ^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/dist.py", line 323, in __init__
+    _Distribution.__init__(self, dist_attrs)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/_distutils/dist.py", line 309, in __init__
+    self.finalize_options()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools/dist.py", line 786, in finalize_options
+    ep(self)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools_scm/_integration/setuptools.py", line 159, in infer_version
+    result.apply(dist)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools_scm/_integration/version_inference.py", line 28, in apply
+    version_string = infer_version_string(
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools_scm/_integration/version_inference.py", line 102, in infer_version_string
+    _version_missing(config)
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools_scm/_get_version_impl.py", line 188, in _version_missing
+    raise LookupError(error_msg)
+LookupError: setuptools-scm was unable to detect version for /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-nogit/proj.
+
+Make sure you're either building from a fully intact git repository or PyPI tarballs. Most other sources (such as GitHub's tarballs, a git checkout without the .git folder) don't contain the necessary metadata and will not work.
+
+For example, if you're using pip, instead of https://github.com/user/proj/archive/master.zip use git+https://github.com/user/proj.git#egg=proj
+
+Alternatively, set the version with the environment variable SETUPTOOLS_SCM_PRETEND_VERSION_FOR_${NORMALIZED_DIST_NAME} as described in https://setuptools-scm.readthedocs.io/en/latest/config/
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/bin/pep517_probe.py", line 98, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/bin/pep517_probe.py", line 68, in main
+    dist_info = caller.prepare_metadata_for_build_wheel(str(meta_dir))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_impl.py", line 224, in prepare_metadata_for_build_wheel
+    return self._call_hook(
+           ^^^^^^^^^^^^^^^^
+  File "/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_impl.py", line 392, in _call_hook
+    self._subprocess_runner(
+  File "/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_impl.py", line 83, in default_subprocess_runner
+    check_call(cmd, cwd=cwd, env=env)
+  File "/Users/apple/miniconda3/lib/python3.11/subprocess.py", line 413, in check_call
+    raise CalledProcessError(retcode, cmd)
+subprocess.CalledProcessError: Command '['/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/bin/python', '/Users/apple/miniconda3/lib/python3.11/site-packages/pyproject_hooks/_in_process/_in_process.py', 'prepare_metadata_for_build_wheel', '/tmp/claude-501/tmpekdu31ez']' returned non-zero exit status 1.

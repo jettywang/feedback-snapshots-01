@@ -1,0 +1,19 @@
+# Failure-only scenario: a source snapshot copied without .git (like an sdist
+# unpacked without PKG-INFO fallback). Metadata preparation must fail because
+# setuptools_scm cannot detect a version.
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drillnotag"
+description = "No VCS metadata - metadata preparation failure"
+requires-python = ">=3.9"
+authors = [{ name = "Release Drill" }]
+dynamic = ["version"]
+
+[tool.setuptools]
+packages = ["drillnotag"]
+
+[tool.setuptools_scm]
+version_file = "drillnotag/_version.py"

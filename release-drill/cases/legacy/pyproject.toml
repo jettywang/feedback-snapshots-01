@@ -1,0 +1,5 @@
+# Old-style integration: build-system only. No [project] version, no
+# [tool.setuptools_scm] table. Version wiring lives in setup.py.
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"

@@ -1,0 +1,22 @@
+{
+  "channel": "legacy",
+  "updated_at": "2026-12-07T02:04:08",
+  "artifacts": [
+    {
+      "channel": "legacy",
+      "relative_path": "legacy/drilllegacy-1.2.3-py3-none-any.whl",
+      "wheel": "drilllegacy-1.2.3-py3-none-any.whl",
+      "sha256": "5fd9db193fcd6d5e773a36e78cf716f3a969201bad40c0f1b7e998d545d73fae",
+      "size_bytes": 3140,
+      "subdir": null
+    },
+    {
+      "channel": "legacy",
+      "relative_path": "legacy/setup-py-bdist/drilllegacy-1.2.3-py3-none-any.whl",
+      "wheel": "drilllegacy-1.2.3-py3-none-any.whl",
+      "sha256": "c237e610bb42d31af509dc306cc5be9859e13377794b618ee8c139282edef5af",
+      "size_bytes": 1770,
+      "subdir": "setup-py-bdist"
+    }
+  ]
+}

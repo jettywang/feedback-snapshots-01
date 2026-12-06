@@ -1,0 +1,16 @@
+# publish/ inventory
+
+6684b2be78315f31      378 B  publish/legacy/MANIFEST.json
+5fd9db193fcd6d5e     3140 B  publish/legacy/drilllegacy-1.2.3-py3-none-any.whl
+1612a7343ace5e12      697 B  publish/legacy/setup-py-bdist/MANIFEST.json
+c237e610bb42d31a     1770 B  publish/legacy/setup-py-bdist/drilllegacy-1.2.3-py3-none-any.whl
+84fa652ecac9ce87      384 B  publish/new-broken/MANIFEST.json
+bcdde404c9475d97     3200 B  publish/new-broken/drillmig-1.2.3-py3-none-any.whl
+f42a05aad10f07b8      378 B  publish/new-good/MANIFEST.json
+d7612e6eed67b6e0     3277 B  publish/new-good/drillnew-1.2.3-py3-none-any.whl
+7b37a344f99d8df0      691 B  publish/new-good/python-build/MANIFEST.json
+161b498b04aff557     1847 B  publish/new-good/python-build/drillnew-1.2.3-py3-none-any.whl
+8afd35cce20eecb4      385 B  publish/new-stale/MANIFEST.json
+6265e43eb49a85d0     3238 B  publish/new-stale/drillstale-1.2.3-py3-none-any.whl
+1532571c6778d52e      669 B  publish/quarantine/new-stale/REJECTED.json
+2bb9ef8ad061a280     3099 B  publish/quarantine/new-stale/drillstale-1.2.3-py3-none-any.whl

@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: drillstale
+Version: 1.2.3
+Summary: Same version string is not enough - stale version file trap
+Author: Release Drill
+Requires-Python: >=3.9

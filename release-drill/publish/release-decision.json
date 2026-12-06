@@ -1,0 +1,99 @@
+{
+  "run_id": "20261207-020405",
+  "generated_at": "2026-12-07T02:04:16",
+  "expected_version": "1.2.3",
+  "channels": [
+    {
+      "channel": "legacy",
+      "exists": true,
+      "artifacts": [
+        {
+          "channel": "legacy",
+          "relative_path": "legacy/drilllegacy-1.2.3-py3-none-any.whl",
+          "wheel": "drilllegacy-1.2.3-py3-none-any.whl",
+          "sha256": "5fd9db193fcd6d5e773a36e78cf716f3a969201bad40c0f1b7e998d545d73fae",
+          "size_bytes": 3140,
+          "subdir": null
+        },
+        {
+          "channel": "legacy",
+          "relative_path": "legacy/setup-py-bdist/drilllegacy-1.2.3-py3-none-any.whl",
+          "wheel": "drilllegacy-1.2.3-py3-none-any.whl",
+          "sha256": "c237e610bb42d31af509dc306cc5be9859e13377794b618ee8c139282edef5af",
+          "size_bytes": 1770,
+          "subdir": "setup-py-bdist"
+        }
+      ],
+      "artifact_count": 2,
+      "decision": "release-from-this-channel"
+    },
+    {
+      "channel": "new-good",
+      "exists": true,
+      "artifacts": [
+        {
+          "channel": "new-good",
+          "relative_path": "new-good/drillnew-1.2.3-py3-none-any.whl",
+          "wheel": "drillnew-1.2.3-py3-none-any.whl",
+          "sha256": "d7612e6eed67b6e0564b28f6b37212609f33bacf39ad4fb3dd1e1d82dd10acd2",
+          "size_bytes": 3277,
+          "subdir": null
+        },
+        {
+          "channel": "new-good",
+          "relative_path": "new-good/python-build/drillnew-1.2.3-py3-none-any.whl",
+          "wheel": "drillnew-1.2.3-py3-none-any.whl",
+          "sha256": "161b498b04aff557cd2c56e41d2092e436a766b4377a1ab08fba035ee56c583c",
+          "size_bytes": 1847,
+          "subdir": "python-build"
+        }
+      ],
+      "artifact_count": 2,
+      "decision": "release-from-this-channel"
+    },
+    {
+      "channel": "new-broken",
+      "exists": true,
+      "artifacts": [
+        {
+          "channel": "new-broken",
+          "relative_path": "new-broken/drillmig-1.2.3-py3-none-any.whl",
+          "wheel": "drillmig-1.2.3-py3-none-any.whl",
+          "sha256": "bcdde404c9475d97a404eb3763c359e51530218b8d753b93ae30278ade53a797",
+          "size_bytes": 3200,
+          "subdir": null
+        }
+      ],
+      "artifact_count": 1,
+      "decision": "release-from-this-channel"
+    },
+    {
+      "channel": "new-stale",
+      "exists": true,
+      "artifacts": [
+        {
+          "channel": "new-stale",
+          "relative_path": "new-stale/drillstale-1.2.3-py3-none-any.whl",
+          "wheel": "drillstale-1.2.3-py3-none-any.whl",
+          "sha256": "6265e43eb49a85d013a8bd3e517c0e9125fb729bcfd8374b1d7d085c3ab03bf1",
+          "size_bytes": 3238,
+          "subdir": null
+        }
+      ],
+      "artifact_count": 1,
+      "decision": "release-from-this-channel"
+    }
+  ],
+  "quarantine_files": [
+    "quarantine/new-stale/REJECTED.json",
+    "quarantine/new-stale/drillstale-1.2.3-py3-none-any.whl"
+  ],
+  "criteria": [
+    "prep METADATA Version equals the Git tag-derived version",
+    "wheel filename version and wheel .dist-info/METADATA Version agree",
+    "the packaged <pkg>/_version.py (when version_file is configured) equals the tag version",
+    "installing/extracting the wheel and importing the package reports that same version",
+    "wheel zip integrity and backend phase exit codes are zero",
+    "any mismatch -> do not promote; keep shipping the last known-good old-entry artifact"
+  ]
+}

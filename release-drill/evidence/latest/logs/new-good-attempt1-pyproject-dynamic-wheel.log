@@ -1,0 +1,385 @@
+[12/07/26 02:04:09] DEBUG    infer_version 4364328848           setuptools.py:45
+                             4348331024 {'name': None,                          
+                             'version': None, 'author': None,                   
+                             'author_email': None,                              
+                             'maintainer': None,                                
+                             'maintainer_email': None, 'url':                   
+                             None, 'license': None,                             
+                             'description': None,                               
+                             'long_description': Ellipsis,                      
+                             'keywords': None, 'platforms':                     
+                             None, 'classifiers': None,                         
+                             'download_url': None, 'provides':                  
+                             None, 'requires': None,                            
+                             'obsoletes': None}                                 
+                    DEBUG    dist name: drillnew               _overrides.py:286
+                    DEBUG    check absolute root=.                _config.py:124
+                             relative_to=pyproject.toml                         
+                    DEBUG    file pyproject.toml                  _config.py:143
+                    DEBUG    version_from_ep                  _entrypoints.py:53
+                             setuptools_scm.parse_scm in                        
+                             /Users/apple/Documents/用户反馈                    
+                             项目/run-control/launch-20261207                   
+                             -0000/jobs/58593/workspace/relea                   
+                             se-drill/work/runs/20261207-0204                   
+                             05/new-good/proj                                   
+                    DEBUG    looking for ep                       discover.py:65
+                             setuptools_scm.parse_scm in                        
+                             /Users/apple/Documents/用户反馈项目/               
+                             run-control/launch-20261207-0000/job               
+                             s/58593/workspace/release-drill/work               
+                             /runs/20261207-020405/new-good/proj                
+                    DEBUG    found ep EntryPoint(name='.git',     discover.py:72
+                             value='setuptools_scm.git:parse',                  
+                             group='setuptools_scm.parse_scm') in               
+                             /Users/apple/Documents/用户反馈项目/               
+                             run-control/launch-20261207-0000/job               
+                             s/58593/workspace/release-drill/work               
+                             /runs/20261207-020405/new-good/proj                
+                    DEBUG    at .                                _run_cmd.py:154
+                                 $ git version                                  
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    out:                                _run_cmd.py:177
+                                 git version 2.50.1 (Apple                      
+                             Git-155)                                           
+                    DEBUG    at                                  _run_cmd.py:154
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj                                                
+                                 $ git --git-dir                                
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj/.git rev-parse --show-prefix                   
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    real root                                 git.py:99
+                             /Users/apple/Documents/用户反馈项目/run-c          
+                             ontrol/launch-20261207-0000/jobs/58593/wo          
+                             rkspace/release-drill/work/runs/20261207-          
+                             020405/new-good/proj                               
+                    DEBUG    at                                  _run_cmd.py:154
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj                                                
+                                 $ git --git-dir                                
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj/.git describe --dirty --tags                   
+                             --long --abbrev=40 --match                         
+                             "*[0-9]*"                                          
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    out:                                _run_cmd.py:177
+                                 v1.2.3-0-gfbf58383404af485631a6                
+                             c21b83ff5fe42531fde                                
+                    DEBUG    tag v1.2.3                           version.py:104
+                    DEBUG    'v1.2.3'                              version.py:62
+                             re.compile('^(?:[\\w-]+-)?(?P<version              
+                             >[vV]?\\d+(?:\\.\\d+){0,2}[^\\+]*)(?:              
+                             \\+.*)?$') <re.Match object; span=(0,              
+                             6), match='v1.2.3'>                                
+                    DEBUG    key 1 data {'version': 'v1.2.3'},     version.py:63
+                             ('v1.2.3',), 'v1.2.3'                              
+                    DEBUG    tag 'v1.2.3' parsed to {'version':    version.py:74
+                             'v1.2.3', 'prefix': '', 'suffix': ''}              
+                    DEBUG    version pre parse v1.2.3             version.py:112
+                    DEBUG    version=<Version('1.2.3')>           version.py:117
+                    INFO     version v1.2.3 -> 1.2.3              version.py:266
+                    DEBUG    at                                  _run_cmd.py:154
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj                                                
+                                 $ git --git-dir                                
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj/.git rev-parse --abbrev-ref                    
+                             HEAD                                               
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    out:                                _run_cmd.py:177
+                                 main                                           
+                    DEBUG    at                                  _run_cmd.py:154
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj                                                
+                                 $ git --git-dir                                
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj/.git -c log.showSignature=false                
+                             log -n 1 HEAD --format=%cI                         
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    out:                                _run_cmd.py:177
+                                 2026-12-07T02:04:08+08:00                      
+                    DEBUG    dt: 2026-12-07 02:04:08+08:00            git.py:138
+                    DEBUG    dt utc: 2026-12-06                       git.py:140
+                    DEBUG    EntryPoint(name='.git',          _entrypoints.py:57
+                             value='setuptools_scm.git:parse'                   
+                             ,                                                  
+                             group='setuptools_scm.parse_scm'                   
+                             ) found <ScmVersion 1.2.3 dist=0                   
+                             node=gfbf58383404af485631a6c21b8                   
+                             3ff5fe42531fde dirty=False                         
+                             branch=main>                                       
+                    DEBUG    dist name: drillnew               _overrides.py:171
+                    DEBUG    scm version <ScmVersion 1.2.3 dist=0 version.py:549
+                             node=gfbf58383404af485631a6c21b83ff5               
+                             fe42531fde dirty=False branch=main>                
+                    DEBUG    config                               version.py:550
+                             Configuration(relative_to='pyproject               
+                             .toml', root='.',                                  
+                             version_scheme='guess-next-dev',                   
+                             local_scheme='node-and-date',                      
+                             tag_regex=re.compile('^(?:[\\w-]+-)?               
+                             (?P<version>[vV]?\\d+(?:\\.\\d+){0,2               
+                             }[^\\+]*)(?:\\+.*)?$'),                            
+                             parentdir_prefix_version=None,                     
+                             fallback_version=None,                             
+                             fallback_root='.', write_to=None,                  
+                             write_to_template=None,                            
+                             version_file='drillnew/_version.py',               
+                             version_file_template=None,                        
+                             parse=None, dist_name='drillnew',                  
+                             version_cls=<class                                 
+                             'packaging.version.Version'>,                      
+                             search_parent_directories=False,                   
+                             parent=PosixPath('/Users/apple/Docum               
+                             ents/用户反馈项目/run-control/launch               
+                             -20261207-0000/jobs/58593/workspace/               
+                             release-drill/work/runs/20261207-020               
+                             405/new-good/proj'),                               
+                             scm=ScmConfiguration(git=GitConfigur               
+                             ation(pre_parse=<GitPreParse.WARN_ON               
+                             _SHALLOW: 'warn_on_shallow'>,                      
+                             describe_command=None)))                           
+                    DEBUG    ep found: guess-next-dev         _entrypoints.py:65
+                    DEBUG    version 1.2.3                        version.py:572
+                    DEBUG    ep found: node-and-date          _entrypoints.py:65
+                    DEBUG    local_version                        version.py:578
+                    DEBUG    dump 1.2.3 into                 dump_version.py:111
+                             drillnew/_version.py                               
+running bdist_wheel
+running build
+running build_py
+creating build/lib/drillnew
+copying drillnew/_version.py -> build/lib/drillnew
+copying drillnew/__init__.py -> build/lib/drillnew
+running egg_info
+creating drillnew.egg-info
+writing drillnew.egg-info/PKG-INFO
+writing dependency_links to drillnew.egg-info/dependency_links.txt
+writing top-level names to drillnew.egg-info/top_level.txt
+writing manifest file 'drillnew.egg-info/SOURCES.txt'
+                    DEBUG    at                                  _run_cmd.py:154
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj                                                
+                                 $ git rev-parse HEAD                           
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    out:                                _run_cmd.py:177
+                                 fbf58383404af485631a6c21b83ff5f                
+                             e42531fde                                          
+                    DEBUG    at                                  _run_cmd.py:154
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/release-drill/w                
+                             ork/runs/20261207-020405/new-good/p                
+                             roj                                                
+                                 $ git rev-parse --show-prefix                  
+                    DEBUG    GIT_CONFIG_VALUE_0:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace                                
+                    DEBUG    GIT_CONFIG_VALUE_1:                 _run_cmd.py:106
+                             /Users/apple/Documents/用户反馈项目                
+                             /run-control/launch-20261207-0000/j                
+                             obs/58593/workspace/*                              
+                    DEBUG    GIT_CONFIG_PARAMETERS:              _run_cmd.py:106
+                             'http.proxyAuthMethod=basic'                       
+                             'credential.http://localhost:58719.                
+                             helper='                                           
+                    DEBUG    GIT_EDITOR: true                    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_0: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_KEY_1: safe.directory    _run_cmd.py:106
+                    DEBUG    GIT_CONFIG_COUNT: 2                 _run_cmd.py:106
+                    DEBUG    GIT_SSH_COMMAND: ssh -o             _run_cmd.py:106
+                             ControlMaster=no -o                                
+                             ControlPath=none -o                                
+                             ProxyCommand='nc -X 5 -x                           
+                             localhost:58719 %h %p'                             
+                    DEBUG    find files toplevel                       git.py:45
+                             /Users/apple/Documents/用户反馈项目/run-c          
+                             ontrol/launch-20261207-0000/jobs/58593/wo          
+                             rkspace/release-drill/work/runs/20261207-          
+                             020405/new-good/proj                               
+                    DEBUG    toplevel:                            __init__.py:98
+                             '/Users/apple/Documents/用户反馈项目               
+                             /run-control/launch-20261207-0000/jo               
+                             bs/58593/workspace/release-drill/wor               
+                             k/runs/20261207-020405/new-good/proj               
+                             '                                                  
+                                 ignored ['']                                   
+                    INFO     running git archive --prefix              git.py:73
+                             /Users/apple/Documents/用户反馈项目/run-c          
+                             ontrol/launch-20261207-0000/jobs/58593/wo          
+                             rkspace/release-drill/work/runs/20261207-          
+                             020405/new-good/proj/ HEAD                         
+writing manifest file 'drillnew.egg-info/SOURCES.txt'
+installing to build/bdist.macosx-12.1-arm64/wheel
+running install
+running install_lib
+creating build/bdist.macosx-12.1-arm64/wheel
+creating build/bdist.macosx-12.1-arm64/wheel/drillnew
+copying build/lib/drillnew/_version.py -> build/bdist.macosx-12.1-arm64/wheel/./drillnew
+copying build/lib/drillnew/__init__.py -> build/bdist.macosx-12.1-arm64/wheel/./drillnew
+running install_egg_info
+Copying drillnew.egg-info to build/bdist.macosx-12.1-arm64/wheel/./drillnew-1.2.3-py3.11.egg-info
+running install_scripts
+creating build/bdist.macosx-12.1-arm64/wheel/drillnew-1.2.3.dist-info/WHEEL
+creating '/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-good/attempts/attempt1-pyproject-dynamic/wheels/.tmp-d1lmkdxc/drillnew-1.2.3-py3-none-any.whl' and adding 'build/bdist.macosx-12.1-arm64/wheel' to it
+adding 'drillnew/__init__.py'
+adding 'drillnew/_version.py'
+adding 'drillnew-1.2.3.dist-info/drillnew.egg-info/PKG-INFO'
+adding 'drillnew-1.2.3.dist-info/drillnew.egg-info/SOURCES.txt'
+adding 'drillnew-1.2.3.dist-info/drillnew.egg-info/dependency_links.txt'
+adding 'drillnew-1.2.3.dist-info/drillnew.egg-info/top_level.txt'
+adding 'drillnew-1.2.3.dist-info/WHEEL'
+adding 'drillnew-1.2.3.dist-info/drillnew-1.2.3.dist-info/METADATA'
+adding 'drillnew-1.2.3.dist-info/drillnew-1.2.3.dist-info/top_level.txt'
+adding 'drillnew-1.2.3.dist-info/RECORD'
+removing build/bdist.macosx-12.1-arm64/wheel
+{"ok": true, "phase": "wheel", "wheel_name": "drillnew-1.2.3-py3-none-any.whl", "wheel": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-good/attempts/attempt1-pyproject-dynamic/wheels/drillnew-1.2.3-py3-none-any.whl", "wheel_exists": true}

@@ -1,0 +1,21 @@
+# New-style project for the prep-OK / wheel-FAIL drill.
+# The committed config here is the CORRECT flat-layout migration result.
+# The orchestrator injects a wrong package-dir mapping between the metadata
+# prep phase and the wheel build phase (half-finished src-layout migration),
+# then restores this file as the fix and retries.
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drillmig"
+description = "setuptools-scm migration drill - layout failure loop"
+requires-python = ">=3.9"
+authors = [{ name = "Release Drill" }]
+dynamic = ["version"]
+
+[tool.setuptools]
+packages = ["drillmig"]
+
+[tool.setuptools_scm]
+version_file = "drillmig/_version.py"

@@ -1,0 +1,15 @@
+{
+  "probe_rc": 0,
+  "python": "3.11.15",
+  "executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/bin/python",
+  "setuptools": "79.0.1",
+  "wheel": "0.46.3",
+  "setuptools-scm": "9.2.2",
+  "pyproject-hooks": "1.2.0",
+  "build": "1.5.0",
+  "packaging": "26.2",
+  "setuptools_scm_file": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/lib/python3.11/site-packages/setuptools_scm/__init__.py",
+  "git": "git version 2.50.1 (Apple Git-155)",
+  "drill_python": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/.venv/bin/python",
+  "run_at": "2026-12-07T02:04:05"
+}

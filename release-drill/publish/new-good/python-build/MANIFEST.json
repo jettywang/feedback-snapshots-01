@@ -1,0 +1,22 @@
+{
+  "channel": "new-good",
+  "updated_at": "2026-12-07T02:04:10",
+  "artifacts": [
+    {
+      "channel": "new-good",
+      "relative_path": "new-good/drillnew-1.2.3-py3-none-any.whl",
+      "wheel": "drillnew-1.2.3-py3-none-any.whl",
+      "sha256": "d7612e6eed67b6e0564b28f6b37212609f33bacf39ad4fb3dd1e1d82dd10acd2",
+      "size_bytes": 3277,
+      "subdir": null
+    },
+    {
+      "channel": "new-good",
+      "relative_path": "new-good/python-build/drillnew-1.2.3-py3-none-any.whl",
+      "wheel": "drillnew-1.2.3-py3-none-any.whl",
+      "sha256": "161b498b04aff557cd2c56e41d2092e436a766b4377a1ab08fba035ee56c583c",
+      "size_bytes": 1847,
+      "subdir": "python-build"
+    }
+  ]
+}

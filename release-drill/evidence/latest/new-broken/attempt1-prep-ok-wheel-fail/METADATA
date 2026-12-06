@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: drillmig
+Version: 1.2.3
+Summary: setuptools-scm migration drill - layout failure loop
+Author: Release Drill
+Requires-Python: >=3.9

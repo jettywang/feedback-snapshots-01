@@ -1,0 +1,20 @@
+# Trap scenario: the "simple" pyproject integration only.
+# [project] dynamic = ["version"] + an empty-ish [tool.setuptools_scm] table
+# makes METADATA and the wheel filename carry the Git tag version (1.2.3),
+# but because version_file is not configured, setuptools_scm never regenerates
+# the checked-in drillstale/_version.py, which still reports the old 0.9.0.
+[build-system]
+requires = ["setuptools>=68", "wheel", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drillstale"
+description = "Same version string is not enough - stale version file trap"
+requires-python = ">=3.9"
+authors = [{ name = "Release Drill" }]
+dynamic = ["version"]
+
+[tool.setuptools]
+packages = ["drillstale"]
+
+[tool.setuptools_scm]

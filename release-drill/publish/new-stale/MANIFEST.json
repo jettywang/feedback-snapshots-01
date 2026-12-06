@@ -1,0 +1,14 @@
+{
+  "channel": "new-stale",
+  "updated_at": "2026-12-07T02:04:16",
+  "artifacts": [
+    {
+      "channel": "new-stale",
+      "relative_path": "new-stale/drillstale-1.2.3-py3-none-any.whl",
+      "wheel": "drillstale-1.2.3-py3-none-any.whl",
+      "sha256": "6265e43eb49a85d013a8bd3e517c0e9125fb729bcfd8374b1d7d085c3ab03bf1",
+      "size_bytes": 3238,
+      "subdir": null
+    }
+  ]
+}

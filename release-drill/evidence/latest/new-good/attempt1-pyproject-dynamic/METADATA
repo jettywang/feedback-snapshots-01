@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: drillnew
+Version: 1.2.3
+Summary: setuptools-scm migration drill - pyproject dynamic integration
+Author: Release Drill
+Requires-Python: >=3.9
+Description-Content-Type: text/plain
+
+drill new

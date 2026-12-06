@@ -1,0 +1,55 @@
+{
+  "label": "attempt1-no-vcs",
+  "prep_rc": 1,
+  "prep_json": null,
+  "meta": {
+    "found": false,
+    "dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-nogit/attempts/attempt1-no-vcs/meta",
+    "partial_pkginfo": []
+  },
+  "logs": {
+    "prep": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58593/workspace/release-drill/work/runs/20261207-020405/new-nogit/attempts/attempt1-no-vcs/logs/prep.log"
+  },
+  "wheel_info": null,
+  "gate": {
+    "releaseable": false,
+    "checks": [
+      {
+        "check": "prep_metadata_version_is_tag",
+        "ok": false,
+        "detail": "prep METADATA Version=None expected '1.2.3'"
+      },
+      {
+        "check": "wheel_phase_exit_zero",
+        "ok": false,
+        "detail": "build_wheel probe rc=None"
+      },
+      {
+        "check": "wheel_artifact_present",
+        "ok": false,
+        "detail": "no wheel was produced/inspected"
+      }
+    ],
+    "blockers": [
+      "prep_metadata_version_is_tag",
+      "wheel_phase_exit_zero",
+      "wheel_artifact_present"
+    ]
+  },
+  "publish_snapshot_after": [
+    "legacy/MANIFEST.json",
+    "legacy/drilllegacy-1.2.3-py3-none-any.whl",
+    "legacy/setup-py-bdist/MANIFEST.json",
+    "legacy/setup-py-bdist/drilllegacy-1.2.3-py3-none-any.whl",
+    "new-broken/MANIFEST.json",
+    "new-broken/drillmig-1.2.3-py3-none-any.whl",
+    "new-good/MANIFEST.json",
+    "new-good/drillnew-1.2.3-py3-none-any.whl",
+    "new-good/python-build/MANIFEST.json",
+    "new-good/python-build/drillnew-1.2.3-py3-none-any.whl",
+    "new-stale/MANIFEST.json",
+    "new-stale/drillstale-1.2.3-py3-none-any.whl",
+    "quarantine/new-stale/REJECTED.json",
+    "quarantine/new-stale/drillstale-1.2.3-py3-none-any.whl"
+  ]
+}
