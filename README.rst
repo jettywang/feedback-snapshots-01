@@ -112,6 +112,86 @@ row per credential, an ``id`` primary key, and a nullable integer ``last_timecod
 Grant authentication only when this function returns ``True``, after the database transaction has committed.
 If you enable ``valid_window``, persist the returned matching timecode, which may differ from the server's current timecode.
 
+Auditing repeated local times
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two requests can show the same local clock time but refer to different absolute
+instants. When a clock falls back at the end of daylight-saving time, the same
+wall-clock text occurs twice, 3600 seconds apart and 120 TOTP steps apart for a
+30-second interval. A log that only keeps the display text, or a verification
+decision without the submitted instant, cannot be used to recheck which step was
+actually accepted.
+
+Start from what PyOTP receives, then record the computed step and the call result:
+
+- ``for_time`` as submitted: keep the original ``int``, ``float``, or
+  ``datetime`` representation. For aware datetimes, keep the UTC offset
+  (``+01:00`` versus ``+00:00``). For naive datetimes, also keep the
+  interpretation zone and ``fold``; a naive value without those is ambiguous.
+- ``timecode(for_time)``: the counter computed once by ``verify()`` or
+  ``verify_and_get_timecode()``. With ``valid_window`` this is the centre of the
+  window, not the accepted step.
+- the return of ``verify_and_get_timecode()``: the matching step. This is the
+  step to persist for replay prevention and to compare with other workers.
+- the boolean return of ``verify()``: whether the code was accepted, useful as a
+  cross-check because both methods must agree.
+
+The harness in ``totp_audit_lab.py`` builds four review records from real PyOTP
+calls: two aware datetimes on the same clock face, an ordinary UTC record, and a
+legacy display-only record. Run ``python totp_audit_lab.py`` to print this table.
+The verifier's current instant is ``2026-10-25T00:31:00+00:00`` (step
+``59762942``) with ``valid_window=2``:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Record
+     - Display
+     - Submitted input
+     - Offset
+     - Absolute Unix
+     - Step
+     - Returned step
+     - Window
+   * - same-face-before-rollback
+     - 2026-10-25 01:30
+     - ``2026-10-25T01:30:00+01:00``
+     - ``+01:00``
+     - 1792888200
+     - 59762940
+     - 59762940
+     - in (-2)
+   * - same-face-after-rollback
+     - 2026-10-25 01:30
+     - ``2026-10-25T01:30:00+00:00``
+     - ``+00:00``
+     - 1792891800
+     - 59763060
+     - 59763060
+     - out (+118)
+   * - ordinary-utc
+     - 2026-10-25 12:00
+     - ``2026-10-25T12:00:00+00:00``
+     - ``+00:00``
+     - 1792929600
+     - 59764320
+     - 59764320
+     - out (+1378)
+   * - legacy-display-only
+     - 01:30
+     - unknown
+     - unknown
+     - unknown
+     - unknown
+     - unknown
+     - unknown
+
+The first two rows show why the display text alone is insufficient: both must be
+treated as separate authentication attempts, and only the first is inside the
+current ±2 window. The legacy row has no offset, absolute instant, or submitted
+step, so it cannot support a verification decision either way; keep it as
+unknown rather than reconstructing a guess.
+
 .. warning::
 
     For both HOTP and TOTP, do not use the raw submitted OTP, or a hash of that raw value, as the replay-detection key.
