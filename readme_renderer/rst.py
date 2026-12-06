@@ -23,6 +23,30 @@ from docutils.writers.html5_polyglot import HTMLTranslator, Writer
 from .clean import clean
 
 
+class _PerCallWarningStream:
+    """Forwarding warning stream that counts writes of one ``render`` call.
+
+    Docutils only reports through ``write``. A stream shared by a batch of
+    renders may already hold earlier packages' diagnostics (so its position
+    is non-zero) or may only implement ``write`` (no ``tell``). Counting the
+    writes made through this proxy lets the renderer decide whether *this*
+    call produced diagnostics without inspecting stream position, while every
+    write is forwarded to the caller's stream immediately so the external
+    write order is preserved.
+    """
+
+    def __init__(self, stream: IO[str]) -> None:
+        self._stream = stream
+        self.write_count = 0
+
+    def write(self, data: str) -> int:
+        self.write_count += 1
+        return self._stream.write(data)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
+
+
 class ReadMeHTMLTranslator(HTMLTranslator):
 
     # Overrides base class not to output `<object>` tag for SVG images.
@@ -130,8 +154,14 @@ def render(
         # being printed to sys.stderr.
         stream = io.StringIO()
 
+    # Track only this invocation's writes. Relying on ``stream.tell()`` here
+    # would misattribute diagnostics when the stream is shared with earlier
+    # renders (its position already past previous output) and would fail on
+    # write-only or non-seekable streams.
+    warning_stream = _PerCallWarningStream(stream)
+
     settings = SETTINGS.copy()
-    settings["warning_stream"] = stream
+    settings["warning_stream"] = warning_stream
 
     writer = Writer()
     writer.translator_class = ReadMeHTMLTranslator
@@ -146,7 +176,10 @@ def render(
     if rendered:
         return clean(rendered)
     else:
-        # If the warnings stream is empty, docutils had none, so add ours.
-        if not stream.tell():
+        # The render produced no body. If docutils wrote no diagnostic during
+        # this call, the empty result is our own condition to report; any
+        # Docutils warnings were already forwarded to ``stream`` and belong to
+        # this call (even when the stream also holds earlier packages' logs).
+        if warning_stream.write_count == 0:
             stream.write("No content rendered from RST source.")
         return None
