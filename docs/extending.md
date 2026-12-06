@@ -275,3 +275,35 @@ of the version, they should be location independent.
 
     See [Configuration Overrides](overrides.md#fail-on-uncommitted-changes-in-release-ci) for
     enabling this via environment variables in CI without editing `pyproject.toml`.
+
+## Approving scheme entry points for release builds
+
+Two distributions can register the same entry-point name in the
+`setuptools_scm.version_scheme` or `setuptools_scm.local_scheme` groups.
+The scheme resolver takes the first match it discovers, and discovery order
+follows the installed distributions rather than any ranking a package
+controls, so colliding names make the scheme a build actually uses depend on
+the environment.
+
+The workspace ships an approval gate that turns the choice into an explicit
+allow list:
+
+- `scheme-approval list` enumerates every scheme entry point from installed
+  distribution metadata only. No candidate module is imported, so the check
+  is safe to run as a read-only maintenance probe. `--fail-on-collision`
+  exits non-zero when one group/name pair is provided by several
+  distributions.
+- `scheme-approval build --allow GROUP:NAME:DISTRIBUTION` approves a pinned
+  `(group, name, distribution)` triple from the same metadata and rejects
+  the plan (exit code `3`) unless it resolves to exactly one object.
+  Approval completes before any candidate module is imported, so a rejected
+  build never executes vendor code. Rules can also be supplied as JSON via
+  `--allow-file`; add `--load` to import the approved callables only after
+  every rule has been approved.
+- Even when two implementations return identical version strings, the gate
+  reports the selected distribution and object reference, and the result is
+  independent of entry-point enumeration order.
+
+The same API is available programmatically through
+`vcs_versioning_workspace.scheme_approval` (`list_candidates`, `approve`,
+`load_approved`, `resolve_build`).

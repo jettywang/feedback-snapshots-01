@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 create-release-proposal = "vcs_versioning_workspace.create_release_proposal:main"
+scheme-approval = "vcs_versioning_workspace.scheme_approval:main"
 
 [dependency-groups]
 # PP006 / uv: aggregate groups for local development (members define their own test deps)
@@ -41,7 +42,8 @@ release = [
 
 [tool.pytest.ini_options]
 minversion = "8.2"
-testpaths = ["setuptools-scm/testing_scm", "vcs-versioning/testing_vcs"]
+testpaths = ["setuptools-scm/testing_scm", "vcs-versioning/testing_vcs", "testing"]
+pythonpath = ["src"]
 xfail_strict = true
 addopts = ["-ra", "--strict-config", "--strict-markers", "-p", "vcs_versioning.test_api"]
 markers = [
