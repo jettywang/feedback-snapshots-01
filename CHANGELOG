@@ -1,5 +1,7 @@
 === master
 
+* Add :conflict_retries and :conflict_retry_guard options to the optimistic_locking plugin for bounded retries of disjoint edits after a conflict (jeremyevans)
+
 * Use the proleptic gregorian calendar for Date and DateTime (jeremyevans)
 
 * Avoid duplicating table when adding/dropping CHECK or NOT NULL constraints on SQLite 3.53+ (jeremyevans)

@@ -157,3 +157,136 @@ describe "optimistic_locking plugin" do
     p1.changed_columns.must_be_empty
   end
 end
+
+describe "optimistic_locking plugin conflict retries" do
+  before do
+    @c = Class.new(Sequel::Model(:people)) do
+    end
+    h = @h = {1=>{:id=>1, :name=>'John', :email=>'john@example.com', :lock_version=>2}}
+    @c.dataset = @c.dataset.with_numrows(proc do |sql|
+      case sql
+      when /\AUPDATE people SET (.*) WHERE \(\(id = (\d+)\) AND \(lock_version = (\d+)\)\)\z/
+        assignments, id, lv = $1, $2.to_i, $3.to_i
+        m = h[id]
+        if m && m[:lock_version] == lv
+          assignments.scan(/(\w+) = ('(?:[^']*)'|\d+)/) do |col, val|
+            m[col.to_sym] = val.start_with?("'") ? val[1..-2] : val.to_i
+          end
+          1
+        else
+          0
+        end
+      else
+        puts sql
+      end
+    end).with_fetch(proc do |sql|
+      h[1].dup
+    end)
+    @c.columns :id, :name, :email, :lock_version
+    @c.plugin :optimistic_locking
+  end
+
+  it "should not retry by default and keep the original failure behavior" do
+    p1 = @c[1]
+    p2 = @c[1]
+    @c.db.sqls.clear
+    p1.update(:name=>'Jim')
+    proc{p2.update(:email=>'bob@example.com')}.must_raise(Sequel::Plugins::OptimisticLocking::Error)
+    @c.db.sqls.must_equal [
+      "UPDATE people SET name = 'Jim', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))"]
+    @h[1].must_equal(:id=>1, :name=>'Jim', :email=>'john@example.com', :lock_version=>3)
+  end
+
+  it "should raise an error and not retry when both edits modify the same field" do
+    @c.plugin :optimistic_locking, :conflict_retries=>1
+    p1 = @c[1]
+    p2 = @c[1]
+    @c.db.sqls.clear
+    p1.update(:name=>'Jim')
+    proc{p2.update(:name=>'Bob')}.must_raise(Sequel::Plugins::OptimisticLocking::Error)
+    @c.db.sqls.must_equal [
+      "UPDATE people SET name = 'Jim', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "UPDATE people SET name = 'Bob', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "SELECT * FROM people WHERE id = 1"]
+    @h[1].must_equal(:id=>1, :name=>'Jim', :email=>'john@example.com', :lock_version=>3)
+  end
+
+  it "should retry the original input when the two edits modify disjoint fields" do
+    @c.plugin :optimistic_locking, :conflict_retries=>1
+    p1 = @c[1]
+    p2 = @c[1]
+    @c.db.sqls.clear
+    p1.update(:name=>'Jim')
+    p2.update(:email=>'bob@example.com')
+    @c.db.sqls.must_equal [
+      "UPDATE people SET name = 'Jim', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "SELECT * FROM people WHERE id = 1",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 4 WHERE ((id = 1) AND (lock_version = 3))"]
+    p2.values.must_equal(:id=>1, :name=>'Jim', :email=>'bob@example.com', :lock_version=>4)
+    @c[1].values.must_equal(:id=>1, :name=>'Jim', :email=>'bob@example.com', :lock_version=>4)
+  end
+
+  it "should raise an error when a concurrent operation changes the version after the recheck" do
+    h = @h
+    @c.plugin :optimistic_locking, :conflict_retries=>1,
+      :conflict_retry_guard=>lambda{|obj, other_changed|
+        h[1][:name] = 'Mallory'
+        h[1][:lock_version] += 1
+        true
+      }
+    p1 = @c[1]
+    p2 = @c[1]
+    @c.db.sqls.clear
+    p1.update(:name=>'Jim')
+    proc{p2.update(:email=>'bob@example.com')}.must_raise(Sequel::Plugins::OptimisticLocking::Error)
+    @c.db.sqls.must_equal [
+      "UPDATE people SET name = 'Jim', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "SELECT * FROM people WHERE id = 1",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 4 WHERE ((id = 1) AND (lock_version = 3))"]
+    @h[1].must_equal(:id=>1, :name=>'Mallory', :email=>'john@example.com', :lock_version=>4)
+  end
+
+  it "should raise an error when the conflict retry guard rejects the retry" do
+    guard_calls = []
+    @c.plugin :optimistic_locking, :conflict_retries=>1,
+      :conflict_retry_guard=>lambda{|obj, other_changed|
+        guard_calls << [obj.name, other_changed]
+        false
+      }
+    p1 = @c[1]
+    p2 = @c[1]
+    @c.db.sqls.clear
+    p1.update(:name=>'Jim')
+    proc{p2.update(:email=>'bob@example.com')}.must_raise(Sequel::Plugins::OptimisticLocking::Error)
+    guard_calls.must_equal [['Jim', [:name]]]
+    @c.db.sqls.must_equal [
+      "UPDATE people SET name = 'Jim', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "SELECT * FROM people WHERE id = 1"]
+    @h[1].must_equal(:id=>1, :name=>'Jim', :email=>'john@example.com', :lock_version=>3)
+  end
+
+  it "should not retry more than the configured number of times" do
+    h = @h
+    @c.plugin :optimistic_locking, :conflict_retries=>2,
+      :conflict_retry_guard=>lambda{|obj, other_changed|
+        h[1][:lock_version] += 1
+        true
+      }
+    p1 = @c[1]
+    p2 = @c[1]
+    p1.update(:name=>'Jim')
+    @c.db.sqls.clear
+    proc{p2.update(:email=>'bob@example.com')}.must_raise(Sequel::Plugins::OptimisticLocking::Error)
+    @c.db.sqls.must_equal [
+      "UPDATE people SET email = 'bob@example.com', lock_version = 3 WHERE ((id = 1) AND (lock_version = 2))",
+      "SELECT * FROM people WHERE id = 1",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 4 WHERE ((id = 1) AND (lock_version = 3))",
+      "SELECT * FROM people WHERE id = 1",
+      "UPDATE people SET email = 'bob@example.com', lock_version = 5 WHERE ((id = 1) AND (lock_version = 4))"]
+    @h[1].must_equal(:id=>1, :name=>'Jim', :email=>'john@example.com', :lock_version=>5)
+  end
+end
