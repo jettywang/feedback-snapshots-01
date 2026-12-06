@@ -20,8 +20,9 @@ module Rack
       # name=value format is name and value are provided.
       attr_reader :raw
 
-      def initialize(raw, uri = nil, default_host = DEFAULT_HOST)
+      def initialize(raw, uri = nil, default_host = DEFAULT_HOST, time: nil)
         @default_host = default_host
+        @time = time || -> { Time.now }
         uri ||= default_uri
 
         # separate the name / value pair from the cookie options
@@ -43,6 +44,13 @@ module Rack
         # Set the path for the cookie to the directory containing
         # the request if it isn't set.
         @options['path'] ||= uri.path.sub(/\/[^\/]*\Z/, '')
+
+        # Resolve relative expiration against the time source when the
+        # cookie is stored, so later changes to the time source only
+        # affect whether the cookie is still valid.
+        if (max_age = @options['max-age'])
+          @expires = @time.call + max_age.to_i
+        end
       end
 
       # Whether the given cookie can replace the current cookie in the cookie jar.
@@ -77,14 +85,15 @@ module Rack
         ([*@options['path']].first.split(',').first || '/').strip
       end
 
-      # A Time value for when the cookie expires, if the expires option is set.
+      # A Time value for when the cookie expires, if the max-age or
+      # expires option is set. max-age takes precedence over expires.
       def expires
-        Time.parse(@options['expires']) if @options['expires']
+        @expires || (Time.parse(@options['expires']) if @options['expires'])
       end
 
       # Whether the cookie is currently expired.
       def expired?
-        expires && expires < Time.now
+        expires && expires < @time.call
       end
 
       # Whether the cookie is valid for the given URI.
@@ -134,8 +143,9 @@ module Rack
     class CookieJar # :nodoc:
       DELIMITER = '; '.freeze
 
-      def initialize(cookies = [], default_host = DEFAULT_HOST)
+      def initialize(cookies = [], default_host = DEFAULT_HOST, time: nil)
         @default_host = default_host
+        @time = time || -> { Time.now }
         @cookies = cookies.sort!
       end
 
@@ -188,7 +198,7 @@ module Rack
 
         raw_cookies.each do |raw_cookie|
           next if raw_cookie.empty?
-          cookie = Cookie.new(raw_cookie, uri, @default_host)
+          cookie = Cookie.new(raw_cookie, uri, @default_host, time: @time)
           self << cookie if cookie.valid?(uri)
         end
       end

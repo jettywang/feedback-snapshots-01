@@ -105,6 +105,22 @@ class TestApp < Test::Unit::TestCase
 end
 ```
 
+Each session uses the system clock when deciding whether cookies have
+expired.  You can fix the clock for a session to test time-dependent
+cookie behavior deterministically.  Both absolute (`expires`) and
+relative (`max-age`) expiration are resolved against the session clock,
+as is the generation of `Cookie` headers for subsequent requests:
+
+```ruby
+session = Rack::Test::Session.new(app)
+session.clock = Time.utc(2026, 1, 1) # fix the clock (or pass a callable)
+
+session.get '/login'
+
+session.clock = Time.utc(2026, 1, 2) # advance the clock
+session.get '/' # cookies expired before this time are no longer sent
+```
+
 ## Install
 
 To install the latest release as a gem:

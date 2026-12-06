@@ -103,6 +103,7 @@ module Rack
         @default_host = default_host
         @last_request = nil
         @last_response = nil
+        @clock = -> { Time.now }
         clear_cookies
       end
 
@@ -121,7 +122,19 @@ module Rack
 
       # Replace the current cookie jar with an empty cookie jar.
       def clear_cookies
-        @cookie_jar = CookieJar.new([], @default_host)
+        @cookie_jar = CookieJar.new([], @default_host, time: -> { clock.call })
+      end
+
+      # The time source used when storing cookies and deciding whether
+      # they have expired. Returns a callable yielding the current Time.
+      # Defaults to the system clock.
+      attr_reader :clock
+
+      # Set the time source used for cookie handling in the session.
+      # Accepts a Time to fix the clock at that moment, or a callable
+      # returning a Time. Assign a new fixed Time to advance the clock.
+      def clock=(value)
+        @clock = value.is_a?(Time) ? -> { value } : value
       end
 
       # Set a cookie in the current cookie jar.

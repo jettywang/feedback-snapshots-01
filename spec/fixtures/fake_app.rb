@@ -77,7 +77,7 @@ module Rack
           return [200, {}, []]
         end
 
-        if %w[/cookies/show /COOKIES/show /not-cookies/show /cookies/default-path /cookies/default-path/sub].include?(path) && method == 'GET'
+        if %w[/cookies/show /COOKIES/show /not-cookies/show /cookies/default-path /cookies/default-path/sub /cookies/clocked/show /clocked-alt/show].include?(path) && method == 'GET'
           return [200, {}, [req.cookies.inspect]]
         end
 
@@ -118,8 +118,20 @@ module Rack
 
         if path == '/cookies/set-multiple' && method == 'GET'
           value = Rack.release >= '2.3' ? ["key1=value1", "key2=value2"] : "key1=value1\nkey2=value2"
-          
+
           return [200, { 'set-cookie' => value }, ['Set']]
+        end
+
+        if path == '/cookies/clocked/set' && method == 'GET'
+          return [200, { 'set-cookie' => "clocked=#{params['value'] || raise}; path=/cookies/clocked; max-age=#{params['max-age'] || raise}" }, ['Set']]
+        end
+
+        if path == '/clocked-alt/set' && method == 'GET'
+          return [200, { 'set-cookie' => "clocked=#{params['value'] || raise}; path=/clocked-alt" }, ['Set']]
+        end
+
+        if path == '/clocked-alt/expire' && method == 'GET'
+          return [200, { 'set-cookie' => "clocked=expired; path=/clocked-alt; expires=#{Time.at(0).httpdate}" }, ['Set']]
         end
 
         [404, {}, []]

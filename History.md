@@ -1,3 +1,13 @@
+## Unreleased
+
+* Minor enhancements:
+  * Add `Rack::Test::Session#clock` and `#clock=` to allow fixing and
+    advancing the time source used for cookie expiration in a session.
+    Absolute (`expires`) and relative (`max-age`) expiration as well as
+    `Cookie` header generation all use the session clock.
+  * Support the `max-age` cookie attribute, resolved to an absolute
+    expiration against the session clock when the cookie is stored.
+
 ## 2.3.0 / 2026-10-21
 
 * Bug fixes:
