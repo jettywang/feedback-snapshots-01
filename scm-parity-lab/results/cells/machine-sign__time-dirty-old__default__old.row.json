@@ -1,0 +1,78 @@
+{
+  "cell_id": "machine-sign__time-dirty-old__default__old",
+  "machine": "machine-sign",
+  "state": "time-dirty-old",
+  "config": "default",
+  "epoch": 1735689600,
+  "epoch_utc_date": "2025-01-01",
+  "note": "same dirty tree, SOURCE_DATE_EPOCH=2025-01-01",
+  "git_snapshot": {
+    "head": "2de79f1158f293fa23f3558af27a59928c363317",
+    "head_short": "2de79f1158",
+    "branch": "main",
+    "describe": "v1.2.3-dirty",
+    "status_porcelain_tracked": "M src/demo_pkg/core.py",
+    "status_porcelain_all": "M src/demo_pkg/core.py",
+    "changed_tracked_files": [
+      "rc/demo_pkg/core.py"
+    ],
+    "diff_head_sha256": "8e5670bfe44164859950ad6d0de522c8e1009621d9a57752051d7a9ad20779f4",
+    "diff_numstat": "3\t0\tsrc/demo_pkg/core.py",
+    "core_py_sha256": "d43f23dd3f9c3baf0041dc41cdf474f0b97a37d9febfb4c9e004fba17e3054c2"
+  },
+  "probe": {
+    "label": "machine-sign__time-dirty-old__default__old",
+    "root": "/private/tmp/claude-501/scm-parity-lab/runs/machine-sign",
+    "config_path": "/private/tmp/claude-501/scm-parity-lab/runs/machine-sign/pyproject.toml",
+    "tool": {
+      "setuptools_scm_dist": "0.0.1.dev2796+g00dbccc88",
+      "vcs_versioning_dist": "0.2.0.dev2796+pre.tag.g00dbccc88",
+      "python": "3.12.11",
+      "platform": "darwin"
+    },
+    "environment": {
+      "SOURCE_DATE_EPOCH": "1735689600",
+      "SETUPTOOLS_SCM_OVERRIDES": null
+    },
+    "config": {
+      "version_scheme": "guess-next-dev",
+      "local_scheme": "node-and-date",
+      "tag_regex": "^(?:[\\w-]+-)?(?P<version>[vV]?\\d+(?:\\.\\d+){0,2}[^\\+]*)(?:\\+.*)?$"
+    },
+    "scm_state": {
+      "tag": "1.2.3",
+      "tag_public": "1.2.3",
+      "distance": 0,
+      "node_raw": "g2de79f1158f293fa23f3558af27a59928c363317",
+      "node_output": "g2de79f115",
+      "dirty": true,
+      "branch": "main",
+      "node_date": "2026-12-06",
+      "build_time_utc": "2025-01-01T00:00:00+00:00",
+      "exact_tag_checkout": false
+    },
+    "version": "1.2.4.dev0+g2de79f115.d20250101"
+  },
+  "cli_version": "1.2.4.dev0+g2de79f115.d20250101",
+  "cli_returncode": 0,
+  "wheel": {
+    "file": "machine-sign__time-dirty-old__default__old-demo_scm_parity-1.2.4.dev0+g2de79f115.d20250101-py3-none-any.whl",
+    "sha256": "239019fc216f560386f07c135ffc140f68e72f8a8d632ccc35dd1eae660fd827",
+    "metadata_version": "1.2.4.dev0+g2de79f115.d20250101",
+    "package_name": "demo-scm-parity",
+    "metadata_member": "demo_scm_parity-1.2.4.dev0+g2de79f115.d20250101.dist-info/METADATA",
+    "wheel_core_py_sha256": "d43f23dd3f9c3baf0041dc41cdf474f0b97a37d9febfb4c9e004fba17e3054c2",
+    "wheel_core_zip_datetime": "2025-01-01 00:00:00",
+    "wheel_member_dates": [
+      "2025-01-01"
+    ],
+    "wheel_py_members": [
+      "demo_pkg/__init__.py",
+      "demo_pkg/core.py"
+    ]
+  },
+  "consistency": {
+    "probe_equals_metadata": true,
+    "cli_equals_probe": true
+  }
+}

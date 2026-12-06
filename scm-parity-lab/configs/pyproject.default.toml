@@ -1,0 +1,3 @@
+# 基线配置：[tool.setuptools_scm] 不写 local_scheme，
+# 即使用工具内置默认（本实验环境为 node-and-date）。
+[tool.setuptools_scm]

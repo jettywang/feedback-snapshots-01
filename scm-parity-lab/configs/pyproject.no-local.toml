@@ -1,0 +1,3 @@
+# 不含 local 版本段：只保留 PEP 440 公共版本（+local 段被清空）。
+[tool.setuptools_scm]
+local_scheme = "no-local-version"

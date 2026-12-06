@@ -1,0 +1,30 @@
+running bdist_wheel
+running build
+running build_py
+running egg_info
+writing src/demo_scm_parity.egg-info/PKG-INFO
+writing dependency_links to src/demo_scm_parity.egg-info/dependency_links.txt
+writing top-level names to src/demo_scm_parity.egg-info/top_level.txt
+writing manifest file 'src/demo_scm_parity.egg-info/SOURCES.txt'
+installing to build/bdist.macosx-11.0-arm64/wheel
+running install
+running install_lib
+creating build/bdist.macosx-11.0-arm64/wheel
+creating build/bdist.macosx-11.0-arm64/wheel/demo_pkg
+copying build/lib/demo_pkg/__init__.py -> build/bdist.macosx-11.0-arm64/wheel/./demo_pkg
+copying build/lib/demo_pkg/core.py -> build/bdist.macosx-11.0-arm64/wheel/./demo_pkg
+running install_egg_info
+Copying src/demo_scm_parity.egg-info to build/bdist.macosx-11.0-arm64/wheel/./demo_scm_parity-1.2.4.dev0-py3.12.egg-info
+running install_scripts
+creating build/bdist.macosx-11.0-arm64/wheel/demo_scm_parity-1.2.4.dev0.dist-info/WHEEL
+creating '/private/tmp/claude-501/scm-parity-lab/runs/wheels/machine-dev__dirty-v1__nolocal__main/.tmp-fghiy30b/demo_scm_parity-1.2.4.dev0-py3-none-any.whl' and adding 'build/bdist.macosx-11.0-arm64/wheel' to it
+adding 'demo_pkg/__init__.py'
+adding 'demo_pkg/core.py'
+adding 'demo_scm_parity-1.2.4.dev0.dist-info/METADATA'
+adding 'demo_scm_parity-1.2.4.dev0.dist-info/WHEEL'
+adding 'demo_scm_parity-1.2.4.dev0.dist-info/top_level.txt'
+adding 'demo_scm_parity-1.2.4.dev0.dist-info/RECORD'
+removing build/bdist.macosx-11.0-arm64/wheel
+demo_scm_parity-1.2.4.dev0-py3-none-any.whl
+
+--- STDERR ---

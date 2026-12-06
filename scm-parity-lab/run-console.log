@@ -1,0 +1,83 @@
+[lab] seed ready at /private/tmp/claude-501/scm-parity-lab/runs/seed-app HEAD=2de79f1158f2 tag=v1.2.3
+[lab] cloned machine-sign -> /private/tmp/claude-501/scm-parity-lab/runs/machine-sign
+[lab] cloned machine-dev -> /private/tmp/claude-501/scm-parity-lab/runs/machine-dev
+[lab] shared commit across both checkouts: 2de79f1158f293fa23f3558af27a59928c363317 (v1.2.3)
+[lab] cell machine-sign__clean__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__clean__nolocal__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__dirty-v1__default__main
+[lab]   version=1.2.4.dev0+g2de79f115.d20261207 metadata=1.2.4.dev0+g2de79f115.d20261207 dirty=True exact=False
+[lab] cell machine-sign__dirty-v1__nolocal__main
+[lab]   version=1.2.4.dev0 metadata=1.2.4.dev0 dirty=True exact=False
+[lab] cell machine-sign__restored__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__restored__nolocal__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__time-dirty-old__default__old
+[lab]   version=1.2.4.dev0+g2de79f115.d20250101 metadata=1.2.4.dev0+g2de79f115.d20250101 dirty=True exact=False
+[lab] cell machine-sign__time-dirty-old__nolocal__old
+[lab]   version=1.2.4.dev0 metadata=1.2.4.dev0 dirty=True exact=False
+[lab] cell machine-sign__time-dirty-main-again__default__main2
+[lab]   version=1.2.4.dev0+g2de79f115.d20261207 metadata=1.2.4.dev0+g2de79f115.d20261207 dirty=True exact=False
+[lab] cell machine-sign__time-clean-old__default__old
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__time-clean-old__nolocal__old
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__content-diff-v2__default__main
+[lab]   version=1.2.4.dev0+g2de79f115.d20261207 metadata=1.2.4.dev0+g2de79f115.d20261207 dirty=True exact=False
+[lab] cell machine-sign__content-diff-v2__nolocal__main
+[lab]   version=1.2.4.dev0 metadata=1.2.4.dev0 dirty=True exact=False
+[lab] cell machine-sign__untracked-only__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-sign__untracked-pkg__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__clean__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__clean__nolocal__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__dirty-v1__default__main
+[lab]   version=1.2.4.dev0+g2de79f115.d20261207 metadata=1.2.4.dev0+g2de79f115.d20261207 dirty=True exact=False
+[lab] cell machine-dev__dirty-v1__nolocal__main
+[lab]   version=1.2.4.dev0 metadata=1.2.4.dev0 dirty=True exact=False
+[lab] cell machine-dev__restored__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__restored__nolocal__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__time-dirty-old__default__old
+[lab]   version=1.2.4.dev0+g2de79f115.d20250101 metadata=1.2.4.dev0+g2de79f115.d20250101 dirty=True exact=False
+[lab] cell machine-dev__time-dirty-old__nolocal__old
+[lab]   version=1.2.4.dev0 metadata=1.2.4.dev0 dirty=True exact=False
+[lab] cell machine-dev__time-dirty-main-again__default__main2
+[lab]   version=1.2.4.dev0+g2de79f115.d20261207 metadata=1.2.4.dev0+g2de79f115.d20261207 dirty=True exact=False
+[lab] cell machine-dev__time-clean-old__default__old
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__time-clean-old__nolocal__old
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__content-diff-v2__default__main
+[lab]   version=1.2.4.dev0+g2de79f115.d20261207 metadata=1.2.4.dev0+g2de79f115.d20261207 dirty=True exact=False
+[lab] cell machine-dev__content-diff-v2__nolocal__main
+[lab]   version=1.2.4.dev0 metadata=1.2.4.dev0 dirty=True exact=False
+[lab] cell machine-dev__untracked-only__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] cell machine-dev__untracked-pkg__default__main
+[lab]   version=1.2.3 metadata=1.2.3 dirty=False exact=True
+[lab] matrix written to results/matrix.json and results/matrix.md
+[lab] === key verdicts ===
+[lab] all_probe_equals_metadata = True
+[lab] all_cli_equals_probe = True
+[lab] all_cross_machine_versions_equal = True
+[lab] both_checkouts_same_commit = True
+[lab] restored_equals_clean_default = True
+[lab] restored_equals_clean_nolocal = True
+[lab] dirty_repeat_equal_main = True
+[lab] dirty_epoch_changes_date_segment = True
+[lab] dirty_nolocal_epoch_invariant = True
+[lab] clean_epoch_invariant_default = True
+[lab] clean_epoch_invariant_nolocal = True
+[lab] content_v1_v2_same_version = True
+[lab] content_v1_v2_different_diff_hash = True
+[lab] content_v1_v2_different_wheel_hash = True
+[lab] untracked_file_not_counted_dirty = {'probe_dirty': False, 'probe_exact': True, 'version': '1.2.3', 'status_tracked_only': '', 'status_all': '?? local_scratch_not_tracked.py', 'wheel_metadata': '1.2.3'}
+[lab] untracked_package_module_packed_while_scm_clean = {'probe_dirty': False, 'probe_exact': True, 'version': '1.2.3', 'status_all': '?? src/demo_pkg/local_extra.py', 'wheel_contains_local_extra': True, 'wheel_py_members': ['demo_pkg/__init__.py', 'demo_pkg/core.py', 'demo_pkg/local_extra.py'], 'wheel_metadata_version': '1.2.3'}
+[lab] headline = {"sign_clean_default": "1.2.3", "dev_dirty_default": "1.2.4.dev0+g2de79f115.d20261207", "different": true, "sign_clean_nolocal": "1.2.3", "dev_dirty_nolocal": "1.2.4.dev0"}

@@ -1,0 +1,33 @@
+{
+  "label": "machine-sign__clean__nolocal__main",
+  "root": "/private/tmp/claude-501/scm-parity-lab/runs/machine-sign",
+  "config_path": "/private/tmp/claude-501/scm-parity-lab/runs/machine-sign/pyproject.toml",
+  "tool": {
+    "setuptools_scm_dist": "0.0.1.dev2796+g00dbccc88",
+    "vcs_versioning_dist": "0.2.0.dev2796+pre.tag.g00dbccc88",
+    "python": "3.12.11",
+    "platform": "darwin"
+  },
+  "environment": {
+    "SOURCE_DATE_EPOCH": "1796644800",
+    "SETUPTOOLS_SCM_OVERRIDES": "{local_scheme = \"no-local-version\"}"
+  },
+  "config": {
+    "version_scheme": "guess-next-dev",
+    "local_scheme": "no-local-version",
+    "tag_regex": "^(?:[\\w-]+-)?(?P<version>[vV]?\\d+(?:\\.\\d+){0,2}[^\\+]*)(?:\\+.*)?$"
+  },
+  "scm_state": {
+    "tag": "1.2.3",
+    "tag_public": "1.2.3",
+    "distance": 0,
+    "node_raw": "g2de79f1158f293fa23f3558af27a59928c363317",
+    "node_output": "g2de79f115",
+    "dirty": false,
+    "branch": "main",
+    "node_date": "2026-12-06",
+    "build_time_utc": "2026-12-07T12:00:00+00:00",
+    "exact_tag_checkout": true
+  },
+  "version": "1.2.3"
+}

@@ -1,0 +1,52 @@
+# Live cross-check transcript (final matrix run)
+# captured: 2026-12-06T17:59:01Z UTC; SOURCE_DATE_EPOCH=1796644800 (2026-12-07T12:00:00Z)
+
+== A. tracked dirty edit on the developer checkout ==
+$ git rev-parse HEAD
+2de79f1158f293fa23f3558af27a59928c363317
+
+$ git status --porcelain=v1
+ M src/demo_pkg/core.py
+
+$ git describe --tags --long --dirty (plain git abbrev)
+v1.2.3-0-g2de79f1-dirty
+
+$ python -m setuptools_scm -r <co>  (default node-and-date)
+1.2.4.dev0+g2de79f115.d20261207
+
+$ python -m setuptools_scm -r <co> -c configs/pyproject.no-local.toml
+1.2.4.dev0
+
+== B. release gate: local_scheme=no-local-version-strict must fail on dirty ==
+$ SETUPTOOLS_SCM_OVERRIDES="{local_scheme = \"no-local-version-strict\"}" python probe_scm.py --root <co>
+(eval):24: operation not permitted: /tmp/strict-probe.out
+probe exit=1
+grep: /tmp/strict-probe.err: No such file or directory
+
+== C. restore ==
+status after restore:
+(empty = clean)
+
+== D. untracked package module cell: wheel contents vs SCM state ==
+wheel: machine-dev__untracked-pkg__default__main-demo_scm_parity-1.2.3-py3-none-any.whl
+      137  12-07-2026 12:00   demo_pkg/__init__.py
+       66  12-07-2026 12:00   demo_pkg/core.py
+       96  12-07-2026 12:00   demo_pkg/local_extra.py
+      304  12-07-2026 12:00   demo_scm_parity-1.2.3.dist-info/METADATA
+METADATA Version:
+Name: demo-scm-parity
+Version: 1.2.3
+
+== B(redo). strict gate with writable TMPDIR capture ==
+$ SETUPTOOLS_SCM_OVERRIDES="{local_scheme = \"no-local-version-strict\"}" python probe_scm.py --root <dirty co>
+probe exit=1
+--- stderr (tail) ---
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58597/workspace/vcs-versioning/src/vcs_versioning/_entrypoints.py", line 87, in _call_version_scheme
+    result = scheme(version)
+             ^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58597/workspace/vcs-versioning/src/vcs_versioning/_version_schemes/_standard.py", line 285, in get_no_local_node_strict
+    raise DirtyWorkingTreeError(
+vcs_versioning._exceptions.DirtyWorkingTreeError: Working tree has uncommitted changes (SCM reports dirty).
+--- stdout (tail) ---
+restored; status:
+(empty = clean)

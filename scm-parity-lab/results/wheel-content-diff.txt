@@ -1,0 +1,16 @@
+diff -r unpacked wheels: dirty-v1 vs content-diff-v2 (same derived version)
+Files /tmp/claude-501/wheeldiff2/v1/demo_pkg/core.py and /tmp/claude-501/wheeldiff2/v2/demo_pkg/core.py differ
+Files /tmp/claude-501/wheeldiff2/v1/demo_scm_parity-1.2.4.dev0+g2de79f115.d20261207.dist-info/RECORD and /tmp/claude-501/wheeldiff2/v2/demo_scm_parity-1.2.4.dev0+g2de79f115.d20261207.dist-info/RECORD differ
+
+--- demo_pkg/core.py ---
+--- /tmp/claude-501/wheeldiff2/v1/demo_pkg/core.py	2026-12-07 12:00:00
++++ /tmp/claude-501/wheeldiff2/v2/demo_pkg/core.py	2026-12-07 12:00:00
+@@ -4,5 +4,6 @@
+ def value() -> int:
+     return 42
+ 
+-# lab-dirty-marker: uncommitted tracked edit (scenario dirty-v1)
+-LAB_DIRTY_MARKER = "dirty-edit-v1"
++# lab-dirty-marker: a DIFFERENT uncommitted edit (content divergence)
++LAB_DIRTY_MARKER = "dirty-edit-v2-different-content"
++LAB_EXTRA_NOTE = "same commit, same day, different bytes"

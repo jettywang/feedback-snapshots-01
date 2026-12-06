@@ -1,0 +1,4 @@
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58597/workspace/vcs-versioning/src/vcs_versioning/_config.py:527: UserWarning: absolute root path '/private/tmp/claude-501/scm-parity-lab/runs/machine-sign' overrides relative_to '/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58597/workspace/scm-parity-lab/configs/pyproject.no-local.toml'
+  resolved = resolve_paths(
+/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58597/workspace/vcs-versioning/src/vcs_versioning/_config.py:422: UserWarning: absolute root path '/private/tmp/claude-501/scm-parity-lab/runs/machine-sign' overrides relative_to '/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58597/workspace/scm-parity-lab/configs/pyproject.no-local.toml'
+  self._resolved_paths = resolve_paths(

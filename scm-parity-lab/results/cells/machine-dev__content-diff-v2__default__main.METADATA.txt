@@ -1,0 +1,11 @@
+Metadata-Version: 2.4
+Name: demo-scm-parity
+Version: 1.2.4.dev0+g2de79f115.d20261207
+Summary: Two-checkout setuptools-scm parity experiment
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+
+# demo-scm-parity
+
+Tiny package for the setuptools-scm two-checkout parity experiment.
+The release commit is tagged `v1.2.3`.
