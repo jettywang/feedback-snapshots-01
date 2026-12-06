@@ -6,7 +6,7 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from .. import _types as _t
 from .._config import Configuration
@@ -130,6 +130,8 @@ def run_hg(
 
 
 class HgWorkdir(Workdir):
+    provenance_source: ClassVar[str] = "hg-worktree"
+
     def run_hg(
         self, args: list[str], *, check: bool = False, timeout: int | None = None
     ) -> CompletedProcess:

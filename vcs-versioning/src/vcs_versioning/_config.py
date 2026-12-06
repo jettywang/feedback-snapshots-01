@@ -351,6 +351,10 @@ class Configuration:
     search_parent_directories: bool = False
     project_path: str | None = None
 
+    record_provenance: bool = False
+    """Whether to attach a :class:`VersionProvenance` credential to the resolved
+    ``ScmVersion``, recording which source actually provided the version."""
+
     parent: _t.PathT | None = None
 
     write_to_source: bool | None = None

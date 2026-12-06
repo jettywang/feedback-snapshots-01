@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import warnings
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from . import _entrypoints, _run_cmd
 from ._backends._scm_workdir import ScmWorkdir
@@ -34,6 +34,8 @@ class LegacyParseWorkdir(ScmWorkdir):
     Users should migrate to the ``vcs_versioning.discover_workdir``
     entry-point group.
     """
+
+    provenance_source: ClassVar[str] = "legacy-parse"
 
     parse_fn: ParseFunction
 

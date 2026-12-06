@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from ._integration import data_from_mime
+from ._provenance import ProvenanceAttempt
 from ._scm_metadata import read_scm_file_list, read_scm_version_data
 from ._scm_version import ScmVersion, meta, tag_to_version
 
@@ -45,10 +46,22 @@ class FallbackWorkdir:
     unless they set their own.
     """
 
+    provenance_source: ClassVar[str] = "unknown"
+    """Source label recorded in the provenance credential when this workdir
+    provides the version."""
+
     path: Path
 
     _config: Configuration | None = dc_field(default=None, repr=False, compare=False)
     """Back-reference to the ``Configuration`` that discovered this workdir."""
+
+    missed_attempts: tuple[ProvenanceAttempt, ...] = dc_field(
+        default=(), repr=False, compare=False
+    )
+    """Sources that were tried before this workdir, in the order they missed."""
+
+    last_miss_reason: str | None = dc_field(default=None, repr=False, compare=False)
+    """Why the most recent ``get_scm_version()`` call returned ``None``."""
 
     @property
     def project_root(self) -> Path:
@@ -65,6 +78,14 @@ class FallbackWorkdir:
             )
         return self._config
 
+    def provenance_material(self) -> str:
+        """Identity of the material this workdir reads, for the credential."""
+        return str(self.path)
+
+    def provenance_inputs(self, scm_version: ScmVersion) -> dict[str, str]:
+        """Distinguishing evidence drawn from the material, for the credential."""
+        return {}
+
     def get_scm_version(self) -> ScmVersion | None:
         raise NotImplementedError
 
@@ -79,6 +100,7 @@ class MetadataWorkdir(FallbackWorkdir):
     discovery_priority: ClassVar[int] = (
         10  # tag, distance, node and a tracked file list
     )
+    provenance_source: ClassVar[str] = "scm-metadata"
 
     metadata_dir: Path | None = dc_field(default=None)
 
@@ -86,10 +108,21 @@ class MetadataWorkdir(FallbackWorkdir):
         if self.metadata_dir is None:
             self.metadata_dir = self.path
 
+    def provenance_material(self) -> str:
+        assert self.metadata_dir is not None
+        return str(self.metadata_dir / "scm_version.json")
+
+    def provenance_inputs(self, scm_version: ScmVersion) -> dict[str, str]:
+        inputs = {"tag": str(scm_version.tag), "distance": str(scm_version.distance)}
+        if scm_version.node is not None:
+            inputs["node"] = scm_version.node
+        return inputs
+
     def get_scm_version(self) -> ScmVersion | None:
         assert self.metadata_dir is not None
         data = read_scm_version_data(self.metadata_dir)
         if data is None:
+            self.last_miss_reason = f"no usable scm_version.json in {self.metadata_dir}"
             return None
         node_date: date | None = None
         if data.node_date:
@@ -111,6 +144,9 @@ class MetadataWorkdir(FallbackWorkdir):
                 "cannot parse stored tag %r in metadata at %s",
                 data.tag,
                 self.metadata_dir,
+            )
+            self.last_miss_reason = (
+                f"stored tag {data.tag!r} in {self.metadata_dir} does not parse"
             )
             return None
         return meta(
@@ -134,12 +170,41 @@ class ArchivedWorkdir(FallbackWorkdir):
     """Reads ``.git_archival.txt`` or ``.hg_archival.txt``."""
 
     discovery_priority: ClassVar[int] = 20  # describe output, no file list
+    provenance_source: ClassVar[str] = "archive"
 
     archival_path: Path | None = dc_field(default=None)
+
+    _used_archival: Path | None = dc_field(default=None, repr=False, compare=False)
+    """The archival file that actually provided the version, if any."""
+
+    _used_data: dict[str, str] | None = dc_field(
+        default=None, repr=False, compare=False
+    )
+    """The archival key/value data the version was parsed from, if any."""
+
+    _last_probed: Path | None = dc_field(default=None, repr=False, compare=False)
+    """The archival file most recently probed, even when it did not parse."""
 
     def __post_init__(self) -> None:
         if self.archival_path is None:
             self.archival_path = self.path
+
+    def provenance_material(self) -> str:
+        if self._used_archival is not None:
+            return str(self._used_archival)
+        if self._last_probed is not None:
+            return str(self._last_probed)
+        assert self.archival_path is not None
+        return str(self.archival_path)
+
+    def provenance_inputs(self, scm_version: ScmVersion) -> dict[str, str]:
+        if not self._used_data:
+            return {}
+        return {
+            key: self._used_data[key]
+            for key in ("describe-name", "node", "ref-names")
+            if self._used_data.get(key)
+        }
 
     def get_scm_version(self) -> ScmVersion | None:
         assert self.archival_path is not None
@@ -149,8 +214,19 @@ class ArchivedWorkdir(FallbackWorkdir):
         ]:
             archival = self.archival_path / name
             if archival.is_file():
+                self._last_probed = archival
                 data = data_from_mime(archival)
-                return parser(data, self.config)
+                scm_version = parser(data, self.config)
+                if scm_version is None:
+                    self.last_miss_reason = (
+                        f"{archival} did not yield a version"
+                        " (incomplete or unexpanded placeholders)"
+                    )
+                    return None
+                self._used_archival = archival
+                self._used_data = data
+                return scm_version
+        self.last_miss_reason = f"no archival file found in {self.archival_path}"
         return None
 
     def list_tracked_files(self, path: Path | str = "") -> list[str]:
@@ -169,14 +245,23 @@ class PkgInfoWorkdir(FallbackWorkdir):
     """Reads ``PKG-INFO`` for version; file list from ``scm_file_list.json`` if present."""
 
     discovery_priority: ClassVar[int] = 30  # a flat preformatted version only
+    provenance_source: ClassVar[str] = "pkg-info"
+
+    def provenance_material(self) -> str:
+        return str(self.path / "PKG-INFO")
+
+    def provenance_inputs(self, scm_version: ScmVersion) -> dict[str, str]:
+        return {"version": str(scm_version.tag)}
 
     def get_scm_version(self) -> ScmVersion | None:
         pkginfo = self.path / "PKG-INFO"
         if not pkginfo.is_file():
+            self.last_miss_reason = f"no PKG-INFO in {self.path}"
             return None
         data = data_from_mime(pkginfo)
         version_str = data.get("Version", "UNKNOWN")
         if version_str == "UNKNOWN":
+            self.last_miss_reason = f"{pkginfo} has no usable Version header"
             return None
         return meta(version_str, preformatted=True, config=self.config)
 
@@ -190,6 +275,20 @@ class StaticWorkdir(FallbackWorkdir):
     """Uses ``config.fallback_version`` / ``parentdir_prefix_version``; no file list."""
 
     discovery_priority: ClassVar[int] = 90  # configured constants, no SCM data at all
+    provenance_source: ClassVar[str] = "config-fallback"
+
+    _used_inputs: dict[str, str] = dc_field(
+        default_factory=dict, repr=False, compare=False
+    )
+    """The configured values that actually provided the version, if any."""
+
+    def provenance_material(self) -> str:
+        if self._config is not None and self._config.relative_to is not None:
+            return str(self._config.relative_to)
+        return "configuration"
+
+    def provenance_inputs(self, scm_version: ScmVersion) -> dict[str, str]:
+        return dict(self._used_inputs)
 
     def get_scm_version(self) -> ScmVersion | None:
         config = self.config
@@ -200,10 +299,16 @@ class StaticWorkdir(FallbackWorkdir):
                     parent_name[len(config.parentdir_prefix_version) :], config
                 )
                 if version is not None:
+                    self._used_inputs = {
+                        "parentdir_prefix_version": config.parentdir_prefix_version,
+                        "parentdir": parent_name,
+                    }
                     return meta(str(version), preformatted=True, config=config)
         if config.fallback_version is not None:
             log.debug("FALLBACK %s", config.fallback_version)
+            self._used_inputs = {"fallback_version": config.fallback_version}
             return meta(config.fallback_version, preformatted=True, config=config)
+        self.last_miss_reason = "no fallback_version or parentdir prefix configured"
         return None
 
     def list_tracked_files(self, path: Path | str = "") -> list[str]:

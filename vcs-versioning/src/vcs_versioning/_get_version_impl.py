@@ -16,12 +16,20 @@ if TYPE_CHECKING:
     from ._config import ParseFunction
     from ._environment import VcsEnvironment
     from ._version_cls import Version as _VersionType
+    from ._worktree_discovery import AnyWorkdir
 
 # Backward-compat re-export used by vcs-versioning/setup.py
 from ._legacy_parse import (
     resolved_fallback_root as resolved_fallback_root,
 )
 from ._overrides import _apply_metadata_overrides, _read_pretended_version_for
+from ._provenance import (
+    SOURCE_LEGACY_PARSE,
+    SOURCE_PRETEND_VERSION,
+    ProvenanceAttempt,
+    VersionProvenance,
+)
+from ._scm_metadata import scm_version_data_from_scm_version
 from ._scm_version import ScmVersion
 from ._version_cls import _validate_version_cls
 from ._version_schemes import format_version as _format_version
@@ -45,19 +53,64 @@ def parse_version(config: Configuration) -> ScmVersion | None:
     return _apply_metadata_overrides(scm_version, config)
 
 
+def _with_provenance(
+    scm_version: ScmVersion,
+    config: Configuration,
+    *,
+    source: str,
+    material: str,
+    inputs: dict[str, str],
+    attempts: tuple[ProvenanceAttempt, ...] = (),
+) -> ScmVersion:
+    """Attach a provenance credential when recording is enabled."""
+    if not config.record_provenance:
+        return scm_version
+    provenance = VersionProvenance(
+        source=source,
+        material=material,
+        inputs=inputs,
+        version=scm_version_data_from_scm_version(scm_version),
+        attempts=attempts,
+    )
+    return dataclasses.replace(scm_version, provenance=provenance)
+
+
+def _provenance_for_workdir(
+    workdir: AnyWorkdir, scm_version: ScmVersion, config: Configuration
+) -> ScmVersion:
+    return _with_provenance(
+        scm_version,
+        config,
+        source=workdir.provenance_source,
+        material=workdir.provenance_material(),
+        inputs=workdir.provenance_inputs(scm_version),
+        attempts=tuple(workdir.missed_attempts),
+    )
+
+
 def _finalize(
     scm_version: ScmVersion,
     config: Configuration,
     *,
     force_write: bool,
-) -> str:
+) -> tuple[str, ScmVersion]:
     """Apply metadata overrides, format, and optionally write version files."""
     applied = _apply_metadata_overrides(scm_version, config)
     assert applied is not None
+    if applied.provenance is not None:
+        # overrides may have changed the metadata; the credential must
+        # describe the version that is actually released
+        applied = dataclasses.replace(
+            applied,
+            provenance=dataclasses.replace(
+                applied.provenance,
+                version=scm_version_data_from_scm_version(applied),
+            ),
+        )
     version_string = _format_version(applied)
     if force_write:
         write_version_files(config, version=version_string, scm_version=applied)
-    return version_string
+    return version_string, applied
 
 
 def _resolve_version(config: Configuration) -> ScmVersion | None:
@@ -72,13 +125,19 @@ def _resolve_version(config: Configuration) -> ScmVersion | None:
 
     pretended = _read_pretended_version_for(config)
     if pretended is not None:
-        return pretended
+        return _with_provenance(
+            pretended,
+            config,
+            source=SOURCE_PRETEND_VERSION,
+            material="environment",
+            inputs={"pretend_version": str(pretended.tag)},
+        )
 
     workdir = discover_workdir(config)
     if workdir is not None:
         scm_version = workdir.get_scm_version()
         if scm_version is not None:
-            return scm_version
+            return _provenance_for_workdir(workdir, scm_version, config)
 
     from ._legacy_parse import (
         has_legacy_parse_eps,
@@ -89,7 +148,13 @@ def _resolve_version(config: Configuration) -> ScmVersion | None:
     if has_legacy_parse_eps():
         scm_version = parse_scm_version(config) or parse_fallback_version(config)
         if scm_version is not None:
-            return scm_version
+            return _with_provenance(
+                scm_version,
+                config,
+                source=SOURCE_LEGACY_PARSE,
+                material=str(config.absolute_root),
+                inputs={},
+            )
 
     return None
 
@@ -199,6 +264,17 @@ def write_version_files(
 def _get_version(
     config: Configuration, force_write_version_files: bool | None = None
 ) -> str | None:
+    resolved = _resolve_and_finalize(config, force_write_version_files)
+    if resolved is None:
+        return None
+    version_string, _ = resolved
+    return version_string
+
+
+def _resolve_and_finalize(
+    config: Configuration, force_write_version_files: bool | None = None
+) -> tuple[str, ScmVersion] | None:
+    """Resolve, finalize, and return the version string with its ScmVersion."""
     scm_version = _resolve_version(config)
     if scm_version is None:
         return None
@@ -326,6 +402,75 @@ def _version_missing(config: Configuration, *, tool: str | None = None) -> NoRet
     raise LookupError(error_msg)
 
 
+def _config_from_get_version_args(
+    root: _t.PathT = ".",
+    version_scheme: _t.VERSION_SCHEME = _config.DEFAULT_VERSION_SCHEME,
+    local_scheme: _t.VERSION_SCHEME = _config.DEFAULT_LOCAL_SCHEME,
+    write_to: _t.PathT | None = None,
+    write_to_template: str | None = None,
+    version_file: _t.PathT | None = None,
+    version_file_template: str | None = None,
+    relative_to: _t.PathT | None = None,
+    tag_regex: str | Pattern[str] = _config.DEFAULT_TAG_REGEX,
+    parentdir_prefix_version: str | None = None,
+    fallback_version: str | None = None,
+    fallback_root: _t.PathT = ".",
+    parse: ParseFunction | None = None,
+    git_describe_command: _t.CMD_TYPE | None = None,
+    dist_name: str | None = None,
+    version_cls: type[_VersionType] | str | None = None,
+    normalize: bool = True,
+    search_parent_directories: bool = False,
+    scm: dict[str, Any] | None = None,
+    record_provenance: bool = False,
+    _env: VcsEnvironment | None = None,
+) -> Configuration:
+    """Build the ``Configuration`` shared by ``get_version`` and
+    ``get_version_and_provenance``."""
+    version_cls = _validate_version_cls(version_cls, normalize)
+    del normalize
+
+    if tag_regex is _config.DEFAULT_TAG_REGEX:
+        tag_config = TagConfiguration()
+    else:
+        warnings.warn(
+            "get_version() parameter 'tag_regex' is deprecated. "
+            "Use 'tag.regex' in pyproject.toml or pass a TagConfiguration "
+            "via Configuration(tag=...) instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        tag_config = TagConfiguration(regex=parse_tag_regex(tag_regex))
+
+    scm_config = _config.ScmConfiguration.from_data(data=scm)
+
+    if _env is None:
+        _env = resolve_runtime_env()
+
+    return _config.Configuration(
+        root=root,
+        version_scheme=version_scheme,
+        local_scheme=local_scheme,
+        write_to=write_to,
+        write_to_template=write_to_template,
+        version_file=version_file,
+        version_file_template=version_file_template,
+        relative_to=relative_to,
+        parentdir_prefix_version=parentdir_prefix_version,
+        fallback_version=fallback_version,
+        fallback_root=fallback_root,
+        parse=parse,
+        git_describe_command=git_describe_command,
+        dist_name=dist_name,
+        version_cls=version_cls,
+        search_parent_directories=search_parent_directories,
+        scm=scm_config,
+        tag=tag_config,
+        record_provenance=record_provenance,
+        _env=_env,
+    )
+
+
 def get_version(
     root: _t.PathT = ".",
     version_scheme: _t.VERSION_SCHEME = _config.DEFAULT_VERSION_SCHEME,
@@ -354,28 +499,7 @@ def get_version(
     in the root of the repository to direct setuptools-scm to the
     root of the repository by supplying ``__file__``.
     """
-
-    version_cls = _validate_version_cls(version_cls, normalize)
-    del normalize
-
-    if tag_regex is _config.DEFAULT_TAG_REGEX:
-        tag_config = TagConfiguration()
-    else:
-        warnings.warn(
-            "get_version() parameter 'tag_regex' is deprecated. "
-            "Use 'tag.regex' in pyproject.toml or pass a TagConfiguration "
-            "via Configuration(tag=...) instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        tag_config = TagConfiguration(regex=parse_tag_regex(tag_regex))
-
-    scm_config = _config.ScmConfiguration.from_data(data=scm)
-
-    if _env is None:
-        _env = resolve_runtime_env()
-
-    config = _config.Configuration(
+    config = _config_from_get_version_args(
         root=root,
         version_scheme=version_scheme,
         local_scheme=local_scheme,
@@ -384,6 +508,7 @@ def get_version(
         version_file=version_file,
         version_file_template=version_file_template,
         relative_to=relative_to,
+        tag_regex=tag_regex,
         parentdir_prefix_version=parentdir_prefix_version,
         fallback_version=fallback_version,
         fallback_root=fallback_root,
@@ -391,9 +516,9 @@ def get_version(
         git_describe_command=git_describe_command,
         dist_name=dist_name,
         version_cls=version_cls,
+        normalize=normalize,
         search_parent_directories=search_parent_directories,
-        scm=scm_config,
-        tag=tag_config,
+        scm=scm,
         _env=_env,
     )
     maybe_version = _get_version(config, force_write_version_files=True)
@@ -401,6 +526,68 @@ def get_version(
     if maybe_version is None:
         _version_missing(config)
     return maybe_version
+
+
+def get_version_and_provenance(
+    root: _t.PathT = ".",
+    version_scheme: _t.VERSION_SCHEME = _config.DEFAULT_VERSION_SCHEME,
+    local_scheme: _t.VERSION_SCHEME = _config.DEFAULT_LOCAL_SCHEME,
+    write_to: _t.PathT | None = None,
+    write_to_template: str | None = None,
+    version_file: _t.PathT | None = None,
+    version_file_template: str | None = None,
+    relative_to: _t.PathT | None = None,
+    tag_regex: str | Pattern[str] = _config.DEFAULT_TAG_REGEX,
+    parentdir_prefix_version: str | None = None,
+    fallback_version: str | None = None,
+    fallback_root: _t.PathT = ".",
+    parse: ParseFunction | None = None,
+    git_describe_command: _t.CMD_TYPE | None = None,
+    dist_name: str | None = None,
+    version_cls: type[_VersionType] | str | None = None,
+    normalize: bool = True,
+    search_parent_directories: bool = False,
+    scm: dict[str, Any] | None = None,
+    _env: VcsEnvironment | None = None,
+) -> tuple[str, VersionProvenance]:
+    """Like ``get_version``, but also return the provenance credential.
+
+    The credential records which source actually provided the version (a VCS
+    worktree, archive metadata, a configured fallback, ...), the inputs that
+    identify the material, the resulting version metadata, and any sources
+    that were tried first but missed -- so release pipelines can tell apart
+    builds that produced the same version string from different sources.
+    """
+    config = _config_from_get_version_args(
+        root=root,
+        version_scheme=version_scheme,
+        local_scheme=local_scheme,
+        write_to=write_to,
+        write_to_template=write_to_template,
+        version_file=version_file,
+        version_file_template=version_file_template,
+        relative_to=relative_to,
+        tag_regex=tag_regex,
+        parentdir_prefix_version=parentdir_prefix_version,
+        fallback_version=fallback_version,
+        fallback_root=fallback_root,
+        parse=parse,
+        git_describe_command=git_describe_command,
+        dist_name=dist_name,
+        version_cls=version_cls,
+        normalize=normalize,
+        search_parent_directories=search_parent_directories,
+        scm=scm,
+        record_provenance=True,
+        _env=_env,
+    )
+    resolved = _resolve_and_finalize(config, force_write_version_files=True)
+
+    if resolved is None:
+        _version_missing(config)
+    version_string, scm_version = resolved
+    assert scm_version.provenance is not None
+    return version_string, scm_version.provenance
 
 
 def parse_tag_regex(tag_regex: str | Pattern[str]) -> Pattern[str]:

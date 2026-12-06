@@ -21,7 +21,7 @@ import os
 from collections.abc import Sequence
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from .. import _types as _t
 from .._run_cmd import CompletedProcess as _CompletedProcess
@@ -63,6 +63,8 @@ def run_jj(
 
 class JjWorkdir(Workdir):
     """Work directory backed by Jujutsu (jj)."""
+
+    provenance_source: ClassVar[str] = "jj-worktree"
 
     _snapshot_taken: bool = False
     """Whether a command in this process refreshed the working-copy commit."""

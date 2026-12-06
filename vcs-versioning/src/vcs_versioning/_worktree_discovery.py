@@ -22,6 +22,7 @@ from ._backends._scm_workdir import ScmWorkdir
 from ._compat import entry_points
 from ._config import Configuration
 from ._fallback_workdir import FallbackWorkdir, StaticWorkdir
+from ._provenance import ProvenanceAttempt
 
 log = logging.getLogger(__name__)
 
@@ -170,10 +171,19 @@ def discover_workdir(config: Configuration) -> AnyWorkdir | None:
     # iteration order (#1507); then nearest to the project, so a monorepo's
     # root metadata does not shadow a project's own (#1522).
     fallback_candidates.sort(key=lambda w: (w.discovery_priority, -_depth(w.path)))
+    missed_attempts: list[ProvenanceAttempt] = []
     for candidate in fallback_candidates:
         if candidate.get_scm_version() is not None:
+            candidate.missed_attempts = tuple(missed_attempts)
             log.info("using fallback workdir %s", type(candidate).__name__)
             return candidate
+        missed_attempts.append(
+            ProvenanceAttempt(
+                source=candidate.provenance_source,
+                material=candidate.provenance_material(),
+                reason=candidate.last_miss_reason or "no usable version data",
+            )
+        )
     if fallback_candidates:
         log.debug(
             "all %d fallback candidates returned None for get_scm_version",
@@ -182,6 +192,7 @@ def discover_workdir(config: Configuration) -> AnyWorkdir | None:
 
     static = StaticWorkdir(path=project_dir, _config=config)
     if static.get_scm_version() is not None:
+        static.missed_attempts = tuple(missed_attempts)
         log.info("using static fallback workdir")
         return static
 

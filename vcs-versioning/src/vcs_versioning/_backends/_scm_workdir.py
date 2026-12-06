@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from dataclasses import field as dc_field
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, overload
+from typing import TYPE_CHECKING, Any, ClassVar, overload
 
+from .._provenance import ProvenanceAttempt
 from .._scm_version import ScmVersion
 
 if TYPE_CHECKING:
@@ -157,8 +158,17 @@ class ScmWorkdir:
     path: Path
     project_root: Path = _ProjectRootDescriptor()  # type: ignore[assignment]
 
+    provenance_source: ClassVar[str] = "scm-worktree"
+    """Source label recorded in the provenance credential when this workdir
+    provides the version."""
+
     _config: Configuration | None = dc_field(default=None, repr=False, compare=False)
     """Back-reference to the ``Configuration`` that discovered this workdir."""
+
+    missed_attempts: tuple[ProvenanceAttempt, ...] = dc_field(
+        default=(), repr=False, compare=False
+    )
+    """Sources that were tried before this workdir, in the order they missed."""
 
     @property
     def _subprocess_timeout(self) -> int | None:
@@ -201,6 +211,21 @@ class ScmWorkdir:
                 "configured workdir, or set workdir._config = config explicitly."
             )
         return self._config
+
+    def provenance_material(self) -> str:
+        """Identity of the material this workdir reads, for the credential."""
+        return str(self.path)
+
+    def provenance_inputs(self, scm_version: ScmVersion) -> dict[str, str]:
+        """Distinguishing evidence drawn from the checkout, for the credential."""
+        inputs = {"tag": str(scm_version.tag), "distance": str(scm_version.distance)}
+        if scm_version.node is not None:
+            inputs["node"] = scm_version.node
+        if scm_version.branch is not None:
+            inputs["branch"] = scm_version.branch
+        if scm_version.dirty:
+            inputs["dirty"] = "true"
+        return inputs
 
     def get_scm_version(self) -> ScmVersion | None:
         raise NotImplementedError

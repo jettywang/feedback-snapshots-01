@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     else:
         from typing_extensions import Unpack
 
+    from ._provenance import VersionProvenance
+
 _P = ParamSpec("_P")
 
 log = logging.getLogger(__name__)
@@ -233,6 +235,14 @@ class ScmVersion:
     """the current time or source epoch time
     only set for unit-testing version schemes
     for real usage it must be `now(utc)` or `SOURCE_EPOCH`
+    """
+    provenance: VersionProvenance | None = dataclasses.field(
+        default=None, repr=False, compare=False
+    )
+    """optional credential recording which source provided this version
+
+    only populated when provenance recording is enabled; the default
+    resolution path leaves it ``None`` and behaves exactly as before
     """
 
     @property

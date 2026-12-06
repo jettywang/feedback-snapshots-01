@@ -119,6 +119,8 @@ def run_git(
 class GitWorkdir(Workdir):
     """experimental, may change at any time"""
 
+    provenance_source: ClassVar[str] = "git-worktree"
+
     supports_distance_scope: ClassVar[bool] = True
     """Whether ``scm.git.distance_scope`` can be honoured for this workdir.
 

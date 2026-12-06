@@ -211,6 +211,41 @@ To explore other options, try
 $ python -m setuptools_scm --help
 ```
 
+## Recording version provenance
+
+Release pipelines that sign artifacts often need to know *which* source
+provided the version -- a live VCS worktree, archive metadata
+(`.git_archival.txt`), or a configured fallback -- because identical version
+strings from different sources are not interchangeable evidence.
+
+`vcs_versioning.get_version_and_provenance()` works like `get_version()` but
+also returns a `VersionProvenance` credential linking the decision that
+actually succeeded, the inputs that identify the material, and the resulting
+version metadata:
+
+```python
+from vcs_versioning import get_version_and_provenance
+
+version, provenance = get_version_and_provenance(root=".")
+print(version)               # e.g. "1.0.0" -- still a plain string
+print(provenance.source)     # "git-worktree", "archive", "config-fallback", ...
+print(provenance.material)   # e.g. the worktree or archival file path
+print(provenance.inputs)     # distinguishing evidence (node, describe name, ...)
+print(provenance.version)    # the version metadata (tag, distance, node, ...)
+```
+
+Sources that were tried first but did not yield a version -- for example a
+`.git_archival.txt` with unexpanded `$Format:...$` placeholders -- are listed
+in `provenance.attempts`; they are never recorded as the used source.
+
+The credential serializes to JSON via `provenance.to_dict()` and can be
+checked against the version metadata found in a built artifact with
+`provenance.verify(version_fields, material=...)`, which only succeeds when
+every recorded field -- and optionally the material identity -- matches.
+
+The default `get_version()` is unchanged: it returns just the version string
+and records nothing.
+
 ## At runtime
 
 !!! tip "Recommended Approach"

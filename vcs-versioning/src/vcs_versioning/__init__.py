@@ -15,6 +15,8 @@ from ._config import (
     TagConfiguration,
 )
 from ._environment import VcsEnvironment
+from ._get_version_impl import get_version_and_provenance
+from ._provenance import ProvenanceAttempt, VersionProvenance
 from ._pyproject_reading import PyProjectData
 from ._scm_version import ScmVersion
 from ._version_cls import NonNormalizedVersion, Version
@@ -108,12 +110,15 @@ __all__ = [
     "DEFAULT_VERSION_SCHEME",
     "Configuration",
     "NonNormalizedVersion",
+    "ProvenanceAttempt",
     "PyProjectData",
     "ScmVersion",
     "TagConfiguration",
     "VcsEnvironment",
     "Version",
+    "VersionProvenance",
     "build_configuration_from_pyproject",
+    "get_version_and_provenance",
     "infer_version_string",
 ]
 
