@@ -1,11 +1,55 @@
 import argparse
 import pathlib
+import re
 import sys
-from importlib.metadata import metadata
+from importlib.metadata import Distribution, PackageNotFoundError, distributions
 
 from readme_renderer.markdown import render as render_md
 from readme_renderer.rst import render as render_rst
 from readme_renderer.txt import render as render_txt
+
+_CONTENT_TYPES = {
+    "text/x-rst": "rst",
+    "text/markdown": "md",
+    "text/plain": "txt",
+}
+
+
+def _normalize_name(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _log(message: str) -> None:
+    sys.stderr.write(f"readme_renderer: {message}\n")
+
+
+def _location(dist: Distribution) -> str:
+    path = getattr(dist, "_path", None)
+    if path is not None:
+        return str(path)
+    return str(dist.locate_file(""))
+
+
+def _find_distribution(spec: str) -> Distribution:
+    name, sep, version = (part.strip() for part in spec.partition("=="))
+    candidates = [
+        dist
+        for dist in distributions()
+        if _normalize_name(dist.metadata["Name"] or "") == _normalize_name(name)
+    ]
+    if sep:
+        candidates = [dist for dist in candidates if dist.version == version]
+    if not candidates:
+        raise PackageNotFoundError(spec)
+    if len(candidates) > 1:
+        _log(f"warning: found {len(candidates)} distributions named {name!r}:")
+        for dist in candidates:
+            _log(f"  {dist.metadata['Name']} {dist.version} at {_location(dist)}")
+        _log(
+            f"using {candidates[0].metadata['Name']} {candidates[0].version}; "
+            f"pass '{name}==<version>' to select a specific distribution"
+        )
+    return candidates[0]
 
 
 def main(cli_args: list[str] | None = None) -> None:
@@ -23,21 +67,38 @@ def main(cli_args: list[str] | None = None) -> None:
 
     content_format = args.format
     if args.package:
-        message = metadata(args.input)
+        dist = _find_distribution(args.input)
+        message = dist.metadata
         source = message.get_payload()  # type: ignore[attr-defined] # noqa: E501,RUF100 https://peps.python.org/pep-0566/
+        _log(
+            f"selected distribution: {message['Name']} {dist.version} "
+            f"at {_location(dist)}"
+        )
+
+        declared = message.get("Description-Content-Type")
+        if declared is None:
+            _log("declared Description-Content-Type: (missing; "
+                 "defaulting to text/x-rst)")
+            media_type = "text/x-rst"
+        else:
+            _log(f"declared Description-Content-Type: {declared}")
+            # Strip any media type parameters (e.g. "; charset=UTF-8").
+            media_type = declared.split(";", 1)[0].strip().lower()
 
         # Infer the format of the description from package metadata.
-        if not content_format:
-            content_type = message.get("Description-Content-Type", "text/x-rst")
-            if content_type == "text/x-rst":
-                content_format = "rst"
-            elif content_type == "text/markdown":
-                content_format = "md"
-            elif content_type == "text/plain":
-                content_format = "txt"
-            else:
-                raise ValueError(f"invalid content type {content_type} for package "
-                                 "`long_description`")
+        if content_format:
+            _log(
+                f"render format: {content_format} (--format override; "
+                "preview only, does not validate the declared "
+                "Description-Content-Type)"
+            )
+        else:
+            try:
+                content_format = _CONTENT_TYPES[media_type]
+            except KeyError:
+                raise ValueError(f"invalid content type {declared} for package "
+                                 "`long_description`") from None
+            _log(f"render format: {content_format} (from declared metadata)")
     else:
         filename = pathlib.Path(args.input)
         content_format = content_format or filename.suffix.lstrip(".")
