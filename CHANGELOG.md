@@ -1,3 +1,7 @@
+## Unreleased
+
+* `metadata_attributes` – Allow public record attributes to declare their real metadata source and provenance (`source:`/`provenance:`), reject conflicting re-mappings instead of letting the last same-key merge win, track provenance across serialization, and report `:unknown` for legacy attachments whose source cannot be confirmed
+
 ## 3.11.1 (2026-11-22)
 
 * Allow Down 6.x (@janko)
