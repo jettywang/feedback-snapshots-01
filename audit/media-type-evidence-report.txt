@@ -1,0 +1,124 @@
+==============================================================================
+媒体类型证据审计：旧记录恢复 · 探测器打开当前文件 · 同名替换对账
+问题编号 FB-20261207-WORK-58603 / Shrine 3.11.1
+本地证据库（真实 FileSystem 缓存）: /tmp/claude-501/mt-audit-report
+==============================================================================
+
+[1] 之前保存的媒体类型出现在接入的哪一步
+------------------------------------------------------------------------------
+Shrine#upload(io)                         lib/shrine.rb:208
+  └─ metadata = get_metadata(io)          lib/shrine.rb:211,288
+     └─ extract_metadata -> mime_type      lib/shrine.rb:232-238
+        ├─ 无 determine_mime_type：采信 Content-Type 并告警
+        │                                  lib/shrine.rb:265-270
+        └─ determine_mime_type 插件：分析器实际读取字节
+                                           lib/shrine/plugins/determine_mime_type.rb:70-72,25-39
+           内置 :file：IO.copy_stream 给 `file --mime-type -`
+                                           lib/shrine/plugins/determine_mime_type.rb:94-121
+  └─ UploadedFile#data 序列化 metadata    lib/shrine/uploaded_file.rb:222-224
+  审阅读取：UploadedFile#mime_type         lib/shrine/uploaded_file.rb:67-69
+
+恢复旧记录：
+Attacher#assign -> attach_cached          lib/shrine/attacher.rb:70-101
+  └─ restore_cached_data 的 cached 钩子   lib/shrine/plugins/restore_cached_data.rb:14-25
+     └─ UploadedFile#refresh_metadata!    lib/shrine/plugins/refresh_metadata.rb:15-21
+        重新 open 当前缓存文件并再次检测，刷新值合并进 metadata
+
+[2] 自述通道对照（不检测也能把 image/png 写进保存字段）
+------------------------------------------------------------------------------
+✓ act0.header_only_persists_declared_type — core extract_mime_type stored "image/png" from the Content-Type header
+✓ act0.header_channel_warns_about_untrusted_type — SHRINE WARNING: The "mime_type" Shrine metadata field will be set from the "Content-Type" request header, which might not hold the actual MIME type of the file. It is recommended to load the determine_mime_type plugin which determines MIME type from file content.
+✓ act0.header_probe_bytes_are_not_png — the same bytes are plain text while the declared type is image/png
+  日志: SHRINE WARNING: The "mime_type" Shrine metadata field will be set from the "Content-Type" request header, which might not hold the actual MIME type of the file. It is recommended to load the determine_mime_type plugin which determines MIME type from file content.
+
+[3] 两份展示类型相同的本地缓存附件（恢复时绑定版本 + 探测观测）
+------------------------------------------------------------------------------
+  ● B1-alpha  版本=b1-alpha-1c348cbe  显示名=alpha.png
+    storage=cache id=1c348cbec761f86b83ec261d4f14959b.png
+    本地路径=/tmp/claude-501/mt-audit-report/cache/1c348cbec761f86b83ec261d4f14959b.png
+    sha256=f2b834bc8ae6f0cf282cb89e6353b95e25055dac226d8c7a95ae9bc3d972a009 bytes=70
+    自述类型 declared="image/png"
+    接入检测 intake_detected="image/png" 保存值 saved_mime="image/png"
+    恢复后 restored_mime="image/png" restore_open_ids=["1c348cbec761f86b83ec261d4f14959b.png"] detector_seqs=[6]
+  ● B2-beta  版本=b2-beta-4d0d9e14  显示名=beta.png
+    storage=cache id=4d0d9e142e2f002f04979f75e59e617b.png
+    本地路径=/tmp/claude-501/mt-audit-report/cache/4d0d9e142e2f002f04979f75e59e617b.png
+    sha256=864da1a47b6620023daef5b47b629e8ece150b1c7bdaa289936fe93074e1fcb9 bytes=70
+    自述类型 declared="image/png"
+    接入检测 intake_detected="image/png" 保存值 saved_mime="image/png"
+    恢复后 restored_mime="image/png" restore_open_ids=["4d0d9e142e2f002f04979f75e59e617b.png"] detector_seqs=[9]
+
+  探测器调用序列（seq / target / 读取字节 / sha12 / 脚本返回 / 真实魔数）:
+    seq= 1 [b1-intake         ] io=DeclaredUploadIO   bytes= 70 sha=f2b834bc8ae6 returned="image/png"      magic="image/png" completed=true
+    seq= 3 [b2-intake         ] io=DeclaredUploadIO   bytes= 70 sha=864da1a47b66 returned="image/png"      magic="image/png" completed=true
+    seq= 6 [b1-restore        ] io=UploadedFile       bytes= 70 sha=f2b834bc8ae6 returned="image/png"      magic="image/png" completed=true
+    seq= 9 [b2-restore        ] io=UploadedFile       bytes= 70 sha=864da1a47b66 returned="image/png"      magic="image/png" completed=true
+    seq=11 [c-orig-intake     ] io=DeclaredUploadIO   bytes= 70 sha=b0b7323cfd09 returned="image/png"      magic="image/png" completed=true
+    seq=13 [c-repl-intake     ] io=DeclaredUploadIO   bytes= 97 sha=aab2ff394ec6 returned="text/plain"     magic="text/plain" completed=true
+    seq=16 [c-repl-restore    ] io=UploadedFile       bytes= 97 sha=aab2ff394ec6 returned=nil              magic="text/plain" completed=true
+    seq=19 [c-orig-recheck    ] io=UploadedFile       bytes= 70 sha=b0b7323cfd09 returned="image/png"      magic="image/png" completed=true
+    seq=22 [c-repl-recheck    ] io=UploadedFile       bytes= 97 sha=aab2ff394ec6 returned="text/plain"     magic="text/plain" completed=true
+
+[4] 已验证原附件 vs 同名替换件对账（report.png）
+------------------------------------------------------------------------------
+  ● C1-original  版本=c1-original-f7780eaf  显示名=report.png
+    storage=cache id=f7780eafd931e52aaa7a896d3ed61b56.png
+    本地路径=/tmp/claude-501/mt-audit-report/cache/f7780eafd931e52aaa7a896d3ed61b56.png
+    sha256=b0b7323cfd0942795ae416726f81ddc90c3845fff39ad3262a8a5c91d5926bbe bytes=70
+    自述类型 declared="image/png"
+    接入检测 intake_detected="image/png" 保存值 saved_mime="image/png"
+    报告独立复查 recheck="image/png" recheck_sha=b0b7323cfd09 seq=19
+    对账结论 status="verified"
+  ● C2-replacement  版本=c2-replacement-6008a270  显示名=report.png
+    storage=cache id=6008a270238f560e94a2df8f15cf337e.png
+    本地路径=/tmp/claude-501/mt-audit-report/cache/6008a270238f560e94a2df8f15cf337e.png
+    sha256=aab2ff394ec6d1b5dd451e714006ec0e227d41e9c7c77c0f4d02f4254303b9ee bytes=97
+    自述类型 declared="image/png"
+    接入检测 intake_detected="text/plain" 保存值 saved_mime="text/plain"
+    恢复后 restored_mime=nil restore_open_ids=["6008a270238f560e94a2df8f15cf337e.png"] detector_seqs=[16]
+    报告独立复查 recheck="text/plain" recheck_sha=aab2ff394ec6 seq=22
+    对账结论 status="declared_type_contradicts_detection"
+
+  替换件检测替身的无结果调用:
+    seq=16 target=c-repl-restore scripted=true stub_returned=nil bytes=97 magic_from_same_bytes="text/plain"
+
+  值读取序列（报告/审阅人最后读到的值）:
+    seq= 2 [B1-alpha] metadata.mime_type_at_intake = "image/png"  <= Shrine#upload extract_metadata
+    seq= 4 [B2-beta] metadata.mime_type_at_intake = "image/png"  <= Shrine#upload extract_metadata
+    seq= 7 [B1-alpha] metadata.mime_type_after_restore = "image/png"  <= restore_cached_data -> refresh_metadata!
+    seq=10 [B2-beta] metadata.mime_type_after_restore = "image/png"  <= restore_cached_data -> refresh_metadata!
+    seq=12 [C1-original] metadata.mime_type_at_intake = "image/png"  <= Shrine#upload extract_metadata
+    seq=14 [C2-replacement] metadata.mime_type_at_intake = "text/plain"  <= Shrine#upload extract_metadata
+    seq=17 [C2-replacement] metadata.mime_type_after_restore = nil  <= restore_cached_data -> refresh_metadata!
+    seq=20 [C1-original] report.independent_recheck.mime_type = "image/png"  <= AuditReport re-probe via determine_mime_type
+    seq=23 [C2-replacement] report.independent_recheck.mime_type = "text/plain"  <= AuditReport re-probe via determine_mime_type
+    seq=24 [C1-original] report.reconciliation.verdict = "verified"  <= AuditReport#reconcile
+    seq=25 [C2-replacement] report.reconciliation.verdict = "declared_type_contradicts_detection"  <= AuditReport#reconcile
+
+[5] 审计断言
+------------------------------------------------------------------------------
+✓ act0.header_only_persists_declared_type — core extract_mime_type stored "image/png" from the Content-Type header
+✓ act0.header_channel_warns_about_untrusted_type — SHRINE WARNING: The "mime_type" Shrine metadata field will be set from the "Content-Type" request header, which might not hold the actual MIME type of the file. It is recommended to load the determine_mime_type plugin which determines MIME type from file content.
+✓ act0.header_probe_bytes_are_not_png — the same bytes are plain text while the declared type is image/png
+✓ act2.two_attachments_display_same_type — restored values: B1="image/png", B2="image/png"
+✓ act2.two_versions_are_distinct — ids=1c348cbec761f86b83ec261d4f14959b.png / 4d0d9e142e2f002f04979f75e59e617b.png; sha distinct=true
+✓ act2.B1-alpha.detector_opened_current_file — storage open id="1c348cbec761f86b83ec261d4f14959b.png" path=/tmp/claude-501/mt-audit-report/cache/1c348cbec761f86b83ec261d4f14959b.png
+✓ act2.B1-alpha.detector_read_current_bytes — detector sha=f2b834bc8ae6 binding sha=f2b834bc8ae6
+✓ act2.B1-alpha.detection_completed — returned="image/png" magic="image/png"
+✓ act2.B1-alpha.last_read_value_is_redetected_type — last read="image/png" via restore_cached_data -> refresh_metadata!
+✓ act2.B2-beta.detector_opened_current_file — storage open id="4d0d9e142e2f002f04979f75e59e617b.png" path=/tmp/claude-501/mt-audit-report/cache/4d0d9e142e2f002f04979f75e59e617b.png
+✓ act2.B2-beta.detector_read_current_bytes — detector sha=864da1a47b66 binding sha=864da1a47b66
+✓ act2.B2-beta.detection_completed — returned="image/png" magic="image/png"
+✓ act2.B2-beta.last_read_value_is_redetected_type — last read="image/png" via restore_cached_data -> refresh_metadata!
+✓ act3.replacement_stub_has_one_no_result_call — call seq=16 stub=nil magic_from_bytes="text/plain"
+✓ act3.no_result_refreshed_metadata_to_nil — restore merge wrote restored mime_type=nil (the previously saved intake value was "text/plain")
+✓ act3.original_evidence_recheck_after_nil — original recheck seq=19 type="image/png" sha_match=true
+✓ act3.original_evidence_file_still_on_disk — /tmp/claude-501/mt-audit-report/cache/f7780eafd931e52aaa7a896d3ed61b56.png
+✓ act3.original_recheck_opened_its_own_version — storage open for original id f7780eafd931e52aaa7a896d3ed61b56.png at seq 18
+✓ act3.same_display_name_but_distinct_versions — name=report.png ids=f7780eafd931e52aaa7a896d3ed61b56.png vs 6008a270238f560e94a2df8f15cf337e.png
+✓ act3.replacement_declared_differs_from_detected — declared="image/png" intake_detected="text/plain" report_recheck="text/plain"
+✓ act3.report_does_not_borrow_original_evidence — replacement conclusion stays bound to its own bytes (text/plain); original stays image/png
+
+==============================================================================
+结论: AUDIT OK — 21/21 项检查通过；原证据可复查，自述类型与检测结论已按版本区分。
+==============================================================================
