@@ -67,6 +67,58 @@ Advanced users who wish to study the structure of the Windows
 Registry may find the `Registry.RegistryParse` module useful.
 This module implements all known structures of the Windows Registry.
 
+Offline baseline checks
+----------------------
+
+`Registry.BaselineCheck` provides a batch entry point for offline Windows
+baseline verification.  It keeps three evidence states distinct for every
+`(rule, source)` pair, instead of collapsing every missing read into a
+default value:
+
+- `value_present` -- the value was located and decoded.  A RegDWord `0` and
+  a RegSZ empty string `""` are real values and are never treated as missing.
+- `confirmed_absent` -- the path is inside a scope the source declared as
+  collected completely, the real `Registry.open`/value path was walked, and
+  the record is genuinely unconfigured.  The rule's baseline `default` is
+  applied (`apply_baseline_default`).
+- `not_covered` -- the source's declared collection scope does not cover the
+  path (for example a partial export).  A raw not-found here is not evidence
+  of absence; the item is flagged `manual_review`.
+- `unreadable` -- the key/value was located but the current parser failed to
+  decode it (or navigation hit a parse error); the item is flagged
+  `manual_review`.
+
+Each result carries a trace of the coverage match, every `Registry.open`
+attempt (with the resolved key path or exception), the value lookup and the
+actual value read.  Rules are evaluated independently per source, so a
+confirmed-absent conclusion from one collection is never reused for another
+source with a different scope.
+
+Python API:
+
+    from Registry.BaselineCheck import BaselineChecker, BaselineRule, RegistryHiveSource, CoverageScope
+
+    rules = [BaselineRule(id="telemetry", path=r"SOFTWARE\Policies\Example\Telemetry",
+                          value="Level", default=3, expected=3)]
+    sources = [
+        RegistryHiveSource(path="full-system.hive", source_id="full",
+                           coverage=CoverageScope([r"SOFTWARE\Policies"])),
+        RegistryHiveSource(path="partial-export.hive", source_id="partial",
+                           coverage=CoverageScope([r"SOFTWARE\Policies\Example\Settings"])),
+    ]
+    report = BaselineChecker(rules).check_batch(sources)
+    print(report.to_json())
+
+Declarative batch job (JSON with `rules` and `sources[].hive` /
+`sources[].coverage`) can be run from the command line:
+
+    python -m Registry.BaselineCheck job.json --output report.json
+    python -m Registry.BaselineCheck job.json --fail-on-review   # exit 2 if review items exist
+
+A self-contained scenario with two scoped offline hives and a parse-failure
+double is runnable via `samples/baseline_check_demo.py`, and the acceptance
+behavior is covered by `tests/test_baseline_check.py`.
+
 Wanted
 ------
   - Bug reports.
