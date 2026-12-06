@@ -235,6 +235,24 @@ class RegistryValue(object):
         """
         return self._vkrecord.timestamp()
 
+    def composite_source_report(self, allowed_paths=None):
+        """
+        Return the optional structured source-reference report for an
+        AppData ApplicationDataCompositeValue.
+
+        The report (``Registry.SettingsParse.CompositeSourceReport``) keeps
+        the full name hierarchy, the original in-stream item type, sibling
+        order and half-open byte ranges inside the composite value for every
+        item, including same-named items in nested layers.  Pass
+        ``allowed_paths`` (an iterable of full name-path tuples) to keep
+        unpermitted values withheld while still locating their ranges in the
+        original bytes.
+
+        The existing ``value()`` call keeps returning the historical plain
+        dictionary and is unaffected.
+        """
+        return self._vkrecord.composite_source_report(allowed_paths)
+
 
 class RegistryKey(object):
     """

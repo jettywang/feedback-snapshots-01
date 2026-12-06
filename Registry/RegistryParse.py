@@ -1004,6 +1004,35 @@ class VKRecord(Record):
             return parse_windows_timestamp(struct.unpack_from(str("<Q"), self.raw_data()[-8:])[0])
         raise ValueError('value does not have a timestamp')
 
+    def composite_source_report(self, allowed_paths=None):
+        """
+        Build the optional field-level source reference report for an
+        AppData ``ApplicationDataCompositeValue`` stored in this value
+        (registry type ``RegCompositeValue`` / ``0x10D``).
+
+        The registry value bytes are the serialized composite stream followed
+        by the 8-byte AppContainer settings timestamp trailer (the same
+        trailer removed by :meth:`data` before calling
+        ``SettingsParse.ParseAppDataCompositeStream``).  Report byte ranges
+        are relative to the composite stream itself; because the trailer is
+        appended after the stream, stream-relative offsets are identical to
+        offsets inside :meth:`raw_data` for every reported span.
+
+        ``allowed_paths`` optionally gates value decoding for full hierarchy
+        identities (tuples of item names); structural references, order, types
+        and ranges are always derived from the original bytes.  The legacy
+        :meth:`data` dictionary representation is unchanged.
+        """
+        data_type = self.data_type()
+        if (data_type & 0xFF) != SettingsParse.RegCompositeValue:
+            raise TypeError(
+                "composite_source_report() requires a RegCompositeValue "
+                "(0x10D) registry value, got type 0x%X" % data_type)
+        raw = self.raw_data()
+        stream = raw[:-8] if self.has_timestamp() else raw
+        return SettingsParse.ParseAppDataCompositeStreamWithReferences(
+            stream, allowed_paths=allowed_paths, registry_type=data_type)
+
     def data_type(self):
         """
         Get the data type of this value data as an unsigned integer.

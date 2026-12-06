@@ -67,6 +67,52 @@ Advanced users who wish to study the structure of the Windows
 Registry may find the `Registry.RegistryParse` module useful.
 This module implements all known structures of the Windows Registry.
 
+AppData composite settings (optional source references)
+--------------------------------------------------------
+
+AppContainer `settings.dat` values of type `RegCompositeValue` (`0x10D`)
+store a serialized `ApplicationDataCompositeValue` stream parsed by
+`Registry.SettingsParse.ParseAppDataCompositeStream`, which keeps returning
+the historical plain dictionary.  For field-level forensic review an optional
+structured evidence view is available:
+
+    from Registry import Registry
+    from Registry import SettingsParse
+
+    reg = Registry.Registry("settings.dat")
+    value = reg.root().value("SomeComposite")   # a 0x10D value
+    report = value.composite_source_report()
+
+    # Full hierarchy, original in-stream type, sibling order and the exact
+    # half-open byte interval inside the composite value:
+    inner = report.locate(("Profile", "Name"))
+    print(inner.path, inner.type_name, inner.path_indices,
+          inner.value_range.start, inner.value_range.end)
+    print(inner.value_range.read(value.raw_data()))  # original bytes
+
+The same-named `Name` items of an outer and an inner layer are two distinct
+references (`("Name",)` and `("Profile", "Name")`) with disjoint ranges.
+Alignment padding after a record is reported as a separate
+`SourceRange(kind="padding")` and is never part of a leaf value range.
+
+An allowlist of full path identities gates value disclosure while structural
+location and ranges are still derived from the original bytes:
+
+    report = value.composite_source_report(
+        allowed_paths=[("Profile", "Name")])
+    # Unauthorized containers are status "restricted" with value=None but
+    # their ranges remain provable.
+
+`SettingsParse.locate_composite_path(buf, path)` re-walks the original input
+for one identity and returns a `CompositeLocation` with status `ok`,
+`restricted`, `missing`, `unparseable` or `truncated`;
+`SettingsParse.extract_allowed_composite_items(buf, paths)` re-acquires the
+permitted sub-items with one location per request.  A runnable two-layer
+sample and its tests live in `samples/composite_source_reference.py`,
+`tests/composite_fixture.py` and
+`tests/test_composite_source_references.py`, with committed fixtures under
+`testing/reg_samples/appdata_composite/`.
+
 Wanted
 ------
   - Bug reports.
