@@ -127,3 +127,6 @@ def parse_uri(uri: str, *, hotp_factory: Callable[..., HOTP] = HOTP, totp_factor
         return hotp_factory(secret, **otp_data)
 
     raise ValueError("Not a supported OTP type")
+
+
+from . import migration  # noqa: E402
