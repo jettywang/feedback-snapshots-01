@@ -87,6 +87,31 @@ jobs:
           echo "version=$NEXT_VERSION" >> "$GITHUB_OUTPUT"
           echo "Determined version: $NEXT_VERSION for $PROJECT_NAME"
 
+      - name: Verify the prefixed tag resolves to the old baseline
+        if: steps.check.outputs.has_fragments == 'true'
+        env:
+          PROJECT_NAME: ${{ inputs.project_name }}
+          PROJECT_DIRECTORY: ${{ inputs.project_directory }}
+        run: |
+          # A project still releasing under the old "vX.Y.Z" spelling has no
+          # prefixed tag yet; nothing can be compared, and it must keep
+          # releasing.  Once its prefixed tag exists, the comparison below is
+          # mandatory.
+          if ! git tag --merged HEAD --list "${PROJECT_NAME}-v*" | grep -q .; then
+            echo "No ${PROJECT_NAME}-v tag yet; tag format not migrated, nothing to verify"
+            exit 0
+          fi
+
+          # The version string alone cannot prove the switch: two tags can
+          # format to the same version while `git describe` picks a foreign
+          # line's nearer tag.  This compares the actual baseline tag, commit
+          # and distance, and fails the release job if they disagree.
+          python src/vcs_versioning_workspace/check_tag_migration.py \
+            --repo "$PROJECT_DIRECTORY" \
+            --old-prefix "v" \
+            --new-prefix "${PROJECT_NAME}-v" \
+            --version-scheme towncrier-fragments
+
   build-changelog:
     needs: determine-version
     if: needs.determine-version.outputs.has_fragments == 'true'

@@ -153,6 +153,25 @@ When you merge the PR to `main`:
   drafts that exist, dispatches the release runs that never started, and
   closes the issue
 
+## Tag Format Migration
+
+The two packages share one Git history but tag under separate prefixes.
+Before a package moves from old-style tags (`vX.Y.Z`) to prefixed tags, run:
+
+```bash
+uv run check-tag-migration \
+    --repo . --new-prefix <package>-v
+```
+
+It compares the tag `git describe` actually selects for the old and new
+spellings -- tag, commit, and distance -- instead of the version strings.  The
+switch only passes when both select the same baseline commit at the same
+distance; a nearer tag from the other package is reported because an
+unfiltered `git describe` would silently select it.  For a maintenance line
+whose commit predates the new tags, add `--before-migration` to reproduce the
+shipped version from the old tag.  See [RELEASE_SYSTEM.md](RELEASE_SYSTEM.md)
+for the go-live checks and rollback steps.
+
 ## Workflow Architecture
 
 The release system is designed to be reusable by other projects:
