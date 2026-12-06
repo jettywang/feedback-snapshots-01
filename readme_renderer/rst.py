@@ -12,8 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import io
-from typing import IO, Any, ClassVar
+from typing import Any, ClassVar
 
 from docutils.core import publish_parts
 from docutils.nodes import Element
@@ -21,6 +20,7 @@ from docutils.utils import SystemMessage
 from docutils.writers.html5_polyglot import HTMLTranslator, Writer
 
 from .clean import clean
+from .diagnostics import CompactDiagnostics, WarningStream
 
 
 class ReadMeHTMLTranslator(HTMLTranslator):
@@ -122,13 +122,14 @@ SETTINGS = {
 
 def render(
     raw: str,
-    stream: IO[str] | None = None,
+    stream: WarningStream | None = None,
     **kwargs: Any
 ) -> str | None:
     if stream is None:
-        # Use a io.StringIO as the warning stream to prevent warnings from
-        # being printed to sys.stderr.
-        stream = io.StringIO()
+        # Use a bounded diagnostics sink as the warning stream to prevent
+        # warnings from being printed to sys.stderr, without holding the
+        # full text just to filter on whether anything was written.
+        stream = CompactDiagnostics()
 
     settings = SETTINGS.copy()
     settings["warning_stream"] = stream

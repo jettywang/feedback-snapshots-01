@@ -3,6 +3,7 @@ import pathlib
 import sys
 from importlib.metadata import metadata
 
+from readme_renderer.diagnostics import CompactDiagnostics, WarningStream
 from readme_renderer.markdown import render as render_md
 from readme_renderer.rst import render as render_rst
 from readme_renderer.txt import render as render_txt
@@ -19,6 +20,9 @@ def main(cli_args: list[str] | None = None) -> None:
     parser.add_argument('input', help="Input README file or package name")
     parser.add_argument('-o', '--output', help="Output file (default: stdout)",
                         default='-')
+    parser.add_argument("--full-diagnostics", action="store_true",
+                        help="Write raw docutils warnings to stderr instead of "
+                             "compact format/stage/location records (rst only)")
     args = parser.parse_args(cli_args)
 
     content_format = args.format
@@ -47,7 +51,13 @@ def main(cli_args: list[str] | None = None) -> None:
     if content_format == "md":
         rendered = render_md(source, stream=sys.stderr)
     elif content_format == "rst":
-        rendered = render_rst(source, stream=sys.stderr)
+        stream: WarningStream
+        if args.full_diagnostics:
+            stream = sys.stderr
+        else:
+            stream = CompactDiagnostics(sys.stderr, fmt="rst", stage="render")
+        rendered = render_rst(source, stream=stream)
+        stream.flush()
     elif content_format == "txt":
         rendered = render_txt(source, stream=sys.stderr)
     else:
