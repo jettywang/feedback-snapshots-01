@@ -1,0 +1,836 @@
+{
+  "scenario_schema": "python-registry.review-scenario-result/v1",
+  "generated_at": "2026-12-07T09:00:00+08:00",
+  "repo_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58580/workspace",
+  "acceptance": {
+    "two_registered_configs": true,
+    "registered_versions": [
+      "2025.06.01-v1-legacy",
+      "2026.12.01-v2-current"
+    ],
+    "same_value_case_a": {
+      "v1_status": "unrecognized_type",
+      "v1_decoded_value": null,
+      "v1_reason": "rule pack 2025.06.01-v1-legacy registers no approved interpretation for TimeZoneInformation\\TimeZoneKeyName; observed type RegSZ (0x1) is therefore an unrecognized type under this configuration",
+      "v2_status": "decoded",
+      "v2_decoded_value": "W. Europe Standard Time",
+      "v2_rule_id": "v2-timezone-key-name-interpretation",
+      "observed_type_name": "RegSZ",
+      "observed_type_code": 1
+    },
+    "second_material_case_b": {
+      "material_a_sha256": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+      "material_b_sha256": "5a6cf4af5b923ca89a7c0be7dc1379ae9ad4e0b1d891ae7d2be5c5e50e6fde8a",
+      "materials_distinct": true,
+      "same_size": true,
+      "v2_decoded_value_b": "E. Europe Standard Time"
+    },
+    "diff_classification": {
+      "rule_change_timezone_entry": "rule_change",
+      "evidence_change_timezone_entry": "evidence_change",
+      "standard_name_in_rule_pair": "unchanged",
+      "rule_pair_summary": {
+        "unchanged": 1,
+        "rule_change": 1
+      },
+      "evidence_pair_summary": {
+        "unchanged": 1,
+        "evidence_change": 1
+      }
+    },
+    "replay_boundaries": {
+      "legacy_v1_replay_status": "replayed",
+      "legacy_v1_matches_historical": true,
+      "legacy_v1_timezone_still_unrecognized": "unrecognized_type",
+      "archived_v0_replay_status": "rules-missing",
+      "archived_v0_recomputed": false,
+      "archived_v0_stored_timezone_status": "unrecognized_type",
+      "archived_v0_available_versions": [
+        "2025.06.01-v1-legacy",
+        "2026.12.01-v2-current"
+      ]
+    },
+    "field_visibility": {
+      "compliance_hides_raw_bytes": true,
+      "compliance_hides_source_path": true,
+      "forensic_keeps_raw_bytes": true,
+      "forensic_raw_matches_old_api": true,
+      "compliance_shows_decoded": true
+    },
+    "legacy_data_api": {
+      "case_a_timezone_value": "W. Europe Standard Time",
+      "case_a_timezone_type": "RegSZ",
+      "case_a_raw_sha256": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+      "case_b_timezone_value": "E. Europe Standard Time",
+      "case_b_timezone_type": "RegSZ"
+    }
+  },
+  "reports": {
+    "report_a_v1_legacy": "review_case/reports/report-a-v1-legacy.json",
+    "report_a_v2_current": "review_case/reports/report-a-v2-current.json",
+    "report_b_v2_current": "review_case/reports/report-b-v2-current.json",
+    "report_archived_v0_missing": "review_case/reports/report-archived-v0-missing.json"
+  },
+  "comparisons": {
+    "rule_change_a_v1_vs_a_v2": {
+      "comparison_schema": "python-registry.review-comparison/v1",
+      "generated_at": "2026-12-07T09:00:00+08:00",
+      "view_role": "compliance",
+      "headline": "原材料身份相同（同一份 hive）；规则配置不同（解释规则变化）",
+      "raw_materials": {
+        "a": {
+          "label": "case-a",
+          "name": "lineage-case-a.hive",
+          "sha256": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+          "size": 8192,
+          "hive_internal_name": ""
+        },
+        "b": {
+          "label": "case-a",
+          "name": "lineage-case-a.hive",
+          "sha256": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+          "size": 8192,
+          "hive_internal_name": ""
+        },
+        "same_identity": true,
+        "identity_change": "identical"
+      },
+      "rule_configs": {
+        "a": {
+          "pack_id": "approved-registry-decoding",
+          "rule_version": "2025.06.01-v1-legacy",
+          "title": "旧版批准解码规则包（解释规则更新前）",
+          "config_sha256": "d3c5ef6e0991f67be147285c7c77b2658d59b7e01c357c34a231db9d2e3b7265"
+        },
+        "b": {
+          "pack_id": "approved-registry-decoding",
+          "rule_version": "2026.12.01-v2-current",
+          "title": "当前批准解码规则包（新增 TimeZoneKeyName 解释）",
+          "config_sha256": "467d368cabb78cc8e4621ce40b9850342cfa1e5ce138b444341b26141567a6ef"
+        },
+        "same_config": false
+      },
+      "entries": [
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "StandardName",
+          "classification": "unchanged",
+          "outcome_changed": false,
+          "reasons": [
+            "该值适用的解码规则相同"
+          ],
+          "raw_material": {
+            "file_identity_same": true,
+            "value_raw_sha_a": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "value_raw_sha_b": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "value_bytes_same": true
+          },
+          "rule_config": {
+            "pack_version_a": "2025.06.01-v1-legacy",
+            "pack_version_b": "2026.12.01-v2-current",
+            "pack_config_same": false,
+            "applied_rule_same": true
+          },
+          "viewable_derived_a": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "StandardName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v1-standard-name-utf16",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-display-name",
+              "display_field": "time_zone_display_name"
+            },
+            "decoded_value": "@tzres.dll,-322"
+          },
+          "viewable_derived_b": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "StandardName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v1-standard-name-utf16",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-display-name",
+              "display_field": "time_zone_display_name"
+            },
+            "decoded_value": "@tzres.dll,-322"
+          },
+          "field_differences": []
+        },
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "TimeZoneKeyName",
+          "classification": "rule_change",
+          "outcome_changed": true,
+          "reasons": [
+            "该值适用的解码规则/配置不同（解释规则发生变化）"
+          ],
+          "raw_material": {
+            "file_identity_same": true,
+            "value_raw_sha_a": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "value_raw_sha_b": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "value_bytes_same": true
+          },
+          "rule_config": {
+            "pack_version_a": "2025.06.01-v1-legacy",
+            "pack_version_b": "2026.12.01-v2-current",
+            "pack_config_same": false,
+            "applied_rule_same": false
+          },
+          "viewable_derived_a": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "TimeZoneKeyName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "status": "unrecognized_type",
+            "reason": "rule pack 2025.06.01-v1-legacy registers no approved interpretation for TimeZoneInformation\\TimeZoneKeyName; observed type RegSZ (0x1) is therefore an unrecognized type under this configuration",
+            "rule_id": null,
+            "decoder": null,
+            "interpretation": null,
+            "decoded_value": null
+          },
+          "viewable_derived_b": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "TimeZoneKeyName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v2-timezone-key-name-interpretation",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true,
+                "max_bytes": 1024
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-key-name",
+              "display_field": "time_zone_key_name",
+              "requires_known_timezone": false
+            },
+            "decoded_value": "W. Europe Standard Time"
+          },
+          "field_differences": [
+            {
+              "field": "status",
+              "a": "unrecognized_type",
+              "b": "decoded"
+            },
+            {
+              "field": "reason",
+              "a": "rule pack 2025.06.01-v1-legacy registers no approved interpretation for TimeZoneInformation\\TimeZoneKeyName; observed type RegSZ (0x1) is therefore an unrecognized type under this configuration",
+              "b": null
+            },
+            {
+              "field": "rule_id",
+              "a": null,
+              "b": "v2-timezone-key-name-interpretation"
+            },
+            {
+              "field": "decoder",
+              "a": null,
+              "b": {
+                "kind": "utf16le_text",
+                "options": {
+                  "encoding": "utf-16-le",
+                  "byte_order": "little",
+                  "strip_trailing_nul": true,
+                  "max_bytes": 1024
+                }
+              }
+            },
+            {
+              "field": "interpretation",
+              "a": null,
+              "b": {
+                "semantic_type": "windows-time-zone-key-name",
+                "display_field": "time_zone_key_name",
+                "requires_known_timezone": false
+              }
+            },
+            {
+              "field": "decoded_value",
+              "a": null,
+              "b": "W. Europe Standard Time"
+            }
+          ]
+        }
+      ],
+      "report_differences": [
+        {
+          "field": "rule_config.rule_version",
+          "a": "2025.06.01-v1-legacy",
+          "b": "2026.12.01-v2-current"
+        }
+      ],
+      "classification_summary": {
+        "unchanged": 1,
+        "rule_change": 1
+      }
+    },
+    "evidence_change_a_v2_vs_b_v2": {
+      "comparison_schema": "python-registry.review-comparison/v1",
+      "generated_at": "2026-12-07T09:00:00+08:00",
+      "view_role": "compliance",
+      "headline": "原材料身份不同（确切证据变化）；规则配置相同",
+      "raw_materials": {
+        "a": {
+          "label": "case-a",
+          "name": "lineage-case-a.hive",
+          "sha256": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+          "size": 8192,
+          "hive_internal_name": ""
+        },
+        "b": {
+          "label": "case-b",
+          "name": "lineage-case-b.hive",
+          "sha256": "5a6cf4af5b923ca89a7c0be7dc1379ae9ad4e0b1d891ae7d2be5c5e50e6fde8a",
+          "size": 8192,
+          "hive_internal_name": ""
+        },
+        "same_identity": false,
+        "identity_change": "bytes-changed"
+      },
+      "rule_configs": {
+        "a": {
+          "pack_id": "approved-registry-decoding",
+          "rule_version": "2026.12.01-v2-current",
+          "title": "当前批准解码规则包（新增 TimeZoneKeyName 解释）",
+          "config_sha256": "467d368cabb78cc8e4621ce40b9850342cfa1e5ce138b444341b26141567a6ef"
+        },
+        "b": {
+          "pack_id": "approved-registry-decoding",
+          "rule_version": "2026.12.01-v2-current",
+          "title": "当前批准解码规则包（新增 TimeZoneKeyName 解释）",
+          "config_sha256": "467d368cabb78cc8e4621ce40b9850342cfa1e5ce138b444341b26141567a6ef"
+        },
+        "same_config": true
+      },
+      "entries": [
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "StandardName",
+          "classification": "unchanged",
+          "outcome_changed": false,
+          "reasons": [
+            "整份原材料身份不同，但该值字节未变（变更位于材料其他位置）",
+            "该值适用的解码规则相同"
+          ],
+          "raw_material": {
+            "file_identity_same": false,
+            "value_raw_sha_a": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "value_raw_sha_b": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "value_bytes_same": true
+          },
+          "rule_config": {
+            "pack_version_a": "2026.12.01-v2-current",
+            "pack_version_b": "2026.12.01-v2-current",
+            "pack_config_same": true,
+            "applied_rule_same": true
+          },
+          "viewable_derived_a": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "StandardName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v1-standard-name-utf16",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-display-name",
+              "display_field": "time_zone_display_name"
+            },
+            "decoded_value": "@tzres.dll,-322"
+          },
+          "viewable_derived_b": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "StandardName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v1-standard-name-utf16",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-display-name",
+              "display_field": "time_zone_display_name"
+            },
+            "decoded_value": "@tzres.dll,-322"
+          },
+          "field_differences": []
+        },
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "TimeZoneKeyName",
+          "classification": "evidence_change",
+          "outcome_changed": true,
+          "reasons": [
+            "该值的原始字节摘要不同（确切证据发生变化）",
+            "该值适用的解码规则相同"
+          ],
+          "raw_material": {
+            "file_identity_same": false,
+            "value_raw_sha_a": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "value_raw_sha_b": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042",
+            "value_bytes_same": false
+          },
+          "rule_config": {
+            "pack_version_a": "2026.12.01-v2-current",
+            "pack_version_b": "2026.12.01-v2-current",
+            "pack_config_same": true,
+            "applied_rule_same": true
+          },
+          "viewable_derived_a": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "TimeZoneKeyName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v2-timezone-key-name-interpretation",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true,
+                "max_bytes": 1024
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-key-name",
+              "display_field": "time_zone_key_name",
+              "requires_known_timezone": false
+            },
+            "decoded_value": "W. Europe Standard Time"
+          },
+          "viewable_derived_b": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "TimeZoneKeyName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v2-timezone-key-name-interpretation",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true,
+                "max_bytes": 1024
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-key-name",
+              "display_field": "time_zone_key_name",
+              "requires_known_timezone": false
+            },
+            "decoded_value": "E. Europe Standard Time"
+          },
+          "field_differences": [
+            {
+              "field": "decoded_value",
+              "a": "W. Europe Standard Time",
+              "b": "E. Europe Standard Time"
+            },
+            {
+              "field": "raw_sha256",
+              "a": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+              "b": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042"
+            }
+          ]
+        }
+      ],
+      "report_differences": [
+        {
+          "field": "material.sha256",
+          "a": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+          "b": "5a6cf4af5b923ca89a7c0be7dc1379ae9ad4e0b1d891ae7d2be5c5e50e6fde8a"
+        }
+      ],
+      "classification_summary": {
+        "unchanged": 1,
+        "evidence_change": 1
+      }
+    },
+    "rule_and_evidence_a_v1_vs_b_v2": {
+      "comparison_schema": "python-registry.review-comparison/v1",
+      "generated_at": "2026-12-07T09:00:00+08:00",
+      "view_role": "compliance",
+      "headline": "原材料与规则配置均不同：条目级分类区分证据变化与规则变化",
+      "raw_materials": {
+        "a": {
+          "label": "case-a",
+          "name": "lineage-case-a.hive",
+          "sha256": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+          "size": 8192,
+          "hive_internal_name": ""
+        },
+        "b": {
+          "label": "case-b",
+          "name": "lineage-case-b.hive",
+          "sha256": "5a6cf4af5b923ca89a7c0be7dc1379ae9ad4e0b1d891ae7d2be5c5e50e6fde8a",
+          "size": 8192,
+          "hive_internal_name": ""
+        },
+        "same_identity": false,
+        "identity_change": "bytes-changed"
+      },
+      "rule_configs": {
+        "a": {
+          "pack_id": "approved-registry-decoding",
+          "rule_version": "2025.06.01-v1-legacy",
+          "title": "旧版批准解码规则包（解释规则更新前）",
+          "config_sha256": "d3c5ef6e0991f67be147285c7c77b2658d59b7e01c357c34a231db9d2e3b7265"
+        },
+        "b": {
+          "pack_id": "approved-registry-decoding",
+          "rule_version": "2026.12.01-v2-current",
+          "title": "当前批准解码规则包（新增 TimeZoneKeyName 解释）",
+          "config_sha256": "467d368cabb78cc8e4621ce40b9850342cfa1e5ce138b444341b26141567a6ef"
+        },
+        "same_config": false
+      },
+      "entries": [
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "StandardName",
+          "classification": "unchanged",
+          "outcome_changed": false,
+          "reasons": [
+            "整份原材料身份不同，但该值字节未变（变更位于材料其他位置）",
+            "该值适用的解码规则相同"
+          ],
+          "raw_material": {
+            "file_identity_same": false,
+            "value_raw_sha_a": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "value_raw_sha_b": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "value_bytes_same": true
+          },
+          "rule_config": {
+            "pack_version_a": "2025.06.01-v1-legacy",
+            "pack_version_b": "2026.12.01-v2-current",
+            "pack_config_same": false,
+            "applied_rule_same": true
+          },
+          "viewable_derived_a": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "StandardName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v1-standard-name-utf16",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-display-name",
+              "display_field": "time_zone_display_name"
+            },
+            "decoded_value": "@tzres.dll,-322"
+          },
+          "viewable_derived_b": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "StandardName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v1-standard-name-utf16",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-display-name",
+              "display_field": "time_zone_display_name"
+            },
+            "decoded_value": "@tzres.dll,-322"
+          },
+          "field_differences": []
+        },
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "TimeZoneKeyName",
+          "classification": "rule_and_evidence_change",
+          "outcome_changed": true,
+          "reasons": [
+            "该值的原始字节摘要不同（确切证据发生变化）",
+            "该值适用的解码规则/配置不同（解释规则发生变化）"
+          ],
+          "raw_material": {
+            "file_identity_same": false,
+            "value_raw_sha_a": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "value_raw_sha_b": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042",
+            "value_bytes_same": false
+          },
+          "rule_config": {
+            "pack_version_a": "2025.06.01-v1-legacy",
+            "pack_version_b": "2026.12.01-v2-current",
+            "pack_config_same": false,
+            "applied_rule_same": false
+          },
+          "viewable_derived_a": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "TimeZoneKeyName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+            "status": "unrecognized_type",
+            "reason": "rule pack 2025.06.01-v1-legacy registers no approved interpretation for TimeZoneInformation\\TimeZoneKeyName; observed type RegSZ (0x1) is therefore an unrecognized type under this configuration",
+            "rule_id": null,
+            "decoder": null,
+            "interpretation": null,
+            "decoded_value": null
+          },
+          "viewable_derived_b": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName",
+            "selector": {
+              "key_path": "TimeZoneInformation",
+              "value_name": "TimeZoneKeyName"
+            },
+            "type_code": 1,
+            "type_name": "RegSZ",
+            "raw_sha256": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042",
+            "status": "decoded",
+            "reason": null,
+            "rule_id": "v2-timezone-key-name-interpretation",
+            "decoder": {
+              "kind": "utf16le_text",
+              "options": {
+                "encoding": "utf-16-le",
+                "byte_order": "little",
+                "strip_trailing_nul": true,
+                "max_bytes": 1024
+              }
+            },
+            "interpretation": {
+              "semantic_type": "windows-time-zone-key-name",
+              "display_field": "time_zone_key_name",
+              "requires_known_timezone": false
+            },
+            "decoded_value": "E. Europe Standard Time"
+          },
+          "field_differences": [
+            {
+              "field": "status",
+              "a": "unrecognized_type",
+              "b": "decoded"
+            },
+            {
+              "field": "reason",
+              "a": "rule pack 2025.06.01-v1-legacy registers no approved interpretation for TimeZoneInformation\\TimeZoneKeyName; observed type RegSZ (0x1) is therefore an unrecognized type under this configuration",
+              "b": null
+            },
+            {
+              "field": "rule_id",
+              "a": null,
+              "b": "v2-timezone-key-name-interpretation"
+            },
+            {
+              "field": "decoder",
+              "a": null,
+              "b": {
+                "kind": "utf16le_text",
+                "options": {
+                  "encoding": "utf-16-le",
+                  "byte_order": "little",
+                  "strip_trailing_nul": true,
+                  "max_bytes": 1024
+                }
+              }
+            },
+            {
+              "field": "interpretation",
+              "a": null,
+              "b": {
+                "semantic_type": "windows-time-zone-key-name",
+                "display_field": "time_zone_key_name",
+                "requires_known_timezone": false
+              }
+            },
+            {
+              "field": "decoded_value",
+              "a": null,
+              "b": "E. Europe Standard Time"
+            },
+            {
+              "field": "raw_sha256",
+              "a": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+              "b": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042"
+            }
+          ]
+        }
+      ],
+      "report_differences": [
+        {
+          "field": "rule_config.rule_version",
+          "a": "2025.06.01-v1-legacy",
+          "b": "2026.12.01-v2-current"
+        },
+        {
+          "field": "material.sha256",
+          "a": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+          "b": "5a6cf4af5b923ca89a7c0be7dc1379ae9ad4e0b1d891ae7d2be5c5e50e6fde8a"
+        }
+      ],
+      "classification_summary": {
+        "unchanged": 1,
+        "rule_and_evidence_change": 1
+      }
+    }
+  },
+  "replay_receipts": {
+    "report_a_v1": {
+      "report_id": "RPT-341e11986b8e2131",
+      "replay_status": "replayed",
+      "recomputed": true,
+      "matches_historical": true,
+      "required_rule_config": {
+        "pack_id": "approved-registry-decoding",
+        "rule_version": "2025.06.01-v1-legacy",
+        "config_sha256": "d3c5ef6e0991f67be147285c7c77b2658d59b7e01c357c34a231db9d2e3b7265"
+      },
+      "available_rule_versions": [
+        "2025.06.01-v1-legacy",
+        "2026.12.01-v2-current"
+      ],
+      "message": "pinned configuration 2025.06.01-v1-legacy reproduced the stored report",
+      "entry_checks": [
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "TimeZoneKeyName",
+          "matches": true,
+          "mismatches": {}
+        },
+        {
+          "key_path": "TimeZoneInformation",
+          "value_name": "StandardName",
+          "matches": true,
+          "mismatches": {}
+        }
+      ]
+    },
+    "report_archived_v0": {
+      "report_id": "RPT-755876cd55fea2a7",
+      "replay_status": "rules-missing",
+      "recomputed": false,
+      "matches_historical": null,
+      "required_rule_config": {
+        "pack_id": "approved-registry-decoding",
+        "rule_version": "2024.11.01-v0-archived",
+        "config_sha256": "1f93d0661adb74169973c469a9697acb93b2ff8df961ec9024134179a5cb2f33"
+      },
+      "available_rule_versions": [
+        "2025.06.01-v1-legacy",
+        "2026.12.01-v2-current"
+      ],
+      "message": "the local rule registry does not contain the exact configuration 2024.11.01-v0-archived pinned by the historical report; the stored report remains readable but is not recomputed with the current rules",
+      "entry_checks": null
+    }
+  }
+}

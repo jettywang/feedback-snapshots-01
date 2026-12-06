@@ -67,6 +67,36 @@ Advanced users who wish to study the structure of the Windows
 Registry may find the `Registry.RegistryParse` module useful.
 This module implements all known structures of the Windows Registry.
 
+Versioned review lineage
+------------------------
+
+`Registry.ReviewLineage` is the reproducible review entry point for
+compliance reports.  Every report pins (1) the exact content-hashed
+decoding configuration (a registered rule pack plus the decoder spec
+applied to each value), (2) the role-based visible-field rules that
+project which derived fields and raw bytes may be viewed, and
+(3) the raw material identity (SHA-256 and size of the exact hive
+bytes parsed by the legacy `Registry` API).
+
+The two locally registered configurations live in `review_rules/`
+(`registry.json` indexes `rule-pack-v1-legacy.json` and
+`rule-pack-v2-current.json`).  The end-to-end scenario in
+`review_case/` demonstrates the same value decoded legally under the
+current pack and reported as `unrecognized_type` under the legacy
+pack, plus a second material with a genuine byte change; the
+classified comparison separates `rule_change` from
+`evidence_change`.  Historical reports replay only against their
+pinned registered pack; a report whose pack is missing locally gets
+`rules-missing` and is never reinterpreted with the current rules.
+
+    python -m Registry.ReviewLineage list-packs
+    python -m Registry.ReviewLineage demo
+    python -m pytest tests/test_review_lineage.py -q
+
+See `review_case/README.md` for the full walkthrough and API
+reference.  The legacy high-level `Registry.Registry` calls are
+unchanged and remain covered by the existing test suite.
+
 Wanted
 ------
   - Bug reports.

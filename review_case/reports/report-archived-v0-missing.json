@@ -1,0 +1,209 @@
+{
+  "report_schema": "python-registry.review-report/v1",
+  "report_id": "RPT-755876cd55fea2a7",
+  "generated_at": "2024-11-20T10:30:00+08:00",
+  "tool": {
+    "module": "Registry.ReviewLineage",
+    "version": "1.0.0",
+    "python_registry": "1.3.1"
+  },
+  "material": {
+    "label": "case-a-archived",
+    "name": "lineage-case-a.hive",
+    "sha256": "8c07023d99090b354194b319264762a3107e2e5d0614f03368de64e8ca5db11e",
+    "size": 8192,
+    "hive_internal_name": "",
+    "source_path": "review_case/materials/lineage-case-a.hive"
+  },
+  "rule_config": {
+    "pack_id": "approved-registry-decoding",
+    "rule_version": "2024.11.01-v0-archived",
+    "title": "2024 年归档旧版解释规则（本地登记已停用）",
+    "status": "withdrawn-not-registered",
+    "config_sha256": "1f93d0661adb74169973c469a9697acb93b2ff8df961ec9024134179a5cb2f33",
+    "pack": {
+      "schema": "python-registry.review-rule-pack/v1",
+      "pack_id": "approved-registry-decoding",
+      "rule_version": "2024.11.01-v0-archived",
+      "title": "2024 年归档旧版解释规则（本地登记已停用）",
+      "status": "withdrawn-not-registered",
+      "registered_at": "2024-11-01T09:00:00+08:00",
+      "decoding_policy": {
+        "match": "selector-allowlist",
+        "on_unmatched_value": "unrecognized_type"
+      },
+      "rules": [
+        {
+          "rule_id": "v0-standard-name-utf16",
+          "selector": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName"
+          },
+          "expected_type_code": 1,
+          "decoder": {
+            "kind": "utf16le_text",
+            "options": {
+              "encoding": "utf-16-le",
+              "strip_trailing_nul": true
+            }
+          },
+          "interpretation": {
+            "semantic_type": "windows-time-zone-display-name"
+          }
+        }
+      ],
+      "field_rules": {
+        "compliance": {
+          "report_fields": [
+            "report_schema",
+            "report_id",
+            "generated_at",
+            "tool",
+            "material",
+            "rule_config",
+            "scope",
+            "entries",
+            "summary"
+          ],
+          "material_fields": [
+            "label",
+            "name",
+            "sha256",
+            "size",
+            "hive_internal_name"
+          ],
+          "rule_config_fields": [
+            "pack_id",
+            "rule_version",
+            "title",
+            "config_sha256"
+          ],
+          "entry_fields": [
+            "key_path",
+            "value_name",
+            "selector",
+            "type_code",
+            "type_name",
+            "raw_sha256",
+            "status",
+            "reason",
+            "rule_id",
+            "decoder",
+            "interpretation",
+            "decoded_value"
+          ]
+        },
+        "forensic": {
+          "report_fields": [
+            "report_schema",
+            "report_id",
+            "generated_at",
+            "tool",
+            "material",
+            "rule_config",
+            "scope",
+            "entries",
+            "summary"
+          ],
+          "material_fields": [
+            "label",
+            "name",
+            "source_path",
+            "sha256",
+            "size",
+            "hive_internal_name"
+          ],
+          "rule_config_fields": [
+            "pack_id",
+            "rule_version",
+            "title",
+            "config_sha256",
+            "pack"
+          ],
+          "entry_fields": [
+            "key_path",
+            "value_name",
+            "selector",
+            "type_code",
+            "type_name",
+            "raw_sha256",
+            "raw_bytes_b64",
+            "status",
+            "reason",
+            "rule_id",
+            "decoder",
+            "interpretation",
+            "decoded_value",
+            "decode_error"
+          ]
+        }
+      }
+    },
+    "availability": "not-registered-locally"
+  },
+  "scope": {
+    "targets": [
+      {
+        "key_path": "TimeZoneInformation",
+        "value_name": "TimeZoneKeyName"
+      },
+      {
+        "key_path": "TimeZoneInformation",
+        "value_name": "StandardName"
+      }
+    ]
+  },
+  "entries": [
+    {
+      "key_path": "TimeZoneInformation",
+      "value_name": "TimeZoneKeyName",
+      "selector": {
+        "key_path": "TimeZoneInformation",
+        "value_name": "TimeZoneKeyName"
+      },
+      "type_code": 1,
+      "type_name": "RegSZ",
+      "raw_sha256": "31b5e86d3e543e6bab5c24c7b5c1a256790694d16af28beaf4531a10f6ccaaa7",
+      "raw_bytes_b64": "VwAuACAARQB1AHIAbwBwAGUAIABTAHQAYQBuAGQAYQByAGQAIABUAGkAbQBlAAAA",
+      "status": "unrecognized_type",
+      "reason": "rule pack 2024.11.01-v0-archived registers no approved interpretation for TimeZoneInformation\\TimeZoneKeyName; observed type RegSZ (0x1) is therefore an unrecognized type under this configuration",
+      "rule_id": null,
+      "decoder": null,
+      "interpretation": null,
+      "decoded_value": null,
+      "decode_error": null
+    },
+    {
+      "key_path": "TimeZoneInformation",
+      "value_name": "StandardName",
+      "selector": {
+        "key_path": "TimeZoneInformation",
+        "value_name": "StandardName"
+      },
+      "type_code": 1,
+      "type_name": "RegSZ",
+      "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+      "raw_bytes_b64": "QAB0AHoAcgBlAHMALgBkAGwAbAAsAC0AMwAyADIAAAA=",
+      "status": "decoded",
+      "reason": null,
+      "rule_id": "v0-standard-name-utf16",
+      "decoder": {
+        "kind": "utf16le_text",
+        "options": {
+          "encoding": "utf-16-le",
+          "strip_trailing_nul": true
+        }
+      },
+      "interpretation": {
+        "semantic_type": "windows-time-zone-display-name"
+      },
+      "decoded_value": "@tzres.dll,-322",
+      "decode_error": null
+    }
+  ],
+  "summary": {
+    "unrecognized_type": 1,
+    "decoded": 1
+  },
+  "archive_note": "This 2024 report was produced with 2024.11.01-v0-archived. The pack is absent from the current local rule registry; replay must report rules-missing and must not substitute the current v2 interpretation."
+}

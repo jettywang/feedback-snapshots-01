@@ -1,0 +1,272 @@
+{
+  "report_schema": "python-registry.review-report/v1",
+  "report_id": "RPT-1e36a0b5ff9618b5",
+  "generated_at": "2026-12-07T09:00:00+08:00",
+  "tool": {
+    "module": "Registry.ReviewLineage",
+    "version": "1.0.0",
+    "python_registry": "1.3.1"
+  },
+  "material": {
+    "label": "case-b",
+    "name": "lineage-case-b.hive",
+    "sha256": "5a6cf4af5b923ca89a7c0be7dc1379ae9ad4e0b1d891ae7d2be5c5e50e6fde8a",
+    "size": 8192,
+    "hive_internal_name": "",
+    "source_path": "review_case/materials/lineage-case-b.hive"
+  },
+  "rule_config": {
+    "pack_id": "approved-registry-decoding",
+    "rule_version": "2026.12.01-v2-current",
+    "title": "当前批准解码规则包（新增 TimeZoneKeyName 解释）",
+    "status": "registered",
+    "config_sha256": "467d368cabb78cc8e4621ce40b9850342cfa1e5ce138b444341b26141567a6ef",
+    "pack": {
+      "schema": "python-registry.review-rule-pack/v1",
+      "pack_id": "approved-registry-decoding",
+      "rule_version": "2026.12.01-v2-current",
+      "title": "当前批准解码规则包（新增 TimeZoneKeyName 解释）",
+      "status": "registered",
+      "approved_by": "compliance-review-board",
+      "registered_at": "2026-12-01T09:00:00+08:00",
+      "change_from_previous": "新增 v2-timezone-key-name-interpretation：对 TimeZoneInformation\\TimeZoneKeyName（RegSZ, 0x1）按 UTF-16LE 解码并给出时区键名的结构化解释；既有 StandardName/Bias 规则的具体解码配置保持不变。",
+      "decoding_policy": {
+        "match": "selector-allowlist",
+        "on_unmatched_value": "unrecognized_type",
+        "note": "只有在本包 rules 中按完整键路径与值名登记、且实际类型与 expected_type_code 一致的值，才允许给出合法解读；登记类型与实际类型不符时拦截派生负载，状态为 type_mismatch。"
+      },
+      "rules": [
+        {
+          "rule_id": "v2-timezone-key-name-interpretation",
+          "selector": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "TimeZoneKeyName"
+          },
+          "expected_type_code": 1,
+          "decoder": {
+            "kind": "utf16le_text",
+            "options": {
+              "encoding": "utf-16-le",
+              "byte_order": "little",
+              "strip_trailing_nul": true,
+              "max_bytes": 1024
+            }
+          },
+          "interpretation": {
+            "semantic_type": "windows-time-zone-key-name",
+            "display_field": "time_zone_key_name",
+            "requires_known_timezone": false
+          }
+        },
+        {
+          "rule_id": "v1-standard-name-utf16",
+          "selector": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "StandardName"
+          },
+          "expected_type_code": 1,
+          "decoder": {
+            "kind": "utf16le_text",
+            "options": {
+              "encoding": "utf-16-le",
+              "byte_order": "little",
+              "strip_trailing_nul": true
+            }
+          },
+          "interpretation": {
+            "semantic_type": "windows-time-zone-display-name",
+            "display_field": "time_zone_display_name"
+          }
+        },
+        {
+          "rule_id": "v1-bias-dword",
+          "selector": {
+            "key_path": "TimeZoneInformation",
+            "value_name": "Bias"
+          },
+          "expected_type_code": 4,
+          "decoder": {
+            "kind": "dword_le",
+            "options": {
+              "byte_order": "little",
+              "signed": true
+            }
+          },
+          "interpretation": {
+            "semantic_type": "windows-time-zone-bias-minutes",
+            "display_field": "bias_minutes"
+          }
+        }
+      ],
+      "field_rules": {
+        "schema": "visible-fields/v1",
+        "default_role": "compliance",
+        "roles": {
+          "compliance": {
+            "description": "合规复查视图：保留原材料身份摘要、规则坐标、观测类型与被批准的派生值；不显示原始字节负载与本机来源路径。",
+            "report_fields": [
+              "report_schema",
+              "report_id",
+              "generated_at",
+              "tool",
+              "material",
+              "rule_config",
+              "scope",
+              "entries",
+              "summary"
+            ],
+            "material_fields": [
+              "label",
+              "name",
+              "sha256",
+              "size",
+              "hive_internal_name"
+            ],
+            "rule_config_fields": [
+              "pack_id",
+              "rule_version",
+              "title",
+              "config_sha256"
+            ],
+            "entry_fields": [
+              "key_path",
+              "value_name",
+              "selector",
+              "type_code",
+              "type_name",
+              "raw_sha256",
+              "status",
+              "reason",
+              "rule_id",
+              "decoder",
+              "interpretation",
+              "decoded_value"
+            ]
+          },
+          "forensic": {
+            "description": "取证视图：在合规字段之外保留原始字节 Base64、来源路径与完整规则包，用于逐字节复核。",
+            "report_fields": [
+              "report_schema",
+              "report_id",
+              "generated_at",
+              "tool",
+              "material",
+              "rule_config",
+              "scope",
+              "entries",
+              "summary"
+            ],
+            "material_fields": [
+              "label",
+              "name",
+              "source_path",
+              "sha256",
+              "size",
+              "hive_internal_name"
+            ],
+            "rule_config_fields": [
+              "pack_id",
+              "rule_version",
+              "title",
+              "config_sha256",
+              "pack"
+            ],
+            "entry_fields": [
+              "key_path",
+              "value_name",
+              "selector",
+              "type_code",
+              "type_name",
+              "raw_sha256",
+              "raw_bytes_b64",
+              "status",
+              "reason",
+              "rule_id",
+              "decoder",
+              "interpretation",
+              "decoded_value",
+              "decode_error"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": {
+    "targets": [
+      {
+        "key_path": "TimeZoneInformation",
+        "value_name": "TimeZoneKeyName"
+      },
+      {
+        "key_path": "TimeZoneInformation",
+        "value_name": "StandardName"
+      }
+    ]
+  },
+  "entries": [
+    {
+      "key_path": "TimeZoneInformation",
+      "value_name": "TimeZoneKeyName",
+      "selector": {
+        "key_path": "TimeZoneInformation",
+        "value_name": "TimeZoneKeyName"
+      },
+      "type_code": 1,
+      "type_name": "RegSZ",
+      "raw_sha256": "35f03186929971041de3fe5ac0d8963280f085577a856f517c35c2651a335042",
+      "raw_bytes_b64": "RQAuACAARQB1AHIAbwBwAGUAIABTAHQAYQBuAGQAYQByAGQAIABUAGkAbQBlAAAA",
+      "status": "decoded",
+      "reason": null,
+      "rule_id": "v2-timezone-key-name-interpretation",
+      "decoder": {
+        "kind": "utf16le_text",
+        "options": {
+          "encoding": "utf-16-le",
+          "byte_order": "little",
+          "strip_trailing_nul": true,
+          "max_bytes": 1024
+        }
+      },
+      "interpretation": {
+        "semantic_type": "windows-time-zone-key-name",
+        "display_field": "time_zone_key_name",
+        "requires_known_timezone": false
+      },
+      "decoded_value": "E. Europe Standard Time",
+      "decode_error": null
+    },
+    {
+      "key_path": "TimeZoneInformation",
+      "value_name": "StandardName",
+      "selector": {
+        "key_path": "TimeZoneInformation",
+        "value_name": "StandardName"
+      },
+      "type_code": 1,
+      "type_name": "RegSZ",
+      "raw_sha256": "e4f36d1bf3a2d8e5ba50deec7a114272e9253e815a114dae52048f7300b4b0bd",
+      "raw_bytes_b64": "QAB0AHoAcgBlAHMALgBkAGwAbAAsAC0AMwAyADIAAAA=",
+      "status": "decoded",
+      "reason": null,
+      "rule_id": "v1-standard-name-utf16",
+      "decoder": {
+        "kind": "utf16le_text",
+        "options": {
+          "encoding": "utf-16-le",
+          "byte_order": "little",
+          "strip_trailing_nul": true
+        }
+      },
+      "interpretation": {
+        "semantic_type": "windows-time-zone-display-name",
+        "display_field": "time_zone_display_name"
+      },
+      "decoded_value": "@tzres.dll,-322",
+      "decode_error": null
+    }
+  ],
+  "summary": {
+    "decoded": 2
+  }
+}

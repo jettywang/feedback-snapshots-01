@@ -1,0 +1,25 @@
+{
+  "schema": "python-registry.review-rule-registry/v1",
+  "registry_id": "local-approved-decoding-configs",
+  "title": "本地已登记的注册表审阅解码配置",
+  "description": "合规审阅入口只从本登记目录解析报告钉住的解码配置。每份配置是一个自包含的批准解释规则包，config_sha256 为其规范化 JSON 的 SHA-256。",
+  "registered_at": "2026-12-07T00:00:00+08:00",
+  "packs": [
+    {
+      "pack_id": "approved-registry-decoding",
+      "rule_version": "2025.06.01-v1-legacy",
+      "file": "rule-pack-v1-legacy.json",
+      "status": "registered",
+      "generation": "before-update",
+      "label": "旧版批准解释规则（规则更新前）"
+    },
+    {
+      "pack_id": "approved-registry-decoding",
+      "rule_version": "2026.12.01-v2-current",
+      "file": "rule-pack-v2-current.json",
+      "status": "registered",
+      "generation": "after-update",
+      "label": "当前批准解释规则（新增时区键值解释）"
+    }
+  ]
+}

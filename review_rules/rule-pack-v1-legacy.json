@@ -1,0 +1,76 @@
+{
+  "schema": "python-registry.review-rule-pack/v1",
+  "pack_id": "approved-registry-decoding",
+  "rule_version": "2025.06.01-v1-legacy",
+  "title": "旧版批准解码规则包（解释规则更新前）",
+  "status": "registered",
+  "approved_by": "compliance-review-board",
+  "registered_at": "2025-06-01T09:00:00+08:00",
+  "superseded_by": "2026.12.01-v2-current",
+  "decoding_policy": {
+    "match": "selector-allowlist",
+    "on_unmatched_value": "unrecognized_type",
+    "note": "只有在本包 rules 中按完整键路径与值名登记、且实际类型与 expected_type_code 一致的值，才允许给出合法解读；其余值保留观测类型与原始字节摘要，状态为未识别类型。"
+  },
+  "rules": [
+    {
+      "rule_id": "v1-standard-name-utf16",
+      "selector": {
+        "key_path": "TimeZoneInformation",
+        "value_name": "StandardName"
+      },
+      "expected_type_code": 1,
+      "decoder": {
+        "kind": "utf16le_text",
+        "options": {
+          "encoding": "utf-16-le",
+          "byte_order": "little",
+          "strip_trailing_nul": true
+        }
+      },
+      "interpretation": {
+        "semantic_type": "windows-time-zone-display-name",
+        "display_field": "time_zone_display_name"
+      }
+    },
+    {
+      "rule_id": "v1-bias-dword",
+      "selector": {
+        "key_path": "TimeZoneInformation",
+        "value_name": "Bias"
+      },
+      "expected_type_code": 4,
+      "decoder": {
+        "kind": "dword_le",
+        "options": {
+          "byte_order": "little",
+          "signed": true
+        }
+      },
+      "interpretation": {
+        "semantic_type": "windows-time-zone-bias-minutes",
+        "display_field": "bias_minutes"
+      }
+    }
+  ],
+  "field_rules": {
+    "schema": "visible-fields/v1",
+    "default_role": "compliance",
+    "roles": {
+      "compliance": {
+        "description": "合规复查视图：保留原材料身份摘要、规则坐标、观测类型与被批准的派生值；不显示原始字节负载与本机来源路径。",
+        "report_fields": ["report_schema", "report_id", "generated_at", "tool", "material", "rule_config", "scope", "entries", "summary"],
+        "material_fields": ["label", "name", "sha256", "size", "hive_internal_name"],
+        "rule_config_fields": ["pack_id", "rule_version", "title", "config_sha256"],
+        "entry_fields": ["key_path", "value_name", "selector", "type_code", "type_name", "raw_sha256", "status", "reason", "rule_id", "decoder", "interpretation", "decoded_value"]
+      },
+      "forensic": {
+        "description": "取证视图：在合规字段之外保留原始字节 Base64、来源路径与完整规则包，用于逐字节复核。",
+        "report_fields": ["report_schema", "report_id", "generated_at", "tool", "material", "rule_config", "scope", "entries", "summary"],
+        "material_fields": ["label", "name", "source_path", "sha256", "size", "hive_internal_name"],
+        "rule_config_fields": ["pack_id", "rule_version", "title", "config_sha256", "pack"],
+        "entry_fields": ["key_path", "value_name", "selector", "type_code", "type_name", "raw_sha256", "raw_bytes_b64", "status", "reason", "rule_id", "decoder", "interpretation", "decoded_value", "decode_error"]
+      }
+    }
+  }
+}
