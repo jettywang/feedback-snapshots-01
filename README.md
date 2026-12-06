@@ -105,6 +105,59 @@ class TestApp < Test::Unit::TestCase
 end
 ```
 
+## Request excerpts and request-chain records
+
+For release regression evidence that is shared with external maintainers,
+`Rack::Test::Session` records every hop in request-chain order through one
+recording entry point.
+
+* `session.request_records` (alias `session.records`) returns the internal
+  `Rack::Test::RequestRecord` objects. Each record keeps the exact Rack
+  environment the application received together with the original
+  `Rack::Request` and `Rack::MockResponse` objects, so assertions can still
+  inspect the complete, untrimmed objects (`record.env`, `record.request`,
+  `record.response`).
+* `session.request_excerpts` (alias `session.excerpts`) returns the frozen
+  public `Rack::Test::RequestExcerpt` debug objects. The default field list
+  `Rack::Test::RequestExcerpt::DEFAULT_FIELDS` contains `sequence`, `chain_id`,
+  `method`, `uri`, `path`, `query_string`, `request_headers`, `status`,
+  `response_headers`, and `body`. Each field is available as a reader
+  (`excerpt.status`) and through `excerpt.to_h`.
+* `session.request_report` (alias `session.report`) returns a
+  `Rack::Test::RequestReport` whose `#to_h` and `#to_json` are the report
+  structure handed to the release report. The debug objects and the report
+  are projected through the same ordered field list, which is also embedded
+  in the report's `field_list`.
+
+Header observations are `Rack::Test::RecordedField` values with an explicit
+delivery state. A field the stage delivered has `state: "delivered"` and may
+still have an empty value (`RecordedField#empty?`, for example
+`X-Empty: ""`); a field the stage did not deliver for that hop has
+`state: "not_delivered"` (`RecordedField#not_delivered?`). Resolve any header
+with `excerpt.request_header("X-Name")` or
+`excerpt.response_header("X-Name")`. An approved release manifest can be
+supplied as a custom field list:
+
+```ruby
+fields = Rack::Test::RequestExcerpt.default_fields + [
+  Rack::Test::ExcerptField.header(:x_trace, "X-Trace", stage: :request),
+  Rack::Test::ExcerptField.header(:location, "Location", stage: :response)
+]
+session = Rack::Test::Session.new(app, excerpt_fields: fields)
+```
+
+Excerpts freeze their values at request time from the environment the app
+actually received and that hop's response. Updating the session default
+headers later with `session.header` does not rewrite earlier excerpts.
+
+A complete multi-hop regression (a same-named header overwritten on the
+second hop, an early return on the third hop, per-hop comparison of app
+headers, public excerpts and internal records, and the missing-versus-empty
+report distinction) lives in
+`spec/rack/test/request_excerpt_spec.rb` with the reusable in-memory app in
+`spec/fixtures/request_chain_app.rb`. A runnable report demo is at
+`examples/request_excerpt_report.rb`.
+
 ## Install
 
 To install the latest release as a gem:

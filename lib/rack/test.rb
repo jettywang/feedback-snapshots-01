@@ -25,6 +25,7 @@ require_relative 'test/utils'
 require_relative 'test/methods'
 require_relative 'test/uploaded_file'
 require_relative 'test/version'
+require_relative 'test/record'
 
 module Rack
   module Test
@@ -54,12 +55,12 @@ module Rack
       extend Forwardable
       include Rack::Test::Utils
 
-      def self.new(app, default_host = DEFAULT_HOST) # :nodoc:
+      def self.new(app, default_host = DEFAULT_HOST, **options, &block) # :nodoc:
         if app.is_a?(self)
           # Backwards compatibility for initializing with Rack::MockSession
           app
         else
-          super
+          super(app, default_host, **options, &block)
         end
       end
 
@@ -68,6 +69,26 @@ module Rack
 
       # The default host used for the session for when using paths for URIs.
       attr_reader :default_host
+
+      # The ordered internal records ({Rack::Test::RequestRecord}) for every
+      # request hop issued by this session, in request-chain order. Each record
+      # keeps the complete environment, request, and response objects for
+      # assertions and debugging.
+      attr_reader :request_records
+
+      # Public shortcut for {#request_records}.
+      alias records request_records
+
+      # The field list used to project each public
+      # {Rack::Test::RequestExcerpt} (the direct debug object) and the release
+      # report ({#request_report}). Defaults to
+      # {Rack::Test::RequestExcerpt::DEFAULT_FIELDS}. Set this before issuing
+      # requests; excerpts freeze their values at request time, so later
+      # changes to session defaults or this list do not rewrite old excerpts.
+      attr_accessor :excerpt_fields
+
+      # A stable identifier for this session's request chain.
+      attr_reader :chain_id
 
       # Creates a Rack::Test::Session for a given Rack app or Rack::Test::BasicSession.
       #
@@ -96,13 +117,16 @@ module Rack
       # submitted in #last_request. The methods store a Rack::MockResponse based on the
       # response in #last_response. #last_response is also returned by the methods.
       # If a block is given, #last_response is also yielded to the block.
-      def initialize(app, default_host = DEFAULT_HOST)
+      def initialize(app, default_host = DEFAULT_HOST, excerpt_fields: RequestExcerpt::DEFAULT_FIELDS)
         @env = {}
         @app = app
         @after_request = []
         @default_host = default_host
         @last_request = nil
         @last_response = nil
+        @request_records = []
+        @chain_id = "rack-test-chain-#{object_id}"
+        @excerpt_fields = excerpt_fields
         clear_cookies
       end
 
@@ -142,6 +166,39 @@ module Rack
         raise Error, 'No response yet. Request a page first.' unless @last_response
         @last_response
       end
+
+      # Return the internal complete record for the last request hop. It keeps
+      # the exact environment the app received plus the original request and
+      # response objects for assertions. Raises an error if no requests have
+      # been sent yet.
+      def last_request_record
+        raise Error, 'No request yet. Request a page first.' if @request_records.empty?
+        @request_records.last
+      end
+      alias last_record last_request_record
+
+      # Return the public excerpt ({Rack::Test::RequestExcerpt}) for the last
+      # request hop, projected through the session's shared field list.
+      def last_excerpt
+        last_request_record.excerpt
+      end
+
+      # Return all public request excerpts in request-chain order. Each excerpt
+      # is frozen from the environment the app actually received, that hop's
+      # response, and the hop's chain sequence.
+      def request_excerpts
+        @request_records.map(&:excerpt)
+      end
+      alias excerpts request_excerpts
+
+      # Build the external release report ({Rack::Test::RequestReport}) for the
+      # whole request chain. The report is projected from the same excerpts and
+      # field list as the direct debug objects (#request_excerpts and
+      # #last_excerpt).
+      def request_report
+        RequestReport.new(request_excerpts, chain_id: @chain_id)
+      end
+      alias report request_report
 
       # Issue a request to the Rack app for the given URI and optional Rack
       # environment.  Example:
@@ -257,6 +314,7 @@ module Rack
         response = @last_response
         cookie_jar = @cookie_jar.dup
         after_request = @after_request.dup
+        request_records = @request_records.dup
 
         begin
           yield
@@ -265,6 +323,7 @@ module Rack
           @last_response = response
           @cookie_jar = cookie_jar
           @after_request = after_request
+          @request_records = request_records
         end
       end
 
@@ -369,20 +428,38 @@ module Rack
 
       # Submit the request with the given URI and rack environment to
       # the mock session.  Returns and potentially yields the last response.
+      #
+      # This is the single recording entry point: every hop builds one
+      # internal {RequestRecord} (complete env/request/response objects) and
+      # one frozen public {RequestExcerpt} from the exact environment the app
+      # received, that hop's response, and the chain sequence.
       def process_request(uri, env)
         env['HTTP_COOKIE'] ||= cookie_jar.for(uri)
-        @last_request = Rack::Request.new(env)
+        request = Rack::Request.new(env)
         status, headers, body = @app.call(env).to_a
 
-        @last_response = MockResponse.new(status, headers, body, env['rack.errors'].flush)
+        response = MockResponse.new(status, headers, body, env['rack.errors'].flush)
         close_body(body)
-        cookie_jar.merge(last_response.headers['set-cookie'], uri)
+        cookie_jar.merge(response.headers['set-cookie'], uri)
+
+        record = RequestRecord.new(
+          sequence: @request_records.size + 1,
+          chain_id: @chain_id,
+          env: env,
+          request: request,
+          response: response
+        )
+        record.excerpt = RequestExcerpt.from_record(record, @excerpt_fields)
+        @request_records << record
+
+        @last_request = request
+        @last_response = response
         @after_request.each(&:call)
-        @last_response.finish
+        response.finish
 
-        yield @last_response if block_given?
+        yield response if block_given?
 
-        @last_response
+        response
       end
 
       # Return the default content type to use when none is given.

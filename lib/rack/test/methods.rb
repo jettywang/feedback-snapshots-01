@@ -10,7 +10,10 @@ module Rack
     # for their documentation). It defines the following methods that are delegated
     # to the current session: :request, :get, :post, :put, :patch, :delete, :options,
     # :head, :custom_request, :follow_redirect!, :header, :env, :set_cookie,
-    # :clear_cookies, :authorize, :basic_authorize, :last_response, and :last_request.
+    # :clear_cookies, :authorize, :basic_authorize, :last_response, and :last_request,
+    # plus the request-chain recording entry points :request_records, :records,
+    # :last_request_record, :last_record, :request_excerpts, :excerpts,
+    # :last_excerpt, :request_report, and :report.
     #
     # Example:
     #
@@ -84,6 +87,15 @@ module Rack
         :basic_authorize,
         :last_response,
         :last_request,
+        :request_records,
+        :records,
+        :last_request_record,
+        :last_record,
+        :request_excerpts,
+        :excerpts,
+        :last_excerpt,
+        :request_report,
+        :report,
       )
 
       # Private accessor to avoid uninitialized instance variable warning in Ruby 2.*

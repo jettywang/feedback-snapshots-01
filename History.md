@@ -1,3 +1,17 @@
+## Unreleased
+
+* Minor enhancements:
+  * Add chain-ordered request recording for release regression excerpts:
+    `Rack::Test::Session#request_records`/`#records` expose the internal
+    `Rack::Test::RequestRecord` objects (complete environment, request and
+    response), while `#request_excerpts`/`#excerpts` and `#request_report`/
+    `#report` provide frozen public `Rack::Test::RequestExcerpt` debug objects
+    and the JSON-safe `Rack::Test::RequestReport`. Debug objects and reports
+    share one `Rack::Test::RequestExcerpt` field list, and header fields carry
+    an explicit `delivered`/`not_delivered` state so an undelivered stage
+    field is distinct from an empty value. Excerpts are frozen per hop and are
+    not rewritten by later session default-header changes.
+
 ## 2.3.0 / 2026-10-21
 
 * Bug fixes:
