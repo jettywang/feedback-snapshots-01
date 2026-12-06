@@ -1,0 +1,135 @@
+Rack::Session::Pool concurrency replay
+rack-session version: 2.1.2
+
+================================================================================
+SCENARIO 1: WRITE first, then RENEW
+================================================================================
+  seed: public SID=9a72c4b14b2f... pref=v1
+      after seed: pool size=1
+        [private] 2::c2005187f0e8d36... => {"pref" => "v1"}
+  waiting until BOTH requests have loaded the same snapshot...
+  loaded roles: [:renew, :write]
+  actual commit order : [:write, :renew]
+  response(:write)    Set-Cookie: nil
+  response(:renew) Set-Cookie: "rack.session=9779f2d8b900447a8c5ecc725eea67cacef82ff706ddce7c4890db3e89f2168f; path=/; httponly"
+  middleware warnings : []
+      final store: pool size=1
+        [private] 2::781e07f21e225ab... => {"pref" => "renewed"}
+  public SID: old=9a72c4b14b2f... new=9779f2d8b900...
+  --- next hop reads ---
+      next-hop[old cookie] presented=9a72c4b14b2f... pref=nil sid_used=d32e87c9bec3...
+      next-hop[new cookie] presented=9779f2d8b900... pref="renewed" sid_used=9779f2d8b900...
+
+================================================================================
+SCENARIO 2: RENEW first, then WRITE
+================================================================================
+  seed: public SID=d732d9462557... pref=v1
+      after seed: pool size=1
+        [private] 2::fc75a8da4d9201e... => {"pref" => "v1"}
+  waiting until BOTH requests have loaded the same snapshot...
+  loaded roles: [:renew, :write]
+  actual commit order : [:renew, :write]
+  response(:write)    Set-Cookie: nil
+  response(:renew) Set-Cookie: "rack.session=1d491f23d901f5a101f5c3f89293d7803d606655f623d9f4fa15e6893bee64ce; path=/; httponly"
+  middleware warnings : ["Warning! Rack::Session::Pool failed to save session. Content dropped."]
+      final store: pool size=1
+        [private] 2::e4f775f763d64ce... => {"pref" => "renewed"}
+  public SID: old=d732d9462557... new=1d491f23d901...
+  --- next hop reads ---
+      next-hop[old cookie] presented=d732d9462557... pref=nil sid_used=4dea230f0141...
+      next-hop[new cookie] presented=1d491f23d901... pref="renewed" sid_used=1d491f23d901...
+
+================================================================================
+SCENARIO 3: WRITE first, then DROP
+================================================================================
+  seed: public SID=c6713c86b70d... pref=v1
+      after seed: pool size=1
+        [private] 2::28fa0a4d9c9a496... => {"pref" => "v1"}
+  waiting until BOTH requests have loaded the same snapshot...
+  loaded roles: [:drop, :write]
+  actual commit order : [:write, :drop]
+  response(:write)    Set-Cookie: nil
+  response(:drop ) Set-Cookie: nil
+  middleware warnings : []
+      final store: pool size=0
+  public SID: old=c6713c86b70d... new=none...
+  --- next hop reads ---
+      next-hop[old cookie] presented=c6713c86b70d... pref=nil sid_used=da76e6d14bd2...
+
+================================================================================
+SCENARIO 4: DROP first, then WRITE
+================================================================================
+  seed: public SID=d40618e33558... pref=v1
+      after seed: pool size=1
+        [private] 2::8baaf1c74b5e1af... => {"pref" => "v1"}
+  waiting until BOTH requests have loaded the same snapshot...
+  loaded roles: [:drop, :write]
+  actual commit order : [:drop, :write]
+  response(:write)    Set-Cookie: nil
+  response(:drop ) Set-Cookie: nil
+  middleware warnings : ["Warning! Rack::Session::Pool failed to save session. Content dropped."]
+      final store: pool size=0
+  public SID: old=d40618e33558... new=none...
+  --- next hop reads ---
+      next-hop[old cookie] presented=d40618e33558... pref=nil sid_used=60353bbfffe7...
+
+================================================================================
+CONTROL: two UNRELATED sessions, same app, concurrent commits
+================================================================================
+  session A SID=a0ff5400c3a5... pref=A-v1
+  session B SID=8d7333f14f45... pref=B-v1
+      after seed: pool size=2
+        [private] 2::7d425e51847291b... => {"pref" => "A-v1"}
+        [private] 2::1f6d13b1d2d9586... => {"pref" => "B-v1"}
+  loaded roles: [:control_a, :control_b]
+  commit order: [:control_a, :control_b]
+  A Set-Cookie: nil
+  B Set-Cookie: nil
+      final store: pool size=2
+        [private] 2::7d425e51847291b... => {"pref" => "A-v2"}
+        [private] 2::1f6d13b1d2d9586... => {"pref" => "B-v2"}
+  --- next hop reads ---
+      next-hop[session A ] presented=a0ff5400c3a5... pref="A-v2" sid_used=a0ff5400c3a5...
+      next-hop[session B ] presented=8d7333f14f45... pref="B-v2" sid_used=8d7333f14f45...
+
+################################################################################
+# PRE-2.1.1 REPLAY: write_session has NO existence guard (CVE-2025-46336)
+################################################################################
+
+================================================================================
+LEGACY A: RENEW first, then WRITE (no guard)
+================================================================================
+  seed: public SID=2d7be9245b09... pref=v1
+      after seed: pool size=1
+        [private] 2::ee333ab3a356721... => {"pref" => "v1"}
+  waiting until BOTH requests have loaded the same snapshot...
+  loaded roles: [:renew, :write]
+  actual commit order : [:renew, :write]
+  response(:write)    Set-Cookie: nil
+  response(:renew) Set-Cookie: "rack.session=be5655387256bdba3f954878225b1ed0e0ec0bb8a97890b9a5449b88abf04a9d; path=/; httponly"
+  middleware warnings : []
+      final store: pool size=2
+        [private] 2::8d1fdb586b68c6c... => {"pref" => "renewed"}
+        [private] 2::ee333ab3a356721... => {"pref" => "v2"}
+  public SID: old=2d7be9245b09... new=be5655387256...
+  --- next hop reads ---
+      next-hop[old cookie] presented=2d7be9245b09... pref="v2" sid_used=2d7be9245b09...
+      next-hop[new cookie] presented=be5655387256... pref="renewed" sid_used=be5655387256...
+
+================================================================================
+LEGACY B: DROP first, then WRITE (no guard)
+================================================================================
+  seed: public SID=4079ff24fc35... pref=v1
+      after seed: pool size=1
+        [private] 2::95c00f8840f270a... => {"pref" => "v1"}
+  waiting until BOTH requests have loaded the same snapshot...
+  loaded roles: [:drop, :write]
+  actual commit order : [:drop, :write]
+  response(:write)    Set-Cookie: nil
+  response(:drop ) Set-Cookie: nil
+  middleware warnings : []
+      final store: pool size=1
+        [private] 2::95c00f8840f270a... => {"pref" => "v2"}
+  public SID: old=4079ff24fc35... new=none...
+  --- next hop reads ---
+      next-hop[old cookie] presented=4079ff24fc35... pref="v2" sid_used=4079ff24fc35...
