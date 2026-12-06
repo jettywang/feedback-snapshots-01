@@ -397,6 +397,7 @@ module Rack
             req.get_header(RACK_ERRORS).puts("Warning! #{self.class.name} failed to save session. Content dropped.")
           elsif options[:defer] and not options[:renew]
             req.get_header(RACK_ERRORS).puts("Deferring cookie for #{session_id}") if $VERBOSE
+            report_session_stage(req, :defer, session_id)
           else
             cookie = Hash.new
             cookie[:value] = cookie_value(data)
@@ -409,9 +410,38 @@ module Rack
               cookie[:same_site] = @same_site
             end
             set_cookie(req, res, cookie.merge!(options))
+            report_session_stage(req, options[:renew] ? :renewed : :committed, session_id)
           end
         end
         public :commit_session
+
+        # Writes a sanitized, request-bound stage record to the Rack error
+        # channel. Shared logs consumed by operators must only carry the stage
+        # that was reached and the publicly correlatable session code. Raw
+        # cookies, decoded session payloads and exception messages are never
+        # interpolated here; full detail stays in the caller's internal
+        # diagnostics. Reporting must never affect the request outcome.
+        def report_session_stage(req, stage, session_id)
+          req.get_header(RACK_ERRORS).puts(session_stage_record(stage, session_id))
+        rescue StandardError
+          # Diagnostic output is best effort and must not break commit.
+        end
+
+        def session_stage_record(stage, session_id)
+          "rack-session stage=#{sanitize_stage(stage)} session=#{sanitize_session_code(session_id)}"
+        end
+
+        def sanitize_stage(stage)
+          stage.to_s.gsub(/[^A-Za-z0-9_:-]/, '_')
+        end
+
+        def sanitize_session_code(session_id)
+          code = session_id
+          code = code.public_id if code.respond_to?(:public_id)
+          code = code.to_s.gsub(/[^A-Za-z0-9._:-]/, '_')
+          code = code[0, 128]
+          code.empty? ? 'unidentified' : code
+        end
 
         def cookie_value(data)
           data

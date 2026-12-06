@@ -266,7 +266,20 @@ module Rack
 
       def write_session(req, session_id, session, options)
         session = session.merge("session_id" => session_id)
-        session_data = encode_session_data(session)
+        session_data =
+          begin
+            encode_session_data(session)
+          rescue => error
+            # Encoding happens at commit time and may fail inside a custom
+            # coder or encryptor. The shared error channel only records the
+            # reached stage and the request's own session code; the raw
+            # exception (which may embed unrelated display values or decoded
+            # data) stays with the encoding collaborator and internal
+            # diagnostics. Returning nil follows the failed-save contract so
+            # no cookie is issued and the caller's response is preserved.
+            report_session_stage(req, :encode_failed, session_id)
+            return nil
+          end
 
         if session_data.size > (4096 - @key.size)
           req.get_header(RACK_ERRORS).puts("Warning! Rack::Session::Cookie data size exceeds 4K.")
