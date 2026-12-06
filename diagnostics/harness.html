@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>readme_renderer RST 图片尺寸布局诊断</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; font: 14px/1.6 -apple-system, BlinkMacSystemFont,
+  "Segoe UI", "PingFang SC", "Helvetica Neue", Arial, sans-serif; color: #1f2328;
+  background: #f6f8fa; }
+header, section.panel { background: #fff; border: 1px solid #d0d7de; border-radius: 10px;
+  padding: 20px 24px; margin: 0 auto 20px; max-width: 1080px; }
+h1 { margin-top: 0; font-size: 22px; }
+h2 { font-size: 17px; margin-top: 0; }
+h3 { font-size: 15px; margin: 18px 0 6px; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre.rst { background: #f6f8fa; border: 1px solid #eaeef2; border-radius: 6px;
+  padding: 10px; font-size: 12px; white-space: pre-wrap; margin: 6px 0; }
+.diag-case { border: 1px solid #eaeef2; border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.diag-case h3 { margin-top: 4px; }
+.diag-slot { border: 1px dashed #b6c0ca; border-radius: 6px; padding: 10px 12px;
+  margin: 10px 0; min-height: 44px; background: #fff; }
+.slot-tag { font-size: 11px; color: #6e7781; text-transform: uppercase; letter-spacing: .04em;
+  margin-bottom: 6px; }
+img { outline: 1px dashed rgba(214, 39, 40, .55); }
+.ctx { border-top: 2px solid #d0d7de; padding-top: 12px; margin-top: 18px; }
+.ctx-ua .ctx-body { padding: 8px 0; }
+.ctx-page .ctx-body { max-width: 720px; margin: 0 auto; padding: 18px;
+  border: 1px solid #d0d7de; border-radius: 6px; background: #fff; }
+.ctx-page img { max-width: 100%; height: auto; }
+.ctx-page img.align-right { float: right; margin: 4px 0 12px 20px; }
+.ctx-page img.align-left { float: left; margin: 4px 20px 12px 0; }
+.ctx-narrow .ctx-body { width: 320px; padding: 12px; border: 1px solid #d0d7de;
+  border-radius: 6px; background: #fff; }
+.ctx-narrow img { max-width: 100%; height: auto; }
+.ctx-narrow img.align-right { float: right; margin: 0 0 8px 12px; }
+#measure-table { border-collapse: collapse; width: 100%; font-size: 12px; margin: 10px 0; }
+#measure-table th, #measure-table td { border: 1px solid #d0d7de; padding: 4px 8px;
+  text-align: left; vertical-align: top; }
+#measure-table th { background: #f6f8fa; }
+#measure-report { background: #0d1117; color: #c9d1d9; padding: 12px; border-radius: 6px;
+  font-size: 11px; overflow: auto; max-height: 420px; white-space: pre; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  background: #ddf4ff; color: #0969da; margin-left: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RST 图表尺寸链路 · 布局诊断 harness</h1>
+  <p>本页由 <code>diagnostics/image_layout_trace.py</code> 生成。红色虚线框为每个
+  <code>&lt;img&gt;</code> 的实际边框盒；下方表格与 <code>#measure-report</code>
+  由页面脚本在 load 后写入 <code>getBoundingClientRect()</code> 与计算样式。
+  可直接用浏览器打开本文件，或用脚本的无头模式重跑。</p>
+</header>
+<section class="panel">
+  <h2>① 翻译器原始输出（Stage 2，清洗前）<span class="badge">style 生效</span></h2>
+  <p>这里嵌入的是 Docutils 翻译器在 <code>nh3.clean</code> 之前的输出：
+  Docutils 0.23 把带单位/scale 计算结果写进 <code>style</code>，
+  readme_renderer 的 <code>emptytag</code> 覆盖又把原始 width/height 字符串注入属性。
+  未经过清洗，因此内联 <code>style</code> 会被浏览器采用——这是“管线本意尺寸”。</p>
+  <article class="diag-case" data-case="explicit_wh"><h3>显式宽高（无单位整数 → HTML width/height 属性）— 对照样例 A</h3><pre class="rst">.. image:: assets/chart-400x200.png
+   :width: 200
+   :height: 100
+   :alt: explicit width=200 height=100 on a 400x200 bitmap</pre><div class="diag-slot" data-case="explicit_wh" data-layer="pre-clean" data-context="translator-raw"><div class="slot-tag">Stage 2 输出 · nh3 清洗前（内联 style 仍被浏览器采用）</div><img alt="explicit width=200 height=100 on a 400x200 bitmap" height="100" src="assets/chart-400x200.png" width="200" /></div></article><article class="diag-case" data-case="unitful_attrs"><h3>显式宽高但带单位（仓库 fixture 同款 25.0% / 100px）</h3><pre class="rst">.. image:: assets/chart-400x200.png
+   :width: 25.0%
+   :height: 100px
+   :align: right
+   :alt: width 25.0 percent and height 100 px</pre><div class="diag-slot" data-case="unitful_attrs" data-layer="pre-clean" data-context="translator-raw"><div class="slot-tag">Stage 2 输出 · nh3 清洗前（内联 style 仍被浏览器采用）</div><img alt="width 25.0 percent and height 100 px" class="align-right" height="100px" src="assets/chart-400x200.png" style="width: 25%; height: 100px;" width="25.0%" /></div></article><article class="diag-case" data-case="scale_only"><h3>只写 :scale: 50%（不写宽高）</h3><pre class="rst">.. image:: assets/chart-400x200.png
+   :scale: 50%
+   :alt: scale only, image size probe disabled</pre><div class="diag-slot" data-case="scale_only" data-layer="pre-clean" data-context="translator-raw"><div class="slot-tag">Stage 2 输出 · nh3 清洗前（内联 style 仍被浏览器采用）</div><img alt="scale only, image size probe disabled" src="assets/chart-400x200.png" /></div></article><article class="diag-case" data-case="no_dims"><h3>不带任何尺寸（自然尺寸 200x100）— 对照样例 B</h3><pre class="rst">.. image:: assets/chart-200x100.png
+   :alt: no dimension options, intrinsic 200x100 bitmap</pre><div class="diag-slot" data-case="no_dims" data-layer="pre-clean" data-context="translator-raw"><div class="slot-tag">Stage 2 输出 · nh3 清洗前（内联 style 仍被浏览器采用）</div><img alt="no dimension options, intrinsic 200x100 bitmap" src="assets/chart-200x100.png" /></div></article><article class="diag-case" data-case="explicit_plus_scale"><h3>显式宽高 + :scale: 50%（scale 去向的关键样例）</h3><pre class="rst">.. image:: assets/chart-400x200.png
+   :width: 200px
+   :height: 100px
+   :scale: 50%
+   :alt: explicit dimensions plus scale</pre><div class="diag-slot" data-case="explicit_plus_scale" data-layer="pre-clean" data-context="translator-raw"><div class="slot-tag">Stage 2 输出 · nh3 清洗前（内联 style 仍被浏览器采用）</div><img alt="explicit dimensions plus scale" height="100px" src="assets/chart-400x200.png" style="width: 100px; height: 50px;" width="200px" /></div></article>
+</section>
+<section class="panel">
+  <h2>② 最终 DOM（Stage 3/4，nh3 清洗后）在三种布局上下文</h2>
+  <p>线上 <code>readme_renderer.render()</code> 的产物：<code>style</code> 不在
+  <code>img</code> 属性白名单中会被 nh3 移除，浏览器只看得到
+  <code>width</code>/<code>height</code> 属性（原始 RST 字符串）、class 与页面 CSS。</p>
+  <section class="ctx ctx-ua" data-context="ua-default"><h3>上下文 A：无详情页 CSS（近似 HTML 预览/裸片段，尺寸只由 HTML 属性与固有尺寸决定）</h3><div class="ctx-body"><div class="diag-slot" data-case="explicit_wh" data-layer="final" data-context="ua-default"><div class="slot-tag">explicit_wh · 最终 DOM 片段</div><img alt="explicit width=200 height=100 on a 400x200 bitmap" height="100" src="assets/chart-400x200.png" width="200"></div><div class="diag-slot" data-case="unitful_attrs" data-layer="final" data-context="ua-default"><div class="slot-tag">unitful_attrs · 最终 DOM 片段</div><img alt="width 25.0 percent and height 100 px" class="align-right" height="100px" src="assets/chart-400x200.png" width="25.0%"></div><div class="diag-slot" data-case="scale_only" data-layer="final" data-context="ua-default"><div class="slot-tag">scale_only · 最终 DOM 片段</div><img alt="scale only, image size probe disabled" src="assets/chart-400x200.png"></div><div class="diag-slot" data-case="no_dims" data-layer="final" data-context="ua-default"><div class="slot-tag">no_dims · 最终 DOM 片段</div><img alt="no dimension options, intrinsic 200x100 bitmap" src="assets/chart-200x100.png"></div><div class="diag-slot" data-case="explicit_plus_scale" data-layer="final" data-context="ua-default"><div class="slot-tag">explicit_plus_scale · 最终 DOM 片段</div><img alt="explicit dimensions plus scale" height="100px" src="assets/chart-400x200.png" width="200px"></div></div></section><section class="ctx ctx-page" data-context="package-page-like"><h3>上下文 B：包详情页式 CSS（容器 720px；`img{max-width:100%;height:auto}`；align 浮动）——用前请替换为线上真实样式</h3><div class="ctx-body"><div class="diag-slot" data-case="explicit_wh" data-layer="final" data-context="package-page-like"><div class="slot-tag">explicit_wh · 最终 DOM 片段</div><img alt="explicit width=200 height=100 on a 400x200 bitmap" height="100" src="assets/chart-400x200.png" width="200"></div><div class="diag-slot" data-case="unitful_attrs" data-layer="final" data-context="package-page-like"><div class="slot-tag">unitful_attrs · 最终 DOM 片段</div><img alt="width 25.0 percent and height 100 px" class="align-right" height="100px" src="assets/chart-400x200.png" width="25.0%"></div><div class="diag-slot" data-case="scale_only" data-layer="final" data-context="package-page-like"><div class="slot-tag">scale_only · 最终 DOM 片段</div><img alt="scale only, image size probe disabled" src="assets/chart-400x200.png"></div><div class="diag-slot" data-case="no_dims" data-layer="final" data-context="package-page-like"><div class="slot-tag">no_dims · 最终 DOM 片段</div><img alt="no dimension options, intrinsic 200x100 bitmap" src="assets/chart-200x100.png"></div><div class="diag-slot" data-case="explicit_plus_scale" data-layer="final" data-context="package-page-like"><div class="slot-tag">explicit_plus_scale · 最终 DOM 片段</div><img alt="explicit dimensions plus scale" height="100px" src="assets/chart-400x200.png" width="200px"></div></div></section><section class="ctx ctx-narrow" data-context="narrow-320"><h3>上下文 C：320px 窄栏/移动端容器 + 同一套响应式 img 规则</h3><div class="ctx-body"><div class="diag-slot" data-case="explicit_wh" data-layer="final" data-context="narrow-320"><div class="slot-tag">explicit_wh · 最终 DOM 片段</div><img alt="explicit width=200 height=100 on a 400x200 bitmap" height="100" src="assets/chart-400x200.png" width="200"></div><div class="diag-slot" data-case="unitful_attrs" data-layer="final" data-context="narrow-320"><div class="slot-tag">unitful_attrs · 最终 DOM 片段</div><img alt="width 25.0 percent and height 100 px" class="align-right" height="100px" src="assets/chart-400x200.png" width="25.0%"></div><div class="diag-slot" data-case="scale_only" data-layer="final" data-context="narrow-320"><div class="slot-tag">scale_only · 最终 DOM 片段</div><img alt="scale only, image size probe disabled" src="assets/chart-400x200.png"></div><div class="diag-slot" data-case="no_dims" data-layer="final" data-context="narrow-320"><div class="slot-tag">no_dims · 最终 DOM 片段</div><img alt="no dimension options, intrinsic 200x100 bitmap" src="assets/chart-200x100.png"></div><div class="diag-slot" data-case="explicit_plus_scale" data-layer="final" data-context="narrow-320"><div class="slot-tag">explicit_plus_scale · 最终 DOM 片段</div><img alt="explicit dimensions plus scale" height="100px" src="assets/chart-400x200.png" width="200px"></div></div></section>
+</section>
+<section class="panel">
+  <h2>③ 浏览器实测数据</h2>
+  <table id="measure-table"></table>
+  <pre id="measure-report">measurements pending…</pre>
+</section>
+<script>
+(function () {
+  function measure() {
+    var rows = [];
+    document.querySelectorAll('.diag-slot img').forEach(function (img) {
+      var slot = img.closest('.diag-slot');
+      var card = img.closest('.diag-case');
+      var caseId = slot && slot.getAttribute('data-case')
+        ? slot.getAttribute('data-case')
+        : (card ? card.getAttribute('data-case') : '?');
+      var rect = img.getBoundingClientRect();
+      var cs = window.getComputedStyle(img);
+      rows.push({
+        case: caseId,
+        layer: slot ? slot.getAttribute('data-layer') : '?',
+        context: slot ? slot.getAttribute('data-context') : '?',
+        src: img.getAttribute('src'),
+        attrWidth: img.getAttribute('width'),
+        attrHeight: img.getAttribute('height'),
+        attrStyle: img.getAttribute('style'),
+        attrClass: img.getAttribute('class'),
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        rectWidth: Math.round(rect.width * 100) / 100,
+        rectHeight: Math.round(rect.height * 100) / 100,
+        computedWidth: cs.width,
+        computedHeight: cs.height,
+        cssMaxWidth: cs.maxWidth,
+        cssHeight: cs.height,
+        complete: img.complete
+      });
+    });
+    var json = JSON.stringify(rows, null, 2);
+    var report = document.getElementById('measure-report');
+    if (report) { report.textContent = json; }
+    var table = document.getElementById('measure-table');
+    if (table) {
+      var head = '<tr><th>case</th><th>layer</th><th>context</th>'
+        + '<th>width attr</th><th>height attr</th><th>style attr</th>'
+        + '<th>natural</th><th>rect WxH</th><th>computed W/H</th></tr>';
+      var body = rows.map(function (r) {
+        return '<tr>' + '<td>' + r.case + '</td><td>' + r.layer + '</td><td>' + r.context + '</td>'
+          + '<td>' + (r.attrWidth == null ? '—' : r.attrWidth) + '</td>'
+          + '<td>' + (r.attrHeight == null ? '—' : r.attrHeight) + '</td>'
+          + '<td>' + (r.attrStyle == null ? '—' : r.attrStyle) + '</td>'
+          + '<td>' + r.naturalWidth + '×' + r.naturalHeight + '</td>'
+          + '<td>' + r.rectWidth + '×' + r.rectHeight + '</td>'
+          + '<td>' + r.computedWidth + ' / ' + r.computedHeight + '</td>'
+          + '</tr>';
+      }).join('');
+      table.innerHTML = '<thead>' + head + '</thead><tbody>' + body + '</tbody>';
+    }
+    window.__DIAG_MEASUREMENTS__ = rows;
+  }
+  if (document.readyState === 'loading') {
+    window.addEventListener('load', measure);
+  } else {
+    measure();
+  }
+  window.addEventListener('load', function () { setTimeout(measure, 120); });
+})();
+</script>
+</body>
+</html>

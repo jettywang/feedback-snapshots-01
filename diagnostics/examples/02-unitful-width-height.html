@@ -1,0 +1,9 @@
+<section id="user-content-explicit-width-height-with-units-repo-fixture-style">
+<h1>Explicit width/height with units (repo fixture style)<a title="link to this section" href="#user-content-explicit-width-height-with-units-repo-fixture-style" rel="nofollow"></a></h1>
+<img alt="width 25.0 percent, height 100 px, align right" class="align-right" height="100px" src="../assets/chart-400x200.png" width="25.0%">
+<p>Docutils 0.23 turns the units into a scaled inline <span class="docutils literal">style</span> first;
+nh3 strips <span class="docutils literal">style</span> because it is not on the img attribute allowlist,
+and the readme_renderer emptytag override keeps the raw strings as
+HTML width/height attributes.</p>
+</section>
+

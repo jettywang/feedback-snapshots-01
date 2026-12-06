@@ -1,0 +1,714 @@
+{
+  "environment": {
+    "generated_at_utc": "2026-12-06T17:10:08.294320+00:00",
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "docutils": "0.23",
+    "nh3": "0.3.8",
+    "readme_renderer": "unknown",
+    "repo_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58572/workspace"
+  },
+  "assets": {
+    "chart-400x200.png": [
+      400,
+      200
+    ],
+    "chart-200x100.png": [
+      200,
+      100
+    ]
+  },
+  "cases": [
+    {
+      "id": "explicit_wh",
+      "title": "显式宽高（无单位整数 → HTML width/height 属性）— 对照样例 A",
+      "point": "属性驱动：原始节点值 200/100 经翻译器与清洗后仍是 width/height 属性",
+      "source_file": null,
+      "rst": ".. image:: assets/chart-400x200.png\n   :width: 200\n   :height: 100\n   :alt: explicit width=200 height=100 on a 400x200 bitmap\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "width": "200",
+          "height": "100",
+          "alt": "explicit width=200 height=100 on a 400x200 bitmap",
+          "uri": "assets/chart-400x200.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "width": "200",
+            "height": "100",
+            "alt": "explicit width=200 height=100 on a 400x200 bitmap",
+            "uri": "assets/chart-400x200.png"
+          },
+          "size_atts_returned": {
+            "width": "200",
+            "height": "100"
+          }
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "assets/chart-400x200.png",
+            "width": "200",
+            "height": "100",
+            "alt": "explicit width=200 height=100 on a 400x200 bitmap"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "assets/chart-400x200.png",
+            "width": "200",
+            "height": "100",
+            "alt": "explicit width=200 height=100 on a 400x200 bitmap"
+          },
+          "raw_tag": "<img alt=\"explicit width=200 height=100 on a 400x200 bitmap\" height=\"100\" src=\"assets/chart-400x200.png\" width=\"200\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"explicit width=200 height=100 on a 400x200 bitmap\" height=\"100\" src=\"assets/chart-400x200.png\" width=\"200\" />",
+      "stage3_final_html": "<img alt=\"explicit width=200 height=100 on a 400x200 bitmap\" height=\"100\" src=\"assets/chart-400x200.png\" width=\"200\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "explicit width=200 height=100 on a 400x200 bitmap",
+            "height": "100",
+            "src": "assets/chart-400x200.png",
+            "width": "200"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "unitful_attrs",
+      "title": "显式宽高但带单位（仓库 fixture 同款 25.0% / 100px）",
+      "point": "docutils 0.23 先把带单位尺寸算成内联 style；nh3 白名单不含 style，最终只剩原始属性字符串",
+      "source_file": null,
+      "rst": ".. image:: assets/chart-400x200.png\n   :width: 25.0%\n   :height: 100px\n   :align: right\n   :alt: width 25.0 percent and height 100 px\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "width": "25.0%",
+          "height": "100px",
+          "align": "right",
+          "alt": "width 25.0 percent and height 100 px",
+          "uri": "assets/chart-400x200.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "width": "25.0%",
+            "height": "100px",
+            "align": "right",
+            "alt": "width 25.0 percent and height 100 px",
+            "uri": "assets/chart-400x200.png"
+          },
+          "size_atts_returned": {
+            "style": "width: 25%; height: 100px;"
+          }
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "assets/chart-400x200.png",
+            "style": "width: 25%; height: 100px;",
+            "classes": "['align-right']",
+            "alt": "width 25.0 percent and height 100 px"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "assets/chart-400x200.png",
+            "style": "width: 25%; height: 100px;",
+            "classes": "['align-right']",
+            "alt": "width 25.0 percent and height 100 px",
+            "width": "25.0%",
+            "height": "100px"
+          },
+          "raw_tag": "<img alt=\"width 25.0 percent and height 100 px\" class=\"align-right\" height=\"100px\" src=\"assets/chart-400x200.png\" style=\"width: 25%; height: 100px;\" width=\"25.0%\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"width 25.0 percent and height 100 px\" class=\"align-right\" height=\"100px\" src=\"assets/chart-400x200.png\" style=\"width: 25%; height: 100px;\" width=\"25.0%\" />",
+      "stage3_final_html": "<img alt=\"width 25.0 percent and height 100 px\" class=\"align-right\" height=\"100px\" src=\"assets/chart-400x200.png\" width=\"25.0%\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "width 25.0 percent and height 100 px",
+            "class": "align-right",
+            "height": "100px",
+            "src": "assets/chart-400x200.png",
+            "width": "25.0%"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "scale_only",
+      "title": "只写 :scale: 50%（不写宽高）",
+      "point": "docutils 会调用 read_size_with_PIL 补自然尺寸；readme_renderer 将该钩子置为 no-op，scale 无机可乘，最终无任何尺寸属性",
+      "source_file": null,
+      "rst": ".. image:: assets/chart-400x200.png\n   :scale: 50%\n   :alt: scale only, image size probe disabled\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "scale": 50,
+          "alt": "scale only, image size probe disabled",
+          "uri": "assets/chart-400x200.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "read_size_with_PIL_hook_called",
+          "uri": "assets/chart-400x200.png",
+          "effect": "ReadMeHTMLTranslator override returns None immediately; no image is read (the online no-image-read constraint)"
+        },
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "scale": 50,
+            "alt": "scale only, image size probe disabled",
+            "uri": "assets/chart-400x200.png"
+          },
+          "size_atts_returned": {}
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "assets/chart-400x200.png",
+            "alt": "scale only, image size probe disabled"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "assets/chart-400x200.png",
+            "alt": "scale only, image size probe disabled"
+          },
+          "raw_tag": "<img alt=\"scale only, image size probe disabled\" src=\"assets/chart-400x200.png\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"scale only, image size probe disabled\" src=\"assets/chart-400x200.png\" />",
+      "stage3_final_html": "<img alt=\"scale only, image size probe disabled\" src=\"assets/chart-400x200.png\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "scale only, image size probe disabled",
+            "src": "assets/chart-400x200.png"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "no_dims",
+      "title": "不带任何尺寸（自然尺寸 200x100）— 对照样例 B",
+      "point": "自然尺寸驱动：最终 <img> 只有 src/alt，浏览器按 PNG 固有尺寸布局",
+      "source_file": null,
+      "rst": ".. image:: assets/chart-200x100.png\n   :alt: no dimension options, intrinsic 200x100 bitmap\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "alt": "no dimension options, intrinsic 200x100 bitmap",
+          "uri": "assets/chart-200x100.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "alt": "no dimension options, intrinsic 200x100 bitmap",
+            "uri": "assets/chart-200x100.png"
+          },
+          "size_atts_returned": {}
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "assets/chart-200x100.png",
+            "alt": "no dimension options, intrinsic 200x100 bitmap"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "assets/chart-200x100.png",
+            "alt": "no dimension options, intrinsic 200x100 bitmap"
+          },
+          "raw_tag": "<img alt=\"no dimension options, intrinsic 200x100 bitmap\" src=\"assets/chart-200x100.png\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"no dimension options, intrinsic 200x100 bitmap\" src=\"assets/chart-200x100.png\" />",
+      "stage3_final_html": "<img alt=\"no dimension options, intrinsic 200x100 bitmap\" src=\"assets/chart-200x100.png\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "no dimension options, intrinsic 200x100 bitmap",
+            "src": "assets/chart-200x100.png"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "explicit_plus_scale",
+      "title": "显式宽高 + :scale: 50%（scale 去向的关键样例）",
+      "point": "翻译器算出 scale 后的 style(100px/50px)，但 emptytag 覆盖把原始 200px/100px 塞回属性，清洗又剥掉 style —— scale 在最终 DOM 完全消失",
+      "source_file": null,
+      "rst": ".. image:: assets/chart-400x200.png\n   :width: 200px\n   :height: 100px\n   :scale: 50%\n   :alt: explicit dimensions plus scale\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "width": "200px",
+          "height": "100px",
+          "scale": 50,
+          "alt": "explicit dimensions plus scale",
+          "uri": "assets/chart-400x200.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "width": "200px",
+            "height": "100px",
+            "scale": 50,
+            "alt": "explicit dimensions plus scale",
+            "uri": "assets/chart-400x200.png"
+          },
+          "size_atts_returned": {
+            "style": "width: 100px; height: 50px;"
+          }
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "assets/chart-400x200.png",
+            "style": "width: 100px; height: 50px;",
+            "alt": "explicit dimensions plus scale"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "assets/chart-400x200.png",
+            "style": "width: 100px; height: 50px;",
+            "alt": "explicit dimensions plus scale",
+            "width": "200px",
+            "height": "100px"
+          },
+          "raw_tag": "<img alt=\"explicit dimensions plus scale\" height=\"100px\" src=\"assets/chart-400x200.png\" style=\"width: 100px; height: 50px;\" width=\"200px\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"explicit dimensions plus scale\" height=\"100px\" src=\"assets/chart-400x200.png\" style=\"width: 100px; height: 50px;\" width=\"200px\" />",
+      "stage3_final_html": "<img alt=\"explicit dimensions plus scale\" height=\"100px\" src=\"assets/chart-400x200.png\" width=\"200px\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "explicit dimensions plus scale",
+            "height": "100px",
+            "src": "assets/chart-400x200.png",
+            "width": "200px"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "fixture_png_attrs",
+      "title": "仓库本地示例 tests/fixtures/test_rst_png_attrs.rst",
+      "point": "直接读取仓库 fixture：tests/fixtures/test_rst_png_attrs.rst",
+      "source_file": "tests/fixtures/test_rst_png_attrs.rst",
+      "rst": ".. image:: https://example.com/badge.png\n   :height: 100px\n   :width: 25.0%\n   :alt: alternate text\n   :align: right\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "height": "100px",
+          "width": "25.0%",
+          "alt": "alternate text",
+          "align": "right",
+          "uri": "https://example.com/badge.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "height": "100px",
+            "width": "25.0%",
+            "alt": "alternate text",
+            "align": "right",
+            "uri": "https://example.com/badge.png"
+          },
+          "size_atts_returned": {
+            "style": "width: 25%; height: 100px;"
+          }
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "https://example.com/badge.png",
+            "style": "width: 25%; height: 100px;",
+            "classes": "['align-right']",
+            "alt": "alternate text"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "https://example.com/badge.png",
+            "style": "width: 25%; height: 100px;",
+            "classes": "['align-right']",
+            "alt": "alternate text",
+            "width": "25.0%",
+            "height": "100px"
+          },
+          "raw_tag": "<img alt=\"alternate text\" class=\"align-right\" height=\"100px\" src=\"https://example.com/badge.png\" style=\"width: 25%; height: 100px;\" width=\"25.0%\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"alternate text\" class=\"align-right\" height=\"100px\" src=\"https://example.com/badge.png\" style=\"width: 25%; height: 100px;\" width=\"25.0%\" />",
+      "stage3_final_html": "<img alt=\"alternate text\" class=\"align-right\" height=\"100px\" src=\"https://example.com/badge.png\" width=\"25.0%\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "alternate text",
+            "class": "align-right",
+            "height": "100px",
+            "src": "https://example.com/badge.png",
+            "width": "25.0%"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "fixture_png_plain",
+      "title": "仓库本地示例 tests/fixtures/test_rst_png.rst",
+      "point": "直接读取仓库 fixture：tests/fixtures/test_rst_png.rst",
+      "source_file": "tests/fixtures/test_rst_png.rst",
+      "rst": ".. image:: https://example.com/badge.png\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "uri": "https://example.com/badge.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "uri": "https://example.com/badge.png"
+          },
+          "size_atts_returned": {}
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "https://example.com/badge.png",
+            "alt": "https://example.com/badge.png"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "https://example.com/badge.png",
+            "alt": "https://example.com/badge.png"
+          },
+          "raw_tag": "<img alt=\"https://example.com/badge.png\" src=\"https://example.com/badge.png\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"https://example.com/badge.png\" src=\"https://example.com/badge.png\" />",
+      "stage3_final_html": "<img alt=\"https://example.com/badge.png\" src=\"https://example.com/badge.png\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "https://example.com/badge.png",
+            "src": "https://example.com/badge.png"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "fixture_svg_attrs",
+      "title": "仓库本地示例 tests/fixtures/test_rst_svg_attrs.rst",
+      "point": "直接读取仓库 fixture：tests/fixtures/test_rst_svg_attrs.rst",
+      "source_file": "tests/fixtures/test_rst_svg_attrs.rst",
+      "rst": ".. image:: https://example.com/badge.svg\n   :height: 100px\n   :width: 25.0%\n   :alt: alternate text\n   :align: right\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "height": "100px",
+          "width": "25.0%",
+          "alt": "alternate text",
+          "align": "right",
+          "uri": "https://example.com/badge.svg"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "height": "100px",
+            "width": "25.0%",
+            "alt": "alternate text",
+            "align": "right",
+            "uri": "https://example.com/badge.svg"
+          },
+          "size_atts_returned": {
+            "style": "width: 25%; height: 100px;"
+          }
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "https://example.com/badge.svg",
+            "style": "width: 25%; height: 100px;",
+            "classes": "['align-right']",
+            "alt": "alternate text"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "https://example.com/badge.svg",
+            "style": "width: 25%; height: 100px;",
+            "classes": "['align-right']",
+            "alt": "alternate text",
+            "width": "25.0%",
+            "height": "100px"
+          },
+          "raw_tag": "<img alt=\"alternate text\" class=\"align-right\" height=\"100px\" src=\"https://example.com/badge.svg\" style=\"width: 25%; height: 100px;\" width=\"25.0%\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"alternate text\" class=\"align-right\" height=\"100px\" src=\"https://example.com/badge.svg\" style=\"width: 25%; height: 100px;\" width=\"25.0%\" />",
+      "stage3_final_html": "<img alt=\"alternate text\" class=\"align-right\" height=\"100px\" src=\"https://example.com/badge.svg\" width=\"25.0%\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "alternate text",
+            "class": "align-right",
+            "height": "100px",
+            "src": "https://example.com/badge.svg",
+            "width": "25.0%"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "fixture_svg_plain",
+      "title": "仓库本地示例 tests/fixtures/test_rst_svg.rst",
+      "point": "直接读取仓库 fixture：tests/fixtures/test_rst_svg.rst",
+      "source_file": "tests/fixtures/test_rst_svg.rst",
+      "rst": ".. image:: https://example.com/badge.svg\n",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "uri": "https://example.com/badge.svg"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "uri": "https://example.com/badge.svg"
+          },
+          "size_atts_returned": {}
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "https://example.com/badge.svg",
+            "alt": "https://example.com/badge.svg"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "https://example.com/badge.svg",
+            "alt": "https://example.com/badge.svg"
+          },
+          "raw_tag": "<img alt=\"https://example.com/badge.svg\" src=\"https://example.com/badge.svg\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<img alt=\"https://example.com/badge.svg\" src=\"https://example.com/badge.svg\" />",
+      "stage3_final_html": "<img alt=\"https://example.com/badge.svg\" src=\"https://example.com/badge.svg\">",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "https://example.com/badge.svg",
+            "src": "https://example.com/badge.svg"
+          },
+          "ancestors": []
+        }
+      ]
+    },
+    {
+      "id": "fixture_figure",
+      "title": "仓库本地示例 tests/fixtures/test_rst_figure.rst",
+      "point": "直接读取仓库 fixture：tests/fixtures/test_rst_figure.rst",
+      "source_file": "tests/fixtures/test_rst_figure.rst",
+      "rst": ".. figure:: https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\n    :align: center\n\n    This is the caption for the figure",
+      "stage1_image_nodes": [
+        {
+          "ids": [],
+          "classes": [],
+          "names": [],
+          "dupnames": [],
+          "uri": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png"
+        }
+      ],
+      "stage1_parse_warnings": "",
+      "stage2_events": [
+        {
+          "stage": "image_size_decision",
+          "node_attributes": {
+            "ids": [],
+            "classes": [],
+            "names": [],
+            "dupnames": [],
+            "uri": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png"
+          },
+          "size_atts_returned": {}
+        },
+        {
+          "stage": "emptytag_entry_before_readme_override",
+          "tag": "img",
+          "attributes_from_visit_image": {
+            "src": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png",
+            "alt": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png"
+          }
+        },
+        {
+          "stage": "emptytag_serialized_after_readme_override",
+          "tag": "img",
+          "attributes_serialized": {
+            "src": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png",
+            "alt": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png"
+          },
+          "raw_tag": "<img alt=\"https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\" src=\"https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\" />"
+        }
+      ],
+      "stage2_pre_clean_html": "<figure class=\"align-center\">\n<img alt=\"https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\" src=\"https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\" />\n<figcaption>\n<p>This is the caption for the figure</p>\n</figcaption>\n</figure>",
+      "stage3_final_html": "<figure class=\"align-center\">\n<img alt=\"https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\" src=\"https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png\">\n<figcaption>\n<p>This is the caption for the figure</p>\n</figcaption>\n</figure>",
+      "stage3_render_warnings": "",
+      "stage4_images": [
+        {
+          "attrs": {
+            "alt": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png",
+            "src": "https://raw.githubusercontent.com/schlatterbeck/plot-antenna/master/test/12-el-azimuth.png"
+          },
+          "ancestors": [
+            "figure.align-center"
+          ]
+        }
+      ]
+    }
+  ]
+}

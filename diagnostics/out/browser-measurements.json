@@ -1,0 +1,15 @@
+{
+  "status": "dump_without_report",
+  "browser": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "returncode": 21,
+  "stderr_tail": [
+    "[1207/011008.505417:ERROR:third_party/crashpad/crashpad/util/mach/bootstrap.cc:65] bootstrap_check_in org.chromium.crashpad.child_port_handshake.5562.7658417.RFGNJAFFUVXSIIIY: Permission denied (1100)",
+    "[1207/011008.506437:ERROR:third_party/crashpad/crashpad/util/file/file_io.cc:103] ReadExactly: expected 4, observed 0",
+    "[1207/011008.510227:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:208] open /Users/apple/Library/Application Support/Google/Chrome/Crashpad/settings.dat: Operation not permitted (1)",
+    "[1207/011008.511195:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:208] open /Users/apple/Library/Application Support/Google/Chrome/Crashpad/settings.dat: Operation not permitted (1)",
+    "[5558:7658389:1207/011008.539743:ERROR:chrome/browser/process_singleton_posix.cc:1046] Failed to create socket directory.",
+    "[5558:7658389:1207/011008.541569:ERROR:chrome/app/chrome_main_delegate.cc:635] Failed to create a ProcessSingleton for your profile directory. This means that running multiple instances would start multiple browser processes rather than opening a new window in the existing process. Aborting now to avoid profile corruption."
+  ],
+  "manual_command": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --dump-dom \"file:///Users/apple/Documents/%E7%94%A8%E6%88%B7%E5%8F%8D%E9%A6%88%E9%A1%B9%E7%9B%AE/run-control/launch-20261207-0000/jobs/58572/workspace/diagnostics/harness.html\" > diagnostics/out/chrome-dump.html  # then inspect #measure-report",
+  "hint": "本沙箱可能禁止浏览器的 Unix socket/写 profile；请在沙箱外或你自己的终端运行 harness"
+}
