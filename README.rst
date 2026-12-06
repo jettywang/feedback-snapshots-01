@@ -21,6 +21,42 @@ Check Description Locally
 To locally check whether your long descriptions will render on PyPI, first
 build your distributions, and then use the |twine check|_ command.
 
+Structured Check Results
+------------------------
+
+The per-format ``render`` helpers return the final cleaned HTML as a string
+(or ``None``).  Release-check integrations that need to distinguish *why* a
+README cannot be delivered can use the optional structured entry point:
+
+.. code-block:: python
+
+    from readme_renderer import render_result
+
+    result = render_result(readme_text, format="rst")
+    if result.ok:
+        publish(result.body)
+    else:
+        report(result.outcome, result.message)
+
+A ``RenderResult`` reports the ``parse``, ``render``, ``clean`` and
+``deliver`` stages, including the pre-clean HTML candidate
+(``result.render.output``) and the exact cleaner return value
+(``result.clean.output``).  The stable ``outcome`` category is one of
+``ok``, ``empty_source``, ``unsupported_format``, ``parser_unavailable``,
+``render_failed``, ``empty_render``, ``clean_failed`` or
+``no_visible_content``.  Acceptance is decided from the final cleaned body
+having visible text, so an explicitly empty draft, a renderer that produced
+no candidate, a missing optional parser, a cleaner failure and content lost
+during cleaning are distinct outcomes; a legitimate short description such
+as ``Hi`` is still accepted.
+
+The command line uses the same verdict for the same input:
+``python -m readme_renderer README.rst`` writes the HTML to stdout and exits
+``0`` for an accepted body, and prints a category diagnostic to stderr and
+exits ``1`` for any non-deliverable result.  The string-returning
+``render`` functions keep their original behaviour, so ordinary calls can
+still take the HTML string directly.
+
 
 Code of Conduct
 ---------------

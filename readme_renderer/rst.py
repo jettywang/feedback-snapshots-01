@@ -21,6 +21,14 @@ from docutils.utils import SystemMessage
 from docutils.writers.html5_polyglot import HTMLTranslator, Writer
 
 from .clean import clean
+from .result import (
+    Format,
+    StageName,
+    StageStatus,
+    StageReport,
+    RenderResult,
+    build_result,
+)
 
 
 class ReadMeHTMLTranslator(HTMLTranslator):
@@ -55,6 +63,28 @@ class ReadMeHTMLTranslator(HTMLTranslator):
         instead of aborting render.
         """
         return
+
+
+class _WarningStream:
+    """Proxy a docutils warning stream while counting written characters.
+
+    The empty-RST fallback has to know whether docutils already reported
+    anything.  Checking ``stream.tell()`` fails on pipe-backed streams such
+    as a captured CLI stderr (``io.UnsupportedOperation``), so writes are
+    counted instead while every other attribute is delegated to the real
+    stream.
+    """
+
+    def __init__(self, stream: IO[str]) -> None:
+        self._stream = stream
+        self.written = 0
+
+    def write(self, text: str) -> int:
+        self.written += len(text)
+        return self._stream.write(text)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
 
 
 SETTINGS = {
@@ -120,33 +150,122 @@ SETTINGS = {
 }
 
 
-def render(
+_NO_CONTENT_MESSAGE = "No content rendered from RST source."
+
+
+def render_result(
     raw: str,
     stream: IO[str] | None = None,
     **kwargs: Any
-) -> str | None:
+) -> RenderResult:
+    """Render reStructuredText and report every pipeline stage.
+
+    Docutils parses and renders in a single ``publish_parts`` call; its
+    combined output is recorded as the render-stage candidate.  Cleaning is
+    only reached when that candidate is non-empty, matching :func:`render`.
+    """
     if stream is None:
         # Use a io.StringIO as the warning stream to prevent warnings from
         # being printed to sys.stderr.
         stream = io.StringIO()
 
+    warning_stream = _WarningStream(stream)
     settings = SETTINGS.copy()
-    settings["warning_stream"] = stream
+    settings["warning_stream"] = warning_stream
 
     writer = Writer()
     writer.translator_class = ReadMeHTMLTranslator
 
+    parse = StageReport(
+        StageName.PARSE,
+        StageStatus.EMPTY if raw == "" else StageStatus.OK,
+        output=raw,
+    )
+
     try:
         parts = publish_parts(raw, writer=writer, settings_overrides=settings)
-    except SystemMessage:
-        rendered = None
+    except SystemMessage as exc:
+        message = str(exc) or "Docutils reported a system message."
+        diagnostics = (message,) if message else ()
+        return build_result(
+            format=Format.RST.value,
+            source=raw,
+            parse=parse,
+            render=StageReport(
+                StageName.RENDER,
+                StageStatus.FAILED,
+                message=message,
+            ),
+            clean=StageReport(
+                StageName.CLEAN,
+                StageStatus.NOT_RUN,
+                message="Rendering raised before a candidate was produced.",
+            ),
+            diagnostics=diagnostics,
+        )
     else:
         rendered = parts.get("docinfo", "") + parts.get("fragment", "")
 
-    if rendered:
-        return clean(rendered)
+    if not rendered:
+        # If docutils wrote nothing to the warning stream, add our own note.
+        # The write counter works for seekable StringIO and pipe-backed stderr
+        # alike; ``tell()`` would raise on a non-seekable pipe.
+        if warning_stream.written == 0:
+            stream.write(_NO_CONTENT_MESSAGE + "\n")
+        getvalue = getattr(stream, "getvalue", None)
+        stream_text = getvalue() if callable(getvalue) else ""
+        diagnostics = (stream_text,) if stream_text else ()
+        return build_result(
+            format=Format.RST.value,
+            source=raw,
+            parse=parse,
+            render=StageReport(
+                StageName.RENDER,
+                StageStatus.EMPTY,
+                output=rendered,
+                message=_NO_CONTENT_MESSAGE,
+            ),
+            clean=StageReport(
+                StageName.CLEAN,
+                StageStatus.SKIPPED,
+                message="No HTML candidate reached the cleaner.",
+            ),
+            diagnostics=diagnostics,
+        )
+
+    render_stage = StageReport(
+        StageName.RENDER,
+        StageStatus.OK,
+        output=rendered,
+    )
+
+    cleaned = clean(rendered)
+    if cleaned is None:
+        clean_stage = StageReport(
+            StageName.CLEAN,
+            StageStatus.FAILED,
+            output=None,
+            message="The cleaner raised ValueError and rejected the HTML.",
+        )
     else:
-        # If the warnings stream is empty, docutils had none, so add ours.
-        if not stream.tell():
-            stream.write("No content rendered from RST source.")
-        return None
+        clean_stage = StageReport(
+            StageName.CLEAN,
+            StageStatus.OK,
+            output=cleaned,
+        )
+
+    return build_result(
+        format=Format.RST.value,
+        source=raw,
+        parse=parse,
+        render=render_stage,
+        clean=clean_stage,
+    )
+
+
+def render(
+    raw: str,
+    stream: IO[str] | None = None,
+    **kwargs: Any
+) -> str | None:
+    return render_result(raw, stream=stream, **kwargs).clean.output

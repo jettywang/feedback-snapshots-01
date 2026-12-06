@@ -1,6 +1,29 @@
 Changes
 =======
 
+47.0 (unreleased)
+-----------------
+
+* Add ``readme_renderer.render_result()`` and per-format
+  ``render_result()`` functions returning a structured ``RenderResult``
+  with ``parse``, ``render``, ``clean`` and ``deliver`` stage reports and
+  a stable outcome category: ``ok``, ``empty_source``,
+  ``unsupported_format``, ``parser_unavailable``, ``render_failed``,
+  ``empty_render``, ``clean_failed`` or ``no_visible_content``.  The
+  string-returning ``render()`` APIs keep their existing behaviour.
+* The ``readme_renderer`` command line now derives its exit status from
+  the same structured verdict as the library and reports the failure
+  category on stderr.  Empty drafts and cleaned output without visible
+  body no longer exit successfully with a blank or string-only result.
+* Fix reStructuredText empty-result warning detection on non-seekable
+  streams (for example pipe-captured stderr) by counting writes to the
+  docutils warning stream instead of calling ``tell()``, which raised
+  ``io.UnsupportedOperation``.
+* Add local release-check fixtures and tests covering explicit empty
+  drafts, an unavailable Markdown parser, successful rendering followed by
+  cleaning with no visible body, and cleaner failure across RST,
+  Markdown and plain text, including real subprocess CLI checks.
+
 46.0 (2026-08-28)
 -----------------
 

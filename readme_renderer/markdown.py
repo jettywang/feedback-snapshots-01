@@ -24,6 +24,14 @@ import pygments.formatters
 import pygments.lexers
 
 from .clean import clean
+from .result import (
+    Format,
+    StageName,
+    StageStatus,
+    StageReport,
+    RenderResult,
+    build_result,
+)
 
 _EXTRA_WARNING = (
     "Markdown renderers are not available. "
@@ -69,24 +77,79 @@ except ImportError:
     variants = {}
 
 
-def render(
+def render_result(
     raw: str,
     variant: str = "GFM",
     **kwargs: Any
-) -> str | None:
+) -> RenderResult:
+    """Render Markdown and report every pipeline stage.
+
+    The stage order matches :func:`render`: the optional comrak parser is
+    invoked first, its HTML candidate is link-prefixed and syntax-highlighted,
+    and only then is the result cleaned.
+    """
+    parse = StageReport(
+        StageName.PARSE,
+        StageStatus.EMPTY if raw == "" else StageStatus.OK,
+        output=raw,
+    )
+
     if not variants:
         warnings.warn(_EXTRA_WARNING)
-        return None
+        return build_result(
+            format=Format.MARKDOWN.value,
+            source=raw,
+            parse=parse,
+            render=StageReport(
+                StageName.RENDER,
+                StageStatus.UNAVAILABLE,
+                message=_EXTRA_WARNING,
+            ),
+            clean=StageReport(
+                StageName.CLEAN,
+                StageStatus.NOT_RUN,
+                message="The Markdown parser extra is not installed.",
+            ),
+        )
 
     renderer = variants.get(variant)
 
     if not renderer:
-        return None
+        return build_result(
+            format=Format.MARKDOWN.value,
+            source=raw,
+            parse=parse,
+            render=StageReport(
+                StageName.RENDER,
+                StageStatus.FAILED,
+                message=f"Unknown Markdown variant: {variant!r}.",
+            ),
+            clean=StageReport(
+                StageName.CLEAN,
+                StageStatus.NOT_RUN,
+                message="No renderer was selected for the variant.",
+            ),
+        )
 
     rendered = renderer(raw)
 
     if not rendered:
-        return None
+        return build_result(
+            format=Format.MARKDOWN.value,
+            source=raw,
+            parse=parse,
+            render=StageReport(
+                StageName.RENDER,
+                StageStatus.EMPTY,
+                output=rendered,
+                message="The Markdown renderer returned an empty candidate.",
+            ),
+            clean=StageReport(
+                StageName.CLEAN,
+                StageStatus.SKIPPED,
+                message="No HTML candidate reached the cleaner.",
+            ),
+        )
 
     # GFM uses header_id_prefix which prefixes generated IDs. We need to also
     # prefix relative links so they correctly point to those IDs.
@@ -94,8 +157,42 @@ def render(
         rendered = _prefix_relative_links(rendered, _HEADER_ID_PREFIX)
 
     highlighted = _highlight(rendered)
+    render_stage = StageReport(
+        StageName.RENDER,
+        StageStatus.OK,
+        output=highlighted,
+    )
+
     cleaned = clean(highlighted)
-    return cleaned
+    if cleaned is None:
+        clean_stage = StageReport(
+            StageName.CLEAN,
+            StageStatus.FAILED,
+            output=None,
+            message="The cleaner raised ValueError and rejected the HTML.",
+        )
+    else:
+        clean_stage = StageReport(
+            StageName.CLEAN,
+            StageStatus.OK,
+            output=cleaned,
+        )
+
+    return build_result(
+        format=Format.MARKDOWN.value,
+        source=raw,
+        parse=parse,
+        render=render_stage,
+        clean=clean_stage,
+    )
+
+
+def render(
+    raw: str,
+    variant: str = "GFM",
+    **kwargs: Any
+) -> str | None:
+    return render_result(raw, variant=variant, **kwargs).clean.output
 
 
 def _highlight(html: str) -> str:

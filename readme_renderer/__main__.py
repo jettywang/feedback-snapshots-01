@@ -3,12 +3,10 @@ import pathlib
 import sys
 from importlib.metadata import metadata
 
-from readme_renderer.markdown import render as render_md
-from readme_renderer.rst import render as render_rst
-from readme_renderer.txt import render as render_txt
+from readme_renderer import OUTCOME_MESSAGES, Outcome, render_result
 
 
-def main(cli_args: list[str] | None = None) -> None:
+def main(cli_args: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Renders a .md, .rst, or .txt README to HTML",
     )
@@ -22,6 +20,7 @@ def main(cli_args: list[str] | None = None) -> None:
     args = parser.parse_args(cli_args)
 
     content_format = args.format
+    source: str
     if args.package:
         message = metadata(args.input)
         source = message.get_payload()  # type: ignore[attr-defined] # noqa: E501,RUF100 https://peps.python.org/pep-0566/
@@ -41,26 +40,32 @@ def main(cli_args: list[str] | None = None) -> None:
     else:
         filename = pathlib.Path(args.input)
         content_format = content_format or filename.suffix.lstrip(".")
-        with filename.open() as fp:
+        with filename.open(encoding="utf-8") as fp:
             source = fp.read()
 
-    if content_format == "md":
-        rendered = render_md(source, stream=sys.stderr)
-    elif content_format == "rst":
-        rendered = render_rst(source, stream=sys.stderr)
-    elif content_format == "txt":
-        rendered = render_txt(source, stream=sys.stderr)
-    else:
+    if content_format not in ("md", "rst", "txt"):
         raise ValueError(f"invalid README format: {content_format} (expected `md`, "
                          "`rst`, or `txt`)")
-    if rendered is None:
-        sys.exit(1)
+
+    # The structured verdict is the single source of truth for the CLI exit
+    # status; it agrees with the library ``RenderResult.ok`` for the same input.
+    result = render_result(source, format=content_format, stream=sys.stderr)
+
+    if not result.ok:
+        reason = OUTCOME_MESSAGES.get(Outcome(result.outcome), result.message)
+        print(
+            f"readme_renderer: {result.outcome}: {reason}",
+            file=sys.stderr,
+        )
+        return 1
+
     if args.output == "-":
-        print(rendered, file=sys.stdout)
+        print(result.body, file=sys.stdout)
     else:
-        with open(args.output, "w") as fp:
-            print(rendered, file=fp)
+        with open(args.output, "w", encoding="utf-8") as fp:
+            print(result.body, file=fp)
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

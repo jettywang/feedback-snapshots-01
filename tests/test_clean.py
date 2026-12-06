@@ -1,4 +1,18 @@
+import nh3
+
 from readme_renderer.clean import clean
+
+
+def test_clean_returns_none_when_backend_rejects():
+    def raise_value_error(*args, **kwargs):
+        raise ValueError("simulated cleaner rejection")
+
+    original_clean = nh3.clean
+    nh3.clean = raise_value_error
+    try:
+        assert clean("<p>Hello</p>") is None
+    finally:
+        nh3.clean = original_clean
 
 
 def test_invalid_link():
