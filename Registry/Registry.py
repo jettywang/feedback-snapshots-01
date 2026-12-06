@@ -19,6 +19,7 @@
 from __future__ import print_function
 
 import sys
+import hashlib
 import ntpath
 from enum import Enum
 
@@ -53,6 +54,154 @@ class HiveType(Enum):
     DEFAULT = "default"
     SCHEMA = "schema.dat"
     SETTINGS = "settings.dat"
+
+
+class ReadState(Enum):
+    """
+    Disjoint classification of how an evidence stream ended up.
+
+    - INCOMPLETE: the input ended before a full hive could be read.
+    - UNKNOWN_TYPE: a full hive was read, but its internal name does not
+      map to a known hive type.
+    - CONFIRMED: a full hive was read and its internal name is recognized.
+    """
+    INCOMPLETE = "incomplete"
+    UNKNOWN_TYPE = "unknown_type"
+    CONFIRMED = "confirmed"
+
+
+# Size of the chunks pulled from non-seekable, forward-only streams.
+# The registry header (REGF) is 0x1000 bytes; reading in fixed chunks keeps
+# the number of read() calls deterministic and independent of the transport.
+_EVIDENCE_CHUNK_SIZE = 0x1000
+
+
+class EvidenceDescriptor(object):
+    """
+    Forensic description of the bytes that were actually read for a hive.
+
+    The collection label is supplied by the caller (for example, a case
+    specific evidence name) and is kept separate from the hive's internal
+    name and derived type. The material hashes and the parsed header fields
+    are computed from the same in-memory buffer, so a report generated from
+    this object can never describe one byte stream while hashing another.
+    """
+    def __init__(self, label, buf, read_count, state, regf=None):
+        """
+        Arguments:
+        - `label`: caller supplied collection label. May be None.
+        - `buf`: the exact byte string that was read and parsed.
+        - `read_count`: number of read() calls issued against the source.
+        - `state`: a ReadState value describing the acquisition outcome.
+        - `regf`: the parsed REGFBlock, or None if no header was parsed.
+        """
+        self._label = label
+        self._buf = buf
+        self._read_count = read_count
+        self._state = state
+        self._regf = regf
+        self._md5 = hashlib.md5(buf).hexdigest()
+        self._sha1 = hashlib.sha1(buf).hexdigest()
+        self._sha256 = hashlib.sha256(buf).hexdigest()
+
+    def __repr__(self):
+        return ('EvidenceDescriptor(label="{0}", state="{1}", '
+                'sha256="{2}")').format(self.label(), self.state().value,
+                                        self.sha256())
+
+    def label(self):
+        """Return the caller supplied collection label (may be None)."""
+        return self._label
+
+    def md5(self):
+        """MD5 hex digest of the bytes that were actually read."""
+        return self._md5
+
+    def sha1(self):
+        """SHA1 hex digest of the bytes that were actually read."""
+        return self._sha1
+
+    def sha256(self):
+        """SHA256 hex digest of the bytes that were actually read."""
+        return self._sha256
+
+    def size(self):
+        """Number of bytes that were actually read."""
+        return len(self._buf)
+
+    def read_count(self):
+        """Number of read() calls issued against the input source."""
+        return self._read_count
+
+    def state(self):
+        """Return the ReadState classification of this acquisition."""
+        return self._state
+
+    def is_complete(self):
+        """True if the input was read to its natural end."""
+        return self._state != ReadState.INCOMPLETE
+
+    def is_confirmed(self):
+        """True if a complete, known-type hive was acquired."""
+        return self._state == ReadState.CONFIRMED
+
+    def header(self):
+        """
+        Return a dict of parsed REGF header fields, or None if no header
+        could be parsed. The fields are taken from the same byte buffer that
+        the hashes in this descriptor were computed over.
+        """
+        if self._regf is None:
+            return None
+        regf = self._regf
+        return {
+            "signature": regf.unpack_dword(0),
+            "hive_name": regf.hive_name(),
+            "major_version": regf.major_version(),
+            "minor_version": regf.minor_version(),
+            "hive_sequence1": regf.hive_sequence1(),
+            "hive_sequence2": regf.hive_sequence2(),
+            "file_type": regf.file_type(),
+            "file_format": regf.file_format(),
+            "hbins_size": regf.hbins_size(),
+            "hive_flags": regf.hive_flags(),
+            "checksum": regf.checksum(),
+            "checksum_valid": regf.validate_checksum(),
+            "modification_timestamp": regf.modification_timestamp(),
+        }
+
+
+def _read_all_chunks(filelike, chunk_size=_EVIDENCE_CHUNK_SIZE):
+    """
+    Read a forward-only, possibly non-seekable, file-like object to the end
+    using only read(size) calls.
+
+    Returns (buf, read_count). read_count is the number of read() calls,
+    including the final call that returned an empty string and signalled EOF.
+    """
+    parts = []
+    read_count = 0
+    while True:
+        chunk = filelike.read(chunk_size)
+        read_count += 1
+        if not chunk:
+            break
+        parts.append(chunk)
+    return b"".join(parts), read_count
+
+
+def _classify_read_state(buf, regf, hive_type):
+    """
+    Decide the disjoint ReadState for bytes that produced a parsed header.
+    A hive whose declared HBIN region extends past the bytes actually read
+    is treated as incomplete, even though its header parsed successfully.
+    """
+    expected_size = regf.first_hbin_offset() + regf.hbins_size()
+    if len(buf) < expected_size:
+        return ReadState.INCOMPLETE
+    if hive_type == HiveType.UNKNOWN:
+        return ReadState.UNKNOWN_TYPE
+    return ReadState.CONFIRMED
 
 
 class RegistryKeyHasNoParentException(RegistryParse.RegistryStructureDoesNotExist):
@@ -380,20 +529,72 @@ class Registry(object):
     """
     A class for parsing and reading from a Windows Registry file.
     """
-    def __init__(self, filelikeobject):
+    def __init__(self, filelikeobject, evidence_label=None):
         """
         Constructor.
         Arguments:
         - `filelikeobject`: A file-like object with a .read() method.
               If a Python string is passed, it is interpreted as a filename,
-              and the corresponding file is opened.
+              and the corresponding file is opened. The object is consumed
+              strictly through .read() calls, so non-seekable, forward-only
+              streams such as pipe wrappers are supported.
+        - `evidence_label`: Optional, human supplied description of this
+              piece of evidence (for example, a case specific acquisition
+              name). It is preserved verbatim on the EvidenceDescriptor and
+              never influences parsing or the internal hive type. When None,
+              the descriptor falls back to the supplied path or a generic
+              label. Legacy callers that omit this argument keep the exact
+              behavior of earlier releases.
+
+        On a malformed header the same ParseException ("Invalid REGF ID") as
+        before is raised; the bytes read up to that point are described by the
+        INCOMPLETE descriptor obtainable via Registry._load_evidence().
+        """
+        self._evidence = self._load_evidence(filelikeobject, evidence_label)
+        self._buf = self._evidence._buf
+        if self._evidence._regf is None:
+            raise RegistryParse.ParseException("Invalid REGF ID")
+        self._regf = self._evidence._regf
+        # Refine the acquisition state from the same bytes now that the
+        # registry and its internal hive type are fully initialized.
+        self._evidence._state = _classify_read_state(
+            self._buf, self._regf, self.hive_type())
+
+    @staticmethod
+    def _load_evidence(filelikeobject, evidence_label):
+        """
+        Read every byte from the input and build an EvidenceDescriptor over
+        the exact buffer that would be parsed. A malformed header yields an
+        INCOMPLETE descriptor whose regf is None rather than propagating.
         """
         try:
-            self._buf = filelikeobject.read()
+            buf, read_count = _read_all_chunks(filelikeobject)
+            default_label = getattr(filelikeobject, "name", None)
         except AttributeError:
             with open(filelikeobject, "rb") as f:
-                self._buf = f.read()
-        self._regf = RegistryParse.REGFBlock(self._buf, 0, False)
+                buf, read_count = _read_all_chunks(f)
+            default_label = filelikeobject
+
+        label = evidence_label if evidence_label is not None else default_label
+
+        try:
+            regf = RegistryParse.REGFBlock(buf, 0, False)
+        except RegistryParse.ParseException:
+            return EvidenceDescriptor(label, buf, read_count,
+                                      ReadState.INCOMPLETE, None)
+
+        # Provisional state; the constructor finalizes it once the hive type
+        # has been derived.
+        return EvidenceDescriptor(label, buf, read_count,
+                                  ReadState.UNKNOWN_TYPE, regf)
+
+    def evidence(self):
+        """
+        Return the EvidenceDescriptor describing the bytes that were read.
+        The descriptor's hashes and parsed header fields derive from the same
+        in-memory buffer used by this Registry instance.
+        """
+        return self._evidence
 
     def __repr__(self):
         return 'Registry(hive_name="{0}", hive_type="{1}")'.format(self.hive_name(), self.hive_type())
