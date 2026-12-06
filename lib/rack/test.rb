@@ -374,7 +374,12 @@ module Rack
         @last_request = Rack::Request.new(env)
         status, headers, body = @app.call(env).to_a
 
-        @last_response = MockResponse.new(status, headers, body, env['rack.errors'].flush)
+        begin
+          @last_response = MockResponse.new(status, headers, body, env['rack.errors'].flush)
+        rescue StandardError
+          body.close if body.respond_to?(:close)
+          raise
+        end
         close_body(body)
         cookie_jar.merge(last_response.headers['set-cookie'], uri)
         @after_request.each(&:call)

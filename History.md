@@ -1,3 +1,12 @@
+## Unreleased
+
+* Bug fixes:
+  * Close the response body returned by the app when `Rack::Test::Session`
+    fails while constructing or buffering the `Rack::MockResponse`, such as a
+    body that raises after yielding its first chunk. The failure is re-raised
+    and `last_request`/`last_response` keep their existing request and last
+    completed response semantics.
+
 ## 2.3.0 / 2026-10-21
 
 * Bug fixes:
