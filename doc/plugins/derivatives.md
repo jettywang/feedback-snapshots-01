@@ -198,6 +198,43 @@ attacher.create_derivatives(different_source) # pass a different source file
 attacher.create_derivatives(foo: "bar")       # pass custom options to the processor
 ```
 
+### Reusing derivatives
+
+Repeating `Attacher#create_derivatives` for the same source and the same spec
+doesn't redo any work by default. Derivatives that have already been confirmed
+(saved to the derivatives hash) are reused, so the source isn't downloaded
+again, the processor isn't called again, and the existing files aren't
+re-uploaded.
+
+```rb
+attacher.create_derivatives(:thumbnails) # downloads, processes and uploads
+attacher.create_derivatives(:thumbnails) # reuses the saved derivatives
+```
+
+This also coordinates concurrent jobs: if an equivalent job is already running,
+the second job waits for it and reuses its confirmed result instead of
+generating a duplicate. Only jobs for the same source (identified by storage and
+file id), processor, destination storage and processor options are considered
+equivalent. A different spec, or a newly attached source, always produces fresh
+derivatives.
+
+When a processor returns multiple specs and only some of them are saved, a
+retry redelivers just the missing specs; results that were never saved to the
+derivatives hash (for example because processing or an upload failed) are never
+reused.
+
+Pass `reuse: false` to force a full download, processing and upload:
+
+```rb
+attacher.create_derivatives(:thumbnails, reuse: false)
+```
+
+You can also change the default for the whole uploader:
+
+```rb
+plugin :derivatives, reuse: false
+```
+
 ### Create on promote
 
 You can also have derivatives created automatically on promotion:

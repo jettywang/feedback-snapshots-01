@@ -1,3 +1,7 @@
+## Unreleased
+
+* `derivatives` – Reuse derivatives already confirmed for the same source and spec in `Attacher#create_derivatives`, avoiding duplicate downloads, processing and uploads for repeated or concurrent jobs; a new source or a different spec is never reused, and retries only redeliver specs that weren't saved to the association (pass `reuse: false` for the previous behaviour)
+
 ## 3.11.1 (2026-11-22)
 
 * Allow Down 6.x (@janko)

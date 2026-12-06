@@ -2,6 +2,33 @@ require "test_helper"
 require "shrine/plugins/derivatives"
 require "dry-monitor"
 
+# Memory storage that records how many times bytes were written (uploads) and
+# read back (opens, i.e. downloads).
+class CountingStorage < Shrine::Storage::Memory
+  attr_reader :upload_count, :open_count
+
+  def initialize(*)
+    super
+    @upload_count = 0
+    @open_count   = 0
+  end
+
+  def upload(io, id, **options)
+    @upload_count += 1
+    super
+  end
+
+  def open(id, **options)
+    @open_count += 1
+    super
+  end
+end
+
+# Builds derivative IO inside attacher-executed processor blocks. FakeIO has
+# no #binmode, avoiding the Ruby 4.0 StringIO deprecation under the strict
+# warning trap used by the suite.
+DERIVATIVE_IO = -> (content) { FakeIO.new(content) }
+
 describe Shrine::Plugins::Derivatives do
   before do
     @attacher = attacher { plugin :derivatives }
@@ -559,6 +586,294 @@ describe Shrine::Plugins::Derivatives do
 
         assert_equal :cache, @attacher.derivatives[:reversed].storage_key
         assert_equal "elif", @attacher.derivatives[:reversed].read
+      end
+
+      describe "reuse" do
+        def counting_attacher
+          attacher do
+            plugin :derivatives
+            storages[:store] = CountingStorage.new
+          end
+        end
+
+        it "reuses confirmed derivatives for the same source and spec" do
+          attacher = counting_attacher
+          runs = 0
+          attacher.class.derivatives(:thumb) { |o| runs += 1; { small: DERIVATIVE_IO.call("small-#{o.read}") } }
+
+          attacher.attach fakeio("source")
+          uploads_after_attach = attacher.store.storage.upload_count
+          first  = attacher.create_derivatives(:thumb)
+          second = attacher.create_derivatives(:thumb)
+
+          assert_equal 1, runs
+          assert_equal uploads_after_attach + 1, attacher.store.storage.upload_count
+          assert_equal first[:small].object_id, second[:small].object_id
+          assert_equal "small-source", attacher.derivatives[:small].read
+        end
+
+        it "skips downloading on a fully reusable run" do
+          attacher = counting_attacher
+          runs = 0
+          attacher.class.derivatives { |o| runs += 1; { small: DERIVATIVE_IO.call("s-#{o.read}") } }
+
+          attacher.attach fakeio("source")
+          attacher.create_derivatives
+          opens_before = attacher.store.storage.open_count
+          attacher.create_derivatives
+
+          assert_equal 1, runs
+          assert_equal opens_before, attacher.store.storage.open_count
+        end
+
+        it "does not reuse derivatives of another spec" do
+          attacher = counting_attacher
+          attacher.class.derivatives(:one) { |_| { small: DERIVATIVE_IO.call("small") } }
+          attacher.class.derivatives(:two) { |_| { large: DERIVATIVE_IO.call("large") } }
+
+          attacher.attach fakeio("source")
+          uploads_after_attach = attacher.store.storage.upload_count
+          attacher.create_derivatives(:one)
+          attacher.create_derivatives(:two)
+
+          assert_equal %i[large small], attacher.derivatives.keys.sort
+          assert_equal uploads_after_attach + 2, attacher.store.storage.upload_count
+        end
+
+        it "does not reuse derivatives after the source is replaced" do
+          attacher = counting_attacher
+          runs = 0
+          attacher.class.derivatives { |o| runs += 1; { small: DERIVATIVE_IO.call("s-#{o.read}") } }
+
+          attacher.attach fakeio("first")
+          attacher.create_derivatives
+          original_derivative = attacher.derivatives[:small]
+
+          attacher.attach fakeio("second")
+          assert_empty attacher.derivatives
+          uploads_after_replace = attacher.store.storage.upload_count
+
+          attacher.create_derivatives
+
+          assert_equal 2, runs
+          assert_equal uploads_after_replace + 1, attacher.store.storage.upload_count
+          refute_equal original_derivative, attacher.derivatives[:small]
+          assert_equal "s-second", attacher.derivatives[:small].read
+        end
+
+        it "reprocesses when reuse is disabled" do
+          attacher = counting_attacher
+          runs = 0
+          attacher.class.derivatives { |o| runs += 1; { small: DERIVATIVE_IO.call("s-#{o.read}") } }
+
+          attacher.attach fakeio("source")
+          attacher.create_derivatives
+          uploads_before = attacher.store.storage.upload_count
+          attacher.create_derivatives(reuse: false)
+
+          assert_equal 2, runs
+          assert_equal uploads_before + 1, attacher.store.storage.upload_count
+        end
+
+        it "persists output bytes and storage on the reused association" do
+          attacher = counting_attacher
+          attacher.class.derivatives { |_| { small: DERIVATIVE_IO.call("abcdef") } }
+
+          attacher.attach fakeio("source")
+          attacher.create_derivatives
+          result = attacher.create_derivatives
+
+          assert_equal 6, result[:small].metadata["size"]
+          assert_equal :store, result[:small].storage_key
+          assert_equal result[:small].data, attacher.data.dig("derivatives", "small")
+          assert_equal "abcdef", attacher.derivatives[:small].read
+        end
+
+        it "only redelivers the specs missing from the association" do
+          attacher = counting_attacher
+          runs = 0
+          attacher.class.derivatives do |o|
+            runs += 1
+            content = o.read
+            { small: DERIVATIVE_IO.call("s-#{content}"), large: DERIVATIVE_IO.call("L-#{content}") }
+          end
+
+          attacher.attach fakeio("source")
+          attacher.add_derivatives({ small: DERIVATIVE_IO.call("already-saved") })
+          uploads_before = attacher.store.storage.upload_count
+          attacher.create_derivatives
+
+          assert_equal 1, runs
+          assert_equal uploads_before + 1, attacher.store.storage.upload_count
+          assert_equal "already-saved", attacher.derivatives[:small].read
+          assert_equal "L-source", attacher.derivatives[:large].read
+        end
+
+        it "does not reuse results that were not saved to the association" do
+          attacher = counting_attacher
+          attempts = 0
+          attacher.class.derivatives(:fragile) do |o|
+            attempts += 1
+            raise "boom" if attempts == 1
+
+            { small: DERIVATIVE_IO.call("s-#{o.read}") }
+          end
+
+          attacher.attach fakeio("source")
+          uploads_after_attach = attacher.store.storage.upload_count
+
+          assert_raises(RuntimeError) { attacher.create_derivatives(:fragile) }
+          assert_empty attacher.derivatives
+
+          attacher.create_derivatives(:fragile)
+
+          assert_equal 2, attempts
+          assert_equal uploads_after_attach + 1, attacher.store.storage.upload_count
+          assert_equal "s-source", attacher.derivatives[:small].read
+        end
+
+        it "retries only the undelivered spec of a partially successful batch" do
+          attacher = counting_attacher
+          small_runs = 0
+          large_runs = 0
+          large_attempts = 0
+
+          attacher.class.derivatives(:small_spec) do |o|
+            small_runs += 1
+            { small: DERIVATIVE_IO.call("s-#{o.read}") }
+          end
+          attacher.class.derivatives(:large_spec) do |o|
+            large_runs += 1
+            large_attempts += 1
+            raise "large failed" if large_attempts == 1
+
+            { large: DERIVATIVE_IO.call("L-#{o.read}") }
+          end
+
+          attacher.attach fakeio("source")
+          uploads_after_attach = attacher.store.storage.upload_count
+          attacher.create_derivatives(:small_spec)
+          assert_raises(RuntimeError) { attacher.create_derivatives(:large_spec) }
+
+          attacher.create_derivatives(:small_spec) # reused, no work
+          attacher.create_derivatives(:large_spec) # only undelivered spec
+
+          assert_equal 1, small_runs
+          assert_equal 2, large_runs
+          assert_equal uploads_after_attach + 2, attacher.store.storage.upload_count
+          assert_equal %i[large small], attacher.derivatives.keys.sort
+        end
+
+        it "coalesces concurrent jobs for the same source and spec" do
+          attacher = counting_attacher
+          runs = 0
+          entered = Queue.new
+          release = Queue.new
+
+          attacher.class.derivatives(:thumb) do |original|
+            runs += 1
+            if runs == 1
+              entered << :ready
+              release.pop
+            end
+            { small: DERIVATIVE_IO.call("s-#{original.read}") }
+          end
+          attacher.class.derivatives(:other) { |_| { big: DERIVATIVE_IO.call("big") } }
+
+          attacher.attach fakeio("source")
+          uploads_after_attach = attacher.store.storage.upload_count
+
+          leader_result   = nil
+          follower_result = nil
+
+          leader = Thread.new { leader_result = attacher.create_derivatives(:thumb) }
+          entered.pop # leader is inside the processor
+
+          follower = Thread.new { follower_result = attacher.create_derivatives(:thumb) }
+          sleep 0.05 # let the follower block on the in-flight entry
+
+          other = Thread.new { attacher.create_derivatives(:other) }
+          other.join
+
+          assert_equal %i[big], attacher.derivatives.keys
+          assert_equal 1, runs
+
+          release << :go
+          leader.join
+          follower.join
+
+          assert_equal 1, runs
+          assert_equal uploads_after_attach + 2, attacher.store.storage.upload_count
+          assert_equal leader_result[:small].object_id, follower_result[:small].object_id
+          assert_equal %i[big small], attacher.derivatives.keys.sort
+        end
+
+        it "propagates a leader failure to waiting equivalent jobs" do
+          attacher = counting_attacher
+          runs = 0
+          entered = Queue.new
+          release = Queue.new
+
+          attacher.class.derivatives(:fragile) do |_|
+            runs += 1
+            if runs == 1
+              entered << :ready
+              release.pop
+              raise "boom"
+            end
+            { small: DERIVATIVE_IO.call("ok") }
+          end
+
+          attacher.attach fakeio("source")
+          errors = []
+
+          leader   = Thread.new { attacher.create_derivatives(:fragile) rescue errors << $!.message }
+          entered.pop
+          follower = Thread.new { attacher.create_derivatives(:fragile) rescue errors << $!.message }
+          sleep 0.05
+
+          release << :go
+          leader.join
+          follower.join
+
+          assert_equal 1, runs
+          assert_equal %w[boom boom], errors.sort
+          assert_empty attacher.derivatives
+        end
+
+        it "redelivers only the missing leaf of a nested hash" do
+          attacher = counting_attacher
+          attacher.class.derivatives do
+            {
+              thumb: { small: DERIVATIVE_IO.call("s"), medium: DERIVATIVE_IO.call("m") },
+            }
+          end
+
+          attacher.attach fakeio("source")
+          attacher.create_derivatives
+          saved_small = attacher.derivatives[:thumb][:small]
+
+          attacher.remove_derivative([:thumb, :medium])
+          attacher.create_derivatives
+
+          assert_equal "m", attacher.derivatives[:thumb][:medium].read
+          assert_same saved_small, attacher.derivatives[:thumb][:small]
+        end
+
+        it "reuses complete array derivatives without re-uploading" do
+          attacher = counting_attacher
+          attacher.class.derivatives do
+            { layers: [DERIVATIVE_IO.call("l0"), DERIVATIVE_IO.call("l1")] }
+          end
+
+          attacher.attach fakeio("source")
+          attacher.create_derivatives
+          uploads_before = attacher.store.storage.upload_count
+          attacher.create_derivatives
+
+          assert_equal uploads_before, attacher.store.storage.upload_count
+          assert_equal %w[l0 l1], attacher.derivatives[:layers].map(&:read)
+        end
       end
     end
 

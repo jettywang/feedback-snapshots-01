@@ -4,6 +4,10 @@ class Shrine
   module Plugins
     # Documentation can be found on https://shrinerb.com/docs/plugins/derivatives
     module Derivatives
+      # Sentinel marking an array leaf whose derivative is already saved, so
+      # it's preserved for path alignment but never re-uploaded.
+      SAVED_DERIVATIVE = Object.new.freeze
+
       LOG_SUBSCRIBER = -> (event) do
         Shrine.logger.info "Derivatives (#{event.duration}ms) – #{{
           processor:         event[:processor],
@@ -17,7 +21,7 @@ class Shrine
       end
 
       def self.configure(uploader, log_subscriber: LOG_SUBSCRIBER, versions_compatibility: false, **opts)
-        uploader.opts[:derivatives] ||= { processors: {}, processor_settings: {}, storage: proc { store_key }, mutex: true }
+        uploader.opts[:derivatives] ||= { processors: {}, processor_settings: {}, storage: proc { store_key }, mutex: true, reuse: true }
         uploader.opts[:derivatives].merge!(opts)
 
         # instrumentation plugin integration
@@ -196,9 +200,36 @@ class Shrine
         #     end
         #
         #     attacher.create_derivatives(:my_processor)
-        def create_derivatives(*args, storage: nil, **options)
-          files = process_derivatives(*args, **options)
-          add_derivatives(files, storage: storage)
+        #
+        # By default, derivatives that have already been confirmed (saved to
+        # the derivatives hash) for the same source and the same spec are
+        # reused, so a repeated or concurrent job doesn't download, process
+        # or upload them again. Pass `reuse: false` to force a full run.
+        def create_derivatives(*args, storage: nil, reuse: derivatives_reuse?, **options)
+          return create_derivatives_without_reuse(*args, storage: storage, **options) unless reuse
+
+          processor_name, explicit_source = resolve_derivative_arguments(args.dup)
+          source = explicit_source || file
+          key    = derivative_identity_key(processor_name, source, storage, options)
+
+          synchronize_derivative_creation(key) do
+            # Skip downloading and processing entirely when every spec for
+            # this source has already been confirmed.
+            if (saved = completed_derivatives(key))
+              next saved
+            end
+
+            files            = process_derivatives(*args, **options)
+            new_files        = without_saved_derivatives(files)
+
+            if derivative_leaves?(new_files)
+              add_derivatives(restore_saved_derivatives(new_files), storage: storage)
+            end
+
+            saved_derivatives_for(files).tap do |result|
+              remember_derivatives(key, result)
+            end
+          end
         end
 
         # Uploads given hash of files and adds uploaded files to the
@@ -243,6 +274,8 @@ class Shrine
         #     hash[:thumb] #=> #<Shrine::UploadedFile>
         def upload_derivatives(files, **options)
           map_derivative(files) do |path, file|
+            next file if file.equal?(SAVED_DERIVATIVE)
+
             upload_derivative(path, file, **options)
           end
         end
@@ -465,7 +498,10 @@ class Shrine
         #     attacher.derivatives #=> { thumb: #<Shrine::UploadedFile> }
         def change(*)
           result = super
-          set_derivatives({}) unless shrine_class.derivatives_options[:keep_derivatives]
+          unless shrine_class.derivatives_options[:keep_derivatives]
+            set_derivatives({})
+            @derivative_results&.clear
+          end
           result
         end
 
@@ -556,6 +592,230 @@ class Shrine
             @derivatives_mutex.synchronize { yield }
           else
             yield
+          end
+        end
+
+        # Whether equivalent, already saved derivatives should be reused.
+        def derivatives_reuse?
+          shrine_class.derivatives_options.fetch(:reuse, true)
+        end
+
+        # Original behaviour of downloading, processing and uploading
+        # everything regardless of what's already saved.
+        def create_derivatives_without_reuse(*args, storage:, **options)
+          files = process_derivatives(*args, **options)
+          add_derivatives(files, storage: storage)
+        end
+
+        # Separates the optional processor name from the optional source.
+        def resolve_derivative_arguments(args)
+          if args.first.respond_to?(:to_sym)
+            [args.first.to_sym, args[1]]
+          else
+            [:default, args.first]
+          end
+        end
+
+        # Identifies an equivalent unit of work so that repeated or concurrent
+        # jobs for the same source, spec and destination share its result.
+        def derivative_identity_key(processor_name, source, storage, options)
+          source_identity =
+            if source.is_a?(Shrine::UploadedFile)
+              [:uploaded_file, source.storage_key, source.id]
+            else
+              [:io, source.object_id]
+            end
+
+          [processor_name, source_identity, storage, options]
+        end
+
+        # Coordinates jobs sharing one identity. A short-lived registry mutex
+        # only guards entry lookup/registration; the entry's own mutex is what
+        # followers wait on, so unrelated specs never block each other.
+        def synchronize_derivative_creation(key)
+          entry = registry_mutex.synchronize do
+            derivatives_in_flight[key] ||= DerivativeEntry.new
+          end
+
+          entry.acquire do |leader|
+            # Followers simply reuse the leader's confirmed result.
+            return entry.result unless leader
+
+            begin
+              result = yield
+              entry.complete(result)
+              result
+            rescue => error
+              entry.fail(error)
+              raise
+            ensure
+              registry_mutex.synchronize { derivatives_in_flight.delete(key) }
+            end
+          end
+        end
+
+        # Returns the derivatives saved by a previously completed job with
+        # the same identity, but only while every one of them is still present
+        # in the derivatives hash.
+        def completed_derivatives(key)
+          result = derivative_results[key]
+          result if result && all_derivatives_saved?(result)
+        end
+
+        def all_derivatives_saved?(collection)
+          map_derivative(collection) do |path, derivative|
+            return false unless get_derivatives(*path).equal?(derivative)
+          end
+
+          true
+        end
+
+        # Removes branches whose result is already saved to the derivatives
+        # hash, so only the undelivered specs are uploaded. Array positions
+        # are preserved (via a skip sentinel) so surviving leaves keep their
+        # original paths.
+        def without_saved_derivatives(collection, path = [])
+          case collection
+          when Hash
+            collection.each_with_object({}) do |(key, value), result|
+              next if saved_derivative?([*path, key])
+
+              filtered = without_saved_derivatives(value, [*path, key])
+              result[key] = filtered unless filtered_is_empty?(filtered)
+            end
+          when Array
+            collection.map.with_index do |value, index|
+              if saved_derivative?([*path, index])
+                SAVED_DERIVATIVE
+              else
+                without_saved_derivatives(value, [*path, index])
+              end
+            end
+          else
+            collection
+          end
+        end
+
+        # Whether the (nested) collection contains any raw file to upload.
+        def derivative_leaves?(collection)
+          case collection
+          when Hash
+            collection.any? { |_, value| derivative_leaves?(value) }
+          when Array
+            collection.any? { |value| value != SAVED_DERIVATIVE && derivative_leaves?(value) }
+          else
+            true
+          end
+        end
+
+        def saved_derivative?(path)
+          get_derivatives(*derivative_path(path)).is_a?(Shrine::UploadedFile)
+        end
+
+        # Replaces the internal skip sentinels with the already saved
+        # derivatives they stand for, so merging never persists a marker.
+        def restore_saved_derivatives(collection, path = [])
+          case collection
+          when Hash
+            collection.each_with_object({}) do |(key, value), result|
+              result[key] = restore_saved_derivatives(value, [*path, key])
+            end
+          when Array
+            collection.map.with_index do |value, index|
+              if value.equal?(SAVED_DERIVATIVE)
+                get_derivatives(*derivative_path([*path, index]))
+              else
+                restore_saved_derivatives(value, [*path, index])
+              end
+            end
+          else
+            collection
+          end
+        end
+
+        def filtered_is_empty?(value)
+          value.is_a?(Hash) && value.empty?
+        end
+
+        # Reads the saved counterparts of the given (possibly raw) results.
+        def saved_derivatives_for(collection)
+          map_derivative(collection) do |path, file|
+            get_derivatives(*path) || file
+          end
+        end
+
+        def remember_derivatives(key, result)
+          derivative_results[key] = result
+        end
+
+        def derivative_results
+          @derivative_results ||= {}
+        end
+
+        # Lazily initialized so attachers created without going through
+        # `#initialize` (e.g. `Marshal`/`dup`) still work, and so that the
+        # synchronization primitives don't end up in a marshalled attacher.
+        def derivatives_in_flight
+          @derivatives_in_flight ||= {}
+        end
+
+        def registry_mutex
+          @registry_mutex ||= Mutex.new
+        end
+      end
+
+      # Coordinates a single unit of derivative work. The first job to
+      # `#acquire` the entry becomes the leader and performs the work; any
+      # concurrent, equivalent jobs block until the leader has saved the
+      # derivatives, then reuse that confirmed result.
+      class DerivativeEntry
+        attr_reader :result
+
+        def initialize
+          @mutex    = Mutex.new
+          @condvar  = ConditionVariable.new
+          @leader   = false
+          @done     = false
+          @result   = nil
+          @error    = nil
+        end
+
+        # The leader runs the given block; followers block until the leader is
+        # done and then receive `false`, signalling them to reuse the result.
+        def acquire
+          is_leader = @mutex.synchronize do
+            if @leader || @done
+              @condvar.wait(@mutex) until @done
+              raise @error if @error
+
+              next false
+            end
+
+            @leader = true
+            true
+          end
+
+          return @result unless is_leader
+
+          yield true
+        end
+
+        # Called by the leader once the derivatives are saved.
+        def complete(result)
+          @mutex.synchronize do
+            @result = result
+            @done   = true
+            @condvar.broadcast
+          end
+        end
+
+        # Called by the leader when processing or uploading failed, so the
+        # unsaved result is never handed out to waiting jobs.
+        def fail(error)
+          @mutex.synchronize do
+            @error = error
+            @done  = true
+            @condvar.broadcast
           end
         end
       end
