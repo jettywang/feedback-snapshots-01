@@ -224,6 +224,86 @@ The minimum applies when constructing an instance and whenever its secret is dec
 When importing a provisioning URI, pass your subclass to ``pyotp.parse_uri()`` as the corresponding factory,
 for example ``pyotp.parse_uri(uri, totp_factory=TOTP128, hotp_factory=HOTP128)``.
 
+Sharing clock calibration between TOTP modes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A desktop login service can use one clock-calibration path for standard TOTP and ``pyotp.contrib.Steam``, but only
+for the parts inherited from :class:`pyotp.totp.TOTP`. The two modes share the timecode calculation, the 30-second
+default period, SHA-1, secret decoding, verification windows, and failure contract. They do not share code rendering:
+standard TOTP returns six decimal digits by default, while Steam returns five characters from its own alphabet.
+
+Share these methods; do not reimplement them per mode:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Shared surface
+     - Measured behavior for both modes
+   * - ``timecode(for_time)``
+     - Returns ``floor(timestamp / interval)`` as an integer. Timestamps 0, 29, and 30 map to timecodes 0, 0, and 1.
+   * - ``at(for_time, counter_offset=...)``
+     - Calls the mode's ``generate_otp()`` for the shared timecode plus the offset.
+   * - ``verify(otp, for_time=..., valid_window=...)``
+     - Inherited unchanged from ``TOTP``; returns a ``bool``, including ``False`` for a negative ``valid_window``.
+   * - ``verify_and_get_timecode(otp, for_time=..., valid_window=...)``
+     - Inherited unchanged from ``TOTP``; returns the matching integer timecode, not the wall-clock timestamp.
+   * - Verification failure
+     - ``verify()`` returns ``False``; ``verify_and_get_timecode()`` raises ``OTPVerificationError``. A negative
+       ``valid_window`` to the latter raises ``ValueError``. Out-of-range times raise ``ValueError`` in both modes.
+
+Pass the mode object (or construct it from the stored ``encoder=steam`` credential) into the shared verifier instead
+of inferring the algorithm from the submitted string:
+
+.. code:: python
+
+    import pyotp
+
+    def verify_once(credential, otp, for_time, valid_window=0):
+        # credential is a TOTP or pyotp.contrib.Steam instance chosen from stored account data.
+        try:
+            return credential.verify_and_get_timecode(otp, for_time=for_time, valid_window=valid_window)
+        except pyotp.OTPVerificationError:
+            return None
+
+Use the returned timecode for replay prevention exactly as in `Preventing replay attacks`_. Because ``Steam`` does
+not override ``verify`` or ``verify_and_get_timecode``, both inherited methods call the instance's
+``generate_otp()``. That override is the only generation hook.
+
+Keep these concerns mode-specific:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Mode-specific surface
+     - Standard TOTP
+     - Steam
+   * - ``generate_otp()`` implementation
+     - ``OTP.generate_otp``: decimal digits, truncated to ``digits``
+     - ``Steam.generate_otp``: maps a 10-digit intermediate value through ``23456789BCDFGHJKMNPQRTVWXY`` and returns five characters
+   * - Rendered length and alphabet
+     - ``digits`` characters (6 by default) from ``0-9``
+     - Fixed five characters; ``.digits`` is an internal intermediate value of 10, not the rendered length
+   * - Input case
+     - Digits only, so case is irrelevant
+     - Uppercase alphabet; ``verify()`` does not uppercase, so a lowercase Steam code fails
+   * - Constructor period
+     - ``interval`` is honored (up to 120 seconds)
+     - Protocol period is fixed at 30 seconds; supplying ``interval=15`` still yields 30
+   * - Codes from the other mode
+     - Rejected
+     - Rejected
+
+Do not derive the algorithm from ``len(otp)`` or from ``.digits``. A custom subclass can change the generator while
+keeping TOTP's six-digit configuration and output length. For example, a subclass whose ``generate_otp()`` adds one
+to the standard value produces codes of the same length that the standard verifier rejects; only the custom object's
+own ``verify()`` and ``verify_and_get_timecode()`` accept them. Call the credential object's verification methods
+rather than reimplementing comparison from its string shape or constructor arguments.
+
+For clock calibration, measure the server/client offset against ``timecode()`` only. If a user changes the TOTP
+``interval`` away from 30 seconds, that mode no longer shares Steam's time-step grid and must be calibrated separately.
+Steam codes should be handled by a ``Steam`` instance created from the stored Steam secret; a standard TOTP instance
+using the same secret produces different codes.
+
 Third-party contributions
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 The following third-party contributions are not described by a standard, not officially supported, and provided for

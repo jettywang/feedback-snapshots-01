@@ -697,6 +697,122 @@ class SteamTOTP(unittest.TestCase):
             self.assertFalse(steam.verify("4MK54"))
 
 
+class SteamClockCalibrationTest(unittest.TestCase):
+    SECRET = "FMXNK4QEGKVPULRTADY6JIDK5VHUBGZW"
+
+    # Timestamps are Unix seconds; the UTC comments make each row independently checkable.
+    BOUNDARIES = (
+        (0, 0, "929991", "C5V56"),  # 1970-01-01T00:00:00Z
+        (29, 0, "929991", "C5V56"),  # 1970-01-01T00:00:29Z
+        (30, 1, "974179", "QJY8Y"),  # 1970-01-01T00:00:30Z
+        (59, 1, "974179", "QJY8Y"),  # 1970-01-01T00:00:59Z
+        (60, 2, "741906", "R3WQY"),  # 1970-01-01T00:01:00Z
+        (89, 2, "741906", "R3WQY"),  # 1970-01-01T00:01:29Z
+        (90, 3, "778434", "JG3T3"),  # 1970-01-01T00:01:30Z
+        (1662883109, 55429436, "600256", "XDNDN"),  # 2022-09-11T07:58:29Z
+        (1662883110, 55429437, "034204", "DW9GX"),  # 2022-09-11T07:58:30Z
+        (1662883139, 55429437, "034204", "DW9GX"),  # 2022-09-11T07:58:59Z
+        (1662883140, 55429438, "512386", "GCFPY"),  # 2022-09-11T07:59:00Z
+    )
+
+    def test_timecode_is_shared_but_rendering_is_not(self):
+        totp = pyotp.TOTP(self.SECRET)
+        steam = pyotp.contrib.Steam(self.SECRET)
+        for timestamp, timecode, totp_code, steam_code in self.BOUNDARIES:
+            with self.subTest(timestamp=timestamp):
+                self.assertEqual(totp.timecode(timestamp), timecode)
+                self.assertEqual(steam.timecode(timestamp), timecode)
+                self.assertEqual(totp.at(timestamp), totp_code)
+                self.assertEqual(steam.at(timestamp), steam_code)
+                self.assertNotEqual(totp_code, steam_code)
+                self.assertEqual(len(totp_code), 6)
+                self.assertEqual(len(steam_code), 5)
+                self.assertTrue(set(steam_code) <= set(pyotp.contrib.steam.STEAM_CHARS))
+
+    def test_verify_and_verify_and_get_timecode_share_the_timecode_window(self):
+        totp = pyotp.TOTP(self.SECRET)
+        steam = pyotp.contrib.Steam(self.SECRET)
+        for timestamp, timecode, _, _ in self.BOUNDARIES:
+            with self.subTest(timestamp=timestamp):
+                for otp in (totp, steam):
+                    code = otp.at(timestamp)
+                    self.assertTrue(otp.verify(code, for_time=timestamp))
+                    self.assertEqual(otp.verify_and_get_timecode(code, for_time=timestamp), timecode)
+                    if timecode > 0:
+                        previous = otp.at(timestamp, counter_offset=-1)
+                        self.assertTrue(otp.verify(previous, for_time=timestamp, valid_window=1))
+                        self.assertEqual(
+                            otp.verify_and_get_timecode(previous, for_time=timestamp, valid_window=1), timecode - 1
+                        )
+
+    def test_modes_reject_each_others_codes(self):
+        totp = pyotp.TOTP(self.SECRET)
+        steam = pyotp.contrib.Steam(self.SECRET)
+        with self.assertRaises(pyotp.OTPVerificationError):
+            totp.verify_and_get_timecode(steam.at(0), for_time=0)
+        with self.assertRaises(pyotp.OTPVerificationError):
+            steam.verify_and_get_timecode(totp.at(0), for_time=0)
+        self.assertFalse(totp.verify(steam.at(0), for_time=0))
+        self.assertFalse(steam.verify(totp.at(0), for_time=0))
+
+    def test_failure_contract_is_inherited(self):
+        for otp_type in (pyotp.TOTP, pyotp.contrib.Steam):
+            otp = otp_type(self.SECRET)
+            with self.subTest(otp_type=otp_type):
+                self.assertFalse(otp.verify("invalid", for_time=0))
+                with self.assertRaises(pyotp.OTPVerificationError):
+                    otp.verify_and_get_timecode("invalid", for_time=0)
+                self.assertFalse(otp.verify(otp.at(0), for_time=0, valid_window=-1))
+                with self.assertRaisesRegex(ValueError, "valid_window cannot be negative"):
+                    otp.verify_and_get_timecode(otp.at(0), for_time=0, valid_window=-1)
+                with self.assertRaisesRegex(ValueError, "for_time must be"):
+                    otp.verify("invalid", for_time=-1)
+
+    def test_verify_methods_dispatch_to_the_extension_generator(self):
+        # Steam only overrides generate_otp; TOTP itself delegates generation to OTP.
+        self.assertIs(pyotp.contrib.Steam.verify, pyotp.TOTP.verify)
+        self.assertIs(pyotp.contrib.Steam.verify_and_get_timecode, pyotp.TOTP.verify_and_get_timecode)
+        steam = pyotp.contrib.Steam(self.SECRET)
+        code = steam.at(0)
+        with patch.object(
+            pyotp.contrib.Steam, "generate_otp", autospec=True, wraps=pyotp.contrib.Steam.generate_otp
+        ) as generate:
+            self.assertTrue(steam.verify(code, for_time=0))
+            self.assertEqual(steam.verify_and_get_timecode(code, for_time=0), 0)
+        self.assertEqual(generate.call_count, 2)
+
+    def test_steam_interval_argument_does_not_change_generation(self):
+        totp = pyotp.TOTP(self.SECRET, interval=15)
+        steam = pyotp.contrib.Steam(self.SECRET, interval=15)
+        self.assertEqual(totp.interval, 15)
+        self.assertEqual(totp.timecode(15), 1)
+        self.assertEqual(totp.at(15), pyotp.TOTP(self.SECRET, interval=30).at(30))
+        # Steam keeps its fixed 30-second protocol period even when interval=15 is supplied.
+        self.assertEqual(steam.interval, 30)
+        self.assertEqual(steam.timecode(15), 0)
+        self.assertEqual(steam.at(15), steam.at(0))
+
+    def test_custom_extension_cannot_be_inferred_from_length_or_parent_configuration(self):
+        class ShiftedTOTP(pyotp.TOTP):
+            """Extension stand-in with a different generator but TOTP's digits and output length."""
+
+            def generate_otp(self, input: int) -> str:
+                return f"{(int(super().generate_otp(input)) + 1) % 10**self.digits:0{self.digits}d}"
+
+        standard = pyotp.TOTP(self.SECRET)
+        custom = ShiftedTOTP(self.SECRET)
+        self.assertEqual(standard.digits, custom.digits)
+        self.assertEqual(standard.interval, custom.interval)
+        self.assertEqual(len(standard.at(0)), len(custom.at(0)))
+        self.assertNotEqual(standard.at(0), custom.at(0))
+
+        self.assertTrue(custom.verify(custom.at(0), for_time=0))
+        self.assertEqual(custom.verify_and_get_timecode(custom.at(0), for_time=0), 0)
+        self.assertFalse(custom.verify(standard.at(0), for_time=0))
+        with self.assertRaises(pyotp.OTPVerificationError):
+            custom.verify_and_get_timecode(standard.at(0), for_time=0)
+
+
 class CompareDigestTest(unittest.TestCase):
     method = staticmethod(pyotp.utils.compare_digest)
 
