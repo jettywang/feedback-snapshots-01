@@ -1,0 +1,376 @@
+[
+  {
+    "scenario": "failed_then_rolled_back",
+    "replay_exit": 0,
+    "replay_stderr": "4001|1001|<msg-1001@mailer>\n",
+    "expected_failure": null,
+    "checks": [
+      {
+        "table": "tickets",
+        "rows": [
+          [
+            "1001",
+            "打印机无法连接",
+            "open"
+          ],
+          [
+            "1002",
+            "报销单咨询",
+            "open"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "attachments",
+        "rows": [
+          [
+            "2001",
+            "1001",
+            "printer-log.txt"
+          ],
+          [
+            "2002",
+            "1001",
+            "screenshot.png"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "intake_emails",
+        "rows": [
+          [
+            "4001",
+            "1001",
+            "<msg-1001@mailer>"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "ticket_tags",
+        "rows": [
+          [
+            "1001",
+            "3001"
+          ],
+          [
+            "1001",
+            "3002"
+          ],
+          [
+            "1002",
+            "3001"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "tags",
+        "rows": [
+          [
+            "3001",
+            "urgent"
+          ],
+          [
+            "3002",
+            "vip"
+          ]
+        ],
+        "pass": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "scenario": "retry_succeeded",
+    "replay_exit": 0,
+    "replay_stderr": "4001|1001|<msg-1001@mailer>\n",
+    "expected_failure": null,
+    "checks": [
+      {
+        "table": "tickets",
+        "rows": [
+          [
+            "1002",
+            "报销单咨询",
+            "open"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "attachments",
+        "rows": [],
+        "pass": true
+      },
+      {
+        "table": "intake_emails",
+        "rows": [],
+        "pass": true
+      },
+      {
+        "table": "ticket_tags",
+        "rows": [
+          [
+            "1002",
+            "3001"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "tags",
+        "rows": [
+          [
+            "3001",
+            "urgent"
+          ],
+          [
+            "3002",
+            "vip"
+          ]
+        ],
+        "pass": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "scenario": "duplicate_suppressed",
+    "replay_exit": 0,
+    "replay_stderr": "",
+    "expected_failure": null,
+    "checks": [
+      {
+        "table": "tickets",
+        "rows": [
+          [
+            "1002",
+            "报销单咨询",
+            "open"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "attachments",
+        "rows": [],
+        "pass": true
+      },
+      {
+        "table": "intake_emails",
+        "rows": [],
+        "pass": true
+      },
+      {
+        "table": "ticket_tags",
+        "rows": [
+          [
+            "1002",
+            "3001"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "tags",
+        "rows": [
+          [
+            "3001",
+            "urgent"
+          ],
+          [
+            "3002",
+            "vip"
+          ]
+        ],
+        "pass": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "scenario": "partial_approval_only_unlink",
+    "replay_exit": 1,
+    "replay_stderr": "Runtime error near line 4: FOREIGN KEY constraint failed (19)\n",
+    "expected_failure": "FOREIGN KEY constraint failed",
+    "checks": [
+      {
+        "table": "tickets",
+        "rows": [
+          [
+            "1001",
+            "打印机无法连接",
+            "open"
+          ],
+          [
+            "1002",
+            "报销单咨询",
+            "open"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "attachments",
+        "rows": [
+          [
+            "2001",
+            "1001",
+            "printer-log.txt"
+          ],
+          [
+            "2002",
+            "1001",
+            "screenshot.png"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "intake_emails",
+        "rows": [
+          [
+            "4001",
+            "1001",
+            "<msg-1001@mailer>"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "ticket_tags",
+        "rows": [
+          [
+            "1001",
+            "3001"
+          ],
+          [
+            "1001",
+            "3002"
+          ],
+          [
+            "1002",
+            "3001"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "tags",
+        "rows": [
+          [
+            "3001",
+            "urgent"
+          ],
+          [
+            "3002",
+            "vip"
+          ]
+        ],
+        "pass": true
+      }
+    ],
+    "ok": true
+  },
+  {
+    "scenario": "audit_receipts_preserved",
+    "replay_exit": 0,
+    "replay_stderr": "",
+    "checks": [
+      {
+        "table": "receipt_rule_1",
+        "rows": [
+          [
+            "cancel-1001-0001",
+            "rolled_back"
+          ],
+          [
+            "cancel-1001-0002",
+            "effective"
+          ],
+          [
+            "cancel-1001-partial",
+            "effective"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "receipt_rule_2",
+        "rows": [
+          [
+            "cancel-1001-0001",
+            "rolled_back"
+          ],
+          [
+            "cancel-1001-0002",
+            "effective"
+          ],
+          [
+            "cancel-1001-partial",
+            "effective"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "receipt_rule_3",
+        "rows": [
+          [
+            "cancel-1001-0001",
+            "rolled_back"
+          ],
+          [
+            "cancel-1001-0002",
+            "effective"
+          ],
+          [
+            "cancel-1001-partial",
+            "effective"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "receipt_rule_4",
+        "rows": [
+          [
+            "cancel-1001-0001",
+            "rolled_back"
+          ],
+          [
+            "cancel-1001-0002",
+            "effective"
+          ],
+          [
+            "cancel-1001-partial",
+            "effective"
+          ]
+        ],
+        "pass": true
+      },
+      {
+        "table": "receipt_rule_5",
+        "rows": [
+          [
+            "cancel-1001-0001",
+            "rolled_back"
+          ],
+          [
+            "cancel-1001-0002",
+            "effective"
+          ],
+          [
+            "cancel-1001-partial",
+            "effective"
+          ]
+        ],
+        "pass": true
+      }
+    ],
+    "ok": true
+  }
+]
