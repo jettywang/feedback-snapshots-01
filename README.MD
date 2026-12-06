@@ -63,6 +63,27 @@ Find a key and print all string values
         print "%s: %s" % (value.name(), value.value())
 
 
+Resolve many keys in one pass with `open_many`. It accepts an iterable of
+paths (using the same backslash, root-relative semantics as `open`) and
+returns a dict mapping each path to either a `RegistryKey` or the
+`RegistryException` raised while resolving it, so one missing path never
+aborts the others. Each parent's subkey list is enumerated at most once and
+cached for the life of the `Registry`, and a transient read failure is not
+cached, so the same path can succeed on a later call.
+
+
+    results = reg.open_many([
+        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+        "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+        "SOFTWARE\\Does\\Not\\Exist",
+    ])
+    for path, outcome in results.items():
+        if isinstance(outcome, Registry.RegistryKey):
+            print "%s -> %s" % (path, outcome.path())
+        else:
+            print "%s -> %s" % (path, outcome)
+
+
 Advanced users who wish to study the structure of the Windows
 Registry may find the `Registry.RegistryParse` module useful.
 This module implements all known structures of the Windows Registry.

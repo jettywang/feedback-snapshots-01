@@ -394,6 +394,23 @@ class Registry(object):
             with open(filelikeobject, "rb") as f:
                 self._buf = f.read()
         self._regf = RegistryParse.REGFBlock(self._buf, 0, False)
+        # Materialized, case-insensitive child-name indexes.
+        #
+        # A forensic pass repeatedly resolves the same deep paths against this
+        # one read-only buffer.  Resolving one level used to walk the parent's
+        # whole subkey list every time.  Each distinct parent's list is instead
+        # expanded at most once and remembered here.
+        #
+        # The key is (identity of the backing material, NKRecord offset).  The
+        # buffer identity keeps a same-named path in a different hive from ever
+        # matching, while the offset keeps two distinct parents from sharing an
+        # index.  Only fully, successfully enumerated lists are stored, so a
+        # recoverable read failure leaves nothing behind to poison later lookups.
+        self._subkey_index_cache = {}
+        # Number of times a subkey list actually had to be enumerated (a cache
+        # miss).  Useful for verifying that repeated batch lookups do not
+        # re-expand the same list.
+        self._subkey_enumerations = 0
 
     def __repr__(self):
         return 'Registry(hive_name="{0}", hive_type="{1}")'.format(self.hive_name(), self.hive_type())
@@ -439,6 +456,70 @@ class Registry(object):
         """
         return RegistryKey(self._regf.first_key())
 
+    def _subkey_index(self, nkrecord):
+        """
+        Return a dict mapping each lower-cased child name to its NKRecord for
+        the given parent NKRecord, expanding the parent's subkey list exactly
+        once and caching the result.
+
+        The cache entry is written only after the whole subkey list has been
+        enumerated without error.  A ParseException (for example a transiently
+        unreadable list) therefore propagates to the caller but leaves no
+        cached state, so a later attempt gets to retry instead of inheriting a
+        permanent "does not exist" verdict.
+        """
+        cache_key = (id(self._buf), nkrecord.offset())
+        cached = self._subkey_index_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        self._subkey_enumerations += 1
+        index = {}
+        # A key with no subkeys has an empty, authoritative index: every name is
+        # genuinely absent, so caching it is safe and still avoids re-reading.
+        for child in nkrecord.subkey_list().keys():
+            index.setdefault(child.name().lower(), child)
+
+        self._subkey_index_cache[cache_key] = index
+        return index
+
+    def _resolve_child(self, nkrecord, name):
+        """
+        Resolve a single path component beneath an NKRecord using the cached
+        subkey index.  Raises RegistryKeyNotFoundException when the component
+        is absent, mirroring RegistryKey.subkey().
+        """
+        if nkrecord.subkey_number() == 0:
+            raise RegistryKeyNotFoundException(
+                nkrecord.path() + "\\" + name)
+
+        index = self._subkey_index(nkrecord)
+        child = index.get(name.lower())
+        if child is None:
+            raise RegistryKeyNotFoundException(
+                nkrecord.path() + "\\" + name)
+        return child
+
+    def _resolve_path(self, path, current=None):
+        """
+        Walk a backslash-separated path using cached per-parent indexes,
+        returning the target RegistryKey.
+
+        Mirrors RegistryKey.find_key exactly: an empty path resolves to the
+        key reached so far (the root on the first call), and each
+        backslash-delimited component is looked up in turn.  A trailing
+        backslash simply leaves an empty remainder, so it resolves to the same
+        key as the path without it, just as find_key does.
+        """
+        if current is None:
+            current = self._regf.first_key()
+        if len(path) == 0:
+            return RegistryKey(current)
+
+        immediate, _, future = path.partition("\\")
+        child = self._resolve_child(current, immediate)
+        return self._resolve_path(future, child)
+
     def open(self, path):
         """
         Return a RegistryKey by full path.
@@ -450,6 +531,30 @@ class Registry(object):
         # are there any other keys at this
         # level? is this the name of the hive?
         return RegistryKey(self._regf.first_key()).find_key(path)
+
+    def open_many(self, paths):
+        """
+        Resolve many full paths against the hive in a single pass.
+
+        Uses the same name and root-path semantics as open(): subkeys are
+        separated by backslashes and the hive name must not be included.  Paths
+        sharing a common prefix reuse the same cached subkey indexes, so the
+        subkey list of any parent key is enumerated at most once even when it
+        is traversed by many paths.
+
+        Returns a dict keyed by each input path.  Each value is either the
+        resolved RegistryKey, or the RegistryException raised while resolving
+        that path (typically RegistryKeyNotFoundException).  One bad path never
+        aborts the others, and a failed enumeration is not cached, so a
+        recoverable read error can succeed on a later call.
+        """
+        results = {}
+        for path in paths:
+            try:
+                results[path] = self._resolve_path(path)
+            except RegistryParse.RegistryException as error:
+                results[path] = error
+        return results
 
 def print_all(key):
     if len(key.subkeys()) == 0:
