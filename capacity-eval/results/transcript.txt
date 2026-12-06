@@ -1,0 +1,107 @@
+==============================================================================
+Rack Cookie 会话 -> 服务端偏好迁移：容量与迁移可实跑评估
+==============================================================================
+Ruby 4.0.7 (arm64-darwin25) | Rack 3.2.9 | rack-session 2.1.2
+被测库路径: /Users/apple/Documents/用户反馈项目/run-control/launch-20261207-0000/jobs/58555/workspace/lib (working tree)
+Cookie key=rack.session (12B)  中间件硬闸 L2 <= 4084 bytes (4096 - key.size)
+固定密钥: new=64B legacy=32B (仅本地评估)
+
+[1/7] 调参：寻找 A 组（平面 ASCII）贴近 4084 硬闸的最大界面长度 ...
+  A 最大可交付 UI 字符数 u_A = 2156（二分查找）
+  B 独立边界 u_B_max_fit = 199（用于边界扫描对照）
+
+[2/7] 分层计量：UI 长度 -> Marshal/JSON -> 旧编码/HMAC -> V1/V2 加密封装 -> 响应头 ...
+  层 / 产物                                         |     A(ASCII平面) |       B(CJK嵌套)
+  ------------------------------------------------------------------------------
+  界面长度（字符数，非字节）                                  |         2156字符 |         2156字符
+  字符串叶子 UTF-8 字节合计                               |          2156B |          6166B
+  Marshal.dump(偏好对象)                             |          2831B |          8465B
+  JSON.generate(偏好对象)                            |          2557B |          8635B
+  Marshal.dump(完整会话哈希, 字符串 sid)                  |          2933B |          8567B
+  JSON.generate(完整会话哈希, 字符串 sid)                 |          2647B |          8725B
+  旧无签名 Base64::Marshal 值                         |          3912B |         11424B
+  旧 HMAC-SHA1 签名令牌 b64--digest                   |          3954B |         11466B
+  新 V2 AES-256-GCM + Marshal + pad32（生产默认）       |          4008B |         11516B
+  新 V2 AES-256-GCM + JSON + pad32                |          3624B |         11732B
+  新 V2 + Marshal + 关闭填充 (pad_size:nil)           |          3996B |         11508B
+  新 V1 AES-256-CTR+HMAC + Marshal + pad32        |          4036B |         11544B
+  默认属性 Set-Cookie 头行（含 Rack 转义/name/属性）          |          4041B |         11547B
+  真实请求 write_session 收到的会话哈希 Marshal 字节          |          2973B |              -
+  真实请求会话哈希 JSON 字节（SessionId 对象）                 |          2647B |              -
+
+[3/7] 端到端：相同界面长度 u_A 的两组，各跑一次真实 Rack 中间件 +  Cookie 罐回读 ...
+  A 成功: status=200 会话 Set-Cookie=true L2真实=4052B (闸4084, 余 32) 头行=4087B name+线上值=4069B
+         下一次 /prefs/get sha 一致=true 回传 Cookie 头=4114B (仅会话=4069B)
+         响应 Set-Cookie 行:
+           - 61B  csrf_token=02bfd44ed5cab01556501d59357500e9; path=/; httponly
+           - 4087B  rack.session=AuvnUaBhSp01aep3_fP6ZV253QZZo-LqM-MjBYikfcevwn4g6hrrnYstfK1q6ixi-itEuHDYhSnosUwkkT1T-khg4mctW2erF
+  B 失败: status=200 会话 Set-Cookie=false L2记录=11604B (超闸 7520)
+         错误日志: Warning! Rack::Session::Cookie data size exceeds 4K. | Warning! CapacityEval::MeasuringCookie failed to save session. Content dropped.
+         下一次取到 prefs=false（空会话）
+         响应 Set-Cookie 行（只剩 app 自己的 csrf）:
+           - 61B  csrf_token=2c477c2701c4c2149d7cb70e13a744ba; path=/; httponly
+
+[4/7] 边界扫描：A 围绕 u_A、B 围绕自身临界点的最后成功/首次失败 ...
+  A u=1900   ui=1900   L2=3708   闸=过     头行=3739
+  A u=2028   ui=2028   L2=3880   闸=过     头行=3913
+  A u=2156   ui=2156   L2=4052   闸=过     头行=4087
+  A u=2220   ui=2220   L2=4136   闸=拒     头行=
+  A u=2284   ui=2284   L2=4220   闸=拒     头行=
+  A u=2412   ui=2412   L2=4392   闸=拒     头行=
+  B u=135    ui=142    L2=3836   闸=过     头行=3867
+  B u=167    ui=167    L2=3964   闸=过     头行=3995
+  B u=199    ui=199    L2=4052   闸=过     头行=4087
+  B u=231    ui=231    L2=4180   闸=拒     头行=
+  B u=263    ui=263    L2=4308   闸=拒     头行=
+
+[5/7] 迁移链：旧 HMAC Cookie 回读 -> 新加密续签 -> 下一次取值 -> 其他 Cookie ...
+  寻得迁移危险窗口: scale=42 旧令牌=4030B (<=4084) 新续签=4092B (>4084)
+  [mig_ok]  旧令牌 3954B / 转义后线上 3956B
+            旧格式读回 sha 一致=true；续签 L2=4008B 头行=4041B name+值=4023B
+            下一次取值一致=true；回传 Cookie 头=4068B
+            续签响应 Cookie:
+              - 61B  csrf_token=d2f7942d79b8a51cea6f2d5ff1f5002d; path=/; httponly
+              - 4041B  rack.session=Av40cfu1ZOoHmbBJ-gOm9cPUpAWTvINlO4l7jzCuCZAww7yy5mA-5PDfSZrKxQPYP5toQF3AzHHwN8oz7bVUmxx
+            旧 Cookie 首请求的 encryptor 探测日志（重叠期每请求都会产生）:
+              ! Session cookie encryptor error: invalid message
+  [mig_over] 旧令牌 4030B（贴闸）-> 续签新值 4092B 超闸
+            旧格式读回=true；续签 Set-Cookie 存在=false
+            带旧 Cookie 第二次请求仍可读=true
+            移除 legacy 后只读请求取到偏好=false（无新 Cookie 下发=true）
+            随后写请求下发匿名新会话=true (头行 1993B)，下一次取值已被新会话替换=true
+
+[6/7] 服务端存储对照（Rack::Session::Pool，同两份数据）...
+  Pool A: 会话 Cookie=64B (64-hex sid) 头行=95B 回传Cookie=122B 回读一致=true 服务端池 Marshal=2921B
+  Pool B: 会话 Cookie=64B (64-hex sid) 头行=95B 回传Cookie=122B 回读一致=true 服务端池 Marshal=8555B
+
+[7/7] 字段边际贡献与可整体移出组合 ...
+  B 组各字段边际（生产 V2/Marshal/pad32）:
+    字段                           UI字符       utf8UTF8B    marshalMarshalB        dL2L2边际B
+    schema_version                0          0          4          0
+    theme                         4          4         14          0
+    ui_locale                     5          5         15         40
+    client                       13         13         23         40
+    draft_body                  769       2307       2319       3112
+    recent_doc_ids              513       1281       1542       2048
+    search_history              384       1152       1396       1876
+    workspace_layout            298        894       2340       3156
+    notification_rules          170        510        662        896
+  B 组组合评估（移出字段 -> 剩余 Cookie 层大小）:
+    (全部保留)                                               L2= 11516B 头行= 11547B name+值= 11529B  超4084闸
+    draft_body                                           L2=  8404B 头行=  8439B name+值=  8421B  超4084闸
+    workspace_layout                                     L2=  8360B 头行=  8393B name+值=  8375B  超4084闸
+    draft_body+search_history                            L2=  6524B 头行=  6555B name+值=  6537B  超4084闸
+    recent_doc_ids+search_history+draft_body             L2=  4476B 头行=  4507B name+值=  4489B  超4084闸
+    workspace_layout+draft_body                          L2=  5288B 头行=  5321B name+值=  5303B  超4084闸
+    recent_doc_ids+search_history+draft_body+workspace   L2=  1320B 头行=  1353B name+值=  1335B  OK<=3800
+    recent_doc_ids+search_history+draft_body+workspace   L2=   380B 头行=   411B name+值=   393B  OK<=3800
+  推荐组合实测（真实 Cookie 栈 + drop=recent_doc_ids,search_history,draft_body,workspace_layout）: L2=1364B 头行=1399B 下一次一致=true
+
+[8/8] 上线判定层（实测值对照）:
+  硬闸 L2(中间件): A=4052 (余 32)  B=11604 (超 7520)
+  线上 name+转义值: A=4069 / 完整 Set-Cookie 行=4087 / 下次 Cookie 头=4114
+  判定层 = L3 实际响应头（并以 L2 硬闸 + L4 回传头做端到端断言）；L0 字符数与 L1 序列化字节仅用于容量估算。
+
+==============================================================================
+全部断言通过。结构化结果: capacity-eval/results/assessment.json
+报告转录: capacity-eval/results/transcript.txt（由 run.sh tee 生成）
