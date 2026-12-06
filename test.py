@@ -1057,3 +1057,324 @@ class ParseUriTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrackingEnrollmentStore(pyotp.InMemoryTOTPEnrollmentStore):
+    def __init__(self, enrollments=None, fail_on_update=None):
+        super().__init__(enrollments)
+        self.update_calls = []
+        self.fail_on_update = fail_on_update
+
+    def apply_migrations(self, updates):
+        self.update_calls.append(tuple(updates))
+        if self.fail_on_update is None:
+            super().apply_migrations(updates)
+            return
+        for index, update in enumerate(updates):
+            if index == self.fail_on_update:
+                self.fail_on_update = None
+                raise RuntimeError("simulated interrupted batch")
+            super().apply_migrations((update,))
+
+
+class TOTPEnrollmentMigrationTest(unittest.TestCase):
+    SECRET_SHA1 = base64.b32encode(bytes(range(20))).decode("ascii")
+    SECRET_SHA512 = base64.b32encode(bytes(range(64))).decode("ascii")
+    VERSION_RULES = {
+        "legacy-1": pyotp.TOTPVersionRule(algorithm="SHA1", digits=6, period=30),
+        "legacy-sha256": pyotp.TOTPVersionRule(algorithm="SHA256", digits=8, period=60),
+        "legacy-incomplete": pyotp.TOTPVersionRule(algorithm="SHA1"),
+    }
+    # 120 and 180 are adjacent sides of the 30s and 60s interval boundaries.
+    FIXED_TIMES = (0, 29, 30, 59, 60, 119, 120, 179, 180)
+
+    def record(self, **overrides):
+        values = {
+            "device_id": "devices/alpha",
+            "secret": self.SECRET_SHA1,
+            "name": "alice@example.test",
+            "issuer": "Example Corp",
+            "version": "legacy-1",
+        }
+        values.update(overrides)
+        return pyotp.LegacyTOTPEnrollment(**values)
+
+    def migrate(self, records, store=None, version_rules=None, verification_times=None):
+        return pyotp.migrate_totp_enrollments(
+            records,
+            store if store is not None else TrackingEnrollmentStore(),
+            version_rules=self.VERSION_RULES if version_rules is None else version_rules,
+            verification_times=self.FIXED_TIMES if verification_times is None else verification_times,
+        )
+
+    def assert_code_matches_across_boundaries(self, uri, parameters, legacy_record):
+        readback = pyotp.parse_uri(uri)
+        legacy = pyotp.TOTP(
+            legacy_record.secret,
+            digits=parameters.digits,
+            digest={"SHA1": hashlib.sha1, "SHA256": hashlib.sha256, "SHA512": hashlib.sha512}[parameters.algorithm],
+            interval=parameters.period,
+        )
+        for for_time in self.FIXED_TIMES:
+            with self.subTest(for_time=for_time):
+                self.assertEqual(legacy.at(for_time), readback.at(for_time))
+                self.assertEqual(legacy.verify(readback.at(for_time), for_time=for_time), True)
+
+    def test_migration_requires_fixed_verification_times(self):
+        store = TrackingEnrollmentStore()
+        with self.assertRaisesRegex(ValueError, "at least one fixed verification time"):
+            self.migrate([self.record()], store=store, verification_times=())
+        self.assertEqual(store.snapshot(), {})
+        self.assertEqual(store.update_calls, [])
+
+    def test_explicit_values_are_migrated_and_read_back(self):
+        store = TrackingEnrollmentStore()
+        report = self.migrate([self.record()], store=store)
+        entry = report.entries[0]
+        self.assertEqual(entry.status, "migrated")
+        self.assertIsNotNone(entry.uri)
+        self.assertEqual(entry.parameters, pyotp.TOTPEnrollmentParameters("SHA1", 6, 30))
+
+        parsed = pyotp.parse_uri(entry.uri)
+        self.assertEqual(parsed.digest, hashlib.sha1)
+        self.assertEqual(parsed.digits, 6)
+        self.assertEqual(parsed.interval, 30)
+        self.assertEqual(parsed.name, "alice@example.test")
+        self.assertEqual(parsed.issuer, "Example Corp")
+        self.assertEqual(store.snapshot(), {entry.device_id: entry.uri})
+        self.assert_code_matches_across_boundaries(entry.uri, entry.parameters, self.record())
+
+    def test_missing_values_follow_version_rules(self):
+        record = self.record(algorithm=None, digits=None, period=None)
+        report = self.migrate([record])
+        entry = report.entries[0]
+        self.assertEqual(entry.status, "migrated")
+        self.assertIn("algorithm=version-rule", entry.detail)
+        self.assertEqual(entry.parameters, pyotp.TOTPEnrollmentParameters("SHA1", 6, 30))
+
+    def test_incomplete_version_rule_leaves_record_pending(self):
+        record = self.record(device_id="devices/pending", version="legacy-incomplete")
+        report = self.migrate([record])
+        entry = report.entries[0]
+        self.assertEqual(entry.status, "pending")
+        self.assertIn("period", entry.detail)
+        self.assertIsNone(entry.uri)
+
+    def test_unknown_version_does_not_guess(self):
+        record = self.record(device_id="devices/no-rule", version="legacy-unlisted")
+        report = self.migrate([record])
+        self.assertEqual(report.entries[0].status, "pending")
+        self.assertIn("no rule", report.entries[0].detail)
+
+    def test_missing_value_without_version_does_not_guess(self):
+        record = self.record(device_id="devices/no-version", version=None, period=None)
+        report = self.migrate([record])
+        self.assertEqual(report.entries[0].status, "pending")
+        self.assertIn("no legacy version", report.entries[0].detail)
+
+    def test_ticket_confirms_non_default_algorithm(self):
+        record = self.record(
+            device_id="devices/ticket-sha512",
+            secret=self.SECRET_SHA512,
+            algorithm=None,
+            digits=None,
+            period=None,
+            version=None,
+            confirmation=pyotp.TOTPParameterConfirmation(ticket="OPS-4217", algorithm="SHA512", digits=8, period=60),
+        )
+        report = self.migrate([record])
+        entry = report.entries[0]
+        self.assertEqual(entry.status, "migrated")
+        self.assertEqual(entry.parameters, pyotp.TOTPEnrollmentParameters("SHA512", 8, 60))
+        self.assertEqual(pyotp.parse_uri(entry.uri).digest, hashlib.sha512)
+        self.assert_code_matches_across_boundaries(entry.uri, entry.parameters, record)
+
+    def test_ticket_conflict_with_stored_algorithm_leaves_record_pending(self):
+        record = self.record(
+            device_id="devices/conflict",
+            algorithm="SHA1",
+            confirmation=pyotp.TOTPParameterConfirmation(ticket="OPS-4217", algorithm="SHA512"),
+        )
+        report = self.migrate([record])
+        self.assertEqual(report.entries[0].status, "pending")
+        self.assertIn("conflicts with ticket", report.entries[0].detail)
+
+    def test_ticket_conflict_with_version_rule_leaves_record_pending(self):
+        record = self.record(
+            device_id="devices/rule-conflict",
+            algorithm=None,
+            confirmation=pyotp.TOTPParameterConfirmation(ticket="OPS-4217", algorithm="SHA512", digits=6, period=30),
+        )
+        report = self.migrate([record])
+        self.assertEqual(report.entries[0].status, "pending")
+        self.assertIn("conflicts with the version rule", report.entries[0].detail)
+
+    def test_existing_matching_record_is_unchanged(self):
+        record = self.record()
+        first = self.migrate([record])
+        uri = first.entries[0].uri
+        store = TrackingEnrollmentStore({record.device_id: uri})
+        second = self.migrate([record], store=store)
+        self.assertEqual(second.entries[0].status, "unchanged")
+        self.assertEqual(second.entries[0].uri, uri)
+        self.assertEqual(store.update_calls, [])
+
+    def test_verification_different_candidate_does_not_replace_existing_record(self):
+        record = self.record(device_id="devices/active")
+        existing_uri = pyotp.TOTP(self.SECRET_SHA1).provisioning_uri(name=record.name, issuer_name=record.issuer)
+        store = TrackingEnrollmentStore({record.device_id: existing_uri})
+        real_parse = pyotp.parse_uri
+
+        class WrongReadback(pyotp.TOTP):
+            def at(self, for_time):
+                return "000000"
+
+        def mismatching_parse(uri, **kwargs):
+            parsed = real_parse(uri, **kwargs)
+            return (
+                WrongReadback(
+                    parsed.secret,
+                    digits=parsed.digits,
+                    digest=parsed.digest,
+                    name=parsed.name,
+                    issuer=parsed.issuer,
+                    interval=parsed.interval,
+                )
+                if kwargs == {}
+                else parsed
+            )
+
+        with patch.object(pyotp, "parse_uri", side_effect=mismatching_parse):
+            report = self.migrate([record], store=store)
+        self.assertEqual(report.entries[0].status, "rejected")
+        self.assertEqual(store.snapshot()[record.device_id], existing_uri)
+        self.assertEqual(store.update_calls, [])
+
+    def test_existing_different_record_is_preserved_as_pending(self):
+        record = self.record(device_id="devices/active")
+        existing_uri = pyotp.TOTP(self.SECRET_SHA1, digits=8, interval=60).provisioning_uri(
+            name="active@example.test", issuer_name="Old Issuer"
+        )
+        store = TrackingEnrollmentStore({record.device_id: existing_uri})
+        report = self.migrate([record], store=store)
+        self.assertEqual(report.entries[0].status, "pending")
+        self.assertIn("differs", report.entries[0].detail)
+        self.assertEqual(store.snapshot()[record.device_id], existing_uri)
+        self.assertEqual(store.update_calls, [])
+
+    def test_duplicate_device_id_does_not_overwrite_first_candidate(self):
+        records = [
+            self.record(device_id="devices/duplicate"),
+            self.record(device_id="devices/duplicate", digits=8, period=60),
+        ]
+        store = TrackingEnrollmentStore()
+        report = self.migrate(records, store=store)
+        first, duplicate = report.entries
+        self.assertEqual(first.status, "migrated")
+        self.assertEqual(duplicate.status, "pending")
+        self.assertIn("duplicate device id resolves to conflicting enrollments", duplicate.detail)
+        self.assertEqual(store.snapshot(), {first.device_id: first.uri})
+        self.assertEqual(store.update_calls, [((first.device_id, first.uri),)])
+
+    def test_duplicate_device_id_with_same_values_is_unchanged(self):
+        records = [self.record(device_id="devices/duplicate"), self.record(device_id="devices/duplicate")]
+        store = TrackingEnrollmentStore()
+        report = self.migrate(records, store=store)
+        first, duplicate = report.entries
+        self.assertEqual(first.status, "migrated")
+        self.assertEqual(duplicate.status, "unchanged")
+        self.assertEqual(duplicate.uri, first.uri)
+        self.assertEqual(store.snapshot(), {first.device_id: first.uri})
+        self.assertEqual(len(store.update_calls), 1)
+
+    def test_active_device_keeps_its_secret_and_parameters(self):
+        record = self.record(device_id="devices/in-use", active=True)
+        report = self.migrate([record])
+        entry = report.entries[0]
+        self.assertEqual(entry.status, "migrated")
+        readback = pyotp.parse_uri(entry.uri)
+        self.assertEqual(readback.byte_secret(), pyotp.TOTP(record.secret).byte_secret())
+        self.assertEqual((readback.digest, readback.digits, readback.interval), (hashlib.sha1, 6, 30))
+        self.assertEqual(readback.name, record.name)
+        self.assertEqual(readback.issuer, record.issuer)
+
+    def test_existing_record_is_preserved_when_candidate_is_pending(self):
+        record = self.record(device_id="devices/in-use", active=True, period=None)
+        existing_uri = pyotp.TOTP(self.SECRET_SHA1, digits=8, interval=60).provisioning_uri(
+            name="in-use@example.test", issuer_name="Old Issuer"
+        )
+        store = TrackingEnrollmentStore({record.device_id: existing_uri})
+        report = self.migrate([record], store=store, version_rules={})
+        self.assertEqual(report.entries[0].status, "pending")
+        self.assertEqual(store.snapshot()[record.device_id], existing_uri)
+        self.assertEqual(store.update_calls, [])
+
+    def test_report_exposes_enrollments_in_one_batch(self):
+        store = TrackingEnrollmentStore()
+        report = self.migrate([self.record()], store=store, verification_times=(0,))
+        entry = report.entries[0]
+        self.assertEqual(report.enrollments, {entry.device_id: entry.uri})
+        self.assertEqual(store.snapshot(), report.enrollments)
+        self.assertEqual(len(store.update_calls), 1)
+
+    def test_verification_difference_rejects_record(self):
+        record = self.record()
+        store = TrackingEnrollmentStore()
+        real_parse = pyotp.parse_uri
+
+        class WrongReadback(pyotp.TOTP):
+            def at(self, for_time):
+                return "000000"
+
+        def mismatching_parse(uri, **kwargs):
+            parsed = real_parse(uri, **kwargs)
+            return (
+                WrongReadback(
+                    parsed.secret,
+                    digits=parsed.digits,
+                    digest=parsed.digest,
+                    name=parsed.name,
+                    issuer=parsed.issuer,
+                    interval=parsed.interval,
+                )
+                if kwargs == {}
+                else parsed
+            )
+
+        with patch.object(pyotp, "parse_uri", side_effect=mismatching_parse):
+            report = self.migrate([record], store=store)
+        self.assertEqual(report.entries[0].status, "rejected")
+        self.assertIn("legacy and read-back codes differ", report.entries[0].detail)
+        self.assertEqual(store.snapshot(), {})
+
+    def test_rerun_is_repeatable_after_partial_batch_failure(self):
+        records = [
+            self.record(device_id="devices/one"),
+            self.record(device_id="devices/two", digits=8, period=60),
+            self.record(device_id="devices/three", algorithm="SHA256", digits=8, period=60),
+        ]
+        store = TrackingEnrollmentStore(fail_on_update=1)
+        with self.assertRaisesRegex(RuntimeError, "simulated interrupted batch"):
+            self.migrate(records, store=store)
+        self.assertEqual(set(store.snapshot()), {"devices/one"})
+
+        retry = self.migrate(records, store=store)
+        self.assertEqual(
+            {entry.device_id: entry.status for entry in retry.entries},
+            {"devices/one": "unchanged", "devices/two": "migrated", "devices/three": "migrated"},
+        )
+        self.assertEqual(
+            store.update_calls[-1],
+            tuple((e.device_id, e.uri) for e in retry.entries if e.status == "migrated" and e.uri is not None),
+        )
+        self.assertEqual(set(store.snapshot()), {"devices/one", "devices/two", "devices/three"})
+
+        calls_before = len(store.update_calls)
+        final = self.migrate(records, store=store)
+        self.assertEqual(
+            {entry.device_id: entry.status for entry in final.entries},
+            {"devices/one": "unchanged", "devices/two": "unchanged", "devices/three": "unchanged"},
+        )
+        self.assertEqual(len(store.update_calls), calls_before)
+        self.assertEqual(store.snapshot(), {entry.device_id: entry.uri for entry in final.entries})
+        self.assertEqual(retry.enrollments, final.enrollments)

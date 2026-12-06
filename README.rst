@@ -195,6 +195,53 @@ Now run the following and compare the output:
     totp = pyotp.TOTP("JBSWY3DPEHPK3PXPJBSWY3DP")
     print("Current OTP:", totp.now())
 
+Migrating legacy TOTP enrollments
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``pyotp.migrate_totp_enrollments()`` turns legacy TOTP registration rows into verified ``otpauth://`` records without
+rebinding an authenticator that is still in use.  The secret is preserved, and the algorithm, digits, and period come
+from the values the device actually used.  Each generated URI is parsed again and checked against a validator built
+from the legacy parameters at fixed timestamps:
+
+.. code:: python
+
+    import pyotp
+
+    records = [
+        pyotp.LegacyTOTPEnrollment(
+            device_id="device-1",
+            secret="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            name="alice@example.test",
+            issuer="Example App",
+            version="legacy-1",
+            algorithm="SHA256",
+            digits=8,
+            period=60,
+        ),
+        # Missing values are resolved only by a documented rule for this
+        # record's version.
+        pyotp.LegacyTOTPEnrollment(
+            device_id="device-2",
+            secret="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            name="bob@example.test",
+            version="legacy-1",
+        ),
+    ]
+    store = pyotp.InMemoryTOTPEnrollmentStore()
+    report = pyotp.migrate_totp_enrollments(
+        records,
+        store,
+        version_rules={"legacy-1": pyotp.TOTPVersionRule(algorithm="SHA1", digits=6, period=30)},
+        verification_times=(0, 29, 30, 59, 60, 119, 120),
+    )
+    print(report.enrollments)
+
+Missing values are filled only by a ``TOTPVersionRule`` for the row's explicitly known schema version, or by a
+``TOTPParameterConfirmation`` that cites a later review ticket.  Otherwise the entry remains ``pending``.  Existing
+unified records are never replaced: identical rows report ``unchanged``, while differing rows stay ``pending`` so
+their original record remains available for review.  Re-running a completed or interrupted batch converges on the
+same set of enrollments without rewriting them.
+
 Adjusting the minimum seed length
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

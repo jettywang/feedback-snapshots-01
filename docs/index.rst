@@ -12,6 +12,10 @@ API documentation
 .. automodule:: pyotp.hotp
    :members:
 
+.. automodule:: pyotp.migration
+   :members:
+
+
 .. automodule:: pyotp.exceptions
    :members:
    :show-inheritance:

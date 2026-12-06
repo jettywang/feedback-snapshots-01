@@ -1,3 +1,9 @@
+Changes for v2.13.0 (unreleased)
+================================
+
+-  Add repeatable migration of legacy TOTP enrollments to verified otpauth records, with explicit version rules,
+   pending review for unresolved parameters, and preservation of existing active records.
+
 Changes for v2.12.2 (2026-11-26)
 ================================
 
