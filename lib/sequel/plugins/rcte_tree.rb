@@ -73,6 +73,20 @@ module Sequel
     #                 up to a given level (default: :x_level_x)
     # :union_all :: Whether to use UNION ALL or UNION with the recursive
     #               common table expression (default: true)
+    # :conditions :: Conditions that rows must meet to be included.  These are
+    #                applied to the base cases, the recursive cases, and the
+    #                final results.
+    # :recursive_conditions :: Conditions that the edge represented by a row
+    #                must meet before that edge can be used to continue
+    #                recursion.  These are only applied to the recursive cases
+    #                of the ancestors and descendants associations, not to the
+    #                base cases or final results.  This allows a row to be
+    #                displayed as a direct associated row, while not allowing
+    #                traversal through that row's parent/child edge.  The
+    #                conditions are qualified to the row owning the edge: the
+    #                joined organization row for descendants, and the current
+    #                CTE row for ancestors.  A proc can be used if custom SQL
+    #                is needed, and will be called with the recursive dataset.
     module RcteTree
       # Create the appropriate parent, children, ancestors, and descendants
       # associations for the model.
@@ -100,6 +114,36 @@ module Sequel
         end
         
         bd_conv = lambda{|v| conv_bd && v.is_a?(BigDecimal) ? v.to_i : v}
+
+        apply_conditions = lambda do |c, ds|
+          (c.is_a?(Array) && !Sequel.condition_specifier?(c)) ? ds.where(*c) : ds.where(c)
+        end
+
+        # In the recursive arm, the organization table is joined to the CTE,
+        # which also has all of the same-named columns.  When a separate
+        # recursive condition is in use, qualify display conditions to the
+        # joined organization table explicitly so they are not ambiguous with
+        # the CTE columns.  Without recursive conditions, preserve the
+        # historical unqualified form.
+        apply_display_conditions = lambda do |c, ds, qualify|
+          if qualify && !c.is_a?(Proc)
+            c = Sequel.deep_qualify(model.table_name, c)
+          end
+          apply_conditions.call(c, ds)
+        end
+
+        # Conditions that control whether a row's edge can be traversed are
+        # applied to the recursive term only.  The row owning the edge being
+        # followed is the CTE row when loading ancestors, and the newly joined
+        # row when loading descendants.  Qualifying to that row lets a branch
+        # be displayed without allowing traversal through it.
+        apply_recursive_conditions = lambda do |c, ds, qualifier|
+          if c.is_a?(Proc)
+            c.call(ds)
+          else
+            apply_conditions.call(Sequel.deep_qualify(qualifier, c), ds)
+          end
+        end
 
         key_array = Array(key)
         prkey_array = Array(prkey)
@@ -137,9 +181,11 @@ module Sequel
           base_ds = model.where(prkey_array.zip(key_array.map{|k| get_column_value(k)}))
           recursive_ds = model.join(t, key_array.zip(prkey_array))
           if c = a[:conditions]
-            (base_ds, recursive_ds) = [base_ds, recursive_ds].map do |ds|
-              (c.is_a?(Array) && !Sequel.condition_specifier?(c)) ? ds.where(*c) : ds.where(c)
-            end
+            base_ds = apply_conditions.call(c, base_ds)
+            recursive_ds = apply_display_conditions.call(c, recursive_ds, a[:recursive_conditions])
+          end
+          if c = a[:recursive_conditions]
+            recursive_ds = apply_recursive_conditions.call(c, recursive_ds, t)
           end
           table_alias = model.dataset.schema_and_table(model.table_name)[1].to_sym
           model.from(SQL::AliasedExpression.new(t, table_alias)).
@@ -187,9 +233,11 @@ module Sequel
           recursive_case = model.join(t, key_array.zip(prkey_array)).
            select(*recursive_case_columns)
           if c = r[:conditions]
-            (base_case, recursive_case) = [base_case, recursive_case].map do |ds|
-              (c.is_a?(Array) && !Sequel.condition_specifier?(c)) ? ds.where(*c) : ds.where(c)
-            end
+            base_case = apply_conditions.call(c, base_case)
+            recursive_case = apply_display_conditions.call(c, recursive_case, r[:recursive_conditions])
+          end
+          if c = r[:recursive_conditions]
+            recursive_case = apply_recursive_conditions.call(c, recursive_case, t)
           end
           table_alias = model.dataset.schema_and_table(model.table_name)[1].to_sym
           ds = model.from(SQL::AliasedExpression.new(t, table_alias)).
@@ -235,9 +283,11 @@ module Sequel
           base_ds = model.where(key_array.zip(prkey_array.map{|k| get_column_value(k)}))
           recursive_ds = model.join(t, prkey_array.zip(key_array))
           if c = d[:conditions]
-            (base_ds, recursive_ds) = [base_ds, recursive_ds].map do |ds|
-              (c.is_a?(Array) && !Sequel.condition_specifier?(c)) ? ds.where(*c) : ds.where(c)
-            end
+            base_ds = apply_conditions.call(c, base_ds)
+            recursive_ds = apply_display_conditions.call(c, recursive_ds, d[:recursive_conditions])
+          end
+          if c = d[:recursive_conditions]
+            recursive_ds = apply_recursive_conditions.call(c, recursive_ds, t)
           end
           table_alias = model.dataset.schema_and_table(model.table_name)[1].to_sym
           model.from(SQL::AliasedExpression.new(t, table_alias)).
@@ -288,9 +338,11 @@ module Sequel
           recursive_case = model.join(t, prkey_array.zip(key_array)).
            select(*recursive_case_columns)
           if c = r[:conditions]
-            (base_case, recursive_case) = [base_case, recursive_case].map do |ds|
-              (c.is_a?(Array) && !Sequel.condition_specifier?(c)) ? ds.where(*c) : ds.where(c)
-            end
+            base_case = apply_conditions.call(c, base_case)
+            recursive_case = apply_display_conditions.call(c, recursive_case, r[:recursive_conditions])
+          end
+          if c = r[:recursive_conditions]
+            recursive_case = apply_recursive_conditions.call(c, recursive_case, t)
           end
           if associations.is_a?(Integer)
             level = associations

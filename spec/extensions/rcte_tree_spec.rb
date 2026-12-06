@@ -106,6 +106,20 @@ describe Sequel::Model, "rcte_tree" do
     @o.descendants_dataset.sql.must_equal 'WITH t AS (SELECT * FROM nodes WHERE ((parent_id = 2) AND (i = 1)) UNION ALL SELECT nodes.* FROM nodes INNER JOIN t ON (t.id = nodes.parent_id) WHERE (i = 1)) SELECT * FROM t AS nodes WHERE (i = 1)'
   end
 
+  it "should use the correct SQL for lazy associations with :recursive_conditions option" do
+    @c.plugin :rcte_tree, :conditions => {:i => 1}, :recursive_conditions => {:pi => 1}
+    @o.parent_dataset.sql.must_equal 'SELECT * FROM nodes WHERE ((i = 1) AND (nodes.id = 1)) LIMIT 1'
+    @o.children_dataset.sql.must_equal 'SELECT * FROM nodes WHERE ((i = 1) AND (nodes.parent_id = 2))'
+    @o.ancestors_dataset.sql.must_equal 'WITH t AS (SELECT * FROM nodes WHERE ((id = 1) AND (i = 1)) UNION ALL SELECT nodes.* FROM nodes INNER JOIN t ON (t.parent_id = nodes.id) WHERE ((nodes.i = 1) AND (t.pi = 1))) SELECT * FROM t AS nodes WHERE (i = 1)'
+    @o.descendants_dataset.sql.must_equal 'WITH t AS (SELECT * FROM nodes WHERE ((parent_id = 2) AND (i = 1)) UNION ALL SELECT nodes.* FROM nodes INNER JOIN t ON (t.id = nodes.parent_id) WHERE ((nodes.i = 1) AND (t.pi = 1))) SELECT * FROM t AS nodes WHERE (i = 1)'
+  end
+
+  it "should use the correct SQL for lazy associations with :recursive_conditions option as an array that is not a conditions specifier" do
+    @c.plugin :rcte_tree, :recursive_conditions => [{:pi => 1}]
+    @o.ancestors_dataset.sql.must_equal 'WITH t AS (SELECT * FROM nodes WHERE (id = 1) UNION ALL SELECT nodes.* FROM nodes INNER JOIN t ON (t.parent_id = nodes.id) WHERE (t.pi = 1)) SELECT * FROM t AS nodes'
+    @o.descendants_dataset.sql.must_equal 'WITH t AS (SELECT * FROM nodes WHERE (parent_id = 2) UNION ALL SELECT nodes.* FROM nodes INNER JOIN t ON (t.id = nodes.parent_id) WHERE (t.pi = 1)) SELECT * FROM t AS nodes'
+  end
+
   it "should use the correct SQL for UNION queries when using :union_all option" do
     @c.plugin :rcte_tree, :union_all => false
     @o.ancestors_dataset.sql.must_equal 'WITH t AS (SELECT * FROM nodes WHERE (id = 1) UNION SELECT nodes.* FROM nodes INNER JOIN t ON (t.parent_id = nodes.id)) SELECT * FROM t AS nodes'
@@ -426,6 +440,14 @@ describe Sequel::Model, "rcte_tree" do
     @ds.eager(:descendants).all
     @db.sqls.must_equal ["SELECT * FROM nodes",
       'WITH t AS (SELECT parent_id AS x_root_x, nodes.* FROM nodes WHERE ((parent_id IN (2, 6, 7)) AND (i = 1)) UNION ALL SELECT t.x_root_x, nodes.* FROM nodes INNER JOIN t ON (t.id = nodes.parent_id) WHERE (i = 1)) SELECT * FROM t AS nodes WHERE (i = 1)']
+  end
+
+  it "should eagerly load descendants respecting association option :recursive_conditions" do
+    @c.plugin :rcte_tree, :conditions => {:i => 1}, :recursive_conditions => {:pi => 1}
+    @ds = @c.dataset = @c.dataset.with_fetch([[{:id=>2, :parent_id=>1, :name=>'AA'}], []])
+    @ds.eager(:descendants).all
+    @db.sqls.must_equal ["SELECT * FROM nodes",
+      'WITH t AS (SELECT parent_id AS x_root_x, nodes.* FROM nodes WHERE ((parent_id IN (2)) AND (i = 1)) UNION ALL SELECT t.x_root_x, nodes.* FROM nodes INNER JOIN t ON (t.id = nodes.parent_id) WHERE ((nodes.i = 1) AND (t.pi = 1))) SELECT * FROM t AS nodes WHERE (i = 1)']
   end
 
   it "should disallow eager graphing of ancestors and descendants" do
