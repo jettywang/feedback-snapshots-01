@@ -1055,5 +1055,99 @@ class ParseUriTest(unittest.TestCase):
         self.assertEqual(otp.issuer, "Big Corp")
 
 
+class HOTPMigrationCounterRegressionTest(unittest.TestCase):
+    """Regression for the two-batch HOTP registration migration (FB-20261207-WORK-58544).
+
+    The executable scenario lives in ``hotp_migration_lab.py`` and is exercised
+    by ``test_hotp_migration.py``; this class keeps the acceptance runnable
+    through the repository's canonical ``test.py`` entry point. It proves that
+    the PyOTP-derived enrollment initial count and the business-saved used
+    cursor have independent sources and that a repeated import cannot roll
+    back an already verified device's progress.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        root = os.path.dirname(os.path.abspath(__file__))
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        import hotp_migration_lab as lab
+
+        cls.lab = lab
+
+    def test_interleaved_import_preserves_delayed_verified_progress(self):
+        report = self.lab.run_interleaved_acceptance(self.lab.MigrationImporter)
+        failures = self.lab.evaluate_interleaved(report)
+        self.assertEqual(failures, [], "\n".join(failures))
+
+        observations = [obs for obs in report.observations if obs.device_id == self.lab.DEVICE_A]
+        self.assertEqual(
+            [(obs.passed_counter, obs.hmac_inputs, obs.matched) for obs in observations],
+            [
+                (self.lab.BUSINESS_CURSOR_A, [self.lab.REGISTRATION_INITIAL_A + self.lab.BUSINESS_CURSOR_A], True),
+                (self.lab.BUSINESS_CURSOR_A + 1, [self.lab.REGISTRATION_INITIAL_A + self.lab.BUSINESS_CURSOR_A + 1], True),
+                (self.lab.BUSINESS_CURSOR_A + 2, [self.lab.REGISTRATION_INITIAL_A + self.lab.BUSINESS_CURSOR_A + 2], False),
+            ],
+        )
+        self.assertEqual(
+            report.snapshots["reimport-while-write-paused"][self.lab.DEVICE_A],
+            self.lab.BUSINESS_CURSOR_A,
+        )
+        self.assertEqual(
+            report.snapshots["commit-flushed"][self.lab.DEVICE_A],
+            self.lab.BUSINESS_CURSOR_A + 1,
+        )
+
+    def test_never_verified_device_without_explicit_counter_defaults_to_zero(self):
+        store = self.lab.NewStorage()
+        importer = self.lab.MigrationImporter(store)
+        registration = self.lab.LegacyRegistration(
+            self.lab.DEVICE_B, self.lab.registration_uri_b(), explicit_counter=None
+        )
+        row = importer.import_registration(registration)
+        self.assertEqual((row.enrollment_initial, row.cursor), (0, 0))
+        self.assertFalse(row.verified)
+
+        service = self.lab.VerificationService(store)
+        observation = service.verify(self.lab.DEVICE_B, self.lab.code_for(self.lab.registration_uri_b(), 0))
+        self.assertTrue(observation.matched)
+        self.assertEqual((observation.initial_count, observation.passed_counter, observation.hmac_inputs), (0, 0, [0]))
+        self.assertEqual(store.cursor(self.lab.DEVICE_B), 1)
+
+    def test_repeated_import_after_commit_keeps_next_verification_on_track(self):
+        report = self.lab.run_post_commit_reimport(self.lab.MigrationImporter)
+        self.assertEqual(self.lab.evaluate_post_commit(report), [])
+        self.assertEqual(report.cursor_after_reimport, self.lab.BUSINESS_CURSOR_A + 1)
+        self.assertTrue(report.next_observation.matched)
+        self.assertEqual(report.next_observation.passed_counter, self.lab.BUSINESS_CURSOR_A + 1)
+        self.assertEqual(
+            report.next_observation.hmac_inputs,
+            [self.lab.REGISTRATION_INITIAL_A + self.lab.BUSINESS_CURSOR_A + 1],
+        )
+
+    def test_wrong_rollback_control_is_recognized_by_behavioral_checks(self):
+        interleaved = self.lab.run_interleaved_acceptance(self.lab.WrongRollbackImporter)
+        interleaved_failures = self.lab.evaluate_interleaved(interleaved)
+        self.assertTrue(interleaved_failures)
+        self.assertEqual(
+            interleaved.snapshots["reimport-while-write-paused"][self.lab.DEVICE_A], 0
+        )
+
+        post_commit = self.lab.run_post_commit_reimport(self.lab.WrongRollbackImporter)
+        post_failures = self.lab.evaluate_post_commit(post_commit)
+        self.assertTrue(post_failures)
+        self.assertEqual(post_commit.cursor_after_reimport, 0)
+        self.assertFalse(post_commit.next_observation.matched)
+        self.assertEqual(post_commit.next_observation.passed_counter, 0)
+        self.assertEqual(
+            post_commit.next_observation.hmac_inputs, [self.lab.REGISTRATION_INITIAL_A]
+        )
+
+        # A test that only compares the imported object's initial value stays
+        # green for the rollback control, so the behavioral checks are needed.
+        self.assertTrue(self.lab.weak_initial_value_check(post_commit))
+        self.assertEqual(post_commit.import_initial[self.lab.DEVICE_A], self.lab.REGISTRATION_INITIAL_A)
+
+
 if __name__ == "__main__":
     unittest.main()
