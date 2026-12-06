@@ -3,6 +3,7 @@
 *.swp
 /coverage
 /rdoc
+/tmp
 /sequel-*.gem
 /spec/bin-sequel-*
 /spec/spec_config.rb
