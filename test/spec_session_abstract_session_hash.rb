@@ -102,4 +102,86 @@ describe Rack::Session::Abstract::SessionHash do
   it "#stringify_keys returns hash or session hash with keys stringified" do
     assert_equal({ "foo" => :bar, "baz" => :qux, "x" => { y: 1 } }, hash.send(:stringify_keys, hash).to_h)
   end
+
+  describe "managed fields" do
+    def managed_store(fields, data)
+      store = Class.new do
+        define_method(:managed_fields) { fields }
+        define_method(:load_session) { |_req| ["sid", data.dup] }
+        define_method(:session_exists?) { |_req| true }
+        define_method(:extract_session_id) { |_req| "sid" }
+        define_method(:delete_session) { |*_| fail "not expected" }
+        define_method(:write_session) { |*_| fail "not expected" }
+      end.new
+    end
+
+    it "reads one logical key through either spelling" do
+      store = managed_store(%w[role], { "role" => "member" })
+      hash = @class.new(store, nil)
+      assert_equal "member", hash[:role]
+      assert_equal "member", hash["role"]
+      assert_equal true, hash.key?(:role)
+      assert_equal true, hash.key?("role")
+      assert_equal "member", hash.fetch(:role)
+    end
+
+    it "refuses ordinary writes, merges, replaces and deletes for managed keys" do
+      store = managed_store(%w[role], { "role" => "member", "theme" => "light" })
+      hash = @class.new(store, nil)
+      hash[:role] = "admin"
+      hash.store("role", "admin")
+      hash.update(role: "admin", theme: "dark")
+      hash.merge!("role" => "admin")
+      hash.replace("role" => "admin", "theme" => "solarized")
+      assert_nil hash.delete(:role)
+      assert_nil hash.delete("role")
+
+      assert_equal "member", hash[:role]
+      assert_equal({ "theme" => "solarized", "role" => "member" }, hash.to_hash)
+    end
+
+    it "persists nil through the privileged entry point but not through ordinary writes" do
+      store = managed_store(%w[role], { "role" => "member" })
+      hash = @class.new(store, nil)
+      hash[:role] = nil
+      assert_equal "member", hash[:role]
+
+      hash.managed_write(:role, nil)
+      assert_nil hash[:role]
+      assert_equal true, hash.to_hash.key?("role")
+      assert_nil hash.to_hash["role"]
+    end
+
+    it "accepts a bulk merge with mixed managed and ordinary keys" do
+      store = managed_store(%w[role], { "role" => "member", "theme" => "light" })
+      hash = @class.new(store, nil)
+      hash.managed_update(role: "admin", "theme" => "dark")
+      assert_equal({ "theme" => "dark", "role" => "admin" }, hash.to_hash)
+    end
+
+    it "deletes a managed key only through the privileged entry point" do
+      store = managed_store(%w[role], { "role" => "member" })
+      hash = @class.new(store, nil)
+      hash.delete("role")
+      assert_equal "member", hash[:role]
+      hash.managed_delete(:role)
+      assert_nil hash[:role]
+      assert_equal false, hash.key?("role")
+    end
+
+    it "treats the session id as managed even when no fields are configured" do
+      store = Class.new do
+        define_method(:load_session) { |_req| ["sid", { "theme" => "light" }] }
+        define_method(:session_exists?) { |_req| true }
+        define_method(:extract_session_id) { |_req| "sid" }
+      end.new
+      hash = @class.new(store, nil)
+      hash[:session_id] = "attacker"
+      hash["session_id"] = "attacker"
+      hash.update("session_id" => "attacker")
+      hash.replace("session_id" => "attacker", "theme" => "dark")
+      assert_equal false, hash.to_hash.key?("session_id")
+      assert_equal({ "theme" => "dark" }, hash.to_hash)
+    end
+  end
 end

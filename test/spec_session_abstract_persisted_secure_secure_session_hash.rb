@@ -60,6 +60,23 @@ describe Rack::Session::Abstract::PersistedSecure::SecureSessionHash do
     end
   end
 
+  it "resolves the session id through either spelling" do
+    assert_equal "id", hash[:session_id]
+    assert_equal "id", hash["session_id"]
+    assert_equal true, hash.managed_field?(:session_id)
+  end
+
+  it "does not allow an ordinary writer to replace the server session id" do
+    hash[:session_id] = "attacker"
+    hash["session_id"] = "attacker"
+    hash.update("session_id" => "attacker", foo: :bar)
+    hash.replace("session_id" => "attacker", foo: :bar)
+    hash.delete(:session_id)
+    assert_equal "id", hash[:session_id]
+    assert_equal "id", hash["session_id"]
+    assert_equal({ "foo" => :bar }, hash.to_hash)
+  end
+
   describe "#fetch" do
     it "returns value for a matching key" do
       assert_equal :bar, hash.fetch(:foo)

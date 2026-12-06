@@ -53,6 +53,11 @@ module Rack
 
         Unspecified = Object.new
 
+        # Fields owned by the server rather than by a client or plugin.  The
+        # session identifier is always managed; deployments may add their own
+        # privileged fields with the :managed_fields option.
+        DEFAULT_MANAGED_FIELDS = ["session_id"].freeze
+
         def self.find(req)
           req.get_header RACK_SESSION
         end
@@ -65,10 +70,42 @@ module Rack
           req.set_header RACK_SESSION_OPTIONS, options.dup
         end
 
+        # Combine the deployment's declared fields with the identifier that is
+        # always server-owned.  A store may expose +managed_fields+ directly
+        # (the middleware does); otherwise read it from the request options.
+        def self.managed_fields_for(store, req)
+          fields =
+            if store.respond_to?(:managed_fields)
+              store.managed_fields
+            elsif req.respond_to?(:session_options)
+              req.session_options[:managed_fields]
+            end
+
+          (Array(fields) | DEFAULT_MANAGED_FIELDS).map(&:to_s).freeze
+        end
+
         def initialize(store, req)
           @store = store
           @req = req
           @loaded = false
+          @data = {}
+          @managed_data = {}
+        end
+
+        # The logical names of fields owned by the server.  Writers that only
+        # speak the ordinary Hash API (plugins, client data, middleware) cannot
+        # change these; the privileged #managed_write / #managed_update /
+        # #managed_delete entry points must be used instead.  The identifiers
+        # are compared after stringification so :role and "role" are the same
+        # logical field.  The session id is always managed.
+        def managed_fields
+          self.class.managed_fields_for(@store, @req)
+        end
+
+        # Whether +key+ is one of the server-managed logical names, regardless
+        # of whether the caller spelled it with a Symbol or a String.
+        def managed_field?(key)
+          managed_fields.include?(key.to_s)
         end
 
         def id
@@ -82,75 +119,136 @@ module Rack
 
         def each(&block)
           load_for_read!
-          @data.each(&block)
+          to_hash.each(&block)
         end
 
         def [](key)
           load_for_read!
-          @data[key.to_s]
+          read_value(key.to_s)
         end
 
         def dig(key, *keys)
           load_for_read!
-          @data.dig(key.to_s, *keys)
+          value = read_value(key.to_s)
+          return value if keys.empty?
+          return nil if value.nil?
+          value.dig(*keys)
         end
 
         def fetch(key, default = Unspecified, &block)
           load_for_read!
-          if default == Unspecified
-            @data.fetch(key.to_s, &block)
+          name = key.to_s
+          if has_key?(name)
+            read_value(name)
+          elsif default == Unspecified
+            @data.fetch(name, &block)
           else
-            @data.fetch(key.to_s, default, &block)
+            @data.fetch(name, default, &block)
           end
         end
 
         def has_key?(key)
           load_for_read!
-          @data.has_key?(key.to_s)
+          name = key.to_s
+          if managed_field?(name)
+            @managed_data.key?(name)
+          else
+            @data.has_key?(name)
+          end
         end
         alias :key? :has_key?
         alias :include? :has_key?
 
         def []=(key, value)
           load_for_write!
-          @data[key.to_s] = value
+          name = key.to_s
+          @data[name] = value unless managed_field?(name)
+          value
         end
         alias :store :[]=
 
+        # Privileged entry point for server-managed fields.  Ordinary writers
+        # cannot reach this path, but the application itself may use it to
+        # complete an approved update for one logical key.  +nil+ is a
+        # meaningful value and is persisted like any other approved value.
+        def managed_write(key, value)
+          load_for_write!
+          @managed_data[key.to_s] = value
+        end
+
+        # Ordinary #clear only drops client-changeable data.  The server-owned
+        # fields are removed by #destroy or by the privileged #managed_delete
+        # entry point.
         def clear
           load_for_write!
           @data.clear
         end
 
         def destroy
-          clear
+          load_for_write!
+          clear_data
           @id = @store.send(:delete_session, @req, id, options)
         end
 
         def to_hash
           load_for_read!
-          @data.dup
+          @data.merge(@managed_data)
         end
 
         def update(hash)
           load_for_write!
-          @data.update(stringify_keys(hash))
+          incoming = stringify_keys(hash)
+          incoming.delete_if { |key, _| managed_field?(key) }
+          @data.update(incoming)
         end
         alias :merge! :update
 
+        # Trusted entry point for a bulk merge.  Unlike #update, managed keys
+        # are accepted here; a single call may still update several fields.
+        # Ordinary keys follow the normal write path, so an approved bulk merge
+        # can update preferences and privileged fields together.
+        def managed_update(hash)
+          load_for_write!
+          stringify_keys(hash).each do |key, value|
+            if managed_field?(key)
+              @managed_data[key] = value
+            else
+              @data[key] = value
+            end
+          end
+        end
+
         def replace(hash)
           load_for_write!
-          @data.replace(stringify_keys(hash))
+          incoming = stringify_keys(hash)
+          incoming.delete_if { |key, _| managed_field?(key) }
+          @data.replace(incoming)
         end
 
         def delete(key)
           load_for_write!
-          @data.delete(key.to_s)
+          name = key.to_s
+          if name == "session_id"
+            # The identifier is derived from the store, not from writable
+            # session data.  Removing a loaded copy stays compatible with
+            # callers that fashion a plain snapshot from the session, while a
+            # later read still resolves the logical identifier.
+            @managed_data.delete(name)
+            return nil
+          end
+          return nil if managed_field?(name)
+          @data.delete(name)
+        end
+
+        # Trusted counterpart of #delete for server-managed fields.
+        def managed_delete(key)
+          load_for_write!
+          @managed_data.delete(key.to_s)
         end
 
         def inspect
           if loaded?
-            @data.inspect
+            to_hash.inspect
           else
             "#<#{self.class}:0x#{self.object_id.to_s(16)} not yet loaded>"
           end
@@ -159,6 +257,7 @@ module Rack
         def exists?
           return @exists if instance_variable_defined?(:@exists)
           @data = {}
+          @managed_data = {}
           @exists = @store.send(:session_exists?, @req)
         end
 
@@ -168,20 +267,33 @@ module Rack
 
         def empty?
           load_for_read!
-          @data.empty?
+          @data.empty? && @managed_data.empty?
         end
 
         def keys
           load_for_read!
-          @data.keys
+          @data.keys | @managed_data.keys
         end
 
         def values
           load_for_read!
-          @data.values
+          to_hash.values
         end
 
       private
+
+        def clear_data
+          @data.clear
+          @managed_data.clear
+        end
+
+        def read_value(name)
+          if managed_field?(name)
+            @managed_data[name]
+          else
+            @data[name]
+          end
+        end
 
         def load_for_read!
           load! if !loaded? && exists?
@@ -193,7 +305,16 @@ module Rack
 
         def load!
           @id, session = @store.send(:load_session, @req)
-          @data = stringify_keys(session)
+          raw = stringify_keys(session)
+          @data = {}
+          @managed_data = {}
+          raw.each do |key, value|
+            if managed_field?(key)
+              @managed_data[key] = value
+            else
+              @data[key] = value
+            end
+          end
           @loaded = true
         end
 
@@ -223,6 +344,12 @@ module Rack
       # * :renew (implementation dependent) will prompt the generation of a new
       #   session id, and migration of data to be referenced at the new id. If
       #   :defer is set, it will be overridden and the cookie will be set.
+      # * :managed_fields declares the logical session keys owned by the
+      #   server. Ordinary Hash API writers cannot modify these keys; the
+      #   privileged SessionHash#managed_write / #managed_update /
+      #   #managed_delete entry points can. Symbol and String spellings of
+      #   the same name are treated as one logical key. The session id is
+      #   always managed, whatever this option says.
       # * :sidbits sets the number of bits in length that a generated session
       #   id will be.
       #
@@ -252,11 +379,13 @@ module Rack
           secure_random: ::SecureRandom
         }.freeze
 
-        attr_reader :key, :default_options, :sid_secure, :same_site
+        attr_reader :key, :default_options, :sid_secure, :same_site, :managed_fields
 
         def initialize(app, options = {})
           @app = app
+          @managed_fields = Array(options[:managed_fields] || []).map(&:to_s)
           @default_options = self.class::DEFAULT_OPTIONS.merge(options)
+          @default_options.delete(:managed_fields)
           @key = @default_options.delete(:key)
           @assume_ssl = @default_options.delete(:assume_ssl)
           @cookie_only = @default_options.delete(:cookie_only)
@@ -391,7 +520,14 @@ module Rack
 
           session.send(:load!) unless loaded_session?(session)
           session_id ||= session.id
-          session_data = session.to_hash.delete_if { |k, v| v.nil? }
+          session_data = session.to_hash
+          # A legacy record may already carry a string "session_id" entry.
+          # Commit must leave exactly one authoritative value, and after a
+          # renewal that value is the new identifier rather than the old one.
+          session_data["session_id"] = session_id if session_data.key?("session_id")
+          # +nil+ is a meaningful stored value, both for approved managed
+          # fields and ordinary preferences: dropping it at commit would
+          # silently turn an explicit empty value into a missing key.
 
           if not data = write_session(req, session_id, session_data, options)
             req.get_header(RACK_ERRORS).puts("Warning! #{self.class.name} failed to save session. Content dropped.")
@@ -460,7 +596,7 @@ module Rack
       class PersistedSecure < Persisted
         class SecureSessionHash < SessionHash
           def [](key)
-            if key == "session_id"
+            if key.to_s == "session_id"
               load_for_read!
               case id
               when SessionId
