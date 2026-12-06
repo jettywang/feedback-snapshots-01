@@ -1,6 +1,15 @@
 Changes
 =======
 
+Unreleased
+----------
+
+* Funnel the rST, Markdown, and plain-text renderers through a single
+  ``clean.publish`` handoff that runs the optional diagnostic ``preview``
+  callback on the intermediate HTML before the unified page sanitization;
+  a failing preview no longer affects the delivered page, while a
+  sanitization failure still delivers no page
+
 46.0 (2026-08-28)
 -----------------
 

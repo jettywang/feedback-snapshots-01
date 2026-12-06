@@ -12,7 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import contextlib
+from collections.abc import Callable
+
 import nh3
+
+# Optional diagnostic hook that receives the converter's intermediate HTML,
+# i.e. the rendered markup before it goes through the page sanitizer. It is a
+# development aid only; the rendered page never depends on it being present or
+# succeeding.
+PreviewCallback = Callable[[str], None]
 
 ALLOWED_TAGS = {
     # Bleach Defaults
@@ -84,3 +93,29 @@ def clean(
     except ValueError:
         return None
     return cleaned
+
+
+def publish(
+    html: str,
+    tags: set[str] | None = None,
+    attributes: dict[str, set[str]] | None = None,
+    preview: PreviewCallback | None = None,
+) -> str | None:
+    """Hand the converter's rendered markup off to the page sanitizer.
+
+    Every renderer (rST, Markdown, plain text) funnels its output through this
+    single handoff point: the converters keep responsibility for their own
+    document structure and enhancements, while only the sanitized result is
+    ever delivered for the actual page.
+
+    ``preview`` is an optional diagnostic callback that is handed the
+    intermediate, pre-sanitization HTML. It is never part of the rendering
+    contract: a missing callback is simply skipped and a failing one must not
+    change or block the sanitized page. Sanitization failure, on the other
+    hand, is fatal and returns ``None`` so no unfinished page is delivered.
+    """
+    if preview is not None:
+        with contextlib.suppress(Exception):
+            preview(html)
+
+    return clean(html, tags=tags, attributes=attributes)

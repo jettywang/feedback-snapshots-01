@@ -1,0 +1,5 @@
+first line
+second line with <tag> markup
+third line
+
+fifth line after a blank one

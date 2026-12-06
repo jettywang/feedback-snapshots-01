@@ -23,7 +23,7 @@ import pygments
 import pygments.formatters
 import pygments.lexers
 
-from .clean import clean
+from .clean import PreviewCallback, publish
 
 _EXTRA_WARNING = (
     "Markdown renderers are not available. "
@@ -72,6 +72,7 @@ except ImportError:
 def render(
     raw: str,
     variant: str = "GFM",
+    preview: PreviewCallback | None = None,
     **kwargs: Any
 ) -> str | None:
     if not variants:
@@ -94,8 +95,7 @@ def render(
         rendered = _prefix_relative_links(rendered, _HEADER_ID_PREFIX)
 
     highlighted = _highlight(rendered)
-    cleaned = clean(highlighted)
-    return cleaned
+    return publish(highlighted, preview=preview)
 
 
 def _highlight(html: str) -> str:

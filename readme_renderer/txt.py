@@ -15,9 +15,13 @@
 from html import escape as html_escape
 from typing import Any
 
-from .clean import clean
+from .clean import PreviewCallback, publish
 
 
-def render(raw: str, **kwargs: Any) -> str | None:
+def render(
+    raw: str,
+    preview: PreviewCallback | None = None,
+    **kwargs: Any
+) -> str | None:
     rendered = html_escape(raw).replace("\n", "<br>")
-    return clean(rendered, tags={"br"})
+    return publish(rendered, tags={"br"}, preview=preview)

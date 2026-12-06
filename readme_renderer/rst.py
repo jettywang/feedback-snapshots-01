@@ -20,7 +20,7 @@ from docutils.nodes import Element
 from docutils.utils import SystemMessage
 from docutils.writers.html5_polyglot import HTMLTranslator, Writer
 
-from .clean import clean
+from .clean import PreviewCallback, publish
 
 
 class ReadMeHTMLTranslator(HTMLTranslator):
@@ -123,6 +123,7 @@ SETTINGS = {
 def render(
     raw: str,
     stream: IO[str] | None = None,
+    preview: PreviewCallback | None = None,
     **kwargs: Any
 ) -> str | None:
     if stream is None:
@@ -144,7 +145,7 @@ def render(
         rendered = parts.get("docinfo", "") + parts.get("fragment", "")
 
     if rendered:
-        return clean(rendered)
+        return publish(rendered, preview=preview)
     else:
         # If the warnings stream is empty, docutils had none, so add ours.
         if not stream.tell():
