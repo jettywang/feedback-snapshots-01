@@ -1,0 +1,228 @@
+#!/usr/bin/env ruby
+# frozen-string-literal: true
+#
+# Local boot drill entry point.  See README.md in this directory.
+#
+#   ops/sequel_boot_drill/bin/drill run     # run both generations, write report
+#   ops/sequel_boot_drill/bin/drill report  # print the last report
+
+require "json"
+require "optparse"
+require "fileutils"
+
+ROOT = File.expand_path("../../..", __dir__)
+$LOAD_PATH.unshift(File.join(ROOT, "lib"))
+$LOAD_PATH.unshift(File.join(__dir__, "..", "lib"))
+
+require "sequel"
+require "ops_drill"
+
+ARTIFACT_DIR = File.join(__dir__, "..", "artifacts")
+REPORT_PATH = File.join(ARTIFACT_DIR, "boot_report.json")
+
+def run_drill(opts)
+  FileUtils.mkdir_p(ARTIFACT_DIR)
+  adapter = opts[:adapter]
+  database = opts[:database]
+
+  first = OpsDrill.boot(
+    :generation => "generation-1",
+    :fail_second => true,
+    :adapter => adapter,
+    :database => database,
+    :remember => true
+  )
+
+  second = OpsDrill.boot(
+    :generation => "generation-2",
+    :fail_second => false,
+    :adapter => adapter,
+    :database => database,
+    :remember => true
+  )
+
+  stale_after_second = stale_check
+
+  report = {
+    "schema" => "sequel-boot-drill/v1",
+    "created_at" => Time.now.utc.iso8601(6),
+    "adapter" => adapter.to_s,
+    "generations" => [first, second],
+    "fresh_objects" => fresh_objects?(first, second),
+    "stale_generation_after_second_ready" => stale_after_second,
+    "comparison" => compare(first, second),
+    "verdict" => verdict(first, second, stale_after_second)
+  }
+
+  File.write(REPORT_PATH, JSON.pretty_generate(report) + "\n")
+  report
+end
+
+# After generation-2 is ready and frozen, ask whether generation-1's old
+# object can borrow that readiness.  It must not; it must still reject an
+# ordinary request on its own old pool and keep readiness false.
+def stale_check
+  db = OpsDrill.handles["generation-1"]
+  return {"available" => false} unless db
+  before = OpsDrill.snapshot(db)
+  outcome = begin
+    db[:requests].where(:id => 1).all
+    "served"
+  rescue Exception => e
+    {"outcome" => "rejected", "error_class" => e.class.name, "error_message" => e.message}
+  end
+  after = OpsDrill.snapshot(db)
+  {
+    "available" => true,
+    "request_outcome" => outcome,
+    "ready_before" => before["readiness"]["ready"],
+    "ready_after" => after["readiness"]["ready"],
+    "database_frozen" => after["state"]["database_frozen"],
+    "checked_connections" => after["readiness"]["checked_connections"],
+    "query_checks_count" => after["state"]["query_checks"].length,
+    "rejected_query_count" => after["state"]["rejected_queries"].length
+  }
+end
+
+def fresh_objects?(first, second)
+  !first["database_object_id"].equal?(second["database_object_id"]) &&
+    first["database_object_id"] != second["database_object_id"] &&
+    first["pool_object_id"] != second["pool_object_id"] &&
+    !first["pool_object_id"].equal?(second["pool_object_id"])
+end
+
+def compare(first, second)
+  first_reasons = first.dig("readiness", "reasons") || []
+  second_first = second.dig("readiness", "first_query")
+  later = later_query_checks(second)
+  {
+    "first_has_unfinished_checks" => first.dig("readiness", "checked_connections") || [],
+    "first_failed_object_sealed" => first.dig("state", "phase") == "aborted" &&
+      first.dig("state", "second_ready") == false,
+    "first_registry_vs_reality" => {
+      "registered" => first.dig("readiness", "registered_extensions"),
+      "ready" => first.dig("readiness", "ready"),
+      "first_query" => first.dig("readiness", "first_query")
+    },
+    "first_aborted_before_freeze" => first.dig("readiness", "freeze").nil?,
+    "first_ready_reasons" => first_reasons,
+    "first_rejected_queries" => first.dig("state", "rejected_queries"),
+    "second_ready" => second.dig("readiness", "ready"),
+    "second_ready_reasons" => second.dig("readiness", "reasons"),
+    "second_first_query" => second_first,
+    "second_later_queries" => later,
+    "second_checked_connections" => second.dig("readiness", "checked_connections"),
+    "second_freeze" => second.dig("readiness", "freeze"),
+    "second_registered_extensions" => second.dig("readiness", "registered_extensions"),
+    "second_extension_calls" => second.dig("readiness", "extension_calls"),
+    "database_frozen_after_first" => first.dig("state", "database_frozen"),
+    "database_frozen_after_second" => second.dig("state", "database_frozen")
+  }
+end
+
+def verdict(first, second, stale)
+  checks = {
+    "first_second_extension_failed" => !first["failure"].nil?,
+    "first_never_froze" => first.dig("state", "database_frozen") == false &&
+      first.dig("readiness", "freeze").nil?,
+    "first_not_ready" => first.dig("readiness", "ready") == false,
+    "first_request_rejected" => first.dig("request", "outcome") == "rejected",
+    "second_ready" => second.dig("readiness", "ready") == true,
+    "second_request_served" => second.dig("request", "outcome") == "served",
+    "second_first_query_checked" => second.dig("readiness", "first_query", "connection_checked") == true,
+    "second_first_query_on_checked_connection" =>
+      second.dig("readiness", "first_query", "connection_id") ==
+        second.dig("readiness", "checked_connections", 0),
+    "independent_objects" => fresh_objects?(first, second),
+    "registry_not_used_as_ready_evidence" => registry_not_used?(first, second),
+    "stale_object_still_rejects_after_new_generation" =>
+      stale["available"] == true &&
+        stale["request_outcome"].is_a?(Hash) && stale["request_outcome"]["outcome"] == "rejected" &&
+        stale["ready_after"] == false && stale["database_frozen"] == false &&
+        stale["query_checks_count"] == 0
+  }
+  checks["second_has_later_queries"] = later_query_checks(second).length >= 2
+  checks["later_queries_same_checked_connection"] = later_query_checks(second).all? do |query|
+    query["connection_id"] == second.dig("readiness", "first_query", "connection_id") &&
+      query["connection_checked"]
+  end
+  checks["second_freeze_evidence_complete"] =
+    second.dig("readiness", "freeze", "after", "opts_frozen") == true &&
+    second.dig("readiness", "freeze", "after", "pool_frozen") == true
+  {
+    "pass" => checks.values.all? { |v| v == true },
+    "checks" => checks
+  }
+end
+
+def later_query_checks(generation)
+  generation.dig("state", "query_checks") || []
+end
+
+def registry_not_used?(first, second)
+  # Extension names being registered must never be enough.  For generation 1,
+  # the names are registered but readiness is false and the request is rejected.
+  first_names = first.dig("readiness", "registered_extensions") || []
+  first_names.include?("ops_drill_second_check") &&
+    first.dig("readiness", "ready") == false
+end
+
+def print_report(report)
+  puts "Sequel boot drill — adapter #{report["adapter"]}"
+  puts "Report: #{REPORT_PATH}"
+  puts
+  report["generations"].each do |gen|
+    puts "#{gen["generation"]}:"
+    puts "  database object=#{gen["database_object_id"]} pool=#{gen["pool_object_id"]} (#{gen["pool_type"]})"
+    gen["steps"].each { |step| puts "  step #{step["name"]}" }
+    if gen["failure"]
+      puts "  failure: #{gen["failure"]["class"]}: #{gen["failure"]["message"]}"
+    end
+    if gen["request"]
+      puts "  request: #{gen["request"]["outcome"]} #{gen["request"]["sql"]}"
+    end
+    readiness = gen["readiness"]
+    puts "  readiness=#{readiness["ready"]} reasons=#{readiness["reasons"].inspect}"
+    checked = (readiness["checked_connections"] || []).join(", ")
+    puts "  connection checks: #{checked}"
+    if q = readiness["first_query"]
+      puts "  first query: conn=#{q["connection_id"]} checked=#{q["connection_checked"]} sql=#{q["sql"]}"
+    else
+      puts "  first query: none (readiness never reached)"
+    end
+    puts "  registered extensions: #{(readiness["registered_extensions"] || []).join(", ")}"
+    extension_failures = (readiness["extension_calls"] || []).select { |c| c["outcome"] == "failed" }
+    extension_failures.each do |call|
+      puts "  extension #{call["name"]} failed: #{call["error_class"]}: #{call["error_message"]}"
+    end
+    puts "  frozen db=#{gen["state"]["database_frozen"]} opts=#{gen["state"]["opts_frozen"]} pool=#{gen["state"]["pool_frozen"]}"
+    puts
+  end
+  puts "Verdict: #{report["verdict"]["pass"] ? "PASS" : "FAIL"}"
+  report["verdict"]["checks"].each do |name, ok|
+    puts "  #{ok ? "ok" : "FAIL"}  #{name}"
+  end
+end
+
+adapter = ENV["OPS_DRILL_ADAPTER"] || "mock"
+database = ENV["OPS_DRILL_DATABASE"]
+command = nil
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: drill [run|report] [options]"
+  opts.on("--adapter ADAPTER", %w[mock sqlite], "Backend adapter (mock or sqlite)") { |v| adapter = v }
+  opts.on("--database PATH", "SQLite database path for --adapter sqlite") { |v| database = v }
+end.parse!(ARGV)
+command = ARGV.shift || "run"
+
+case command
+when "run"
+  report = run_drill(:adapter => adapter.to_sym, :database => database)
+  print_report(report)
+  exit(report["verdict"]["pass"] ? 0 : 1)
+when "report"
+  abort "no report at #{REPORT_PATH}; run the drill first" unless File.exist?(REPORT_PATH)
+  print_report(JSON.parse(File.read(REPORT_PATH)))
+else
+  abort "unknown command #{command.inspect}; use run or report"
+end
