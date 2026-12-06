@@ -8,3 +8,16 @@ BUNDLE_FROZEN=true .feedback/bundle-env install --quiet
 ```
 
 Measured on macOS in 0.279 seconds. Tests use local fixtures and require no external service.
+
+## Redirect follow probe
+
+Run the two-host observer at the Rack app boundary:
+
+```sh
+ruby -Ilib .feedback/redirect_follow_probe.rb
+```
+
+It prints, per call, the method, HTTP_HOST, SERVER_NAME, PATH_INFO, QUERY_STRING,
+content headers, and raw `rack.input` bytes (hex). It intentionally does not
+open sockets: this sandbox cannot bind TCP ports. Treat its output as evidence
+of what the app is handed, not as a packet capture.
