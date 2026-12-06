@@ -87,6 +87,33 @@ describe Rack::Session::Abstract::Persisted do
       pers_with_persist.send(:security_matches?, req, { secure: true }).must_equal true
     end
 
+    it '#security_matches? passes the request to a callable assume_ssl adapter' do
+      seen = nil
+      adapter = lambda do |request|
+        seen = request
+        true
+      end
+      req = Rack::Request.new({})
+      pers = @class.new(nil, { assume_ssl: adapter })
+      pers.send(:security_matches?, req, { secure: true }).must_equal true
+      seen.must_equal req
+    end
+
+    it '#security_matches? trusts a callable assume_ssl adapter confirming a secure proxy connection' do
+      pers = @class.new(nil, { assume_ssl: lambda { |req| req.get_header('HTTP_X_FORWARDED_PROTO') == 'https' } })
+      proxied = Rack::Request.new('HTTP_X_FORWARDED_PROTO' => 'https')
+      pers.send(:security_matches?, proxied, { secure: true }).must_equal true
+    end
+
+    it '#security_matches? does not trust a callable assume_ssl adapter returning a non-true value' do
+      pers = @class.new(nil, { assume_ssl: lambda { |req| req.get_header('HTTP_X_FORWARDED_PROTO') == 'https' } })
+      plain = Rack::Request.new({})
+      pers.send(:security_matches?, plain, { secure: true }).must_equal false
+
+      truthy = @class.new(nil, { assume_ssl: lambda { |req| 'https' } })
+      truthy.send(:security_matches?, plain, { secure: true }).must_equal false
+    end
+
     it '#security_matches? returns false if secure cookie is on, but not ssl or assume_ssl' do
       @pers.send(:security_matches?, Rack::Request.new({}), { secure: true }).must_equal false
     end

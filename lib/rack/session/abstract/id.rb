@@ -223,6 +223,13 @@ module Rack
       # * :renew (implementation dependent) will prompt the generation of a new
       #   session id, and migration of data to be referenced at the new id. If
       #   :defer is set, it will be overridden and the cookie will be set.
+      #   Renewal only runs when the connection is trustworthy for a secure
+      #   cookie; otherwise nothing is deleted or written and no cookie is set.
+      # * :assume_ssl marks connections as secure when TLS is terminated before
+      #   the request reaches this middleware. It may be +true+ to trust every
+      #   connection, or a callable deployment adapter receiving the request and
+      #   returning whether that request arrived over a trusted secure
+      #   connection. Any result other than +true+ is treated as untrusted.
       # * :sidbits sets the number of bits in length that a generated session
       #   id will be.
       #
@@ -370,7 +377,23 @@ module Rack
 
         def security_matches?(request, options)
           return true unless options[:secure]
-          request.ssl? || @assume_ssl == true
+          request.ssl? || trusted_connection?(request)
+        end
+
+        # Whether the deployment considers the connection trustworthy even
+        # though the request did not arrive over a direct TLS connection.
+        # +assume_ssl+ may be a literal boolean or a callable supplied by the
+        # deployment (e.g. an adapter for a registered TLS-terminating proxy)
+        # that receives the request and decides whether the upstream
+        # connection was secure. A non-true result is treated as insufficient
+        # evidence, never as a positive one.
+
+        def trusted_connection?(request)
+          if @assume_ssl.respond_to?(:call)
+            @assume_ssl.call(request) == true
+          else
+            @assume_ssl == true
+          end
         end
 
         # Acquires the session from the environment and the session id from
@@ -381,6 +404,12 @@ module Rack
         def commit_session(req, res)
           session = req.get_header RACK_SESSION
           options = session.options
+
+          # A secure cookie can never reach the client over an untrusted
+          # connection, so refuse to touch any persistent state. In particular
+          # a :renew must not destroy the existing session or write a new one
+          # whose id the client has no way of receiving.
+          return unless security_matches?(req, options)
 
           if options[:drop] || options[:renew]
             session_id = delete_session(req, session.id || generate_sid, options)

@@ -15,6 +15,8 @@ require_relative '../lib/rack/session/pool'
 describe Rack::Session::Pool do
   session_key = Rack::Session::Pool::DEFAULT_OPTIONS[:key]
   session_match = /#{session_key}=([0-9a-fA-F]+);/
+  SESSION_KEY = session_key
+  SESSION_MATCH = session_match
 
   incrementor = lambda do |env|
     env["rack.session"]["counter"] ||= 0
@@ -39,6 +41,7 @@ describe Rack::Session::Pool do
     env['rack.session.options'][:renew] = true
     incrementor.call(env)
   end)
+  RENEW_SESSION = renew_session
 
   defer_session = Rack::Lint.new(lambda do |env|
     env['rack.session.options'][:defer] = true
@@ -46,6 +49,7 @@ describe Rack::Session::Pool do
   end)
 
   incrementor = Rack::Lint.new(incrementor)
+  INCREMENTOR_APP = incrementor
 
   it "creates a new cookie" do
     pool = Rack::Session::Pool.new(incrementor)
@@ -138,6 +142,125 @@ describe Rack::Session::Pool do
     res4 = req.get("/", "HTTP_COOKIE" => cookie)
     res4.body.must_equal ({"counter"=>1}.to_s)
     pool.pool.size.must_equal 2
+  end
+
+  describe "with a secure cookie and a registered TLS-terminating proxy" do
+    # Deployment adapter: only a request the managed proxy marked as arriving
+    # over TLS is considered trustworthy. Everything else stays unknown/plain.
+    proxy_adapter = lambda do |request|
+      request.get_header("HTTP_X_FORWARDED_PROTO") == "https"
+    end
+
+    def build_pool(adapter = nil)
+      options = { secure: true }
+      options[:assume_ssl] = adapter unless adapter.nil?
+      Rack::Session::Pool.new(INCREMENTOR_APP, **options)
+    end
+
+    def renew_through(pool)
+      renew = Rack::Utils::Context.new(pool, RENEW_SESSION)
+      Rack::MockRequest.new(renew)
+    end
+
+    def cookie_id(cookie)
+      cookie[SESSION_MATCH, 1]
+    end
+
+    it "renews a secure cookie on a direct TLS connection" do
+      pool = build_pool
+      req = Rack::MockRequest.new(pool)
+
+      first = req.get("/", "HTTPS" => "on")
+      cookie = first["Set-Cookie"]
+      old_id = cookie_id(cookie)
+      pool.pool.size.must_equal 1
+      pool.pool.values.first["counter"].must_equal 1
+
+      response = renew_through(pool).get("/", "HTTPS" => "on", "HTTP_COOKIE" => cookie)
+      renewed_id = cookie_id(response["Set-Cookie"])
+      renewed_id.wont_equal old_id
+      response["Set-Cookie"].must_match(/secure/i)
+      # The old session is gone and exactly one migrated session remains.
+      pool.pool.size.must_equal 1
+      pool.pool.values.first["counter"].must_equal 2
+
+      read_back = req.get("/", "HTTPS" => "on", "HTTP_COOKIE" => response["Set-Cookie"])
+      read_back.body.must_equal ({"counter"=>3}.to_s)
+      read_back["Set-Cookie"].must_be_nil
+    end
+
+    it "renews a secure cookie when the deployment adapter confirms a secure proxy connection" do
+      pool = build_pool(proxy_adapter)
+      req = Rack::MockRequest.new(pool)
+
+      first = req.get("/", "HTTPS" => "on")
+      cookie = first["Set-Cookie"]
+      old_id = cookie_id(cookie)
+      pool.pool.size.must_equal 1
+
+      response = renew_through(pool).get(
+        "/",
+        "HTTP_X_FORWARDED_PROTO" => "https",
+        "HTTP_COOKIE" => cookie
+      )
+      renewed_id = cookie_id(response["Set-Cookie"])
+      renewed_id.wont_equal old_id
+      response["Set-Cookie"].must_match(/secure/i)
+      pool.pool.size.must_equal 1
+      pool.pool.values.first["counter"].must_equal 2
+
+      read_back = req.get(
+        "/",
+        "HTTP_X_FORWARDED_PROTO" => "https",
+        "HTTP_COOKIE" => response["Set-Cookie"]
+      )
+      read_back.body.must_equal ({"counter"=>3}.to_s)
+    end
+
+    it "refuses to renew when the connection security is unknown, leaving persisted state untouched" do
+      pool = build_pool(proxy_adapter)
+      req = Rack::MockRequest.new(pool)
+
+      first = req.get("/", "HTTPS" => "on")
+      cookie = first["Set-Cookie"]
+      old_id = cookie_id(cookie)
+      stored_session = pool.pool.values.first
+      pool.pool.size.must_equal 1
+
+      response = renew_through(pool).get("/", "HTTP_COOKIE" => cookie)
+
+      # No Set-Cookie, so the client keeps presenting the original id.
+      response["Set-Cookie"].must_be_nil
+      # No storage write happened: same single entry, same id and data.
+      pool.pool.size.must_equal 1
+      pool.pool.values.first.must_equal stored_session
+      pool.pool.values.first["counter"].must_equal 1
+
+      # The original session is still fully readable and keeps its data.
+      read_back = req.get("/", "HTTPS" => "on", "HTTP_COOKIE" => cookie)
+      read_back.body.must_equal ({"counter"=>2}.to_s)
+      cookie_id(cookie).must_equal old_id
+    end
+
+    it "refuses to renew over a plain connection without an adapter, leaving persisted state untouched" do
+      pool = build_pool
+      req = Rack::MockRequest.new(pool)
+
+      first = req.get("/", "HTTPS" => "on")
+      cookie = first["Set-Cookie"]
+      old_id = cookie_id(cookie)
+      stored_session = pool.pool.values.first
+      pool.pool.size.must_equal 1
+
+      response = renew_through(pool).get("/", "HTTP_COOKIE" => cookie)
+      response["Set-Cookie"].must_be_nil
+      pool.pool.size.must_equal 1
+      pool.pool.values.first.must_equal stored_session
+
+      read_back = req.get("/", "HTTPS" => "on", "HTTP_COOKIE" => cookie)
+      read_back.body.must_equal ({"counter"=>2}.to_s)
+      cookie_id(cookie).must_equal old_id
+    end
   end
 
   it "omits cookie with :defer option" do
