@@ -1,6 +1,17 @@
 Changes
 =======
 
+47.0 (unreleased)
+-----------------
+
+* Publish ``--output`` files atomically: a failed render or a partial write
+  keeps the previous approved preview, and a new file never appears half
+  written.
+* Replace an existing preview only when it still matches the version the
+  candidate was prepared against (``--expected-version``). A candidate that
+  completes late is reported for review instead of overwriting a newer
+  preview. Standard output is unchanged.
+
 46.0 (2026-08-28)
 -----------------
 
