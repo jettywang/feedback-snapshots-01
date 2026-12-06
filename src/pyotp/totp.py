@@ -8,7 +8,7 @@ from typing import Any
 
 from . import utils
 from .exceptions import OTPVerificationError
-from .otp import OTP
+from .otp import OTP, _decode_secret_once
 
 _TIMESTAMP_LIMIT = 253402300800  # 10000-01-01 00:00:00 UTC, exclusive.
 
@@ -101,14 +101,14 @@ class TOTP(OTP):
             for_time = time.time()
 
         timecode = self.timecode(for_time)
+        with _decode_secret_once(self):
+            if valid_window:
+                for i in range(-valid_window, valid_window + 1):
+                    if utils.strings_equal(str(otp), str(self.generate_otp(timecode + i))):
+                        return True
+                return False
 
-        if valid_window:
-            for i in range(-valid_window, valid_window + 1):
-                if utils.strings_equal(str(otp), str(self.generate_otp(timecode + i))):
-                    return True
-            return False
-
-        return utils.strings_equal(str(otp), str(self.generate_otp(timecode)))
+            return utils.strings_equal(str(otp), str(self.generate_otp(timecode)))
 
     def verify_and_get_timecode(
         self, otp: str, *, for_time: int | float | datetime.datetime | None = None, valid_window: int = 0
@@ -145,9 +145,10 @@ class TOTP(OTP):
             raise ValueError("valid_window cannot be negative")
 
         timecode = self.timecode(for_time)
-        for i in range(-valid_window, valid_window + 1):
-            if utils.strings_equal(str(otp), str(self.generate_otp(timecode + i))):
-                return timecode + i
+        with _decode_secret_once(self):
+            for i in range(-valid_window, valid_window + 1):
+                if utils.strings_equal(str(otp), str(self.generate_otp(timecode + i))):
+                    return timecode + i
         raise OTPVerificationError("OTP verification failed")
 
     def provisioning_uri(self, name: str | None = None, *, issuer_name: str | None = None, **kwargs: Any) -> str:

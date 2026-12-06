@@ -783,6 +783,110 @@ class ValidWindowTest(unittest.TestCase):
         self.assertTrue(totp.verify("797869", for_time=200, valid_window=1))
         self.assertFalse(totp.verify("449527", for_time=200, valid_window=1))
 
+    def test_real_codes_across_time_steps(self):
+        totp = pyotp.TOTP("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        current = totp.timecode(200)
+        for offset in range(-2, 3):
+            code = totp.at(200 + offset * totp.interval)
+            with self.subTest(offset=offset):
+                self.assertTrue(totp.verify(code, for_time=200, valid_window=2))
+                self.assertEqual(totp.verify_and_get_timecode(code, for_time=200, valid_window=2), current + offset)
+        for offset in (-3, 3):
+            code = totp.at(200 + offset * totp.interval)
+            with self.subTest(offset=offset):
+                self.assertFalse(totp.verify(code, for_time=200, valid_window=2))
+                with self.assertRaises(pyotp.OTPVerificationError):
+                    totp.verify_and_get_timecode(code, for_time=200, valid_window=2)
+
+    def test_window_decodes_and_converts_time_once_per_call(self):
+        totp = pyotp.TOTP("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        for verify in (totp.verify, totp.verify_and_get_timecode):
+            with self.subTest(method=verify.__name__):
+                with (
+                    patch.object(totp, "timecode", wraps=totp.timecode) as normalize,
+                    patch.object(totp, "byte_secret", wraps=totp.byte_secret) as decode,
+                ):
+                    if verify == totp.verify_and_get_timecode:
+                        with self.assertRaises(pyotp.OTPVerificationError):
+                            verify("invalid", for_time=200, valid_window=2)
+                    else:
+                        self.assertFalse(verify("invalid", for_time=200, valid_window=2))
+                    normalize.assert_called_once_with(200)
+                    decode.assert_called_once_with()
+
+    def test_window_decodes_through_override_once(self):
+        class CountingTOTP(pyotp.TOTP):
+            decode_calls: ClassVar[int] = 0
+
+            def byte_secret(self):
+                type(self).decode_calls += 1
+                return super().byte_secret()
+
+        totp = CountingTOTP("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        CountingTOTP.decode_calls = 0
+        for verify in (totp.verify, totp.verify_and_get_timecode):
+            with self.subTest(method=verify.__name__):
+                if verify == totp.verify_and_get_timecode:
+                    with self.assertRaises(pyotp.OTPVerificationError):
+                        verify("invalid", for_time=200, valid_window=2)
+                else:
+                    self.assertFalse(verify("invalid", for_time=200, valid_window=2))
+                self.assertEqual(CountingTOTP.decode_calls, 1)
+                CountingTOTP.decode_calls = 0
+
+    def test_window_cache_does_not_span_calls(self):
+        totp = pyotp.TOTP("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        other = pyotp.TOTP("ABCDEFGHABCDEFGHABCDEFGH")
+        with patch("pyotp.otp.base64.b32decode", wraps=base64.b32decode) as decode:
+            totp.verify("invalid", for_time=200, valid_window=1)
+            self.assertEqual(decode.call_count, 1)
+            totp.verify("invalid", for_time=200, valid_window=1)
+            self.assertEqual(decode.call_count, 2)
+            other.verify("invalid", for_time=200, valid_window=1)
+            self.assertEqual(decode.call_count, 3)
+
+    def test_window_cache_tracks_secret_changes(self):
+        class MutatingTOTP(pyotp.TOTP):
+            def generate_otp(self, input):
+                if input == 5:
+                    self.secret = "ABCDEFGHABCDEFGHABCDEFGH"
+                return super().generate_otp(input)
+
+        totp = MutatingTOTP("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        expected = pyotp.TOTP(totp.secret).generate_otp(6)
+        self.assertFalse(totp.verify(expected, for_time=200, valid_window=2))
+
+    def test_overridden_generate_otp_keeps_window_order(self):
+        class DuplicateWindowTOTP(pyotp.TOTP):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.generated = []
+
+            def generate_otp(self, input):
+                self.generated.append(input)
+                if input in (5, 7):
+                    return "123456"
+                return super().generate_otp(input)
+
+        totp = DuplicateWindowTOTP("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        with (
+            patch.object(totp, "timecode", wraps=totp.timecode) as normalize,
+            patch.object(totp, "byte_secret", wraps=totp.byte_secret) as decode,
+        ):
+            self.assertTrue(totp.verify("123456", for_time=200, valid_window=2))
+            normalize.assert_called_once_with(200)
+            decode.assert_called_once_with()
+
+        totp.generated.clear()
+        with (
+            patch.object(totp, "timecode", wraps=totp.timecode) as normalize,
+            patch.object(totp, "byte_secret", wraps=totp.byte_secret) as decode,
+        ):
+            self.assertEqual(totp.verify_and_get_timecode("123456", for_time=200, valid_window=2), 5)
+            normalize.assert_called_once_with(200)
+            decode.assert_called_once_with()
+        self.assertEqual(totp.generated, [4, 5])
+
 
 class GetTimeCodeTest(unittest.TestCase):
     def test_timecode(self):
