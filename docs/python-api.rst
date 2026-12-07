@@ -528,12 +528,88 @@ View objects are similar to Table objects, except that any attempts to insert or
 * ``columns_dict``
 * ``count``
 * ``schema``
+* ``sources``
+* ``definition``
 * ``rows``
 * ``rows_where(where, where_args, order_by, select)``
 * ``drop()``
 
 .. note::
     In the CLI: :ref:`sqlite-utils views <cli_views>`
+
+.. _python_api_view_releases:
+
+Previewing and releasing view changes
+=====================================
+
+A view definition is the thing on-call queries actually run against, so a
+review of a proposed update needs to confirm both the rows a reviewer sees and
+the data that will really be read - not just that the shape of the result looks
+the same.
+
+Use ``.preview_view()`` to create a temporary candidate view and read back what
+it would return, without touching the live view. If the next version adds
+columns, pass ``project_columns=`` to expose only the current column names
+while still reading from the new source:
+
+.. code-block:: python
+
+    result = db.preview_view(
+        "security_fields",
+        "select id, name, level, note from next_security",
+        project_columns=["id", "name", "level"],
+    )
+
+    result.preview.columns   # ('id', 'name', 'level')
+    result.preview.sources   # ('next_security',)
+    result.preview_rows      # the rows a reviewer would see
+
+``.sources`` is resolved by SQLite itself, by tracing the tables that are
+actually read when the view is queried (nested views are followed down to their
+base tables). Two candidates can return the same column names and values while
+reading different tables - compare ``sources`` to tell them apart.
+
+When the preview is approved, ``.release_view()`` replaces the live view in a
+single transaction. It refuses to release a candidate that was not previewed
+with the same definition first:
+
+.. code-block:: python
+
+    result = db.release_view(
+        "security_fields",
+        "select id, name, level, note from next_security",
+        project_columns=["id", "name", "level"],
+    )
+
+The returned :class:`~sqlite_utils.db.ViewRelease` records the definitions read
+back from ``sqlite_master``, rather than the SQL that was submitted:
+
+- ``previous`` - the definition that was live before the release
+- ``preview`` - the candidate definition that was reviewed
+- ``registered`` - the definition read back from ``sqlite_master`` while the
+  release transaction was still open
+- ``visible`` - the definition read back after the transaction committed
+
+Each definition includes ``sql``, ``columns`` and ``sources``, and
+``previous_rows`` / ``registered_rows`` / ``visible_rows`` capture the rows each
+definition actually returned.
+
+To rehearse an interrupted switch, pass ``interrupt=True``. The transaction is
+rolled back, so ``visible`` and ``visible_rows`` must still match ``previous``,
+while ``registered`` / ``registered_rows`` retain the version that had been
+registered before the rollback. ``schema_version_before`` and
+``schema_version_after`` confirm that the schema change was undone.
+
+.. code-block:: python
+
+    rehearsed = db.release_view(
+        "security_fields",
+        "select id, name, level, note from next_security",
+        project_columns=["id", "name", "level"],
+        interrupt=True,
+    )
+    assert rehearsed.visible_rows == rehearsed.previous_rows
+    assert rehearsed.visible.sources == rehearsed.previous.sources
 
 .. _python_api_rows:
 
@@ -2295,6 +2371,9 @@ You can pass ``ignore=True`` to silently ignore an existing view and do nothing,
 
 .. note::
     In the CLI: :ref:`sqlite-utils create-view <cli_create_view>`
+
+To preview a candidate definition before replacing the live view, or to swap it
+atomically and read back what was registered, see :ref:`python_api_view_releases`.
 
 Storing JSON
 ============

@@ -469,6 +469,56 @@ class TransactionError(Exception):
     "Operation cannot be performed while a transaction is open"
 
 
+class ViewReleaseError(Exception):
+    "A candidate view definition could not be previewed or released"
+
+
+class _ViewReleaseInterrupted(Exception):
+    "Internal signal used to roll back a deliberately interrupted view release"
+
+
+@dataclass(frozen=True)
+class ViewDefinition:
+    "A view definition read back from ``sqlite_master``, and the tables it actually reads."
+
+    name: str
+    sql: str
+    columns: tuple[str, ...]
+    sources: tuple[str, ...]
+    preview: bool = False
+
+
+@dataclass(frozen=True)
+class ViewRelease:
+    """
+    Evidence for one preview, release or interrupted release.
+
+    ``previous`` and ``visible`` are the live view definitions read back from
+    ``sqlite_master`` before and after the action, ``registered`` is the
+    definition read back from ``sqlite_master`` while the release transaction
+    was still open and ``preview`` is the candidate definition used for review.
+    ``sources`` are the tables SQLite actually reads when the corresponding
+    query runs - not an interpretation of the SQL text.
+
+    ``schema_version_before`` and ``schema_version_after`` are the values of
+    ``PRAGMA schema_version`` on each side of the action, so an interrupted
+    release can be distinguished from one that committed.
+    """
+
+    name: str
+    action: str
+    previous: "ViewDefinition | None"
+    preview: "ViewDefinition | None"
+    registered: "ViewDefinition | None"
+    visible: "ViewDefinition | None"
+    previous_rows: tuple[dict, ...] | None
+    preview_rows: tuple[dict, ...] | None
+    registered_rows: tuple[dict, ...] | None
+    visible_rows: tuple[dict, ...] | None
+    schema_version_before: int = 0
+    schema_version_after: int = 0
+
+
 class DescIndex(str):
     pass
 
@@ -534,6 +584,161 @@ def _first_keyword(sql: str) -> str:
     while j < n and (sql[j].isalpha() or sql[j] == "_"):
         j += 1
     return sql[i:j].upper()
+
+
+_DEFINITION_SQL_START_RE = re.compile(
+    r"^\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?VIEW\s+",
+    re.IGNORECASE,
+)
+
+
+def _strip_definition_prefix(sql: str) -> str:
+    "Return the SELECT part of a CREATE VIEW statement stored in sqlite_master."
+    match = _DEFINITION_SQL_START_RE.match(sql)
+    if not match:
+        select = sql.strip()
+    else:
+        rest = sql[match.end() :].lstrip()
+        # Skip the quoted or bare view name that follows the CREATE VIEW keyword
+        if rest[:1] in ('"', "'", "`", "["):
+            closer = {"[": "]"}.get(rest[0], rest[0])
+            end = rest.find(closer, 1)
+            rest = rest[end + 1 :] if end != -1 else ""
+        else:
+            parts = rest.split(None, 1)
+            rest = parts[1] if len(parts) > 1 else ""
+        rest = rest.lstrip()
+        # Skip an optional view column list, e.g. CREATE VIEW v(a, b) AS ...
+        if rest.startswith("("):
+            end = rest.find(")")
+            rest = rest[end + 1 :] if end != -1 else ""
+        rest = rest.lstrip()
+        if rest.upper().startswith("AS"):
+            rest = rest[2:].lstrip()
+        select = rest
+    return select.strip().rstrip(";").strip()
+
+
+def _candidate_select(sql: str) -> str:
+    """
+    Validate a candidate view definition and return the SELECT it wraps.
+
+    Only a single SELECT statement is accepted, so reviewed SQL cannot sneak in
+    a second statement that the live release would still execute.
+    """
+    select = _strip_definition_prefix(sql)
+    if not sqlite3.complete_statement(select if select.endswith(";") else select + ";"):
+        raise ViewReleaseError("Candidate view definition is not a complete statement")
+    statements = list(_iter_complete_sql_statements(select))
+    if len(statements) != 1:
+        raise ViewReleaseError(
+            "Candidate view definition must be a single SELECT statement"
+        )
+    if _first_keyword(statements[0]) not in ("SELECT", "WITH", "VALUES"):
+        raise ViewReleaseError(
+            "Candidate view definition must be a SELECT statement"
+        )
+    return statements[0]
+
+
+def view_reads(conn: "sqlite3.Connection", view_name: str) -> tuple[str, ...]:
+    """
+    Return the table and view names that SQLite actually reads when running
+    ``SELECT * FROM view_name``.
+
+    This uses SQLite's authorizer callback, so nested views and joins are
+    resolved by SQLite itself rather than by parsing the definition SQL.
+    The view itself is not counted as one of its sources.
+
+    The ``sqlite3`` module does not expose the currently installed authorizer,
+    so the callback is cleared again afterwards. Callers that install their
+    own authorizer should snapshot the result before doing so.
+    """
+    names: list[str] = []
+
+    def authorizer(
+        action: int, arg1: str | None, arg2: str | None, dbname: str, trigger: str
+    ) -> int:
+        if action == sqlite3.SQLITE_READ and arg1 and arg1 != view_name:
+            if arg1 not in names:
+                names.append(arg1)
+        return sqlite3.SQLITE_OK
+
+    conn.set_authorizer(authorizer)
+    try:
+        conn.execute(f"SELECT * FROM {quote_identifier(view_name)} LIMIT 0")
+    finally:
+        conn.set_authorizer(None)
+    return tuple(names)
+
+
+def view_sources(conn: "sqlite3.Connection", view_name: str) -> tuple[str, ...]:
+    """
+    Return only the tables that a view ultimately reads, following nested
+    views down to their base tables.
+    """
+    tables = conn.execute(
+        "select name from sqlite_master where type = 'table'"
+    ).fetchall()
+    table_names = {row[0] for row in tables}
+    resolved: list[str] = []
+    pending = list(view_reads(conn, view_name))
+    seen: set[str] = set()
+    while pending:
+        name = pending.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        if name in table_names:
+            if name not in resolved:
+                resolved.append(name)
+        else:
+            pending.extend(view_reads(conn, name))
+    return tuple(resolved)
+
+
+def _preview_select(sql: str, columns: Sequence[str]) -> str:
+    "Project only the original columns out of a candidate view definition."
+    if not columns:
+        raise ViewReleaseError("project_columns= must contain at least one column")
+    select = _candidate_select(sql)
+    projection = ", ".join(quote_identifier(column) for column in columns)
+    return f"SELECT {projection} FROM ({select}) AS _candidate"
+
+
+def _view_columns(conn: "sqlite3.Connection", view_name: str) -> tuple[str, ...]:
+    rows = conn.execute(
+        f"PRAGMA table_info({quote_identifier(view_name)})"
+    ).fetchall()
+    return tuple(row[1] for row in rows)
+
+
+def _view_definition(
+    conn: "sqlite3.Connection", view_name: str, preview: bool = False
+) -> "ViewDefinition | None":
+    row = conn.execute(
+        "select sql from sqlite_master where type = 'view' and name = ?",
+        (view_name,),
+    ).fetchone()
+    if row is None:
+        return None
+    return ViewDefinition(
+        name=view_name,
+        sql=row[0],
+        columns=_view_columns(conn, view_name),
+        sources=view_sources(conn, view_name),
+        preview=preview,
+    )
+
+
+def _rows_for(conn: "sqlite3.Connection", view_name: str) -> tuple[dict, ...]:
+    cursor = conn.execute(f"SELECT * FROM {quote_identifier(view_name)}")
+    keys = [d[0] for d in cursor.description]
+    return tuple(dict(zip(keys, row)) for row in cursor.fetchall())
+
+
+def _schema_version(conn: "sqlite3.Connection") -> int:
+    return conn.execute("PRAGMA schema_version").fetchone()[0]
 
 
 class Database:
@@ -627,6 +832,7 @@ class Database:
                     "autocommit=True or autocommit=False are not supported"
                 )
         self._tracer: Tracer | None = tracer
+        self._view_previews: dict[str, tuple[str, ViewDefinition]] = {}
         if recursive_triggers:
             self.execute("PRAGMA recursive_triggers=on;")
         self._registered_functions: set = set()
@@ -1881,6 +2087,177 @@ class Database:
                 self[name].drop()
         self.execute(create_sql)
         return self
+
+    def preview_view(
+        self,
+        name: str,
+        sql: str,
+        *,
+        project_columns: Iterable[str] | None = None,
+    ) -> ViewRelease:
+        """
+        Review a candidate view definition without changing the live view.
+
+        Returns a :class:`ViewRelease` whose ``preview`` definition was read
+        back from a temporary ``<name>_preview`` view, together with the rows
+        a reviewer would actually see and the sources SQLite really reads.
+
+        By default the candidate is previewed exactly as written. Pass
+        ``project_columns`` to narrow the preview to the original column names
+        - useful when the next version adds columns that review should not
+        expose yet. The projection runs against the same candidate SELECT, so
+        the sources stay those of the candidate.
+
+        The existing view, if any, is read back into ``previous``. This method
+        never replaces or drops it.
+
+        The preview is remembered on this database connection so that
+        :meth:`release_view` can insist on approving what was actually previewed.
+
+        :param name: Name of the view that will eventually be replaced
+        :param sql: Candidate ``SELECT`` statement
+        :param project_columns: Optional iterable of column names to expose
+        """
+        previous = _view_definition(self.conn, name)
+        previous_rows = _rows_for(self.conn, name) if previous is not None else None
+        candidate = _candidate_select(sql)
+        if project_columns is not None:
+            preview_select = _preview_select(candidate, list(project_columns))
+        else:
+            preview_select = candidate
+        # Pick a temporary name that is not already in use, so previewing a
+        # view called "foo" cannot collide with a user's "foo_preview" view
+        preview_name = f"{name}_preview"
+        index = 2
+        while preview_name in self.table_names() or preview_name in self.view_names():
+            preview_name = f"{name}_preview_{index}"
+            index += 1
+        schema_version_before = _schema_version(self.conn)
+        with self.atomic():
+            self.execute(
+                f"CREATE VIEW {quote_identifier(preview_name)} AS {preview_select}"
+            )
+            preview = _view_definition(self.conn, preview_name, preview=True)
+            preview_rows = _rows_for(self.conn, preview_name)
+            # Dropping the preview before the commit means a preview can never
+            # be left behind for on-call queries to mistake for the live view
+            self.execute(f"DROP VIEW {quote_identifier(preview_name)}")
+        assert preview is not None
+        self._view_previews[name] = (preview_select, preview)
+        return ViewRelease(
+            name=name,
+            action="preview",
+            previous=previous,
+            preview=preview,
+            registered=None,
+            visible=previous,
+            previous_rows=previous_rows,
+            preview_rows=preview_rows,
+            registered_rows=None,
+            visible_rows=previous_rows,
+            schema_version_before=schema_version_before,
+            schema_version_after=_schema_version(self.conn),
+        )
+
+    def release_view(
+        self,
+        name: str,
+        sql: str,
+        *,
+        project_columns: Iterable[str] | None = None,
+        require_preview: bool = True,
+        interrupt: bool = False,
+    ) -> ViewRelease:
+        """
+        Atomically replace the live view ``name`` with the candidate ``sql``.
+
+        The replacement happens in a single transaction: either on-call
+        queries see the old definition or they see the new one, never an
+        intermediate state. The new definition is read back from
+        ``sqlite_master`` while the transaction is still open (``registered``)
+        and again after it commits (``visible``), so a release can be audited
+        against what was really registered rather than what was submitted.
+
+        If ``require_preview`` is true (the default) the candidate must already
+        have been previewed with the same effective preview SQL, otherwise
+        :class:`ViewReleaseError` is raised and nothing is changed. Previews are
+        remembered per database connection in ``self._view_previews``.
+
+        :param name: Name of the view to replace
+        :param sql: Candidate ``SELECT`` statement
+        :param project_columns: Optional iterable of column names used by the
+          preview - must match the preview for ``require_preview`` to succeed
+        :param require_preview: Refuse to release a candidate that was not
+          previewed first
+        :param interrupt: Roll the swap back instead of committing it, while
+          still reading back the definition that the open transaction had
+          registered. This records what an interrupted switch would have
+          published; the visible definition is read again after the rollback,
+          which must still be the previous one.
+        """
+        previous = _view_definition(self.conn, name)
+        previous_rows = _rows_for(self.conn, name) if previous is not None else None
+        candidate = _candidate_select(sql)
+        if project_columns is not None:
+            preview_select = _preview_select(candidate, list(project_columns))
+        else:
+            preview_select = candidate
+        approved_preview: ViewDefinition | None = None
+        if require_preview:
+            approved = self._view_previews.get(name)
+            if approved is None or approved[0] != preview_select:
+                raise ViewReleaseError(
+                    f"View {name!r} has not been previewed with this definition - "
+                    "call preview_view() first"
+                )
+            approved_preview = approved[1]
+        schema_version_before = _schema_version(self.conn)
+        registered: ViewDefinition | None = None
+        registered_rows: tuple[dict, ...] | None = None
+        try:
+            with self.atomic():
+                self.execute(f"DROP VIEW IF EXISTS {quote_identifier(name)}")
+                self.execute(
+                    f"CREATE VIEW {quote_identifier(name)} AS {candidate}"
+                )
+                registered = _view_definition(self.conn, name)
+                registered_rows = _rows_for(self.conn, name)
+                if interrupt:
+                    # Raise inside the block so atomic() rolls the whole swap
+                    # back, leaving only the evidence collected above
+                    raise _ViewReleaseInterrupted()
+                if (
+                    approved_preview is not None
+                    and registered is not None
+                    and registered.sources != approved_preview.sources
+                ):
+                    # The approved preview and the registered view must read
+                    # the same tables - refuse to publish a source that was
+                    # never reviewed
+                    raise ViewReleaseError(
+                        f"Registered view {name!r} reads {registered.sources!r}, "
+                        f"but the approved preview read {approved_preview.sources!r}"
+                    )
+        except _ViewReleaseInterrupted:
+            pass
+        if not interrupt:
+            self._view_previews.pop(name, None)
+        visible = _view_definition(self.conn, name)
+        visible_rows = _rows_for(self.conn, name) if visible is not None else None
+        return ViewRelease(
+            name=name,
+            action="interrupted-release" if interrupt else "release",
+            previous=previous,
+            preview=approved_preview,
+            registered=registered,
+            visible=visible,
+            previous_rows=previous_rows,
+            preview_rows=None,
+            registered_rows=registered_rows,
+            visible_rows=visible_rows,
+            schema_version_before=schema_version_before,
+            schema_version_after=_schema_version(self.conn),
+        )
 
     def m2m_table_candidates(self, table: str, other_table: str) -> list[str]:
         """
@@ -5672,6 +6049,24 @@ class Table(Queryable):
 class View(Queryable):
     def exists(self) -> bool:
         return True
+
+    @property
+    def sources(self) -> tuple[str, ...]:
+        """
+        The base tables this view actually reads, as reported by SQLite itself.
+
+        Nested views are followed down to the tables they select from, so
+        repointing this view at a different table changes ``sources`` even
+        when the exposed columns and values are identical.
+        """
+        return view_sources(self.db.conn, self.name)
+
+    @property
+    def definition(self) -> ViewDefinition:
+        "The definition registered in ``sqlite_master``, with real columns and sources."
+        definition = _view_definition(self.db.conn, self.name)
+        assert definition is not None
+        return definition
 
     def __repr__(self) -> str:
         return "<View {} ({})>".format(

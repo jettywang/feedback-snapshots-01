@@ -4,6 +4,26 @@
  Changelog
 ===========
 
+.. _v4_2_3:
+
+4.2.3 (unreleased)
+------------------
+
+- New ``db.preview_view()`` and ``db.release_view()`` for reviewing a candidate
+  SQL view before swapping the live one. ``preview_view()`` builds a temporary
+  candidate view and returns the rows a reviewer would see; passing
+  ``project_columns=`` keeps the existing column names while reading from the
+  new source. ``release_view()`` replaces the live view in a single transaction,
+  refuses candidates that were not previewed with the same definition, and
+  returns a :class:`~sqlite_utils.db.ViewRelease` recording the definitions read
+  back from ``sqlite_master`` before, during and after the swap. Pass
+  ``interrupt=True`` to rehearse an interrupted switch: the transaction rolls
+  back and the returned evidence shows the definition that had been registered
+  alongside the one that is still visible.
+- ``View.sources`` and ``View.definition`` report the base tables a view
+  actually reads (resolved by SQLite, following nested views) and the definition
+  registered in ``sqlite_master``.
+
 .. _v4_2_2:
 
 4.2.2 (2026-11-29)
