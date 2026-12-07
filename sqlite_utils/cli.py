@@ -1050,12 +1050,79 @@ def insert_upsert_options(*, require_pk=False):
                     default=False,
                     help="Apply STRICT mode to created table",
                 ),
+                click.option(
+                    "--approved-column",
+                    "approved_columns",
+                    multiple=True,
+                    help="Only import records whose columns are all approved; "
+                    "repeat for each approved column. Requires --receipt",
+                ),
+                click.option(
+                    "--receipt",
+                    is_flag=True,
+                    default=False,
+                    help="Report per-batch approved, written and committed results "
+                    "instead of failing with an exception",
+                ),
+                click.option(
+                    "--receipt-json",
+                    type=click.Path(dir_okay=False, allow_dash=False),
+                    help="Write the JSON import receipt to this file",
+                ),
             )
         ):
             fn = decorator(fn)
         return fn
 
     return inner
+
+
+def _summarize_receipt(result) -> str:
+    "Render an ImportReceipt as short, human-readable lines"
+    lines = []
+    for batch in result.batches:
+        status = "committed" if batch.committed else "rolled back"
+        line = (
+            f"batch {batch.batch_number} "
+            f"records {batch.start}-{batch.end - 1}: "
+            f"approved={batch.approved} written={batch.written} "
+            f"confirmed={batch.confirmed} {status}"
+        )
+        if batch.error:
+            line += f" error={batch.error}"
+        lines.append(line)
+    counts = ", ".join(
+        f"{name}={count}" for name, count in result.counts().items() if count
+    )
+    lines.append(f"rows: {counts or 'none'}")
+    lines.append(f"committed indexes: {result.committed}")
+    lines.append(f"retry: {result.retry}")
+    lines.append(f"excluded: {result.excluded}")
+    if result.duplicates:
+        lines.append(f"already present: {result.duplicates}")
+    if result.rejected:
+        lines.append(f"rejected: {result.rejected}")
+    return "\n".join(lines)
+
+
+def _apply_receipt_output(result) -> None:
+    "Print the receipt summary for the user"
+    click.echo(_summarize_receipt(result))
+
+
+def _receipt_error_message(result) -> str:
+    "Short error for a budget with rejected or retryable rows"
+    counts = result.counts()
+    parts = []
+    if counts.get("rejected"):
+        parts.append(f"{counts['rejected']} rejected")
+    if counts.get("pending"):
+        parts.append(f"{counts['pending']} pending retry")
+    summary = ", ".join(parts) or "import incomplete"
+    message = f"Import incomplete: {summary}"
+    if result.error:
+        message += f"\n{result.error}"
+    return message
 
 
 def insert_upsert_implementation(
@@ -1095,12 +1162,33 @@ def insert_upsert_implementation(
     functions=None,
     strict=False,
     code=None,
+    approved_columns=None,
+    receipt=False,
+    receipt_json=None,
 ):
     db = sqlite_utils.Database(path)
     _register_db_for_cleanup(db)
     _load_extensions(db, load_extension)
     _maybe_register_functions(db, functions)
     column_type_overrides = {column: ctype.upper() for column, ctype in (types or [])}
+
+    if (approved_columns or receipt or receipt_json) and bulk_sql:
+        raise click.ClickException("--receipt cannot be used with bulk")
+    if receipt_json and not receipt:
+        receipt = True
+    if approved_columns and not receipt:
+        raise click.ClickException("--approved-column requires --receipt")
+
+    def _write_receipt(result):
+        if not receipt_json:
+            return
+        payload = result.as_dict() if hasattr(result, "as_dict") else result
+        if receipt_json == "-":
+            click.echo(json.dumps(payload, indent=2, ensure_ascii=False, default=repr))
+        else:
+            with open(receipt_json, "w", encoding="utf-8") as fp:
+                json.dump(payload, fp, indent=2, ensure_ascii=False, default=repr)
+                fp.write("\n")
 
     def _insert_docs(docs, tracker=None):
         extra_kwargs: dict[str, Any] = {
@@ -1139,6 +1227,24 @@ def insert_upsert_implementation(
         # table_names() rather than db.table(), which raises NoTable for
         # views before the error handling below can deal with them
         table_existed_before_insert = table in db.table_names()
+        if receipt:
+            try:
+                result = db.table(table).insert_all_with_receipt(
+                    docs,
+                    batch_size=batch_size,
+                    column_policy=approved_columns or None,
+                    pk=pk,
+                    alter=alter,
+                    **extra_kwargs,
+                )
+            except (NoTable, InvalidColumns, PrimaryKeyRequired) as e:
+                raise click.ClickException(str(e))
+            _write_receipt(result)
+            if receipt_json != "-":
+                _apply_receipt_output(result)
+            if not result.complete:
+                raise click.ClickException(_receipt_error_message(result))
+            return
         try:
             db.table(table).insert_all(
                 docs, pk=pk, batch_size=batch_size, alter=alter, **extra_kwargs
@@ -1389,6 +1495,9 @@ def insert(
     default,
     types,
     strict,
+    approved_columns,
+    receipt,
+    receipt_json,
 ):
     """
     Insert records from FILE into a table, creating the table if it
@@ -1484,6 +1593,9 @@ def insert(
             types=types,
             strict=strict,
             code=code,
+            approved_columns=approved_columns,
+            receipt=receipt,
+            receipt_json=receipt_json,
         )
     except UnicodeDecodeError as ex:
         raise click.ClickException(UNICODE_ERROR.format(ex))
@@ -1522,6 +1634,9 @@ def upsert(
     load_extension,
     silent,
     strict,
+    approved_columns,
+    receipt,
+    receipt_json,
 ):
     """
     Upsert records based on their primary key. Works like 'insert' but if
@@ -1574,6 +1689,9 @@ def upsert(
             silent=silent,
             strict=strict,
             code=code,
+            approved_columns=approved_columns,
+            receipt=receipt,
+            receipt_json=receipt_json,
         )
     except UnicodeDecodeError as ex:
         raise click.ClickException(UNICODE_ERROR.format(ex))

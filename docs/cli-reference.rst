@@ -313,9 +313,16 @@ See :ref:`cli_inserting_data`, :ref:`cli_insert_csv_tsv`, :ref:`cli_insert_unstr
       --type <TEXT CHOICE>...   Column types to use when creating the table
       --no-detect-types         Treat all CSV/TSV columns as TEXT
       --analyze                 Run ANALYZE at the end of this operation
-      --load-extension TEXT     Path to SQLite extension, with optional :entrypoint
+      --load-extension TEXT     Path to SQLite extension, with optional
+                                :entrypoint
       --silent                  Do not show progress bar
       --strict                  Apply STRICT mode to created table
+      --approved-column TEXT    Only import records whose columns are all
+                                approved; repeat for each approved column.
+                                Requires --receipt
+      --receipt                 Report per-batch approved, written and committed
+                                results instead of failing with an exception
+      --receipt-json FILE       Write the JSON import receipt to this file
       --ignore                  Ignore records if pk already exists
       --replace                 Replace records if pk already exists
       --truncate                Truncate table before inserting records, if table
@@ -377,9 +384,16 @@ See :ref:`cli_upsert`.
       --type <TEXT CHOICE>...   Column types to use when creating the table
       --no-detect-types         Treat all CSV/TSV columns as TEXT
       --analyze                 Run ANALYZE at the end of this operation
-      --load-extension TEXT     Path to SQLite extension, with optional :entrypoint
+      --load-extension TEXT     Path to SQLite extension, with optional
+                                :entrypoint
       --silent                  Do not show progress bar
       --strict                  Apply STRICT mode to created table
+      --approved-column TEXT    Only import records whose columns are all
+                                approved; repeat for each approved column.
+                                Requires --receipt
+      --receipt                 Report per-batch approved, written and committed
+                                results instead of failing with an exception
+      --receipt-json FILE       Write the JSON import receipt to this file
       -h, --help                Show this message and exit.
 
 

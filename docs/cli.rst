@@ -1200,6 +1200,57 @@ You can add the ``--analyze`` option to run ``ANALYZE`` against the table after 
 .. note::
     In Python: :ref:`table.insert_all() <python_api_bulk_inserts>`  CLI reference: :ref:`sqlite-utils insert <cli_ref_insert>`
 
+Partial imports with a receipt
+------------------------------
+
+Normally a database constraint failure raises an exception and leaves the rows
+from earlier batches in place. Add ``--receipt`` to get a report instead of just
+an exception, and to stop at a failed batch without pretending the rows in it
+were written:
+
+.. code-block:: bash
+
+    sqlite-utils insert config.db settings rows.json --pk id \
+      --batch-size 10 --receipt
+
+The command prints one line per attempted batch with the three numbers that matter:
+
+- ``approved`` - how many records in that batch passed the column policy
+- ``written`` - how many rows SQLite actually stored from that batch
+- ``confirmed`` - how many written rows could be read back by primary key after
+  the transaction committed
+
+It then prints the input indexes that were ``committed``, the ones that need a
+``retry``, and the ones ``excluded`` because of the column policy. A failed batch
+is rolled back as a whole, so an approved record at the start of that batch is
+marked ``pending``, not written; the record that triggered the constraint is
+marked ``rejected``. Processing stops there, and any unread input stays
+``pending``. A row SQLite reported as written but that could not be found by its
+key afterwards is ``unverified`` and needs a retry. The command exits with status
+1 when anything is rejected or left pending.
+
+Use ``--approved-column`` (repeat it for each column) to only import records
+whose keys are all approved. A record with any other column is skipped and never
+reaches SQLite::
+
+.. code-block:: bash
+
+    sqlite-utils insert config.db settings rows.json --pk id --batch-size 10 \
+      --receipt --approved-column id --approved-column name
+
+Pass ``--receipt-json receipt.json`` to write the full machine-readable receipt
+as JSON. Use ``-`` to print that JSON to standard output instead. The JSON
+contains the per-record statuses, the input indexes for each outcome, and the
+primary keys read back for the committed rows.
+
+Re-sending the same input is safe: records whose key was already stored are
+reported as ``duplicate`` and their keys still point at the real rows, while the
+previously pending and rejected records get another chance. The original
+``insert`` behavior without ``--receipt`` is unchanged.
+
+.. note::
+    In Python: :ref:`table.insert_all_with_receipt() <python_api_bulk_receipt>`
+
 .. _cli_inserting_data_binary:
 
 Inserting binary data

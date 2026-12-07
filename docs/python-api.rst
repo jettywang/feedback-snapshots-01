@@ -1112,6 +1112,54 @@ Pass ``analyze=True`` to run ``ANALYZE`` against the table after inserting the n
 .. note::
     In the CLI: :ref:`sqlite-utils insert <cli_inserting_data>`
 
+.. _python_api_bulk_receipt:
+
+Partial imports with a receipt
+------------------------------
+
+If you need to know exactly which records were stored, use ``insert_all_with_receipt()``.
+It takes the same arguments as ``insert_all()`` plus an optional ``column_policy=``, and
+returns an :class:`ImportReceipt <sqlite_utils.db.ImportReceipt>` instead of raising on
+constraint failures:
+
+.. code-block:: python
+
+    receipt = db["settings"].insert_all_with_receipt(
+        records,
+        pk="id",
+        batch_size=10,
+        column_policy=["id", "name"],
+    )
+    print(receipt.counts())
+    for batch in receipt.batches:
+        print(batch.approved, batch.written, batch.confirmed, batch.committed)
+
+The receipt keeps these concerns separate:
+
+- ``column_policy=`` decides whether a record is approved. A record with any key
+  outside the approved list is ``skipped`` and is never handed to SQLite (``receipt.excluded``).
+- ``BatchReceipt.approved`` is how many records passed that policy; ``written`` is
+  how many SQLite stored; ``confirmed`` is how many could be read back by primary
+  key after the batch transaction committed.
+- ``BatchReceipt.committed`` is ``True`` only if the batch transaction completed.
+  A failed batch rolls back as a whole: the approved record at the start of it
+  becomes ``pending`` (in ``receipt.retry``), and the record that caused the
+  constraint failure becomes ``rejected`` (in ``receipt.rejected``).
+  Processing stops at the first failed batch; any unread input is ``pending``.
+- A row SQLite wrote but that could not be found by its key afterwards is
+  ``unverified``. It stays in ``receipt.retry`` and is not counted in the
+  batch's ``confirmed`` total.
+
+A receipt requires a primary key - ``pk=``, ``hash_id=`` or an existing primary key
+- because it reads committed rows back by key. Re-sending the same input is safe:
+records already stored are reported as ``duplicate`` and their keys still identify
+the real rows, and pending or rejected records can be retried in the same order.
+``receipt.complete`` is ``True`` only when no batch failed and nothing is left in
+``receipt.retry``.
+
+``receipt.as_dict()`` returns the whole result in a JSON-compatible form. The normal
+``insert_all()`` behavior, including raising on constraint failures, is unchanged.
+
 .. _python_api_insert_lists:
 
 Inserting data from a list or tuple iterator

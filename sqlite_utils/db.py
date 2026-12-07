@@ -469,6 +469,231 @@ class TransactionError(Exception):
     "Operation cannot be performed while a transaction is open"
 
 
+# Receipt statuses for Table.insert_all_with_receipt()
+RECEIPT_INSERTED = "inserted"
+RECEIPT_UPDATED = "updated"
+RECEIPT_DUPLICATE = "duplicate"
+RECEIPT_REJECTED = "rejected"
+RECEIPT_PENDING = "pending"
+RECEIPT_SKIPPED = "skipped"
+RECEIPT_UNVERIFIED = "unverified"
+
+
+@dataclass(frozen=True)
+class BatchReceipt:
+    """
+    The outcome of a single committed batch within
+    :meth:`Table.insert_all_with_receipt`.
+
+    ``approved``, ``written`` and ``confirmed`` are deliberately separate
+    counts: a record can pass the column policy and be seen by the database
+    without the transaction being confirmed. ``committed`` is only ``True``
+    when the batch transaction completed and a later read of the database
+    found the row again.
+    """
+
+    #: 1-based number of this batch in the input
+    batch_number: int
+    #: Number of input records in this batch
+    size: int
+    #: Number of records that passed the column policy and were handed to SQLite
+    approved: int
+    #: Number of records SQLite reported as actually written by this batch
+    written: int
+    #: Number of written records confirmed by a read-back after the commit
+    confirmed: int
+    #: True if the batch transaction committed - False means it rolled back
+    committed: bool
+    #: Position of the first record in the overall input (0-based)
+    start: int
+    #: Position just after the last record in the overall input (0-based)
+    end: int
+    #: Indexes of records that did not pass the column policy
+    skipped: tuple[int, ...] = ()
+    #: Indexes of approved records that were not written (rolled back)
+    pending: tuple[int, ...] = ()
+    #: Indexes of records the database rejected (also retryable after fixing)
+    rejected: tuple[int, ...] = ()
+    #: Indexes of written records and the primary keys read back for them
+    keys: tuple[tuple[int, Any], ...] = ()
+    #: SQLite error message if this batch was rolled back, otherwise None
+    error: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        "Return a JSON-compatible dictionary describing this batch"
+        return {
+            "batch": self.batch_number,
+            "start": self.start,
+            "end": self.end,
+            "size": self.size,
+            "approved": self.approved,
+            "written": self.written,
+            "confirmed": self.confirmed,
+            "committed": self.committed,
+            "skipped": list(self.skipped),
+            "pending": list(self.pending),
+            "rejected": list(self.rejected),
+            "keys": [
+                {"index": index, "key": _jsonable_key(key)}
+                for index, key in self.keys
+            ],
+            "error": self.error,
+        }
+
+
+@dataclass
+class ImportReceipt:
+    """
+    The result of :meth:`Table.insert_all_with_receipt`.
+
+    A record in ``rows`` has one of these statuses:
+
+    - ``inserted`` - the batch committed and the row was read back from the
+      database using its primary key (``keys`` is set)
+    - ``updated`` - the batch committed and this record replaced a row that
+      was already in the table (``replace=``, or ``upsert=`` with ``pk=``)
+    - ``duplicate`` - the batch committed and the row's primary key was
+      already in the table before this import (also in ``keys``)
+    - ``rejected`` - SQLite refused the row, so the whole batch rolled back.
+      These rows can be retried after fixing the data (also in ``retry``)
+    - ``pending`` - the approved row was never written because its batch
+      rolled back, or because processing stopped before reaching it. These
+      rows can be retried (also in ``retry``)
+    - ``skipped`` - the record contained columns outside the approved
+      policy, so it was never handed to SQLite
+    - ``unverified`` - SQLite reported the batch as written, but this row
+      could not be found by its key afterwards. It is in ``retry``, not in
+      ``committed``
+
+    ``batches`` contains one entry per attempted batch, plus a final entry
+    for any input that was not attempted after a batch failed. Rows in such
+    an unattempted batch have status ``pending``.
+    """
+
+    #: Human-facing status for every input record, in input order
+    rows: list[str]
+    #: Per-batch receipts, in batch order
+    batches: list[BatchReceipt]
+    #: Indexes of records whose rows are in the target table, either inserted
+    #: by this run or already present when the batch committed
+    committed: list[int]
+    #: Indexes of approved records that were not persisted and can be retried
+    retry: list[int]
+    #: Indexes of records rejected by the column policy
+    excluded: list[int]
+    #: Indexes of rejected records
+    rejected: list[int]
+    #: Indexes of records whose primary key already existed before this run
+    duplicates: list[int]
+    #: The SQLite error that stopped processing, if any
+    error: str | None = None
+
+    @property
+    def complete(self) -> bool:
+        "True if no batch failed and every input record reached a final status"
+        return self.error is None and not self.retry
+
+    def counts(self) -> dict[str, int]:
+        "Counts of each row status, for a compact summary"
+        counts = {
+            RECEIPT_INSERTED: 0,
+            RECEIPT_UPDATED: 0,
+            RECEIPT_DUPLICATE: 0,
+            RECEIPT_REJECTED: 0,
+            RECEIPT_PENDING: 0,
+            RECEIPT_SKIPPED: 0,
+            RECEIPT_UNVERIFIED: 0,
+        }
+        for status in self.rows:
+            counts[status] += 1
+        return counts
+
+    def as_dict(self) -> dict[str, Any]:
+        "Return a JSON-compatible dictionary describing the whole import"
+        return {
+            "complete": self.complete,
+            "counts": self.counts(),
+            "committed": list(self.committed),
+            "retry": list(self.retry),
+            "excluded": list(self.excluded),
+            "rejected": list(self.rejected),
+            "duplicates": list(self.duplicates),
+            "rows": list(self.rows),
+            "batches": [batch.as_dict() for batch in self.batches],
+            "error": self.error,
+        }
+
+
+def _jsonable_key(key: Any) -> Any:
+    "Convert a primary key value into something json.dumps() can handle"
+    if isinstance(key, tuple):
+        return [_jsonable_key(value) for value in key]
+    if isinstance(key, (str, int, float, bool)) or key is None:
+        return key
+    return repr(key)
+
+
+def _receipt_record_key(
+    record: Mapping[str, Any],
+    key_columns: Sequence[str],
+    hash_id: str | None,
+    hash_id_columns: Iterable[str] | None,
+) -> Any:
+    """
+    Return the value that will identify this record in the table: a hash,
+    a single primary key value, or a tuple for a compound primary key.
+
+    Returns ``None`` when the key cannot be derived from the record (for
+    example a rowid table, or a record missing a primary key column).
+    """
+    if hash_id:
+        return hash_record(dict(record), hash_id_columns)
+    if not key_columns:
+        return None
+    values = []
+    for column in key_columns:
+        resolved = resolve_casing(column, record.keys())
+        if resolved not in record:
+            return None
+        values.append(jsonify_if_needed(record[resolved]))
+    return values[0] if len(values) == 1 else tuple(values)
+
+
+def _receipt_written_count(cursor: Any, attempted: int) -> int:
+    "Rows SQLite reports as written for one insert_chunk() call"
+    rowcount = getattr(cursor, "rowcount", -1)
+    if rowcount is None or rowcount < 0:
+        return attempted
+    return rowcount
+
+
+def _record_passes_column_policy(
+    record: Mapping[str, Any], allowed: dict[str, None]
+) -> bool:
+    "True if every key in the record is one of the approved columns"
+    for key in record:
+        if fold_identifier_case(key) not in allowed:
+            return False
+    return True
+
+
+def _receipt_all_columns(
+    records: Sequence[dict[str, Any]], all_columns: list[str], hash_id: str | None
+) -> list[str]:
+    "Columns supplied by a batch of accepted records, in the caller's order"
+    columns: list[str] = []
+    for record in records:
+        for column in record:
+            if column not in columns:
+                columns.append(column)
+    if hash_id and hash_id not in columns:
+        columns.insert(0, hash_id)
+    for column in all_columns:
+        if column not in columns:
+            columns.append(column)
+    return columns
+
+
 class DescIndex(str):
     pass
 
@@ -4849,12 +5074,24 @@ class Table(Queryable):
         upsert: bool = False,
         analyze: bool = False,
         strict: bool | Default | None = DEFAULT,
+        column_policy: Iterable[str] | None = None,
+        receipt: "ImportReceipt | None" = None,
     ) -> "Table":
         """
         Like ``.insert()`` but takes a list of records and ensures that the table
         that it creates (if table does not exist) has columns for ALL of that data.
 
         Use ``analyze=True`` to run ``ANALYZE`` after the insert has completed.
+
+        Optional partial-import support:
+
+        :param column_policy: Iterable of approved column names. Any record that
+          contains a column outside this list is skipped and never written.
+          Pass ``receipt=`` as well to have those skips reported per record.
+        :param receipt: An :class:`ImportReceipt` to populate with per-batch and
+          per-record results. Requires a primary key (``pk=``, ``hash_id=`` or
+          an existing table primary key) so committed rows can be read back.
+          A failed batch is rolled back and recorded, and processing stops.
         """
         pk = self.value_or_default("pk", pk)
         foreign_keys = self.value_or_default("foreign_keys", foreign_keys)
@@ -4987,6 +5224,41 @@ class Table(Queryable):
                 self.db.execute(f"DELETE FROM {quote_identifier(self.name)};")
         result = None
         required_columns: list[str] | None = None
+        if receipt is not None:
+            return self._insert_all_with_receipt(
+                receipt,
+                first_record,
+                records_iter,
+                batch_size,
+                column_policy,
+                list_mode,
+                column_names,
+                all_columns,
+                pk,
+                hash_id,
+                hash_id_columns,
+                foreign_keys,
+                column_order,
+                not_null,
+                defaults,
+                alter,
+                extracts,
+                conversions,
+                columns,
+                upsert,
+                replace,
+                ignore,
+                analyze,
+                strict,
+                deferred_invalid_pk_check,
+                required_columns,
+                num_records_processed,
+            )
+        if column_policy is not None:
+            raise ValueError(
+                "column_policy= requires receipt= - insert_all_with_receipt() "
+                "returns the record-level results"
+            )
         for chunk in chunks(itertools.chain([first_record], records_iter), batch_size):
             chunk = list(chunk)
             num_records_processed += len(chunk)
@@ -5201,6 +5473,533 @@ class Table(Queryable):
             self.analyze()
 
         return self
+
+    def insert_all_with_receipt(
+        self,
+        records: Iterable[dict[str, Any]] | Iterable[Sequence[Any]],
+        *,
+        column_policy: Iterable[str] | None = None,
+        batch_size: int = 100,
+        **kwargs: Any,
+    ) -> ImportReceipt:
+        """
+        Like :meth:`insert_all` but return an :class:`ImportReceipt` describing
+        exactly which records passed the column policy, which were written, and
+        which batches were committed.
+
+        Requires a primary key - ``pk=``, ``hash_id=`` or an existing primary
+        key on the table - because committed rows are read back by key to
+        confirm the write. A batch that raises a database error is rolled back
+        as a whole; processing stops there and later records stay ``pending``.
+
+        :param records: Records to insert, in input order
+        :param column_policy: Approved column names. A record with any key
+          outside this list is ``skipped`` and never reaches SQLite.
+        :param batch_size: Number of records committed per transaction
+        :param kwargs: Any other argument accepted by :meth:`insert_all`
+        """
+        records = iter(records)
+        receipt = ImportReceipt(
+            rows=[],
+            batches=[],
+            committed=[],
+            retry=[],
+            excluded=[],
+            rejected=[],
+            duplicates=[],
+        )
+        self.insert_all(
+            records,
+            batch_size=batch_size,
+            column_policy=column_policy,
+            receipt=receipt,
+            **kwargs,
+        )
+        return receipt
+
+    def _insert_all_with_receipt(
+        self,
+        receipt: ImportReceipt,
+        first_record: Any,
+        records_iter: Iterable[Any],
+        batch_size: int,
+        column_policy: Iterable[str] | None,
+        list_mode: bool,
+        column_names: list[str],
+        all_columns: list[str],
+        pk: PrimaryKey | None,
+        hash_id: str | None,
+        hash_id_columns: Iterable[str] | None,
+        foreign_keys: ForeignKeysType | None,
+        column_order: list[str] | None,
+        not_null: Iterable[str] | None,
+        defaults: dict[str, Any] | None,
+        alter: bool,
+        extracts: dict[str, str] | list[str] | None,
+        conversions: dict[str, str],
+        columns: dict[str, Any] | None,
+        upsert: bool,
+        replace: bool,
+        ignore: bool,
+        analyze: bool,
+        strict: bool | None,
+        deferred_invalid_pk_check: tuple[list[str], Exception] | None,
+        required_columns: list[str] | None,
+        num_records_processed: int,
+    ) -> "Table":
+        "Implementation for insert_all(receipt=...) - see insert_all_with_receipt"
+        if list_mode:
+            raise ValueError(
+                "A receipt cannot be generated from list-based records because "
+                "it needs a primary key to read rows back"
+            )
+        key_columns = self._receipt_key_columns(pk, hash_id)
+        if not key_columns and not hash_id:
+            raise PrimaryKeyRequired(
+                "receipt= requires a primary key - pass pk=, hash_id= or use "
+                "an existing table with a primary key"
+            )
+        allowed: dict[str, None] | None = None
+        if column_policy is not None:
+            allowed = {fold_identifier_case(column): None for column in column_policy}
+
+        records_iter = itertools.chain([first_record], records_iter)
+        chunks_iter = chunks(records_iter, batch_size)
+        row_statuses: list[str] = []
+        record_index = 0
+        batch_number = 0
+        stopped = False
+        table_was_created = False
+        for raw_chunk in chunks_iter:
+            chunk = list(raw_chunk)
+            batch_number += 1
+            batch_start = record_index
+            skipped_indexes: list[int] = []
+            accepted: list[tuple[int, dict[str, Any]]] = []
+            for offset, record in enumerate(chunk):
+                if allowed is not None and not _record_passes_column_policy(
+                    record, allowed
+                ):
+                    skipped_indexes.append(batch_start + offset)
+                    continue
+                accepted.append((batch_start + offset, record))
+            record_index += len(chunk)
+
+            if not accepted:
+                row_statuses.extend(RECEIPT_SKIPPED for _ in chunk)
+                receipt.excluded.extend(skipped_indexes)
+                receipt.batches.append(
+                    BatchReceipt(
+                        batch_number=batch_number,
+                        size=len(chunk),
+                        approved=0,
+                        written=0,
+                        confirmed=0,
+                        committed=True,
+                        start=batch_start,
+                        end=batch_start + len(chunk),
+                        skipped=tuple(skipped_indexes),
+                    )
+                )
+                continue
+
+            accepted_records = [record for _, record in accepted]
+            accepted_indexes = [index for index, _ in accepted]
+            if not table_was_created and not self.exists():
+                table_was_created = True
+                self._create_for_receipt(
+                    accepted_records,
+                    pk,
+                    hash_id,
+                    hash_id_columns,
+                    foreign_keys,
+                    column_order,
+                    not_null,
+                    defaults,
+                    extracts,
+                    columns,
+                    strict,
+                )
+            preexisting = self._receipt_preexisting(
+                accepted, key_columns, hash_id, hash_id_columns
+            )
+            duplicate_indexes: list[int] = []
+            write_error = None
+            probe_rejected: list[int] = []
+            to_write = [
+                (index, record)
+                for index, record in accepted
+                if not preexisting.get(index) or upsert or (replace and not ignore)
+            ]
+            existing_indexes = [
+                index
+                for index, _ in accepted
+                if preexisting.get(index)
+                and not upsert
+                and not (replace and not ignore)
+            ]
+            duplicate_indexes.extend(
+                index for index in existing_indexes if index not in duplicate_indexes
+            )
+            updated_indexes = [
+                index for index, _ in to_write if preexisting.get(index)
+            ]
+            written_by_sqlite = 0
+            if to_write:
+                try:
+                    chunk_result = self.insert_chunk(
+                        alter,
+                        extracts,
+                        [record for _, record in to_write],
+                        _receipt_all_columns(
+                            [record for _, record in to_write], all_columns, hash_id
+                        ),
+                        hash_id,
+                        hash_id_columns,
+                        upsert,
+                        pk,
+                        not_null,
+                        conversions,
+                        num_records_processed + batch_start,
+                        replace,
+                        ignore,
+                        False,
+                        required_columns,
+                    )
+                    written_by_sqlite = _receipt_written_count(
+                        chunk_result, len(to_write)
+                    )
+                except Exception as ex:  # noqa: BLE001
+                    write_error = str(ex)
+                    # The whole batch rolled back inside insert_chunk's atomic()
+                    # block. Replay each row in order in a transaction that is
+                    # always rolled back to tell retryable rows from rows the
+                    # database rejects.
+                    probe_rejected = self._probe_failed_batch(
+                        to_write,
+                        _receipt_all_columns(
+                            [record for _, record in to_write], all_columns, hash_id
+                        ),
+                        pk,
+                        hash_id,
+                        hash_id_columns,
+                        not_null,
+                        conversions,
+                        alter,
+                        extracts,
+                        upsert,
+                        replace,
+                        ignore,
+                        required_columns,
+                        num_records_processed + batch_start,
+                    )
+
+            read_back: dict[int, Any] = {}
+            unconfirmed: list[int] = []
+            if write_error is None and to_write:
+                for index, record in to_write:
+                    key = _receipt_record_key(
+                        record, key_columns, hash_id, hash_id_columns
+                    )
+                    if key is None:
+                        # No derivable key: SQLite's own rowcount is the only
+                        # evidence that this row was written
+                        continue
+                    if not self._receipt_key_exists(key_columns, key, hash_id):
+                        unconfirmed.append(index)
+                        continue
+                    read_back[index] = key
+
+            if write_error is not None:
+                # Approved rows other than the ones that raised the error
+                # were rolled back and can be retried.
+                write_rejected = [
+                    index
+                    for index in probe_rejected
+                    if index not in duplicate_indexes
+                ]
+                pending_indexes = [
+                    index
+                    for index in accepted_indexes
+                    if index not in duplicate_indexes
+                    and index not in write_rejected
+                ]
+                row_statuses.extend(
+                    RECEIPT_SKIPPED
+                    if index in skipped_indexes
+                    else RECEIPT_DUPLICATE
+                    if index in duplicate_indexes
+                    else RECEIPT_REJECTED
+                    if index in write_rejected
+                    else RECEIPT_PENDING
+                    for index in range(batch_start, batch_start + len(chunk))
+                )
+                receipt.excluded.extend(skipped_indexes)
+                receipt.duplicates.extend(duplicate_indexes)
+                receipt.retry.extend(pending_indexes)
+                receipt.rejected.extend(write_rejected)
+                batch_keys = [
+                    (
+                        index,
+                        self._receipt_stored_key(
+                            record, key_columns, hash_id, hash_id_columns
+                        ),
+                    )
+                    for index, record in accepted
+                    if index in duplicate_indexes
+                ]
+                receipt.batches.append(
+                    BatchReceipt(
+                        batch_number=batch_number,
+                        size=len(chunk),
+                        approved=len(accepted),
+                        written=0,
+                        confirmed=0,
+                        committed=False,
+                        start=batch_start,
+                        end=batch_start + len(chunk),
+                        skipped=tuple(skipped_indexes),
+                        pending=tuple(pending_indexes),
+                        rejected=tuple(write_rejected),
+                        keys=tuple(
+                            (index, key) for index, key in batch_keys if key is not None
+                        ),
+                        error=write_error,
+                    )
+                )
+                receipt.error = write_error
+                stopped = True
+                break
+
+            batch_keys = [
+                (index, key) for index, key in read_back.items() if key is not None
+            ]
+            batch_keys.extend(
+                (
+                    index,
+                    self._receipt_stored_key(
+                        record, key_columns, hash_id, hash_id_columns
+                    ),
+                )
+                for index, record in accepted
+                if index in duplicate_indexes
+            )
+            row_statuses.extend(
+                RECEIPT_SKIPPED
+                if index in skipped_indexes
+                else RECEIPT_DUPLICATE
+                if index in duplicate_indexes
+                else RECEIPT_UNVERIFIED
+                if index in updated_indexes and index in unconfirmed
+                else RECEIPT_UPDATED
+                if index in updated_indexes
+                else RECEIPT_PENDING
+                if index in unconfirmed
+                else RECEIPT_INSERTED
+                for index in range(batch_start, batch_start + len(chunk))
+            )
+            receipt.retry.extend(
+                index for index in unconfirmed if index not in updated_indexes
+            )
+            receipt.excluded.extend(skipped_indexes)
+            receipt.committed.extend(accepted_indexes)
+            receipt.duplicates.extend(duplicate_indexes)
+            receipt.batches.append(
+                BatchReceipt(
+                    batch_number=batch_number,
+                    size=len(chunk),
+                    approved=len(accepted),
+                    written=written_by_sqlite,
+                    confirmed=len(read_back),
+                    committed=True,
+                    start=batch_start,
+                    end=batch_start + len(chunk),
+                    skipped=tuple(skipped_indexes),
+                    keys=tuple(
+                        (index, key) for index, key in batch_keys if key is not None
+                    ),
+                )
+            )
+
+        if stopped:
+            # Records after the failed batch were never attempted
+            remaining = list(records_iter)
+            if remaining:
+                start = record_index
+                row_statuses.extend(RECEIPT_PENDING for _ in remaining)
+                receipt.retry.extend(range(start, start + len(remaining)))
+                # Record them as a final unattempted batch so the receipt still
+                # covers the same input positions.
+                receipt.batches.append(
+                    BatchReceipt(
+                        batch_number=batch_number + 1,
+                        size=len(remaining),
+                        approved=0,
+                        written=0,
+                        confirmed=0,
+                        committed=False,
+                        start=start,
+                        end=start + len(remaining),
+                        pending=tuple(range(start, start + len(remaining))),
+                    )
+                )
+        receipt.rows.extend(row_statuses)
+        receipt.rejected = [
+            index
+            for index, status in enumerate(receipt.rows)
+            if status == RECEIPT_REJECTED
+        ]
+        self.last_rowid = None
+        self.last_pk = None
+        if analyze:
+            self.analyze()
+        return self
+
+    def _receipt_stored_key(
+        self,
+        record: Mapping[str, Any],
+        key_columns: list[str],
+        hash_id: str | None,
+        hash_id_columns: Iterable[str] | None,
+    ) -> Any:
+        "The key a record already in the table should be addressed by"
+        return _receipt_record_key(record, key_columns, hash_id, hash_id_columns)
+
+    def _receipt_key_columns(
+        self, pk: PrimaryKey | None, hash_id: str | None
+    ) -> list[str]:
+        "Primary key columns to use when reading a receipt row back"
+        if hash_id:
+            return [hash_id]
+        if pk:
+            return [pk] if isinstance(pk, str) else list(pk)
+        if self.exists():
+            return [column.name for column in self.columns if column.is_pk]
+        return []
+
+    def _create_for_receipt(
+        self,
+        records: list[dict[str, Any]],
+        pk: PrimaryKey | None,
+        hash_id: str | None,
+        hash_id_columns: Iterable[str] | None,
+        foreign_keys: ForeignKeysType | None,
+        column_order: list[str] | None,
+        not_null: Iterable[str] | None,
+        defaults: dict[str, Any] | None,
+        extracts: dict[str, str] | list[str] | None,
+        columns: dict[str, Any] | None,
+        strict: bool | None,
+    ) -> None:
+        column_types = suggest_column_types(records)
+        if extracts:
+            resolved_extracts = resolve_extracts(extracts)
+            for column in resolved_extracts:
+                if column in column_types:
+                    column_types[column] = int
+        column_types.update(columns or {})
+        self.create(
+            column_types,
+            pk,
+            foreign_keys,
+            column_order=column_order,
+            not_null=not_null,
+            defaults=defaults,
+            hash_id=hash_id,
+            hash_id_columns=hash_id_columns,
+            extracts=extracts,
+            strict=strict,
+        )
+
+    def _receipt_preexisting(
+        self,
+        accepted: list[tuple[int, dict[str, Any]]],
+        key_columns: list[str],
+        hash_id: str | None,
+        hash_id_columns: Iterable[str] | None,
+    ) -> dict[int, bool]:
+        "Record which accepted rows already had their key before the batch ran"
+        preexisting: dict[int, bool] = {}
+        for index, record in accepted:
+            key = _receipt_record_key(record, key_columns, hash_id, hash_id_columns)
+            preexisting[index] = (
+                key is not None
+                and self._receipt_key_exists(key_columns, key, hash_id)
+            )
+        return preexisting
+
+    def _probe_failed_batch(
+        self,
+        accepted: list[tuple[int, dict[str, Any]]],
+        all_columns: list[str],
+        pk: PrimaryKey | None,
+        hash_id: str | None,
+        hash_id_columns: Iterable[str] | None,
+        not_null: Iterable[str] | None,
+        conversions: dict[str, str],
+        alter: bool,
+        extracts: dict[str, str] | list[str] | None,
+        upsert: bool,
+        replace: bool,
+        ignore: bool,
+        required_columns: list[str] | None,
+        num_records_processed: int,
+    ) -> list[int]:
+        """
+        When a batch fails, find which approved rows trigger the database
+        error by replaying them one at a time, in order, inside a transaction
+        that is always rolled back. A row that fails alone (or against rows
+        already replayed in order) is ``rejected``; the rest are retryable
+        (``pending``) once the rejected row is fixed or removed.
+        """
+
+        class _RollbackProbe(Exception):
+            pass
+
+        failing: list[int] = []
+        try:
+            with self.db.atomic():
+                for index, record in accepted:
+                    try:
+                        self.insert_chunk(
+                            alter,
+                            extracts,
+                            [record],
+                            _receipt_all_columns([record], all_columns, hash_id),
+                            hash_id,
+                            hash_id_columns,
+                            upsert,
+                            pk,
+                            not_null,
+                            conversions,
+                            num_records_processed,
+                            replace,
+                            ignore,
+                            False,
+                            required_columns,
+                        )
+                    except Exception:  # noqa: BLE001
+                        failing.append(index)
+                raise _RollbackProbe()
+        except _RollbackProbe:
+            pass
+        return failing
+
+    def _receipt_key_exists(
+        self, key_columns: list[str], key: Any, hash_id: str | None
+    ) -> bool:
+        values = list(key) if isinstance(key, tuple) else [key]
+        if hash_id:
+            where = f"{quote_identifier(hash_id)} = ?"
+        else:
+            where = " and ".join(
+                f"{quote_identifier(column)} = ?" for column in key_columns
+            )
+        cursor = self.db.execute(
+            f"select 1 from {quote_identifier(self.name)} where {where} limit 1",
+            values,
+        )
+        return cursor.fetchone() is not None
 
     def upsert(
         self,

@@ -1,0 +1,167 @@
+== first run ==
+{
+  "rows": [
+    "inserted",
+    "inserted",
+    "inserted",
+    "pending",
+    "rejected",
+    "skipped",
+    "pending"
+  ],
+  "batches": [
+    {
+      "batch": 1,
+      "end": 3,
+      "approved": 3,
+      "written": 3,
+      "confirmed": 3,
+      "committed": true,
+      "keys": [
+        {
+          "index": 0,
+          "key": 1
+        },
+        {
+          "index": 1,
+          "key": 2
+        },
+        {
+          "index": 2,
+          "key": 3
+        }
+      ],
+      "pending": [],
+      "rejected": [],
+      "error": null
+    },
+    {
+      "batch": 2,
+      "end": 6,
+      "approved": 2,
+      "written": 0,
+      "confirmed": 0,
+      "committed": false,
+      "keys": [],
+      "pending": [
+        3
+      ],
+      "rejected": [
+        4
+      ],
+      "error": "UNIQUE constraint failed: settings.slot"
+    },
+    {
+      "batch": 3,
+      "end": 7,
+      "approved": 0,
+      "written": 0,
+      "confirmed": 0,
+      "committed": false,
+      "keys": [],
+      "pending": [
+        6
+      ],
+      "rejected": [],
+      "error": null
+    }
+  ]
+}
+
+read-back of committed keys (fresh connection):
+  input[0] -> key=1 -> stored id=1 name='first'
+  input[1] -> key=2 -> stored id=2 name='second'
+  input[2] -> key=3 -> stored id=3 name='third'
+
+== replay with fixed middle row ==
+{
+  "rows": [
+    "duplicate",
+    "duplicate",
+    "duplicate",
+    "inserted",
+    "inserted",
+    "skipped",
+    "inserted"
+  ],
+  "batches": [
+    {
+      "batch": 1,
+      "end": 3,
+      "approved": 3,
+      "written": 0,
+      "confirmed": 0,
+      "committed": true,
+      "keys": [
+        {
+          "index": 0,
+          "key": 1
+        },
+        {
+          "index": 1,
+          "key": 2
+        },
+        {
+          "index": 2,
+          "key": 3
+        }
+      ],
+      "pending": [],
+      "rejected": [],
+      "error": null
+    },
+    {
+      "batch": 2,
+      "end": 6,
+      "approved": 2,
+      "written": 2,
+      "confirmed": 2,
+      "committed": true,
+      "keys": [
+        {
+          "index": 3,
+          "key": 4
+        },
+        {
+          "index": 4,
+          "key": 5
+        }
+      ],
+      "pending": [],
+      "rejected": [],
+      "error": null
+    },
+    {
+      "batch": 3,
+      "end": 7,
+      "approved": 1,
+      "written": 1,
+      "confirmed": 1,
+      "committed": true,
+      "keys": [
+        {
+          "index": 6,
+          "key": 7
+        }
+      ],
+      "pending": [],
+      "rejected": [],
+      "error": null
+    }
+  ]
+}
+
+replay of first batch points at real rows:
+  input[0] -> key=1 -> stored id=1 name='first'
+  input[1] -> key=2 -> stored id=2 name='second'
+  input[2] -> key=3 -> stored id=3 name='third'
+
+final stored rows:
+  {'id': 1, 'env': 'prod', 'name': 'first', 'slot': 'a'}
+  {'id': 2, 'env': 'prod', 'name': 'second', 'slot': 'b'}
+  {'id': 3, 'env': 'prod', 'name': 'third', 'slot': 'c'}
+  {'id': 4, 'env': 'prod', 'name': 'middle starts approved', 'slot': 'd'}
+  {'id': 5, 'env': 'prod', 'name': 'middle breaks', 'slot': 'e'}
+  {'id': 7, 'env': 'prod', 'name': 'third batch', 'slot': 'g'}
+
+final row count: 6

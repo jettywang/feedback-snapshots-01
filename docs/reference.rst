@@ -77,6 +77,22 @@ sqlite_utils.db.ForeignKey
 
 .. autoclass:: sqlite_utils.db.ForeignKey
 
+.. _reference_db_other_import_receipt:
+
+sqlite_utils.db.ImportReceipt
+-----------------------------
+
+.. autoclass:: sqlite_utils.db.ImportReceipt
+    :members:
+
+.. _reference_db_other_batch_receipt:
+
+sqlite_utils.db.BatchReceipt
+----------------------------
+
+.. autoclass:: sqlite_utils.db.BatchReceipt
+    :members:
+
 sqlite_utils.utils
 ==================
 
