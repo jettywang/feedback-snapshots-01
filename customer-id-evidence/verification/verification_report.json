@@ -1,0 +1,608 @@
+{
+  "total_checks": 51,
+  "passed": 50,
+  "failed": 0,
+  "soft_failures": [
+    {
+      "name": "secondary_xlrd_reader_usr_python3",
+      "ok": false,
+      "hard": false,
+      "detail": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58649/workspace/customer-id-evidence/src/secondary_reader.py\", line 7, in <module>\n    import xlrd\nModuleNotFoundError: No module named 'xlrd'\n"
+    }
+  ],
+  "checks": [
+    {
+      "name": "formatter_selftest_all_pass",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "passed": 7,
+        "failures": 0
+      }
+    },
+    {
+      "name": "three_fixtures_present",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "workbook_a": "fixtures/customer_ids_a.xls",
+        "workbook_b": "fixtures/customer_ids_b.xls",
+        "workbook_a_mutated_one_format": "fixtures/customer_ids_a_mutated_one_format.xls"
+      }
+    },
+    {
+      "name": "ole_magic_workbook_a",
+      "ok": true,
+      "hard": true,
+      "detail": "d0cf11e0a1b11ae1"
+    },
+    {
+      "name": "ole_magic_workbook_b",
+      "ok": true,
+      "hard": true,
+      "detail": "d0cf11e0a1b11ae1"
+    },
+    {
+      "name": "ole_magic_workbook_a_mutated_one_format",
+      "ok": true,
+      "hard": true,
+      "detail": "d0cf11e0a1b11ae1"
+    },
+    {
+      "name": "same_index_164_different_zero_padding",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "format_key": 164,
+        "definition_in_workbook_a": "00000",
+        "definition_in_workbook_b": "000000",
+        "different_definitions": true
+      }
+    },
+    {
+      "name": "same_index_165_different_prefix_definitions",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "format_key": 165,
+        "definition_in_workbook_a": "\"CUST-\"00000",
+        "definition_in_workbook_b": "\"B-\"000000",
+        "different_definitions": true
+      }
+    },
+    {
+      "name": "A_A2_text_00123",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "xlrd_ctype_name": "TEXT",
+        "raw_value_repr": "'00123'",
+        "display_confirmed": "00123",
+        "workbook_format_key": 49,
+        "workbook_format_str": "@"
+      }
+    },
+    {
+      "name": "A_A3_number_123_pad5_recomputes_00123",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "xlrd_ctype_name": "NUMBER",
+        "raw_value_repr": "123.0",
+        "workbook_format_key": 164,
+        "workbook_format_str": "00000",
+        "display_confirmed": "00123",
+        "display_status": "confirmed_recomputed_from_workbook_format"
+      }
+    },
+    {
+      "name": "A_display_00123_collision_text_vs_number",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "A2_fp": "a2a1768530ebd23f",
+        "A3_fp": "71a3606ad05ee2b5"
+      }
+    },
+    {
+      "name": "A_prefix_format_A5_vs_text_A6",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "A5": "CUST-00123",
+        "A6": "CUST-00123"
+      }
+    },
+    {
+      "name": "A_pad42_collision_A7_A8",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "A7": "'00042'",
+        "A8": "42.0"
+      }
+    },
+    {
+      "name": "B_A2_text_000123_vs_A3_number_pad6",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "A2": "000123",
+        "A3": "000123"
+      }
+    },
+    {
+      "name": "cross_file_same_display_00123_distinct_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "A_A2": "workbook_a!A2 text",
+        "A_A3": "workbook_a!A3 number+fmt164(00000)",
+        "B_A4": "workbook_b!A4 text"
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_a_00042_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "00042",
+        "members": [
+          "A7",
+          "A8"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_a_00123_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "00123",
+        "members": [
+          "A2",
+          "A3"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_a_CUST-00123_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "CUST-00123",
+        "members": [
+          "A5",
+          "A6"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "all_source_fingerprints_unique_workbook_a",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "rows": 16,
+        "unique": 16
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_b_000042_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "000042",
+        "members": [
+          "A5",
+          "A6"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_b_000123_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "000123",
+        "members": [
+          "A2",
+          "A3"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_b_B-000789_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "B-000789",
+        "members": [
+          "A7",
+          "A8"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "all_source_fingerprints_unique_workbook_b",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "rows": 16,
+        "unique": 16
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_a_mutated_one_format_00042_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "00042",
+        "members": [
+          "A7",
+          "A8"
+        ],
+        "fingerprints": 2
+      }
+    },
+    {
+      "name": "per_file_collision_workbook_a_mutated_one_format_CUST-00123_unique_sources",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "display": "CUST-00123",
+        "members": [
+          "A3",
+          "A5",
+          "A6"
+        ],
+        "fingerprints": 3
+      }
+    },
+    {
+      "name": "all_source_fingerprints_unique_workbook_a_mutated_one_format",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "rows": 16,
+        "unique": 16
+      }
+    },
+    {
+      "name": "no_format_read_cell_xf_absent_workbook_a",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "cell_xf_index_rows": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "raw_type_value_stable_across_modes_workbook_a",
+      "ok": true,
+      "hard": true,
+      "detail": []
+    },
+    {
+      "name": "no_format_read_cell_xf_absent_workbook_b",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "cell_xf_index_rows": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "raw_type_value_stable_across_modes_workbook_b",
+      "ok": true,
+      "hard": true,
+      "detail": []
+    },
+    {
+      "name": "no_format_read_cell_xf_absent_workbook_a_mutated_one_format",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "cell_xf_index_rows": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "raw_type_value_stable_across_modes_workbook_a_mutated_one_format",
+      "ok": true,
+      "hard": true,
+      "detail": []
+    },
+    {
+      "name": "mode_no_format_gaps_preserved_for_all_numeric_id_cells",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "gap_count": 11,
+        "coords": [
+          "workbook_a!A3",
+          "workbook_a!A4",
+          "workbook_a!A5",
+          "workbook_a!A8",
+          "workbook_b!A3",
+          "workbook_b!A5",
+          "workbook_b!A7",
+          "workbook_a_mutated_one_format!A3",
+          "workbook_a_mutated_one_format!A4",
+          "workbook_a_mutated_one_format!A5",
+          "workbook_a_mutated_one_format!A8"
+        ]
+      }
+    },
+    {
+      "name": "mutation_byte_diff_exactly_one_ixfe_byte",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "direct_diffs": [
+          2399
+        ],
+        "audit_diffs": [
+          2399
+        ]
+      }
+    },
+    {
+      "name": "mutation_patch_offset_matches_A3_ixfe_field",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "patched_offsets": [
+          2399
+        ],
+        "a3_ixfe_low_file_offset": 2399,
+        "mutated_A3_parsed": {
+          "row": 2,
+          "col": 0,
+          "xf_index": 4,
+          "value": 123.0,
+          "value_repr": "123.0",
+          "excel_coord": "A3"
+        }
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A1",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "TEXT",
+          "'客户编号'"
+        ],
+        "m": [
+          "TEXT",
+          "'客户编号'"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A2",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "TEXT",
+          "'00123'"
+        ],
+        "m": [
+          "TEXT",
+          "'00123'"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A3",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "NUMBER",
+          "123.0"
+        ],
+        "m": [
+          "NUMBER",
+          "123.0"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A4",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "NUMBER",
+          "456.0"
+        ],
+        "m": [
+          "NUMBER",
+          "456.0"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A5",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "NUMBER",
+          "123.0"
+        ],
+        "m": [
+          "NUMBER",
+          "123.0"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A6",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "TEXT",
+          "'CUST-00123'"
+        ],
+        "m": [
+          "TEXT",
+          "'CUST-00123'"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A7",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "TEXT",
+          "'00042'"
+        ],
+        "m": [
+          "TEXT",
+          "'00042'"
+        ]
+      }
+    },
+    {
+      "name": "mutation_untouched_value_type_A8",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "a": [
+          "NUMBER",
+          "42.0"
+        ],
+        "m": [
+          "NUMBER",
+          "42.0"
+        ]
+      }
+    },
+    {
+      "name": "mutation_only_A3_xf_changed",
+      "ok": true,
+      "hard": true,
+      "detail": [
+        "A3"
+      ]
+    },
+    {
+      "name": "mutation_A3_chain_and_display_changed",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "before": "00123",
+        "after": "CUST-00123"
+      }
+    },
+    {
+      "name": "mutation_format_and_xf_tables_identical",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "format_map_equal": true,
+        "xf_list_equal": true
+      }
+    },
+    {
+      "name": "mutation_A3_now_shares_display_with_A5_A6_but_distinct_coord",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "A3_coord": "A3",
+        "A5_coord": "A5",
+        "A6_coord": "A6"
+      }
+    },
+    {
+      "name": "libreoffice_csv_display_workbook_a",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "mismatches": [],
+        "compared_count": 8
+      }
+    },
+    {
+      "name": "libreoffice_csv_display_workbook_b",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "mismatches": [],
+        "compared_count": 8
+      }
+    },
+    {
+      "name": "libreoffice_csv_display_workbook_a_mutated_one_format",
+      "ok": true,
+      "hard": true,
+      "detail": {
+        "mismatches": [],
+        "compared_count": 8
+      }
+    },
+    {
+      "name": "secondary_xlrd_reader_miniconda3_python",
+      "ok": true,
+      "hard": false,
+      "detail": {
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58649/workspace/customer-id-evidence/fixtures/customer_ids_a.xls": {
+          "xlrd_version": "1.2.0",
+          "xlrd_file": "/Users/apple/miniconda3/lib/python3.11/site-packages/xlrd/__init__.py",
+          "sheet_name": "客户编号台账",
+          "rows": 8,
+          "cols": 2,
+          "A2_value": "00123",
+          "A2_ctype": 1,
+          "A3_value": 123.0,
+          "A3_ctype": 2
+        },
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58649/workspace/customer-id-evidence/fixtures/customer_ids_b.xls": {
+          "xlrd_version": "1.2.0",
+          "xlrd_file": "/Users/apple/miniconda3/lib/python3.11/site-packages/xlrd/__init__.py",
+          "sheet_name": "客户编号台账",
+          "rows": 8,
+          "cols": 2,
+          "A2_value": "000123",
+          "A2_ctype": 1,
+          "A3_value": 123.0,
+          "A3_ctype": 2
+        },
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58649/workspace/customer-id-evidence/fixtures/customer_ids_a_mutated_one_format.xls": {
+          "xlrd_version": "1.2.0",
+          "xlrd_file": "/Users/apple/miniconda3/lib/python3.11/site-packages/xlrd/__init__.py",
+          "sheet_name": "客户编号台账",
+          "rows": 8,
+          "cols": 2,
+          "A2_value": "00123",
+          "A2_ctype": 1,
+          "A3_value": 123.0,
+          "A3_ctype": 2
+        }
+      }
+    },
+    {
+      "name": "secondary_xlrd_reader_usr_python3",
+      "ok": false,
+      "hard": false,
+      "detail": "Traceback (most recent call last):\n  File \"/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58649/workspace/customer-id-evidence/src/secondary_reader.py\", line 7, in <module>\n    import xlrd\nModuleNotFoundError: No module named 'xlrd'\n"
+    }
+  ],
+  "lo_crosscheck_status": "ran"
+}

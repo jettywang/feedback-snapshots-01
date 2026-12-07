@@ -1,0 +1,53 @@
+{
+  "task": "customer-id-leading-zero provenance fixtures",
+  "reader": "xlrd 2.0.2 (workspace checkout)",
+  "sheet_name": "客户编号台账",
+  "files": {
+    "customer_ids_a.xls": {
+      "path": "fixtures/customer_ids_a.xls",
+      "sha256": "d51323e984cb8429499c4cfdfa946f8bbb77aba99f3ae74f851a96742fd9f7aa",
+      "size_bytes": 5632,
+      "sheet_name": "客户编号台账",
+      "format_table": [
+        {
+          "format_key": 164,
+          "format_str": "00000"
+        },
+        {
+          "format_key": 165,
+          "format_str": "\"CUST-\"00000"
+        }
+      ],
+      "xf_indices": {
+        "style_normal": 0,
+        "general_cell": 1,
+        "text_id_at49": 2,
+        "padding_key_164": 3,
+        "prefix_key_165": 4
+      }
+    },
+    "customer_ids_b.xls": {
+      "path": "fixtures/customer_ids_b.xls",
+      "sha256": "d74736ffdfa12c096bff88e276411fd253968f4791b0bbcc5350b0dfdb840a89",
+      "size_bytes": 5632,
+      "sheet_name": "客户编号台账",
+      "format_table": [
+        {
+          "format_key": 164,
+          "format_str": "000000"
+        },
+        {
+          "format_key": 165,
+          "format_str": "\"B-\"000000"
+        }
+      ],
+      "xf_indices": {
+        "style_normal": 0,
+        "general_cell": 1,
+        "text_id_at49": 2,
+        "padding_key_164": 3,
+        "prefix_key_165": 4
+      }
+    }
+  }
+}

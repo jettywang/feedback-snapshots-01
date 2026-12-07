@@ -1,0 +1,101 @@
+{
+  "passed_count": 7,
+  "failure_count": 0,
+  "passed": [
+    {
+      "format": "00000",
+      "value": 123.0,
+      "expected": "00123",
+      "actual": "00123",
+      "ok": true
+    },
+    {
+      "format": "00000",
+      "value": 42.0,
+      "expected": "00042",
+      "actual": "00042",
+      "ok": true
+    },
+    {
+      "format": "\"CUST-\"00000",
+      "value": 123.0,
+      "expected": "CUST-00123",
+      "actual": "CUST-00123",
+      "ok": true
+    },
+    {
+      "format": "000000",
+      "value": 123.0,
+      "expected": "000123",
+      "actual": "000123",
+      "ok": true
+    },
+    {
+      "format": "\"B-\"000000",
+      "value": 789.0,
+      "expected": "B-000789",
+      "actual": "B-000789",
+      "ok": true
+    },
+    {
+      "format": "00-0000",
+      "value": 123.0,
+      "expected": "00-0123",
+      "actual": "00-0123",
+      "ok": true
+    },
+    {
+      "format": "00000;[Red]-00000",
+      "value": 123.0,
+      "expected": "00123",
+      "actual": "00123",
+      "ok": true
+    }
+  ],
+  "refusals": [
+    {
+      "format": "yyyy-mm-dd",
+      "value": 2741.0,
+      "ok": true,
+      "reasons": [
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'm' cannot explain an identifier",
+        "date/time token 'm' cannot explain an identifier",
+        "date/time token 'd' cannot explain an identifier",
+        "date/time token 'd' cannot explain an identifier"
+      ]
+    },
+    {
+      "format": "[Red]00000",
+      "value": 123.0,
+      "ok": true,
+      "reasons": [
+        "bracket directive [Red] is not interpreted"
+      ]
+    },
+    {
+      "format": "0.0%",
+      "value": 0.974,
+      "ok": true,
+      "reasons": [
+        "decimal placeholder '.' not supported for ID recompute",
+        "percent scaling '%%' changes the value semantics"
+      ]
+    },
+    {
+      "format": "\"PREFIX\"yyyy",
+      "value": 40000.0,
+      "ok": true,
+      "reasons": [
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'y' cannot explain an identifier",
+        "date/time token 'y' cannot explain an identifier"
+      ]
+    }
+  ],
+  "failures": []
+}

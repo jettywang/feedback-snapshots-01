@@ -1,0 +1,520 @@
+{
+  "file_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58649/workspace/customer-id-evidence/fixtures/customer_ids_a_mutated_one_format.xls",
+  "file_size": 5632,
+  "stream_file_base": 1536,
+  "stream_logical_length": 4096,
+  "stream_actual_length": 4096,
+  "container_mode": "contiguous",
+  "directory": [
+    {
+      "did": 0,
+      "name": "Root Entry",
+      "type": 5,
+      "first_sid": -2,
+      "size": 0,
+      "child_id": 1,
+      "children": [
+        1
+      ]
+    },
+    {
+      "did": 1,
+      "name": "Workbook",
+      "type": 2,
+      "first_sid": 2,
+      "size": 4096,
+      "child_id": -1,
+      "children": []
+    },
+    {
+      "did": 2,
+      "name": "",
+      "type": 0,
+      "first_sid": 0,
+      "size": 0,
+      "child_id": 0,
+      "children": []
+    },
+    {
+      "did": 3,
+      "name": "",
+      "type": 0,
+      "first_sid": 0,
+      "size": 0,
+      "child_id": 0,
+      "children": []
+    }
+  ],
+  "records": [
+    {
+      "index": 0,
+      "stream_offset": 0,
+      "opcode": 2057,
+      "opcode_hex": "0x0809",
+      "length": 16,
+      "payload_hex": "00 06 05 00 db 0d cc 07 00 00 00 00 06 00 00 00",
+      "parsed": {
+        "biff_version_hex": "0x0600",
+        "stream_type": 5,
+        "is_globals": true,
+        "is_worksheet": false
+      }
+    },
+    {
+      "index": 1,
+      "stream_offset": 20,
+      "opcode": 66,
+      "opcode_hex": "0x0042",
+      "length": 2,
+      "payload_hex": "b0 04",
+      "parsed": {}
+    },
+    {
+      "index": 2,
+      "stream_offset": 26,
+      "opcode": 49,
+      "opcode_hex": "0x0031",
+      "length": 22,
+      "payload_hex": "c8 00 00 00 08 00 90 01 00 00 00 02 00 07 00 43 61 6c 69 62 72 69",
+      "parsed": {}
+    },
+    {
+      "index": 3,
+      "stream_offset": 52,
+      "opcode": 1054,
+      "opcode_hex": "0x041e",
+      "length": 10,
+      "payload_hex": "a4 00 05 00 00 30 30 30 30 30",
+      "parsed": {
+        "format_key": 164,
+        "format_str": "00000"
+      }
+    },
+    {
+      "index": 4,
+      "stream_offset": 66,
+      "opcode": 1054,
+      "opcode_hex": "0x041e",
+      "length": 17,
+      "payload_hex": "a5 00 0c 00 00 22 43 55 53 54 2d 22 30 30 30 30 30",
+      "parsed": {
+        "format_key": 165,
+        "format_str": "\"CUST-\"00000"
+      }
+    },
+    {
+      "index": 5,
+      "stream_offset": 87,
+      "opcode": 224,
+      "opcode_hex": "0x00e0",
+      "length": 20,
+      "payload_hex": "00 00 00 00 f5 ff 00 00 00 04 00 00 00 00 00 00 00 00 00 00",
+      "parsed": {
+        "font_index": 0,
+        "format_key": 0,
+        "type_par": "0xfff5",
+        "is_style": true,
+        "parent_style_index": 4095
+      }
+    },
+    {
+      "index": 6,
+      "stream_offset": 111,
+      "opcode": 224,
+      "opcode_hex": "0x00e0",
+      "length": 20,
+      "payload_hex": "00 00 00 00 01 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00",
+      "parsed": {
+        "font_index": 0,
+        "format_key": 0,
+        "type_par": "0x0001",
+        "is_style": false,
+        "parent_style_index": 0
+      }
+    },
+    {
+      "index": 7,
+      "stream_offset": 135,
+      "opcode": 224,
+      "opcode_hex": "0x00e0",
+      "length": 20,
+      "payload_hex": "00 00 31 00 01 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00",
+      "parsed": {
+        "font_index": 0,
+        "format_key": 49,
+        "type_par": "0x0001",
+        "is_style": false,
+        "parent_style_index": 0
+      }
+    },
+    {
+      "index": 8,
+      "stream_offset": 159,
+      "opcode": 224,
+      "opcode_hex": "0x00e0",
+      "length": 20,
+      "payload_hex": "00 00 a4 00 01 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00",
+      "parsed": {
+        "font_index": 0,
+        "format_key": 164,
+        "type_par": "0x0001",
+        "is_style": false,
+        "parent_style_index": 0
+      }
+    },
+    {
+      "index": 9,
+      "stream_offset": 183,
+      "opcode": 224,
+      "opcode_hex": "0x00e0",
+      "length": 20,
+      "payload_hex": "00 00 a5 00 01 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00",
+      "parsed": {
+        "font_index": 0,
+        "format_key": 165,
+        "type_par": "0x0001",
+        "is_style": false,
+        "parent_style_index": 0
+      }
+    },
+    {
+      "index": 10,
+      "stream_offset": 207,
+      "opcode": 133,
+      "opcode_hex": "0x0085",
+      "length": 20,
+      "payload_hex": "d9 02 00 00 00 00 06 01 a2 5b 37 62 16 7f f7 53 f0 53 26 8d",
+      "parsed": {
+        "sheet_stream_offset": 729,
+        "visibility": 0,
+        "sheet_type": 0,
+        "sheet_name": "客户编号台账"
+      }
+    },
+    {
+      "index": 11,
+      "stream_offset": 231,
+      "opcode": 252,
+      "opcode_hex": "0x00fc",
+      "length": 490,
+      "payload_hex": "0c 00 00 00 0c 00 00 00 04 00 01 a2 5b 37 62 16 7f f7 53 04 00 01 c1 8b 6e 63 d2 89 72 82 05 00 01 30 00 30 00 31 00 32 00 33 00 0e 00 01 87 65 57 5b 16 7f f7 53 0c ff 58 5b a8 50 3c 50 3d 00 30 00 30 00 31 00 32 00 33 00 2d 00 01 70 65 3c 50 31 00 32 00 33 00 2b 00 2c 67 3f 7c 5b 00 31 00 36 00 34 00 5d 00 30 00 30 00 30 00 30 00 30 00 20 00 92 21 20 00 ef 53 cd 91 97 7b 3e 66 3a 79 20 00 30 00 30 00 31 00 32 00 33 00 08 ff 0e 4e 41 00 32 00 0c 54 3e 66 3a 79 01 30 0d 4e 0c 54 65 67 90 6e 09 ff 18 00 01 70 65 3c 50 34 00 35 00 36 00 2b 00 5b 00 31 00 36 00 34 00 5d 00 30 00 30 00 30 00 30 00 30 00 20 00 92 21 20 00 30 00 30 00 34 00 35 00 36 00 1e 00 01 70 65 3c 50 31 00 32 00 33 00 2b 00 38 5e cf 91 4d 52 00 7f 3c 68 0f 5f 5b 00 31 00 36 00 35 00 5d 00 20 00 92 21 20 00 43 00 55 00 53 00 54 00 2d 00 30 00 30 00 31 00 32 00 33 00 0a 00 01 43 00 55 00 53 00 54 00 2d 00 30 00 30 00 31 00 32 00 33 00 20 00 01 87 65 57 5b 16 7f f7 53 0c ff 58 5b a8 50 3c 50 3d 00 43 00 55 00 53 00 54 00 2d 00 30 00 30 00 31 00 32 00 33 00 08 ff 0e 4e 41 00 35 00 0c 54 3e 66 3a 79 01 30 0d 4e 0c 54 65 67 90 6e 09 ff 05 00 01 30 00 30 00 30 00 34 00 32 00 0e 00 01 87 65 57 5b 16 7f f7 53 0c ff 58 5b a8 50 3c 50 3d 00 30 00 30 00 30 00 34 00 32 00 24 00 01 70 65 3c 50 34 00 32 00 2b 00 5b 00 31 00 36 00 34 00 5d 00 30 00 30 00 30 00 30 00 30 00 20 00 92 21 20 00 30 00 30 00 30 00 34 00 32 00 08 ff 0e 4e 41 00 37 00 0c 54 3e 66 3a 79 01 30 0d 4e 0c 54 65 67 90 6e 09 ff",
+      "parsed": {
+        "total_refs": 12,
+        "unique_strings": 12
+      }
+    },
+    {
+      "index": 12,
+      "stream_offset": 725,
+      "opcode": 10,
+      "opcode_hex": "0x000a",
+      "length": 0,
+      "payload_hex": "",
+      "parsed": {
+        "eof": true
+      }
+    },
+    {
+      "index": 13,
+      "stream_offset": 729,
+      "opcode": 2057,
+      "opcode_hex": "0x0809",
+      "length": 16,
+      "payload_hex": "00 06 10 00 db 0d cc 07 00 00 00 00 06 00 00 00",
+      "parsed": {
+        "biff_version_hex": "0x0600",
+        "stream_type": 16,
+        "is_globals": false,
+        "is_worksheet": true
+      }
+    },
+    {
+      "index": 14,
+      "stream_offset": 749,
+      "opcode": 512,
+      "opcode_hex": "0x0200",
+      "length": 14,
+      "payload_hex": "00 00 00 00 08 00 00 00 00 00 02 00 00 00",
+      "parsed": {
+        "first_row": 0,
+        "last_row": 8,
+        "first_col": 0,
+        "last_col": 2
+      }
+    },
+    {
+      "index": 15,
+      "stream_offset": 767,
+      "opcode": 125,
+      "opcode_hex": "0x007d",
+      "length": 12,
+      "payload_hex": "00 00 00 00 00 16 0f 00 01 00 00 00",
+      "parsed": {}
+    },
+    {
+      "index": 16,
+      "stream_offset": 783,
+      "opcode": 125,
+      "opcode_hex": "0x007d",
+      "length": 12,
+      "payload_hex": "01 00 01 00 00 34 0f 00 01 00 00 00",
+      "parsed": {}
+    },
+    {
+      "index": 17,
+      "stream_offset": 799,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "00 00 00 00 01 00 00 00 00 00",
+      "parsed": {
+        "row": 0,
+        "col": 0,
+        "xf_index": 1,
+        "sst_index": 0,
+        "excel_coord": "A1"
+      }
+    },
+    {
+      "index": 18,
+      "stream_offset": 813,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "00 00 01 00 01 00 01 00 00 00",
+      "parsed": {
+        "row": 0,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 1,
+        "excel_coord": "B1"
+      }
+    },
+    {
+      "index": 19,
+      "stream_offset": 827,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "01 00 00 00 02 00 02 00 00 00",
+      "parsed": {
+        "row": 1,
+        "col": 0,
+        "xf_index": 2,
+        "sst_index": 2,
+        "excel_coord": "A2"
+      }
+    },
+    {
+      "index": 20,
+      "stream_offset": 841,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "01 00 01 00 01 00 03 00 00 00",
+      "parsed": {
+        "row": 1,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 3,
+        "excel_coord": "B2"
+      }
+    },
+    {
+      "index": 21,
+      "stream_offset": 855,
+      "opcode": 515,
+      "opcode_hex": "0x0203",
+      "length": 14,
+      "payload_hex": "02 00 00 00 04 00 00 00 00 00 00 c0 5e 40",
+      "parsed": {
+        "row": 2,
+        "col": 0,
+        "xf_index": 4,
+        "value": 123.0,
+        "value_repr": "123.0",
+        "excel_coord": "A3"
+      }
+    },
+    {
+      "index": 22,
+      "stream_offset": 873,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "02 00 01 00 01 00 04 00 00 00",
+      "parsed": {
+        "row": 2,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 4,
+        "excel_coord": "B3"
+      }
+    },
+    {
+      "index": 23,
+      "stream_offset": 887,
+      "opcode": 515,
+      "opcode_hex": "0x0203",
+      "length": 14,
+      "payload_hex": "03 00 00 00 03 00 00 00 00 00 00 80 7c 40",
+      "parsed": {
+        "row": 3,
+        "col": 0,
+        "xf_index": 3,
+        "value": 456.0,
+        "value_repr": "456.0",
+        "excel_coord": "A4"
+      }
+    },
+    {
+      "index": 24,
+      "stream_offset": 905,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "03 00 01 00 01 00 05 00 00 00",
+      "parsed": {
+        "row": 3,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 5,
+        "excel_coord": "B4"
+      }
+    },
+    {
+      "index": 25,
+      "stream_offset": 919,
+      "opcode": 515,
+      "opcode_hex": "0x0203",
+      "length": 14,
+      "payload_hex": "04 00 00 00 04 00 00 00 00 00 00 c0 5e 40",
+      "parsed": {
+        "row": 4,
+        "col": 0,
+        "xf_index": 4,
+        "value": 123.0,
+        "value_repr": "123.0",
+        "excel_coord": "A5"
+      }
+    },
+    {
+      "index": 26,
+      "stream_offset": 937,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "04 00 01 00 01 00 06 00 00 00",
+      "parsed": {
+        "row": 4,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 6,
+        "excel_coord": "B5"
+      }
+    },
+    {
+      "index": 27,
+      "stream_offset": 951,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "05 00 00 00 02 00 07 00 00 00",
+      "parsed": {
+        "row": 5,
+        "col": 0,
+        "xf_index": 2,
+        "sst_index": 7,
+        "excel_coord": "A6"
+      }
+    },
+    {
+      "index": 28,
+      "stream_offset": 965,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "05 00 01 00 01 00 08 00 00 00",
+      "parsed": {
+        "row": 5,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 8,
+        "excel_coord": "B6"
+      }
+    },
+    {
+      "index": 29,
+      "stream_offset": 979,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "06 00 00 00 02 00 09 00 00 00",
+      "parsed": {
+        "row": 6,
+        "col": 0,
+        "xf_index": 2,
+        "sst_index": 9,
+        "excel_coord": "A7"
+      }
+    },
+    {
+      "index": 30,
+      "stream_offset": 993,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "06 00 01 00 01 00 0a 00 00 00",
+      "parsed": {
+        "row": 6,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 10,
+        "excel_coord": "B7"
+      }
+    },
+    {
+      "index": 31,
+      "stream_offset": 1007,
+      "opcode": 515,
+      "opcode_hex": "0x0203",
+      "length": 14,
+      "payload_hex": "07 00 00 00 03 00 00 00 00 00 00 00 45 40",
+      "parsed": {
+        "row": 7,
+        "col": 0,
+        "xf_index": 3,
+        "value": 42.0,
+        "value_repr": "42.0",
+        "excel_coord": "A8"
+      }
+    },
+    {
+      "index": 32,
+      "stream_offset": 1025,
+      "opcode": 253,
+      "opcode_hex": "0x00fd",
+      "length": 10,
+      "payload_hex": "07 00 01 00 01 00 0b 00 00 00",
+      "parsed": {
+        "row": 7,
+        "col": 1,
+        "xf_index": 1,
+        "sst_index": 11,
+        "excel_coord": "B8"
+      }
+    },
+    {
+      "index": 33,
+      "stream_offset": 1039,
+      "opcode": 10,
+      "opcode_hex": "0x000a",
+      "length": 0,
+      "payload_hex": "",
+      "parsed": {
+        "eof": true
+      }
+    }
+  ],
+  "walk_end_offset": 1043
+}

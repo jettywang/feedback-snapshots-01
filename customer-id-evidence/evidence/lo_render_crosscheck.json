@@ -1,0 +1,170 @@
+{
+  "status": "ran",
+  "files": {
+    "workbook_a": {
+      "ok": true,
+      "compared": [
+        {
+          "coord": "A1",
+          "xlrd_recompute_or_text": "客户编号",
+          "libreoffice_csv": "客户编号",
+          "match": true
+        },
+        {
+          "coord": "A2",
+          "xlrd_recompute_or_text": "00123",
+          "libreoffice_csv": "00123",
+          "match": true
+        },
+        {
+          "coord": "A3",
+          "xlrd_recompute_or_text": "00123",
+          "libreoffice_csv": "00123",
+          "match": true
+        },
+        {
+          "coord": "A4",
+          "xlrd_recompute_or_text": "00456",
+          "libreoffice_csv": "00456",
+          "match": true
+        },
+        {
+          "coord": "A5",
+          "xlrd_recompute_or_text": "CUST-00123",
+          "libreoffice_csv": "CUST-00123",
+          "match": true
+        },
+        {
+          "coord": "A6",
+          "xlrd_recompute_or_text": "CUST-00123",
+          "libreoffice_csv": "CUST-00123",
+          "match": true
+        },
+        {
+          "coord": "A7",
+          "xlrd_recompute_or_text": "00042",
+          "libreoffice_csv": "00042",
+          "match": true
+        },
+        {
+          "coord": "A8",
+          "xlrd_recompute_or_text": "00042",
+          "libreoffice_csv": "00042",
+          "match": true
+        }
+      ],
+      "mismatches": [],
+      "csv_copy": "lo-render/workbook_a.csv"
+    },
+    "workbook_b": {
+      "ok": true,
+      "compared": [
+        {
+          "coord": "A1",
+          "xlrd_recompute_or_text": "客户编号",
+          "libreoffice_csv": "客户编号",
+          "match": true
+        },
+        {
+          "coord": "A2",
+          "xlrd_recompute_or_text": "000123",
+          "libreoffice_csv": "000123",
+          "match": true
+        },
+        {
+          "coord": "A3",
+          "xlrd_recompute_or_text": "000123",
+          "libreoffice_csv": "000123",
+          "match": true
+        },
+        {
+          "coord": "A4",
+          "xlrd_recompute_or_text": "00123",
+          "libreoffice_csv": "00123",
+          "match": true
+        },
+        {
+          "coord": "A5",
+          "xlrd_recompute_or_text": "000042",
+          "libreoffice_csv": "000042",
+          "match": true
+        },
+        {
+          "coord": "A6",
+          "xlrd_recompute_or_text": "000042",
+          "libreoffice_csv": "000042",
+          "match": true
+        },
+        {
+          "coord": "A7",
+          "xlrd_recompute_or_text": "B-000789",
+          "libreoffice_csv": "B-000789",
+          "match": true
+        },
+        {
+          "coord": "A8",
+          "xlrd_recompute_or_text": "B-000789",
+          "libreoffice_csv": "B-000789",
+          "match": true
+        }
+      ],
+      "mismatches": [],
+      "csv_copy": "lo-render/workbook_b.csv"
+    },
+    "workbook_a_mutated_one_format": {
+      "ok": true,
+      "compared": [
+        {
+          "coord": "A1",
+          "xlrd_recompute_or_text": "客户编号",
+          "libreoffice_csv": "客户编号",
+          "match": true
+        },
+        {
+          "coord": "A2",
+          "xlrd_recompute_or_text": "00123",
+          "libreoffice_csv": "00123",
+          "match": true
+        },
+        {
+          "coord": "A3",
+          "xlrd_recompute_or_text": "CUST-00123",
+          "libreoffice_csv": "CUST-00123",
+          "match": true
+        },
+        {
+          "coord": "A4",
+          "xlrd_recompute_or_text": "00456",
+          "libreoffice_csv": "00456",
+          "match": true
+        },
+        {
+          "coord": "A5",
+          "xlrd_recompute_or_text": "CUST-00123",
+          "libreoffice_csv": "CUST-00123",
+          "match": true
+        },
+        {
+          "coord": "A6",
+          "xlrd_recompute_or_text": "CUST-00123",
+          "libreoffice_csv": "CUST-00123",
+          "match": true
+        },
+        {
+          "coord": "A7",
+          "xlrd_recompute_or_text": "00042",
+          "libreoffice_csv": "00042",
+          "match": true
+        },
+        {
+          "coord": "A8",
+          "xlrd_recompute_or_text": "00042",
+          "libreoffice_csv": "00042",
+          "match": true
+        }
+      ],
+      "mismatches": [],
+      "csv_copy": "lo-render/workbook_a_mutated_one_format.csv"
+    }
+  }
+}
