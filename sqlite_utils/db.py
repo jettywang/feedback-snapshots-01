@@ -14,7 +14,7 @@ import textwrap
 import uuid
 from collections import namedtuple
 from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import TracebackType
 from typing import (
     Any,
@@ -536,6 +536,260 @@ def _first_keyword(sql: str) -> str:
     return sql[i:j].upper()
 
 
+@dataclass(frozen=True)
+class AuditParameter:
+    """
+    Inventory entry describing one bound parameter without keeping its value.
+
+    ``position`` is the zero-based index for positional parameters, ``name``
+    is the key for named parameters and ``type`` is the Python type name. The
+    value itself is never stored, so an audit record can be published without
+    leaking bound data.
+    """
+
+    position: int | None
+    name: str | None
+    type: str
+
+    def as_dict(self) -> dict[str, Any]:
+        "Return a JSON-compatible description of this parameter"
+        return {"position": self.position, "name": self.name, "type": self.type}
+
+
+@dataclass(frozen=True)
+class AuditEntry:
+    """
+    One observation in an :class:`ExecutionAudit`.
+
+    ``phase`` is ``"plan"`` for SQL handed to an executing method, ``"consume"``
+    for a statement SQLite really ran (observed through the connection trace
+    callback) and ``"transaction"`` for a transaction state change.
+    """
+
+    sequence: int
+    phase: str
+    statement: str | None = None
+    parameters: tuple[AuditParameter, ...] = ()
+    parameter_count: int | None = None
+    origin: int | None = None
+    result: str | None = None
+    error: str | None = None
+    detail: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        "Return a JSON-compatible dictionary - parameter values are never included"
+        return {
+            "sequence": self.sequence,
+            "phase": self.phase,
+            "statement": self.statement,
+            "parameters": [parameter.as_dict() for parameter in self.parameters],
+            "parameter_count": self.parameter_count,
+            "origin": self.origin,
+            "result": self.result,
+            "error": self.error,
+            "detail": self.detail,
+        }
+
+
+class ExecutionAudit:
+    """
+    Ordered audit trail of planned, consumed and transaction events.
+
+    Instances are created by :class:`Database` when auditing is enabled and
+    are available through :attr:`Database.audit`.
+    """
+
+    def __init__(self) -> None:
+        self.entries: list[AuditEntry] = []
+        self.pause_depth = 0
+        self._next_sequence = 0
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    @property
+    def paused(self) -> bool:
+        "True while a nested operation should not open its own audit record"
+        return self.pause_depth > 0
+
+    def _sequence(self) -> int:
+        sequence = self._next_sequence
+        self._next_sequence += 1
+        return sequence
+
+    def plan(
+        self,
+        statement: str,
+        parameters: Sequence[Any] | dict[str, Any] | None,
+    ) -> int:
+        "Record the SQL that an executing method was asked to run"
+        described, count = _describe_audit_parameters(parameters)
+        sequence = self._sequence()
+        self.entries.append(
+            AuditEntry(
+                sequence=sequence,
+                phase="plan",
+                statement=statement,
+                parameters=described,
+                parameter_count=count,
+            )
+        )
+        return sequence
+
+    def consume(
+        self,
+        statement: str,
+        parameters: Sequence[Any] | dict[str, Any] | None = None,
+        *,
+        origin: int | None = None,
+        result: str = "ok",
+        error: str | None = None,
+        detail: str | None = None,
+    ) -> int:
+        "Record a statement observed through the connection trace callback"
+        described, count = _describe_audit_parameters(parameters)
+        sequence = self._sequence()
+        self.entries.append(
+            AuditEntry(
+                sequence=sequence,
+                phase="consume",
+                statement=statement,
+                parameters=described,
+                parameter_count=count,
+                origin=origin,
+                result=result,
+                error=error,
+                detail=detail,
+            )
+        )
+        return sequence
+
+    def transaction(
+        self, statement: str, state: str, *, detail: str | None = None
+    ) -> int:
+        "Record a transaction state change"
+        sequence = self._sequence()
+        self.entries.append(
+            AuditEntry(
+                sequence=sequence,
+                phase="transaction",
+                statement=statement,
+                result=state,
+                detail=detail,
+            )
+        )
+        return sequence
+
+    def as_dicts(self) -> list[dict[str, Any]]:
+        "Return the whole trail as JSON-compatible dictionaries"
+        return [entry.as_dict() for entry in self.entries]
+
+    def as_receipt(self) -> list[dict[str, Any]]:
+        """
+        Return the trail as a publishable receipt.
+
+        Every entry is flattened to approved metadata: phase, statement text,
+        the parameter inventory (positions, names and types - never values),
+        outcomes and transaction states. Internal bookkeeping keys (the
+        sequence counter and the ``origin`` back-reference) are omitted, so no
+        named bound value can be recovered from the receipt.
+        """
+        return [
+            {
+                key: value
+                for key, value in entry.as_dict().items()
+                if key not in ("sequence", "origin")
+            }
+            for entry in self.entries
+        ]
+
+    def transaction_state(self) -> str | None:
+        "Return the state recorded by the most recent transaction event"
+        for entry in reversed(self.entries):
+            if entry.phase == "transaction":
+                return entry.result
+        return None
+
+
+def _describe_audit_parameters(
+    parameters: Sequence[Any] | dict[str, Any] | None,
+) -> tuple[tuple[AuditParameter, ...], int | None]:
+    """
+    Describe the shape of bound parameters without retaining their values.
+
+    Returns the inventory and, where it can be determined without consuming
+    the input, the parameter count.
+    """
+    if parameters is None:
+        return (), None
+    if isinstance(parameters, Mapping):
+        described = tuple(
+            AuditParameter(position=None, name=str(key), type=type(value).__name__)
+            for key, value in parameters.items()
+        )
+        return described, len(described)
+    if isinstance(parameters, (str, bytes, bytearray)):
+        # A bare string would be bound character by character, so describe it
+        # as the single value it really is rather than exploding it
+        return (
+            (AuditParameter(position=0, name=None, type=type(parameters).__name__),),
+            1,
+        )
+    if not isinstance(parameters, (list, tuple)):
+        # Do not iterate arbitrary iterables here - a one-shot generator still
+        # has to be consumed by the driver
+        try:
+            count: int | None = len(parameters)  # type: ignore[arg-type]
+        except (TypeError, AttributeError):
+            count = None
+        return (), count
+    described = tuple(
+        AuditParameter(position=index, name=None, type=type(value).__name__)
+        for index, value in enumerate(parameters)
+    )
+    return described, len(described)
+
+
+class _AuditTraceProbe:
+    "Callable trace target that buffers statements reported by SQLite"
+
+    def __init__(self) -> None:
+        self._events: list[str] = []
+
+    def __call__(self, statement: str) -> None:
+        self._events.append(statement)
+
+    def drain(self) -> list[str]:
+        events, self._events = self._events, []
+        return events
+
+
+def _normalize_sql(sql: str) -> str:
+    "Collapse whitespace and trailing semicolons so SQL can be compared"
+    return " ".join(sql.split()).rstrip(";")
+
+
+def _audit_same_statement(observed: str, planned: str) -> bool:
+    """
+    Does ``observed`` - a statement reported by the connection trace - match
+    the SQL that was planned?
+
+    SQLite reports the prepared SQL with its own normalization: implicit
+    ``BEGIN``/``COMMIT`` statements, trigger bodies and other internal SQL do
+    not match. Compare normalized forms so a trailing semicolon or spacing
+    difference still counts as the same statement.
+    """
+    if not observed or not planned:
+        return False
+    return _normalize_sql(observed) == _normalize_sql(planned)
+
+
+def _audit_error_text(error: BaseException) -> str:
+    "Describe a failure without including parameter values"
+    message = str(error)
+    return f"{type(error).__name__}: {message}" if message else type(error).__name__
+
+
 class Database:
     """
     Wrapper for a SQLite database connection that adds a variety of useful utility methods.
@@ -556,6 +810,9 @@ class Database:
       set to ``False`` to avoid setting this pragma
     :param tracer: set a tracer function (``print`` works for this) which will be called with
       ``sql, parameters`` every time a SQL query is executed
+    :param audit: set to ``True`` to record an :class:`ExecutionAudit` - the
+      planned SQL, the statements the connection really consumed and the final
+      transaction state - available as ``db.audit``
     :param use_counts_table: set to ``True`` to use a cached counts table, if available. See
       :ref:`python_api_cached_table_counts`
     :param use_old_upsert: set to ``True`` to force the older upsert implementation. See
@@ -575,6 +832,7 @@ class Database:
         recreate: bool = False,
         recursive_triggers: bool = True,
         tracer: Tracer | None = None,
+        audit: bool = False,
         use_counts_table: bool = False,
         execute_plugins: bool = True,
         use_old_upsert: bool = False,
@@ -627,6 +885,17 @@ class Database:
                     "autocommit=True or autocommit=False are not supported"
                 )
         self._tracer: Tracer | None = tracer
+        self.audit: ExecutionAudit | None = None
+        if audit:
+            self.audit = ExecutionAudit()
+            self._audit_trace_probe = _AuditTraceProbe()
+            self.conn.set_trace_callback(self._audit_trace_probe)
+            # Observe the current transaction state without changing it
+            self._audit_transaction(
+                "BEGIN" if self.conn.in_transaction else "NONE",
+                "BEGIN" if self.conn.in_transaction else "NONE",
+                "opening state",
+            )
         if recursive_triggers:
             self.execute("PRAGMA recursive_triggers=on;")
         self._registered_functions: set = set()
@@ -660,6 +929,8 @@ class Database:
         """
         if self.conn.in_transaction:
             savepoint = f"sqlite_utils_{secrets.token_hex(16)}"
+            if self.audit is not None:
+                self._audit_transaction("SAVEPOINT", "SAVEPOINT", "nested atomic block")
             self.conn.execute(f"SAVEPOINT {savepoint};")
             try:
                 yield self
@@ -671,10 +942,18 @@ class Database:
                 if self.conn.in_transaction:
                     self.conn.execute(f"ROLLBACK TO SAVEPOINT {savepoint};")
                     self.conn.execute(f"RELEASE SAVEPOINT {savepoint};")
+                    if self.audit is not None:
+                        self._audit_transaction(
+                            "ROLLBACK TO SAVEPOINT", "SAVEPOINT_ROLLED_BACK"
+                        )
                 raise
             else:
                 self.conn.execute(f"RELEASE SAVEPOINT {savepoint};")
+                if self.audit is not None:
+                    self._audit_transaction("RELEASE SAVEPOINT", "SAVEPOINT_RELEASED")
         else:
+            if self.audit is not None:
+                self._audit_transaction("BEGIN", "IN_TRANSACTION", "transaction started")
             self.conn.execute("BEGIN")
             try:
                 yield self
@@ -689,6 +968,8 @@ class Database:
                 except BaseException:
                     self.rollback()
                     raise
+                if self.audit is not None:
+                    self._audit_transaction("COMMIT", "COMMITTED", "transaction committed")
 
     def begin(self) -> None:
         """
@@ -708,6 +989,8 @@ class Database:
         """
         if self.conn.in_transaction:
             self.conn.execute("COMMIT")
+            if self.audit is not None:
+                self._audit_transaction("COMMIT", "COMMITTED", "transaction committed")
 
     def rollback(self) -> None:
         """
@@ -716,6 +999,8 @@ class Database:
         """
         if self.conn.in_transaction:
             self.conn.execute("ROLLBACK")
+            if self.audit is not None:
+                self._audit_transaction("ROLLBACK", "ROLLED_BACK", "transaction rolled back")
 
     @contextlib.contextmanager
     def ensure_autocommit_on(self) -> Generator[None, None, None]:
@@ -865,6 +1150,108 @@ class Database:
         """.strip()
         self.execute(attach_sql)
 
+    def _audit_transaction(
+        self, statement: str, state: str, detail: str | None = None
+    ) -> None:
+        "Record a transaction state change in the audit, if one is enabled"
+        if self.audit is not None:
+            self.audit.transaction(statement, state, detail=detail)
+
+    def _audit_plan(
+        self, sql: str, parameters: Sequence[Any] | dict[str, Any] | None
+    ) -> int | None:
+        "Record planned SQL and drop any stale trace events before executing it"
+        if self.audit is None:
+            return None
+        trace_probe = getattr(self, "_audit_trace_probe", None)
+        if trace_probe is not None:
+            # Bypassing the connection trace callback? Drop anything it still
+            # holds so events are attributed to the statement that caused them
+            trace_probe.drain()
+        return self.audit.plan(sql, parameters)
+
+    def _audit_connect(
+        self,
+        planned_sql: str,
+        parameters: Sequence[Any] | dict[str, Any] | None,
+        plan_sequence: int | None,
+        *,
+        consume_plan: bool = True,
+    ) -> str | None:
+        """
+        Move statements reported by the connection trace into the audit.
+
+        Statements matching the planned SQL inherit the named parameter
+        inventory. Returns the last statement the connection really consumed.
+        """
+        if self.audit is None:
+            return None
+        trace_probe = getattr(self, "_audit_trace_probe", None)
+        if trace_probe is None:
+            return None
+        consumed = trace_probe.drain()
+        last: str | None = None
+        for statement in consumed:
+            is_plan = _audit_same_statement(statement, planned_sql)
+            params_for_event = parameters if is_plan else None
+            self.audit.consume(
+                statement,
+                params_for_event,
+                origin=plan_sequence,
+                result="ok",
+            )
+            last = statement
+        return last
+
+    def _audit_record_error(self, error: BaseException) -> None:
+        """
+        Record that the most recent planned or consumed statement failed.
+
+        If the connection never consumed the planned SQL - a statement rejected
+        before it reached SQLite, or a rejection that opened no trace event -
+        the plan gets an ``error`` result instead.
+        """
+        if self.audit is None:
+            return
+        message = _audit_error_text(error)
+        for index in range(len(self.audit.entries) - 1, -1, -1):
+            entry = self.audit.entries[index]
+            if entry.phase == "consume":
+                if entry.result == "ok":
+                    self.audit.entries[index] = replace(
+                        entry, result="error", error=message
+                    )
+                return
+            if entry.phase == "plan":
+                self.audit.entries[index] = replace(
+                    entry, result="error", error=message
+                )
+                return
+
+    def _audit_finish(
+        self,
+        error: BaseException | None = None,
+        *,
+        persisted: bool | None = None,
+    ) -> None:
+        """
+        Record the transaction state reached when an executing method returns.
+
+        ``persisted`` marks that work already committed before the failure -
+        for example an implicit-commit script whose later statement failed -
+        so the state is not described as rolled back.
+        """
+        if self.audit is None:
+            return
+        in_transaction = self.conn.in_transaction
+        if in_transaction:
+            state, detail = "PENDING", "transaction still open"
+        elif error is not None and not persisted:
+            state, detail = "ROLLED_BACK", "failed statement rolled back"
+        else:
+            state, detail = "AUTOCOMMIT", "no transaction open"
+        self.audit.transaction("STATE", state, detail=detail)
+
     def query(
         self, sql: str, params: Sequence | dict[str, Any] | None = None
     ) -> Generator[dict, None, None]:
@@ -886,6 +1273,28 @@ class Database:
           ``ValueError``, because PRAGMAs run outside the savepoint guard -
           some of them refuse to run inside a transaction
         """
+        if self.audit is not None and not self.audit.paused:
+            self.audit.pause_depth += 1
+            plan_sequence: int | None = None
+            try:
+                plan_sequence = self._audit_plan(sql, params)
+                result = self._query(sql, params)
+                self._audit_connect(sql, params, plan_sequence)
+                self._audit_finish()
+                return result
+            except BaseException as ex:
+                if plan_sequence is not None:
+                    self._audit_connect(sql, params, plan_sequence)
+                    self._audit_record_error(ex)
+                    self._audit_finish(ex)
+                raise
+            finally:
+                self.audit.pause_depth -= 1
+        return self._query(sql, params)
+
+    def _query(
+        self, sql: str, params: Sequence | dict[str, Any] | None = None
+    ) -> Generator[dict, None, None]:
         message = (
             "query() can only be used with SQL that returns rows - "
             "use execute() for other statements"
@@ -958,6 +1367,28 @@ class Database:
         :param parameters: Parameters to use in that query - an iterable for ``where id = ?``
           parameters, or a dictionary for ``where id = :id``
         """
+        if self.audit is not None and not self.audit.paused:
+            self.audit.pause_depth += 1
+            plan_sequence: int | None = None
+            try:
+                plan_sequence = self._audit_plan(sql, parameters)
+                cursor = self._execute(sql, parameters)
+                self._audit_connect(sql, parameters, plan_sequence)
+                self._audit_finish()
+                return cursor
+            except BaseException as ex:
+                if plan_sequence is not None:
+                    self._audit_connect(sql, parameters, plan_sequence)
+                    self._audit_record_error(ex)
+                    self._audit_finish(ex)
+                raise
+            finally:
+                self.audit.pause_depth -= 1
+        return self._execute(sql, parameters)
+
+    def _execute(
+        self, sql: str, parameters: Sequence | dict[str, Any] | None = None
+    ) -> sqlite3.Cursor:
         if self._tracer:
             self._tracer(sql, parameters)
         was_in_transaction = self.conn.in_transaction
@@ -991,13 +1422,59 @@ class Database:
 
         :param sql: SQL to execute
         """
+        if self.audit is not None and not self.audit.paused:
+            self.audit.pause_depth += 1
+            plan_sequence: int | None = None
+            try:
+                plan_sequence = self._audit_plan(sql, None)
+                if self._tracer:
+                    self._tracer(sql, None)
+                already_consumed = self.conn.in_transaction
+                cursor = self._executescript(sql, plan_sequence=plan_sequence)
+                if not already_consumed:
+                    # Outside a transaction executescript() reaches the
+                    # connection as one script; the trace reports each statement
+                    self._audit_connect(sql, None, plan_sequence, consume_plan=False)
+                self._audit_finish()
+                return cursor
+            except BaseException as ex:
+                if plan_sequence is not None:
+                    if not self.conn.in_transaction:
+                        # An implicit-commit script that failed after some
+                        # statements leaves those statements persisted
+                        self._audit_connect(sql, None, plan_sequence, consume_plan=False)
+                    self._audit_record_error(ex)
+                    self._audit_finish(ex, persisted=not self.conn.in_transaction)
+                raise
+            finally:
+                self.audit.pause_depth -= 1
         if self._tracer:
             self._tracer(sql, None)
         return self._executescript(sql)
 
-    def _executescript(self, sql: str) -> sqlite3.Cursor:
+    def _executescript(
+        self,
+        sql: str,
+        plan_sequence: int | None = None,
+        *,
+        traced: bool = False,
+    ) -> sqlite3.Cursor:
         if self.conn.in_transaction:
+            # sqlite3.executescript() would COMMIT the open transaction, so run
+            # each statement through the cursor ourselves. The tracer sees one
+            # script while the connection trace sees each statement separately
             cursor = self.conn.cursor()
+            if self.audit is not None:
+                for statement in _iter_complete_sql_statements(sql):
+                    # Drain anything the connection trace reported for this
+                    # statement before recording it, so the trace stays the
+                    # only mechanism that observes consumed SQL
+                    trace_probe = getattr(self, "_audit_trace_probe", None)
+                    if trace_probe is not None:
+                        trace_probe.drain()
+                    self.audit.consume(statement, origin=plan_sequence, result="ok")
+                    cursor.execute(statement)
+                return cursor
             # avoid sqlite3.executescript()'s implicit commit:
             for statement in _iter_complete_sql_statements(sql):
                 cursor.execute(statement)
