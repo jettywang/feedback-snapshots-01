@@ -1,0 +1,22 @@
+{
+  "receipt_type": "preservation-hold-receipt/v1",
+  "hold_id": "HOLD-20261208-58606",
+  "issued_at": "2026-12-07T16:42:00.628Z",
+  "issuer": "保全登记台（演练）",
+  "scope": "工单 WO-2026-1101-HOLD 关联的保全期原件；相同显示名不构成同一对象",
+  "entry_count": 1,
+  "receipt_digest": "28d6754c63280afdb7249e96c92abcf433f6ae9c7408b62e9f51b0ec918b5a43",
+  "entries": [
+    {
+      "entry_id": "HRE-f1a3e284",
+      "ticket_id": "WO-2026-1101-HOLD",
+      "display_name": "保全同名附件-WO58606.dat",
+      "storage": "hold",
+      "storage_key": "hold/wo58606/preserved/d31f0e513d18.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store/hold/wo58606/preserved/d31f0e513d18.dat",
+      "sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c",
+      "size": 243,
+      "issued_at": "2026-12-07T16:42:00.635Z"
+    }
+  ]
+}

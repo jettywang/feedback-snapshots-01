@@ -1,0 +1,53 @@
+{
+  "trace_type": "file-unlink-boundary-trace/v1",
+  "generated_at": "2026-12-07T16:42:00.835Z",
+  "note": "File.delete/File.unlink 边界追踪；覆盖 delete_raw 的 File.unlink(io.path) 与 FileSystem#delete 的 Pathname#delete。阶段一与值班员阶段的记录按 trace_id 合并。",
+  "records": [
+    {
+      "trace_id": "6993e2ce014f5388",
+      "seq": 1,
+      "at": "2026-12-07T16:42:00.634Z",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/source-temp/保全同名附件-WO58606.dat",
+      "raised": null,
+      "callers": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine.rb:252:in 'Shrine::InstanceMethods#_upload'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine/plugins/delete_raw.rb:19:in 'Shrine::Plugins::DeleteRaw::InstanceMethods#_upload'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine.rb:214:in 'Shrine::InstanceMethods#upload'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:666:in 'Drill::Session#run_temp_source_step!'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:544:in 'Drill::Session#run_prepare!'",
+        "drill/run_drill.rb:18:in '<main>'"
+      ]
+    },
+    {
+      "trace_id": "544c7378bcf22f29",
+      "seq": 2,
+      "at": "2026-12-07T16:42:00.636Z",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/records/WO-2026-1102-CLEAN.json",
+      "raised": null,
+      "callers": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:887:in 'Drill::Session#run_normal_first_attempt!'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:546:in 'Drill::Session#run_prepare!'",
+        "drill/run_drill.rb:18:in '<main>'"
+      ]
+    },
+    {
+      "trace_id": "2efe168139a56512",
+      "seq": 3,
+      "at": "2026-12-07T16:42:00.636Z",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/clean-store/clean/wo58606/normal/cbf665d1e8b5.dat",
+      "raised": null,
+      "callers": [
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine/storage/file_system.rb:87:in 'Pathname#unlink'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine/storage/file_system.rb:87:in 'Shrine::Storage::FileSystem#delete'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:330:in 'Drill::ObservedFileSystem#delete'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:266:in 'Drill::InstrumentedStorage#delete'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine/uploaded_file.rb:202:in 'Shrine::UploadedFile::InstanceMethods#delete'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine/attacher.rb:211:in 'Shrine::Attacher::InstanceMethods#destroy'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/lib/shrine/attacher.rb:202:in 'Shrine::Attacher::InstanceMethods#destroy_attached'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:938:in 'Drill::Session#run_normal_first_attempt!'",
+        "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/lib/drill.rb:546:in 'Drill::Session#run_prepare!'",
+        "drill/run_drill.rb:18:in '<main>'"
+      ]
+    }
+  ]
+}

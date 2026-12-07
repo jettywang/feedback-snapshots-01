@@ -1,0 +1,86 @@
+{
+  "verification_type": "retry-reconciliation/v1",
+  "work_order_id": "WO-20261208-FB58606",
+  "verified_at": "2026-12-07T16:42:00.834Z",
+  "actor": "值班员·林岚",
+  "pending_mode": "ack_loss",
+  "items": [
+    {
+      "item": "T1 上传临时文件（与保全件同名）",
+      "display_name": "保全同名附件-WO58606.dat",
+      "identity": {
+        "storage": "ingest",
+        "storage_key": "ingest/wo58606/temp/15c06b52efb2.dat",
+        "requested_delete_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/source-temp/保全同名附件-WO58606.dat"
+      },
+      "action": "上传结束后 delete_raw 源文件清理",
+      "readback": {
+        "exists": false
+      },
+      "state": "源路径已清理，上传副本在 ingest 存储保留",
+      "completed": true
+    },
+    {
+      "item": "H1 保全中的已存附件（与临时源同名）",
+      "display_name": "保全同名附件-WO58606.dat",
+      "identity": {
+        "storage": "hold",
+        "storage_key": "hold/wo58606/preserved/d31f0e513d18.dat",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store/hold/wo58606/preserved/d31f0e513d18.dat"
+      },
+      "action": "解除工单关联（keep_files 短路）+ 存储层保全门禁",
+      "hold_receipt": "reports/hold-receipt.json",
+      "readback": {
+        "exists": true,
+        "sha256_match": true
+      },
+      "state": "保全对象继续可读，摘要与保全回执一致，未发生物理删除",
+      "completed": "protected_intact"
+    },
+    {
+      "item": "N1 允许清理的普通附件",
+      "display_name": "普通可清理附件-WO58606.dat",
+      "identity": {
+        "storage": "clean",
+        "storage_key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/clean-store/clean/wo58606/normal/cbf665d1e8b5.dat"
+      },
+      "record_removal_order": "工单记录移除（墓碑）先于 storage_delete_request 事件",
+      "first_request": {
+        "request_seq": 15,
+        "dispatch": "executed_ack_withheld",
+        "confirmation": "unconfirmed",
+        "physical_deletion_at_first_request": true
+      },
+      "readback_before_retry": {
+        "exists": false,
+        "sha256": null
+      },
+      "state": "首删请求已物理完成（确认丢失）；读回确认缺失，原键重试幂等",
+      "retry_by_original_key": {
+        "original_key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+        "retry_key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+        "key_matches_original": true,
+        "request_seq": 19,
+        "dispatch": "executed",
+        "confirmation": "confirmed",
+        "filesystem_observation": {
+          "storage": "file_system",
+          "key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/clean-store/clean/wo58606/normal/cbf665d1e8b5.dat",
+          "existed_before_delete": false,
+          "returned_normally": true,
+          "enoent_rescued_by_shrine": true
+        },
+        "idempotent_missing_key": true,
+        "trace_enoent": false,
+        "error": null,
+        "final_exists": false
+      },
+      "verdict": "首次删除请求在存储侧已经完成物理移除，缺失的只是确认回执；值班员读回目录时该键已不存在，按原存储键重试命中 FileSystem#delete 的 ENOENT 幂等分支，本次重试为已完成项的幂等确认。",
+      "completed": true
+    }
+  ],
+  "which_item_already_completed": "普通附件 N1 的底层删除（首次请求即已物理完成，确认丢失）",
+  "overall_conclusion": "顺序已在工单事件流中固定：记录移除/关联解除（record_*）→ Shrine 销毁入口（shrine_destroy_entry_invoked）→ 存储删除请求（storage_delete_request，含真实路径与存储键）→ 确认/读回/重试。\n同名的 T1 临时源已按 delete_raw 边界清理；同名的 H1 保全对象凭独立存储键与保全回执继续可读，未按显示名误删。\nN1 首删未确认后，值班员读回目录与保全回执并按原存储键重试：首次删除请求在存储侧已经完成物理移除，缺失的只是确认回执；值班员读回目录时该键已不存在，按原存储键重试命中 FileSystem#delete 的 ENOENT 幂等分支，本次重试为已完成项的幂等确认。"
+}

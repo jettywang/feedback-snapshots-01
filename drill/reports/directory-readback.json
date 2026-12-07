@@ -1,0 +1,108 @@
+{
+  "readback_type": "directory-readback/v1",
+  "scanned_at": "2026-12-07T16:42:00.834Z",
+  "scanned_local": "2026-12-08 00:42:00 +0800",
+  "actor": "值班员·林岚",
+  "runtime_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime",
+  "roots": {
+    "source-temp": {
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/source-temp",
+      "root_exists": true,
+      "file_count": 0,
+      "files": []
+    },
+    "ingest-store": {
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/ingest-store",
+      "root_exists": true,
+      "file_count": 1,
+      "files": [
+        {
+          "relative": "ingest/wo58606/temp/15c06b52efb2.dat",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/ingest-store/ingest/wo58606/temp/15c06b52efb2.dat",
+          "size": 216,
+          "sha256": "a44ffa8de02d09810035f4b0e3af804a58b77dffaea8d087a0b19e3c69626833"
+        }
+      ]
+    },
+    "hold-store": {
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store",
+      "root_exists": true,
+      "file_count": 1,
+      "files": [
+        {
+          "relative": "hold/wo58606/preserved/d31f0e513d18.dat",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store/hold/wo58606/preserved/d31f0e513d18.dat",
+          "size": 243,
+          "sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c"
+        }
+      ]
+    },
+    "clean-store": {
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/clean-store",
+      "root_exists": true,
+      "file_count": 0,
+      "files": []
+    },
+    "records": {
+      "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/records",
+      "root_exists": true,
+      "file_count": 2,
+      "files": [
+        {
+          "relative": "WO-2026-1101-HOLD.json",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/records/WO-2026-1101-HOLD.json",
+          "size": 531,
+          "sha256": "5cbe2240ed67d60f42b3a28fe551fe481e4de242629ecb02d040f705c825cb8a"
+        },
+        {
+          "relative": "WO-2026-1102-CLEAN.tombstone.json",
+          "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/records/WO-2026-1102-CLEAN.tombstone.json",
+          "size": 454,
+          "sha256": "713b665cf9911e41781d999262138d04442aef26dca55ad80a37b703490bebfe"
+        }
+      ]
+    }
+  },
+  "targets": {
+    "temp_source": {
+      "role": "上传临时源（delete_raw 目标路径）",
+      "display_name": "保全同名附件-WO58606.dat",
+      "storage": null,
+      "key": null,
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/source-temp/保全同名附件-WO58606.dat",
+      "exists": false,
+      "size": null,
+      "sha256": null
+    },
+    "ingest_copy": {
+      "role": "同名上传在 ingest 存储的副本",
+      "display_name": "保全同名附件-WO58606.dat",
+      "storage": "ingest",
+      "key": "ingest/wo58606/temp/15c06b52efb2.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/ingest-store/ingest/wo58606/temp/15c06b52efb2.dat",
+      "exists": true,
+      "size": 216,
+      "sha256": "a44ffa8de02d09810035f4b0e3af804a58b77dffaea8d087a0b19e3c69626833"
+    },
+    "held_object": {
+      "role": "保全中的已存附件（应继续可读）",
+      "display_name": "保全同名附件-WO58606.dat",
+      "storage": "hold",
+      "key": "hold/wo58606/preserved/d31f0e513d18.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store/hold/wo58606/preserved/d31f0e513d18.dat",
+      "exists": true,
+      "size": 243,
+      "sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c"
+    },
+    "normal_object": {
+      "role": "普通附件（首删后状态待读回）",
+      "display_name": "普通可清理附件-WO58606.dat",
+      "storage": "clean",
+      "key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/clean-store/clean/wo58606/normal/cbf665d1e8b5.dat",
+      "exists": false,
+      "size": null,
+      "sha256": null
+    }
+  }
+}

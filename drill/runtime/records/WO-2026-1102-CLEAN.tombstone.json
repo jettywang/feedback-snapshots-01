@@ -1,0 +1,13 @@
+{
+  "ticket_id": "WO-2026-1102-CLEAN",
+  "state": "record_removed",
+  "removed_at": "2026-12-08 00:42:00 +0800",
+  "reason": "旧附件清理演练：记录移除先于底层删除",
+  "removed_attachment": {
+    "storage": "clean",
+    "storage_key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+    "display_name": "普通可清理附件-WO58606.dat",
+    "sha256": "08cf781af6893a8c7c2b572b7015daebb14316654ac5f7be62e8f8fb2f39f0c6",
+    "size": 187
+  }
+}

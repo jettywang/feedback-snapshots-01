@@ -1,0 +1,57 @@
+{
+  "work_order_id": "WO-20261208-FB58606",
+  "question_id": "FB-20261208-WORK-58606",
+  "generated_at": "2026-12-07T16:42:00.637Z",
+  "status": "awaiting_oncall",
+  "pending_mode": "ack_loss",
+  "next_actor": "值班员·林岚",
+  "next_command": ".feedback/bundle-env exec ruby drill/oncall_reconcile.rb",
+  "objects": {
+    "temp_source": {
+      "role": "上传临时文件（delete_raw 源清理）",
+      "display_name": "保全同名附件-WO58606.dat",
+      "source_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/source-temp/保全同名附件-WO58606.dat",
+      "source_removed": true,
+      "storage": "ingest",
+      "key": "ingest/wo58606/temp/15c06b52efb2.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/ingest-store/ingest/wo58606/temp/15c06b52efb2.dat"
+    },
+    "held": {
+      "role": "保全中的已存附件",
+      "ticket_id": "WO-2026-1101-HOLD",
+      "display_name": "保全同名附件-WO58606.dat",
+      "hold_id": "HOLD-20261208-58606",
+      "storage": "hold",
+      "key": "hold/wo58606/preserved/d31f0e513d18.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store/hold/wo58606/preserved/d31f0e513d18.dat",
+      "sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c",
+      "size": 243,
+      "receipt": "reports/hold-receipt.json"
+    },
+    "normal": {
+      "role": "允许清理的普通附件（首删未确认）",
+      "ticket_id": "WO-2026-1102-CLEAN",
+      "display_name": "普通可清理附件-WO58606.dat",
+      "storage": "clean",
+      "key": "clean/wo58606/normal/cbf665d1e8b5.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/clean-store/clean/wo58606/normal/cbf665d1e8b5.dat",
+      "sha256": "08cf781af6893a8c7c2b572b7015daebb14316654ac5f7be62e8f8fb2f39f0c6",
+      "size": 187,
+      "first_delete_request_seq": 15,
+      "dispatch": "executed_ack_withheld",
+      "confirmation": "unconfirmed",
+      "physical_deletion_at_first_request": true
+    }
+  },
+  "artifacts": {
+    "work_order_md": "reports/work-order.md",
+    "work_order_json": "reports/work-order.json",
+    "events_jsonl": "reports/events.jsonl",
+    "deletion_requests": "reports/deletion-requests.json",
+    "directory_readback": "reports/directory-readback.json",
+    "hold_receipt": "reports/hold-receipt.json",
+    "hold_verification": "reports/hold-receipt-verification.json",
+    "retry_verification": "reports/retry-verification.json",
+    "unlink_trace": "reports/file-unlink-trace.json"
+  }
+}

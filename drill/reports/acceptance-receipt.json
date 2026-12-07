@@ -1,0 +1,318 @@
+{
+  "receipt_type": "drill-acceptance-receipt/v1",
+  "verified_at": "2026-12-07T16:42:01.044Z",
+  "ruby": "4.0.7",
+  "shrine_version": "3.11.1",
+  "command": ".feedback/bundle-env exec ruby drill/verify_drill.rb",
+  "overall_pass": true,
+  "checks_total": 48,
+  "checks_passed": 48,
+  "sessions": {
+    "ack_loss": {
+      "label": "首删已物理执行但确认丢失（主工单语义）",
+      "base_dir": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8",
+      "reports_dir": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports",
+      "event_count": 21,
+      "checks_passed": 17,
+      "checks_total": 17
+    },
+    "deferred": {
+      "label": "首删仅登记未执行（排队语义）",
+      "base_dir": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6",
+      "reports_dir": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports",
+      "event_count": 21,
+      "checks_passed": 17,
+      "checks_total": 17
+    }
+  },
+  "checks": [
+    {
+      "id": "contract:filesystem-delete-missing-idempotent",
+      "name": "Shrine FileSystem#delete 对缺失原键幂等返回（ENOENT 被 rescue）",
+      "passed": true,
+      "detail": "raised=nil；observation={\"storage\":\"file_system\",\"key\":\"missing/key-6ba199f3.dat\",\"path\":\"/tmp/claude-501/drill-fs-contract-40236-935468/missing/key-6ba199f3.dat\",\"existed_before_delete\":false,\"returned_normally\":true,\"enoent_rescued_by_shrine\":true}"
+    },
+    {
+      "id": "ack_loss:order-record-before-delete",
+      "name": "N1 记录移除早于底层删除请求",
+      "passed": true,
+      "detail": "record seq=13 < delete seq=15"
+    },
+    {
+      "id": "ack_loss:same-display-distinct-identity",
+      "name": "T1 与 H1 显示名相同但键/路径不同",
+      "passed": true,
+      "detail": "display=保全同名附件-WO58606.dat；temp_key=ingest/wo58606/temp/de02db5c69ce.dat；held_key=hold/wo58606/preserved/0a6098f01776.dat"
+    },
+    {
+      "id": "ack_loss:delete-raw-source-unlinked",
+      "name": "T1 临时源经 delete_raw 路径被 unlink 且追踪到 Shrine 帧",
+      "passed": true,
+      "detail": "source_exists=false；trace_with_shrine_frame=true"
+    },
+    {
+      "id": "ack_loss:held-object-protected-readable",
+      "name": "H1 保全对象仍可读、字节内容与摘要一致、无物理删除",
+      "passed": true,
+      "detail": "exists=true；sha_match=true；content_matches=true；hold_delete_events=1"
+    },
+    {
+      "id": "ack_loss:retry-uses-original-key",
+      "name": "重试严格使用原存储键",
+      "passed": true,
+      "detail": "original=clean/wo58606/normal/f79077ed358d.dat；retry=clean/wo58606/normal/f79077ed358d.dat"
+    },
+    {
+      "id": "ack_loss:normal-final-absent",
+      "name": "N1 重试后最终不存在",
+      "passed": true,
+      "detail": "final_exists=false"
+    },
+    {
+      "id": "ack_loss:ack-loss-reconciliation",
+      "name": "ack_loss：读回证明首请求已物理完成，重试命中 Shrine ENOENT 幂等分支",
+      "passed": true,
+      "detail": "first_dispatch=executed_ack_withheld；readback_before_retry_exists=false；retry_idempotent_missing_key=true；fs_obs={\"storage\":\"file_system\",\"key\":\"clean/wo58606/normal/f79077ed358d.dat\",\"path\":\"/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/runtime/clean-store/clean/wo58606/normal/f79077ed358d.dat\",\"existed_before_delete\":false,\"returned_normally\":true,\"enoent_rescued_by_shrine\":true}"
+    },
+    {
+      "id": "ack_loss:artifact-work-order.md",
+      "name": "产物存在：work-order.md",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/work-order.md"
+    },
+    {
+      "id": "ack_loss:artifact-work-order.json",
+      "name": "产物存在：work-order.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/work-order.json"
+    },
+    {
+      "id": "ack_loss:artifact-events.jsonl",
+      "name": "产物存在：events.jsonl",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/events.jsonl"
+    },
+    {
+      "id": "ack_loss:artifact-deletion-requests.json",
+      "name": "产物存在：deletion-requests.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/deletion-requests.json"
+    },
+    {
+      "id": "ack_loss:artifact-directory-readback.json",
+      "name": "产物存在：directory-readback.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/directory-readback.json"
+    },
+    {
+      "id": "ack_loss:artifact-hold-receipt.json",
+      "name": "产物存在：hold-receipt.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/hold-receipt.json"
+    },
+    {
+      "id": "ack_loss:artifact-hold-receipt-verification.json",
+      "name": "产物存在：hold-receipt-verification.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/hold-receipt-verification.json"
+    },
+    {
+      "id": "ack_loss:artifact-retry-verification.json",
+      "name": "产物存在：retry-verification.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/retry-verification.json"
+    },
+    {
+      "id": "ack_loss:artifact-handoff.json",
+      "name": "产物存在：handoff.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/handoff.json"
+    },
+    {
+      "id": "ack_loss:artifact-file-unlink-trace.json",
+      "name": "产物存在：file-unlink-trace.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-ack_loss-40236-f1a1c8/reports/file-unlink-trace.json"
+    },
+    {
+      "id": "deferred:order-record-before-delete",
+      "name": "N1 记录移除早于底层删除请求",
+      "passed": true,
+      "detail": "record seq=13 < delete seq=15"
+    },
+    {
+      "id": "deferred:same-display-distinct-identity",
+      "name": "T1 与 H1 显示名相同但键/路径不同",
+      "passed": true,
+      "detail": "display=保全同名附件-WO58606.dat；temp_key=ingest/wo58606/temp/c74cb4b281ad.dat；held_key=hold/wo58606/preserved/4291473a9f1b.dat"
+    },
+    {
+      "id": "deferred:delete-raw-source-unlinked",
+      "name": "T1 临时源经 delete_raw 路径被 unlink 且追踪到 Shrine 帧",
+      "passed": true,
+      "detail": "source_exists=false；trace_with_shrine_frame=true"
+    },
+    {
+      "id": "deferred:held-object-protected-readable",
+      "name": "H1 保全对象仍可读、字节内容与摘要一致、无物理删除",
+      "passed": true,
+      "detail": "exists=true；sha_match=true；content_matches=true；hold_delete_events=1"
+    },
+    {
+      "id": "deferred:retry-uses-original-key",
+      "name": "重试严格使用原存储键",
+      "passed": true,
+      "detail": "original=clean/wo58606/normal/131a8fc440d0.dat；retry=clean/wo58606/normal/131a8fc440d0.dat"
+    },
+    {
+      "id": "deferred:normal-final-absent",
+      "name": "N1 重试后最终不存在",
+      "passed": true,
+      "detail": "final_exists=false"
+    },
+    {
+      "id": "deferred:deferred-reconciliation",
+      "name": "deferred：读回时对象仍在，重试完成真实删除",
+      "passed": true,
+      "detail": "first_dispatch=queued_not_dispatched；readback_before_retry_exists=true；retry_physical=true"
+    },
+    {
+      "id": "deferred:artifact-work-order.md",
+      "name": "产物存在：work-order.md",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/work-order.md"
+    },
+    {
+      "id": "deferred:artifact-work-order.json",
+      "name": "产物存在：work-order.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/work-order.json"
+    },
+    {
+      "id": "deferred:artifact-events.jsonl",
+      "name": "产物存在：events.jsonl",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/events.jsonl"
+    },
+    {
+      "id": "deferred:artifact-deletion-requests.json",
+      "name": "产物存在：deletion-requests.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/deletion-requests.json"
+    },
+    {
+      "id": "deferred:artifact-directory-readback.json",
+      "name": "产物存在：directory-readback.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/directory-readback.json"
+    },
+    {
+      "id": "deferred:artifact-hold-receipt.json",
+      "name": "产物存在：hold-receipt.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/hold-receipt.json"
+    },
+    {
+      "id": "deferred:artifact-hold-receipt-verification.json",
+      "name": "产物存在：hold-receipt-verification.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/hold-receipt-verification.json"
+    },
+    {
+      "id": "deferred:artifact-retry-verification.json",
+      "name": "产物存在：retry-verification.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/retry-verification.json"
+    },
+    {
+      "id": "deferred:artifact-handoff.json",
+      "name": "产物存在：handoff.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/handoff.json"
+    },
+    {
+      "id": "deferred:artifact-file-unlink-trace.json",
+      "name": "产物存在：file-unlink-trace.json",
+      "passed": true,
+      "detail": "/tmp/claude-501/drill-verify-deferred-40236-0b80e6/reports/file-unlink-trace.json"
+    },
+    {
+      "id": "canonical:work-order-completed",
+      "name": "交付的工单状态为 completed",
+      "passed": true,
+      "detail": "status=completed"
+    },
+    {
+      "id": "canonical:md-token-WO-20261208-FB58606",
+      "name": "工单 Markdown 含关键证据词：WO-20261208-FB58606",
+      "passed": true,
+      "detail": "WO-20261208-FB58606"
+    },
+    {
+      "id": "canonical:md-token-保全同名附件-WO58606.dat",
+      "name": "工单 Markdown 含关键证据词：保全同名附件-WO58606.dat",
+      "passed": true,
+      "detail": "保全同名附件-WO58606.dat"
+    },
+    {
+      "id": "canonical:md-token-普通可清理附件-WO58606.dat",
+      "name": "工单 Markdown 含关键证据词：普通可清理附件-WO58606.dat",
+      "passed": true,
+      "detail": "普通可清理附件-WO58606.dat"
+    },
+    {
+      "id": "canonical:md-token-记录移除",
+      "name": "工单 Markdown 含关键证据词：记录移除",
+      "passed": true,
+      "detail": "记录移除"
+    },
+    {
+      "id": "canonical:md-token-存储键",
+      "name": "工单 Markdown 含关键证据词：存储键",
+      "passed": true,
+      "detail": "存储键"
+    },
+    {
+      "id": "canonical:md-token-保全回执",
+      "name": "工单 Markdown 含关键证据词：保全回执",
+      "passed": true,
+      "detail": "保全回执"
+    },
+    {
+      "id": "canonical:md-token-按原存储键重试",
+      "name": "工单 Markdown 含关键证据词：按原存储键重试",
+      "passed": true,
+      "detail": "按原存储键重试"
+    },
+    {
+      "id": "canonical:md-token-DR-001",
+      "name": "工单 Markdown 含关键证据词：DR-001",
+      "passed": true,
+      "detail": "DR-001"
+    },
+    {
+      "id": "canonical:md-token-keep_files",
+      "name": "工单 Markdown 含关键证据词：keep_files",
+      "passed": true,
+      "detail": "keep_files"
+    },
+    {
+      "id": "canonical:md-token-delete_raw",
+      "name": "工单 Markdown 含关键证据词：delete_raw",
+      "passed": true,
+      "detail": "delete_raw"
+    },
+    {
+      "id": "canonical:deletion-requests-recorded",
+      "name": "deletion-requests 含真实请求与路径/键",
+      "passed": true,
+      "detail": "request_count=4"
+    },
+    {
+      "id": "canonical:retry-verification",
+      "name": "retry-verification 给出已完成项判定",
+      "passed": true,
+      "detail": "普通附件 N1 的底层删除（首次请求即已物理完成，确认丢失）"
+    }
+  ]
+}

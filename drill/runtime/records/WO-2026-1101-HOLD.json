@@ -1,0 +1,16 @@
+{
+  "ticket_id": "WO-2026-1101-HOLD",
+  "title": "旧反馈附件工单（保全期）",
+  "state": "association_detached",
+  "hold_id": "HOLD-20261208-58606",
+  "attachment": {
+    "storage": "hold",
+    "key": "hold/wo58606/preserved/d31f0e513d18.dat",
+    "display_name": "保全同名附件-WO58606.dat",
+    "sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c",
+    "size": 243
+  },
+  "attachment_data": null,
+  "updated_at": "2026-12-08 00:42:00 +0800",
+  "detached_at": "2026-12-08 00:42:00 +0800"
+}

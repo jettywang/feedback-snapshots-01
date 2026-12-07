@@ -1,0 +1,25 @@
+{
+  "verification_type": "hold-receipt-readback/v1",
+  "verified_at": "2026-12-07T16:42:00.834Z",
+  "actor": "值班员·林岚",
+  "receipt": "reports/hold-receipt.json",
+  "hold_id": "HOLD-20261208-58606",
+  "all_match": true,
+  "checks": [
+    {
+      "entry_id": "HRE-f1a3e284",
+      "hold_id": "HOLD-20261208-58606",
+      "display_name": "保全同名附件-WO58606.dat",
+      "storage": "hold",
+      "storage_key": "hold/wo58606/preserved/d31f0e513d18.dat",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58606/workspace/drill/runtime/hold-store/hold/wo58606/preserved/d31f0e513d18.dat",
+      "receipt_sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c",
+      "readback_sha256": "721288e030e40d9840da89989c48fdd45c9f50f5116650c28420e54b44546f9c",
+      "receipt_size": 243,
+      "readback_size": 243,
+      "exists": true,
+      "sha_match": true,
+      "size_match": true
+    }
+  ]
+}

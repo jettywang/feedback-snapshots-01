@@ -1,0 +1,6 @@
+[T1-UPLOAD-TEMP-SOURCE]
+work_order=WO-20261208-FB58606
+run_token=2ebdbf53
+display_name=保全同名附件-WO58606.dat
+role=upload-temp-source（delete_raw 边界内的原始 IO 路径）
+drill=FB-20261208-WORK-58606
