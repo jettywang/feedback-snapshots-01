@@ -1,0 +1,3 @@
+acct_code_internal,acct_name_internal,plain_amount_internal,formula_amount_internal,plain_note_internal,formula_note_internal,plain_booked_internal,formula_booked_internal
+A-1001,库存现金,7,7,OK,OK,1,1
+A-1002,银行存款,1250.5,1250.5,结存,结存,0,0
