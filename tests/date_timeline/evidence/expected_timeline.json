@@ -1,0 +1,114 @@
+[
+  {
+    "cell": "B4",
+    "datetime": "1903-12-31 00:00:00",
+    "raw_value": -1.0,
+    "row_id": "pre_epoch",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "C4",
+    "datetime": "1903-12-31 00:00:00",
+    "raw_value": -1.0,
+    "row_id": "pre_epoch",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "B3",
+    "datetime": "1904-03-01 00:00:00",
+    "raw_value": 60.0,
+    "row_id": "leap_border",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "C3",
+    "datetime": "1904-03-01 00:00:00",
+    "raw_value": 60.0,
+    "row_id": "leap_border",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "A5",
+    "datetime": "1976-06-14 09:30:00",
+    "raw_value": 27925.395833333332,
+    "row_id": "mid_1980",
+    "workbook": "ledger_1900.xls"
+  },
+  {
+    "cell": "C5",
+    "datetime": "1976-06-14 09:30:00",
+    "raw_value": 27925.395833333332,
+    "row_id": "mid_1980",
+    "workbook": "ledger_1900.xls"
+  },
+  {
+    "cell": "B5",
+    "datetime": "1980-06-15 09:30:00",
+    "raw_value": 27925.395833333332,
+    "row_id": "mid_1980",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "C5",
+    "datetime": "1980-06-15 09:30:00",
+    "raw_value": 27925.395833333332,
+    "row_id": "mid_1980",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "A2",
+    "datetime": "1995-12-31 12:00:00",
+    "raw_value": 35064.5,
+    "row_id": "epoch_trap",
+    "workbook": "ledger_1900.xls"
+  },
+  {
+    "cell": "C2",
+    "datetime": "1995-12-31 12:00:00",
+    "raw_value": 35064.5,
+    "row_id": "epoch_trap",
+    "workbook": "ledger_1900.xls"
+  },
+  {
+    "cell": "B2",
+    "datetime": "2000-01-01 12:00:00",
+    "raw_value": 35064.5,
+    "row_id": "epoch_trap",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "C2",
+    "datetime": "2000-01-01 12:00:00",
+    "raw_value": 35064.5,
+    "row_id": "epoch_trap",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "A6",
+    "datetime": "2017-11-29 23:59:59",
+    "raw_value": 43068.99998842592,
+    "row_id": "modern",
+    "workbook": "ledger_1900.xls"
+  },
+  {
+    "cell": "C6",
+    "datetime": "2017-11-29 23:59:59",
+    "raw_value": 43068.99998842592,
+    "row_id": "modern",
+    "workbook": "ledger_1900.xls"
+  },
+  {
+    "cell": "B6",
+    "datetime": "2021-11-30 23:59:59",
+    "raw_value": 43068.99998842592,
+    "row_id": "modern",
+    "workbook": "ledger_1904.xls"
+  },
+  {
+    "cell": "C6",
+    "datetime": "2021-11-30 23:59:59",
+    "raw_value": 43068.99998842592,
+    "row_id": "modern",
+    "workbook": "ledger_1904.xls"
+  }
+]
