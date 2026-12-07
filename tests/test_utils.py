@@ -26,6 +26,54 @@ def test_decode_base64_values(input, expected, should_be_is):
         assert actual == expected
 
 
+def test_redact_blob_distinguishes_binary_empty_and_null():
+    assert utils.redact_blob(b"abc") == {"$blob": True, "bytes": 3}
+    # A real zero-length BLOB is still an attachment, not a missing value
+    assert utils.redact_blob(b"") == {"$blob": True, "bytes": 0}
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    (
+        ({"$blob": True, "bytes": 3}, True),
+        ({"$blob": True, "bytes": 0}, True),
+        ({"$blob": False, "bytes": 3}, False),
+        ({"$blob": True, "bytes": "3"}, False),
+        ({"$base64": True, "encoded": "aGVsbG8="}, False),
+        ({"bytes": 3}, False),
+        ("not a dict", False),
+        (None, False),
+    ),
+)
+def test_is_redacted_blob(value, expected):
+    assert utils.is_redacted_blob(value) is expected
+
+
+def test_find_redacted_blob_keys():
+    doc = {
+        "a": {"$blob": True, "bytes": 1},
+        "b": None,
+        "c": {"$base64": True, "encoded": "aGVsbG8="},
+        "d": {"$blob": True, "bytes": 0},
+        "e": "plain text mentioning $blob",
+    }
+    assert utils.find_redacted_blob_keys(doc) == ["a", "d"]
+
+
+def test_decode_base64_values_leaves_redacted_placeholder_untouched():
+    doc = {"data": {"$blob": True, "bytes": 11}}
+    assert utils.decode_base64_values(dict(doc)) == doc
+    # A mixed document decodes only the base64 value
+    mixed = {
+        "real": {"$base64": True, "encoded": "aGVsbG8="},
+        "redacted": {"$blob": True, "bytes": 5},
+    }
+    assert utils.decode_base64_values(mixed) == {
+        "real": b"hello",
+        "redacted": {"$blob": True, "bytes": 5},
+    }
+
+
 @pytest.mark.parametrize(
     "size,expected",
     (

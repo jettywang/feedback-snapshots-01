@@ -44,8 +44,11 @@ from .utils import (
     decode_base64_values,
     dedupe_keys,
     file_progress,
+    find_redacted_blob_keys,
     find_spatialite,
+    is_redacted_blob,
     progressbar,
+    redact_blob,
     rows_from_file,
     sqlite3,
 )
@@ -156,6 +159,19 @@ def load_extension_option(fn):
         "--load-extension",
         multiple=True,
         help="Path to SQLite extension, with optional :entrypoint",
+    )(fn)
+
+
+def redact_blobs_option(fn):
+    return click.option(
+        "--redact-blobs",
+        is_flag=True,
+        default=False,
+        help=(
+            "Redact BLOB values: output a '{$blob: true, bytes: N}' "
+            "placeholder (presence and length only) instead of base64 data. "
+            "Use for external/customer-facing exports, not internal backups"
+        ),
     )(fn)
 
 
@@ -1122,6 +1138,21 @@ def insert_upsert_implementation(
         # docs should all be dictionaries
         docs = (verify_is_dict(doc) for doc in docs)
 
+        def _reject_redacted_blobs(doc: dict[str, Any]) -> dict[str, Any]:
+            redacted_keys = find_redacted_blob_keys(doc)
+            if redacted_keys:
+                raise click.ClickException(
+                    "Cannot import a redacted export: column(s) {} contain a "
+                    "'{{\"$blob\": true, ...}}' placeholder, which holds no "
+                    "bytes. Use an internal backup (base64 '$encoded') to "
+                    "restore real attachment data.".format(
+                        ", ".join(repr(k) for k in redacted_keys)
+                    )
+                )
+            return doc
+
+        docs = (_reject_redacted_blobs(doc) for doc in docs)
+
         # Apply {"$base64": true, ...} decoding, if needed
         docs = (decode_base64_values(doc) for doc in docs)
 
@@ -1978,6 +2009,7 @@ def drop_view(path, view, ignore, load_extension):
     help="Additional databases to attach - specify alias and filepath",
 )
 @output_options
+@redact_blobs_option
 @click.option("-r", "--raw", is_flag=True, help="Raw output, first column of first row")
 @click.option("--raw-lines", is_flag=True, help="Raw output, first column of each row")
 @click.option(
@@ -2002,6 +2034,7 @@ def query(
     fmt,
     json_cols,
     ascii_,
+    redact_blobs,
     raw,
     raw_lines,
     param,
@@ -2049,6 +2082,7 @@ def query(
         arrays,
         json_cols,
         ascii_,
+        redact_blobs,
     )
 
 
@@ -2073,6 +2107,7 @@ def query(
     help='Flatten nested JSON objects, so {"foo": {"bar": 1}} becomes {"foo_bar": 1}',
 )
 @output_options
+@redact_blobs_option
 @click.option("-r", "--raw", is_flag=True, help="Raw output, first column of first row")
 @click.option("--raw-lines", is_flag=True, help="Raw output, first column of each row")
 @click.option(
@@ -2120,6 +2155,7 @@ def memory(
     fmt,
     json_cols,
     ascii_,
+    redact_blobs,
     raw,
     raw_lines,
     param,
@@ -2260,6 +2296,7 @@ def memory(
         arrays,
         json_cols,
         ascii_,
+        redact_blobs,
     )
 
 
@@ -2278,6 +2315,7 @@ def _execute_query(
     arrays,
     json_cols,
     ascii_,
+    redact_blobs=False,
 ):
     with db.conn:
         try:
@@ -2320,7 +2358,15 @@ def _execute_query(
             for row in cursor:
                 writer.writerow(row)
         else:
-            for line in output_rows(cursor, headers, nl, arrays, json_cols, ascii_):
+            for line in output_rows(
+                cursor,
+                headers,
+                nl,
+                arrays,
+                json_cols,
+                ascii_,
+                redact_blobs=redact_blobs,
+            ):
                 click.echo(line)
 
 
@@ -2344,6 +2390,7 @@ def _execute_query(
 )
 @click.option("--quote", is_flag=True, help="Apply FTS quoting rules to search term")
 @output_options
+@redact_blobs_option
 @load_extension_option
 @click.pass_context
 def search(
@@ -2365,6 +2412,7 @@ def search(
     fmt,
     json_cols,
     ascii_,
+    redact_blobs,
     load_extension,
 ):
     """Execute a full-text search against this table
@@ -2410,6 +2458,7 @@ def search(
             fmt=fmt,
             json_cols=json_cols,
             ascii_=ascii_,
+            redact_blobs=redact_blobs,
             param=[("query", q)],
             load_extension=load_extension,
         )
@@ -2450,6 +2499,7 @@ def search(
     help="SQL offset to use",
 )
 @output_options
+@redact_blobs_option
 @load_extension_option
 @click.pass_context
 def rows(
@@ -2471,6 +2521,7 @@ def rows(
     fmt,
     json_cols,
     ascii_,
+    redact_blobs,
     load_extension,
 ):
     """Output all rows in the specified table
@@ -2508,6 +2559,7 @@ def rows(
         param=param,
         json_cols=json_cols,
         ascii_=ascii_,
+        redact_blobs=redact_blobs,
         load_extension=load_extension,
     )
 
@@ -3683,7 +3735,9 @@ FILE_COLUMNS = {
 }
 
 
-def output_rows(iterator, headers, nl, arrays, json_cols, ascii_=False):
+def output_rows(
+    iterator, headers, nl, arrays, json_cols, ascii_=False, redact_blobs=False
+):
     # Duplicate column names would collide as dictionary keys, so rename
     # later occurrences id, id -> id, id_2 - CSV and table output keep
     # the original duplicate headers since they never build dictionaries
@@ -3694,6 +3748,7 @@ def output_rows(iterator, headers, nl, arrays, json_cols, ascii_=False):
     current_iter, next_iter = itertools.tee(iterator, 2)
     next(next_iter, None)
     first = True
+    json_default = json_redacted_blob if redact_blobs else json_binary
     for row, next_row in itertools.zip_longest(current_iter, next_iter):
         is_last = next_row is None
         data = row
@@ -3704,7 +3759,7 @@ def output_rows(iterator, headers, nl, arrays, json_cols, ascii_=False):
             data = dict(zip(headers, data))
         line = "{firstchar}{serialized}{maybecomma}{lastchar}".format(
             firstchar=("[" if first else " ") if not nl else "",
-            serialized=json.dumps(data, default=json_binary, ensure_ascii=ascii_),
+            serialized=json.dumps(data, default=json_default, ensure_ascii=ascii_),
             maybecomma="," if (not nl and not is_last) else "",
             lastchar="]" if (is_last and not nl) else "",
         )
@@ -3730,6 +3785,13 @@ def maybe_json(value):
 def json_binary(value):
     if isinstance(value, bytes):
         return {"$base64": True, "encoded": base64.b64encode(value).decode("latin-1")}
+    else:
+        raise TypeError
+
+
+def json_redacted_blob(value):
+    if isinstance(value, bytes):
+        return redact_blob(value)
     else:
         raise TypeError
 

@@ -188,8 +188,37 @@ def column_affinity(column_type: str) -> type:
     return float
 
 
+# Marker used in place of a BLOB whose bytes must not leave the internal
+# network. It records presence and byte length only, never the content. The
+# shape is distinct from the internal '{"$base64": ...}' backup object so an
+# external redacted export cannot be mistaken for restorable data.
+REDACTED_BLOB_KEY = "$blob"
+
+
+def redact_blob(value: bytes) -> dict[str, Any]:
+    # Build the restricted placeholder for a BLOB value. A zero-length BLOB is
+    # still a real (empty) attachment, so it gets size 0 rather than null.
+    return {REDACTED_BLOB_KEY: True, "bytes": len(value)}
+
+
+def is_redacted_blob(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and cast(dict, value).get(REDACTED_BLOB_KEY) is True
+        and isinstance(cast(dict, value).get("bytes"), int)
+    )
+
+
+def find_redacted_blob_keys(doc: dict[str, Any]) -> list[str]:
+    # Return the names of any columns holding a restricted '{$blob: ...}'
+    # placeholder. These carry no bytes and cannot be turned back into data.
+    return [k for k in doc if is_redacted_blob(doc[k])]
+
+
 def decode_base64_values(doc: dict[str, Any]) -> dict[str, Any]:
-    # Looks for '{"$base64": true..., "encoded": ...}' values and decodes them
+    # Looks for '{"$base64": true..., "encoded": ...}' values and decodes them.
+    # Restricted '{"$blob": true, ...}' placeholders are deliberately left
+    # untouched: they carry no bytes and must not be mistaken for real data.
     to_fix = [
         k
         for k in doc

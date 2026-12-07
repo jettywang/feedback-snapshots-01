@@ -1036,6 +1036,104 @@ def test_query_json_binary(db_path):
     ]
 
 
+@pytest.mark.parametrize("command", ["query", "rows"])
+def test_query_redact_blobs(db_path, command):
+    db = Database(db_path)
+    binary = b"\x89PNG\r\n\x1a\n\x00\xff\xfe"
+    note = 'encoded payload: "aGVsbG8=" looks like base64 but is just text'
+    with db.conn:
+        db.table("files").insert_all(
+            [
+                {"id": 1, "data": binary, "note": note},
+                {"id": 2, "data": b"", "note": "empty attachment"},
+                {"id": 3, "data": None, "note": "no value"},
+            ],
+            pk="id",
+        )
+    if command == "query":
+        args = [
+            db_path,
+            "select id, data, note from files order by id",
+            "--redact-blobs",
+        ]
+    else:
+        args = ["rows", db_path, "files", "--redact-blobs", "--order", "id"]
+    result = CliRunner().invoke(cli.cli, args)
+    assert result.exit_code == 0, str(result)
+    rows = json.loads(result.output.strip())
+    # Binary, zero-length BLOB and NULL stay three distinct states
+    assert rows[0]["data"] == {"$blob": True, "bytes": len(binary)}
+    assert rows[1]["data"] == {"$blob": True, "bytes": 0}
+    assert rows[2]["data"] is None
+    # Ordinary text is passed through untouched
+    assert rows[0]["note"] == note
+    # The restricted placeholders never carry encoded bytes
+    for row in rows:
+        if isinstance(row["data"], dict):
+            assert set(row["data"]) == {"$blob", "bytes"}
+    # Default output still uses the internal base64 convention
+    default = CliRunner().invoke(
+        cli.cli, [db_path, "select data from files where id = 1"]
+    )
+    assert default.exit_code == 0
+    assert json.loads(default.output.strip()) == [
+        {"data": {"$base64": True, "encoded": "iVBORw0KGgoA//4="}}
+    ]
+
+
+def test_query_redact_blobs_nl_and_arrays(db_path):
+    db = Database(db_path)
+    with db.conn:
+        db.table("files").insert({"id": 1, "data": b"abc"}, pk="id")
+    result = CliRunner().invoke(
+        cli.cli,
+        [db_path, "select id, data from files", "--redact-blobs", "--nl"],
+    )
+    assert result.exit_code == 0, str(result)
+    assert json.loads(result.output.strip()) == {
+        "id": 1,
+        "data": {"$blob": True, "bytes": 3},
+    }
+    arrays = CliRunner().invoke(
+        cli.cli,
+        [db_path, "select id, data from files", "--redact-blobs", "--arrays"],
+    )
+    assert arrays.exit_code == 0, str(arrays)
+    assert json.loads(arrays.output.strip()) == [[1, {"$blob": True, "bytes": 3}]]
+
+
+def test_insert_rejects_redacted_blob_placeholder(db_path):
+    result = CliRunner().invoke(
+        cli.cli,
+        ["insert", db_path, "files", "-"],
+        input='{"id": 1, "data": {"$blob": true, "bytes": 11}}',
+    )
+    assert result.exit_code != 0
+    assert "$blob" in result.output
+    # Nothing was inserted
+    db = Database(db_path)
+    assert "files" not in db.table_names()
+
+
+def test_insert_redacted_placeholder_alongside_real_base64(db_path):
+    # A real base64 value must still import; only $blob placeholders are refused
+    ok = CliRunner().invoke(
+        cli.cli,
+        ["insert", db_path, "files", "-"],
+        input='{"id": 1, "data": {"$base64": true, "encoded": "aGVsbG8="}}',
+    )
+    assert ok.exit_code == 0, ok.output
+    db = Database(db_path)
+    assert list(db.query("select data from files")) == [{"data": b"hello"}]
+    # A dict that merely resembles the marker but lacks the shape is left alone
+    plain = CliRunner().invoke(
+        cli.cli,
+        ["insert", db_path, "meta", "-"],
+        input='{"id": 1, "data": {"$blob": false, "bytes": "eleven"}}',
+    )
+    assert plain.exit_code == 0, plain.output
+
+
 @pytest.mark.parametrize(
     "sql,params,expected",
     [

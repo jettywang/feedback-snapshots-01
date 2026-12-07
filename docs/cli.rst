@@ -171,6 +171,46 @@ Binary strings are not valid JSON, so BLOB columns containing binary data will b
         }
     ]
 
+This ``{"$base64": true, "encoded": ...}`` object is the internal backup format: it
+holds the real bytes, and piping the JSON back into ``sqlite-utils insert`` restores
+the original BLOB exactly.
+
+Redacting BLOBs for external use
+################################
+
+The base64 format embeds the full attachment content, which is not suitable for
+exporting to customer support or other external parties. The ``--redact-blobs``
+option replaces every BLOB with a restricted placeholder that records only whether
+an attachment exists and how many bytes it held - never the bytes themselves:
+
+.. code-block:: bash
+
+    sqlite-utils support.db "select id, attachment from tickets" --redact-blobs
+
+.. code-block:: output
+
+    [
+        {
+            "id": 1,
+            "attachment": {"$blob": true, "bytes": 1407}
+        }
+    ]
+
+The two formats are deliberately different objects so an external redacted export
+can never be mistaken for an internal backup:
+
+- A non-empty BLOB becomes ``{"$blob": true, "bytes": N}`` (length only).
+- A real zero-length BLOB becomes ``{"$blob": true, "bytes": 0}`` - an empty
+  attachment is still distinct from a missing value.
+- A ``NULL`` (no value) stays ``null``.
+- Ordinary text columns, including text that merely mentions base64 or encoding,
+  are passed through unchanged.
+
+A redacted file cannot be used to restore data: attempting to ``insert`` JSON
+containing a ``{"$blob": ...}`` placeholder fails with an error, because the
+original bytes are not present. Keep using the default ``$base64`` output (or
+``.dump``) for internal backups, which round-trip the exact bytes.
+
 .. _cli_json_values:
 
 Nested JSON values
