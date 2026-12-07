@@ -1,0 +1,527 @@
+{
+  "scenario_id": "FB-20261208-WORK-58614",
+  "title": "隐私导出策略升级保留历史可核查状态",
+  "generated_at": "2026-12-07T16:36:40Z",
+  "output_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58614/workspace/examples/policy_export_scenario/output",
+  "library": "SmarterCSV::PolicyExport (lib/smarter_csv/policy_export.rb) on SmarterCSV::Writer",
+  "policies": [
+    {
+      "version": "privacy-phone/v1",
+      "field": "phone",
+      "rule_id": "phone-mask-head3-tail4",
+      "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "canonical_spec": {
+        "schema": "smarter-csv-field-rule/v1",
+        "version": "privacy-phone/v1",
+        "field": "phone",
+        "rule_id": "phone-mask-head3-tail4",
+        "spec": {
+          "rule_family": "mobile_mask",
+          "mobile_pattern": "\\A1[3-9]\\d{9}\\z",
+          "keep_head": 3,
+          "keep_tail": 4,
+          "mask_char": "*",
+          "mask_count": 4,
+          "non_matching_values": "passthrough"
+        }
+      },
+      "description": "旧政策：11 位手机号保留前 3 位与后 4 位，中间 4 位掩码；非手机号（如 10086）原样输出。",
+      "approval": {
+        "approval_id": "APR-PRIV-2026-0115-OLD",
+        "approver": "林岚（隐私合规官）",
+        "approved_at": "2026-01-15T10:00:00+08:00",
+        "status": "granted",
+        "role": "policy_publication",
+        "scope": "共享导出列 phone：旧脱敏规则 privacy-phone/v1（保留前3后4）"
+      }
+    },
+    {
+      "version": "privacy-phone/v2",
+      "field": "phone",
+      "rule_id": "phone-mask-head3-tail2",
+      "policy_digest": "6cf4fa4967a710ee3a4d5ff32139e1c1384bd8e868e623c77a46ee315df05288",
+      "canonical_spec": {
+        "schema": "smarter-csv-field-rule/v1",
+        "version": "privacy-phone/v2",
+        "field": "phone",
+        "rule_id": "phone-mask-head3-tail2",
+        "spec": {
+          "rule_family": "mobile_mask",
+          "mobile_pattern": "\\A1[3-9]\\d{9}\\z",
+          "keep_head": 3,
+          "keep_tail": 2,
+          "mask_char": "*",
+          "mask_count": 6,
+          "non_matching_values": "passthrough"
+        }
+      },
+      "description": "新政策：11 位手机号保留前 3 位与后 2 位，中间 6 位掩码；非手机号原样输出。",
+      "approval": {
+        "approval_id": "APR-PRIV-2026-1120-NEW",
+        "approver": "陈思远（数据安全负责人）",
+        "approved_at": "2026-11-20T16:40:00+08:00",
+        "status": "granted",
+        "role": "policy_publication",
+        "scope": "共享导出列 phone：新增强脱敏规则 privacy-phone/v2（保留前3后2）"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "role": "public_delivered",
+      "label": "A 旧规则（切换前启动，交错完成）",
+      "csv": "csv/contacts_old_policy_v1.csv",
+      "receipt": "receipts/contacts_old_policy_v1.receipt.json",
+      "policy_version": "privacy-phone/v1",
+      "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "approval_id": "APR-PRIV-2026-0115-OLD",
+      "sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9"
+    },
+    {
+      "role": "public_delivered",
+      "label": "B 新规则（切换后启动）",
+      "csv": "csv/contacts_new_policy_v2.csv",
+      "receipt": "receipts/contacts_new_policy_v2.receipt.json",
+      "policy_version": "privacy-phone/v2",
+      "policy_digest": "6cf4fa4967a710ee3a4d5ff32139e1c1384bd8e868e623c77a46ee315df05288",
+      "approval_id": "APR-PRIV-2026-1120-NEW",
+      "sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b"
+    },
+    {
+      "role": "public_delivered",
+      "label": "C 回退后旧规则（回退批准）",
+      "csv": "csv/contacts_rollback_v1.csv",
+      "receipt": "receipts/contacts_rollback_v1.receipt.json",
+      "policy_version": "privacy-phone/v1",
+      "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "approval_id": "APR-PRIV-2026-1208-RB01",
+      "sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9"
+    },
+    {
+      "role": "failed_not_published",
+      "label": "D 写出失败（无有效批准回执）",
+      "csv": "csv/contacts_failed_delivery.csv (never published)",
+      "receipt": "receipts/contacts_failed_delivery.failed-receipt.json",
+      "partial": "quarantine/contacts_failed_delivery.csv.partial.w-scenario-04-failed-D.csv",
+      "attempted_policy_version": "privacy-phone/v1",
+      "attempted_approval_id": "APR-PRIV-2026-1208-RB01",
+      "approval_attestation_valid": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "初始当前政策为 v1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 在启动时绑定 v1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 的绑定批准是旧批准",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 完成前公开 CSV 路径不存在",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 的暂存文件在 SmarterCSV 缓冲阶段仍为空",
+      "passed": true,
+      "detail": "staging=0 bytes（行在 SmarterCSV 临时缓冲中）"
+    },
+    {
+      "name": "切换后全局当前政策为 v2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "已启动的 A 仍固定在 v1（不混用规则）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 的固定转换仍产出旧格式",
+      "passed": true,
+      "detail": "139****5678"
+    },
+    {
+      "name": "B 在切换后启动并绑定 v2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "B 的绑定批准是新批准",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "B 的固定转换产出新格式",
+      "passed": true,
+      "detail": "139******78"
+    },
+    {
+      "name": "切换后追加给 A 的行仍由 v1 转换（转换时点在写入时固定）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "B 的第二批由 v2 转换",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "B 回执状态 delivered",
+      "passed": true,
+      "detail": "delivered"
+    },
+    {
+      "name": "A 回执状态 delivered",
+      "passed": true,
+      "detail": "delivered"
+    },
+    {
+      "name": "两份公开 CSV 均已落盘",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A/B 的文件身份（SHA-256）不同",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A/B 绑定的政策版本不同",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A/B 绑定的政策摘要不同",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A/B 绑定的批准不同",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "两份回执都带有效批准 attestation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 读回 SHA-256 与回执身份一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "B 读回 SHA-256 与回执身份一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "A 全部读回单元格符合其绑定的 v1 规则",
+      "passed": true,
+      "detail": "M-001=138****8000, SAME-01=10086, M-002=139****5678, M-003=186****1234"
+    },
+    {
+      "name": "B 全部读回单元格符合其绑定的 v2 规则",
+      "passed": true,
+      "detail": "M-001=138******00, SAME-01=10086, M-002=139******78, M-003=186******34"
+    },
+    {
+      "name": "存在碰巧展示相同文本的样本 SAME-01=10086",
+      "passed": true,
+      "detail": "[{\"id\":\"SAME-01\",\"phone\":\"10086\"}]"
+    },
+    {
+      "name": "区分样本 M-001：A 读回为旧格式 138****8000",
+      "passed": true,
+      "detail": "138****8000"
+    },
+    {
+      "name": "区分样本 M-001：B 读回为新格式 138******00",
+      "passed": true,
+      "detail": "138******00"
+    },
+    {
+      "name": "M-001 在 A 中只匹配 v1 不匹配 v2",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "M-001 在 B 中只匹配 v2 不匹配 v1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SAME-01 在两份文件中都同时符合两版规则（巧合相同）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "回退后当前政策恢复为 v1",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "C 回执 delivered 且读回身份一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "C 采用回退后的 v1 规则且全部单元格匹配",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "C 绑定的政策摘要与历史 A 的 v1 摘要完全一致",
+      "passed": true,
+      "detail": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333 == 0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333"
+    },
+    {
+      "name": "C 的交付批准是回退批准 RB01（区别于 A 的原始批准 0115）",
+      "passed": true,
+      "detail": "APR-PRIV-2026-1208-RB01"
+    },
+    {
+      "name": "C 的政策记录仍保留 v1 原始批准链 reactivates=APR-PRIV-2026-0115-OLD",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "回退产物 C 与历史 A 字节一致（同一规则+同一数据复现）",
+      "passed": true,
+      "detail": "A=e82f926d8d350f16 C=e82f926d8d350f16"
+    },
+    {
+      "name": "A 与 C 的回执身份/批准链不同（同一内容的两次交付）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "当前指针再次切到 v2 后，历史文件 A 仍按其绑定的 v1 解释并核对通过",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "D 的回执状态为 failed",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "失败回执的 approval 为 null（不给不完整文件标注批准）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "失败回执 approval_attestation.valid == false",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "失败原因记录为模拟 IO 写出错误",
+      "passed": true,
+      "detail": "Errno::EIO"
+    },
+    {
+      "name": "D 的公开 CSV 路径从未发布",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "D 没有 delivered 回执（只有 failed 回执）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "D 的部分字节被隔离保留为证据",
+      "passed": true,
+      "detail": "quarantine/contacts_failed_delivery.csv.partial.w-scenario-04-failed-D.csv"
+    },
+    {
+      "name": "D 尝试使用的政策仍是回退后的 v1（失败不改变规则绑定记录）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "隔离的部分文件只含表头与截断行，不是完整成品",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "审计日志记录 write_failed 且 approval_valid=false",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "审计日志恰好记录 3 次成功交付（A/B/C）",
+      "passed": true,
+      "detail": "count=3"
+    }
+  ],
+  "audit_events": [
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "activate_old_policy",
+      "registry_current": "privacy-phone/v1"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "old_writer_a_buffered_before_finalize",
+      "writer_id": "w-scenario-01-old-A",
+      "pinned_policy": "privacy-phone/v1",
+      "registry_current": "privacy-phone/v1"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "switch_to_new_policy",
+      "registry_current": "privacy-phone/v2"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "new_writer_b_started_after_switch",
+      "writer_id": "w-scenario-02-new-B",
+      "pinned_policy": "privacy-phone/v2",
+      "registry_current": "privacy-phone/v2"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "old_writer_a_second_batch_after_switch",
+      "pinned_policy": "privacy-phone/v1",
+      "registry_current": "privacy-phone/v2",
+      "row_count": 4
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "new_writer_b_second_batch",
+      "row_count": 4
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "write_delivered",
+      "writer_id": "w-scenario-02-new-B",
+      "file": "contacts_new_policy_v2.csv",
+      "receipt": "contacts_new_policy_v2.receipt.json",
+      "sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b",
+      "byte_size": 77,
+      "row_count": 4,
+      "policy_version": "privacy-phone/v2",
+      "policy_digest": "6cf4fa4967a710ee3a4d5ff32139e1c1384bd8e868e623c77a46ee315df05288",
+      "approval_id": "APR-PRIV-2026-1120-NEW"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "new_file_b_delivered",
+      "file": "contacts_new_policy_v2.csv",
+      "sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "write_delivered",
+      "writer_id": "w-scenario-01-old-A",
+      "file": "contacts_old_policy_v1.csv",
+      "receipt": "contacts_old_policy_v1.receipt.json",
+      "sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "byte_size": 77,
+      "row_count": 4,
+      "policy_version": "privacy-phone/v1",
+      "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "approval_id": "APR-PRIV-2026-0115-OLD"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "old_file_a_delivered",
+      "file": "contacts_old_policy_v1.csv",
+      "sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "rollback_to_v1",
+      "registry_current": "privacy-phone/v1"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "write_delivered",
+      "writer_id": "w-scenario-03-rollback-C",
+      "file": "contacts_rollback_v1.csv",
+      "receipt": "contacts_rollback_v1.receipt.json",
+      "sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "byte_size": 77,
+      "row_count": 4,
+      "policy_version": "privacy-phone/v1",
+      "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "approval_id": "APR-PRIV-2026-1208-RB01"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "rollback_file_c_delivered",
+      "file": "contacts_rollback_v1.csv"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "failed_write_d_started",
+      "pinned_policy": "privacy-phone/v1",
+      "attempted_approval": "APR-PRIV-2026-1208-RB01"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "write_failed",
+      "writer_id": "w-scenario-04-failed-D",
+      "file": "contacts_failed_delivery.csv",
+      "receipt": "contacts_failed_delivery.failed-receipt.json",
+      "error_class": "Errno::EIO",
+      "error_message": "Input/output error - simulated write failure (after 24 bytes)",
+      "policy_version": "privacy-phone/v1",
+      "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "attempted_approval_id": "APR-PRIV-2026-1208-RB01",
+      "approval_valid": false,
+      "partial_artifact": "quarantine/contacts_failed_delivery.csv.partial.w-scenario-04-failed-D.csv"
+    },
+    {
+      "at": "2026-12-07T16:36:40Z",
+      "schema": "smarter-csv-policy-audit/v1",
+      "event": "scenario_phase",
+      "phase": "failed_write_d_receipted",
+      "status": "failed",
+      "receipt": "contacts_failed_delivery.failed-receipt.json"
+    }
+  ],
+  "evidence_files": [
+    "evidence/readback_evidence.json",
+    "evidence/scenario_report.md",
+    "audit-log.ndjson",
+    "manifest.json"
+  ]
+}

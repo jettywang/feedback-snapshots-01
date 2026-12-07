@@ -1,0 +1,78 @@
+{
+  "schema": "smarter-csv-policy-receipt/v1",
+  "receipt_id": "rcpt-238fb307-a715-46c2-ac1d-1c1f9088dbc1",
+  "status": "delivered",
+  "generated_at": "2026-12-07T16:36:40Z",
+  "writer_id": "w-scenario-02-new-B",
+  "binding_started_at": "2026-12-07T16:36:40Z",
+  "file": {
+    "name": "contacts_new_policy_v2.csv",
+    "relative_path": "csv/contacts_new_policy_v2.csv",
+    "sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b",
+    "byte_size": 77,
+    "row_count": 4,
+    "header": [
+      "id",
+      "phone"
+    ]
+  },
+  "policy": {
+    "version": "privacy-phone/v2",
+    "field": "phone",
+    "rule_id": "phone-mask-head3-tail2",
+    "policy_digest": "6cf4fa4967a710ee3a4d5ff32139e1c1384bd8e868e623c77a46ee315df05288",
+    "canonical_spec": {
+      "schema": "smarter-csv-field-rule/v1",
+      "version": "privacy-phone/v2",
+      "field": "phone",
+      "rule_id": "phone-mask-head3-tail2",
+      "spec": {
+        "rule_family": "mobile_mask",
+        "mobile_pattern": "\\A1[3-9]\\d{9}\\z",
+        "keep_head": 3,
+        "keep_tail": 2,
+        "mask_char": "*",
+        "mask_count": 6,
+        "non_matching_values": "passthrough"
+      }
+    },
+    "description": "新政策：11 位手机号保留前 3 位与后 2 位，中间 6 位掩码；非手机号原样输出。",
+    "approval": {
+      "approval_id": "APR-PRIV-2026-1120-NEW",
+      "approver": "陈思远（数据安全负责人）",
+      "approved_at": "2026-11-20T16:40:00+08:00",
+      "status": "granted",
+      "role": "policy_publication",
+      "scope": "共享导出列 phone：新增强脱敏规则 privacy-phone/v2（保留前3后2）"
+    }
+  },
+  "approval": {
+    "approval_id": "APR-PRIV-2026-1120-NEW",
+    "approver": "陈思远（数据安全负责人）",
+    "approved_at": "2026-11-20T16:40:00+08:00",
+    "status": "granted",
+    "role": "policy_publication",
+    "scope": "共享导出列 phone：新增强脱敏规则 privacy-phone/v2（保留前3后2）"
+  },
+  "activation": {
+    "at": "2026-12-07T16:36:40Z",
+    "action": "switch",
+    "version": "privacy-phone/v2",
+    "rule_id": "phone-mask-head3-tail2",
+    "reason": "隐私导出升级：phone 列启用更强脱敏",
+    "authorization": {
+      "approval_id": "APR-PRIV-2026-1120-NEW",
+      "approver": "陈思远（数据安全负责人）",
+      "approved_at": "2026-11-20T16:40:00+08:00",
+      "status": "granted",
+      "role": "policy_publication",
+      "scope": "共享导出列 phone：新增强脱敏规则 privacy-phone/v2（保留前3后2）"
+    }
+  },
+  "approval_attestation": {
+    "valid": true,
+    "status": "attested",
+    "attested_for_sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b",
+    "attested_at": "2026-12-07T16:36:40Z"
+  }
+}

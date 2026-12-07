@@ -1,0 +1,78 @@
+{
+  "schema": "smarter-csv-policy-receipt/v1",
+  "receipt_id": "rcpt-2c8c8bed-6cb1-4dc9-9214-557d5d953d68",
+  "status": "delivered",
+  "generated_at": "2026-12-07T16:36:40Z",
+  "writer_id": "w-scenario-01-old-A",
+  "binding_started_at": "2026-12-07T16:36:40Z",
+  "file": {
+    "name": "contacts_old_policy_v1.csv",
+    "relative_path": "csv/contacts_old_policy_v1.csv",
+    "sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+    "byte_size": 77,
+    "row_count": 4,
+    "header": [
+      "id",
+      "phone"
+    ]
+  },
+  "policy": {
+    "version": "privacy-phone/v1",
+    "field": "phone",
+    "rule_id": "phone-mask-head3-tail4",
+    "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+    "canonical_spec": {
+      "schema": "smarter-csv-field-rule/v1",
+      "version": "privacy-phone/v1",
+      "field": "phone",
+      "rule_id": "phone-mask-head3-tail4",
+      "spec": {
+        "rule_family": "mobile_mask",
+        "mobile_pattern": "\\A1[3-9]\\d{9}\\z",
+        "keep_head": 3,
+        "keep_tail": 4,
+        "mask_char": "*",
+        "mask_count": 4,
+        "non_matching_values": "passthrough"
+      }
+    },
+    "description": "旧政策：11 位手机号保留前 3 位与后 4 位，中间 4 位掩码；非手机号（如 10086）原样输出。",
+    "approval": {
+      "approval_id": "APR-PRIV-2026-0115-OLD",
+      "approver": "林岚（隐私合规官）",
+      "approved_at": "2026-01-15T10:00:00+08:00",
+      "status": "granted",
+      "role": "policy_publication",
+      "scope": "共享导出列 phone：旧脱敏规则 privacy-phone/v1（保留前3后4）"
+    }
+  },
+  "approval": {
+    "approval_id": "APR-PRIV-2026-0115-OLD",
+    "approver": "林岚（隐私合规官）",
+    "approved_at": "2026-01-15T10:00:00+08:00",
+    "status": "granted",
+    "role": "policy_publication",
+    "scope": "共享导出列 phone：旧脱敏规则 privacy-phone/v1（保留前3后4）"
+  },
+  "activation": {
+    "at": "2026-12-07T16:36:40Z",
+    "action": "activate",
+    "version": "privacy-phone/v1",
+    "rule_id": "phone-mask-head3-tail4",
+    "reason": "基线：共享 CSV phone 列按旧脱敏政策导出",
+    "authorization": {
+      "approval_id": "APR-PRIV-2026-0115-OLD",
+      "approver": "林岚（隐私合规官）",
+      "approved_at": "2026-01-15T10:00:00+08:00",
+      "status": "granted",
+      "role": "policy_publication",
+      "scope": "共享导出列 phone：旧脱敏规则 privacy-phone/v1（保留前3后4）"
+    }
+  },
+  "approval_attestation": {
+    "valid": true,
+    "status": "attested",
+    "attested_for_sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+    "attested_at": "2026-12-07T16:36:40Z"
+  }
+}

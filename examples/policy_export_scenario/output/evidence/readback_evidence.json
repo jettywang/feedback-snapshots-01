@@ -1,0 +1,462 @@
+{
+  "scenario_id": "FB-20261208-WORK-58614",
+  "generated_at": "2026-12-07T16:36:40Z",
+  "field": "phone",
+  "files": {
+    "old_v1_A": {
+      "receipt_id": "rcpt-2c8c8bed-6cb1-4dc9-9214-557d5d953d68",
+      "status": "delivered",
+      "file_name": "contacts_old_policy_v1.csv",
+      "relative_path": "csv/contacts_old_policy_v1.csv",
+      "expected_sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "actual_sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "identity_match": true,
+      "readback_row_count": 4,
+      "bound_policy_version": "privacy-phone/v1",
+      "bound_policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "approval_id": "APR-PRIV-2026-0115-OLD",
+      "approval_attestation_valid": true,
+      "readback_rows": [
+        {
+          "id": "M-001",
+          "phone": "138****8000"
+        },
+        {
+          "id": "SAME-01",
+          "phone": "10086"
+        },
+        {
+          "id": "M-002",
+          "phone": "139****5678"
+        },
+        {
+          "id": "M-003",
+          "phone": "186****1234"
+        }
+      ],
+      "row_checks": [
+        {
+          "id": "M-001",
+          "observed": "138****8000",
+          "source_value": "13800138000",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "138****8000",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "138****8000",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "138******00",
+              "matches": false
+            }
+          ],
+          "invariant_across_all_policies": false
+        },
+        {
+          "id": "SAME-01",
+          "observed": "10086",
+          "source_value": "10086",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "10086",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "10086",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "10086",
+              "matches": true
+            }
+          ],
+          "invariant_across_all_policies": true
+        },
+        {
+          "id": "M-002",
+          "observed": "139****5678",
+          "source_value": "13912345678",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "139****5678",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "139****5678",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "139******78",
+              "matches": false
+            }
+          ],
+          "invariant_across_all_policies": false
+        },
+        {
+          "id": "M-003",
+          "observed": "186****1234",
+          "source_value": "18600001234",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "186****1234",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "186****1234",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "186******34",
+              "matches": false
+            }
+          ],
+          "invariant_across_all_policies": false
+        }
+      ],
+      "all_rows_match_bound_policy": true
+    },
+    "new_v2_B": {
+      "receipt_id": "rcpt-238fb307-a715-46c2-ac1d-1c1f9088dbc1",
+      "status": "delivered",
+      "file_name": "contacts_new_policy_v2.csv",
+      "relative_path": "csv/contacts_new_policy_v2.csv",
+      "expected_sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b",
+      "actual_sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b",
+      "identity_match": true,
+      "readback_row_count": 4,
+      "bound_policy_version": "privacy-phone/v2",
+      "bound_policy_digest": "6cf4fa4967a710ee3a4d5ff32139e1c1384bd8e868e623c77a46ee315df05288",
+      "approval_id": "APR-PRIV-2026-1120-NEW",
+      "approval_attestation_valid": true,
+      "readback_rows": [
+        {
+          "id": "M-001",
+          "phone": "138******00"
+        },
+        {
+          "id": "SAME-01",
+          "phone": "10086"
+        },
+        {
+          "id": "M-002",
+          "phone": "139******78"
+        },
+        {
+          "id": "M-003",
+          "phone": "186******34"
+        }
+      ],
+      "row_checks": [
+        {
+          "id": "M-001",
+          "observed": "138******00",
+          "source_value": "13800138000",
+          "bound_policy_version": "privacy-phone/v2",
+          "bound_expected": "138******00",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "138****8000",
+              "matches": false
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "138******00",
+              "matches": true
+            }
+          ],
+          "invariant_across_all_policies": false
+        },
+        {
+          "id": "SAME-01",
+          "observed": "10086",
+          "source_value": "10086",
+          "bound_policy_version": "privacy-phone/v2",
+          "bound_expected": "10086",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "10086",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "10086",
+              "matches": true
+            }
+          ],
+          "invariant_across_all_policies": true
+        },
+        {
+          "id": "M-002",
+          "observed": "139******78",
+          "source_value": "13912345678",
+          "bound_policy_version": "privacy-phone/v2",
+          "bound_expected": "139******78",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "139****5678",
+              "matches": false
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "139******78",
+              "matches": true
+            }
+          ],
+          "invariant_across_all_policies": false
+        },
+        {
+          "id": "M-003",
+          "observed": "186******34",
+          "source_value": "18600001234",
+          "bound_policy_version": "privacy-phone/v2",
+          "bound_expected": "186******34",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "186****1234",
+              "matches": false
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "186******34",
+              "matches": true
+            }
+          ],
+          "invariant_across_all_policies": false
+        }
+      ],
+      "all_rows_match_bound_policy": true
+    },
+    "rollback_v1_C": {
+      "receipt_id": "rcpt-1ede91b7-0978-4840-b066-1e9a53d3526d",
+      "status": "delivered",
+      "file_name": "contacts_rollback_v1.csv",
+      "relative_path": "csv/contacts_rollback_v1.csv",
+      "expected_sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "actual_sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "identity_match": true,
+      "readback_row_count": 4,
+      "bound_policy_version": "privacy-phone/v1",
+      "bound_policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "approval_id": "APR-PRIV-2026-1208-RB01",
+      "approval_attestation_valid": true,
+      "readback_rows": [
+        {
+          "id": "M-001",
+          "phone": "138****8000"
+        },
+        {
+          "id": "SAME-01",
+          "phone": "10086"
+        },
+        {
+          "id": "M-002",
+          "phone": "139****5678"
+        },
+        {
+          "id": "M-003",
+          "phone": "186****1234"
+        }
+      ],
+      "row_checks": [
+        {
+          "id": "M-001",
+          "observed": "138****8000",
+          "source_value": "13800138000",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "138****8000",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "138****8000",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "138******00",
+              "matches": false
+            }
+          ],
+          "invariant_across_all_policies": false
+        },
+        {
+          "id": "SAME-01",
+          "observed": "10086",
+          "source_value": "10086",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "10086",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "10086",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "10086",
+              "matches": true
+            }
+          ],
+          "invariant_across_all_policies": true
+        },
+        {
+          "id": "M-002",
+          "observed": "139****5678",
+          "source_value": "13912345678",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "139****5678",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "139****5678",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "139******78",
+              "matches": false
+            }
+          ],
+          "invariant_across_all_policies": false
+        },
+        {
+          "id": "M-003",
+          "observed": "186****1234",
+          "source_value": "18600001234",
+          "bound_policy_version": "privacy-phone/v1",
+          "bound_expected": "186****1234",
+          "matches_bound_policy": true,
+          "policy_comparisons": [
+            {
+              "version": "privacy-phone/v1",
+              "expected": "186****1234",
+              "matches": true
+            },
+            {
+              "version": "privacy-phone/v2",
+              "expected": "186******34",
+              "matches": false
+            }
+          ],
+          "invariant_across_all_policies": false
+        }
+      ],
+      "all_rows_match_bound_policy": true
+    }
+  },
+  "cross_file_same_text": {
+    "same_text_rows": [
+      {
+        "id": "SAME-01",
+        "phone": "10086"
+      }
+    ],
+    "files_distinct_identity": {
+      "old_sha256": "e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9",
+      "new_sha256": "e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b",
+      "equal": false
+    },
+    "bound_basis_distinct": {
+      "old_policy_version": "privacy-phone/v1",
+      "old_policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+      "old_approval_id": "APR-PRIV-2026-0115-OLD",
+      "new_policy_version": "privacy-phone/v2",
+      "new_policy_digest": "6cf4fa4967a710ee3a4d5ff32139e1c1384bd8e868e623c77a46ee315df05288",
+      "new_approval_id": "APR-PRIV-2026-1120-NEW"
+    },
+    "conclusion": "相同可见文本不能单独推断规则；读回文件 SHA-256 身份 + 回执绑定的政策版本/摘要/批准才可区分原依据。"
+  },
+  "failed_D": {
+    "receipt": {
+      "schema": "smarter-csv-policy-receipt/v1",
+      "receipt_id": "rcpt-ace2e1b1-1844-48ed-b440-209e96443a06",
+      "status": "failed",
+      "generated_at": "2026-12-07T16:36:40Z",
+      "writer_id": "w-scenario-04-failed-D",
+      "binding_started_at": "2026-12-07T16:36:40Z",
+      "file": {
+        "name": "contacts_failed_delivery.csv",
+        "relative_path": "csv/contacts_failed_delivery.csv",
+        "published": false,
+        "row_count_attempted": 4,
+        "header": [
+          "id",
+          "phone"
+        ]
+      },
+      "policy": {
+        "version": "privacy-phone/v1",
+        "field": "phone",
+        "rule_id": "phone-mask-head3-tail4",
+        "policy_digest": "0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333",
+        "canonical_spec": {
+          "schema": "smarter-csv-field-rule/v1",
+          "version": "privacy-phone/v1",
+          "field": "phone",
+          "rule_id": "phone-mask-head3-tail4",
+          "spec": {
+            "rule_family": "mobile_mask",
+            "mobile_pattern": "\\A1[3-9]\\d{9}\\z",
+            "keep_head": 3,
+            "keep_tail": 4,
+            "mask_char": "*",
+            "mask_count": 4,
+            "non_matching_values": "passthrough"
+          }
+        },
+        "description": "旧政策：11 位手机号保留前 3 位与后 4 位，中间 4 位掩码；非手机号（如 10086）原样输出。",
+        "approval": {
+          "approval_id": "APR-PRIV-2026-0115-OLD",
+          "approver": "林岚（隐私合规官）",
+          "approved_at": "2026-01-15T10:00:00+08:00",
+          "status": "granted",
+          "role": "policy_publication",
+          "scope": "共享导出列 phone：旧脱敏规则 privacy-phone/v1（保留前3后4）"
+        }
+      },
+      "attempted_approval": {
+        "approval_id": "APR-PRIV-2026-1208-RB01",
+        "approver": "隐私合规委员会（应急回退）",
+        "approved_at": "2026-12-08T09:30:00+08:00",
+        "status": "granted",
+        "role": "rollback_authorization",
+        "scope": "新政策切换后导出异常，应急回退 phone 列至 privacy-phone/v1",
+        "reactivates": "APR-PRIV-2026-0115-OLD"
+      },
+      "approval": null,
+      "approval_attestation": {
+        "valid": false,
+        "status": "not_attested",
+        "reason": "delivery_failed_before_publication",
+        "detail": "Errno::EIO: Input/output error - simulated write failure (after 24 bytes)"
+      },
+      "error": {
+        "class": "Errno::EIO",
+        "message": "Input/output error - simulated write failure (after 24 bytes)"
+      },
+      "partial_artifact": {
+        "path": "quarantine/contacts_failed_delivery.csv.partial.w-scenario-04-failed-D.csv",
+        "sha256": "c35ecb499ea639f384568f3cc81adc2cd07dad372c6102a362661eff5a383e2d",
+        "byte_size": 24
+      }
+    },
+    "partial_artifact_text": "id,phone\nM-001,138****80"
+  }
+}

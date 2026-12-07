@@ -1,0 +1,123 @@
+
+------------------------------------------------------------------------------
+Phase 0 — 旧政策 privacy-phone/v1 在效（批准 APR-PRIV-2026-0115-OLD）
+------------------------------------------------------------------------------
+  >> activate_old_policy {"registry_current":"privacy-phone/v1"}
+  [PASS] 初始当前政策为 v1
+
+------------------------------------------------------------------------------
+Phase 1 — 旧规则写入 A 启动，写入第一批后停在完成之前
+------------------------------------------------------------------------------
+  >> old_writer_a_buffered_before_finalize {"writer_id":"w-scenario-01-old-A","pinned_policy":"privacy-phone/v1","registry_current":"privacy-phone/v1"}
+  [PASS] A 在启动时绑定 v1
+  [PASS] A 的绑定批准是旧批准
+  [PASS] A 完成前公开 CSV 路径不存在
+  [PASS] A 的暂存文件在 SmarterCSV 缓冲阶段仍为空 — staging=0 bytes（行在 SmarterCSV 临时缓冲中）
+
+------------------------------------------------------------------------------
+Phase 2 — 切换政策到 privacy-phone/v2（批准 APR-PRIV-2026-1120-NEW）
+------------------------------------------------------------------------------
+  >> switch_to_new_policy {"registry_current":"privacy-phone/v2"}
+  [PASS] 切换后全局当前政策为 v2
+  [PASS] 已启动的 A 仍固定在 v1（不混用规则）
+  [PASS] A 的固定转换仍产出旧格式 — 139****5678
+
+------------------------------------------------------------------------------
+Phase 3 — 切换后启动第二份写入 B，绑定 v2
+------------------------------------------------------------------------------
+  >> new_writer_b_started_after_switch {"writer_id":"w-scenario-02-new-B","pinned_policy":"privacy-phone/v2","registry_current":"privacy-phone/v2"}
+  [PASS] B 在切换后启动并绑定 v2
+  [PASS] B 的绑定批准是新批准
+  [PASS] B 的固定转换产出新格式 — 139******78
+
+------------------------------------------------------------------------------
+Phase 4 — 交错喂入第二批：切换后继续给 A 写行，再给 B 写行
+------------------------------------------------------------------------------
+  >> old_writer_a_second_batch_after_switch {"pinned_policy":"privacy-phone/v1","registry_current":"privacy-phone/v2","row_count":4}
+  [PASS] 切换后追加给 A 的行仍由 v1 转换（转换时点在写入时固定）
+  >> new_writer_b_second_batch {"row_count":4}
+  [PASS] B 的第二批由 v2 转换
+
+------------------------------------------------------------------------------
+Phase 5 — 交错完成两份写入（先交付 B，再交付 A）
+------------------------------------------------------------------------------
+  >> new_file_b_delivered {"file":"contacts_new_policy_v2.csv","sha256":"e2eeafb6c748836a915795e3f0c444e496451f5ae4c01f2652f7bb253caa1c9b"}
+  [PASS] B 回执状态 delivered — delivered
+  >> old_file_a_delivered {"file":"contacts_old_policy_v1.csv","sha256":"e82f926d8d350f162630a778e8e4d242e179a5ad1714f5d315e03c2c601bb3e9"}
+  [PASS] A 回执状态 delivered — delivered
+
+  A 成品 csv/contacts_old_policy_v1.csv（v1 旧规则）:
+      | id,phone
+      | M-001,138****8000
+      | SAME-01,10086
+      | M-002,139****5678
+      | M-003,186****1234
+  B 成品 csv/contacts_new_policy_v2.csv（v2 新规则）:
+      | id,phone
+      | M-001,138******00
+      | SAME-01,10086
+      | M-002,139******78
+      | M-003,186******34
+  [PASS] 两份公开 CSV 均已落盘
+  [PASS] A/B 的文件身份（SHA-256）不同
+  [PASS] A/B 绑定的政策版本不同
+  [PASS] A/B 绑定的政策摘要不同
+  [PASS] A/B 绑定的批准不同
+  [PASS] 两份回执都带有效批准 attestation
+
+------------------------------------------------------------------------------
+Phase 6 — SmarterCSV 读回：文件身份 + 实际采用规则双重核对
+------------------------------------------------------------------------------
+  [PASS] A 读回 SHA-256 与回执身份一致
+  [PASS] B 读回 SHA-256 与回执身份一致
+  [PASS] A 全部读回单元格符合其绑定的 v1 规则 — M-001=138****8000, SAME-01=10086, M-002=139****5678, M-003=186****1234
+  [PASS] B 全部读回单元格符合其绑定的 v2 规则 — M-001=138******00, SAME-01=10086, M-002=139******78, M-003=186******34
+  [PASS] 存在碰巧展示相同文本的样本 SAME-01=10086 — [{"id":"SAME-01","phone":"10086"}]
+  [PASS] 区分样本 M-001：A 读回为旧格式 138****8000 — 138****8000
+  [PASS] 区分样本 M-001：B 读回为新格式 138******00 — 138******00
+  [PASS] M-001 在 A 中只匹配 v1 不匹配 v2
+  [PASS] M-001 在 B 中只匹配 v2 不匹配 v1
+  [PASS] SAME-01 在两份文件中都同时符合两版规则（巧合相同）
+
+------------------------------------------------------------------------------
+Phase 7 — 回退到旧政策 v1（回退批准 APR-PRIV-2026-1208-RB01）并生成 C
+------------------------------------------------------------------------------
+  >> rollback_to_v1 {"registry_current":"privacy-phone/v1"}
+  [PASS] 回退后当前政策恢复为 v1
+  >> rollback_file_c_delivered {"file":"contacts_rollback_v1.csv"}
+  [PASS] C 回执 delivered 且读回身份一致
+  [PASS] C 采用回退后的 v1 规则且全部单元格匹配
+  [PASS] C 绑定的政策摘要与历史 A 的 v1 摘要完全一致 — 0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333 == 0d4a83140b85cb65c9616460f9212e742dedbc1964c52c132c7f2755b8bcb333
+  [PASS] C 的交付批准是回退批准 RB01（区别于 A 的原始批准 0115） — APR-PRIV-2026-1208-RB01
+  [PASS] C 的政策记录仍保留 v1 原始批准链 reactivates=APR-PRIV-2026-0115-OLD
+  [PASS] 回退产物 C 与历史 A 字节一致（同一规则+同一数据复现） — A=e82f926d8d350f16 C=e82f926d8d350f16
+  [PASS] A 与 C 的回执身份/批准链不同（同一内容的两次交付）
+  [PASS] 当前指针再次切到 v2 后，历史文件 A 仍按其绑定的 v1 解释并核对通过
+
+------------------------------------------------------------------------------
+Phase 8 — 回退态下模拟一次写出失败 D，检查回执不得标注有效批准
+------------------------------------------------------------------------------
+  >> failed_write_d_started {"pinned_policy":"privacy-phone/v1","attempted_approval":"APR-PRIV-2026-1208-RB01"}
+  >> failed_write_d_receipted {"status":"failed","receipt":"contacts_failed_delivery.failed-receipt.json"}
+  [PASS] D 的回执状态为 failed
+  [PASS] 失败回执的 approval 为 null（不给不完整文件标注批准）
+  [PASS] 失败回执 approval_attestation.valid == false
+  [PASS] 失败原因记录为模拟 IO 写出错误 — Errno::EIO
+  [PASS] D 的公开 CSV 路径从未发布
+  [PASS] D 没有 delivered 回执（只有 failed 回执）
+  [PASS] D 的部分字节被隔离保留为证据 — quarantine/contacts_failed_delivery.csv.partial.w-scenario-04-failed-D.csv
+  [PASS] D 尝试使用的政策仍是回退后的 v1（失败不改变规则绑定记录）
+  D 隔离的不完整文件 (24 bytes):
+      | id,phone
+      | M-001,138****80
+  [PASS] 隔离的部分文件只含表头与截断行，不是完整成品
+  [PASS] 审计日志记录 write_failed 且 approval_valid=false
+  [PASS] 审计日志恰好记录 3 次成功交付（A/B/C） — count=3
+
+------------------------------------------------------------------------------
+结果汇总
+------------------------------------------------------------------------------
+  检查项 51/51 通过
+  证据目录: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58614/workspace/examples/policy_export_scenario/output
+  清单:     /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58614/workspace/examples/policy_export_scenario/output/manifest.json
+  读回证据: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58614/workspace/examples/policy_export_scenario/output/evidence/readback_evidence.json
