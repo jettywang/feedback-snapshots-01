@@ -1,0 +1,5 @@
+[cutover-fs-v2] freshly written attachment
+key=reports/post-cutover-note.txt
+write-target=official-switch-store
+record=feedback_attachments:att-2002
+这是切换后经正式 :store 目标新写入并保存的附件。

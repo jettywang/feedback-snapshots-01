@@ -1,0 +1,5 @@
+[cutover-fs-v2] same-key duplicate candidate
+key=reports/normal-attachment.txt
+storage=new-cutover-implementation
+note=same key as the legacy attachment but different content
+这是新存储中与旧附件键名相同、内容不同的正常附件（迁移盘点候选）。

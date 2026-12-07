@@ -1,0 +1,5 @@
+[legacy-fs-v1] historical attachment bytes
+key=reports/normal-attachment.txt
+reader=original-shrine-filesystem-approved-mapping
+record=feedback_attachments:att-1001
+这是旧存储中保留的历史正常附件，只能凭明确获准映射读取。

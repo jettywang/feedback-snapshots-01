@@ -1,0 +1,26 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Offline dual-storage cutover drill for the Shrine attachment storage
+# replacement. Run from the repository root:
+#
+#   .feedback/bundle-env exec ruby -Ilib bin/storage_cutover_drill
+#
+# Optional: --workdir=PATH  (defaults to tmp/storage-cutover-drill)
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "shrine/cutover"
+
+workdir = nil
+ARGV.each do |argument|
+  if argument.start_with?("--workdir=")
+    workdir = argument.delete_prefix("--workdir=")
+  elsif argument == "-h" || argument == "--help"
+    puts "Usage: #{$PROGRAM_NAME} [--workdir=PATH]"
+    exit 0
+  end
+end
+
+report = Shrine::Cutover::Drill.run!(workdir: workdir)
+puts report["markdown"]

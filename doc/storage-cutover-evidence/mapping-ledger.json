@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-07T16:30:51.859Z",
+  "entries": [
+    {
+      "id": "map-old-record-approved",
+      "record_ref": "feedback_attachments:att-1001",
+      "source_storage": "store",
+      "key": "reports/normal-attachment.txt",
+      "target_storage": "legacy",
+      "sha256": "56b250a1dc31d587534c4cb013ae7c3ff87881d808b926816149454173e19b56",
+      "size": 250,
+      "status": "approved",
+      "approved_by": "storage-governance@example.test",
+      "approved_at": "2026-12-08T09:00:00Z",
+      "proposed_by": null,
+      "note": "历史记录 att-1001 的原批准读法：旧 Shrine::Storage::FileSystem（legacy）。读取只认此显式映射并校验摘要。",
+      "observed_at": null
+    },
+    {
+      "id": "map-same-key-new-candidate-pending",
+      "record_ref": "feedback_attachments:att-1001",
+      "source_storage": "store",
+      "key": "reports/normal-attachment.txt",
+      "target_storage": "store",
+      "sha256": "f5f122fda3fd824bf0e7f6af952aad8b93cdbfa728b10e205cbf5c76ea66d349",
+      "size": 275,
+      "status": "pending_confirmation",
+      "approved_by": null,
+      "approved_at": null,
+      "proposed_by": "offline-migration-inventory",
+      "note": "离线盘点在新存储发现同名键候选；其摘要与已批准旧字节不同。同名候选不能证明可回退，待存储负责人确认，确认前不得用于旧记录读取。",
+      "observed_at": "2026-12-07T16:30:51.855Z"
+    },
+    {
+      "id": "map-new-write-receipt",
+      "record_ref": "feedback_attachments:att-2002",
+      "source_storage": "store",
+      "key": "reports/post-cutover-note.txt",
+      "target_storage": "store",
+      "sha256": "9226f5071ab9eccb14f6d63e49c0c05660a0423c80777e1390154b8fa9f00298",
+      "size": 218,
+      "status": "write_confirmed",
+      "approved_by": "shrine-uploader:store=CutoverFileSystem",
+      "approved_at": null,
+      "proposed_by": null,
+      "note": "切换后新写附件的写入回执：存储键 :store 即正式目标，映射由真实 upload 记录确认。",
+      "observed_at": "2026-12-07T16:30:51.855Z"
+    }
+  ]
+}
