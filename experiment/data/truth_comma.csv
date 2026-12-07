@@ -1,0 +1,4 @@
+Supplier ID,Contact Email,"Prio; Level","Notes (internal)",Approved? (Yes/No)
+1001,sales@acme.com,"P;1","Dunnings; follow-up; call",Yes
+1002,it@globex.io,"P;2","OK; verified",No
+1003,hr@initech.biz,"P;1","Invoice #A-123; paid",Yes
