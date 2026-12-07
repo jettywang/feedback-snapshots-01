@@ -1,0 +1,6 @@
+review_rowno,source_rowid,key_subject_id,key_resource,key_columns_json,content_sha256
+1,1,u-001,vault-a,"[""subject_id"", ""resource""]",0bb4cb799ff3ab46445e3e415aa6fafd5d725b26e6b82f1cb607fb5bcd0ef245
+2,2,u-002,vault-a,"[""subject_id"", ""resource""]",d6eaba2d5e702e570e8de175dcf42c503360a0d64021052b8760911ef4261797
+3,3,u-003,vault-b,"[""subject_id"", ""resource""]",905a7432b422af38d794d3ed2daf00eac08ff73552706873636ff5253a40ee7f
+4,4,u-004,vault-b,"[""subject_id"", ""resource""]",bdd9fdfb513db8c2b331249ada02c2b7ae01decd4f93efd71f93fc4b816e2f2d
+5,5,u-005,vault-c,"[""subject_id"", ""resource""]",17de7a3a7ea5507e3a118ece197af564ed92940d854193583aeddde9351d3f90

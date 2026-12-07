@@ -1,0 +1,32 @@
+[2026-12-07T16:41:36Z] drill root: /tmp/claude-501/archive_drill
+[2026-12-07T16:41:36Z] step 1/6 build source database (constraints preserved)
+source built: /tmp/claude-501/archive_drill/source_cases.db
+[2026-12-07T16:41:36Z] step 2/6 review copy WITH injected failure (expected non-zero)
+run_id=run-225763000786 status=failed review_db=/tmp/claude-501/archive_drill/run-A-injected-failure/review.db
+[2026-12-07T16:41:36Z] run-A exit code: 3 (3 = a table failed, evidence for others kept)
+[2026-12-07T16:41:36Z] step 3/6 repeat the copy WITHOUT failure (clean rerun)
+run_id=run-a4ccb0d73993 status=ok review_db=/tmp/claude-501/archive_drill/run-B-clean-rerun/review.db
+[2026-12-07T16:41:37Z] step 4/6 verify both copies and write the two review records
+RR-001=pass RR-002=pass run_id=run-225763000786
+RR-001=pass RR-002=fail run_id=run-a4ccb0d73993
+[2026-12-07T16:41:37Z] verify exit codes: run-A=0 run-B=4 (4 expected on clean run)
+[2026-12-07T16:41:37Z] step 5/6 prove source unchanged and integrity intact
+ok
+[2026-12-07T16:41:37Z] step 6/6 finalise read-only review databases and build handoff
+Traceback (most recent call last):
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58627/workspace/archive_drill/make_report.py", line 187, in <module>
+    main()
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58627/workspace/archive_drill/make_report.py", line 182, in main
+    render(args.source_path, args.failed_review_db,
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58627/workspace/archive_drill/make_report.py", line 147, in render
+    csv_info = export_key_maps(clean, outdir)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58627/workspace/archive_drill/make_report.py", line 41, in export_key_maps
+    with open(csv_path, "w", newline="", encoding="utf-8") as handle:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58627/workspace/archive_drill/handoff/case_event__key_map.csv'
+[2026-12-07T16:41:37Z] source sha256: 960e1ddf1e42a06684e4fc92a3e9cb7de27e0de8672647f132c0d57acc50d805
+[2026-12-07T16:41:37Z] read-only review db A (failure evidence): /tmp/claude-501/archive_drill/run-A-injected-failure/review.db
+[2026-12-07T16:41:37Z] read-only review db B (clean handoff):     /tmp/claude-501/archive_drill/run-B-clean-rerun/review.db
+[2026-12-07T16:41:37Z] handoff report: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58627/workspace/archive_drill/handoff/REPORT.md
+[2026-12-07T16:41:37Z] DRILL COMPLETE

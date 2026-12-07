@@ -1,0 +1,14 @@
+{
+  "source_db": {
+    "path": "/tmp/claude-501/archive_drill/source_cases.db",
+    "sha256": "960e1ddf1e42a06684e4fc92a3e9cb7de27e0de8672647f132c0d57acc50d805"
+  },
+  "failed_review_db": {
+    "path": "/tmp/claude-501/archive_drill/run-A-injected-failure/review.db",
+    "sha256": "08de2997f704a52f9d83592ffba4442736fc37b88c2b1d0e305e754093f77515"
+  },
+  "clean_review_db": {
+    "path": "/tmp/claude-501/archive_drill/run-B-clean-rerun/review.db",
+    "sha256": "18c3e6de88405950616aee8ff7c8fffe9972d4c99fac767fec21a0503935f614"
+  }
+}
