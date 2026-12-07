@@ -12,7 +12,9 @@ from .bytes import parse_stylesheet_bytes  # noqa
 from .parser import (  # noqa
     parse_blocks_contents, parse_declaration_list, parse_one_component_value,
     parse_one_declaration, parse_one_rule, parse_rule_list, parse_stylesheet)
-from .serializer import serialize, serialize_identifier  # noqa
+from .serializer import (  # noqa
+    ORIGIN_SYNTHETIC, ORIGIN_TOKEN, serialize, serialize_identifier,
+    serialize_with_provenance)
 from .tokenizer import parse_component_value_list  # noqa
 
 VERSION = __version__ = '1.5.1'

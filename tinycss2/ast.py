@@ -63,9 +63,13 @@ class Node:
         self._serialize_to(chunks.append)
         return ''.join(chunks)
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         """Serialize this node to CSS syntax, writing chunks as Unicode string
         by calling the provided :obj:`write` callback.
+
+        When a provenance tracker is provided, each chunk this node emits is
+        attributed to the node itself (its original source location) rather
+        than to any separator the surrounding serializer may insert.
 
         """
         raise NotImplementedError  # pragma: no cover
@@ -102,17 +106,22 @@ class ParseError(Node):
         self.kind = kind
         self.message = message
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         if self.kind == 'bad-string':
-            write('"[bad string]\n')
+            text = '"[bad string]\n'
         elif self.kind == 'bad-url':
-            write('url([bad url])')
+            text = 'url([bad url])'
         elif self.kind in ')]}':
-            write(self.kind)
+            text = self.kind
         elif self.kind in ('eof-in-string', 'eof-in-url'):
-            pass
+            text = None
         else:  # pragma: no cover
             raise TypeError('Can not serialize %r' % self)
+        if text is None:
+            return
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class Comment(Node):
@@ -136,10 +145,11 @@ class Comment(Node):
         Node.__init__(self, line, column)
         self.value = value
 
-    def _serialize_to(self, write):
-        write('/*')
-        write(self.value)
-        write('*/')
+    def _serialize_to(self, write, tracker=None):
+        text = '/*' + self.value + '*/'
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class WhitespaceToken(Node):
@@ -161,8 +171,10 @@ class WhitespaceToken(Node):
         Node.__init__(self, line, column)
         self.value = value
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write(self.value)
+        if tracker is not None:
+            tracker.write_token(self, self.value)
 
 
 class LiteralToken(Node):
@@ -214,8 +226,10 @@ class LiteralToken(Node):
     def __ne__(self, other):
         return not self == other
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write(self.value)
+        if tracker is not None:
+            tracker.write_token(self, self.value)
 
 
 class IdentToken(Node):
@@ -246,8 +260,11 @@ class IdentToken(Node):
         except UnicodeEncodeError:
             self.lower_value = value
 
-    def _serialize_to(self, write):
-        write(serialize_identifier(self.value))
+    def _serialize_to(self, write, tracker=None):
+        text = serialize_identifier(self.value)
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class AtKeywordToken(Node):
@@ -286,9 +303,11 @@ class AtKeywordToken(Node):
         except UnicodeEncodeError:
             self.lower_value = value
 
-    def _serialize_to(self, write):
-        write('@')
-        write(serialize_identifier(self.value))
+    def _serialize_to(self, write, tracker=None):
+        text = '@' + serialize_identifier(self.value)
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class HashToken(Node):
@@ -320,12 +339,14 @@ class HashToken(Node):
         self.value = value
         self.is_identifier = is_identifier
 
-    def _serialize_to(self, write):
-        write('#')
+    def _serialize_to(self, write, tracker=None):
         if self.is_identifier:
-            write(serialize_identifier(self.value))
+            text = '#' + serialize_identifier(self.value)
         else:
-            write(serialize_name(self.value))
+            text = '#' + serialize_name(self.value)
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class StringToken(Node):
@@ -351,8 +372,10 @@ class StringToken(Node):
         self.value = value
         self.representation = representation
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write(self.representation)
+        if tracker is not None:
+            tracker.write_token(self, self.representation)
 
 
 class URLToken(Node):
@@ -379,8 +402,10 @@ class URLToken(Node):
         self.value = value
         self.representation = representation
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write(self.representation)
+        if tracker is not None:
+            tracker.write_token(self, self.representation)
 
 
 class UnicodeRangeToken(Node):
@@ -407,11 +432,14 @@ class UnicodeRangeToken(Node):
         self.start = start
         self.end = end
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         if self.end == self.start:
-            write('U+%X' % self.start)
+            text = 'U+%X' % self.start
         else:
-            write('U+%X-%X' % (self.start, self.end))
+            text = 'U+%X-%X' % (self.start, self.end)
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class NumberToken(Node):
@@ -448,8 +476,10 @@ class NumberToken(Node):
         self.is_integer = int_value is not None
         self.representation = representation
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write(self.representation)
+        if tracker is not None:
+            tracker.write_token(self, self.representation)
 
 
 class PercentageToken(Node):
@@ -492,9 +522,11 @@ class PercentageToken(Node):
         self.is_integer = int_value is not None
         self.representation = representation
 
-    def _serialize_to(self, write):
-        write(self.representation)
-        write('%')
+    def _serialize_to(self, write, tracker=None):
+        text = self.representation + '%'
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class DimensionToken(Node):
@@ -564,15 +596,16 @@ class DimensionToken(Node):
         except UnicodeEncodeError:
             self.lower_unit = unit
 
-    def _serialize_to(self, write):
-        write(self.representation)
+    def _serialize_to(self, write, tracker=None):
         # Disambiguate with scientific notation
         unit = self.unit
         if unit[0] in 'eE' and (len(unit) == 1 or unit[1] in '+-0123456789'):
-            write('\\65 ')
-            write(serialize_name(unit[1:]))
+            text = self.representation + '\\65 ' + serialize_name(unit[1:])
         else:
-            write(serialize_identifier(unit))
+            text = self.representation + serialize_identifier(unit)
+        write(text)
+        if tracker is not None:
+            tracker.write_token(self, text)
 
 
 class ParenthesesBlock(Node):
@@ -598,10 +631,14 @@ class ParenthesesBlock(Node):
         Node.__init__(self, line, column)
         self.content = content
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write('(')
-        _serialize_to(self.content, write)
+        if tracker is not None:
+            tracker.write_token(self, '(')
+        _serialize_to(self.content, write, tracker)
         write(')')
+        if tracker is not None:
+            tracker.write_token(self, ')')
 
 
 class SquareBracketsBlock(Node):
@@ -627,10 +664,14 @@ class SquareBracketsBlock(Node):
         Node.__init__(self, line, column)
         self.content = content
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write('[')
-        _serialize_to(self.content, write)
+        if tracker is not None:
+            tracker.write_token(self, '[')
+        _serialize_to(self.content, write, tracker)
         write(']')
+        if tracker is not None:
+            tracker.write_token(self, ']')
 
 
 class CurlyBracketsBlock(Node):
@@ -656,10 +697,14 @@ class CurlyBracketsBlock(Node):
         Node.__init__(self, line, column)
         self.content = content
 
-    def _serialize_to(self, write):
+    def _serialize_to(self, write, tracker=None):
         write('{')
-        _serialize_to(self.content, write)
+        if tracker is not None:
+            tracker.write_token(self, '{')
+        _serialize_to(self.content, write, tracker)
         write('}')
+        if tracker is not None:
+            tracker.write_token(self, '}')
 
 
 class FunctionBlock(Node):
@@ -702,10 +747,12 @@ class FunctionBlock(Node):
             self.lower_name = name
         self.arguments = arguments
 
-    def _serialize_to(self, write):
-        write(serialize_identifier(self.name))
-        write('(')
-        _serialize_to(self.arguments, write)
+    def _serialize_to(self, write, tracker=None):
+        prefix = serialize_identifier(self.name) + '('
+        write(prefix)
+        if tracker is not None:
+            tracker.write_token(self, prefix)
+        _serialize_to(self.arguments, write, tracker)
         function = self
         while isinstance(function, FunctionBlock) and function.arguments:
             eof_in_string = (
@@ -715,6 +762,8 @@ class FunctionBlock(Node):
                 return
             function = function.arguments[-1]
         write(')')
+        if tracker is not None:
+            tracker.write_token(self, ')')
 
 
 class Declaration(Node):
@@ -766,12 +815,16 @@ class Declaration(Node):
         self.value = value
         self.important = important
 
-    def _serialize_to(self, write):
-        write(serialize_identifier(self.name))
-        write(':')
-        _serialize_to(self.value, write)
+    def _serialize_to(self, write, tracker=None):
+        prefix = serialize_identifier(self.name) + ':'
+        write(prefix)
+        if tracker is not None:
+            tracker.write_token(self, prefix)
+        _serialize_to(self.value, write, tracker)
         if self.important:
             write('!important')
+            if tracker is not None:
+                tracker.write_token(self, '!important')
 
 
 class QualifiedRule(Node):
@@ -810,11 +863,15 @@ class QualifiedRule(Node):
         self.prelude = prelude
         self.content = content
 
-    def _serialize_to(self, write):
-        _serialize_to(self.prelude, write)
+    def _serialize_to(self, write, tracker=None):
+        _serialize_to(self.prelude, write, tracker)
         write('{')
-        _serialize_to(self.content, write)
+        if tracker is not None:
+            tracker.write_token(self, '{')
+        _serialize_to(self.content, write, tracker)
         write('}')
+        if tracker is not None:
+            tracker.write_token(self, '}')
 
 
 class AtRule(Node):
@@ -874,13 +931,21 @@ class AtRule(Node):
         self.prelude = prelude
         self.content = content
 
-    def _serialize_to(self, write):
-        write('@')
-        write(serialize_identifier(self.at_keyword))
-        _serialize_to(self.prelude, write)
+    def _serialize_to(self, write, tracker=None):
+        prefix = '@' + serialize_identifier(self.at_keyword)
+        write(prefix)
+        if tracker is not None:
+            tracker.write_token(self, prefix)
+        _serialize_to(self.prelude, write, tracker)
         if self.content is None:
             write(';')
+            if tracker is not None:
+                tracker.write_token(self, ';')
         else:
             write('{')
-            _serialize_to(self.content, write)
+            if tracker is not None:
+                tracker.write_token(self, '{')
+            _serialize_to(self.content, write, tracker)
             write('}')
+            if tracker is not None:
+                tracker.write_token(self, '}')

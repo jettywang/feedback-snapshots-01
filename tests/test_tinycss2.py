@@ -7,9 +7,11 @@ import pytest
 from webencodings import Encoding, lookup
 
 from tinycss2 import (  # isort:skip
-    parse_blocks_contents, parse_component_value_list, parse_declaration_list,
+    ORIGIN_SYNTHETIC, ORIGIN_TOKEN, parse_blocks_contents,
+    parse_component_value_list, parse_declaration_list,
     parse_one_component_value, parse_one_declaration, parse_one_rule,
-    parse_rule_list, parse_stylesheet, parse_stylesheet_bytes, serialize)
+    parse_rule_list, parse_stylesheet, parse_stylesheet_bytes, serialize,
+    serialize_with_provenance)
 from tinycss2.ast import (  # isort:skip
     AtKeywordToken, AtRule, Comment, CurlyBracketsBlock, Declaration,
     DimensionToken, FunctionBlock, HashToken, IdentToken, LiteralToken,
@@ -699,6 +701,113 @@ def test_backslash_delim():
     del tokens[1]
     assert [t.type for t in tokens] == ['literal', 'ident']
     assert serialize(tokens) == source
+
+
+def _walk(nodes):
+    for node in nodes:
+        yield node
+        for attr in ('content', 'arguments', 'value', 'prelude'):
+            children = getattr(node, attr, None)
+            if isinstance(children, list):
+                yield from _walk(children)
+
+
+def test_provenance_matches_plain_serialization():
+    tokens = parse_component_value_list('a#b { w: 1px/**/2px }',
+                                        skip_comments=True)
+    output, provenance = serialize_with_provenance(tokens)
+    assert output == serialize(tokens)
+    # The records tile the output exactly, with no gaps or overlaps.
+    offset = 0
+    for record in provenance:
+        assert record.start == offset
+        assert output[record.start:record.end] == record.text
+        offset = record.end
+    assert offset == len(output)
+
+
+def test_provenance_comment_separator_has_no_fake_source():
+    # Reviewer marked two allowed statements separated by a comment; the
+    # backend strips the comment, so the serializer must re-insert /**/.
+    tokens = parse_component_value_list('foo/**/bar', skip_comments=True)
+    assert [(t.type, t.value) for t in tokens] == [
+        ('ident', 'foo'), ('ident', 'bar')]
+    output, provenance = serialize_with_provenance(tokens)
+    assert output == 'foo/**/bar'
+
+    token_records = [p for p in provenance if p.origin == ORIGIN_TOKEN]
+    synthetic = [p for p in provenance if p.origin == ORIGIN_SYNTHETIC]
+
+    # The two token chunks map back to the two original marks.
+    assert [p.node for p in token_records] == tokens
+    assert [(p.source_line, p.source_column) for p in token_records] == [
+        (1, 1), (1, 8)]
+    # The inserted separator carries no originating source of its own.
+    assert len(synthetic) == 1
+    assert synthetic[0].text == '/**/'
+    assert synthetic[0].reason == 'bad-pair'
+    assert synthetic[0].node is None
+    assert synthetic[0].source_line is None
+    assert synthetic[0].source_column is None
+
+
+def test_provenance_round_trip_keeps_boundary():
+    tokens = parse_component_value_list('foo/**/bar', skip_comments=True)
+    output, _ = serialize_with_provenance(tokens)
+    # Stripping comments once more must still yield two separate idents.
+    reparsed = parse_component_value_list(output, skip_comments=True)
+    assert [t.type for t in reparsed] == ['ident', 'ident']
+    assert [t.value for t in reparsed] == ['foo', 'bar']
+
+
+def test_provenance_attributes_every_token_to_a_real_node():
+    tokens = parse_blocks_contents(
+        'a#b { w: 1px/**/2px; c: rgb(1, 2) }', skip_comments=True)
+    output, provenance = serialize_with_provenance(tokens)
+    known_nodes = {id(node) for node in _walk(tokens)}
+    for record in provenance:
+        if record.origin == ORIGIN_TOKEN:
+            assert id(record.node) in known_nodes
+            assert record.source_line == record.node.source_line
+            assert record.source_column == record.node.source_column
+        else:
+            assert record.node is None
+            assert record.source_line is None
+            assert record.source_column is None
+    assert any(p.origin == ORIGIN_SYNTHETIC and p.text == '/**/'
+               for p in provenance)
+
+
+def test_provenance_backslash_newline_is_synthetic():
+    tokens = parse_component_value_list('\\\nfoo')
+    del tokens[1]
+    output, provenance = serialize_with_provenance(tokens)
+    assert output == '\\\nfoo'
+    synthetic = [p for p in provenance if p.origin == ORIGIN_SYNTHETIC]
+    assert len(synthetic) == 1
+    assert synthetic[0].text == '\n'
+    assert synthetic[0].reason == 'backslash-newline'
+    assert synthetic[0].source_line is None
+
+
+def test_provenance_declaration_semicolon_is_synthetic():
+    declarations = parse_declaration_list('color: red; width: 7px',
+                                          skip_comments=True)
+    output, provenance = serialize_with_provenance(declarations)
+    semicolons = [
+        p for p in provenance
+        if p.origin == ORIGIN_SYNTHETIC
+        and p.reason == 'declaration-semicolon']
+    assert len(semicolons) == 2
+    assert all(p.text == ';' and p.node is None for p in semicolons)
+    assert output == 'color: red; width: 7px;'
+
+
+def test_provenance_clean_input_has_no_synthetic_chunks():
+    tokens = parse_component_value_list('color: red;', skip_comments=True)
+    _, provenance = serialize_with_provenance(tokens)
+    assert all(p.origin == ORIGIN_TOKEN for p in provenance)
+
 
 
 def test_escape_in_at_rule():
