@@ -1,0 +1,20 @@
+{
+  "record_id": "MAT-TOKENS-ALPHA",
+  "approval_id": "APR-20261201-ALPHA-TOKENS-210",
+  "decision": "approved_for_release",
+  "material_name": "tokens.css",
+  "catalog_id": "catalog-alpha",
+  "version": "2.1.0",
+  "reviewed_content_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+  "approved_by": "团队样式审核委员会（style-review-board）",
+  "approvers": [
+    "林岚（样式治理）",
+    "周珩（发布安全）"
+  ],
+  "approved_at": "2026-12-01T10:30:00+08:00",
+  "conditions": [
+    "仅清单中绑定该记录的主样式可以引用",
+    "材料内容或哈希变化后必须重新复核"
+  ],
+  "scope_note": "本批准只覆盖 catalog-alpha/tokens.css 2.1.0；catalog-beta 下同名文件仍为声明稿，不在批准范围内。"
+}

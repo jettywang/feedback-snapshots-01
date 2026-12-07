@@ -1,0 +1,25 @@
+/*
+ * 团队共享资料 team-tokens —— 同名文件 tokens.css（目录 catalog-alpha）
+ * 登记记录：MAT-TOKENS-ALPHA
+ * 版本：2.1.0（获准发布的新版本，取代 1.0.0-declared 旧声明稿）
+ * 批准：团队样式审核委员会 2026-12-01，见 APPROVAL-RECORD.json
+ * 本文件字节 sha256 已登记于 registry/materials-manifest.json，
+ * 任何改动都会使清单哈希校验失败，必须重新复核。
+ */
+:root {
+  --tt-color-primary: #1d4ed8;
+  --tt-color-primary-strong: #1e40af;
+  --tt-color-accent: #0ea5e9;
+  --tt-color-surface: #f8fafc;
+  --tt-radius-sm: 6px;
+  --tt-radius-md: 12px;
+  --tt-space-2: 8px;
+  --tt-space-4: 16px;
+  --tt-space-6: 24px;
+  --tt-font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --tt-shadow-card: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.tt-approved-marker::before {
+  content: "catalog-alpha tokens v2.1.0 approved-for-release";
+}

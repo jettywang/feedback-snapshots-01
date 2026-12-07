@@ -1,0 +1,43 @@
+############ 阶段 A：两份同名资料都还是声明 ############
+场景已生成: /tmp/claude-501/release-review-transition-58633/scene（alpha 状态=declared）
+本地清单: /tmp/claude-501/release-review-transition-58633/scene/registry/materials-manifest.json
+--- 阶段 A：alpha 记录查询（此时应为 declaration_only）---
+台账 /tmp/claude-501/release-review-transition-58633/out-declared/ledger/receipts.jsonl：匹配 1 / 5 份回执
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010133-608decfe ⚠️ 仅登记声明（只看过名字）          site_styles/home.css:9:1         未确认批准材料（记录 MAT-TOKENS-ALPHA，仅预览线索）
+[阶段A] site_styles/campaign.css -> MAT-TOKENS-BETA 1.0.0-declared status=declaration_only verdict=declared_only
+[阶段A] site_styles/home.css -> MAT-TOKENS-ALPHA 1.0.0-declared status=declaration_only verdict=declared_only
+
+############ 阶段 B：catalog-alpha/tokens.css 改为获准发布的 2.1.0 新版本 ############
+场景已生成: /tmp/claude-501/release-review-transition-58633/scene（alpha 状态=approved）
+本地清单: /tmp/claude-501/release-review-transition-58633/scene/registry/materials-manifest.json
+[FB-20261208-WORK-58633] 复核运行完成：RUN-20261208010134-f64063
+场景目录：/private/tmp/claude-501/release-review-transition-58633/scene
+解析主样式 4 个，导入 5 条，回执 5 份
+  ❔ 导入文本不在该主样式授权范围内: 1
+  ⚠️ 仅登记声明（只看过名字）: 1
+  🔍 缺材料（仅保留预览线索）: 1
+  ❔ 无清单绑定（仅预览线索）: 1
+  ✅ 已用本地批准资料复核: 1
+
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010134-95fc0a01 ⚠️ 仅登记声明（只看过名字）          site_styles/campaign.css:7:1     未确认批准材料（记录 MAT-TOKENS-BETA，仅预览线索）
+RCP-20261208010134-0b25a10e ✅ 已用本地批准资料复核             site_styles/home.css:9:1         MAT-TOKENS-ALPHA materials/catalog-alpha/tokens.css @ 2.1.0 (3d4e1f3fbb)
+RCP-20261208010134-2b212f9d 🔍 缺材料（仅保留预览线索）           site_styles/legacy.css:8:1       未确认批准材料（记录 MAT-WIDGET-GAMMA，仅预览线索）
+RCP-20261208010134-abf6b00d ❔ 导入文本不在该主样式授权范围内        site_styles/legacy.css:15:1      未确认批准材料（记录 无绑定，仅预览线索）
+RCP-20261208010134-649ade8c ❔ 无清单绑定（仅预览线索）           site_styles/unregistered-page.css:6:1 未确认批准材料（记录 无绑定，仅预览线索）
+
+Markdown 报告：/private/tmp/claude-501/release-review-transition-58633/out-approved/runs/RUN-20261208010134-f64063/review-report.md
+最新报告副本：/private/tmp/claude-501/release-review-transition-58633/out-approved/review-report.md
+解析报告：/private/tmp/claude-501/release-review-transition-58633/out-approved/runs/RUN-20261208010134-f64063/parse-report.json
+绑定报告：/private/tmp/claude-501/release-review-transition-58633/out-approved/runs/RUN-20261208010134-f64063/binding-report.json
+回执台账：/private/tmp/claude-501/release-review-transition-58633/out-approved/ledger/receipts.jsonl
+查询回执：python -m release_review query --out /private/tmp/claude-501/release-review-transition-58633/out-approved
+台账共 5 条回执，签名与文件一致性校验通过
+[阶段B] site_styles/campaign.css (7:1) -> MAT-TOKENS-BETA verdict=declared_only
+        确认材料: None（仅预览线索）
+[阶段B] site_styles/home.css (9:1) -> MAT-TOKENS-ALPHA verdict=verified_approved
+        确认材料: materials/catalog-alpha/tokens.css @ 2.1.0 sha=3d4e1f3fbb04bc35
+[断言通过] alpha 已复核到 2.1.0 批准版本；beta 同名资料仍为 declaration_only，且回执不含 alpha 身份。

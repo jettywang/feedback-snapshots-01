@@ -1,0 +1,128 @@
+{
+  "schema": "release-review-receipt/1",
+  "receipt_id": "RCP-20261208010017-3621c27e",
+  "run_id": "RUN-20261208010017-df8d60",
+  "task_id": "FB-20261208-WORK-58633",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "checker": {
+    "name": "release-review-console",
+    "version": "1.0.0",
+    "parser": "tinycss2",
+    "parser_version": "1.5.1",
+    "parser_entry": "tinycss2.parse_stylesheet + tinycss2.bytes.decode_stylesheet_bytes"
+  },
+  "import": {
+    "occurrence_id": "IMP-SITE-STYLES-LEGACY-CSS-L008-01",
+    "main_stylesheet": "site_styles/legacy.css",
+    "rule_path": "rules[0]",
+    "top_level_index": 0,
+    "line": 8,
+    "column": 1,
+    "url_line": 8,
+    "url_column": 9,
+    "import_url": "widget-kit.css",
+    "url_syntax": "string",
+    "prelude_suffix": "",
+    "parent_chain": [],
+    "rule_text": "@import \"widget-kit.css\";",
+    "serialized_rule": "@import \"widget-kit.css\";",
+    "parse_error": null,
+    "main_sha256": "79d354fd10735a493f2e3275da65f4ddbdb3586882f273c87c43d4e4513a25c4",
+    "encoding": "utf-8"
+  },
+  "binding": {
+    "binding_id": "BND-LEGACY-WIDGET",
+    "main_stylesheet": "site_styles/legacy.css",
+    "import_spec": "widget-kit.css",
+    "record_id": "MAT-WIDGET-GAMMA",
+    "scope_note": "旧版页面对 widget-kit 的引用仅有登记记录、本地缺件。"
+  },
+  "material_record": {
+    "record_id": "MAT-WIDGET-GAMMA",
+    "registered_name": "旧版组件包 widget-kit",
+    "import_name": "widget-kit.css",
+    "catalog_id": "catalog-alpha",
+    "catalog_dir": "materials/catalog-alpha",
+    "local_path": "materials/catalog-alpha/widget-kit.css",
+    "version": "0.9.0-declared",
+    "content_sha256": null,
+    "size_bytes": null,
+    "approval_status": "declaration_only",
+    "material_delivered": false,
+    "declaration": {
+      "declared_by": "旧版活动组",
+      "declared_at": "2026-10-12T11:00:00+08:00",
+      "note": "登记了资料名与用途说明，本地目录中没有实际材料文件。",
+      "declared_preview": "widget-kit：按钮、卡片与面板基础样式（登记时仅附名称和用途）。"
+    }
+  },
+  "material_check": {
+    "exists": false,
+    "resolved_path": "materials/catalog-alpha/widget-kit.css",
+    "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/materials/catalog-alpha/widget-kit.css",
+    "actual_sha256": null,
+    "manifest_sha256": null,
+    "sha_match": null,
+    "actual_size": null,
+    "manifest_size": null,
+    "size_match": null,
+    "read_error": null
+  },
+  "verdict": "missing_material",
+  "confirmed_material": null,
+  "preview_clues": [
+    {
+      "kind": "rule_position",
+      "main_stylesheet": "site_styles/legacy.css",
+      "rule_path": "rules[0]",
+      "source_line": 8,
+      "source_column": 1,
+      "url_source_line": 8,
+      "url_source_column": 9,
+      "import_url": "widget-kit.css",
+      "url_syntax": "string",
+      "rule_text": "@import \"widget-kit.css\";",
+      "serialized_rule": "@import \"widget-kit.css\";",
+      "parent_chain": []
+    },
+    {
+      "kind": "binding",
+      "binding_id": "BND-LEGACY-WIDGET",
+      "main_stylesheet": "site_styles/legacy.css",
+      "import_spec": "widget-kit.css",
+      "record_id": "MAT-WIDGET-GAMMA",
+      "scope_note": "旧版页面对 widget-kit 的引用仅有登记记录、本地缺件。"
+    },
+    {
+      "kind": "manifest_record_declaration",
+      "record_id": "MAT-WIDGET-GAMMA",
+      "registered_name": "旧版组件包 widget-kit",
+      "import_name": "widget-kit.css",
+      "catalog_id": "catalog-alpha",
+      "bound_local_path": "materials/catalog-alpha/widget-kit.css",
+      "version": "0.9.0-declared",
+      "approval_status": "declaration_only",
+      "declaration": {
+        "declared_by": "旧版活动组",
+        "declared_at": "2026-10-12T11:00:00+08:00",
+        "note": "登记了资料名与用途说明，本地目录中没有实际材料文件。",
+        "declared_preview": "widget-kit：按钮、卡片与面板基础样式（登记时仅附名称和用途）。"
+      },
+      "material_delivered": false
+    },
+    {
+      "kind": "material_unavailable",
+      "detail": "清单记录了该材料，但本地目录中没有可读取的实际文件或未登记内容哈希；按要求只保留预览线索。",
+      "expected_local_path": "materials/catalog-alpha/widget-kit.css"
+    },
+    {
+      "kind": "declared_preview_clue",
+      "text": "widget-kit：按钮、卡片与面板基础样式（登记时仅附名称和用途）。"
+    }
+  ],
+  "finding_zh": "导入 'widget-kit.css' 经 BND-LEGACY-WIDGET 绑定到记录 MAT-WIDGET-GAMMA，但本地缺少实际材料（期望 materials/catalog-alpha/widget-kit.css）；只保留规则位置与登记声明等预览线索。",
+  "signature": {
+    "algorithm": "HMAC-SHA256",
+    "hmac_sha256": "6ac76af3818b52e44461f9756f7c5d460fed8119fbf679afbda3a6c32973dc11"
+  }
+}

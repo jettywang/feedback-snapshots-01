@@ -1,0 +1,80 @@
+{
+  "schema": "release-review-receipt/1",
+  "receipt_id": "RCP-20261208010017-6ecb7231",
+  "run_id": "RUN-20261208010017-df8d60",
+  "task_id": "FB-20261208-WORK-58633",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "checker": {
+    "name": "release-review-console",
+    "version": "1.0.0",
+    "parser": "tinycss2",
+    "parser_version": "1.5.1",
+    "parser_entry": "tinycss2.parse_stylesheet + tinycss2.bytes.decode_stylesheet_bytes"
+  },
+  "import": {
+    "occurrence_id": "IMP-SITE-STYLES-LEGACY-CSS-L015-02",
+    "main_stylesheet": "site_styles/legacy.css",
+    "rule_path": "rules[2]",
+    "top_level_index": 2,
+    "line": 15,
+    "column": 1,
+    "url_line": 15,
+    "url_column": 9,
+    "import_url": "site-extras.css",
+    "url_syntax": "string",
+    "prelude_suffix": "",
+    "parent_chain": [],
+    "rule_text": "@import \"site-extras.css\";",
+    "serialized_rule": "@import \"site-extras.css\";",
+    "parse_error": null,
+    "main_sha256": "79d354fd10735a493f2e3275da65f4ddbdb3586882f273c87c43d4e4513a25c4",
+    "encoding": "utf-8"
+  },
+  "binding": null,
+  "material_record": null,
+  "material_check": {
+    "exists": false,
+    "resolved_path": null,
+    "absolute_path": null,
+    "actual_sha256": null,
+    "manifest_sha256": null,
+    "sha_match": null,
+    "actual_size": null,
+    "manifest_size": null,
+    "size_match": null,
+    "read_error": null
+  },
+  "verdict": "binding_target_mismatch",
+  "confirmed_material": null,
+  "preview_clues": [
+    {
+      "kind": "rule_position",
+      "main_stylesheet": "site_styles/legacy.css",
+      "rule_path": "rules[2]",
+      "source_line": 15,
+      "source_column": 1,
+      "url_source_line": 15,
+      "url_source_column": 9,
+      "import_url": "site-extras.css",
+      "url_syntax": "string",
+      "rule_text": "@import \"site-extras.css\";",
+      "serialized_rule": "@import \"site-extras.css\";",
+      "parent_chain": []
+    },
+    {
+      "kind": "import_spec_not_authorized",
+      "detail": "该主样式有绑定，但没有任何绑定的 import_spec 与本导入原文一致。",
+      "authorized_import_specs": [
+        "widget-kit.css"
+      ],
+      "binding_ids": [
+        "BND-LEGACY-WIDGET"
+      ]
+    }
+  ],
+  "finding_zh": "导入原文 'site-extras.css' 不在 site_styles/legacy.css 的授权导入范围内，保留预览线索，不进行材料确认。",
+  "signature": {
+    "algorithm": "HMAC-SHA256",
+    "hmac_sha256": "911a2153a9019c47aff2f6604b1507e741a06bf8423c0df6d42b656db25482dd"
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "task_id": "FB-20261208-WORK-58633",
+  "run_id": "RUN-20261208010017-df8d60",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "scene_root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario",
+  "stylesheet_count": 4,
+  "total_imports": 5,
+  "receipt_count": 5,
+  "verdict_counts": {
+    "declared_only": 1,
+    "verified_approved": 1,
+    "missing_material": 1,
+    "binding_target_mismatch": 1,
+    "unbound_import": 1
+  },
+  "reviewed_imports": [
+    {
+      "receipt_id": "RCP-20261208010017-d3a2ab99",
+      "run_id": "RUN-20261208010017-df8d60",
+      "main_stylesheet": "site_styles/home.css",
+      "position": "9:1",
+      "rule_path": "rules[1]",
+      "import_url": "tokens.css",
+      "rule_text": "@import \"tokens.css\";",
+      "material": {
+        "record_id": "MAT-TOKENS-ALPHA",
+        "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+        "import_name": "tokens.css",
+        "catalog_id": "catalog-alpha",
+        "local_path": "materials/catalog-alpha/tokens.css",
+        "version": "2.1.0",
+        "approval_status": "approved_release",
+        "approved_by": "团队样式审核委员会（style-review-board）",
+        "approved_at": "2026-12-01T10:30:00+08:00",
+        "approval_record": "materials/catalog-alpha/APPROVAL-RECORD.json",
+        "sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+        "manifest_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+        "size_bytes": 922
+      }
+    }
+  ],
+  "name_only_or_preview_imports": [
+    {
+      "receipt_id": "RCP-20261208010017-e6a3e1b2",
+      "main_stylesheet": "site_styles/campaign.css",
+      "position": "7:1",
+      "rule_path": "rules[0]",
+      "import_url": "tokens.css",
+      "rule_text": "@import \"tokens.css\";",
+      "verdict": "declared_only",
+      "binding_record_id": "MAT-TOKENS-BETA",
+      "bound_local_path": "materials/catalog-beta/tokens.css",
+      "reason_zh": "导入 'tokens.css' 虽绑定到同名记录 MAT-TOKENS-BETA（materials/catalog-beta/tokens.css，1.0.0-declared），但该记录 approval_status=declaration_only，仍只记录了声明；审核只认到名字与声明预览，不能报告为已用本地批准资料复核。"
+    },
+    {
+      "receipt_id": "RCP-20261208010017-3621c27e",
+      "main_stylesheet": "site_styles/legacy.css",
+      "position": "8:1",
+      "rule_path": "rules[0]",
+      "import_url": "widget-kit.css",
+      "rule_text": "@import \"widget-kit.css\";",
+      "verdict": "missing_material",
+      "binding_record_id": "MAT-WIDGET-GAMMA",
+      "bound_local_path": "materials/catalog-alpha/widget-kit.css",
+      "reason_zh": "导入 'widget-kit.css' 经 BND-LEGACY-WIDGET 绑定到记录 MAT-WIDGET-GAMMA，但本地缺少实际材料（期望 materials/catalog-alpha/widget-kit.css）；只保留规则位置与登记声明等预览线索。"
+    },
+    {
+      "receipt_id": "RCP-20261208010017-6ecb7231",
+      "main_stylesheet": "site_styles/legacy.css",
+      "position": "15:1",
+      "rule_path": "rules[2]",
+      "import_url": "site-extras.css",
+      "rule_text": "@import \"site-extras.css\";",
+      "verdict": "binding_target_mismatch",
+      "binding_record_id": null,
+      "bound_local_path": null,
+      "reason_zh": "导入原文 'site-extras.css' 不在 site_styles/legacy.css 的授权导入范围内，保留预览线索，不进行材料确认。"
+    },
+    {
+      "receipt_id": "RCP-20261208010017-d59363bd",
+      "main_stylesheet": "site_styles/unregistered-page.css",
+      "position": "6:1",
+      "rule_path": "rules[0]",
+      "import_url": "mystery-kit.css",
+      "rule_text": "@import \"mystery-kit.css\";",
+      "verdict": "unbound_import",
+      "binding_record_id": null,
+      "bound_local_path": null,
+      "reason_zh": "主样式 site_styles/unregistered-page.css 的导入 'mystery-kit.css' 没有清单绑定：审核只看到导入名字与规则位置，保留预览线索，不得视为已复核。"
+    }
+  ],
+  "same_name_manifest_groups": {
+    "tokens.css": [
+      "MAT-TOKENS-ALPHA",
+      "MAT-TOKENS-BETA"
+    ]
+  },
+  "same_name_import_occurrences": {
+    "tokens.css": [
+      {
+        "main_stylesheet": "site_styles/campaign.css",
+        "line": 7,
+        "column": 1,
+        "rule_text": "@import \"tokens.css\";",
+        "binding_id": "BND-CAMPAIGN-BETA-TOKENS",
+        "record_id": "MAT-TOKENS-BETA",
+        "verdict": "declared_only",
+        "confirmed_local_path": null,
+        "receipt_id": "RCP-20261208010017-e6a3e1b2"
+      },
+      {
+        "main_stylesheet": "site_styles/home.css",
+        "line": 9,
+        "column": 1,
+        "rule_text": "@import \"tokens.css\";",
+        "binding_id": "BND-HOME-ALPHA-TOKENS",
+        "record_id": "MAT-TOKENS-ALPHA",
+        "verdict": "verified_approved",
+        "confirmed_local_path": "materials/catalog-alpha/tokens.css",
+        "receipt_id": "RCP-20261208010017-d3a2ab99"
+      }
+    ]
+  },
+  "cross_binding_guard_ok": true,
+  "verified_receipts": [
+    {
+      "receipt_id": "RCP-20261208010017-d3a2ab99",
+      "run_id": "RUN-20261208010017-df8d60",
+      "main_stylesheet": "site_styles/home.css",
+      "position": "9:1",
+      "rule_path": "rules[1]",
+      "import_url": "tokens.css",
+      "rule_text": "@import \"tokens.css\";",
+      "material": {
+        "record_id": "MAT-TOKENS-ALPHA",
+        "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+        "import_name": "tokens.css",
+        "catalog_id": "catalog-alpha",
+        "local_path": "materials/catalog-alpha/tokens.css",
+        "version": "2.1.0",
+        "approval_status": "approved_release",
+        "approved_by": "团队样式审核委员会（style-review-board）",
+        "approved_at": "2026-12-01T10:30:00+08:00",
+        "approval_record": "materials/catalog-alpha/APPROVAL-RECORD.json",
+        "sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+        "manifest_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+        "size_bytes": 922
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "schema": "release-review-receipt/1",
+  "receipt_id": "RCP-20261208010017-d59363bd",
+  "run_id": "RUN-20261208010017-df8d60",
+  "task_id": "FB-20261208-WORK-58633",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "checker": {
+    "name": "release-review-console",
+    "version": "1.0.0",
+    "parser": "tinycss2",
+    "parser_version": "1.5.1",
+    "parser_entry": "tinycss2.parse_stylesheet + tinycss2.bytes.decode_stylesheet_bytes"
+  },
+  "import": {
+    "occurrence_id": "IMP-SITE-STYLES-UNREGISTERED-PAGE-CSS-L006-01",
+    "main_stylesheet": "site_styles/unregistered-page.css",
+    "rule_path": "rules[0]",
+    "top_level_index": 0,
+    "line": 6,
+    "column": 1,
+    "url_line": 6,
+    "url_column": 9,
+    "import_url": "mystery-kit.css",
+    "url_syntax": "string",
+    "prelude_suffix": "",
+    "parent_chain": [],
+    "rule_text": "@import \"mystery-kit.css\";",
+    "serialized_rule": "@import \"mystery-kit.css\";",
+    "parse_error": null,
+    "main_sha256": "ad49f5313e5e9f203bfa110be94c4f71a2dde6996ed21a9e1afea5f5aeff3436",
+    "encoding": "utf-8"
+  },
+  "binding": null,
+  "material_record": null,
+  "material_check": {
+    "exists": false,
+    "resolved_path": null,
+    "absolute_path": null,
+    "actual_sha256": null,
+    "manifest_sha256": null,
+    "sha_match": null,
+    "actual_size": null,
+    "manifest_size": null,
+    "size_match": null,
+    "read_error": null
+  },
+  "verdict": "unbound_import",
+  "confirmed_material": null,
+  "preview_clues": [
+    {
+      "kind": "rule_position",
+      "main_stylesheet": "site_styles/unregistered-page.css",
+      "rule_path": "rules[0]",
+      "source_line": 6,
+      "source_column": 1,
+      "url_source_line": 6,
+      "url_source_column": 9,
+      "import_url": "mystery-kit.css",
+      "url_syntax": "string",
+      "rule_text": "@import \"mystery-kit.css\";",
+      "serialized_rule": "@import \"mystery-kit.css\";",
+      "parent_chain": []
+    },
+    {
+      "kind": "no_binding",
+      "detail": "该主样式未在本地清单的 bindings 中登记任何引用授权。",
+      "authorized_import_specs": []
+    }
+  ],
+  "finding_zh": "主样式 site_styles/unregistered-page.css 的导入 'mystery-kit.css' 没有清单绑定：审核只看到导入名字与规则位置，保留预览线索，不得视为已复核。",
+  "signature": {
+    "algorithm": "HMAC-SHA256",
+    "hmac_sha256": "9a9af04569f975aedf7168aa5ad21e77d6e000ac6a652b6ded25e1ed10c40dd0"
+  }
+}

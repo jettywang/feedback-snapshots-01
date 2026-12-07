@@ -1,0 +1,13 @@
+{
+  "record_id": "MAT-TOKENS-BETA",
+  "declaration_id": "DEC-20261120-BETA-TOKENS",
+  "decision": "declaration_only",
+  "material_name": "tokens.css",
+  "catalog_id": "catalog-beta",
+  "version": "1.0.0-declared",
+  "declared_content_sha256": "eca02e6c50c6d82fa69ab599a89bd82dcaea45d0d66d49d2e22488a8938bb469",
+  "declared_by": "beta 活动组（team-beta）",
+  "declared_at": "2026-11-20T16:00:00+08:00",
+  "status_note": "仅登记资料名称与声明内容；未经过本地批准资料复核，不产生已复核回执。",
+  "preview_clue": "--tt-color-primary: #7c3aed; --tt-radius-md: 6px"
+}

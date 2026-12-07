@@ -1,0 +1,15 @@
+/*
+ * 站点主样式：官网首页（发布后台解析入口之一）
+ * 引用授权：BND-HOME-ALPHA-TOKENS -> MAT-TOKENS-ALPHA
+ * 本主样式只允许引用 catalog-alpha 登记的 tokens.css 记录；
+ * catalog-beta 下存在同名文件，但不在本主样式的绑定范围内。
+ */
+@charset "UTF-8";
+
+@import "tokens.css";
+
+.home-hero {
+  color: var(--tt-color-primary);
+  border-radius: var(--tt-radius-md);
+  font-family: var(--tt-font-family);
+}

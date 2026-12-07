@@ -1,0 +1,41 @@
+== 1/4 生成场景（approved 终态） ==
+场景已生成: scenario（alpha 状态=approved）
+本地清单: scenario/registry/materials-manifest.json
+== 2/4 解析 + 依赖绑定 + 复核回执 ==
+[FB-20261208-WORK-58633] 复核运行完成：RUN-20261208010017-df8d60
+场景目录：/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario
+解析主样式 4 个，导入 5 条，回执 5 份
+  ❔ 导入文本不在该主样式授权范围内: 1
+  ⚠️ 仅登记声明（只看过名字）: 1
+  🔍 缺材料（仅保留预览线索）: 1
+  ❔ 无清单绑定（仅预览线索）: 1
+  ✅ 已用本地批准资料复核: 1
+
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010017-e6a3e1b2 ⚠️ 仅登记声明（只看过名字）          site_styles/campaign.css:7:1     未确认批准材料（记录 MAT-TOKENS-BETA，仅预览线索）
+RCP-20261208010017-d3a2ab99 ✅ 已用本地批准资料复核             site_styles/home.css:9:1         MAT-TOKENS-ALPHA materials/catalog-alpha/tokens.css @ 2.1.0 (3d4e1f3fbb)
+RCP-20261208010017-3621c27e 🔍 缺材料（仅保留预览线索）           site_styles/legacy.css:8:1       未确认批准材料（记录 MAT-WIDGET-GAMMA，仅预览线索）
+RCP-20261208010017-6ecb7231 ❔ 导入文本不在该主样式授权范围内        site_styles/legacy.css:15:1      未确认批准材料（记录 无绑定，仅预览线索）
+RCP-20261208010017-d59363bd ❔ 无清单绑定（仅预览线索）           site_styles/unregistered-page.css:6:1 未确认批准材料（记录 无绑定，仅预览线索）
+
+Markdown 报告：/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/out/runs/RUN-20261208010017-df8d60/review-report.md
+最新报告副本：/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/out/review-report.md
+解析报告：/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/out/runs/RUN-20261208010017-df8d60/parse-report.json
+绑定报告：/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/out/runs/RUN-20261208010017-df8d60/binding-report.json
+回执台账：/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/out/ledger/receipts.jsonl
+查询回执：python -m release_review query --out /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/out
+== 3/4 发布人查询：全部回执 ==
+台账 out/ledger/receipts.jsonl：匹配 5 / 5 份回执
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010017-e6a3e1b2 ⚠️ 仅登记声明（只看过名字）          site_styles/campaign.css:7:1     未确认批准材料（记录 MAT-TOKENS-BETA，仅预览线索）
+RCP-20261208010017-d3a2ab99 ✅ 已用本地批准资料复核             site_styles/home.css:9:1         MAT-TOKENS-ALPHA materials/catalog-alpha/tokens.css @ 2.1.0 (3d4e1f3fbb)
+RCP-20261208010017-3621c27e 🔍 缺材料（仅保留预览线索）           site_styles/legacy.css:8:1       未确认批准材料（记录 MAT-WIDGET-GAMMA，仅预览线索）
+RCP-20261208010017-6ecb7231 ❔ 导入文本不在该主样式授权范围内        site_styles/legacy.css:15:1      未确认批准材料（记录 无绑定，仅预览线索）
+RCP-20261208010017-d59363bd ❔ 无清单绑定（仅预览线索）           site_styles/unregistered-page.css:6:1 未确认批准材料（记录 无绑定，仅预览线索）
+== 4/4 回执台账完整性校验 ==
+台账共 5 条回执，签名与文件一致性校验通过
+
+完成。报告：out/review-report.md；台账：out/ledger/receipts.jsonl
+按记录查询示例：.venv/bin/python -m release_review query --out out --record MAT-TOKENS-ALPHA

@@ -1,0 +1,132 @@
+{
+  "schema": "release-parse-report/1",
+  "run_id": "RUN-20261208010017-df8d60",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "parser": {
+    "name": "tinycss2",
+    "version": "1.5.1"
+  },
+  "stylesheets": [
+    {
+      "main_stylesheet": "site_styles/campaign.css",
+      "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/site_styles/campaign.css",
+      "sha256": "98038d8e311acc693cedfc8ea15a134a82c5eacb7f8eb3bc1a9965da1f333fb7",
+      "encoding": "utf-8",
+      "import_count": 1,
+      "imports": [
+        {
+          "occurrence_id": "IMP-SITE-STYLES-CAMPAIGN-CSS-L007-01",
+          "main_stylesheet": "site_styles/campaign.css",
+          "rule_path": "rules[0]",
+          "top_level_index": 0,
+          "line": 7,
+          "column": 1,
+          "url_line": 7,
+          "url_column": 9,
+          "import_url": "tokens.css",
+          "url_syntax": "string",
+          "prelude_suffix": "",
+          "parent_chain": [],
+          "rule_text": "@import \"tokens.css\";",
+          "serialized_rule": "@import \"tokens.css\";",
+          "parse_error": null
+        }
+      ]
+    },
+    {
+      "main_stylesheet": "site_styles/home.css",
+      "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/site_styles/home.css",
+      "sha256": "365d1a4d8fb95870059f022b276a70270b28f64fa38c6e187e6901d6b450f82e",
+      "encoding": "utf-8",
+      "import_count": 1,
+      "imports": [
+        {
+          "occurrence_id": "IMP-SITE-STYLES-HOME-CSS-L009-01",
+          "main_stylesheet": "site_styles/home.css",
+          "rule_path": "rules[1]",
+          "top_level_index": 1,
+          "line": 9,
+          "column": 1,
+          "url_line": 9,
+          "url_column": 9,
+          "import_url": "tokens.css",
+          "url_syntax": "string",
+          "prelude_suffix": "",
+          "parent_chain": [],
+          "rule_text": "@import \"tokens.css\";",
+          "serialized_rule": "@import \"tokens.css\";",
+          "parse_error": null
+        }
+      ]
+    },
+    {
+      "main_stylesheet": "site_styles/legacy.css",
+      "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/site_styles/legacy.css",
+      "sha256": "79d354fd10735a493f2e3275da65f4ddbdb3586882f273c87c43d4e4513a25c4",
+      "encoding": "utf-8",
+      "import_count": 2,
+      "imports": [
+        {
+          "occurrence_id": "IMP-SITE-STYLES-LEGACY-CSS-L008-01",
+          "main_stylesheet": "site_styles/legacy.css",
+          "rule_path": "rules[0]",
+          "top_level_index": 0,
+          "line": 8,
+          "column": 1,
+          "url_line": 8,
+          "url_column": 9,
+          "import_url": "widget-kit.css",
+          "url_syntax": "string",
+          "prelude_suffix": "",
+          "parent_chain": [],
+          "rule_text": "@import \"widget-kit.css\";",
+          "serialized_rule": "@import \"widget-kit.css\";",
+          "parse_error": null
+        },
+        {
+          "occurrence_id": "IMP-SITE-STYLES-LEGACY-CSS-L015-02",
+          "main_stylesheet": "site_styles/legacy.css",
+          "rule_path": "rules[2]",
+          "top_level_index": 2,
+          "line": 15,
+          "column": 1,
+          "url_line": 15,
+          "url_column": 9,
+          "import_url": "site-extras.css",
+          "url_syntax": "string",
+          "prelude_suffix": "",
+          "parent_chain": [],
+          "rule_text": "@import \"site-extras.css\";",
+          "serialized_rule": "@import \"site-extras.css\";",
+          "parse_error": null
+        }
+      ]
+    },
+    {
+      "main_stylesheet": "site_styles/unregistered-page.css",
+      "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/site_styles/unregistered-page.css",
+      "sha256": "ad49f5313e5e9f203bfa110be94c4f71a2dde6996ed21a9e1afea5f5aeff3436",
+      "encoding": "utf-8",
+      "import_count": 1,
+      "imports": [
+        {
+          "occurrence_id": "IMP-SITE-STYLES-UNREGISTERED-PAGE-CSS-L006-01",
+          "main_stylesheet": "site_styles/unregistered-page.css",
+          "rule_path": "rules[0]",
+          "top_level_index": 0,
+          "line": 6,
+          "column": 1,
+          "url_line": 6,
+          "url_column": 9,
+          "import_url": "mystery-kit.css",
+          "url_syntax": "string",
+          "prelude_suffix": "",
+          "parent_chain": [],
+          "rule_text": "@import \"mystery-kit.css\";",
+          "serialized_rule": "@import \"mystery-kit.css\";",
+          "parse_error": null
+        }
+      ]
+    }
+  ]
+}

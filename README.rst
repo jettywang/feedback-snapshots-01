@@ -24,3 +24,16 @@ required to contribute to tinycss2. Unless explicitly stated otherwise, any
 contribution intentionally submitted for inclusion is licensed under the BSD
 3-clause license, without any additional terms or conditions. For full
 authorship information, see the version control history.
+
+Task companion: stylesheet import release review
+-------------------------------------------------
+
+The ``release_review/`` package is a self-contained scenario built on top of
+tinycss2: it parses ``@import`` rules with their original source positions,
+binds each import to a team-registered local material record through a
+manifest, verifies the actual content hash and approval state, and emits
+signed review receipts. See ``REVIEW_DELIVERY.md`` (acceptance traceability)
+and ``release_review/README.md`` (usage and data model). Run
+``./scripts/run_publish_review.sh`` to reproduce the parsed reports and
+receipts under ``out/``; ``.venv/bin/python -m pytest
+tests/test_release_review.py`` runs the invariant tests.

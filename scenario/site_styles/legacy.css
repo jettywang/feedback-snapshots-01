@@ -1,0 +1,15 @@
+/*
+ * 站点主样式：旧版活动页（计划下线）
+ * 绑定 BND-LEGACY-WIDGET -> MAT-WIDGET-GAMMA：
+ *   widget-kit.css 只有登记声明，catalog-alpha 目录下没有实际文件。
+ * 下面另一条 @import "site-extras.css"; 未在本地清单登记任何绑定，
+ * 审核时只能保留名字与规则位置等预览线索。
+ */
+@import "widget-kit.css";
+
+.legacy-panel {
+  border: 1px solid #d0d7de;
+  padding: var(--tt-space-4, 16px);
+}
+
+@import "site-extras.css";

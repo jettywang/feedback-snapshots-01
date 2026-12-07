@@ -1,0 +1,125 @@
+{
+  "schema": "release-review-receipt/1",
+  "receipt_id": "RCP-20261208010017-e6a3e1b2",
+  "run_id": "RUN-20261208010017-df8d60",
+  "task_id": "FB-20261208-WORK-58633",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "checker": {
+    "name": "release-review-console",
+    "version": "1.0.0",
+    "parser": "tinycss2",
+    "parser_version": "1.5.1",
+    "parser_entry": "tinycss2.parse_stylesheet + tinycss2.bytes.decode_stylesheet_bytes"
+  },
+  "import": {
+    "occurrence_id": "IMP-SITE-STYLES-CAMPAIGN-CSS-L007-01",
+    "main_stylesheet": "site_styles/campaign.css",
+    "rule_path": "rules[0]",
+    "top_level_index": 0,
+    "line": 7,
+    "column": 1,
+    "url_line": 7,
+    "url_column": 9,
+    "import_url": "tokens.css",
+    "url_syntax": "string",
+    "prelude_suffix": "",
+    "parent_chain": [],
+    "rule_text": "@import \"tokens.css\";",
+    "serialized_rule": "@import \"tokens.css\";",
+    "parse_error": null,
+    "main_sha256": "98038d8e311acc693cedfc8ea15a134a82c5eacb7f8eb3bc1a9965da1f333fb7",
+    "encoding": "utf-8"
+  },
+  "binding": {
+    "binding_id": "BND-CAMPAIGN-BETA-TOKENS",
+    "main_stylesheet": "site_styles/campaign.css",
+    "import_spec": "tokens.css",
+    "record_id": "MAT-TOKENS-BETA",
+    "scope_note": "活动页主样式只允许引用 catalog-beta 的同名 tokens 记录。"
+  },
+  "material_record": {
+    "record_id": "MAT-TOKENS-BETA",
+    "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+    "import_name": "tokens.css",
+    "catalog_id": "catalog-beta",
+    "catalog_dir": "materials/catalog-beta",
+    "local_path": "materials/catalog-beta/tokens.css",
+    "version": "1.0.0-declared",
+    "content_sha256": "eca02e6c50c6d82fa69ab599a89bd82dcaea45d0d66d49d2e22488a8938bb469",
+    "size_bytes": 622,
+    "approval_status": "declaration_only",
+    "declaration": {
+      "declared_by": "beta 活动组（team-beta）",
+      "declared_at": "2026-11-20T16:00:00+08:00",
+      "declaration_record": "materials/catalog-beta/DECLARATION-RECORD.json",
+      "note": "仍只记录了声明，未用本地批准资料复核。",
+      "declared_preview": "--tt-color-primary: #7c3aed; --tt-radius-md: 6px"
+    }
+  },
+  "material_check": {
+    "exists": true,
+    "resolved_path": "materials/catalog-beta/tokens.css",
+    "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/materials/catalog-beta/tokens.css",
+    "actual_sha256": "eca02e6c50c6d82fa69ab599a89bd82dcaea45d0d66d49d2e22488a8938bb469",
+    "manifest_sha256": "eca02e6c50c6d82fa69ab599a89bd82dcaea45d0d66d49d2e22488a8938bb469",
+    "sha_match": true,
+    "actual_size": 622,
+    "manifest_size": 622,
+    "size_match": true,
+    "read_error": null
+  },
+  "verdict": "declared_only",
+  "confirmed_material": null,
+  "preview_clues": [
+    {
+      "kind": "rule_position",
+      "main_stylesheet": "site_styles/campaign.css",
+      "rule_path": "rules[0]",
+      "source_line": 7,
+      "source_column": 1,
+      "url_source_line": 7,
+      "url_source_column": 9,
+      "import_url": "tokens.css",
+      "url_syntax": "string",
+      "rule_text": "@import \"tokens.css\";",
+      "serialized_rule": "@import \"tokens.css\";",
+      "parent_chain": []
+    },
+    {
+      "kind": "binding",
+      "binding_id": "BND-CAMPAIGN-BETA-TOKENS",
+      "main_stylesheet": "site_styles/campaign.css",
+      "import_spec": "tokens.css",
+      "record_id": "MAT-TOKENS-BETA",
+      "scope_note": "活动页主样式只允许引用 catalog-beta 的同名 tokens 记录。"
+    },
+    {
+      "kind": "manifest_record_declaration",
+      "record_id": "MAT-TOKENS-BETA",
+      "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+      "import_name": "tokens.css",
+      "catalog_id": "catalog-beta",
+      "bound_local_path": "materials/catalog-beta/tokens.css",
+      "version": "1.0.0-declared",
+      "approval_status": "declaration_only",
+      "declaration": {
+        "declared_by": "beta 活动组（team-beta）",
+        "declared_at": "2026-11-20T16:00:00+08:00",
+        "declaration_record": "materials/catalog-beta/DECLARATION-RECORD.json",
+        "note": "仍只记录了声明，未用本地批准资料复核。",
+        "declared_preview": "--tt-color-primary: #7c3aed; --tt-radius-md: 6px"
+      }
+    },
+    {
+      "kind": "declaration_preview_excerpt",
+      "local_path": "materials/catalog-beta/tokens.css",
+      "label": "该本地文件仅为声明稿预览，未经批准复核，不能作为已确认内容",
+      "text": "/*\n * 团队共享资料 team-tokens —— 与 catalog-alpha 同名的 tokens.css\n * 登记记录：MAT-TOKENS-BETA（目录 catalog-beta）\n * 版本：1.0.0-declared\n * 状态：仍只记录声明（declaration_only），未用本地批准资料复核，\n *       不得作为发布依据；即使 catalog-alpha 的同名文件已获批准，\n *       本目录这份也不会因此被报告为已复核。\n * 声明片段：主色 #7c3aed；圆角 6px（beta 活动组 2026-11-20 登记）。\n */\n:root {\n  --tt-color-primary: #7c3aed; /* DECLARED ONLY - NOT APPRO …[预览截断]"
+    }
+  ],
+  "finding_zh": "导入 'tokens.css' 虽绑定到同名记录 MAT-TOKENS-BETA（materials/catalog-beta/tokens.css，1.0.0-declared），但该记录 approval_status=declaration_only，仍只记录了声明；审核只认到名字与声明预览，不能报告为已用本地批准资料复核。",
+  "signature": {
+    "algorithm": "HMAC-SHA256",
+    "hmac_sha256": "f0b3080c00b59e029df3d9577b53a35683d222e32420bde5304a834ba8f21b01"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schema": "local-materials-manifest/1",
+  "task_id": "FB-20261208-WORK-58633",
+  "title": "发布后台·团队共享资料本地清单与主样式引用绑定",
+  "path_convention": "所有路径相对于场景根目录；绑定按主样式与导入名精确授权，禁止按文件名全局匹配同名资料。",
+  "checksum_algorithm": "sha256",
+  "same_name_guard": "materials/catalog-alpha/tokens.css 与 materials/catalog-beta/tokens.css 同名但属于不同记录；每条导入必须经由其母样式的绑定选择记录，再用清单哈希确认实际内容，字符串路径/文件名不是批准依据。",
+  "records": [
+    {
+      "record_id": "MAT-TOKENS-ALPHA",
+      "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+      "import_name": "tokens.css",
+      "catalog_id": "catalog-alpha",
+      "catalog_dir": "materials/catalog-alpha",
+      "local_path": "materials/catalog-alpha/tokens.css",
+      "version": "2.1.0",
+      "content_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+      "size_bytes": 922,
+      "approval_status": "approved_release",
+      "approval": {
+        "decision": "approved_for_release",
+        "approved_by": "团队样式审核委员会（style-review-board）",
+        "approved_at": "2026-12-01T10:30:00+08:00",
+        "approval_record": "materials/catalog-alpha/APPROVAL-RECORD.json",
+        "release_note": "获准发布的新版本 2.1.0，替换旧声明稿。"
+      }
+    },
+    {
+      "record_id": "MAT-TOKENS-BETA",
+      "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+      "import_name": "tokens.css",
+      "catalog_id": "catalog-beta",
+      "catalog_dir": "materials/catalog-beta",
+      "local_path": "materials/catalog-beta/tokens.css",
+      "version": "1.0.0-declared",
+      "content_sha256": "eca02e6c50c6d82fa69ab599a89bd82dcaea45d0d66d49d2e22488a8938bb469",
+      "size_bytes": 622,
+      "approval_status": "declaration_only",
+      "declaration": {
+        "declared_by": "beta 活动组（team-beta）",
+        "declared_at": "2026-11-20T16:00:00+08:00",
+        "declaration_record": "materials/catalog-beta/DECLARATION-RECORD.json",
+        "note": "仍只记录了声明，未用本地批准资料复核。",
+        "declared_preview": "--tt-color-primary: #7c3aed; --tt-radius-md: 6px"
+      }
+    },
+    {
+      "record_id": "MAT-WIDGET-GAMMA",
+      "registered_name": "旧版组件包 widget-kit",
+      "import_name": "widget-kit.css",
+      "catalog_id": "catalog-alpha",
+      "catalog_dir": "materials/catalog-alpha",
+      "local_path": "materials/catalog-alpha/widget-kit.css",
+      "version": "0.9.0-declared",
+      "content_sha256": null,
+      "size_bytes": null,
+      "approval_status": "declaration_only",
+      "material_delivered": false,
+      "declaration": {
+        "declared_by": "旧版活动组",
+        "declared_at": "2026-10-12T11:00:00+08:00",
+        "note": "登记了资料名与用途说明，本地目录中没有实际材料文件。",
+        "declared_preview": "widget-kit：按钮、卡片与面板基础样式（登记时仅附名称和用途）。"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "binding_id": "BND-HOME-ALPHA-TOKENS",
+      "main_stylesheet": "site_styles/home.css",
+      "import_spec": "tokens.css",
+      "record_id": "MAT-TOKENS-ALPHA",
+      "scope_note": "首页主样式只允许引用 catalog-alpha 的 tokens 记录。"
+    },
+    {
+      "binding_id": "BND-CAMPAIGN-BETA-TOKENS",
+      "main_stylesheet": "site_styles/campaign.css",
+      "import_spec": "tokens.css",
+      "record_id": "MAT-TOKENS-BETA",
+      "scope_note": "活动页主样式只允许引用 catalog-beta 的同名 tokens 记录。"
+    },
+    {
+      "binding_id": "BND-LEGACY-WIDGET",
+      "main_stylesheet": "site_styles/legacy.css",
+      "import_spec": "widget-kit.css",
+      "record_id": "MAT-WIDGET-GAMMA",
+      "scope_note": "旧版页面对 widget-kit 的引用仅有登记记录、本地缺件。"
+    }
+  ]
+}

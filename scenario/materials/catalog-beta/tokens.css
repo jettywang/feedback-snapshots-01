@@ -1,0 +1,14 @@
+/*
+ * 团队共享资料 team-tokens —— 与 catalog-alpha 同名的 tokens.css
+ * 登记记录：MAT-TOKENS-BETA（目录 catalog-beta）
+ * 版本：1.0.0-declared
+ * 状态：仍只记录声明（declaration_only），未用本地批准资料复核，
+ *       不得作为发布依据；即使 catalog-alpha 的同名文件已获批准，
+ *       本目录这份也不会因此被报告为已复核。
+ * 声明片段：主色 #7c3aed；圆角 6px（beta 活动组 2026-11-20 登记）。
+ */
+:root {
+  --tt-color-primary: #7c3aed; /* DECLARED ONLY - NOT APPROVED */
+  --tt-radius-md: 6px;
+  --tt-space-4: 12px;
+}

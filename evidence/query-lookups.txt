@@ -1,0 +1,160 @@
+===== 1) 查批准记录 MAT-TOKENS-ALPHA 的确认回执 =====
+台账 out/ledger/receipts.jsonl：匹配 1 / 5 份回执
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010017-d3a2ab99 ✅ 已用本地批准资料复核             site_styles/home.css:9:1         MAT-TOKENS-ALPHA materials/catalog-alpha/tokens.css @ 2.1.0 (3d4e1f3fbb)
+
+===== 2) 查活动页 campaign.css 的导入复核结论（同名 beta 记录） =====
+台账 out/ledger/receipts.jsonl：匹配 1 / 5 份回执
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010017-e6a3e1b2 ⚠️ 仅登记声明（只看过名字）          site_styles/campaign.css:7:1     未确认批准材料（记录 MAT-TOKENS-BETA，仅预览线索）
+
+===== 3) 查所有缺材料/仅预览线索的回执 =====
+台账 out/ledger/receipts.jsonl：匹配 1 / 5 份回执
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010017-3621c27e 🔍 缺材料（仅保留预览线索）           site_styles/legacy.css:8:1       未确认批准材料（记录 MAT-WIDGET-GAMMA，仅预览线索）
+台账 out/ledger/receipts.jsonl：匹配 1 / 5 份回执
+回执ID                   判定                         主样式:位置                             确认的本地材料
+--------------------------------------------------------------------------------------------------------------
+RCP-20261208010017-d59363bd ❔ 无清单绑定（仅预览线索）           site_styles/unregistered-page.css:6:1 未确认批准材料（记录 无绑定，仅预览线索）
+
+===== 4) 按回执编号查看 alpha 已复核回执的完整内容 =====
+回执编号: RCP-20261208010017-d3a2ab99
+{
+  "schema": "release-review-receipt/1",
+  "receipt_id": "RCP-20261208010017-d3a2ab99",
+  "run_id": "RUN-20261208010017-df8d60",
+  "task_id": "FB-20261208-WORK-58633",
+  "issued_at": "2026-12-08T01:00:17+08:00",
+  "checker": {
+    "name": "release-review-console",
+    "version": "1.0.0",
+    "parser": "tinycss2",
+    "parser_version": "1.5.1",
+    "parser_entry": "tinycss2.parse_stylesheet + tinycss2.bytes.decode_stylesheet_bytes"
+  },
+  "import": {
+    "occurrence_id": "IMP-SITE-STYLES-HOME-CSS-L009-01",
+    "main_stylesheet": "site_styles/home.css",
+    "rule_path": "rules[1]",
+    "top_level_index": 1,
+    "line": 9,
+    "column": 1,
+    "url_line": 9,
+    "url_column": 9,
+    "import_url": "tokens.css",
+    "url_syntax": "string",
+    "prelude_suffix": "",
+    "parent_chain": [],
+    "rule_text": "@import \"tokens.css\";",
+    "serialized_rule": "@import \"tokens.css\";",
+    "parse_error": null,
+    "main_sha256": "365d1a4d8fb95870059f022b276a70270b28f64fa38c6e187e6901d6b450f82e",
+    "encoding": "utf-8"
+  },
+  "binding": {
+    "binding_id": "BND-HOME-ALPHA-TOKENS",
+    "main_stylesheet": "site_styles/home.css",
+    "import_spec": "tokens.css",
+    "record_id": "MAT-TOKENS-ALPHA",
+    "scope_note": "首页主样式只允许引用 catalog-alpha 的 tokens 记录。"
+  },
+  "material_record": {
+    "record_id": "MAT-TOKENS-ALPHA",
+    "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+    "import_name": "tokens.css",
+    "catalog_id": "catalog-alpha",
+    "catalog_dir": "materials/catalog-alpha",
+    "local_path": "materials/catalog-alpha/tokens.css",
+    "version": "2.1.0",
+    "content_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+    "size_bytes": 922,
+    "approval_status": "approved_release",
+    "approval": {
+      "decision": "approved_for_release",
+      "approved_by": "团队样式审核委员会（style-review-board）",
+      "approved_at": "2026-12-01T10:30:00+08:00",
+      "approval_record": "materials/catalog-alpha/APPROVAL-RECORD.json",
+      "release_note": "获准发布的新版本 2.1.0，替换旧声明稿。"
+    }
+  },
+  "material_check": {
+    "exists": true,
+    "resolved_path": "materials/catalog-alpha/tokens.css",
+    "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58633/workspace/scenario/materials/catalog-alpha/tokens.css",
+    "actual_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+    "manifest_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+    "sha_match": true,
+    "actual_size": 922,
+    "manifest_size": 922,
+    "size_match": true,
+    "read_error": null
+  },
+  "verdict": "verified_approved",
+  "confirmed_material": {
+    "record_id": "MAT-TOKENS-ALPHA",
+    "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+    "import_name": "tokens.css",
+    "catalog_id": "catalog-alpha",
+    "local_path": "materials/catalog-alpha/tokens.css",
+    "version": "2.1.0",
+    "approval_status": "approved_release",
+    "approved_by": "团队样式审核委员会（style-review-board）",
+    "approved_at": "2026-12-01T10:30:00+08:00",
+    "approval_record": "materials/catalog-alpha/APPROVAL-RECORD.json",
+    "sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+    "manifest_sha256": "3d4e1f3fbb04bc35617b4e8d0830521bd29e74309b3ab17e4b8cc5382560806f",
+    "size_bytes": 922
+  },
+  "preview_clues": [
+    {
+      "kind": "rule_position",
+      "main_stylesheet": "site_styles/home.css",
+      "rule_path": "rules[1]",
+      "source_line": 9,
+      "source_column": 1,
+      "url_source_line": 9,
+      "url_source_column": 9,
+      "import_url": "tokens.css",
+      "url_syntax": "string",
+      "rule_text": "@import \"tokens.css\";",
+      "serialized_rule": "@import \"tokens.css\";",
+      "parent_chain": []
+    },
+    {
+      "kind": "binding",
+      "binding_id": "BND-HOME-ALPHA-TOKENS",
+      "main_stylesheet": "site_styles/home.css",
+      "import_spec": "tokens.css",
+      "record_id": "MAT-TOKENS-ALPHA",
+      "scope_note": "首页主样式只允许引用 catalog-alpha 的 tokens 记录。"
+    },
+    {
+      "kind": "manifest_record_declaration",
+      "record_id": "MAT-TOKENS-ALPHA",
+      "registered_name": "团队共享设计令牌（同名资料 tokens.css）",
+      "import_name": "tokens.css",
+      "catalog_id": "catalog-alpha",
+      "bound_local_path": "materials/catalog-alpha/tokens.css",
+      "version": "2.1.0",
+      "approval_status": "approved_release",
+      "approval": {
+        "decision": "approved_for_release",
+        "approved_by": "团队样式审核委员会（style-review-board）",
+        "approved_at": "2026-12-01T10:30:00+08:00",
+        "approval_record": "materials/catalog-alpha/APPROVAL-RECORD.json",
+        "release_note": "获准发布的新版本 2.1.0，替换旧声明稿。"
+      }
+    }
+  ],
+  "finding_zh": "导入 'tokens.css'（site_styles/home.css:9:1）经绑定 BND-HOME-ALPHA-TOKENS 确认到本地批准材料 materials/catalog-alpha/tokens.css（2.1.0，sha256 3d4e1f3fbb04…），内容哈希与获准发布版本一致，复核通过。",
+  "signature": {
+    "algorithm": "HMAC-SHA256",
+    "hmac_sha256": "48159006d0e0a9a22039bde8b1fd92827359c1bb723fe80aa6b328347fb25a5e"
+  }
+}
+
+===== 5) 台账签名与一致性校验 =====
+台账共 5 条回执，签名与文件一致性校验通过

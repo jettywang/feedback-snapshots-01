@@ -1,0 +1,12 @@
+/*
+ * 站点主样式：活动落地页（发布后台解析入口之一）
+ * 引用授权：BND-CAMPAIGN-BETA-TOKENS -> MAT-TOKENS-BETA
+ * 与 home.css 的导入文本逐字相同（同为 @import "tokens.css";），
+ * 但母样式绑定的是另一个本地目录的同名记录，复核结论必须不同。
+ */
+@import "tokens.css";
+
+.campaign-banner {
+  color: var(--tt-color-primary);
+  border-radius: var(--tt-radius-md);
+}
