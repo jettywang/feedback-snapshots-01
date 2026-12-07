@@ -11,8 +11,9 @@ Example usage::
 
 """
 
-from .parser import parse
+from .evidence import Diagnostic, DocumentEvidence
+from .parser import HTMLParser, parse
 
-__all__ = ["parse"]
+__all__ = ["Diagnostic", "DocumentEvidence", "HTMLParser", "parse"]
 
 VERSION = __version__ = "2.1.0"

@@ -4,6 +4,21 @@ Changelog
 tinyhtml5 changelog
 -------------------
 
+2.2.0
+~~~~~
+
+Features:
+
+* Add reviewer-facing forensic evidence. Reusing a single
+  :class:`~tinyhtml5.parser.HTMLParser` across several documents now records an
+  immutable :class:`~tinyhtml5.evidence.DocumentEvidence` per document on
+  ``HTMLParser.evidence``. Each snapshot keeps the source encoding, source
+  positions and stable event identities of the diagnostics of the tree that was
+  actually adopted: diagnostics of a superseded encoding guess and low-level
+  stream diagnostics are filtered out, and snapshots are detached from later
+  mutation of the parser or its inputs. The legacy ``HTMLParser.errors`` list is
+  unchanged.
+
 2.1.0
 ~~~~~
 

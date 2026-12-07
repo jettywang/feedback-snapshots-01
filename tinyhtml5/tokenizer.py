@@ -62,6 +62,9 @@ class HTMLTokenizer:
                 yield {
                     "type": Token.PARSE_ERROR,
                     "data": self.stream.errors.pop(0),
+                    # Low-level stream diagnostics (e.g. invalid code points)
+                    # are not meant for reviewer-facing forensic evidence.
+                    "stream_error": True,
                 }
             while self.token_queue:
                 yield self.token_queue.popleft()

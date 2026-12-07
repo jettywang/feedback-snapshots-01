@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from . import inputstream
 from .constants import (
     ReparseError,
@@ -15,6 +17,7 @@ from .constants import (
     space_characters,
     special_elements,
 )
+from .evidence import Diagnostic, DocumentEvidence
 from .tokenizer import HTMLTokenizer
 from .treebuilder import Marker, TreeBuilder
 
@@ -66,17 +69,38 @@ class HTMLParser:
     def __init__(self, namespace_html_elements=True):
         self.tree = TreeBuilder(namespace_html_elements)
         self.errors = []
+        # Reviewer-facing forensic evidence, one DocumentEvidence per parsed
+        # document. This is kept separate from ``errors``: it survives parser
+        # reuse and never shares mutable state with the parser or its inputs.
+        self.evidence = []
+        self._diagnostic_count = 0
+        self._document_count = 0
         self.phases = {name: cls(self, self.tree) for name, cls in _phases.items()}
 
-    def _parse(self, stream, container=None, scripting=False, **kwargs):
+    def _parse(self, stream, container=None, scripting=False, source=None, **kwargs):
         self.container = container
         self.scripting = scripting
+        # Identify the document inside the batch. The identity is resolved once
+        # and stored by value, so later changes to a caller-provided input
+        # mapping cannot rewrite the collected evidence.
+        if source is None:
+            source = self._document_count
+        self._current_source = source
+        self._document_count += 1
+        # Diagnostics are collected per parse attempt: a re-parse triggered by
+        # an encoding correction starts from an empty list, discarding the
+        # diagnostics of the superseded guess.
+        self._attempt_diagnostics = []
+        self._parse_attempts = 0
         self.tokenizer = HTMLTokenizer(stream, parser=self, **kwargs)
-        self.reset()
         try:
+            self.reset()
+            self._parse_attempts += 1
             self.main_loop()
         except ReparseError:
             self.reset()
+            self._attempt_diagnostics = []
+            self._parse_attempts += 1
             self.main_loop()
 
     def reset(self):
@@ -146,7 +170,9 @@ class HTMLParser:
                 type = new_token["type"]
 
                 if type == Token.PARSE_ERROR:
-                    self.parse_error(new_token["data"], new_token.get("datavars", {}))
+                    self.parse_error(
+                        new_token["data"], new_token.get("datavars", {}),
+                        stream_error=new_token.get("stream_error", False))
                     new_token = None
                 else:
                     if (len(self.tree.open_elements) == 0 or
@@ -194,28 +220,64 @@ class HTMLParser:
             if reprocess:
                 assert self.phase not in phases
 
-    def parse(self, stream, full_tree=False, **kwargs):
+    def parse(self, stream, full_tree=False, source=None, **kwargs):
         """Parse a HTML document into a well-formed tree.
 
         If ``full_tree`` is ``True``, return the whole tree.
 
-        """
-        self._parse(stream, **kwargs)
-        return self.tree.get_document(full_tree)
+        ``source`` optionally identifies the document inside a batch and is
+        stored on the collected :class:`~tinyhtml5.evidence.DocumentEvidence`.
 
-    def parse_fragment(self, stream, container="div", **kwargs):
+        """
+        self._parse(stream, source=source, **kwargs)
+        tree = self.tree.get_document(full_tree)
+        self._record_evidence(tree)
+        return tree
+
+    def parse_fragment(self, stream, container="div", source=None, **kwargs):
         """Parse a HTML fragment into a well-formed tree fragment.
 
         ``container`` is the tag name of the fragment’s container.
 
         """
-        self._parse(stream, container=container, **kwargs)
-        return self.tree.get_fragment()
+        self._parse(stream, container=container, source=source, **kwargs)
+        tree = self.tree.get_fragment()
+        self._record_evidence(tree)
+        return tree
 
-    def parse_error(self, errorcode, datavars=None):
+    def parse_error(self, errorcode, datavars=None, stream_error=False):
         if datavars is None:
             datavars = {}
-        self.errors.append((self.tokenizer.stream.position(), errorcode, datavars))
+        position = self.tokenizer.stream.position()
+        self.errors.append((position, errorcode, datavars))
+        if not stream_error:
+            encoding, confidence = self.tokenizer.stream.encoding
+            self._diagnostic_count += 1
+            self._attempt_diagnostics.append(Diagnostic(
+                error=errorcode,
+                position=position,
+                variables=datavars,
+                encoding=encoding.name,
+                encoding_confidence=confidence,
+                sequence=self._diagnostic_count))
+
+    def _record_evidence(self, tree):
+        """Freeze the diagnostics of the adopted tree into the evidence list.
+
+        Only the diagnostics of the final (adopted) parse attempt are kept, and
+        low-level stream diagnostics are already filtered out in
+        :meth:`parse_error`. The resulting snapshot owns its data and keeps a
+        reference to the adopted tree, decoupled from the mutable parser.
+
+        """
+        encoding, confidence = self.tokenizer.stream.encoding
+        self.evidence.append(DocumentEvidence(
+            source=deepcopy(self._current_source),
+            diagnostics=tuple(self._attempt_diagnostics),
+            encoding=encoding.name,
+            encoding_confidence=confidence,
+            attempts=self._parse_attempts,
+            tree=tree))
 
     def adjust_mathml_attributes(self, token):
         adjust_attributes(token, adjust_mathml_attributes)
