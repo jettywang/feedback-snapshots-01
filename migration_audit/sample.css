@@ -1,0 +1,15 @@
+.demo {
+  color: #20242a;
+  font-size: 16px;
+
+  @media (min-width: 480px) {
+    color: #0b5fff;
+    &:hover {
+      color: #ffffff;
+    }
+  }
+
+  &:focus {
+    outline: 2px solid #0b5fff;
+  }
+}

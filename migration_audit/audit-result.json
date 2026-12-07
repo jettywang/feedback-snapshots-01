@@ -1,0 +1,1138 @@
+{
+  "environment": {
+    "python": "3.12.11",
+    "tinycss2": "1.5.1",
+    "root": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58634/workspace",
+    "fixture": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58634/workspace/migration_audit/sample.css"
+  },
+  "source": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}\n",
+  "derived_texts": {
+    "outer_body": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+    "media_body": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+    "hover_rule": "&:hover {\n      color: #ffffff;\n    }",
+    "focus_rule": "&:focus {\n    outline: 2px solid #0b5fff;\n  }"
+  },
+  "reports": {
+    "complete_rule": {
+      "label": "完整规则：本地片段整体",
+      "entry": "parse_one_rule",
+      "parameters": {
+        "skip_comments": true
+      },
+      "input": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}\n",
+      "node_count_including_tokens": 1,
+      "nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+          "ancestry": [],
+          "prelude_text": ".demo ",
+          "content_token_count": 25
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+          "ancestry": [],
+          "prelude_text": ".demo ",
+          "content_token_count": 25
+        }
+      ],
+      "errors": [],
+      "list_serialization": null,
+      "list_serialization_roundtrip": null
+    },
+    "outer_block_text": {
+      "label": "外层块内容：外层规则 content 的序列化文本",
+      "entry": "parse_blocks_contents",
+      "parameters": {},
+      "input": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "node_count_including_tokens": 9,
+      "nodes": [
+        {
+          "type": "whitespace",
+          "line": 1,
+          "column": 1,
+          "serialized": "\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #20242a"
+        },
+        {
+          "type": "whitespace",
+          "line": 2,
+          "column": 18,
+          "serialized": "\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "declaration",
+          "line": 3,
+          "column": 3,
+          "serialized": "font-size: 16px",
+          "ancestry": [],
+          "name": "font-size",
+          "lower_name": "font-size",
+          "important": false,
+          "value_text": " 16px"
+        },
+        {
+          "type": "whitespace",
+          "line": 3,
+          "column": 19,
+          "serialized": "\n\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "at-rule",
+          "line": 5,
+          "column": 3,
+          "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 480px) ",
+          "content_is_token_list": true,
+          "content_token_count": 13
+        },
+        {
+          "type": "whitespace",
+          "line": 10,
+          "column": 4,
+          "serialized": "\n\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 12,
+          "column": 3,
+          "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+          "ancestry": [],
+          "prelude_text": "&:focus ",
+          "content_token_count": 11
+        },
+        {
+          "type": "whitespace",
+          "line": 14,
+          "column": 4,
+          "serialized": "\n",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #20242a"
+        },
+        {
+          "type": "declaration",
+          "line": 3,
+          "column": 3,
+          "serialized": "font-size: 16px",
+          "ancestry": [],
+          "name": "font-size",
+          "lower_name": "font-size",
+          "important": false,
+          "value_text": " 16px"
+        },
+        {
+          "type": "at-rule",
+          "line": 5,
+          "column": 3,
+          "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 480px) ",
+          "content_is_token_list": true,
+          "content_token_count": 13
+        },
+        {
+          "type": "qualified-rule",
+          "line": 12,
+          "column": 3,
+          "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+          "ancestry": [],
+          "prelude_text": "&:focus ",
+          "content_token_count": 11
+        }
+      ],
+      "errors": [],
+      "list_serialization": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "list_serialization_roundtrip": true
+    },
+    "outer_block_tokens": {
+      "label": "外层块内容：直接传入 outer_rule.content 组件值",
+      "entry": "parse_blocks_contents(rule.content)",
+      "nodes": [
+        {
+          "type": "whitespace",
+          "line": 1,
+          "column": 8,
+          "serialized": "\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #20242a"
+        },
+        {
+          "type": "whitespace",
+          "line": 2,
+          "column": 18,
+          "serialized": "\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "declaration",
+          "line": 3,
+          "column": 3,
+          "serialized": "font-size: 16px",
+          "ancestry": [],
+          "name": "font-size",
+          "lower_name": "font-size",
+          "important": false,
+          "value_text": " 16px"
+        },
+        {
+          "type": "whitespace",
+          "line": 3,
+          "column": 19,
+          "serialized": "\n\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "at-rule",
+          "line": 5,
+          "column": 3,
+          "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 480px) ",
+          "content_is_token_list": true,
+          "content_token_count": 13
+        },
+        {
+          "type": "whitespace",
+          "line": 10,
+          "column": 4,
+          "serialized": "\n\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 12,
+          "column": 3,
+          "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+          "ancestry": [],
+          "prelude_text": "&:focus ",
+          "content_token_count": 11
+        },
+        {
+          "type": "whitespace",
+          "line": 14,
+          "column": 4,
+          "serialized": "\n",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #20242a"
+        },
+        {
+          "type": "declaration",
+          "line": 3,
+          "column": 3,
+          "serialized": "font-size: 16px",
+          "ancestry": [],
+          "name": "font-size",
+          "lower_name": "font-size",
+          "important": false,
+          "value_text": " 16px"
+        },
+        {
+          "type": "at-rule",
+          "line": 5,
+          "column": 3,
+          "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 480px) ",
+          "content_is_token_list": true,
+          "content_token_count": 13
+        },
+        {
+          "type": "qualified-rule",
+          "line": 12,
+          "column": 3,
+          "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+          "ancestry": [],
+          "prelude_text": "&:focus ",
+          "content_token_count": 11
+        }
+      ],
+      "errors": [],
+      "list_serialization": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "list_serialization_roundtrip": true
+    },
+    "inner_block_text": {
+      "label": "内层块内容：@media content 的序列化文本",
+      "entry": "parse_blocks_contents",
+      "parameters": {},
+      "input": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "node_count_including_tokens": 5,
+      "nodes": [
+        {
+          "type": "whitespace",
+          "line": 1,
+          "column": 1,
+          "serialized": "\n    ",
+          "ancestry": []
+        },
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #0b5fff"
+        },
+        {
+          "type": "whitespace",
+          "line": 2,
+          "column": 20,
+          "serialized": "\n    ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 3,
+          "column": 5,
+          "serialized": "&:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "&:hover ",
+          "content_token_count": 7
+        },
+        {
+          "type": "whitespace",
+          "line": 5,
+          "column": 6,
+          "serialized": "\n  ",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #0b5fff"
+        },
+        {
+          "type": "qualified-rule",
+          "line": 3,
+          "column": 5,
+          "serialized": "&:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "&:hover ",
+          "content_token_count": 7
+        }
+      ],
+      "errors": [],
+      "list_serialization": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "list_serialization_roundtrip": true
+    },
+    "inner_block_tokens": {
+      "label": "内层块内容：直接传入 media.content 组件值",
+      "entry": "parse_blocks_contents(at_rule.content)",
+      "nodes": [
+        {
+          "type": "whitespace",
+          "line": 5,
+          "column": 30,
+          "serialized": "\n    ",
+          "ancestry": []
+        },
+        {
+          "type": "declaration",
+          "line": 6,
+          "column": 5,
+          "serialized": "color: #0b5fff",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #0b5fff"
+        },
+        {
+          "type": "whitespace",
+          "line": 6,
+          "column": 20,
+          "serialized": "\n    ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 7,
+          "column": 5,
+          "serialized": "&:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "&:hover ",
+          "content_token_count": 7
+        },
+        {
+          "type": "whitespace",
+          "line": 9,
+          "column": 6,
+          "serialized": "\n  ",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 6,
+          "column": 5,
+          "serialized": "color: #0b5fff",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #0b5fff"
+        },
+        {
+          "type": "qualified-rule",
+          "line": 7,
+          "column": 5,
+          "serialized": "&:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "&:hover ",
+          "content_token_count": 7
+        }
+      ],
+      "errors": [],
+      "list_serialization": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "list_serialization_roundtrip": true
+    },
+    "legacy_outer_declaration_list": {
+      "label": "旧声明列表入口读取外层块文本",
+      "entry": "parse_declaration_list",
+      "parameters": {
+        "skip_whitespace": true
+      },
+      "input": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "node_count_including_tokens": 4,
+      "nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #20242a"
+        },
+        {
+          "type": "declaration",
+          "line": 3,
+          "column": 3,
+          "serialized": "font-size: 16px",
+          "ancestry": [],
+          "name": "font-size",
+          "lower_name": "font-size",
+          "important": false,
+          "value_text": " 16px"
+        },
+        {
+          "type": "at-rule",
+          "line": 5,
+          "column": 3,
+          "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 480px) ",
+          "content_is_token_list": true,
+          "content_token_count": 13
+        },
+        {
+          "type": "error",
+          "line": 12,
+          "column": 3,
+          "serialized": null,
+          "ancestry": [],
+          "kind": "invalid",
+          "message": "Expected <ident> for declaration name, got literal."
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #20242a"
+        },
+        {
+          "type": "declaration",
+          "line": 3,
+          "column": 3,
+          "serialized": "font-size: 16px",
+          "ancestry": [],
+          "name": "font-size",
+          "lower_name": "font-size",
+          "important": false,
+          "value_text": " 16px"
+        },
+        {
+          "type": "at-rule",
+          "line": 5,
+          "column": 3,
+          "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 480px) ",
+          "content_is_token_list": true,
+          "content_token_count": 13
+        },
+        {
+          "type": "error",
+          "line": 12,
+          "column": 3,
+          "serialized": null,
+          "ancestry": [],
+          "kind": "invalid",
+          "message": "Expected <ident> for declaration name, got literal."
+        }
+      ],
+      "errors": [
+        {
+          "line": 12,
+          "column": 3,
+          "kind": "invalid",
+          "message": "Expected <ident> for declaration name, got literal."
+        }
+      ],
+      "list_serialization": null,
+      "list_serialization_roundtrip": null,
+      "list_serialization_error": "TypeError: Can not serialize <ParseError invalid>"
+    },
+    "legacy_inner_declaration_list": {
+      "label": "旧声明列表入口读取内层块文本",
+      "entry": "parse_declaration_list",
+      "parameters": {
+        "skip_whitespace": true
+      },
+      "input": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "node_count_including_tokens": 2,
+      "nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #0b5fff"
+        },
+        {
+          "type": "error",
+          "line": 3,
+          "column": 5,
+          "serialized": null,
+          "ancestry": [],
+          "kind": "invalid",
+          "message": "Expected <ident> for declaration name, got literal."
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " #0b5fff"
+        },
+        {
+          "type": "error",
+          "line": 3,
+          "column": 5,
+          "serialized": null,
+          "ancestry": [],
+          "kind": "invalid",
+          "message": "Expected <ident> for declaration name, got literal."
+        }
+      ],
+      "errors": [
+        {
+          "line": 3,
+          "column": 5,
+          "kind": "invalid",
+          "message": "Expected <ident> for declaration name, got literal."
+        }
+      ],
+      "list_serialization": null,
+      "list_serialization_roundtrip": null,
+      "list_serialization_error": "TypeError: Can not serialize <ParseError invalid>"
+    },
+    "outer_block_via_one_rule": {
+      "label": "外层块文本误按单条完整规则读取",
+      "entry": "parse_one_rule",
+      "parameters": {
+        "skip_comments": true
+      },
+      "input": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "node_count_including_tokens": 1,
+      "nodes": [
+        {
+          "type": "error",
+          "line": 12,
+          "column": 3,
+          "serialized": null,
+          "ancestry": [],
+          "kind": "extra-input",
+          "message": "Expected a single rule, got literal after the first rule."
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "error",
+          "line": 12,
+          "column": 3,
+          "serialized": null,
+          "ancestry": [],
+          "kind": "extra-input",
+          "message": "Expected a single rule, got literal after the first rule."
+        }
+      ],
+      "errors": [
+        {
+          "line": 12,
+          "column": 3,
+          "kind": "extra-input",
+          "message": "Expected a single rule, got literal after the first rule."
+        }
+      ],
+      "list_serialization": null,
+      "list_serialization_roundtrip": null
+    },
+    "inner_block_via_one_rule": {
+      "label": "内层块文本误按单条完整规则读取",
+      "entry": "parse_one_rule",
+      "parameters": {
+        "skip_comments": true
+      },
+      "input": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "node_count_including_tokens": 1,
+      "nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "color: #0b5fff;\n    &:hover ",
+          "content_token_count": 7
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "color: #0b5fff;\n    &:hover ",
+          "content_token_count": 7
+        }
+      ],
+      "errors": [],
+      "list_serialization": null,
+      "list_serialization_roundtrip": null
+    },
+    "same_text_node_kind_pair": {
+      "text": "&:hover {\n      color: #ffffff;\n    }",
+      "new_block_entry": {
+        "type": "qualified-rule",
+        "line": 1,
+        "column": 1,
+        "serialized": "&:hover {\n      color: #ffffff;\n    }",
+        "ancestry": [],
+        "prelude_text": "&:hover ",
+        "content_token_count": 7
+      },
+      "legacy_declaration_entry": {
+        "type": "error",
+        "line": 1,
+        "column": 1,
+        "serialized": null,
+        "ancestry": [],
+        "kind": "invalid",
+        "message": "Expected <ident> for declaration name, got literal."
+      },
+      "rule_entry": {
+        "type": "qualified-rule",
+        "line": 1,
+        "column": 1,
+        "serialized": "&:hover {\n      color: #ffffff;\n    }",
+        "ancestry": [],
+        "prelude_text": "&:hover ",
+        "content_token_count": 7
+      }
+    },
+    "same_text_serialization_collision": {
+      "text": "color: red;\n@media (min-width: 400px) {\n  color: blue;\n}\n",
+      "serialization": {
+        "new_blocks": "color: red;\n@media (min-width: 400px) {\n  color: blue;\n}\n",
+        "old_rule_list": "color: red;\n@media (min-width: 400px) {\n  color: blue;\n}\n",
+        "new_matches_input": true,
+        "old_rule_list_matches_input": true,
+        "new_and_old_rule_serializations_equal": true
+      },
+      "new_top_level_semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 1,
+          "column": 1,
+          "serialized": "color: red",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " red"
+        },
+        {
+          "type": "at-rule",
+          "line": 2,
+          "column": 1,
+          "serialized": "@media (min-width: 400px) {\n  color: blue;\n}",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 400px) ",
+          "content_is_token_list": true,
+          "content_token_count": 7
+        }
+      ],
+      "old_rule_list_top_level_semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": "color: red;\n@media (min-width: 400px) {\n  color: blue;\n}",
+          "ancestry": [],
+          "prelude_text": "color: red;\n@media (min-width: 400px) ",
+          "content_token_count": 7
+        }
+      ],
+      "old_declaration_list_top_level_semantic_nodes": [
+        {
+          "type": "declaration",
+          "line": 1,
+          "column": 1,
+          "serialized": "color: red",
+          "ancestry": [],
+          "name": "color",
+          "lower_name": "color",
+          "important": false,
+          "value_text": " red"
+        },
+        {
+          "type": "at-rule",
+          "line": 2,
+          "column": 1,
+          "serialized": "@media (min-width: 400px) {\n  color: blue;\n}",
+          "ancestry": [],
+          "at_keyword": "media",
+          "lower_at_keyword": "media",
+          "prelude_text": " (min-width: 400px) ",
+          "content_is_token_list": true,
+          "content_token_count": 7
+        }
+      ],
+      "review_consequence": "Both trees serialize to the same CSS text, but parse_rule_list classifies the declaration + @media block body as one QualifiedRule whose prelude contains the declarations and whose block is the @media body. parse_blocks_contents classifies direct declarations and the conditional AtRule separately."
+    },
+    "complete_rule_via_blocks": {
+      "label": "完整片段也走块内容入口（兼容性观察，非推荐顶层入口）",
+      "entry": "parse_blocks_contents",
+      "parameters": {},
+      "input": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}\n",
+      "node_count_including_tokens": 2,
+      "nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+          "ancestry": [],
+          "prelude_text": ".demo ",
+          "content_token_count": 25
+        },
+        {
+          "type": "whitespace",
+          "line": 15,
+          "column": 2,
+          "serialized": "\n",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+          "ancestry": [],
+          "prelude_text": ".demo ",
+          "content_token_count": 25
+        }
+      ],
+      "errors": [],
+      "list_serialization": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}\n",
+      "list_serialization_roundtrip": true
+    },
+    "complete_rule_via_rule_list": {
+      "label": "完整片段走旧规则列表入口",
+      "entry": "parse_rule_list",
+      "parameters": {},
+      "input": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}\n",
+      "node_count_including_tokens": 2,
+      "nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+          "ancestry": [],
+          "prelude_text": ".demo ",
+          "content_token_count": 25
+        },
+        {
+          "type": "whitespace",
+          "line": 15,
+          "column": 2,
+          "serialized": "\n",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 1,
+          "column": 1,
+          "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+          "ancestry": [],
+          "prelude_text": ".demo ",
+          "content_token_count": 25
+        }
+      ],
+      "errors": [],
+      "list_serialization": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}\n",
+      "list_serialization_roundtrip": true
+    },
+    "legacy_rule_list_outer_block": {
+      "label": "旧规则列表入口读取外层块内容",
+      "entry": "parse_rule_list",
+      "parameters": {},
+      "input": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "node_count_including_tokens": 5,
+      "nodes": [
+        {
+          "type": "whitespace",
+          "line": 1,
+          "column": 1,
+          "serialized": "\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "prelude_text": "color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) ",
+          "content_token_count": 13
+        },
+        {
+          "type": "whitespace",
+          "line": 10,
+          "column": 4,
+          "serialized": "\n\n  ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 12,
+          "column": 3,
+          "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+          "ancestry": [],
+          "prelude_text": "&:focus ",
+          "content_token_count": 11
+        },
+        {
+          "type": "whitespace",
+          "line": 14,
+          "column": 4,
+          "serialized": "\n",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 2,
+          "column": 3,
+          "serialized": "color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+          "ancestry": [],
+          "prelude_text": "color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) ",
+          "content_token_count": 13
+        },
+        {
+          "type": "qualified-rule",
+          "line": 12,
+          "column": 3,
+          "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+          "ancestry": [],
+          "prelude_text": "&:focus ",
+          "content_token_count": 11
+        }
+      ],
+      "errors": [],
+      "list_serialization": "\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n",
+      "list_serialization_roundtrip": true
+    },
+    "legacy_rule_list_inner_block": {
+      "label": "旧规则列表入口读取内层块内容",
+      "entry": "parse_rule_list",
+      "parameters": {},
+      "input": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "node_count_including_tokens": 3,
+      "nodes": [
+        {
+          "type": "whitespace",
+          "line": 1,
+          "column": 1,
+          "serialized": "\n    ",
+          "ancestry": []
+        },
+        {
+          "type": "qualified-rule",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "color: #0b5fff;\n    &:hover ",
+          "content_token_count": 7
+        },
+        {
+          "type": "whitespace",
+          "line": 5,
+          "column": 6,
+          "serialized": "\n  ",
+          "ancestry": []
+        }
+      ],
+      "semantic_nodes": [
+        {
+          "type": "qualified-rule",
+          "line": 2,
+          "column": 5,
+          "serialized": "color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }",
+          "ancestry": [],
+          "prelude_text": "color: #0b5fff;\n    &:hover ",
+          "content_token_count": 7
+        }
+      ],
+      "errors": [],
+      "list_serialization": "\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  ",
+      "list_serialization_roundtrip": true
+    }
+  },
+  "tree": {
+    "outer_rule": {
+      "type": "qualified-rule",
+      "line": 1,
+      "column": 1,
+      "serialized": ".demo {\n  color: #20242a;\n  font-size: 16px;\n\n  @media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }\n\n  &:focus {\n    outline: 2px solid #0b5fff;\n  }\n}",
+      "ancestry": [],
+      "prelude_text": ".demo ",
+      "content_token_count": 25
+    },
+    "recursive_review_items": [
+      {
+        "type": "declaration",
+        "line": 2,
+        "column": 3,
+        "serialized": "color: #20242a",
+        "ancestry": [
+          "outer-rule:.demo"
+        ],
+        "name": "color",
+        "lower_name": "color",
+        "important": false,
+        "value_text": " #20242a"
+      },
+      {
+        "type": "declaration",
+        "line": 3,
+        "column": 3,
+        "serialized": "font-size: 16px",
+        "ancestry": [
+          "outer-rule:.demo"
+        ],
+        "name": "font-size",
+        "lower_name": "font-size",
+        "important": false,
+        "value_text": " 16px"
+      },
+      {
+        "type": "at-rule",
+        "line": 5,
+        "column": 3,
+        "serialized": "@media (min-width: 480px) {\n    color: #0b5fff;\n    &:hover {\n      color: #ffffff;\n    }\n  }",
+        "ancestry": [
+          "outer-rule:.demo"
+        ],
+        "at_keyword": "media",
+        "lower_at_keyword": "media",
+        "prelude_text": " (min-width: 480px) ",
+        "content_is_token_list": true,
+        "content_token_count": 13
+      },
+      {
+        "type": "declaration",
+        "line": 6,
+        "column": 5,
+        "serialized": "color: #0b5fff",
+        "ancestry": [
+          "outer-rule:.demo",
+          "at-rule@5:3"
+        ],
+        "name": "color",
+        "lower_name": "color",
+        "important": false,
+        "value_text": " #0b5fff"
+      },
+      {
+        "type": "qualified-rule",
+        "line": 7,
+        "column": 5,
+        "serialized": "&:hover {\n      color: #ffffff;\n    }",
+        "ancestry": [
+          "outer-rule:.demo",
+          "at-rule@5:3"
+        ],
+        "prelude_text": "&:hover ",
+        "content_token_count": 7
+      },
+      {
+        "type": "declaration",
+        "line": 8,
+        "column": 7,
+        "serialized": "color: #ffffff",
+        "ancestry": [
+          "outer-rule:.demo",
+          "at-rule@5:3",
+          "qualified-rule@7:5"
+        ],
+        "name": "color",
+        "lower_name": "color",
+        "important": false,
+        "value_text": " #ffffff"
+      },
+      {
+        "type": "qualified-rule",
+        "line": 12,
+        "column": 3,
+        "serialized": "&:focus {\n    outline: 2px solid #0b5fff;\n  }",
+        "ancestry": [
+          "outer-rule:.demo"
+        ],
+        "prelude_text": "&:focus ",
+        "content_token_count": 11
+      },
+      {
+        "type": "declaration",
+        "line": 13,
+        "column": 5,
+        "serialized": "outline: 2px solid #0b5fff",
+        "ancestry": [
+          "outer-rule:.demo",
+          "qualified-rule@12:3"
+        ],
+        "name": "outline",
+        "lower_name": "outline",
+        "important": false,
+        "value_text": " 2px solid #0b5fff"
+      }
+    ]
+  },
+  "roundtrip_checks": {
+    "complete_rule_serializes_to_source_without_trailing_newline": true,
+    "outer_raw_content_matches_brace_slice": true,
+    "outer_block_list_roundtrip": true,
+    "inner_block_list_roundtrip": true,
+    "hover_rule_roundtrip": true,
+    "focus_rule_roundtrip": true
+  }
+}
