@@ -1,0 +1,34 @@
+{
+  "_comment": "历史调查命名区域的已知查看位置（定义名称时的活动单元格）。rowx/colx 为零基索引。来源：迁移人工核查台账。",
+  "workbooks": {
+    "survey_anchor_alpha.xls": {
+      "use_window2_fallback": true,
+      "anchors": [
+        {
+          "sheet": "Sheet1",
+          "name": "RelativePos",
+          "rowx": 10,
+          "colx": 10,
+          "note": "调查员在 Sheet1!K11 录入证据时定义该名称（迁移台账 #alpha-01）"
+        }
+      ]
+    },
+    "survey_anchor_bravo.xls": {
+      "use_window2_fallback": true,
+      "anchors": [
+        {
+          "sheet": "Sheet3",
+          "name": "A1Z10",
+          "rowx": 26,
+          "colx": 0,
+          "note": "调查员在 Sheet3!A27 定义该名称（迁移台账 #bravo-02）"
+        }
+      ]
+    },
+    "survey_no_anchor.xls": {
+      "use_window2_fallback": false,
+      "anchors": [],
+      "_note": "无台账查看位置，且保存的 WINDOW2 不可信（与定义时位置不符），相对名称一律转人工复核。"
+    }
+  }
+}

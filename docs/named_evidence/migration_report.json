@@ -1,0 +1,2592 @@
+{
+  "survey_anchor_alpha.xls": [
+    {
+      "anchor": [
+        2,
+        0,
+        0
+      ],
+      "anchor_source": "window2",
+      "builtin": false,
+      "definition_text": "Sheet3!R1C1:R[-17]C26",
+      "name": "A1Z10",
+      "outcome": "resolved_relative",
+      "raw_formula": "3b02000000efff00001980",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet3",
+          "clipped_to_sheet": true,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!B1",
+              "value": "Jan"
+            },
+            {
+              "cell": "Sheet3!C1",
+              "value": "Feb"
+            },
+            {
+              "cell": "Sheet3!D1",
+              "value": "Mar"
+            },
+            {
+              "cell": "Sheet3!E1",
+              "value": "Apr"
+            },
+            {
+              "cell": "Sheet3!F1",
+              "value": "May"
+            },
+            {
+              "cell": "Sheet3!G1",
+              "value": "Jun"
+            },
+            {
+              "cell": "Sheet3!H1",
+              "value": "Jul"
+            },
+            {
+              "cell": "Sheet3!I1",
+              "value": "Aug"
+            },
+            {
+              "cell": "Sheet3!J1",
+              "value": "Sep"
+            },
+            {
+              "cell": "Sheet3!K1",
+              "value": "Oct"
+            },
+            {
+              "cell": "Sheet3!L1",
+              "value": "Nov"
+            },
+            {
+              "cell": "Sheet3!M1",
+              "value": "Dec"
+            },
+            {
+              "cell": "Sheet3!N1",
+              "value": "Year Tot"
+            }
+          ],
+          "provenance": "A1Z10 definition + window2 anchor A1",
+          "real_location": "Sheet3!A1:N1",
+          "stored": "RawRef(coords=(2, 3, 0, -16, 0, 26), relflags=(False, False, False, True, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "123.0+\"456\"",
+      "name": "addnumstr",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e7b0017030034353603",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!LocalRange,Sheet2!localRange,Sheet3!Localrange",
+      "name": "all_local_ranges",
+      "outcome": "not_a_reference",
+      "raw_formula": "291f003904000c000000194000013904000d00000010194000013904000e00000010",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "'Seamus O''Reilly'!$A$1:$Z$10",
+      "name": "Apostrophe",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b05000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [
+            {
+              "cell": "Seamus O'Reilly!A1",
+              "value": 42.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Seamus O'Reilly!A1",
+          "stored": "RawRef(coords=(3, 4, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"ascii\"",
+      "name": "ASCII_String",
+      "outcome": "not_a_reference",
+      "raw_formula": "1705006173636969",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Profit Year_Tot",
+      "name": "BottomLine",
+      "outcome": "not_a_reference",
+      "raw_formula": "290d003904001700000023210000000f",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"\"",
+      "name": "EmptyString",
+      "outcome": "not_a_reference",
+      "raw_formula": "170000",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$3:$N$3",
+      "name": "Expenses",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000200020001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B3:N3",
+          "stored": "RawRef(coords=(2, 3, 2, 3, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "FALSE",
+      "name": "Faux",
+      "outcome": "not_a_reference",
+      "raw_formula": "1d00",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1 rectangle2",
+      "name": "Intersection",
+      "outcome": "not_a_reference",
+      "raw_formula": "290b00231800000023190000000f",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1,rectangle2",
+      "name": "List",
+      "outcome": "not_a_reference",
+      "raw_formula": "290f00231800000019400001231900000010",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!$A$1",
+      "name": "LocalRange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a010000000000",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1!A1",
+          "stored": "RawRef(coords=(0, 1, 0, 1, 0, 1), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet1"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet2!$B$2",
+      "name": "localRange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a030001000100",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet2!A1:A1",
+          "stored": "RawRef(coords=(1, 2, 1, 2, 1, 2), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet2"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$C$3",
+      "name": "Localrange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a020002000200",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!C3",
+          "stored": "RawRef(coords=(2, 3, 2, 3, 2, 3), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1:Sheet3!$A$1:$Z$10",
+      "name": "Moscow",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b00000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1:Sheet3!A1:A10",
+          "stored": "RawRef(coords=(0, 3, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "-1.0",
+      "name": "NegInt",
+      "outcome": "not_a_reference",
+      "raw_formula": "1f000000000000f0bf",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "123.0&456.0",
+      "name": "numCatNum",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e7b001ec80108",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "12.34&56.789",
+      "name": "numcatnum2",
+      "outcome": "not_a_reference",
+      "raw_formula": "1fae47e17a14ae28401fa245b6f3fd644c4008",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "65536.0",
+      "name": "PosFloat",
+      "outcome": "not_a_reference",
+      "raw_formula": "1f000000000000f040",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "65535.0",
+      "name": "PosInt",
+      "outcome": "not_a_reference",
+      "raw_formula": "1effff",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": true,
+      "definition_text": "Sheet3!$A$1:$N$4",
+      "name": "Print_Area",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000000030000000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!B1",
+              "value": "Jan"
+            },
+            {
+              "cell": "Sheet3!C1",
+              "value": "Feb"
+            },
+            {
+              "cell": "Sheet3!D1",
+              "value": "Mar"
+            },
+            {
+              "cell": "Sheet3!E1",
+              "value": "Apr"
+            },
+            {
+              "cell": "Sheet3!F1",
+              "value": "May"
+            },
+            {
+              "cell": "Sheet3!G1",
+              "value": "Jun"
+            },
+            {
+              "cell": "Sheet3!H1",
+              "value": "Jul"
+            },
+            {
+              "cell": "Sheet3!I1",
+              "value": "Aug"
+            },
+            {
+              "cell": "Sheet3!J1",
+              "value": "Sep"
+            },
+            {
+              "cell": "Sheet3!K1",
+              "value": "Oct"
+            },
+            {
+              "cell": "Sheet3!L1",
+              "value": "Nov"
+            },
+            {
+              "cell": "Sheet3!M1",
+              "value": "Dec"
+            },
+            {
+              "cell": "Sheet3!N1",
+              "value": "Year Tot"
+            },
+            {
+              "cell": "Sheet3!A2",
+              "value": "Sales"
+            },
+            {
+              "cell": "Sheet3!A3",
+              "value": "Expenses"
+            },
+            {
+              "cell": "Sheet3!A4",
+              "value": "Profit"
+            },
+            {
+              "cell": "Sheet3!M4",
+              "value": 4321.0
+            },
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!A1:N4",
+          "stored": "RawRef(coords=(2, 3, 0, 4, 0, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": [
+        2,
+        0,
+        0
+      ],
+      "anchor_source": "window2",
+      "builtin": true,
+      "definition_text": "Sheet3!$A$1:$A$65536,Sheet3!$A$1:$IV$1",
+      "name": "Print_Titles",
+      "outcome": "resolved_relative",
+      "raw_formula": "2917003b02000000ffff000000003b0200000000000000ff0010",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet3",
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "Print_Titles definition + window2 anchor A1",
+          "real_location": "Sheet3!A1:A1",
+          "stored": "RawRef(coords=(2, 3, 0, 0, 0, 1), relflags=(False, False, False, True, False, False))"
+        },
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet3",
+          "clipped_to_sheet": true,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!B1",
+              "value": "Jan"
+            },
+            {
+              "cell": "Sheet3!C1",
+              "value": "Feb"
+            },
+            {
+              "cell": "Sheet3!D1",
+              "value": "Mar"
+            },
+            {
+              "cell": "Sheet3!E1",
+              "value": "Apr"
+            },
+            {
+              "cell": "Sheet3!F1",
+              "value": "May"
+            },
+            {
+              "cell": "Sheet3!G1",
+              "value": "Jun"
+            },
+            {
+              "cell": "Sheet3!H1",
+              "value": "Jul"
+            },
+            {
+              "cell": "Sheet3!I1",
+              "value": "Aug"
+            },
+            {
+              "cell": "Sheet3!J1",
+              "value": "Sep"
+            },
+            {
+              "cell": "Sheet3!K1",
+              "value": "Oct"
+            },
+            {
+              "cell": "Sheet3!L1",
+              "value": "Nov"
+            },
+            {
+              "cell": "Sheet3!M1",
+              "value": "Dec"
+            },
+            {
+              "cell": "Sheet3!N1",
+              "value": "Year Tot"
+            }
+          ],
+          "provenance": "Print_Titles definition + window2 anchor A1",
+          "real_location": "Sheet3!A1:N1",
+          "stored": "RawRef(coords=(2, 3, 0, 1, 0, 256), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$4:$N$4",
+      "name": "Profit",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000300030001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!M4",
+              "value": 4321.0
+            },
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B4:N4",
+          "stored": "RawRef(coords=(2, 3, 3, 4, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$A$9:$D$10",
+      "name": "rectangle1",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000800090000000300",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!A9",
+              "value": 1.0
+            },
+            {
+              "cell": "Sheet3!B9",
+              "value": 2.0
+            },
+            {
+              "cell": "Sheet3!C9",
+              "value": 4.0
+            },
+            {
+              "cell": "Sheet3!D9",
+              "value": 8.0
+            },
+            {
+              "cell": "Sheet3!A10",
+              "value": 16.0
+            },
+            {
+              "cell": "Sheet3!B10",
+              "value": 32.0
+            },
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!A9:D10",
+          "stored": "RawRef(coords=(2, 3, 8, 10, 0, 4), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$C$10:$F$11",
+      "name": "rectangle2",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b020009000a0002000500",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            },
+            {
+              "cell": "Sheet3!E10",
+              "value": 256.0
+            },
+            {
+              "cell": "Sheet3!F10",
+              "value": 512.0
+            },
+            {
+              "cell": "Sheet3!C11",
+              "value": 1024.0
+            },
+            {
+              "cell": "Sheet3!D11",
+              "value": 2048.0
+            },
+            {
+              "cell": "Sheet3!E11",
+              "value": 4096.0
+            },
+            {
+              "cell": "Sheet3!F11",
+              "value": 8192.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!C10:F11",
+          "stored": "RawRef(coords=(2, 3, 9, 11, 2, 6), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "anchor_source": "window2",
+      "builtin": false,
+      "definition_text": "Sheet1!R[-32]C[-13]:R[-23]C[12]",
+      "name": "RelativeNeg",
+      "outcome": "resolved_relative",
+      "raw_formula": "3b0100e0ffe9fff3c00cc0",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet1",
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "RelativeNeg definition + window2 anchor A1",
+          "real_location": "Sheet1!A1:A1",
+          "stored": "RawRef(coords=(0, 1, -32, -22, -13, 13), relflags=(False, False, True, True, True, True))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": [
+        0,
+        10,
+        10
+      ],
+      "anchor_source": "manifest",
+      "builtin": false,
+      "definition_text": "Sheet1!R[10]C[-10]:R[10]C[-10]",
+      "name": "RelativePos",
+      "outcome": "resolved_relative",
+      "raw_formula": "3b01000a000a00f6c0f6c0",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "调查员在 Sheet1!K11 录入证据时定义该名称（迁移台账 #alpha-01）",
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "RelativePos definition + manifest anchor K11",
+          "real_location": "Sheet1!A11",
+          "stored": "RawRef(coords=(0, 1, 10, 11, -10, -9), relflags=(False, False, False, False, True, True))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$2:$N$2",
+      "name": "Sales",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000100010001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B2:N2",
+          "stored": "RawRef(coords=(2, 3, 1, 2, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "2.0^8.0",
+      "name": "twofivesix",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e02001e080007",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"αβγδε\"",
+      "name": "UnicodeString",
+      "outcome": "not_a_reference",
+      "raw_formula": "170501b103b203b303b403b503",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1:rectangle2",
+      "name": "Union",
+      "outcome": "not_a_reference",
+      "raw_formula": "290b002318000000231900000011",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "TRUE",
+      "name": "vrai",
+      "outcome": "not_a_reference",
+      "raw_formula": "1d01",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$N$2:$N$4",
+      "name": "Year_Tot",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b0200010003000d000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!N2:N4",
+          "stored": "RawRef(coords=(2, 3, 1, 4, 13, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1:Sheet3!$A$1:$Z$10",
+      "name": "Москва",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b00000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1:Sheet3!A1:A10",
+          "stored": "RawRef(coords=(0, 3, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    }
+  ],
+  "survey_anchor_bravo.xls": [
+    {
+      "anchor": [
+        2,
+        26,
+        0
+      ],
+      "anchor_source": "manifest",
+      "builtin": false,
+      "definition_text": "Sheet3!R9C1:R[-16]C8",
+      "name": "A1Z10",
+      "outcome": "resolved_relative",
+      "raw_formula": "3b02000800f0ff00000780",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "调查员在 Sheet3!A27 定义该名称（迁移台账 #bravo-02）",
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!A9",
+              "value": 1.0
+            },
+            {
+              "cell": "Sheet3!B9",
+              "value": 2.0
+            },
+            {
+              "cell": "Sheet3!C9",
+              "value": 4.0
+            },
+            {
+              "cell": "Sheet3!D9",
+              "value": 8.0
+            },
+            {
+              "cell": "Sheet3!A10",
+              "value": 16.0
+            },
+            {
+              "cell": "Sheet3!B10",
+              "value": 32.0
+            },
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            },
+            {
+              "cell": "Sheet3!E10",
+              "value": 256.0
+            },
+            {
+              "cell": "Sheet3!F10",
+              "value": 512.0
+            },
+            {
+              "cell": "Sheet3!C11",
+              "value": 1024.0
+            },
+            {
+              "cell": "Sheet3!D11",
+              "value": 2048.0
+            },
+            {
+              "cell": "Sheet3!E11",
+              "value": 4096.0
+            },
+            {
+              "cell": "Sheet3!F11",
+              "value": 8192.0
+            }
+          ],
+          "provenance": "A1Z10 definition + manifest anchor A27",
+          "real_location": "Sheet3!A9:H11",
+          "stored": "RawRef(coords=(2, 3, 8, -15, 0, 8), relflags=(False, False, False, True, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "123.0+\"456\"",
+      "name": "addnumstr",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e7b0017030034353603",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!LocalRange,Sheet2!localRange,Sheet3!Localrange",
+      "name": "all_local_ranges",
+      "outcome": "not_a_reference",
+      "raw_formula": "291f003904000c000000194000013904000d00000010194000013904000e00000010",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "'Seamus O''Reilly'!$A$1:$Z$10",
+      "name": "Apostrophe",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b05000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [
+            {
+              "cell": "Seamus O'Reilly!A1",
+              "value": 42.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Seamus O'Reilly!A1",
+          "stored": "RawRef(coords=(3, 4, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"ascii\"",
+      "name": "ASCII_String",
+      "outcome": "not_a_reference",
+      "raw_formula": "1705006173636969",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Profit Year_Tot",
+      "name": "BottomLine",
+      "outcome": "not_a_reference",
+      "raw_formula": "290d003904001700000023210000000f",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"\"",
+      "name": "EmptyString",
+      "outcome": "not_a_reference",
+      "raw_formula": "170000",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$3:$N$3",
+      "name": "Expenses",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000200020001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B3:N3",
+          "stored": "RawRef(coords=(2, 3, 2, 3, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "FALSE",
+      "name": "Faux",
+      "outcome": "not_a_reference",
+      "raw_formula": "1d00",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1 rectangle2",
+      "name": "Intersection",
+      "outcome": "not_a_reference",
+      "raw_formula": "290b00231800000023190000000f",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1,rectangle2",
+      "name": "List",
+      "outcome": "not_a_reference",
+      "raw_formula": "290f00231800000019400001231900000010",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!$A$1",
+      "name": "LocalRange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a010000000000",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1!A1",
+          "stored": "RawRef(coords=(0, 1, 0, 1, 0, 1), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet1"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet2!$B$2",
+      "name": "localRange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a030001000100",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet2!A1:A1",
+          "stored": "RawRef(coords=(1, 2, 1, 2, 1, 2), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet2"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$C$3",
+      "name": "Localrange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a020002000200",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!C3",
+          "stored": "RawRef(coords=(2, 3, 2, 3, 2, 3), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1:Sheet3!$A$1:$Z$10",
+      "name": "Moscow",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b00000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1:Sheet3!A1:A10",
+          "stored": "RawRef(coords=(0, 3, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "-1.0",
+      "name": "NegInt",
+      "outcome": "not_a_reference",
+      "raw_formula": "1f000000000000f0bf",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "123.0&456.0",
+      "name": "numCatNum",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e7b001ec80108",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "12.34&56.789",
+      "name": "numcatnum2",
+      "outcome": "not_a_reference",
+      "raw_formula": "1fae47e17a14ae28401fa245b6f3fd644c4008",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "65536.0",
+      "name": "PosFloat",
+      "outcome": "not_a_reference",
+      "raw_formula": "1f000000000000f040",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "65535.0",
+      "name": "PosInt",
+      "outcome": "not_a_reference",
+      "raw_formula": "1effff",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": true,
+      "definition_text": "Sheet3!$A$1:$N$4",
+      "name": "Print_Area",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000000030000000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!B1",
+              "value": "Jan"
+            },
+            {
+              "cell": "Sheet3!C1",
+              "value": "Feb"
+            },
+            {
+              "cell": "Sheet3!D1",
+              "value": "Mar"
+            },
+            {
+              "cell": "Sheet3!E1",
+              "value": "Apr"
+            },
+            {
+              "cell": "Sheet3!F1",
+              "value": "May"
+            },
+            {
+              "cell": "Sheet3!G1",
+              "value": "Jun"
+            },
+            {
+              "cell": "Sheet3!H1",
+              "value": "Jul"
+            },
+            {
+              "cell": "Sheet3!I1",
+              "value": "Aug"
+            },
+            {
+              "cell": "Sheet3!J1",
+              "value": "Sep"
+            },
+            {
+              "cell": "Sheet3!K1",
+              "value": "Oct"
+            },
+            {
+              "cell": "Sheet3!L1",
+              "value": "Nov"
+            },
+            {
+              "cell": "Sheet3!M1",
+              "value": "Dec"
+            },
+            {
+              "cell": "Sheet3!N1",
+              "value": "Year Tot"
+            },
+            {
+              "cell": "Sheet3!A2",
+              "value": "Sales"
+            },
+            {
+              "cell": "Sheet3!A3",
+              "value": "Expenses"
+            },
+            {
+              "cell": "Sheet3!A4",
+              "value": "Profit"
+            },
+            {
+              "cell": "Sheet3!M4",
+              "value": 4321.0
+            },
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!A1:N4",
+          "stored": "RawRef(coords=(2, 3, 0, 4, 0, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": [
+        2,
+        0,
+        0
+      ],
+      "anchor_source": "window2",
+      "builtin": true,
+      "definition_text": "Sheet3!$A$1:$A$65536,Sheet3!$A$1:$IV$1",
+      "name": "Print_Titles",
+      "outcome": "resolved_relative",
+      "raw_formula": "2917003b02000000ffff000000003b0200000000000000ff0010",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet3",
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "Print_Titles definition + window2 anchor A1",
+          "real_location": "Sheet3!A1:A1",
+          "stored": "RawRef(coords=(2, 3, 0, 0, 0, 1), relflags=(False, False, False, True, False, False))"
+        },
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet3",
+          "clipped_to_sheet": true,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!B1",
+              "value": "Jan"
+            },
+            {
+              "cell": "Sheet3!C1",
+              "value": "Feb"
+            },
+            {
+              "cell": "Sheet3!D1",
+              "value": "Mar"
+            },
+            {
+              "cell": "Sheet3!E1",
+              "value": "Apr"
+            },
+            {
+              "cell": "Sheet3!F1",
+              "value": "May"
+            },
+            {
+              "cell": "Sheet3!G1",
+              "value": "Jun"
+            },
+            {
+              "cell": "Sheet3!H1",
+              "value": "Jul"
+            },
+            {
+              "cell": "Sheet3!I1",
+              "value": "Aug"
+            },
+            {
+              "cell": "Sheet3!J1",
+              "value": "Sep"
+            },
+            {
+              "cell": "Sheet3!K1",
+              "value": "Oct"
+            },
+            {
+              "cell": "Sheet3!L1",
+              "value": "Nov"
+            },
+            {
+              "cell": "Sheet3!M1",
+              "value": "Dec"
+            },
+            {
+              "cell": "Sheet3!N1",
+              "value": "Year Tot"
+            }
+          ],
+          "provenance": "Print_Titles definition + window2 anchor A1",
+          "real_location": "Sheet3!A1:N1",
+          "stored": "RawRef(coords=(2, 3, 0, 1, 0, 256), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$4:$N$4",
+      "name": "Profit",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000300030001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!M4",
+              "value": 4321.0
+            },
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B4:N4",
+          "stored": "RawRef(coords=(2, 3, 3, 4, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$A$9:$D$10",
+      "name": "rectangle1",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000800090000000300",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!A9",
+              "value": 1.0
+            },
+            {
+              "cell": "Sheet3!B9",
+              "value": 2.0
+            },
+            {
+              "cell": "Sheet3!C9",
+              "value": 4.0
+            },
+            {
+              "cell": "Sheet3!D9",
+              "value": 8.0
+            },
+            {
+              "cell": "Sheet3!A10",
+              "value": 16.0
+            },
+            {
+              "cell": "Sheet3!B10",
+              "value": 32.0
+            },
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!A9:D10",
+          "stored": "RawRef(coords=(2, 3, 8, 10, 0, 4), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$C$10:$F$11",
+      "name": "rectangle2",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b020009000a0002000500",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            },
+            {
+              "cell": "Sheet3!E10",
+              "value": 256.0
+            },
+            {
+              "cell": "Sheet3!F10",
+              "value": 512.0
+            },
+            {
+              "cell": "Sheet3!C11",
+              "value": 1024.0
+            },
+            {
+              "cell": "Sheet3!D11",
+              "value": 2048.0
+            },
+            {
+              "cell": "Sheet3!E11",
+              "value": 4096.0
+            },
+            {
+              "cell": "Sheet3!F11",
+              "value": 8192.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!C10:F11",
+          "stored": "RawRef(coords=(2, 3, 9, 11, 2, 6), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "anchor_source": "window2",
+      "builtin": false,
+      "definition_text": "Sheet1!R[-32]C[-13]:R[-23]C[12]",
+      "name": "RelativeNeg",
+      "outcome": "resolved_relative",
+      "raw_formula": "3b0100e0ffe9fff3c00cc0",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet1",
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "RelativeNeg definition + window2 anchor A1",
+          "real_location": "Sheet1!A1:A1",
+          "stored": "RawRef(coords=(0, 1, -32, -22, -13, 13), relflags=(False, False, True, True, True, True))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": [
+        0,
+        0,
+        0
+      ],
+      "anchor_source": "window2",
+      "builtin": false,
+      "definition_text": "Sheet1!RC:R[9]C[25]",
+      "name": "RelativePos",
+      "outcome": "resolved_relative",
+      "raw_formula": "3b01000000090000c019c0",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "anchor_condition": "WINDOW2 active cell on Sheet1",
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "RelativePos definition + window2 anchor A1",
+          "real_location": "Sheet1!A1:A10",
+          "stored": "RawRef(coords=(0, 1, 0, 10, 0, 26), relflags=(False, False, False, False, True, True))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$2:$N$2",
+      "name": "Sales",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000100010001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B2:N2",
+          "stored": "RawRef(coords=(2, 3, 1, 2, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "2.0^8.0",
+      "name": "twofivesix",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e02001e080007",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"αβγδε\"",
+      "name": "UnicodeString",
+      "outcome": "not_a_reference",
+      "raw_formula": "170501b103b203b303b403b503",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1:rectangle2",
+      "name": "Union",
+      "outcome": "not_a_reference",
+      "raw_formula": "290b002318000000231900000011",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "TRUE",
+      "name": "vrai",
+      "outcome": "not_a_reference",
+      "raw_formula": "1d01",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$N$2:$N$4",
+      "name": "Year_Tot",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b0200010003000d000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!N2:N4",
+          "stored": "RawRef(coords=(2, 3, 1, 4, 13, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1:Sheet3!$A$1:$Z$10",
+      "name": "Москва",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b00000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1:Sheet3!A1:A10",
+          "stored": "RawRef(coords=(0, 3, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    }
+  ],
+  "survey_no_anchor.xls": [
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!R1C1:R[-17]C26",
+      "name": "A1Z10",
+      "outcome": "needs_review",
+      "raw_formula": "3b02000000efff00001980",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "evidence_values": [],
+          "provenance": "unresolved: relative reference without anchor",
+          "real_location": null,
+          "stored": "RawRef(coords=(2, 3, 0, -16, 0, 26), relflags=(False, False, False, True, False, False))"
+        }
+      ],
+      "review": true,
+      "review_reason": "Relative reference but no manifest check position and no usable WINDOW2 anchor; cursor at definition time unknown",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "123.0+\"456\"",
+      "name": "addnumstr",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e7b0017030034353603",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!LocalRange,Sheet2!localRange,Sheet3!Localrange",
+      "name": "all_local_ranges",
+      "outcome": "not_a_reference",
+      "raw_formula": "291f003904000c000000194000013904000d00000010194000013904000e00000010",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "'Seamus O''Reilly'!$A$1:$Z$10",
+      "name": "Apostrophe",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b05000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [
+            {
+              "cell": "Seamus O'Reilly!A1",
+              "value": 42.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Seamus O'Reilly!A1",
+          "stored": "RawRef(coords=(3, 4, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"ascii\"",
+      "name": "ASCII_String",
+      "outcome": "not_a_reference",
+      "raw_formula": "1705006173636969",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Profit Year_Tot",
+      "name": "BottomLine",
+      "outcome": "not_a_reference",
+      "raw_formula": "290d003904001700000023210000000f",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"\"",
+      "name": "EmptyString",
+      "outcome": "not_a_reference",
+      "raw_formula": "170000",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$3:$N$3",
+      "name": "Expenses",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000200020001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B3:N3",
+          "stored": "RawRef(coords=(2, 3, 2, 3, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "FALSE",
+      "name": "Faux",
+      "outcome": "not_a_reference",
+      "raw_formula": "1d00",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1 rectangle2",
+      "name": "Intersection",
+      "outcome": "not_a_reference",
+      "raw_formula": "290b00231800000023190000000f",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1,rectangle2",
+      "name": "List",
+      "outcome": "not_a_reference",
+      "raw_formula": "290f00231800000019400001231900000010",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!$A$1",
+      "name": "LocalRange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a010000000000",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1!A1",
+          "stored": "RawRef(coords=(0, 1, 0, 1, 0, 1), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet1"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet2!$B$2",
+      "name": "localRange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a030001000100",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet2!A1:A1",
+          "stored": "RawRef(coords=(1, 2, 1, 2, 1, 2), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet2"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$C$3",
+      "name": "Localrange",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3a020002000200",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!C3",
+          "stored": "RawRef(coords=(2, 3, 2, 3, 2, 3), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1:Sheet3!$A$1:$Z$10",
+      "name": "Moscow",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b00000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1:Sheet3!A1:A10",
+          "stored": "RawRef(coords=(0, 3, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "-1.0",
+      "name": "NegInt",
+      "outcome": "not_a_reference",
+      "raw_formula": "1f000000000000f0bf",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "123.0&456.0",
+      "name": "numCatNum",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e7b001ec80108",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "12.34&56.789",
+      "name": "numcatnum2",
+      "outcome": "not_a_reference",
+      "raw_formula": "1fae47e17a14ae28401fa245b6f3fd644c4008",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "65536.0",
+      "name": "PosFloat",
+      "outcome": "not_a_reference",
+      "raw_formula": "1f000000000000f040",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "65535.0",
+      "name": "PosInt",
+      "outcome": "not_a_reference",
+      "raw_formula": "1effff",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": true,
+      "definition_text": "Sheet3!$A$1:$N$4",
+      "name": "Print_Area",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000000030000000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!B1",
+              "value": "Jan"
+            },
+            {
+              "cell": "Sheet3!C1",
+              "value": "Feb"
+            },
+            {
+              "cell": "Sheet3!D1",
+              "value": "Mar"
+            },
+            {
+              "cell": "Sheet3!E1",
+              "value": "Apr"
+            },
+            {
+              "cell": "Sheet3!F1",
+              "value": "May"
+            },
+            {
+              "cell": "Sheet3!G1",
+              "value": "Jun"
+            },
+            {
+              "cell": "Sheet3!H1",
+              "value": "Jul"
+            },
+            {
+              "cell": "Sheet3!I1",
+              "value": "Aug"
+            },
+            {
+              "cell": "Sheet3!J1",
+              "value": "Sep"
+            },
+            {
+              "cell": "Sheet3!K1",
+              "value": "Oct"
+            },
+            {
+              "cell": "Sheet3!L1",
+              "value": "Nov"
+            },
+            {
+              "cell": "Sheet3!M1",
+              "value": "Dec"
+            },
+            {
+              "cell": "Sheet3!N1",
+              "value": "Year Tot"
+            },
+            {
+              "cell": "Sheet3!A2",
+              "value": "Sales"
+            },
+            {
+              "cell": "Sheet3!A3",
+              "value": "Expenses"
+            },
+            {
+              "cell": "Sheet3!A4",
+              "value": "Profit"
+            },
+            {
+              "cell": "Sheet3!M4",
+              "value": 4321.0
+            },
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!A1:N4",
+          "stored": "RawRef(coords=(2, 3, 0, 4, 0, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": true,
+      "definition_text": "Sheet3!$A$1:$A$65536,Sheet3!$A$1:$IV$1",
+      "name": "Print_Titles",
+      "outcome": "needs_review",
+      "raw_formula": "2917003b02000000ffff000000003b0200000000000000ff0010",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "evidence_values": [],
+          "provenance": "unresolved: relative reference without anchor",
+          "real_location": null,
+          "stored": "RawRef(coords=(2, 3, 0, 0, 0, 1), relflags=(False, False, False, True, False, False))"
+        },
+        {
+          "evidence_values": [],
+          "provenance": "unresolved: relative reference without anchor",
+          "real_location": null,
+          "stored": "RawRef(coords=(2, 3, 0, 1, 0, 256), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": true,
+      "review_reason": "Relative reference but no manifest check position and no usable WINDOW2 anchor; cursor at definition time unknown",
+      "scope": "Sheet3"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$4:$N$4",
+      "name": "Profit",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000300030001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!M4",
+              "value": 4321.0
+            },
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B4:N4",
+          "stored": "RawRef(coords=(2, 3, 3, 4, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$A$9:$D$10",
+      "name": "rectangle1",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000800090000000300",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!A9",
+              "value": 1.0
+            },
+            {
+              "cell": "Sheet3!B9",
+              "value": 2.0
+            },
+            {
+              "cell": "Sheet3!C9",
+              "value": 4.0
+            },
+            {
+              "cell": "Sheet3!D9",
+              "value": 8.0
+            },
+            {
+              "cell": "Sheet3!A10",
+              "value": 16.0
+            },
+            {
+              "cell": "Sheet3!B10",
+              "value": 32.0
+            },
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!A9:D10",
+          "stored": "RawRef(coords=(2, 3, 8, 10, 0, 4), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$C$10:$F$11",
+      "name": "rectangle2",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b020009000a0002000500",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!C10",
+              "value": 64.0
+            },
+            {
+              "cell": "Sheet3!D10",
+              "value": 128.0
+            },
+            {
+              "cell": "Sheet3!E10",
+              "value": 256.0
+            },
+            {
+              "cell": "Sheet3!F10",
+              "value": 512.0
+            },
+            {
+              "cell": "Sheet3!C11",
+              "value": 1024.0
+            },
+            {
+              "cell": "Sheet3!D11",
+              "value": 2048.0
+            },
+            {
+              "cell": "Sheet3!E11",
+              "value": 4096.0
+            },
+            {
+              "cell": "Sheet3!F11",
+              "value": 8192.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!C10:F11",
+          "stored": "RawRef(coords=(2, 3, 9, 11, 2, 6), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!R[-32]C[-13]:R[-23]C[12]",
+      "name": "RelativeNeg",
+      "outcome": "needs_review",
+      "raw_formula": "3b0100e0ffe9fff3c00cc0",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "evidence_values": [],
+          "provenance": "unresolved: relative reference without anchor",
+          "real_location": null,
+          "stored": "RawRef(coords=(0, 1, -32, -22, -13, 13), relflags=(False, False, True, True, True, True))"
+        }
+      ],
+      "review": true,
+      "review_reason": "Relative reference but no manifest check position and no usable WINDOW2 anchor; cursor at definition time unknown",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1!RC:R[9]C[25]",
+      "name": "RelativePos",
+      "outcome": "needs_review",
+      "raw_formula": "3b01000000090000c019c0",
+      "reference_kind": "relative",
+      "resolved": [
+        {
+          "evidence_values": [],
+          "provenance": "unresolved: relative reference without anchor",
+          "real_location": null,
+          "stored": "RawRef(coords=(0, 1, 0, 10, 0, 26), relflags=(False, False, False, False, True, True))"
+        }
+      ],
+      "review": true,
+      "review_reason": "Relative reference but no manifest check position and no usable WINDOW2 anchor; cursor at definition time unknown",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$B$2:$N$2",
+      "name": "Sales",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b02000100010001000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!B2:N2",
+          "stored": "RawRef(coords=(2, 3, 1, 2, 1, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "2.0^8.0",
+      "name": "twofivesix",
+      "outcome": "not_a_reference",
+      "raw_formula": "1e02001e080007",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "\"αβγδε\"",
+      "name": "UnicodeString",
+      "outcome": "not_a_reference",
+      "raw_formula": "170501b103b203b303b403b503",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "rectangle1:rectangle2",
+      "name": "Union",
+      "outcome": "not_a_reference",
+      "raw_formula": "290b002318000000231900000011",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "TRUE",
+      "name": "vrai",
+      "outcome": "not_a_reference",
+      "raw_formula": "1d01",
+      "reference_kind": null,
+      "resolved": [],
+      "review": false,
+      "review_reason": "Name does not evaluate to a cell reference",
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet3!$N$2:$N$4",
+      "name": "Year_Tot",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b0200010003000d000d00",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": false,
+          "evidence_values": [
+            {
+              "cell": "Sheet3!N4",
+              "value": 9876.0
+            }
+          ],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet3!N2:N4",
+          "stored": "RawRef(coords=(2, 3, 1, 4, 13, 14), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    },
+    {
+      "anchor": null,
+      "anchor_source": "none",
+      "builtin": false,
+      "definition_text": "Sheet1:Sheet3!$A$1:$Z$10",
+      "name": "Москва",
+      "outcome": "resolved_absolute",
+      "raw_formula": "3b00000000090000001900",
+      "reference_kind": "absolute",
+      "resolved": [
+        {
+          "clipped_to_sheet": true,
+          "evidence_values": [],
+          "provenance": "absolute reference read directly from NAME record",
+          "real_location": "Sheet1:Sheet3!A1:A10",
+          "stored": "RawRef(coords=(0, 3, 0, 10, 0, 26), relflags=(False, False, False, False, False, False))"
+        }
+      ],
+      "review": false,
+      "review_reason": null,
+      "scope": "global"
+    }
+  ]
+}
