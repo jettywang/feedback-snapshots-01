@@ -1,0 +1,4 @@
+@charset "gb18030";
+/* 主样式 B，已知编码 gb18030，本地引用同一份片段 */
+@import "shared.css";
+.main-b::after { content: "主样式B"; }

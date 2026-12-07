@@ -1,0 +1,4 @@
+@charset "utf-8";
+/* main A, known encoding utf-8, local reference */
+@import "shared.css";
+.main-a::after { content: "主样式A"; }

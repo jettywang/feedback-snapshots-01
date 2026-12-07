@@ -1,0 +1,4 @@
+@charset "utf-16le";
+/* shared fragment, one byte set reused by both main styles */
+/* ÑÕÉ«ºì */ .ÑÕÉ«ºì { color: red; }
+.anchor { note: "shared-ascii-anchor"; }
