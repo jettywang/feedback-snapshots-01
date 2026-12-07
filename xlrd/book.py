@@ -6,7 +6,7 @@ from __future__ import print_function
 
 import struct
 
-from . import compdoc, formatting, sheet
+from . import compdoc, formatting, provenance, sheet
 from .biffh import *
 from .formula import *
 from .timemachine import *
@@ -93,9 +93,11 @@ def open_workbook_xls(filename=None,
                     "*** Setting on_demand to False.\n")
                 bk.on_demand = on_demand = False
             bk.fake_globals_get_sheet()
+            bk._init_provenance()
         elif biff_version == 45:
             # worksheet(s) embedded in global stream
             bk.parse_globals()
+            bk._init_provenance()
             if on_demand:
                 fprintf(bk.logfile, "*** WARNING: on_demand is not supported for this Excel version.\n"
                                     "*** Setting on_demand to False.\n")
@@ -103,6 +105,7 @@ def open_workbook_xls(filename=None,
         else:
             bk.parse_globals()
             bk._sheet_list = [None for sh in bk._sheet_names]
+            bk._init_provenance()
             if not on_demand:
                 bk.get_sheets()
         bk.nsheets = len(bk._sheet_list)
@@ -446,7 +449,49 @@ class Book(BaseObject):
         """
         :param sheetx: Sheet index in ``range(nsheets)``
         :returns: A :class:`~xlrd.sheet.Sheet`.
+
+        The request, whether completed or not, is recorded on the book's
+        provenance ledger together with the directory position that actually
+        delivered the result.
         """
+        if self.ledger is not None:
+            sheetx_original = sheetx
+            receipt = self.ledger.resolve_index(sheetx)
+            if receipt is None:
+                self.ledger.record_index_failure(sheetx)
+                if not isinstance(sheetx, int):
+                    raise TypeError(
+                        "sheet indices must be integers, not %s"
+                        % type(sheetx).__name__
+                    )
+                raise IndexError(
+                    "sheet index %r out of range(%d)" % (sheetx, self.nsheets)
+                )
+            sheetx = receipt.index
+            held = self._sheet_list[sheetx]
+            if held:
+                self.ledger.record_fulfilled(
+                    "index", sheetx_original, receipt,
+                )
+                return held
+            # Snapshot the held state before materialising so the request
+            # record distinguishes a fresh load from a reuse.
+            held_before = receipt.loaded
+            try:
+                sheet = self.get_sheet(sheetx)
+            except XLRDError:
+                # E.g. resources were released before the load could run.
+                # The request was made but never completed.
+                self.ledger.record_unfulfilled(
+                    "index", sheetx_original,
+                    reason="worksheet could not be materialised",
+                )
+                raise
+            receipt = self.ledger.receipt(sheetx)
+            self.ledger.record_load_request(
+                "index", sheetx_original, receipt, held_before,
+            )
+            return sheet
         return self._sheet_list[sheetx] or self.get_sheet(sheetx)
 
     def __iter__(self):
@@ -461,7 +506,35 @@ class Book(BaseObject):
         """
         :param sheet_name: Name of the sheet required.
         :returns: A :class:`~xlrd.sheet.Sheet`.
+
+        The request is recorded on the book's provenance ledger.  An unknown
+        name is recorded as an unfulfilled request and raises
+        :class:`~xlrd.biffh.XLRDError`; it never alters another receipt.
         """
+        if self.ledger is not None:
+            receipt = self.ledger.resolve_name(sheet_name)
+            if receipt is None:
+                self.ledger.record_name_failure(sheet_name)
+                raise XLRDError('No sheet named <%r>' % sheet_name)
+            sheetx = receipt.index
+            held = self._sheet_list[sheetx]
+            if held:
+                self.ledger.record_fulfilled("name", sheet_name, receipt)
+                return held
+            held_before = receipt.loaded
+            try:
+                sheet = self.get_sheet(sheetx)
+            except XLRDError:
+                self.ledger.record_unfulfilled(
+                    "name", sheet_name,
+                    reason="worksheet could not be materialised",
+                )
+                raise
+            receipt = self.ledger.receipt(sheetx)
+            self.ledger.record_load_request(
+                "name", sheet_name, receipt, held_before,
+            )
+            return sheet
         try:
             sheetx = self._sheet_names.index(sheet_name)
         except ValueError:
@@ -517,7 +590,31 @@ class Book(BaseObject):
                 sheetx = self._sheet_names.index(sheet_name_or_index)
             except ValueError:
                 raise XLRDError('No sheet named <%r>' % sheet_name_or_index)
+        if self.ledger is not None:
+            self.ledger.note_unloaded(sheetx)
         self._sheet_list[sheetx] = None
+
+    def _init_provenance(self):
+        """Build the directory receipts once the directory is known.
+
+        Runs after the workbook globals have been parsed (or, for the oldest
+        BIFF versions, once the single synthetic sheet has been listed).  Each
+        directory entry starts life as ``LISTED``.
+        """
+        if self.ledger is not None or self.origin is None:
+            return
+        self.ledger = provenance.ProvenanceLedger(
+            self.origin, self._sheet_names,
+        )
+
+    def provenance(self):
+        """Return the :class:`~xlrd.provenance.ProvenanceLedger`, if any.
+
+        The ledger is available for every workbook once its directory has been
+        read; callers use it to inspect receipts and the append-only request
+        log without triggering any further sheet materialisation.
+        """
+        return self.ledger
 
     def release_resources(self):
         """
@@ -586,6 +683,10 @@ class Book(BaseObject):
         self._extnsht_count = 0
         self._supbook_types = []
         self._resources_released = 0
+        # Provenance of the source archive and the on-demand request ledger.
+        # Both stay None until the workbook directory has been parsed.
+        self.origin = None
+        self.ledger = None
         self.addin_func_names = []
         self.name_obj_list = []
         self.colour_map = {}
@@ -619,6 +720,10 @@ class Book(BaseObject):
                 f.seek(0, 0) # BOF
                 if size == 0:
                     raise XLRDError("File size is 0 bytes")
+                # Snapshot the delivered bytes for a stable origin digest
+                # before the mmap/file handle takes ownership of reading.
+                self.origin = provenance.SourceOrigin.from_path(filename, f.read())
+                f.seek(0, 0)
                 if self.use_mmap:
                     self.filestr = mmap.mmap(f.fileno(), size, access=mmap.ACCESS_READ)
                     self.stream_len = size
@@ -628,6 +733,9 @@ class Book(BaseObject):
         else:
             self.filestr = file_contents
             self.stream_len = len(file_contents)
+            self.origin = provenance.SourceOrigin.from_bytes(
+                file_contents, filename=filename,
+            )
 
         self.base = 0
         if self.filestr[:8] != compdoc.SIGNATURE:
@@ -712,6 +820,16 @@ class Book(BaseObject):
         )
         sh.read(self)
         self._sheet_list[sh_number] = sh
+        if self.ledger is None and self.origin is not None:
+            # Defensive: very old BIFF paths materialise sheets while the
+            # directory receipts are being assembled.  Build the ledger from
+            # whatever directory entries exist so the sign-off still lands.
+            self._init_provenance()
+        if self.ledger is not None:
+            receipt = self.ledger.note_loaded(sh_number)
+            # Attach the evidence to the business object itself so that any
+            # result handed back carries its own stable provenance.
+            sh.provenance_receipt = receipt
         return sh
 
     def get_sheets(self):

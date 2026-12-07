@@ -55,3 +55,48 @@ explicitly in the finally part of a try/finally block.
 
 The Book object is also a context manager, so  you can wrap your code in a
 ``with`` statement that will make sure underlying resources are closed.
+
+Recording provenance
+--------------------
+
+Every :class:`Book` keeps a :class:`~xlrd.provenance.ProvenanceLedger`,
+available from :meth:`Book.provenance`, once its worksheet directory has been
+parsed.  The ledger answers two questions that matter when several legacy
+workbooks share a file name or a worksheet name: *where did these bytes come
+from* and *how far did each request get*.
+
+The source of the archive is recorded once as a
+:class:`~xlrd.provenance.SourceOrigin`.  A workbook opened from a filesystem
+path is marked ``kind='path'`` and records the absolute path; a workbook parsed
+from ``file_contents`` is marked ``kind='bytes'`` with no path.  Both record
+the SHA-256 digest and size of the original archive, and expose a stable
+``origin_id`` of the form ``path!sha256:...`` or ``bytes!sha256:...``.  Two
+same-named files therefore never share an origin identifier, even when their
+worksheet names and indices overlap.
+
+Each directory entry has a :class:`~xlrd.provenance.SheetReceipt` with one of
+three statuses:
+
+``LISTED``
+  The entry is present in the workbook directory but no worksheet has been
+  materialised for it yet (or its copy was later unloaded).
+
+``LOADED``
+  The entry was actually materialised from the source stream.  Reaching this
+  status signs the receipt off; unloading only clears the separate ``loaded``
+  flag and never downgrades the status.
+
+``UNFULFILLED``
+  A request named an index outside ``range(nsheets)`` or an unknown worksheet
+  name.  This status is only written to the append-only request log; it is
+  never written onto a directory receipt, so a failed request cannot replace an
+  already signed-off record.
+
+Both :meth:`Book.sheet_by_index` and :meth:`Book.sheet_by_name` append a
+:class:`~xlrd.provenance.RequestRecord` carrying the entry point, the selector,
+the directory position that actually delivered the result, the owning
+``origin_id`` and whether the worksheet was already held.  A materialised
+:class:`~xlrd.sheet.Sheet` also carries the delivering receipt on its
+``provenance_receipt`` attribute, so the evidence travels with the business
+data.  Use :meth:`ProvenanceLedger.as_evidence` for a plain, JSON-serialisable
+snapshot.
