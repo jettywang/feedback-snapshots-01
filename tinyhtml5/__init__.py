@@ -11,8 +11,26 @@ Example usage::
 
 """
 
+from .context import (
+    ContainerMismatchError,
+    ContextualHTMLParser,
+    ParseContext,
+    ParseResult,
+    approve_fragment,
+    parse_document,
+    parse_fragment,
+)
 from .parser import parse
 
-__all__ = ["parse"]
+__all__ = [
+    "ContainerMismatchError",
+    "ContextualHTMLParser",
+    "ParseContext",
+    "ParseResult",
+    "approve_fragment",
+    "parse",
+    "parse_document",
+    "parse_fragment",
+]
 
 VERSION = __version__ = "2.1.0"
