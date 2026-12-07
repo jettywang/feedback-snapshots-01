@@ -491,7 +491,12 @@ class Book(BaseObject):
     def sheet_loaded(self, sheet_name_or_index):
         """
         :param sheet_name_or_index: Name or index of sheet enquired upon
-        :returns: ``True`` if sheet is loaded, ``False`` otherwise.
+        :returns: ``True`` if a :class:`~xlrd.sheet.Sheet` copy is currently
+          loaded, ``False`` otherwise.
+
+        A ``False`` result says nothing about whether the sheet can still be
+        loaded: that depends on :meth:`release_resources` not having been
+        called. See :doc:`on_demand`.
 
         .. versionadded:: 0.7.1
         """
@@ -508,6 +513,12 @@ class Book(BaseObject):
         """
         :param sheet_name_or_index: Name or index of sheet to be unloaded.
 
+        The loaded :class:`~xlrd.sheet.Sheet` is discarded so that its memory
+        can be reclaimed. A sheet that has never been loaded stays unloaded.
+        The sheet may be loaded again later with :meth:`sheet_by_name` or
+        :meth:`sheet_by_index`, unless :meth:`release_resources` has been
+        called in the meantime.
+
         .. versionadded:: 0.7.1
         """
         if isinstance(sheet_name_or_index, int):
@@ -521,24 +532,43 @@ class Book(BaseObject):
 
     def release_resources(self):
         """
-        This method has a dual purpose. You can call it to release
-        memory-consuming objects and (possibly) a memory-mapped file
-        (:class:`mmap.mmap` object) when you have finished loading sheets in
-        ``on_demand`` mode, but still require the :class:`Book` object to
-        examine the loaded sheets. It is also called automatically (a) when
-        :func:`~xlrd.open_workbook`
-        raises an exception and (b) if you are using a ``with`` statement, when
-        the ``with`` block is exited. Calling this method multiple times on the
-        same object has no ill effect.
+        Release the resources the :class:`Book` holds for reading further
+        sheets, while keeping every already-loaded :class:`~xlrd.sheet.Sheet`
+        usable.
+
+        Once called, no further sheets can be loaded; asking for an unloaded
+        sheet raises :class:`~xlrd.biffh.XLRDError`. Sheets that are already
+        loaded keep working, including after ``release_resources`` has
+        returned. Repeated calls are safe and have no further effect.
+
+        This is called automatically (a) when :func:`~xlrd.open_workbook` raises
+        an exception, (b) when a ``with`` block around the book exits, and (c)
+        when ``on_demand`` is false and loading has finished. Call it
+        explicitly, e.g. in a ``finally`` block, when using ``on_demand`` mode.
+
+        Ownership of the underlying data:
+
+        * If the workbook was opened from a path, the library owns and closes
+          the :class:`mmap.mmap` or file bytes it created.
+        * If it was opened from caller-supplied ``file_contents``, the caller
+          still owns that object (a :class:`bytes`, :class:`bytearray` or
+          :class:`mmap.mmap` behave-alike) and remains responsible for closing
+          it. This method never closes it.
+        * Resources the library created are closed exactly once, even if this
+          method is called more than once.
         """
+        if self._resources_released:
+            return
         self._resources_released = 1
-        if hasattr(self.mem, "close"):
-            # must be a mmap.mmap object
-            self.mem.close()
+        mem = self.mem
+        filestr = self.filestr
         self.mem = None
-        if hasattr(self.filestr, "close"):
-            self.filestr.close()
         self.filestr = None
+        if mem is not filestr and hasattr(mem, "close"):
+            # must be a mmap.mmap object
+            mem.close()
+        if self._filestr_owned and hasattr(filestr, "close"):
+            filestr.close()
         self._sharedstrings = None
         self._rich_text_runlist_map = None
 
@@ -586,6 +616,7 @@ class Book(BaseObject):
         self._extnsht_count = 0
         self._supbook_types = []
         self._resources_released = 0
+        self._filestr_owned = False
         self.addin_func_names = []
         self.name_obj_list = []
         self.colour_map = {}
@@ -613,6 +644,7 @@ class Book(BaseObject):
         self.ragged_rows = ragged_rows
 
         if not file_contents:
+            self._filestr_owned = True
             with open(filename, "rb") as f:
                 f.seek(0, 2) # EOF
                 size = f.tell()
@@ -626,6 +658,7 @@ class Book(BaseObject):
                     self.filestr = f.read()
                     self.stream_len = len(self.filestr)
         else:
+            self._filestr_owned = False
             self.filestr = file_contents
             self.stream_len = len(file_contents)
 
@@ -645,7 +678,7 @@ class Book(BaseObject):
                 raise XLRDError("Can't find workbook in OLE2 compound document")
             del cd
             if self.mem is not self.filestr:
-                if hasattr(self.filestr, "close"):
+                if self._filestr_owned and hasattr(self.filestr, "close"):
                     self.filestr.close()
                 self.filestr = b''
         self._position = self.base
@@ -696,21 +729,30 @@ class Book(BaseObject):
     def get_sheet(self, sh_number, update_pos=True):
         if self._resources_released:
             raise XLRDError("Can't load sheets after releasing resources.")
+        saved_position = self._position
         if update_pos:
             self._position = self._sh_abs_posn[sh_number]
-        self.getbof(XL_WORKSHEET)
-        # assert biff_version == self.biff_version ### FAILS
-        # Have an example where book is v7 but sheet reports v8!!!
-        # It appears to work OK if the sheet version is ignored.
-        # Confirmed by Daniel Rentz: happens when Excel does "save as"
-        # creating an old version file; ignore version details on sheet BOF.
-        sh = sheet.Sheet(
-            self,
-            self._position,
-            self._sheet_names[sh_number],
-            sh_number,
-        )
-        sh.read(self)
+        try:
+            self.getbof(XL_WORKSHEET)
+            # assert biff_version == self.biff_version ### FAILS
+            # Have an example where book is v7 but sheet reports v8!!!
+            # It appears to work OK if the sheet version is ignored.
+            # Confirmed by Daniel Rentz: happens when Excel does "save as"
+            # creating an old version file; ignore version details on sheet BOF.
+            sh = sheet.Sheet(
+                self,
+                self._position,
+                self._sheet_names[sh_number],
+                sh_number,
+            )
+            sh.read(self)
+        except Exception:
+            # Leave no partially-read sheet behind and put the stream cursor
+            # back where it was so a later load (e.g. of another sheet) is
+            # unaffected.
+            self._sheet_list[sh_number] = None
+            self._position = saved_position
+            raise
         self._sheet_list[sh_number] = sh
         return sh
 
