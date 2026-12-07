@@ -12,7 +12,8 @@ Example usage::
 """
 
 from .parser import parse
+from .treebuilder import get_namespace
 
-__all__ = ["parse"]
+__all__ = ["get_namespace", "parse"]
 
 VERSION = __version__ = "2.1.0"

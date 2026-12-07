@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from tinyhtml5 import constants
+from tinyhtml5 import constants, get_namespace
 from tinyhtml5.parser import HTMLParser
 
 from . import Data
@@ -149,3 +149,71 @@ def test_tree_construction(id, test, namespace):
                 f"Expected:\n{expected}",
                 f"Received:\n{output}"))
         assert expected == output, error_message
+
+
+HTML_NAMESPACE = constants.namespaces["html"]
+SVG_NAMESPACE = constants.namespaces["svg"]
+NAMESPACE_DOCUMENT = """
+<!DOCTYPE html>
+<html>
+  <head><title>Document title</title></head>
+  <body>
+    <svg>
+      <title>Graphic title</title>
+      <foreignObject><p id="inline">Inline paragraph</p></foreignObject>
+    </svg>
+  </body>
+</html>
+"""
+
+
+@pytest.mark.parametrize("namespace", [False, True], ids=("nons", "ns"))
+def test_element_namespace_metadata(namespace):
+    parser = HTMLParser(namespace_html_elements=namespace)
+    document = parser.parse(NAMESPACE_DOCUMENT, full_tree=True)
+
+    titles = [
+        element for element in document.iter()
+        if element.tag.rsplit("}", 1)[-1] == "title"]
+    paragraph = document.find(
+        f".//{{{HTML_NAMESPACE}}}p" if namespace else ".//p")
+
+    # Both titles have the same local name, but different namespaces.
+    assert [title.text for title in titles] == [
+        "Document title", "Graphic title"]
+    assert get_namespace(titles[0]) == HTML_NAMESPACE
+    assert get_namespace(titles[1]) == SVG_NAMESPACE
+
+    # The paragraph is inside an SVG integration point, so it is HTML.
+    assert paragraph.text == "Inline paragraph"
+    assert get_namespace(paragraph) == HTML_NAMESPACE
+
+    # Display option still controls tags, not the reported namespaces.
+    if namespace:
+        assert titles[0].tag == f"{{{HTML_NAMESPACE}}}title"
+        assert paragraph.tag == f"{{{HTML_NAMESPACE}}}p"
+    else:
+        assert titles[0].tag == "title"
+        assert paragraph.tag == "p"
+    assert titles[1].tag == f"{{{SVG_NAMESPACE}}}title"
+
+
+def test_element_namespace_does_not_follow_ancestor():
+    # A regression check against inferring namespaces from the closest
+    # SVG ancestor: the paragraph must stay HTML inside foreignObject, and
+    # an HTML element must not turn SVG only because its parent is SVG.
+    parser = HTMLParser(namespace_html_elements=False)
+    document = parser.parse(NAMESPACE_DOCUMENT, full_tree=True)
+    titles = [
+        element for element in document.iter()
+        if element.tag.rsplit("}", 1)[-1] == "title"]
+    paragraph = document.find(".//p")
+
+    assert get_namespace(titles[1]) == SVG_NAMESPACE
+    assert get_namespace(paragraph) == HTML_NAMESPACE
+    assert paragraph.tag == "p"
+
+    # Plain ElementTree elements without metadata use their qualified tag.
+    assert get_namespace(ElementTree.Element("plain")) is None
+    assert get_namespace(
+        ElementTree.Element(f"{{{SVG_NAMESPACE}}}title")) == SVG_NAMESPACE

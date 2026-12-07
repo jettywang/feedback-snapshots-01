@@ -2363,6 +2363,13 @@ class InForeignContentPhase(Phase):
                 self.parser.adjust_svg_attributes(token)
             self.parser.adjust_foreign_attributes(token)
             token["namespace"] = current_node.namespace
+            # An HTML integration point switches back to HTML for its
+            # children, without changing its own namespace.
+            if (token["namespace"] != namespaces["html"] and
+                    self.parser.is_html_integration_point(current_node)):
+                token["actual_namespace"] = namespaces["html"]
+            else:
+                token["actual_namespace"] = token["namespace"]
             self.tree.insert_element(token)
             if token["selfClosing"]:
                 self.tree.open_elements.pop()

@@ -22,6 +22,41 @@ _list_elements = {
 _implied_end_tags = frozenset(("dd", "dt", "li", "option", "optgroup", "p", "rp", "rt"))
 
 
+class NamespacedElement(ElementTree.Element):
+    """ElementTree element that remembers its actual DOM namespace.
+
+    The namespace is kept separately from the tag, because the tag depends on
+    the ``namespace_html_elements`` display option while the element's actual
+    namespace never changes.
+
+    """
+
+    def __init__(self, tag, actual_namespace=None):
+        super().__init__(tag)
+        self.actual_namespace = actual_namespace
+
+
+def _namespace_from_tag(tag):
+    if isinstance(tag, str) and tag.startswith("{"):
+        end = tag.find("}")
+        if end != -1:
+            return tag[1:end]
+    return None
+
+
+def get_namespace(element):
+    """Return the actual namespace URI of an element from a parsed tree.
+
+    This returns the namespace the element has in the DOM, whether or not
+    HTML elements are rendered with a namespace in their tag. Elements that
+    are not in a namespace, as well as comments and document nodes, return
+    ``None``.
+
+    """
+    namespace = getattr(element, "actual_namespace", _namespace_from_tag(element.tag))
+    return namespace
+
+
 class ActiveFormattingElements(list):
     def append(self, node):
         """Append node to the end of the list."""
@@ -42,10 +77,16 @@ class ActiveFormattingElements(list):
 
 
 class Element:
-    def __init__(self, name, namespace=None):
+    def __init__(self, name, namespace=None, actual_namespace=None):
         self.name = name
+        # The namespace used to render the tag. It depends on the
+        # ``namespace_html_elements`` option.
         self.namespace = namespace
-        self._element = ElementTree.Element(self._get_etree_tag(name, namespace))
+        # The namespace the element actually has in the DOM. It does not
+        # depend on the rendering option.
+        self.actual_namespace = actual_namespace
+        self._element = NamespacedElement(
+            self._get_etree_tag(name, namespace), actual_namespace)
         if namespace is None:
             self.name_tuple = _html, self.name
         else:
@@ -150,7 +191,7 @@ class Element:
         The node has the same name and attributes, but no parent or children.
 
         """
-        element = type(self)(self.name, self.namespace)
+        element = type(self)(self.name, self.namespace, self.actual_namespace)
         if self._element.attrib:
             element._element.attrib = copy(self._element.attrib)
         return element
@@ -179,7 +220,8 @@ class Comment(Element):
     def __init__(self, data):
         # Use the superclass constructor to set all properties on the
         # wrapper element
-        self._element = ElementTree.Comment(data)
+        self._element = NamespacedElement(ElementTree.Comment, None)
+        self._element.text = data
         self.parent = None
         self._children = []
 
@@ -290,6 +332,7 @@ class TreeBuilder:
                 "type": "StartTag",
                 "name": clone.name,
                 "namespace": clone.namespace,
+                "actual_namespace": clone.actual_namespace,
                 "data": clone.attributes,
             })
 
@@ -340,7 +383,10 @@ class TreeBuilder:
         """Create an element but don't insert it anywhere."""
         name = token["name"]
         namespace = token.get("namespace", self.default_namespace)
-        element = Element(name, namespace)
+        actual_namespace = (
+            token.get("actual_namespace") or token.get("namespace") or
+            namespaces["html"])
+        element = Element(name, namespace, actual_namespace)
         element.attributes = token["data"]
         return element
 
@@ -361,7 +407,10 @@ class TreeBuilder:
         name = token["name"]
         assert isinstance(name, str), f"Element {name} not unicode"
         namespace = token.get("namespace", self.default_namespace)
-        element = Element(name, namespace)
+        actual_namespace = (
+            token.get("actual_namespace") or token.get("namespace") or
+            namespaces["html"])
+        element = Element(name, namespace, actual_namespace)
         element.attributes = token["data"]
         self.open_elements[-1].append_child(element)
         self.open_elements.append(element)
