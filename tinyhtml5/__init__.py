@@ -11,8 +11,15 @@ Example usage::
 
 """
 
-from .parser import parse
+from .parser import HTMLParser, parse
+from .treebuilder import TextSource, TextSourceMap, get_text_sources
 
-__all__ = ["parse"]
+__all__ = [
+    "HTMLParser",
+    "TextSource",
+    "TextSourceMap",
+    "get_text_sources",
+    "parse",
+]
 
 VERSION = __version__ = "2.1.0"

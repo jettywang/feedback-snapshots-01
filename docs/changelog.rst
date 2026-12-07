@@ -4,6 +4,16 @@ Changelog
 tinyhtml5 changelog
 -------------------
 
+Unreleased
+~~~~~~~~~~
+
+Features:
+
+* Add :func:`tinyhtml5.get_text_sources`, which maps each stored ``text``
+  and ``tail`` fragment back to the input range that produced it, including
+  text moved and concatenated by table fixups. The tree values, order and
+  serialization are unchanged.
+
 2.1.0
 ~~~~~
 

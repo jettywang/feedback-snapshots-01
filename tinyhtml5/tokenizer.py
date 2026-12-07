@@ -73,9 +73,22 @@ class HTMLTokenizer:
             token["datavars"] = datavars
         self.token_queue.append(token)
 
-    def characters(self, _data):
-        """Add a characters string to the token queue."""
-        self.token_queue.append({"type": Token.CHARACTERS, "data": _data})
+    def characters(self, _data, span=None):
+        """Add a characters string to the token queue.
+
+        ``span`` optionally gives the ``(start, end)`` offsets of the source
+        fragment that produced this characters string. Tokens keep the same
+        payload as before; the span only travels next to it.
+
+        """
+        token = {"type": Token.CHARACTERS, "data": _data}
+        if span is not None:
+            token["span"] = span
+        self.token_queue.append(token)
+
+    def _characters_through(self, _data):
+        """Add characters read from the current stream offset."""
+        self.characters(_data, (self.stream.offset - len(_data), self.stream.offset))
 
     def consume_number_entity(self, is_hex):
         """Return either U+FFFD or the character based on the representation.
@@ -133,6 +146,9 @@ class HTMLTokenizer:
     def consume_entity(self, allowed=None, from_attribute=False):
         # Initialise to the default output for when no entity is matched.
         output = "&"
+        # The ampersand was consumed by the caller before entering this
+        # state; the source range of the entity starts there.
+        start = self.stream.offset - 1
 
         stack = [self.stream.character()]
         unget = (
@@ -199,7 +215,11 @@ class HTMLTokenizer:
             self.current_token["data"][-1][1] += output
         else:
             type = "SPACE_CHARACTERS" if output in space_characters else "CHARACTERS"
-            self.token_queue.append({"type": Token[type], "data": output})
+            self.token_queue.append({
+                "type": Token[type],
+                "data": output,
+                "span": (start, self.stream.offset),
+            })
 
     def process_entity_in_attribute(self, allowed):
         """Replace the need for entity_in_attribute_value_state."""
@@ -248,16 +268,18 @@ class HTMLTokenizer:
             # Directly after emitting a token you switch back to the "data
             # state". At that point space characters are important so they are
             # emitted separately.
+            spaces = data + self.stream.chars_until(space_characters, True)
             self.token_queue.append({
                 "type": Token.SPACE_CHARACTERS,
-                "data": data + self.stream.chars_until(space_characters, True),
+                "data": spaces,
+                "span": (self.stream.offset - len(spaces), self.stream.offset),
             })
             # No need to update lastFourChars here, since the first space will
             # have already been appended to lastFourChars and will have broken
             # any <!-- or --> sequences.
         else:
             characters = self.stream.chars_until(("&", "<", "\u0000"))
-            self.characters(data + characters)
+            self._characters_through(data + characters)
         return True
 
     def entity_data_state(self):
@@ -281,16 +303,18 @@ class HTMLTokenizer:
             # Directly after emitting a token you switch back to the "data
             # state". At that point space_characters are important so they are
             # emitted separately.
+            spaces = data + self.stream.chars_until(space_characters, True)
             self.token_queue.append({
                 "type": Token.SPACE_CHARACTERS,
-                "data": data + self.stream.chars_until(space_characters, True),
+                "data": spaces,
+                "span": (self.stream.offset - len(spaces), self.stream.offset),
             })
             # No need to update lastFourChars here, since the first space will
             # have already been appended to lastFourChars and will have broken
             # any <!-- or --> sequences.
         else:
             chars = self.stream.chars_until(("&", "<", "\u0000"))
-            self.characters(data + chars)
+            self._characters_through(data + chars)
         return True
 
     def character_reference_in_rc_data_state(self):
@@ -309,7 +333,7 @@ class HTMLTokenizer:
             return False
         else:
             characters = self.stream.chars_until(("<", "\u0000"))
-            self.characters(data + characters)
+            self._characters_through(data + characters)
         return True
 
     def script_data_state(self):
@@ -323,7 +347,7 @@ class HTMLTokenizer:
             return False
         else:
             characters = self.stream.chars_until(("<", "\u0000"))
-            self.characters(data + characters)
+            self._characters_through(data + characters)
         return True
 
     def plaintext_state(self):
@@ -334,7 +358,8 @@ class HTMLTokenizer:
             self.parse_error("invalid-codepoint")
             self.characters("\uFFFD")
         else:
-            self.characters(data + self.stream.chars_until("\u0000"))
+            self._characters_through(
+                data + self.stream.chars_until("\u0000"))
         return True
 
     def tag_open_state(self):

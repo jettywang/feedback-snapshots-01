@@ -16,7 +16,12 @@ from .constants import (
     special_elements,
 )
 from .tokenizer import HTMLTokenizer
-from .treebuilder import Marker, TreeBuilder
+from .treebuilder import (
+    Marker,
+    TreeBuilder,
+    _register_text_sources,
+    _source_text,
+)
 
 
 def parse(document, namespace_html_elements=True, **kwargs):
@@ -72,12 +77,17 @@ class HTMLParser:
         self.container = container
         self.scripting = scripting
         self.tokenizer = HTMLTokenizer(stream, parser=self, **kwargs)
+        # Source offsets are relative to the stream position at the start of
+        # this parse. Once tokenization is done, the normalized text read by
+        # the tokenizer gives the string those offsets point into.
+        self.tree.source_text = None
         self.reset()
         try:
             self.main_loop()
         except ReparseError:
             self.reset()
             self.main_loop()
+        self.tree.source_text = _source_text(self.tokenizer.stream)
 
     def reset(self):
         self.tree.reset()
@@ -199,9 +209,13 @@ class HTMLParser:
 
         If ``full_tree`` is ``True``, return the whole tree.
 
+        The returned tree keeps its usual values, order and serialization.
+        Use :func:`tinyhtml5.get_text_sources` to map each stored text and
+        tail fragment back to the input range that produced it.
+
         """
         self._parse(stream, **kwargs)
-        return self.tree.get_document(full_tree)
+        return self._finalize(self.tree.get_document(full_tree))
 
     def parse_fragment(self, stream, container="div", **kwargs):
         """Parse a HTML fragment into a well-formed tree fragment.
@@ -210,7 +224,14 @@ class HTMLParser:
 
         """
         self._parse(stream, container=container, **kwargs)
-        return self.tree.get_fragment()
+        return self._finalize(self.tree.get_fragment())
+
+    def _finalize(self, root):
+        """Attach the source text and the text source map to a result tree."""
+        text = self.tree.source_text
+        source_map = self.tree.sources.records(root, text)
+        _register_text_sources(root, source_map)
+        return root
 
     def parse_error(self, errorcode, datavars=None):
         if datavars is None:
@@ -315,10 +336,10 @@ class Phase:
         self.parser.parse_error("unexpected-doctype")
 
     def process_characters(self, token):
-        self.tree.insert_text(token["data"])
+        self.tree.insert_text(token["data"], source=token)
 
     def process_space_characters(self, token):
-        self.tree.insert_text(token["data"])
+        self.tree.insert_text(token["data"], source=token)
 
     def process_start_tag(self, token):
         name = token["name"]
@@ -853,21 +874,24 @@ class InBodyPhase(Phase):
         # Sometimes (start of <pre>, <listing>, and <textarea> blocks) we
         # want to drop leading newlines.
         data = token["data"]
+        span = token.get("span")
         self.process_space_characters = self.process_space_characters_non_pre
         if (data.startswith("\n") and
             self.tree.open_elements[-1].name in ("pre", "listing", "textarea") and
                 not self.tree.open_elements[-1].has_content()):
             data = data[1:]
+            if span is not None:
+                span = (span[0] + 1, span[1])
         if data:
             self.tree.reconstruct_active_formatting_elements()
-            self.tree.insert_text(data)
+            self.tree.insert_text(data, source={"span": span})
 
     def process_characters(self, token):
         if token["data"] == "\u0000":
             # The tokenizer should always emit null on its own.
             return
         self.tree.reconstruct_active_formatting_elements()
-        self.tree.insert_text(token["data"])
+        self.tree.insert_text(token["data"], source=token)
         # This must be bad for performance
         if self.parser.frameset_ok and any(
                 char not in space_characters for char in token["data"]):
@@ -875,7 +899,7 @@ class InBodyPhase(Phase):
 
     def process_space_characters_non_pre(self, token):
         self.tree.reconstruct_active_formatting_elements()
-        self.tree.insert_text(token["data"])
+        self.tree.insert_text(token["data"], source=token)
 
     def start_tag_process_in_head(self, token):
         return self.parser.phases["in head"].process_start_tag(token)
@@ -1531,7 +1555,7 @@ class TextPhase(Phase):
     __slots__ = tuple()
 
     def process_characters(self, token):
-        self.tree.insert_text(token["data"])
+        self.tree.insert_text(token["data"], source=token)
 
     def process_eof(self):
         self.parser.parse_error(
@@ -1715,11 +1739,17 @@ class InTableTextPhase(Phase):
 
     def flush_characters(self):
         data = "".join([item["data"] for item in self.character_tokens])
+        span = None
+        if self.character_tokens:
+            first = self.character_tokens[0].get("span")
+            last = self.character_tokens[-1].get("span")
+            if first is not None and last is not None:
+                span = (first[0], last[1])
         if any(item not in space_characters for item in data):
-            token = {"type": Token.CHARACTERS, "data": data}
+            token = {"type": Token.CHARACTERS, "data": data, "span": span}
             self.parser.phases["in table"].insert_text(token)
         elif data:
-            self.tree.insert_text(data)
+            self.tree.insert_text(data, source={"span": span})
         self.character_tokens = []
 
     def process_comment(self, token):
@@ -2154,7 +2184,7 @@ class InSelectPhase(Phase):
     def process_characters(self, token):
         if token["data"] == "\u0000":
             return
-        self.tree.insert_text(token["data"])
+        self.tree.insert_text(token["data"], source=token)
 
     def start_tag_option(self, token):
         # We need to imply </option> if <option> is the current node.

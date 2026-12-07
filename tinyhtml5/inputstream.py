@@ -74,6 +74,9 @@ class HTMLUnicodeInputStream:
         self.chunk = ""
         self.chunk_size = 0
         self.chunk_offset = 0
+        # Absolute offset of chunk[0] in the normalized character stream.
+        self.chunk_start = 0
+        self.document_text = ""
         self.errors = []
 
         # Number of (complete) lines in previous chunks.
@@ -108,6 +111,17 @@ class HTMLUnicodeInputStream:
         line, column = self._position(self.chunk_offset)
         return (line + 1, column)
 
+    @property
+    def offset(self):
+        """Return the absolute offset of the next character to read.
+
+        Offsets are counted in characters of the normalized character stream
+        (after decoding and newline normalization), starting at 0 for the
+        first character of the document.
+
+        """
+        return self.chunk_start + self.chunk_offset
+
     def character(self):
         """Read one character from the stream or queue if available.
 
@@ -129,6 +143,10 @@ class HTMLUnicodeInputStream:
         self.previous_number_lines, self.previous_number_columns = self._position(
             self.chunk_size)
 
+        # Keep the text of the previous chunk: it is the basis of the source
+        # ranges handed to callers.
+        self.document_text += self.chunk
+        self.chunk_start += self.chunk_size
         self.chunk = ""
         self.chunk_size = 0
         self.chunk_offset = 0
@@ -219,6 +237,7 @@ class HTMLUnicodeInputStream:
                 # onto the current chunk.
                 self.chunk = char + self.chunk
                 self.chunk_size += 1
+                self.chunk_start -= 1
             else:
                 self.chunk_offset -= 1
                 assert self.chunk[self.chunk_offset] == char
