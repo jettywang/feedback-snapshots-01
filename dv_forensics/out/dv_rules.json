@@ -1,0 +1,2666 @@
+{
+  "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58652/workspace/dv_forensics/out/fin_dv_lab.xlsx",
+  "sheets": [
+    {
+      "name": "M_母版",
+      "sheet_id": "1",
+      "rid": "rId1",
+      "xml_path": "xl/worksheets/sheet1.xml",
+      "cells": {
+        "A1": {
+          "coord": "A1",
+          "value": "财务报表填报日期校验 · 母版 M（模板生成器原始区域模板；每区域按 B 列自身周期起点校验 D 列填报日期）",
+          "raw": "0",
+          "type": "s",
+          "style": 1,
+          "is_date": false,
+          "iso": null
+        },
+        "G2": {
+          "coord": "G2",
+          "value": "全局年度硬上限",
+          "raw": "1",
+          "type": "s",
+          "style": 2,
+          "is_date": false,
+          "iso": null
+        },
+        "H2": {
+          "coord": "H2",
+          "value": 46387,
+          "raw": "46387",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-12-31"
+        },
+        "A3": {
+          "coord": "A3",
+          "value": "区域代码",
+          "raw": "2",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "B3": {
+          "coord": "B3",
+          "value": "周期起点",
+          "raw": "3",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "C3": {
+          "coord": "C3",
+          "value": "周期截止(起点+90)",
+          "raw": "4",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "D3": {
+          "coord": "D3",
+          "value": "填报日期",
+          "raw": "5",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "F3": {
+          "coord": "F3",
+          "value": "区域名称",
+          "raw": "6",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "A6": {
+          "coord": "A6",
+          "value": "R01",
+          "raw": "7",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B6": {
+          "coord": "B6",
+          "value": 46023,
+          "raw": "46023",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-01"
+        },
+        "C6": {
+          "coord": "C6",
+          "value": 46113,
+          "raw": "46113",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-01"
+        },
+        "D6": {
+          "coord": "D6",
+          "value": 46030,
+          "raw": "46030",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-08"
+        },
+        "F6": {
+          "coord": "F6",
+          "value": "华北区",
+          "raw": "8",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A7": {
+          "coord": "A7",
+          "value": "R02",
+          "raw": "9",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B7": {
+          "coord": "B7",
+          "value": 46027,
+          "raw": "46027",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-05"
+        },
+        "C7": {
+          "coord": "C7",
+          "value": 46117,
+          "raw": "46117",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-05"
+        },
+        "D7": {
+          "coord": "D7",
+          "value": 46034,
+          "raw": "46034",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-12"
+        },
+        "F7": {
+          "coord": "F7",
+          "value": "华东区",
+          "raw": "10",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A8": {
+          "coord": "A8",
+          "value": "R03",
+          "raw": "11",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B8": {
+          "coord": "B8",
+          "value": 46032,
+          "raw": "46032",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-10"
+        },
+        "C8": {
+          "coord": "C8",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "D8": {
+          "coord": "D8",
+          "value": 46039,
+          "raw": "46039",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-17"
+        },
+        "F8": {
+          "coord": "F8",
+          "value": "华南区",
+          "raw": "12",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A9": {
+          "coord": "A9",
+          "value": "R04",
+          "raw": "13",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B9": {
+          "coord": "B9",
+          "value": 46037,
+          "raw": "46037",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-15"
+        },
+        "C9": {
+          "coord": "C9",
+          "value": 46127,
+          "raw": "46127",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-15"
+        },
+        "D9": {
+          "coord": "D9",
+          "value": 46044,
+          "raw": "46044",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-22"
+        },
+        "F9": {
+          "coord": "F9",
+          "value": "西南区",
+          "raw": "14",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A10": {
+          "coord": "A10",
+          "value": "R05",
+          "raw": "15",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B10": {
+          "coord": "B10",
+          "value": 46042,
+          "raw": "46042",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-20"
+        },
+        "C10": {
+          "coord": "C10",
+          "value": 46132,
+          "raw": "46132",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-20"
+        },
+        "D10": {
+          "coord": "D10",
+          "value": 46049,
+          "raw": "46049",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-27"
+        },
+        "F10": {
+          "coord": "F10",
+          "value": "西北区",
+          "raw": "16",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A11": {
+          "coord": "A11",
+          "value": "R06",
+          "raw": "17",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B11": {
+          "coord": "B11",
+          "value": 46054,
+          "raw": "46054",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-01"
+        },
+        "C11": {
+          "coord": "C11",
+          "value": 46144,
+          "raw": "46144",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-02"
+        },
+        "D11": {
+          "coord": "D11",
+          "value": 46061,
+          "raw": "46061",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-08"
+        },
+        "F11": {
+          "coord": "F11",
+          "value": "东北区",
+          "raw": "18",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A12": {
+          "coord": "A12",
+          "value": "R07",
+          "raw": "19",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B12": {
+          "coord": "B12",
+          "value": 46058,
+          "raw": "46058",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-05"
+        },
+        "C12": {
+          "coord": "C12",
+          "value": 46148,
+          "raw": "46148",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-06"
+        },
+        "D12": {
+          "coord": "D12",
+          "value": 46065,
+          "raw": "46065",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-12"
+        },
+        "F12": {
+          "coord": "F12",
+          "value": "华中区",
+          "raw": "20",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A13": {
+          "coord": "A13",
+          "value": "R08",
+          "raw": "21",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B13": {
+          "coord": "B13",
+          "value": 46063,
+          "raw": "46063",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-10"
+        },
+        "C13": {
+          "coord": "C13",
+          "value": 46153,
+          "raw": "46153",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-11"
+        },
+        "D13": {
+          "coord": "D13",
+          "value": 46070,
+          "raw": "46070",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-17"
+        },
+        "F13": {
+          "coord": "F13",
+          "value": "华南二区",
+          "raw": "22",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A14": {
+          "coord": "A14",
+          "value": "R09",
+          "raw": "23",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B14": {
+          "coord": "B14",
+          "value": 46068,
+          "raw": "46068",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-15"
+        },
+        "C14": {
+          "coord": "C14",
+          "value": 46158,
+          "raw": "46158",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-16"
+        },
+        "D14": {
+          "coord": "D14",
+          "value": 46075,
+          "raw": "46075",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-22"
+        },
+        "F14": {
+          "coord": "F14",
+          "value": "华北二区",
+          "raw": "24",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A15": {
+          "coord": "A15",
+          "value": "R10",
+          "raw": "25",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B15": {
+          "coord": "B15",
+          "value": 46073,
+          "raw": "46073",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-20"
+        },
+        "C15": {
+          "coord": "C15",
+          "value": 46163,
+          "raw": "46163",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-21"
+        },
+        "D15": {
+          "coord": "D15",
+          "value": 46080,
+          "raw": "46080",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-27"
+        },
+        "F15": {
+          "coord": "F15",
+          "value": "华东二区",
+          "raw": "26",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A19": {
+          "coord": "A19",
+          "value": "期限复核区：DV-X1(D20:D26) 与 DV-X2(D24:D30) 部分相交于 D24:D26",
+          "raw": "27",
+          "type": "s",
+          "style": 6,
+          "is_date": false,
+          "iso": null
+        },
+        "D19": {
+          "coord": "D19",
+          "value": "复核日期",
+          "raw": "28",
+          "type": "s",
+          "style": 7,
+          "is_date": false,
+          "iso": null
+        },
+        "D20": {
+          "coord": "D20",
+          "value": 46032,
+          "raw": "46032",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-10"
+        },
+        "D21": {
+          "coord": "D21",
+          "value": 46047,
+          "raw": "46047",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-25"
+        },
+        "D22": {
+          "coord": "D22",
+          "value": 46068,
+          "raw": "46068",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-15"
+        },
+        "D23": {
+          "coord": "D23",
+          "value": 46091,
+          "raw": "46091",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-03-10"
+        },
+        "D24": {
+          "coord": "D24",
+          "value": 46106,
+          "raw": "46106",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-03-25"
+        },
+        "D25": {
+          "coord": "D25",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "D26": {
+          "coord": "D26",
+          "value": 46137,
+          "raw": "46137",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-25"
+        },
+        "D27": {
+          "coord": "D27",
+          "value": 46157,
+          "raw": "46157",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-15"
+        },
+        "D28": {
+          "coord": "D28",
+          "value": 46183,
+          "raw": "46183",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-06-10"
+        },
+        "D29": {
+          "coord": "D29",
+          "value": 46204,
+          "raw": "46204",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-07-01"
+        },
+        "D30": {
+          "coord": "D30",
+          "value": 46254,
+          "raw": "46254",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-08-20"
+        },
+        "D32": {
+          "coord": "D32",
+          "value": "年度固定界·附加区",
+          "raw": "29",
+          "type": "s",
+          "style": 8,
+          "is_date": false,
+          "iso": null
+        },
+        "D33": {
+          "coord": "D33",
+          "value": 46023,
+          "raw": "46023",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-01"
+        },
+        "D34": {
+          "coord": "D34",
+          "value": 46203,
+          "raw": "46203",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-06-30"
+        },
+        "D35": {
+          "coord": "D35",
+          "value": 46387,
+          "raw": "46387",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-12-31"
+        }
+      },
+      "rules": [
+        {
+          "index": 0,
+          "rule_id": "DV-CYCLE 周期校验失败",
+          "attributes": {
+            "type": "custom",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-CYCLE 周期校验失败",
+            "error": "母版原始规则：自定义公式 AND(D6>=B6,D6<=B6+90,D6<=$H$2) 按 sqref 左上角 D6 帧书写；相对引用逐行平移，$H$2 绝对锚不动。",
+            "promptTitle": "DV-CYCLE 填报日期",
+            "prompt": "母版：D 列填报日期须在 B 列本区域周期起点后 90 天内，且不晚于 H2 全局上限。",
+            "sqref": "D6:D15"
+          },
+          "sqref": "D6:D15",
+          "sqref_areas": [
+            "D6:D15"
+          ],
+          "type": "custom",
+          "operator": null,
+          "errorStyle": "stop(默认未写出)",
+          "errorTitle": "DV-CYCLE 周期校验失败",
+          "error": "母版原始规则：自定义公式 AND(D6>=B6,D6<=B6+90,D6<=$H$2) 按 sqref 左上角 D6 帧书写；相对引用逐行平移，$H$2 绝对锚不动。",
+          "promptTitle": "DV-CYCLE 填报日期",
+          "prompt": "母版：D 列填报日期须在 B 列本区域周期起点后 90 天内，且不晚于 H2 全局上限。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+          "formula2": null,
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"custom\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-CYCLE 周期校验失败\" error=\"母版原始规则：自定义公式 AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2) 按 sqref 左上角 D6 帧书写；相对引用逐行平移，$H$2 绝对锚不动。\" promptTitle=\"DV-CYCLE 填报日期\" prompt=\"母版：D 列填报日期须在 B 列本区域周期起点后 90 天内，且不晚于 H2 全局上限。\" sqref=\"D6:D15\"><ns0:formula1>AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2)</ns0:formula1></ns0:dataValidation>"
+        },
+        {
+          "index": 1,
+          "rule_id": "DV-FIXED 年度固定上下界",
+          "attributes": {
+            "type": "date",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-FIXED 年度固定上下界",
+            "error": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+            "promptTitle": "DV-FIXED 固定界",
+            "prompt": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 D33:D35 同规则）。",
+            "sqref": "D6:D15 D33:D35"
+          },
+          "sqref": "D6:D15 D33:D35",
+          "sqref_areas": [
+            "D6:D15",
+            "D33:D35"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "stop(默认未写出)",
+          "errorTitle": "DV-FIXED 年度固定上下界",
+          "error": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+          "promptTitle": "DV-FIXED 固定界",
+          "prompt": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 D33:D35 同规则）。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46023",
+          "formula2": "46387",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-FIXED 年度固定上下界\" error=\"固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。\" promptTitle=\"DV-FIXED 固定界\" prompt=\"正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 D33:D35 同规则）。\" sqref=\"D6:D15 D33:D35\"><ns0:formula1>46023</ns0:formula1><ns0:formula2>46387</ns0:formula2></ns0:dataValidation>"
+        },
+        {
+          "index": 2,
+          "rule_id": "DV-X1 复核窗A",
+          "attributes": {
+            "type": "date",
+            "errorStyle": "warning",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-X1 复核窗A",
+            "error": "复核窗A（D20:D26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 D24:D30 部分相交于 D24:D26。",
+            "promptTitle": "DV-X1 窗口A",
+            "prompt": "窗口A：2026-01-15..2026-06-30，范围 D20:D26。",
+            "sqref": "D20:D26"
+          },
+          "sqref": "D20:D26",
+          "sqref_areas": [
+            "D20:D26"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "warning",
+          "errorTitle": "DV-X1 复核窗A",
+          "error": "复核窗A（D20:D26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 D24:D30 部分相交于 D24:D26。",
+          "promptTitle": "DV-X1 窗口A",
+          "prompt": "窗口A：2026-01-15..2026-06-30，范围 D20:D26。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46037",
+          "formula2": "46203",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" errorStyle=\"warning\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X1 复核窗A\" error=\"复核窗A（D20:D26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 D24:D30 部分相交于 D24:D26。\" promptTitle=\"DV-X1 窗口A\" prompt=\"窗口A：2026-01-15..2026-06-30，范围 D20:D26。\" sqref=\"D20:D26\"><ns0:formula1>46037</ns0:formula1><ns0:formula2>46203</ns0:formula2></ns0:dataValidation>"
+        },
+        {
+          "index": 3,
+          "rule_id": "DV-X2 复核窗B",
+          "attributes": {
+            "type": "date",
+            "errorStyle": "information",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-X2 复核窗B",
+            "error": "复核窗B（D24:D30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 D20:D26 部分相交于 D24:D26，相交格同时受两套界约束。",
+            "promptTitle": "DV-X2 窗口B",
+            "prompt": "窗口B：2026-04-01..2026-09-30，范围 D24:D30。",
+            "sqref": "D24:D30"
+          },
+          "sqref": "D24:D30",
+          "sqref_areas": [
+            "D24:D30"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "information",
+          "errorTitle": "DV-X2 复核窗B",
+          "error": "复核窗B（D24:D30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 D20:D26 部分相交于 D24:D26，相交格同时受两套界约束。",
+          "promptTitle": "DV-X2 窗口B",
+          "prompt": "窗口B：2026-04-01..2026-09-30，范围 D24:D30。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46113",
+          "formula2": "46295",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" errorStyle=\"information\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X2 复核窗B\" error=\"复核窗B（D24:D30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 D20:D26 部分相交于 D24:D26，相交格同时受两套界约束。\" promptTitle=\"DV-X2 窗口B\" prompt=\"窗口B：2026-04-01..2026-09-30，范围 D24:D30。\" sqref=\"D24:D30\"><ns0:formula1>46113</ns0:formula1><ns0:formula2>46295</ns0:formula2></ns0:dataValidation>"
+        }
+      ],
+      "raw_dv_block": "<dataValidations count=\"4\"><dataValidation type=\"custom\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-CYCLE 周期校验失败\" error=\"母版原始规则：自定义公式 AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2) 按 sqref 左上角 D6 帧书写；相对引用逐行平移，$H$2 绝对锚不动。\" promptTitle=\"DV-CYCLE 填报日期\" prompt=\"母版：D 列填报日期须在 B 列本区域周期起点后 90 天内，且不晚于 H2 全局上限。\" sqref=\"D6:D15\"><formula1>AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2)</formula1></dataValidation><dataValidation type=\"date\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-FIXED 年度固定上下界\" error=\"固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。\" promptTitle=\"DV-FIXED 固定界\" prompt=\"正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 D33:D35 同规则）。\" sqref=\"D6:D15 D33:D35\"><formula1>46023</formula1><formula2>46387</formula2></dataValidation><dataValidation type=\"date\" errorStyle=\"warning\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X1 复核窗A\" error=\"复核窗A（D20:D26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 D24:D30 部分相交于 D24:D26。\" promptTitle=\"DV-X1 窗口A\" prompt=\"窗口A：2026-01-15..2026-06-30，范围 D20:D26。\" sqref=\"D20:D26\"><formula1>46037</formula1><formula2>46203</formula2></dataValidation><dataValidation type=\"date\" errorStyle=\"information\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X2 复核窗B\" error=\"复核窗B（D24:D30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 D20:D26 部分相交于 D24:D26，相交格同时受两套界约束。\" promptTitle=\"DV-X2 窗口B\" prompt=\"窗口B：2026-04-01..2026-09-30，范围 D24:D30。\" sqref=\"D24:D30\"><formula1>46113</formula1><formula2>46295</formula2></dataValidation></dataValidations>"
+    },
+    {
+      "name": "S1_范围仅改目标",
+      "sheet_id": "2",
+      "rid": "rId2",
+      "xml_path": "xl/worksheets/sheet2.xml",
+      "cells": {
+        "A1": {
+          "coord": "A1",
+          "value": "合成表 S1 · 复制变体 A：模板调整只改目标范围（DV-CYCLE sqref D6:D15→E6:E15），公式字面原样复制",
+          "raw": "30",
+          "type": "s",
+          "style": 1,
+          "is_date": false,
+          "iso": null
+        },
+        "G2": {
+          "coord": "G2",
+          "value": "全局年度硬上限",
+          "raw": "1",
+          "type": "s",
+          "style": 2,
+          "is_date": false,
+          "iso": null
+        },
+        "H2": {
+          "coord": "H2",
+          "value": 46387,
+          "raw": "46387",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-12-31"
+        },
+        "A3": {
+          "coord": "A3",
+          "value": "区域代码",
+          "raw": "2",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "B3": {
+          "coord": "B3",
+          "value": "旧周期起点(模板自带B列)",
+          "raw": "31",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "C3": {
+          "coord": "C3",
+          "value": "旧窗口截止(+90)",
+          "raw": "32",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "D3": {
+          "coord": "D3",
+          "value": "新周期起点(本变体应有D列)",
+          "raw": "33",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "E3": {
+          "coord": "E3",
+          "value": "填报日期",
+          "raw": "5",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "F3": {
+          "coord": "F3",
+          "value": "区域名称",
+          "raw": "6",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "A6": {
+          "coord": "A6",
+          "value": "R01",
+          "raw": "7",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B6": {
+          "coord": "B6",
+          "value": 46023,
+          "raw": "46023",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-01"
+        },
+        "C6": {
+          "coord": "C6",
+          "value": 46113,
+          "raw": "46113",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-01"
+        },
+        "D6": {
+          "coord": "D6",
+          "value": 46113,
+          "raw": "46113",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-01"
+        },
+        "E6": {
+          "coord": "E6",
+          "value": 46120,
+          "raw": "46120",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-08"
+        },
+        "F6": {
+          "coord": "F6",
+          "value": "华北区",
+          "raw": "8",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A7": {
+          "coord": "A7",
+          "value": "R02",
+          "raw": "9",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B7": {
+          "coord": "B7",
+          "value": 46027,
+          "raw": "46027",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-05"
+        },
+        "C7": {
+          "coord": "C7",
+          "value": 46117,
+          "raw": "46117",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-05"
+        },
+        "D7": {
+          "coord": "D7",
+          "value": 46117,
+          "raw": "46117",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-05"
+        },
+        "E7": {
+          "coord": "E7",
+          "value": 46124,
+          "raw": "46124",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-12"
+        },
+        "F7": {
+          "coord": "F7",
+          "value": "华东区",
+          "raw": "10",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A8": {
+          "coord": "A8",
+          "value": "R03",
+          "raw": "11",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B8": {
+          "coord": "B8",
+          "value": 46032,
+          "raw": "46032",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-10"
+        },
+        "C8": {
+          "coord": "C8",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "D8": {
+          "coord": "D8",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "E8": {
+          "coord": "E8",
+          "value": 46130,
+          "raw": "46130",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-18"
+        },
+        "F8": {
+          "coord": "F8",
+          "value": "华南区",
+          "raw": "12",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A9": {
+          "coord": "A9",
+          "value": "R04",
+          "raw": "13",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B9": {
+          "coord": "B9",
+          "value": 46037,
+          "raw": "46037",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-15"
+        },
+        "C9": {
+          "coord": "C9",
+          "value": 46127,
+          "raw": "46127",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-15"
+        },
+        "D9": {
+          "coord": "D9",
+          "value": 46127,
+          "raw": "46127",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-15"
+        },
+        "E9": {
+          "coord": "E9",
+          "value": 46134,
+          "raw": "46134",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-22"
+        },
+        "F9": {
+          "coord": "F9",
+          "value": "西南区",
+          "raw": "14",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A10": {
+          "coord": "A10",
+          "value": "R05",
+          "raw": "15",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B10": {
+          "coord": "B10",
+          "value": 46042,
+          "raw": "46042",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-20"
+        },
+        "C10": {
+          "coord": "C10",
+          "value": 46132,
+          "raw": "46132",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-20"
+        },
+        "D10": {
+          "coord": "D10",
+          "value": 46132,
+          "raw": "46132",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-20"
+        },
+        "E10": {
+          "coord": "E10",
+          "value": 46140,
+          "raw": "46140",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-28"
+        },
+        "F10": {
+          "coord": "F10",
+          "value": "西北区",
+          "raw": "16",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A11": {
+          "coord": "A11",
+          "value": "R06",
+          "raw": "17",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B11": {
+          "coord": "B11",
+          "value": 46054,
+          "raw": "46054",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-01"
+        },
+        "C11": {
+          "coord": "C11",
+          "value": 46144,
+          "raw": "46144",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-02"
+        },
+        "D11": {
+          "coord": "D11",
+          "value": 46143,
+          "raw": "46143",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-01"
+        },
+        "E11": {
+          "coord": "E11",
+          "value": 46150,
+          "raw": "46150",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-08"
+        },
+        "F11": {
+          "coord": "F11",
+          "value": "东北区",
+          "raw": "18",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A12": {
+          "coord": "A12",
+          "value": "R07",
+          "raw": "19",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B12": {
+          "coord": "B12",
+          "value": 46058,
+          "raw": "46058",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-05"
+        },
+        "C12": {
+          "coord": "C12",
+          "value": 46148,
+          "raw": "46148",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-06"
+        },
+        "D12": {
+          "coord": "D12",
+          "value": 46147,
+          "raw": "46147",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-05"
+        },
+        "E12": {
+          "coord": "E12",
+          "value": 46154,
+          "raw": "46154",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-12"
+        },
+        "F12": {
+          "coord": "F12",
+          "value": "华中区",
+          "raw": "20",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A13": {
+          "coord": "A13",
+          "value": "R08",
+          "raw": "21",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B13": {
+          "coord": "B13",
+          "value": 46063,
+          "raw": "46063",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-10"
+        },
+        "C13": {
+          "coord": "C13",
+          "value": 46153,
+          "raw": "46153",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-11"
+        },
+        "D13": {
+          "coord": "D13",
+          "value": 46152,
+          "raw": "46152",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-10"
+        },
+        "E13": {
+          "coord": "E13",
+          "value": 46160,
+          "raw": "46160",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-18"
+        },
+        "F13": {
+          "coord": "F13",
+          "value": "华南二区",
+          "raw": "22",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A14": {
+          "coord": "A14",
+          "value": "R09",
+          "raw": "23",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B14": {
+          "coord": "B14",
+          "value": 46068,
+          "raw": "46068",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-15"
+        },
+        "C14": {
+          "coord": "C14",
+          "value": 46158,
+          "raw": "46158",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-16"
+        },
+        "D14": {
+          "coord": "D14",
+          "value": 46157,
+          "raw": "46157",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-15"
+        },
+        "E14": {
+          "coord": "E14",
+          "value": 46164,
+          "raw": "46164",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-22"
+        },
+        "F14": {
+          "coord": "F14",
+          "value": "华北二区",
+          "raw": "24",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A15": {
+          "coord": "A15",
+          "value": "R10",
+          "raw": "25",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B15": {
+          "coord": "B15",
+          "value": 46073,
+          "raw": "46073",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-20"
+        },
+        "C15": {
+          "coord": "C15",
+          "value": 46163,
+          "raw": "46163",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-21"
+        },
+        "D15": {
+          "coord": "D15",
+          "value": 46162,
+          "raw": "46162",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-20"
+        },
+        "E15": {
+          "coord": "E15",
+          "value": 46170,
+          "raw": "46170",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-28"
+        },
+        "F15": {
+          "coord": "F15",
+          "value": "华东二区",
+          "raw": "26",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A19": {
+          "coord": "A19",
+          "value": "期限复核区：DV-X1(E20:E26) 与 DV-X2(E24:E30) 部分相交于 E24:E26；相交格同时受两套固定界约束",
+          "raw": "34",
+          "type": "s",
+          "style": 6,
+          "is_date": false,
+          "iso": null
+        },
+        "E19": {
+          "coord": "E19",
+          "value": "复核日期",
+          "raw": "28",
+          "type": "s",
+          "style": 7,
+          "is_date": false,
+          "iso": null
+        },
+        "E20": {
+          "coord": "E20",
+          "value": 46032,
+          "raw": "46032",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-10"
+        },
+        "E21": {
+          "coord": "E21",
+          "value": 46047,
+          "raw": "46047",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-25"
+        },
+        "E22": {
+          "coord": "E22",
+          "value": 46068,
+          "raw": "46068",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-15"
+        },
+        "E23": {
+          "coord": "E23",
+          "value": 46091,
+          "raw": "46091",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-03-10"
+        },
+        "E24": {
+          "coord": "E24",
+          "value": 46106,
+          "raw": "46106",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-03-25"
+        },
+        "E25": {
+          "coord": "E25",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "E26": {
+          "coord": "E26",
+          "value": 46137,
+          "raw": "46137",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-25"
+        },
+        "E27": {
+          "coord": "E27",
+          "value": 46157,
+          "raw": "46157",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-15"
+        },
+        "E28": {
+          "coord": "E28",
+          "value": 46183,
+          "raw": "46183",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-06-10"
+        },
+        "E29": {
+          "coord": "E29",
+          "value": 46204,
+          "raw": "46204",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-07-01"
+        },
+        "E30": {
+          "coord": "E30",
+          "value": 46254,
+          "raw": "46254",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-08-20"
+        },
+        "E32": {
+          "coord": "E32",
+          "value": "年度固定界·附加区",
+          "raw": "29",
+          "type": "s",
+          "style": 8,
+          "is_date": false,
+          "iso": null
+        },
+        "E33": {
+          "coord": "E33",
+          "value": 46023,
+          "raw": "46023",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-01"
+        },
+        "E34": {
+          "coord": "E34",
+          "value": 46203,
+          "raw": "46203",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-06-30"
+        },
+        "E35": {
+          "coord": "E35",
+          "value": 46387,
+          "raw": "46387",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-12-31"
+        }
+      },
+      "rules": [
+        {
+          "index": 0,
+          "rule_id": "DV-CYCLE 周期校验失败",
+          "attributes": {
+            "type": "custom",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-CYCLE 周期校验失败",
+            "error": "S1 复制陷阱：sqref 已是 E6:E15，但公式字面仍是母版的 AND(D6>=B6,D6<=B6+90,D6<=$H$2)；逐格模型显示实际校验 D 列与 B 列旧基准，E 列输入未被本规则覆盖。",
+            "promptTitle": "DV-CYCLE 填报日期",
+            "prompt": "S1 外观与 S2 相同；正确做法应像 S2 一样把帧重锚到 E6 与 $D6。本提示来自复制后未调整的旧公式。",
+            "sqref": "E6:E15"
+          },
+          "sqref": "E6:E15",
+          "sqref_areas": [
+            "E6:E15"
+          ],
+          "type": "custom",
+          "operator": null,
+          "errorStyle": "stop(默认未写出)",
+          "errorTitle": "DV-CYCLE 周期校验失败",
+          "error": "S1 复制陷阱：sqref 已是 E6:E15，但公式字面仍是母版的 AND(D6>=B6,D6<=B6+90,D6<=$H$2)；逐格模型显示实际校验 D 列与 B 列旧基准，E 列输入未被本规则覆盖。",
+          "promptTitle": "DV-CYCLE 填报日期",
+          "prompt": "S1 外观与 S2 相同；正确做法应像 S2 一样把帧重锚到 E6 与 $D6。本提示来自复制后未调整的旧公式。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+          "formula2": null,
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"custom\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-CYCLE 周期校验失败\" error=\"S1 复制陷阱：sqref 已是 E6:E15，但公式字面仍是母版的 AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2)；逐格模型显示实际校验 D 列与 B 列旧基准，E 列输入未被本规则覆盖。\" promptTitle=\"DV-CYCLE 填报日期\" prompt=\"S1 外观与 S2 相同；正确做法应像 S2 一样把帧重锚到 E6 与 $D6。本提示来自复制后未调整的旧公式。\" sqref=\"E6:E15\"><ns0:formula1>AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2)</ns0:formula1></ns0:dataValidation>"
+        },
+        {
+          "index": 1,
+          "rule_id": "DV-FIXED 年度固定上下界",
+          "attributes": {
+            "type": "date",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-FIXED 年度固定上下界",
+            "error": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+            "promptTitle": "DV-FIXED 固定界",
+            "prompt": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。",
+            "sqref": "E6:E15 E33:E35"
+          },
+          "sqref": "E6:E15 E33:E35",
+          "sqref_areas": [
+            "E6:E15",
+            "E33:E35"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "stop(默认未写出)",
+          "errorTitle": "DV-FIXED 年度固定上下界",
+          "error": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+          "promptTitle": "DV-FIXED 固定界",
+          "prompt": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46023",
+          "formula2": "46387",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-FIXED 年度固定上下界\" error=\"固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。\" promptTitle=\"DV-FIXED 固定界\" prompt=\"正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。\" sqref=\"E6:E15 E33:E35\"><ns0:formula1>46023</ns0:formula1><ns0:formula2>46387</ns0:formula2></ns0:dataValidation>"
+        },
+        {
+          "index": 2,
+          "rule_id": "DV-X1 复核窗A",
+          "attributes": {
+            "type": "date",
+            "errorStyle": "warning",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-X1 复核窗A",
+            "error": "复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。",
+            "promptTitle": "DV-X1 窗口A",
+            "prompt": "窗口A：2026-01-15..2026-06-30，范围 E20:E26。",
+            "sqref": "E20:E26"
+          },
+          "sqref": "E20:E26",
+          "sqref_areas": [
+            "E20:E26"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "warning",
+          "errorTitle": "DV-X1 复核窗A",
+          "error": "复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。",
+          "promptTitle": "DV-X1 窗口A",
+          "prompt": "窗口A：2026-01-15..2026-06-30，范围 E20:E26。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46037",
+          "formula2": "46203",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" errorStyle=\"warning\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X1 复核窗A\" error=\"复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。\" promptTitle=\"DV-X1 窗口A\" prompt=\"窗口A：2026-01-15..2026-06-30，范围 E20:E26。\" sqref=\"E20:E26\"><ns0:formula1>46037</ns0:formula1><ns0:formula2>46203</ns0:formula2></ns0:dataValidation>"
+        },
+        {
+          "index": 3,
+          "rule_id": "DV-X2 复核窗B",
+          "attributes": {
+            "type": "date",
+            "errorStyle": "information",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-X2 复核窗B",
+            "error": "复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。",
+            "promptTitle": "DV-X2 窗口B",
+            "prompt": "窗口B：2026-04-01..2026-09-30，范围 E24:E30。",
+            "sqref": "E24:E30"
+          },
+          "sqref": "E24:E30",
+          "sqref_areas": [
+            "E24:E30"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "information",
+          "errorTitle": "DV-X2 复核窗B",
+          "error": "复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。",
+          "promptTitle": "DV-X2 窗口B",
+          "prompt": "窗口B：2026-04-01..2026-09-30，范围 E24:E30。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46113",
+          "formula2": "46295",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" errorStyle=\"information\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X2 复核窗B\" error=\"复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。\" promptTitle=\"DV-X2 窗口B\" prompt=\"窗口B：2026-04-01..2026-09-30，范围 E24:E30。\" sqref=\"E24:E30\"><ns0:formula1>46113</ns0:formula1><ns0:formula2>46295</ns0:formula2></ns0:dataValidation>"
+        }
+      ],
+      "raw_dv_block": "<dataValidations count=\"4\"><dataValidation type=\"custom\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-CYCLE 周期校验失败\" error=\"S1 复制陷阱：sqref 已是 E6:E15，但公式字面仍是母版的 AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2)；逐格模型显示实际校验 D 列与 B 列旧基准，E 列输入未被本规则覆盖。\" promptTitle=\"DV-CYCLE 填报日期\" prompt=\"S1 外观与 S2 相同；正确做法应像 S2 一样把帧重锚到 E6 与 $D6。本提示来自复制后未调整的旧公式。\" sqref=\"E6:E15\"><formula1>AND(D6&gt;=B6,D6&lt;=B6+90,D6&lt;=$H$2)</formula1></dataValidation><dataValidation type=\"date\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-FIXED 年度固定上下界\" error=\"固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。\" promptTitle=\"DV-FIXED 固定界\" prompt=\"正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。\" sqref=\"E6:E15 E33:E35\"><formula1>46023</formula1><formula2>46387</formula2></dataValidation><dataValidation type=\"date\" errorStyle=\"warning\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X1 复核窗A\" error=\"复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。\" promptTitle=\"DV-X1 窗口A\" prompt=\"窗口A：2026-01-15..2026-06-30，范围 E20:E26。\" sqref=\"E20:E26\"><formula1>46037</formula1><formula2>46203</formula2></dataValidation><dataValidation type=\"date\" errorStyle=\"information\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X2 复核窗B\" error=\"复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。\" promptTitle=\"DV-X2 窗口B\" prompt=\"窗口B：2026-04-01..2026-09-30，范围 E24:E30。\" sqref=\"E24:E30\"><formula1>46113</formula1><formula2>46295</formula2></dataValidation></dataValidations>"
+    },
+    {
+      "name": "S2_改起始基准",
+      "sheet_id": "3",
+      "rid": "rId3",
+      "xml_path": "xl/worksheets/sheet3.xml",
+      "cells": {
+        "A1": {
+          "coord": "A1",
+          "value": "合成表 S2 · 复制变体 B：明确改变起始基准（周期公式重锚到 D 列新基准 $D6，填报位 E6 自引用）",
+          "raw": "35",
+          "type": "s",
+          "style": 1,
+          "is_date": false,
+          "iso": null
+        },
+        "G2": {
+          "coord": "G2",
+          "value": "全局年度硬上限",
+          "raw": "1",
+          "type": "s",
+          "style": 2,
+          "is_date": false,
+          "iso": null
+        },
+        "H2": {
+          "coord": "H2",
+          "value": 46387,
+          "raw": "46387",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-12-31"
+        },
+        "A3": {
+          "coord": "A3",
+          "value": "区域代码",
+          "raw": "2",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "B3": {
+          "coord": "B3",
+          "value": "旧周期起点(模板自带B列)",
+          "raw": "31",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "C3": {
+          "coord": "C3",
+          "value": "旧窗口截止(+90)",
+          "raw": "32",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "D3": {
+          "coord": "D3",
+          "value": "新周期起点(本变体基准D列)",
+          "raw": "36",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "E3": {
+          "coord": "E3",
+          "value": "填报日期",
+          "raw": "5",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "F3": {
+          "coord": "F3",
+          "value": "区域名称",
+          "raw": "6",
+          "type": "s",
+          "style": 4,
+          "is_date": false,
+          "iso": null
+        },
+        "A6": {
+          "coord": "A6",
+          "value": "R01",
+          "raw": "7",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B6": {
+          "coord": "B6",
+          "value": 46023,
+          "raw": "46023",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-01"
+        },
+        "C6": {
+          "coord": "C6",
+          "value": 46113,
+          "raw": "46113",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-01"
+        },
+        "D6": {
+          "coord": "D6",
+          "value": 46113,
+          "raw": "46113",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-01"
+        },
+        "E6": {
+          "coord": "E6",
+          "value": 46120,
+          "raw": "46120",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-08"
+        },
+        "F6": {
+          "coord": "F6",
+          "value": "华北区",
+          "raw": "8",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A7": {
+          "coord": "A7",
+          "value": "R02",
+          "raw": "9",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B7": {
+          "coord": "B7",
+          "value": 46027,
+          "raw": "46027",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-05"
+        },
+        "C7": {
+          "coord": "C7",
+          "value": 46117,
+          "raw": "46117",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-05"
+        },
+        "D7": {
+          "coord": "D7",
+          "value": 46117,
+          "raw": "46117",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-05"
+        },
+        "E7": {
+          "coord": "E7",
+          "value": 46124,
+          "raw": "46124",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-12"
+        },
+        "F7": {
+          "coord": "F7",
+          "value": "华东区",
+          "raw": "10",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A8": {
+          "coord": "A8",
+          "value": "R03",
+          "raw": "11",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B8": {
+          "coord": "B8",
+          "value": 46032,
+          "raw": "46032",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-10"
+        },
+        "C8": {
+          "coord": "C8",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "D8": {
+          "coord": "D8",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "E8": {
+          "coord": "E8",
+          "value": 46130,
+          "raw": "46130",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-18"
+        },
+        "F8": {
+          "coord": "F8",
+          "value": "华南区",
+          "raw": "12",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A9": {
+          "coord": "A9",
+          "value": "R04",
+          "raw": "13",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B9": {
+          "coord": "B9",
+          "value": 46037,
+          "raw": "46037",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-15"
+        },
+        "C9": {
+          "coord": "C9",
+          "value": 46127,
+          "raw": "46127",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-15"
+        },
+        "D9": {
+          "coord": "D9",
+          "value": 46127,
+          "raw": "46127",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-15"
+        },
+        "E9": {
+          "coord": "E9",
+          "value": 46134,
+          "raw": "46134",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-22"
+        },
+        "F9": {
+          "coord": "F9",
+          "value": "西南区",
+          "raw": "14",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A10": {
+          "coord": "A10",
+          "value": "R05",
+          "raw": "15",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B10": {
+          "coord": "B10",
+          "value": 46042,
+          "raw": "46042",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-20"
+        },
+        "C10": {
+          "coord": "C10",
+          "value": 46132,
+          "raw": "46132",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-20"
+        },
+        "D10": {
+          "coord": "D10",
+          "value": 46132,
+          "raw": "46132",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-20"
+        },
+        "E10": {
+          "coord": "E10",
+          "value": 46140,
+          "raw": "46140",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-28"
+        },
+        "F10": {
+          "coord": "F10",
+          "value": "西北区",
+          "raw": "16",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A11": {
+          "coord": "A11",
+          "value": "R06",
+          "raw": "17",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B11": {
+          "coord": "B11",
+          "value": 46054,
+          "raw": "46054",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-01"
+        },
+        "C11": {
+          "coord": "C11",
+          "value": 46144,
+          "raw": "46144",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-02"
+        },
+        "D11": {
+          "coord": "D11",
+          "value": 46143,
+          "raw": "46143",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-01"
+        },
+        "E11": {
+          "coord": "E11",
+          "value": 46150,
+          "raw": "46150",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-08"
+        },
+        "F11": {
+          "coord": "F11",
+          "value": "东北区",
+          "raw": "18",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A12": {
+          "coord": "A12",
+          "value": "R07",
+          "raw": "19",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B12": {
+          "coord": "B12",
+          "value": 46058,
+          "raw": "46058",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-05"
+        },
+        "C12": {
+          "coord": "C12",
+          "value": 46148,
+          "raw": "46148",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-06"
+        },
+        "D12": {
+          "coord": "D12",
+          "value": 46147,
+          "raw": "46147",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-05"
+        },
+        "E12": {
+          "coord": "E12",
+          "value": 46154,
+          "raw": "46154",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-12"
+        },
+        "F12": {
+          "coord": "F12",
+          "value": "华中区",
+          "raw": "20",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A13": {
+          "coord": "A13",
+          "value": "R08",
+          "raw": "21",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B13": {
+          "coord": "B13",
+          "value": 46063,
+          "raw": "46063",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-10"
+        },
+        "C13": {
+          "coord": "C13",
+          "value": 46153,
+          "raw": "46153",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-11"
+        },
+        "D13": {
+          "coord": "D13",
+          "value": 46152,
+          "raw": "46152",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-10"
+        },
+        "E13": {
+          "coord": "E13",
+          "value": 46160,
+          "raw": "46160",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-18"
+        },
+        "F13": {
+          "coord": "F13",
+          "value": "华南二区",
+          "raw": "22",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A14": {
+          "coord": "A14",
+          "value": "R09",
+          "raw": "23",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B14": {
+          "coord": "B14",
+          "value": 46068,
+          "raw": "46068",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-15"
+        },
+        "C14": {
+          "coord": "C14",
+          "value": 46158,
+          "raw": "46158",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-16"
+        },
+        "D14": {
+          "coord": "D14",
+          "value": 46157,
+          "raw": "46157",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-15"
+        },
+        "E14": {
+          "coord": "E14",
+          "value": 46164,
+          "raw": "46164",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-22"
+        },
+        "F14": {
+          "coord": "F14",
+          "value": "华北二区",
+          "raw": "24",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A15": {
+          "coord": "A15",
+          "value": "R10",
+          "raw": "25",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "B15": {
+          "coord": "B15",
+          "value": 46073,
+          "raw": "46073",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-20"
+        },
+        "C15": {
+          "coord": "C15",
+          "value": 46163,
+          "raw": "46163",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-21"
+        },
+        "D15": {
+          "coord": "D15",
+          "value": 46162,
+          "raw": "46162",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-20"
+        },
+        "E15": {
+          "coord": "E15",
+          "value": 46170,
+          "raw": "46170",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-28"
+        },
+        "F15": {
+          "coord": "F15",
+          "value": "华东二区",
+          "raw": "26",
+          "type": "s",
+          "style": 5,
+          "is_date": false,
+          "iso": null
+        },
+        "A19": {
+          "coord": "A19",
+          "value": "期限复核区：DV-X1(E20:E26) 与 DV-X2(E24:E30) 部分相交于 E24:E26；相交格同时受两套固定界约束",
+          "raw": "34",
+          "type": "s",
+          "style": 6,
+          "is_date": false,
+          "iso": null
+        },
+        "E19": {
+          "coord": "E19",
+          "value": "复核日期",
+          "raw": "28",
+          "type": "s",
+          "style": 7,
+          "is_date": false,
+          "iso": null
+        },
+        "E20": {
+          "coord": "E20",
+          "value": 46032,
+          "raw": "46032",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-10"
+        },
+        "E21": {
+          "coord": "E21",
+          "value": 46047,
+          "raw": "46047",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-25"
+        },
+        "E22": {
+          "coord": "E22",
+          "value": 46068,
+          "raw": "46068",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-02-15"
+        },
+        "E23": {
+          "coord": "E23",
+          "value": 46091,
+          "raw": "46091",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-03-10"
+        },
+        "E24": {
+          "coord": "E24",
+          "value": 46106,
+          "raw": "46106",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-03-25"
+        },
+        "E25": {
+          "coord": "E25",
+          "value": 46122,
+          "raw": "46122",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-10"
+        },
+        "E26": {
+          "coord": "E26",
+          "value": 46137,
+          "raw": "46137",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-04-25"
+        },
+        "E27": {
+          "coord": "E27",
+          "value": 46157,
+          "raw": "46157",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-05-15"
+        },
+        "E28": {
+          "coord": "E28",
+          "value": 46183,
+          "raw": "46183",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-06-10"
+        },
+        "E29": {
+          "coord": "E29",
+          "value": 46204,
+          "raw": "46204",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-07-01"
+        },
+        "E30": {
+          "coord": "E30",
+          "value": 46254,
+          "raw": "46254",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-08-20"
+        },
+        "E32": {
+          "coord": "E32",
+          "value": "年度固定界·附加区",
+          "raw": "29",
+          "type": "s",
+          "style": 8,
+          "is_date": false,
+          "iso": null
+        },
+        "E33": {
+          "coord": "E33",
+          "value": 46023,
+          "raw": "46023",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-01-01"
+        },
+        "E34": {
+          "coord": "E34",
+          "value": 46203,
+          "raw": "46203",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-06-30"
+        },
+        "E35": {
+          "coord": "E35",
+          "value": 46387,
+          "raw": "46387",
+          "type": null,
+          "style": 3,
+          "is_date": true,
+          "iso": "2026-12-31"
+        }
+      },
+      "rules": [
+        {
+          "index": 0,
+          "rule_id": "DV-CYCLE 周期校验失败",
+          "attributes": {
+            "type": "custom",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-CYCLE 周期校验失败",
+            "error": "S2 已显式改起始基准：AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)；$D6 锁 D 列并随逐格行号平移，$H$2 为全表绝对锚。",
+            "promptTitle": "DV-CYCLE 填报日期",
+            "prompt": "S2：E 列填报日期须在 D 列本区域新周期起点后 90 天内，且不晚于 H2=2026-12-31。",
+            "sqref": "E6:E15"
+          },
+          "sqref": "E6:E15",
+          "sqref_areas": [
+            "E6:E15"
+          ],
+          "type": "custom",
+          "operator": null,
+          "errorStyle": "stop(默认未写出)",
+          "errorTitle": "DV-CYCLE 周期校验失败",
+          "error": "S2 已显式改起始基准：AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)；$D6 锁 D 列并随逐格行号平移，$H$2 为全表绝对锚。",
+          "promptTitle": "DV-CYCLE 填报日期",
+          "prompt": "S2：E 列填报日期须在 D 列本区域新周期起点后 90 天内，且不晚于 H2=2026-12-31。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)",
+          "formula2": null,
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"custom\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-CYCLE 周期校验失败\" error=\"S2 已显式改起始基准：AND(E6&gt;=$D6,E6&lt;=$D6+90,E6&lt;=$H$2)；$D6 锁 D 列并随逐格行号平移，$H$2 为全表绝对锚。\" promptTitle=\"DV-CYCLE 填报日期\" prompt=\"S2：E 列填报日期须在 D 列本区域新周期起点后 90 天内，且不晚于 H2=2026-12-31。\" sqref=\"E6:E15\"><ns0:formula1>AND(E6&gt;=$D6,E6&lt;=$D6+90,E6&lt;=$H$2)</ns0:formula1></ns0:dataValidation>"
+        },
+        {
+          "index": 1,
+          "rule_id": "DV-FIXED 年度固定上下界",
+          "attributes": {
+            "type": "date",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-FIXED 年度固定上下界",
+            "error": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+            "promptTitle": "DV-FIXED 固定界",
+            "prompt": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。",
+            "sqref": "E6:E15 E33:E35"
+          },
+          "sqref": "E6:E15 E33:E35",
+          "sqref_areas": [
+            "E6:E15",
+            "E33:E35"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "stop(默认未写出)",
+          "errorTitle": "DV-FIXED 年度固定上下界",
+          "error": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+          "promptTitle": "DV-FIXED 固定界",
+          "prompt": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46023",
+          "formula2": "46387",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-FIXED 年度固定上下界\" error=\"固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。\" promptTitle=\"DV-FIXED 固定界\" prompt=\"正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。\" sqref=\"E6:E15 E33:E35\"><ns0:formula1>46023</ns0:formula1><ns0:formula2>46387</ns0:formula2></ns0:dataValidation>"
+        },
+        {
+          "index": 2,
+          "rule_id": "DV-X1 复核窗A",
+          "attributes": {
+            "type": "date",
+            "errorStyle": "warning",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-X1 复核窗A",
+            "error": "复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。",
+            "promptTitle": "DV-X1 窗口A",
+            "prompt": "窗口A：2026-01-15..2026-06-30，范围 E20:E26。",
+            "sqref": "E20:E26"
+          },
+          "sqref": "E20:E26",
+          "sqref_areas": [
+            "E20:E26"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "warning",
+          "errorTitle": "DV-X1 复核窗A",
+          "error": "复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。",
+          "promptTitle": "DV-X1 窗口A",
+          "prompt": "窗口A：2026-01-15..2026-06-30，范围 E20:E26。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46037",
+          "formula2": "46203",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" errorStyle=\"warning\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X1 复核窗A\" error=\"复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。\" promptTitle=\"DV-X1 窗口A\" prompt=\"窗口A：2026-01-15..2026-06-30，范围 E20:E26。\" sqref=\"E20:E26\"><ns0:formula1>46037</ns0:formula1><ns0:formula2>46203</ns0:formula2></ns0:dataValidation>"
+        },
+        {
+          "index": 3,
+          "rule_id": "DV-X2 复核窗B",
+          "attributes": {
+            "type": "date",
+            "errorStyle": "information",
+            "allowBlank": "1",
+            "showInputMessage": "1",
+            "showErrorMessage": "1",
+            "errorTitle": "DV-X2 复核窗B",
+            "error": "复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。",
+            "promptTitle": "DV-X2 窗口B",
+            "prompt": "窗口B：2026-04-01..2026-09-30，范围 E24:E30。",
+            "sqref": "E24:E30"
+          },
+          "sqref": "E24:E30",
+          "sqref_areas": [
+            "E24:E30"
+          ],
+          "type": "date",
+          "operator": null,
+          "errorStyle": "information",
+          "errorTitle": "DV-X2 复核窗B",
+          "error": "复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。",
+          "promptTitle": "DV-X2 窗口B",
+          "prompt": "窗口B：2026-04-01..2026-09-30，范围 E24:E30。",
+          "showErrorMessage": "1",
+          "showInputMessage": "1",
+          "allowBlank": "1",
+          "showDropDown": null,
+          "formula1": "46113",
+          "formula2": "46295",
+          "raw_xml": "<ns0:dataValidation xmlns:ns0=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" type=\"date\" errorStyle=\"information\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X2 复核窗B\" error=\"复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。\" promptTitle=\"DV-X2 窗口B\" prompt=\"窗口B：2026-04-01..2026-09-30，范围 E24:E30。\" sqref=\"E24:E30\"><ns0:formula1>46113</ns0:formula1><ns0:formula2>46295</ns0:formula2></ns0:dataValidation>"
+        }
+      ],
+      "raw_dv_block": "<dataValidations count=\"4\"><dataValidation type=\"custom\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-CYCLE 周期校验失败\" error=\"S2 已显式改起始基准：AND(E6&gt;=$D6,E6&lt;=$D6+90,E6&lt;=$H$2)；$D6 锁 D 列并随逐格行号平移，$H$2 为全表绝对锚。\" promptTitle=\"DV-CYCLE 填报日期\" prompt=\"S2：E 列填报日期须在 D 列本区域新周期起点后 90 天内，且不晚于 H2=2026-12-31。\" sqref=\"E6:E15\"><formula1>AND(E6&gt;=$D6,E6&lt;=$D6+90,E6&lt;=$H$2)</formula1></dataValidation><dataValidation type=\"date\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-FIXED 年度固定上下界\" error=\"固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。\" promptTitle=\"DV-FIXED 固定界\" prompt=\"正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。\" sqref=\"E6:E15 E33:E35\"><formula1>46023</formula1><formula2>46387</formula2></dataValidation><dataValidation type=\"date\" errorStyle=\"warning\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X1 复核窗A\" error=\"复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。\" promptTitle=\"DV-X1 窗口A\" prompt=\"窗口A：2026-01-15..2026-06-30，范围 E20:E26。\" sqref=\"E20:E26\"><formula1>46037</formula1><formula2>46203</formula2></dataValidation><dataValidation type=\"date\" errorStyle=\"information\" allowBlank=\"1\" showInputMessage=\"1\" showErrorMessage=\"1\" errorTitle=\"DV-X2 复核窗B\" error=\"复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。\" promptTitle=\"DV-X2 窗口B\" prompt=\"窗口B：2026-04-01..2026-09-30，范围 E24:E30。\" sqref=\"E24:E30\"><formula1>46113</formula1><formula2>46295</formula2></dataValidation></dataValidations>"
+    }
+  ]
+}

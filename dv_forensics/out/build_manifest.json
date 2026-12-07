@@ -1,0 +1,557 @@
+{
+  "generated_at_utc": "2026-12-07T18:00:51Z",
+  "generator": "dv_forensics/build_lab.py",
+  "xlsxwriter_version": "3.3.5",
+  "xlsxwriter_source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58652/workspace/xlsxwriter/__init__.py",
+  "python": "3.12.11",
+  "workbook": "dv_forensics/out/fin_dv_lab.xlsx",
+  "design": {
+    "two_synthetic_sheets": [
+      "S1_范围仅改目标",
+      "S2_改起始基准"
+    ],
+    "same_date_appearance": "S1 与 S2 的 E6:E15 使用完全相同的 10 个日期值与 yyyy-mm-dd 格式、相同行位与列宽",
+    "master": "M_母版",
+    "rule_inventory": "每表 4 条 DV：DV-CYCLE(自定义周期) + DV-FIXED-YEAR(固定上下界+多区域) + DV-X1/DV-X2(部分相交)",
+    "intersection_expected": "S1/S2: E24:E26；M_母版: D24:D26"
+  },
+  "data": {
+    "regions": [
+      {
+        "code": "R01",
+        "name": "华北区",
+        "old_start": "2026-01-01",
+        "new_start": "2026-04-01",
+        "filing_s1_s2": "2026-04-08",
+        "master_filing": "2026-01-08"
+      },
+      {
+        "code": "R02",
+        "name": "华东区",
+        "old_start": "2026-01-05",
+        "new_start": "2026-04-05",
+        "filing_s1_s2": "2026-04-12",
+        "master_filing": "2026-01-12"
+      },
+      {
+        "code": "R03",
+        "name": "华南区",
+        "old_start": "2026-01-10",
+        "new_start": "2026-04-10",
+        "filing_s1_s2": "2026-04-18",
+        "master_filing": "2026-01-17"
+      },
+      {
+        "code": "R04",
+        "name": "西南区",
+        "old_start": "2026-01-15",
+        "new_start": "2026-04-15",
+        "filing_s1_s2": "2026-04-22",
+        "master_filing": "2026-01-22"
+      },
+      {
+        "code": "R05",
+        "name": "西北区",
+        "old_start": "2026-01-20",
+        "new_start": "2026-04-20",
+        "filing_s1_s2": "2026-04-28",
+        "master_filing": "2026-01-27"
+      },
+      {
+        "code": "R06",
+        "name": "东北区",
+        "old_start": "2026-02-01",
+        "new_start": "2026-05-01",
+        "filing_s1_s2": "2026-05-08",
+        "master_filing": "2026-02-08"
+      },
+      {
+        "code": "R07",
+        "name": "华中区",
+        "old_start": "2026-02-05",
+        "new_start": "2026-05-05",
+        "filing_s1_s2": "2026-05-12",
+        "master_filing": "2026-02-12"
+      },
+      {
+        "code": "R08",
+        "name": "华南二区",
+        "old_start": "2026-02-10",
+        "new_start": "2026-05-10",
+        "filing_s1_s2": "2026-05-18",
+        "master_filing": "2026-02-17"
+      },
+      {
+        "code": "R09",
+        "name": "华北二区",
+        "old_start": "2026-02-15",
+        "new_start": "2026-05-15",
+        "filing_s1_s2": "2026-05-22",
+        "master_filing": "2026-02-22"
+      },
+      {
+        "code": "R10",
+        "name": "华东二区",
+        "old_start": "2026-02-20",
+        "new_start": "2026-05-20",
+        "filing_s1_s2": "2026-05-28",
+        "master_filing": "2026-02-27"
+      }
+    ],
+    "review_dates": [
+      "2026-01-10",
+      "2026-01-25",
+      "2026-02-15",
+      "2026-03-10",
+      "2026-03-25",
+      "2026-04-10",
+      "2026-04-25",
+      "2026-05-15",
+      "2026-06-10",
+      "2026-07-01",
+      "2026-08-20"
+    ],
+    "extra_dates": [
+      "2026-01-01",
+      "2026-06-30",
+      "2026-12-31"
+    ],
+    "global_cap": "2026-12-31"
+  },
+  "mutations": [
+    {
+      "id": "CHANGE-A-RANGE-ONLY",
+      "kind": "only_target_range_changed",
+      "from_sheet": "M_母版",
+      "to_sheet": "S1_范围仅改目标",
+      "rule_key": "DV-CYCLE",
+      "sqref_before": "D6:D15",
+      "sqref_after": "E6:E15",
+      "formula_literal_before": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+      "formula_literal_after": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+      "formula_literal_unchanged": true,
+      "touched_cells": {
+        "removed_from_cycle_sqref": [
+          "D6",
+          "D7",
+          "D8",
+          "D9",
+          "D10",
+          "D11",
+          "D12",
+          "D13",
+          "D14",
+          "D15"
+        ],
+        "added_to_cycle_sqref": [
+          "E6",
+          "E7",
+          "E8",
+          "E9",
+          "E10",
+          "E11",
+          "E12",
+          "E13",
+          "E14",
+          "E15"
+        ]
+      }
+    },
+    {
+      "id": "CHANGE-B-BASELINE-SHIFT",
+      "kind": "start_baseline_explicitly_changed",
+      "from_sheet": "M_母版",
+      "to_sheet": "S2_改起始基准",
+      "rule_key": "DV-CYCLE",
+      "sqref_before": "D6:D15",
+      "sqref_after": "E6:E15",
+      "formula_literal_before": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+      "formula_literal_after": "AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)",
+      "formula_literal_unchanged": false,
+      "baseline_anchor_before": "B6 (fully relative frame; per-row Bn)",
+      "baseline_anchor_after": "$D6 (column-absolute mixed; per-row $Dn)",
+      "touched_cells": {
+        "removed_from_cycle_sqref": [
+          "D6",
+          "D7",
+          "D8",
+          "D9",
+          "D10",
+          "D11",
+          "D12",
+          "D13",
+          "D14",
+          "D15"
+        ],
+        "added_to_cycle_sqref": [
+          "E6",
+          "E7",
+          "E8",
+          "E9",
+          "E10",
+          "E11",
+          "E12",
+          "E13",
+          "E14",
+          "E15"
+        ],
+        "baseline_bindings_changed": [
+          "E6 -> D6 (new)",
+          "E7 -> D7 (new)",
+          "E8 -> D8 (new)",
+          "E9 -> D9 (new)",
+          "E10 -> D10 (new)",
+          "E11 -> D11 (new)",
+          "E12 -> D12 (new)",
+          "E13 -> D13 (new)",
+          "E14 -> D14 (new)",
+          "E15 -> D15 (new)"
+        ]
+      }
+    }
+  ],
+  "rules": [
+    {
+      "sheet": "M_母版",
+      "key": "DV-CYCLE",
+      "kind": "custom",
+      "api_range": "D6:D15",
+      "options": {
+        "validate": "custom",
+        "value": "=AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+        "error_type": "stop",
+        "error_title": "DV-CYCLE 周期校验失败",
+        "error_message": "母版原始规则：自定义公式 AND(D6>=B6,D6<=B6+90,D6<=$H$2) 按 sqref 左上角 D6 帧书写；相对引用逐行平移，$H$2 绝对锚不动。",
+        "show_error": true,
+        "input_title": "DV-CYCLE 填报日期",
+        "input_message": "母版：D 列填报日期须在 B 列本区域周期起点后 90 天内，且不晚于 H2 全局上限。",
+        "show_input": true
+      },
+      "formula_literal_written": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+      "ref_roles": {
+        "D6": "date_ref_in_formula",
+        "B6": "cycle_start_ref",
+        "$H$2": "global_cap_ref"
+      },
+      "mutation": "master_source",
+      "target_semantics": "D6:D15 填报列；B6:B15 本区域周期起点（旧模板基准列）；$H$2 全局硬上限。",
+      "correct_baseline_col": "B"
+    },
+    {
+      "sheet": "M_母版",
+      "key": "DV-FIXED-YEAR",
+      "kind": "date_between_constants",
+      "api_range": "D6:D15",
+      "other_ranges": [
+        "D33:D35"
+      ],
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-01-01",
+        "maximum": "2026-12-31",
+        "other_cells": [
+          [
+            32,
+            3,
+            34,
+            3
+          ]
+        ],
+        "error_type": "stop",
+        "error_title": "DV-FIXED 年度固定上下界",
+        "error_message": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+        "show_error": true,
+        "input_title": "DV-FIXED 固定界",
+        "input_message": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 D33:D35 同规则）。",
+        "show_input": true
+      },
+      "formula1_serial": "46023",
+      "formula2_serial": "46387",
+      "bounds_iso": [
+        "2026-01-01",
+        "2026-12-31"
+      ]
+    },
+    {
+      "sheet": "M_母版",
+      "key": "DV-X1-REVIEW-A",
+      "kind": "date_between_constants",
+      "api_range": "D20:D26",
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-01-15",
+        "maximum": "2026-06-30",
+        "error_type": "warning",
+        "error_title": "DV-X1 复核窗A",
+        "error_message": "复核窗A（D20:D26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 D24:D30 部分相交于 D24:D26。",
+        "show_error": true,
+        "input_title": "DV-X1 窗口A",
+        "input_message": "窗口A：2026-01-15..2026-06-30，范围 D20:D26。",
+        "show_input": true
+      },
+      "bounds_iso": [
+        "2026-01-15",
+        "2026-06-30"
+      ],
+      "overlaps_with": "DV-X2-REVIEW-B",
+      "intersection_expected": "D24:D26"
+    },
+    {
+      "sheet": "M_母版",
+      "key": "DV-X2-REVIEW-B",
+      "kind": "date_between_constants",
+      "api_range": "D24:D30",
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-04-01",
+        "maximum": "2026-09-30",
+        "error_type": "information",
+        "error_title": "DV-X2 复核窗B",
+        "error_message": "复核窗B（D24:D30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 D20:D26 部分相交于 D24:D26，相交格同时受两套界约束。",
+        "show_error": true,
+        "input_title": "DV-X2 窗口B",
+        "input_message": "窗口B：2026-04-01..2026-09-30，范围 D24:D30。",
+        "show_input": true
+      },
+      "bounds_iso": [
+        "2026-04-01",
+        "2026-09-30"
+      ],
+      "overlaps_with": "DV-X1-REVIEW-A",
+      "intersection_expected": "D24:D26"
+    },
+    {
+      "sheet": "S1_范围仅改目标",
+      "key": "DV-CYCLE",
+      "kind": "custom",
+      "api_range": "E6:E15",
+      "options": {
+        "validate": "custom",
+        "value": "=AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+        "error_type": "stop",
+        "error_title": "DV-CYCLE 周期校验失败",
+        "error_message": "S1 复制陷阱：sqref 已是 E6:E15，但公式字面仍是母版的 AND(D6>=B6,D6<=B6+90,D6<=$H$2)；逐格模型显示实际校验 D 列与 B 列旧基准，E 列输入未被本规则覆盖。",
+        "show_error": true,
+        "input_title": "DV-CYCLE 填报日期",
+        "input_message": "S1 外观与 S2 相同；正确做法应像 S2 一样把帧重锚到 E6 与 $D6。本提示来自复制后未调整的旧公式。",
+        "show_input": true
+      },
+      "formula_literal_written": "AND(D6>=B6,D6<=B6+90,D6<=$H$2)",
+      "ref_roles": {
+        "D6": "date_ref_in_formula",
+        "B6": "cycle_start_ref",
+        "$H$2": "global_cap_ref"
+      },
+      "mutation": "range_only_formula_copied_verbatim",
+      "change_ticket": "只修改 data_validation 的目标范围参数（D6:D15 -> E6:E15），未重写公式。",
+      "correct_baseline_col": "D",
+      "correct_target_col": "E",
+      "corrected_formula": "AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)",
+      "expected_model_finding": "E6:E15 每个目标格的公式实例仍引用 Dn（日期位）与 Bn（旧基准列），E 列真实填报格不被该规则引用。"
+    },
+    {
+      "sheet": "S1_范围仅改目标",
+      "key": "DV-FIXED-YEAR",
+      "kind": "date_between_constants",
+      "api_range": "E6:E15",
+      "other_ranges": [
+        "E33:E35"
+      ],
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-01-01",
+        "maximum": "2026-12-31",
+        "other_cells": [
+          [
+            32,
+            4,
+            34,
+            4
+          ]
+        ],
+        "error_type": "stop",
+        "error_title": "DV-FIXED 年度固定上下界",
+        "error_message": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+        "show_error": true,
+        "input_title": "DV-FIXED 固定界",
+        "input_message": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。",
+        "show_input": true
+      },
+      "formula1_serial": "46023",
+      "formula2_serial": "46387",
+      "bounds_iso": [
+        "2026-01-01",
+        "2026-12-31"
+      ]
+    },
+    {
+      "sheet": "S1_范围仅改目标",
+      "key": "DV-X1-REVIEW-A",
+      "kind": "date_between_constants",
+      "api_range": "E20:E26",
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-01-15",
+        "maximum": "2026-06-30",
+        "error_type": "warning",
+        "error_title": "DV-X1 复核窗A",
+        "error_message": "复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。",
+        "show_error": true,
+        "input_title": "DV-X1 窗口A",
+        "input_message": "窗口A：2026-01-15..2026-06-30，范围 E20:E26。",
+        "show_input": true
+      },
+      "bounds_iso": [
+        "2026-01-15",
+        "2026-06-30"
+      ],
+      "overlaps_with": "DV-X2-REVIEW-B",
+      "intersection_expected": "E24:E26"
+    },
+    {
+      "sheet": "S1_范围仅改目标",
+      "key": "DV-X2-REVIEW-B",
+      "kind": "date_between_constants",
+      "api_range": "E24:E30",
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-04-01",
+        "maximum": "2026-09-30",
+        "error_type": "information",
+        "error_title": "DV-X2 复核窗B",
+        "error_message": "复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。",
+        "show_error": true,
+        "input_title": "DV-X2 窗口B",
+        "input_message": "窗口B：2026-04-01..2026-09-30，范围 E24:E30。",
+        "show_input": true
+      },
+      "bounds_iso": [
+        "2026-04-01",
+        "2026-09-30"
+      ],
+      "overlaps_with": "DV-X1-REVIEW-A",
+      "intersection_expected": "E24:E26"
+    },
+    {
+      "sheet": "S2_改起始基准",
+      "key": "DV-CYCLE",
+      "kind": "custom",
+      "api_range": "E6:E15",
+      "options": {
+        "validate": "custom",
+        "value": "=AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)",
+        "error_type": "stop",
+        "error_title": "DV-CYCLE 周期校验失败",
+        "error_message": "S2 已显式改起始基准：AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)；$D6 锁 D 列并随逐格行号平移，$H$2 为全表绝对锚。",
+        "show_error": true,
+        "input_title": "DV-CYCLE 填报日期",
+        "input_message": "S2：E 列填报日期须在 D 列本区域新周期起点后 90 天内，且不晚于 H2=2026-12-31。",
+        "show_input": true
+      },
+      "formula_literal_written": "AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)",
+      "ref_roles": {
+        "E6": "date_ref",
+        "$D6": "cycle_start_ref",
+        "$H$2": "global_cap_ref"
+      },
+      "mutation": "baseline_explicitly_repointed",
+      "change_ticket": "明确把起始基准从母版 B 列旧基准改为 D 列新周期起点；公式帧同步重锚到 E6/$D6。",
+      "correct_baseline_col": "D",
+      "correct_target_col": "E",
+      "corrected_formula": "AND(E6>=$D6,E6<=$D6+90,E6<=$H$2)",
+      "expected_model_finding": "E6:E15 每格日期位自引用 En，基准位混合锚 $Dn（列绝对、行相对平移），全部绑定 D 列新基准。"
+    },
+    {
+      "sheet": "S2_改起始基准",
+      "key": "DV-FIXED-YEAR",
+      "kind": "date_between_constants",
+      "api_range": "E6:E15",
+      "other_ranges": [
+        "E33:E35"
+      ],
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-01-01",
+        "maximum": "2026-12-31",
+        "other_cells": [
+          [
+            32,
+            4,
+            34,
+            4
+          ]
+        ],
+        "error_type": "stop",
+        "error_title": "DV-FIXED 年度固定上下界",
+        "error_message": "固定上下界规则：填报日期必须介于 2026-01-01 与 2026-12-31；公式槽写入的是 Excel 日期序列号，不引用任何基准列。",
+        "show_error": true,
+        "input_title": "DV-FIXED 固定界",
+        "input_message": "正常固定上下界：2026-01-01 ≤ 填报日期 ≤ 2026-12-31（附加区 E33:E35 同规则）。",
+        "show_input": true
+      },
+      "formula1_serial": "46023",
+      "formula2_serial": "46387",
+      "bounds_iso": [
+        "2026-01-01",
+        "2026-12-31"
+      ]
+    },
+    {
+      "sheet": "S2_改起始基准",
+      "key": "DV-X1-REVIEW-A",
+      "kind": "date_between_constants",
+      "api_range": "E20:E26",
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-01-15",
+        "maximum": "2026-06-30",
+        "error_type": "warning",
+        "error_title": "DV-X1 复核窗A",
+        "error_message": "复核窗A（E20:E26）：日期须在 2026-01-15 至 2026-06-30；与 DV-X2 的 E24:E30 部分相交于 E24:E26。",
+        "show_error": true,
+        "input_title": "DV-X1 窗口A",
+        "input_message": "窗口A：2026-01-15..2026-06-30，范围 E20:E26。",
+        "show_input": true
+      },
+      "bounds_iso": [
+        "2026-01-15",
+        "2026-06-30"
+      ],
+      "overlaps_with": "DV-X2-REVIEW-B",
+      "intersection_expected": "E24:E26"
+    },
+    {
+      "sheet": "S2_改起始基准",
+      "key": "DV-X2-REVIEW-B",
+      "kind": "date_between_constants",
+      "api_range": "E24:E30",
+      "options": {
+        "validate": "date",
+        "criteria": "between",
+        "minimum": "2026-04-01",
+        "maximum": "2026-09-30",
+        "error_type": "information",
+        "error_title": "DV-X2 复核窗B",
+        "error_message": "复核窗B（E24:E30）：日期须在 2026-04-01 至 2026-09-30；与 DV-X1 的 E20:E26 部分相交于 E24:E26，相交格同时受两套界约束。",
+        "show_error": true,
+        "input_title": "DV-X2 窗口B",
+        "input_message": "窗口B：2026-04-01..2026-09-30，范围 E24:E30。",
+        "show_input": true
+      },
+      "bounds_iso": [
+        "2026-04-01",
+        "2026-09-30"
+      ],
+      "overlaps_with": "DV-X1-REVIEW-A",
+      "intersection_expected": "E24:E26"
+    }
+  ]
+}
