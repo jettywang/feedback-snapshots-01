@@ -99,31 +99,41 @@ module SmarterCSV
       return enum_for(:each_chunk) unless block_given?
 
       chunk_size = @options[:chunk_size]
-      if chunk_size.nil?
-        unless @options[:verbose] == :quiet
-          record_warning(type: :config, code: :chunk_size_default) do
-            "chunk_size not set, defaulting to #{DEFAULT_CHUNK_SIZE}. Set chunk_size explicitly to suppress this warning."
-          end
-        end
-        chunk_size = DEFAULT_CHUNK_SIZE
-      end
+      chunk_size_defaulted = chunk_size.nil?
+      chunk_size = DEFAULT_CHUNK_SIZE if chunk_size_defaulted
       unless chunk_size.is_a?(Integer) && chunk_size >= 1
         raise ArgumentError, "chunk_size must be an Integer >= 1 (got #{chunk_size.inspect})"
+      end
+
+      # Start a fresh diagnostics run first, so the warning below is attributed
+      # to this run and never merged into a previous run's record.
+      reset_warnings!
+      if chunk_size_defaulted && @options[:verbose] != :quiet
+        record_warning(type: :config, code: :chunk_size_default) do
+          "chunk_size not set, defaulting to #{DEFAULT_CHUNK_SIZE}. Set chunk_size explicitly to suppress this warning."
+        end
       end
 
       # Temporarily apply chunk_size (handles nil default case) and restore after
       original_chunk_size = @options[:chunk_size]
       @options[:chunk_size] = chunk_size
       begin
-        # process reuses the same chunk Array (clearing it after each yield),
+        # process_rows reuses the same chunk Array (clearing it after each yield),
         # so we dup to give callers a stable snapshot they can safely store.
-        process { |chunk, index| yield chunk.dup, index }
+        process_rows { |chunk, index| yield chunk.dup, index }
       ensure
         @options[:chunk_size] = original_chunk_size
       end
     end
 
+    # Starts a fresh diagnostics run (warnings recorded by any previous use of
+    # this reader are cleared) and processes the whole input.
     def process(&block)
+      reset_warnings!
+      process_rows(&block)
+    end
+
+    def process_rows(&block)
       @enforce_utf8 = options[:force_utf8] || options[:file_encoding] !~ /utf-8/i
       @verbose = options[:verbose]
 
@@ -516,6 +526,7 @@ module SmarterCSV
         @result # returns either an Array of Hashes, or an Array of Arrays of Hashes (if in chunked mode)
       end
     end
+    private :process_rows # internal pipeline — public entry points are process / each / each_chunk
 
     def count_quote_chars(line, quote_char, col_sep = ",", quote_escaping = :double_quotes)
       return 0 if line.nil? || quote_char.nil? || quote_char.empty?
@@ -587,6 +598,15 @@ module SmarterCSV
     end
 
     private
+
+    # Clears recorded warnings so each run (process / each / each_chunk) starts
+    # with a fresh diagnostics slate — reusing the same Reader never mixes
+    # warnings from a previous run into the current one. Reassigns rather than
+    # mutating, so a caller holding the previous Array keeps that run's snapshot.
+    def reset_warnings!
+      @warnings = []
+      @warnings_by_key = {}
+    end
 
     # Records a warning into the histogram and emits it to the warning sink.
     # `@warnings` is an Array of unique (type, code) records with a `count` field.

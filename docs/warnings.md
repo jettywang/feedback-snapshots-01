@@ -80,6 +80,37 @@ end
 Repeated warnings of the same `(type, code)` are deduped — `count` tracks
 occurrences. The `message` is the first one emitted.
 
+Warnings are scoped to a single run: each call to `process`, `each`, or
+`each_chunk` starts with a fresh collection, so reusing the same `Reader`
+instance never mixes warnings from a previous run into the current one.
+
+## Public summary for restricted roles
+
+Some roles (e.g. operations dashboards) may see which alert categories an
+import raised and how often, but must not see customer data. For those,
+`SmarterCSV::WarningReport` reduces the internal records to allowlisted codes
+and their real occurrence counts — it never exposes messages, field values,
+row content, or the warning records themselves:
+
+```ruby
+reader = SmarterCSV::Reader.new('data.csv', chunk_size: 500)
+reader.process
+
+SmarterCSV::WarningReport.summarize(reader)
+# => { utf8_missing_binary_mode: 1 }
+```
+
+* `summarize` accepts anything responding to `#warnings` — a `Reader`, or
+  `SmarterCSV` itself after a class-level call
+  (`SmarterCSV::WarningReport.summarize(SmarterCSV)`).
+* Only codes in `SmarterCSV::WarningReport::PUBLIC_CODES` are reported.
+* Counts are real occurrence counts, summed from each record's `count` —
+  display-side dedup/merging of identical warnings never changes the totals.
+* Works the same for full-table reads and chunked reads of any `chunk_size`.
+
+The full internal records remain available via `reader.warnings` /
+`SmarterCSV.warnings` for authorized review.
+
 ## Available codes
 
 | Code | Type | Severity | Triggered when |

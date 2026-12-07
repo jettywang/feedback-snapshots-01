@@ -4,6 +4,7 @@ require 'stringio'
 require 'bigdecimal' # for decimal_precision: :auto / :bigdecimal
 require "smarter_csv/version"
 require "smarter_csv/errors"
+require "smarter_csv/warning_report"
 
 require "smarter_csv/file_io"
 require "smarter_csv/auto_detection" # MAX_AUTO_ROW_SEP_CHARS is the canonical 64KB cap; loaded first so peekable_io.rb and reader_options.rb can reference it
@@ -171,6 +172,9 @@ module SmarterCSV
   # Each warning is a Hash: { type:, code:, message:, count: }.
   # Repeated warnings of the same (type, code) are deduped — `count` tracks
   # the number of occurrences.
+  #
+  # For roles that may only see alert categories and counts (no messages or
+  # customer data), use SmarterCSV::WarningReport.summarize instead.
   #
   # Example:
   #   SmarterCSV.process('data.csv')
