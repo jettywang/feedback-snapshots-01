@@ -57,6 +57,7 @@
     ],
     "Processing": [
       "plugins/derivation_endpoint",
+      "plugins/derivative_sharing",
       "plugins/derivatives"
     ],
     "Source": [
