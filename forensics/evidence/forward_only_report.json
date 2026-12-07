@@ -1,0 +1,52 @@
+{
+  "steps": [
+    {
+      "step": "forward-read-decodes-table",
+      "passed": true,
+      "detail": "remark=\"华东仓补货（加急）\""
+    },
+    {
+      "step": "forward-evidence-coordinates",
+      "passed": true,
+      "detail": "record=[40,101) field=[73,100) (same coordinates as the seekable file run)"
+    },
+    {
+      "step": "seekable-fragment-readback",
+      "passed": true,
+      "detail": "27 bytes decode to the reported remark"
+    },
+    {
+      "step": "forward-line-capture-matches-record-range",
+      "passed": true,
+      "detail": "the line reached by forward line counting equals the evidenced record byte span"
+    },
+    {
+      "step": "forward-window-harvest-matches-minimal-fragment",
+      "passed": true,
+      "detail": "the offset-checkpoint harvest equals the minimal original fragment and its decoded value"
+    },
+    {
+      "step": "wrapper-has-no-random-access-api",
+      "passed": true,
+      "detail": "the one-pass wrapper exposes only forward reads"
+    },
+    {
+      "step": "real-pipe-rewind-raises-ESPIPE",
+      "passed": true,
+      "detail": "Errno::ESPIPE: Illegal seek"
+    }
+  ],
+  "verifiable_positions": [
+    "All evidenced [byte_start, byte_end) ranges are verifiable on the original supplier archive file: reopen it binary and byteslice the range (Step 2).",
+    "Through a forward-only stream, every range is verifiable during the single forward pass by advancing a byte cursor and harvesting the window when the cursor crosses it (Step 3); line numbers give an equivalent checkpoint.",
+    "Coordinates produced through the PeekableIO forward path equal those of the seekable file path, including the 3-byte UTF-8 BOM prefix correction.",
+    "The encoding/basis/BOM evidence is itself observable: basis=explicit_option or bom_signature/default_option and the BOM hex efbbbf are recorded per run."
+  ],
+  "limitations": [
+    "A true one-pass stream (pipe/STDIN/socket) cannot revisit a byte range after it has been consumed: there is no seek/rewind and the kernel rejects lseek on pipes (ESPIPE, Step 4). Post-hoc random fragment readback therefore requires the persisted archive file or an in-flight captured fragment/hash.",
+    "SmarterCSV auto-detects separators and strips BOMs; it does not sniff non-BOM text encodings. A GB18030 archive read with the UTF-8 default keeps the raw bytes but yields invalid UTF-8 values (see verification_report.json run B_auto_default_negative_control).",
+    "If only decoded result hashes are stored (no bytes, encoding basis, BOM, offsets or raw fragment hashes), the original bytes cannot be relocated and the two suppliers cannot be forensically reconciled."
+  ],
+  "all_passed": true,
+  "generated_at": "2026-12-07T16:47:08Z"
+}

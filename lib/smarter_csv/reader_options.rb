@@ -57,6 +57,12 @@ module SmarterCSV
         value_converters: nil,
         verbose: :normal, # nil/:normal (default), :quiet (suppress warnings), :debug (print diagnostics); true/false are deprecated
         with_line_numbers: false,
+        # Opt-in forensic provenance: when true, Reader#encoding_evidence (and
+        # SmarterCSV.encoding_evidence after a class-level call) reports the
+        # encoding actually used + its basis, the BOM evidence, and 0-based
+        # half-open byte ranges of records/fields in the original input.
+        # Default false keeps the hot path and result hashes unchanged.
+        encoding_evidence: false,
       }.freeze
 
       # Options whose canonical value is one of a fixed set of symbols. A string form
@@ -316,6 +322,9 @@ module SmarterCSV
         end
         if options[:only_headers] && options[:except_headers]
           errors << "cannot use both 'headers: { only: }' and 'headers: { except: }' at the same time"
+        end
+        unless [true, false].include?(options[:encoding_evidence])
+          errors << "invalid encoding_evidence: must be true or false (got #{options[:encoding_evidence].inspect})"
         end
         raise SmarterCSV::ValidationError, errors.inspect if errors.any?
       end

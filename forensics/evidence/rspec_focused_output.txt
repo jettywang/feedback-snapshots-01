@@ -1,0 +1,14 @@
+Run options: include {focus: true}
+
+All examples were filtered out; ignoring {focus: true}
+..........................................................................................................................................................................................................................................WARNING: auto_row_sep_chars value 6 is below minimum (512); using default (4096)
+.WARNING: auto_row_sep_chars value 6 is below minimum (512); using default (4096)
+..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................SmarterCSV: WARNING: you are trying to process UTF-8 input, but did not open the input with "b:utf-8" option. See README file "NOTES about File Encodings".
+....SmarterCSV: WARNING: you are trying to process UTF-8 input, but did not open the input with "b:utf-8" option. See README file "NOTES about File Encodings".
+..........................................................................................................................................................................................................
+
+Finished in 0.67491 seconds (files took 0.36292 seconds to load)
+951 examples, 0 failures
+
+Coverage report generated for RSpec to /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/coverage.
+Line Coverage: 81.87% (1445 / 1765)

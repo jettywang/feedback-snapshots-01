@@ -56,11 +56,27 @@ module SmarterCSV
       @warnings_by_key = {}
       @enforce_utf8 = false # only set to true if needed (after options parsing)
       @options = process_options(given_options)
+      # Optional forensic provenance collector (nil unless encoding_evidence: true).
+      # It is a passive observer of the parse loop and never alters row hashes.
+      @evidence = if @options[:encoding_evidence]
+                    SmarterCSV::EncodingEvidence::Recorder.new(
+                      @options,
+                      explicit_file_encoding: given_options.key?(:file_encoding)
+                    )
+                  end
       # Cache quote_char as an ivar — stable for the Reader's lifetime; avoids per-row/per-line hash lookups.
       @quote_char = @options[:quote_char]
       @doubled_quote_chars = @quote_char * 2
       # true if it is compiled with accelleration
       @has_acceleration = !!SmarterCSV::Parser.respond_to?(:parse_csv_line_c)
+    end
+
+    # The optional encoding/byte-position evidence report for this run, or nil
+    # when `encoding_evidence: true` was not passed. The report is built while
+    # `process` runs and remains available afterwards (including partial
+    # evidence when processing raised).
+    def encoding_evidence
+      @evidence&.to_h
     end
 
     # Yields each successfully parsed row as a Hash.
@@ -126,6 +142,10 @@ module SmarterCSV
     def process(&block)
       @enforce_utf8 = options[:force_utf8] || options[:file_encoding] !~ /utf-8/i
       @verbose = options[:verbose]
+      # Capture whether separators were left on :auto BEFORE the detection block
+      # mutates options[:row_sep]/[:col_sep] to the resolved strings.
+      row_sep_auto = options[:row_sep]&.to_sym == :auto
+      col_sep_auto = options[:col_sep]&.to_sym == :auto
 
       begin
         # Decide whether `input` is an already-open, readable stream or a path we must open.
@@ -149,6 +169,25 @@ module SmarterCSV
           # [MIN_BUFFER_SIZE, MAX_BUFFER_SIZE], with a cross-validation bump if it was
           # below auto_row_sep_chars. Use it directly.
           fh = SmarterCSV::PeekableIO.new(fh, options, buffer_size: options[:buffer_size])
+        end
+
+        if @evidence
+          source_path = if @input.respond_to?(:to_path)
+                          @input.to_path
+                        elsif @input.is_a?(String)
+                          @input
+                        end
+          @evidence.set_input_meta(
+            source: source_path,
+            input_kind: @input.respond_to?(:gets) ? 'io' : 'path',
+            io_class: @input.respond_to?(:gets) ? @input.class.name : nil,
+            seekable: has_rewind,
+            wrapped_peekable: fh.is_a?(SmarterCSV::PeekableIO),
+            file_size_bytes: source_path ? (File.size(source_path) rescue nil) : nil
+          )
+          # PeekableIO strips a leading BOM from its raw peek buffer before the
+          # parse phase; let the recorder adjust its byte-coordinate base.
+          fh.evidence_recorder = @evidence if fh.is_a?(SmarterCSV::PeekableIO)
         end
 
         if (options[:force_utf8] || options[:file_encoding] =~ /utf-8/i) && (fh.respond_to?(:external_encoding) && fh.external_encoding != Encoding.find('UTF-8') || fh.respond_to?(:encoding) && fh.encoding != Encoding.find('UTF-8'))
@@ -188,10 +227,26 @@ module SmarterCSV
           end
         end
 
+        # All detection passes have rewound/replayed the handle; byte-coordinate
+        # accounting for the evidence report starts at the parse phase.
+        if @evidence
+          @evidence.begin_phase!
+          @evidence.set_separator_meta(
+            col_sep: options[:col_sep].to_s,
+            row_sep: options[:row_sep].to_s,
+            col_sep_basis: col_sep_auto ? :auto_detected : :explicit_option,
+            row_sep_basis: row_sep_auto ? :auto_detected : :explicit_option
+          )
+        end
+
         skip_lines(fh, options) if options[:skip_lines] # skip comments
 
         # NOTE: we are no longer using header_size
+        @evidence&.start_record!(:header) if @evidence && options[:headers_in_file]
         @headers, _header_size = process_headers(fh, options)
+        @evidence&.finish_header!(@headers,
+                                  csv_line_number: @csv_line_count,
+                                  file_line_number: @file_line_count) if @evidence && options[:headers_in_file]
         @headerA = @headers # @headerA is deprecated, use @headers
 
         $stderr.puts "Effective headers:\n#{pp(@headers)}\n" if @verbose == :debug
@@ -308,14 +363,22 @@ module SmarterCSV
         end
 
         # now on to processing all the rest of the lines in the CSV file:
-        while (line = next_line_with_counts(fh, options))
+        loop do
+          # Evidence bucket for the logical record assembled from this physical
+          # line (and any multiline stitch continuations).
+          @evidence&.start_record!(:data)
+          line = next_line_with_counts(fh, options)
+          break if line.nil?
 
           # replace invalid byte sequence in UTF-8 with question mark to avoid errors
           line = enforce_utf8_encoding(line, options) if @enforce_utf8
 
           $stderr.print "processing file line %10d, csv line %10d\r" % [@file_line_count, @csv_line_count] if @verbose == :debug
 
-          next if options[:comment_regexp] && line =~ options[:comment_regexp] # ignore all comment lines if there are any
+          if options[:comment_regexp] && line =~ options[:comment_regexp] # ignore all comment lines if there are any
+            @evidence&.finish_skipped!(:comment_line)
+            next
+          end
 
           # Snapshot line counters before multiline stitching so error records reflect
           # where the bad row started, not where it failed.
@@ -346,6 +409,10 @@ module SmarterCSV
             while data_size == -1
               next_line = fh.gets(options[:row_sep])
               raise MalformedCSV, "Unclosed quoted field detected in multiline data" if next_line.nil?
+
+              # Evidence coordinate for the continuation physical line, captured
+              # before encoding conversion appends it to the stitched record.
+              @evidence&.observe_physical_line!(next_line.b)
 
               next_line = enforce_utf8_encoding(next_line, options) if @enforce_utf8
               line += next_line
@@ -395,7 +462,10 @@ module SmarterCSV
               end
             end
 
-            next if hash.nil?
+            if hash.nil? # parser signalled a blank/skippable line
+              @evidence&.finish_skipped!(:nil_hash)
+              next
+            end
 
             # --- FIELD SIZE LIMIT CHECK ---
             # Pre-filter: if the raw line fits within the limit, no individual field can exceed it
@@ -441,12 +511,24 @@ module SmarterCSV
               hash = hash_transformations(hash, options)
             end
 
-            next if options[:remove_empty_hashes] && hash.empty?
+            if options[:remove_empty_hashes] && hash.empty?
+              @evidence&.finish_skipped!(:empty_hash)
+              next
+            end
 
             $stderr.puts "CSV Line #{@file_line_count}: #{pp(hash)}" if @verbose == :debug
             # optional adding of csv_line_number to the hash to help debugging
             hash[:csv_line_number] = @csv_line_count if options[:with_line_numbers]
+
+            # The row is a taken record: close its evidence bucket with the
+            # final transformed values and the current header mapping.
+            @evidence&.finish_data_record!(hash, @headers,
+                                           csv_line_number: @csv_line_count,
+                                           file_line_number: @file_line_count)
           rescue SmarterCSV::Error, EOFError => e
+            @evidence&.finish_bad_record!(e,
+                                          csv_line_number: bad_row_start_csv_line,
+                                          file_line_number: bad_row_start_file_line)
             raise if options[:on_bad_row] == :raise
 
             handle_bad_row(e, line, bad_row_start_csv_line, bad_row_start_file_line, options)

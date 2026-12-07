@@ -1,0 +1,293 @@
+####################################################################
+# Supplier encoding-evidence verification — FB-20261208-WORK-58613
+Ruby 4.0.7 (ruby), SmarterCSV 1.19.0, C acceleration loaded=false
+A=/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_a_utf8_bom.csv (236B sha256=88abc6cef63eff82…)
+B=/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_b_gb18030.csv (194B sha256=31bfb89a89b89f9b…)
+####################################################################
+
+=== READ A_explicit_utf8 ===
+  input="/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/5  options={file_encoding: "utf-8"}
+  encoding=UTF-8 basis=explicit_option bom=efbbbf
+  rows=3 data_records_evidenced=3
+  [PASS] fragment:A_explicit_utf8:0:supplier_id  minimal raw fragment at supplier_id range [40,47) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_explicit_utf8:0:batch_no  minimal raw fragment at batch_no range [48,62) matches output
+         comparison=decoded-fragment == output value
+  fragment A_explicit_utf8 row#0 material [63,72) 9B e9939ce68ea5e5a4b4… => "铜接头" MATCH
+  [PASS] fragment:A_explicit_utf8:0:material  minimal raw fragment at material range [63,72) matches output
+         comparison=decoded-fragment == output value
+  fragment A_explicit_utf8 row#0 remark [73,100) 27B e58d8ee4b89ce4bb93e8a1a5… => "华东仓补货（加急）" MATCH
+  [PASS] fragment:A_explicit_utf8:0:remark  minimal raw fragment at remark range [73,100) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_explicit_utf8:1:supplier_id  minimal raw fragment at supplier_id range [101,108) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_explicit_utf8:1:batch_no  minimal raw fragment at batch_no range [109,123) matches output
+         comparison=decoded-fragment == output value
+  fragment A_explicit_utf8 row#1 material [124,133) 9B e5af86e5b081e59c88… => "密封圈" MATCH
+  [PASS] fragment:A_explicit_utf8:1:material  minimal raw fragment at material range [124,133) matches output
+         comparison=decoded-fragment == output value
+  fragment A_explicit_utf8 row#1 remark [134,163) 29B e8b4a8e6a380e59088e6a0bc… => "质检合格·随附合格证" MATCH
+  [PASS] fragment:A_explicit_utf8:1:remark  minimal raw fragment at remark range [134,163) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_explicit_utf8:2:supplier_id  minimal raw fragment at supplier_id range [164,171) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_explicit_utf8:2:batch_no  minimal raw fragment at batch_no range [172,186) matches output
+         comparison=decoded-fragment == output value
+  fragment A_explicit_utf8 row#2 material [187,202) 15B e4b88de99488e992a2e6b395… => "不锈钢法兰" MATCH
+  [PASS] fragment:A_explicit_utf8:2:material  minimal raw fragment at material range [187,202) matches output
+         comparison=decoded-fragment == output value
+  fragment A_explicit_utf8 row#2 remark [203,235) 32B e8a5bfe58c97e9a1b9e79bae… => "西北项目备用·含质保书" MATCH
+  [PASS] fragment:A_explicit_utf8:2:remark  minimal raw fragment at remark range [203,235) matches output
+         comparison=decoded-fragment == output value
+  [PASS] coords-in-bounds:A_explicit_utf8  all record ranges lie within the original bytes
+         file_size=236 ranges=[[3, 40], [40, 101], [101, 164], [164, 236]]
+  [PASS] coords-monotonic:A_explicit_utf8  record ranges are ordered and non-overlapping
+         [[3, 40], [40, 101], [101, 164], [164, 236]]
+  [PASS] coords-first:A_explicit_utf8  first record starts after the BOM (3)
+         first_start=3
+  [PASS] coords-tile-eof:A_explicit_utf8  traced records tile the archive up to EOF
+         last_end=236 file_size=236
+  [PASS] coords-fields:A_explicit_utf8  field ranges stay inside their record range
+
+=== READ B_explicit_gb18030 ===
+  input="/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/5  options={file_encoding: "gb18030"}
+  encoding=GB18030 basis=explicit_option bom=
+  rows=3 data_records_evidenced=3
+  [PASS] fragment:B_explicit_gb18030:0:supplier_id  minimal raw fragment at supplier_id range [37,44) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_explicit_gb18030:0:batch_no  minimal raw fragment at batch_no range [45,59) matches output
+         comparison=decoded-fragment == output value
+  fragment B_explicit_gb18030 row#0 material [60,66) 6B cdadbdd3cdb7… => "铜接头" MATCH
+  [PASS] fragment:B_explicit_gb18030:0:material  minimal raw fragment at material range [60,66) matches output
+         comparison=decoded-fragment == output value
+  fragment B_explicit_gb18030 row#0 remark [67,85) 18B bbaab6abb2d6b2b9bbf5a3a8… => "华东仓补货（加急）" MATCH
+  [PASS] fragment:B_explicit_gb18030:0:remark  minimal raw fragment at remark range [67,85) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_explicit_gb18030:1:supplier_id  minimal raw fragment at supplier_id range [86,93) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_explicit_gb18030:1:batch_no  minimal raw fragment at batch_no range [94,108) matches output
+         comparison=decoded-fragment == output value
+  fragment B_explicit_gb18030 row#1 material [109,115) 6B c3dcb7e2c8a6… => "密封圈" MATCH
+  [PASS] fragment:B_explicit_gb18030:1:material  minimal raw fragment at material range [109,115) matches output
+         comparison=decoded-fragment == output value
+  fragment B_explicit_gb18030 row#1 remark [116,136) 20B d6cabcecbacfb8f1a1a4cbe6… => "质检合格·随附合格证" MATCH
+  [PASS] fragment:B_explicit_gb18030:1:remark  minimal raw fragment at remark range [116,136) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_explicit_gb18030:2:supplier_id  minimal raw fragment at supplier_id range [137,144) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_explicit_gb18030:2:batch_no  minimal raw fragment at batch_no range [145,159) matches output
+         comparison=decoded-fragment == output value
+  fragment B_explicit_gb18030 row#2 material [160,170) 10B b2bbd0e2b8d6b7a8c0bc… => "不锈钢法兰" MATCH
+  [PASS] fragment:B_explicit_gb18030:2:material  minimal raw fragment at material range [160,170) matches output
+         comparison=decoded-fragment == output value
+  fragment B_explicit_gb18030 row#2 remark [171,193) 22B cef7b1b1cfeec4bfb1b8d3c3… => "西北项目备用·含质保书" MATCH
+  [PASS] fragment:B_explicit_gb18030:2:remark  minimal raw fragment at remark range [171,193) matches output
+         comparison=decoded-fragment == output value
+  [PASS] coords-in-bounds:B_explicit_gb18030  all record ranges lie within the original bytes
+         file_size=194 ranges=[[0, 37], [37, 86], [86, 137], [137, 194]]
+  [PASS] coords-monotonic:B_explicit_gb18030  record ranges are ordered and non-overlapping
+         [[0, 37], [37, 86], [86, 137], [137, 194]]
+  [PASS] coords-first:B_explicit_gb18030  first record starts after the BOM (0)
+         first_start=0
+  [PASS] coords-tile-eof:B_explicit_gb18030  traced records tile the archive up to EOF
+         last_end=194 file_size=194
+  [PASS] coords-fields:B_explicit_gb18030  field ranges stay inside their record range
+
+=== READ A_auto_default ===
+  input="/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/5  options={}
+  encoding=UTF-8 basis=bom_signature bom=efbbbf
+  rows=3 data_records_evidenced=3
+  [PASS] fragment:A_auto_default:0:supplier_id  minimal raw fragment at supplier_id range [40,47) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_auto_default:0:batch_no  minimal raw fragment at batch_no range [48,62) matches output
+         comparison=decoded-fragment == output value
+  fragment A_auto_default row#0 material [63,72) 9B e9939ce68ea5e5a4b4… => "铜接头" MATCH
+  [PASS] fragment:A_auto_default:0:material  minimal raw fragment at material range [63,72) matches output
+         comparison=decoded-fragment == output value
+  fragment A_auto_default row#0 remark [73,100) 27B e58d8ee4b89ce4bb93e8a1a5… => "华东仓补货（加急）" MATCH
+  [PASS] fragment:A_auto_default:0:remark  minimal raw fragment at remark range [73,100) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_auto_default:1:supplier_id  minimal raw fragment at supplier_id range [101,108) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_auto_default:1:batch_no  minimal raw fragment at batch_no range [109,123) matches output
+         comparison=decoded-fragment == output value
+  fragment A_auto_default row#1 material [124,133) 9B e5af86e5b081e59c88… => "密封圈" MATCH
+  [PASS] fragment:A_auto_default:1:material  minimal raw fragment at material range [124,133) matches output
+         comparison=decoded-fragment == output value
+  fragment A_auto_default row#1 remark [134,163) 29B e8b4a8e6a380e59088e6a0bc… => "质检合格·随附合格证" MATCH
+  [PASS] fragment:A_auto_default:1:remark  minimal raw fragment at remark range [134,163) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_auto_default:2:supplier_id  minimal raw fragment at supplier_id range [164,171) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_auto_default:2:batch_no  minimal raw fragment at batch_no range [172,186) matches output
+         comparison=decoded-fragment == output value
+  fragment A_auto_default row#2 material [187,202) 15B e4b88de99488e992a2e6b395… => "不锈钢法兰" MATCH
+  [PASS] fragment:A_auto_default:2:material  minimal raw fragment at material range [187,202) matches output
+         comparison=decoded-fragment == output value
+  fragment A_auto_default row#2 remark [203,235) 32B e8a5bfe58c97e9a1b9e79bae… => "西北项目备用·含质保书" MATCH
+  [PASS] fragment:A_auto_default:2:remark  minimal raw fragment at remark range [203,235) matches output
+         comparison=decoded-fragment == output value
+  [PASS] coords-in-bounds:A_auto_default  all record ranges lie within the original bytes
+         file_size=236 ranges=[[3, 40], [40, 101], [101, 164], [164, 236]]
+  [PASS] coords-monotonic:A_auto_default  record ranges are ordered and non-overlapping
+         [[3, 40], [40, 101], [101, 164], [164, 236]]
+  [PASS] coords-first:A_auto_default  first record starts after the BOM (3)
+         first_start=3
+  [PASS] coords-tile-eof:A_auto_default  traced records tile the archive up to EOF
+         last_end=236 file_size=236
+  [PASS] coords-fields:A_auto_default  field ranges stay inside their record range
+
+=== READ B_auto_default_negative_control ===
+  input="/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/5  options={}
+  encoding=UTF-8 basis=default_option bom=
+  rows=3 data_records_evidenced=3
+  [PASS] fragment:B_auto_default_negative_control:0:supplier_id  minimal raw fragment at supplier_id range [37,44) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_auto_default_negative_control:0:batch_no  minimal raw fragment at batch_no range [45,59) matches output
+         comparison=decoded-fragment == output value
+  fragment B_auto_default_negative_control row#0 material [60,66) 6B cdadbdd3cdb7… => "ͭ\xBD\xD3ͷ" MATCH
+  [PASS] fragment:B_auto_default_negative_control:0:material  minimal raw fragment at material range [60,66) matches output
+         comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)
+  fragment B_auto_default_negative_control row#0 remark [67,85) 18B bbaab6abb2d6b2b9bbf5a3a8… => "\xBB\xAA\xB6\xAB\xB2ֲ\xB9\xBB\xF5\xA3\x MATCH
+  [PASS] fragment:B_auto_default_negative_control:0:remark  minimal raw fragment at remark range [67,85) matches output
+         comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)
+  [PASS] fragment:B_auto_default_negative_control:1:supplier_id  minimal raw fragment at supplier_id range [86,93) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_auto_default_negative_control:1:batch_no  minimal raw fragment at batch_no range [94,108) matches output
+         comparison=decoded-fragment == output value
+  fragment B_auto_default_negative_control row#1 material [109,115) 6B c3dcb7e2c8a6… => "\xC3ܷ\xE2Ȧ" MATCH
+  [PASS] fragment:B_auto_default_negative_control:1:material  minimal raw fragment at material range [109,115) matches output
+         comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)
+  fragment B_auto_default_negative_control row#1 remark [116,136) 20B d6cabcecbacfb8f1a1a4cbe6… => "\xD6ʼ\xEC\xBAϸ\xF1\xA1\xA4\xCB渽\xBAϸ\xF MATCH
+  [PASS] fragment:B_auto_default_negative_control:1:remark  minimal raw fragment at remark range [116,136) matches output
+         comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)
+  [PASS] fragment:B_auto_default_negative_control:2:supplier_id  minimal raw fragment at supplier_id range [137,144) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_auto_default_negative_control:2:batch_no  minimal raw fragment at batch_no range [145,159) matches output
+         comparison=decoded-fragment == output value
+  fragment B_auto_default_negative_control row#2 material [160,170) 10B b2bbd0e2b8d6b7a8c0bc… => "\xB2\xBB\xD0\xE2\xB8ַ\xA8\xC0\xBC" MATCH
+  [PASS] fragment:B_auto_default_negative_control:2:material  minimal raw fragment at material range [160,170) matches output
+         comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)
+  fragment B_auto_default_negative_control row#2 remark [171,193) 22B cef7b1b1cfeec4bfb1b8d3c3… => "\xCE\xF7\xB1\xB1\xCF\xEEĿ\xB1\xB8\xD3á\ MATCH
+  [PASS] fragment:B_auto_default_negative_control:2:remark  minimal raw fragment at remark range [171,193) matches output
+         comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)
+  [PASS] coords-in-bounds:B_auto_default_negative_control  all record ranges lie within the original bytes
+         file_size=194 ranges=[[0, 37], [37, 86], [86, 137], [137, 194]]
+  [PASS] coords-monotonic:B_auto_default_negative_control  record ranges are ordered and non-overlapping
+         [[0, 37], [37, 86], [86, 137], [137, 194]]
+  [PASS] coords-first:B_auto_default_negative_control  first record starts after the BOM (0)
+         first_start=0
+  [PASS] coords-tile-eof:B_auto_default_negative_control  traced records tile the archive up to EOF
+         last_end=194 file_size=194
+  [PASS] coords-fields:B_auto_default_negative_control  field ranges stay inside their record range
+
+=== READ A_forward_only_utf8_bom ===
+  input=#<ForwardOnlyIO:0x00000001229dd8e8 @io=#<StringIO:0x00000001229dd820>,  options={}
+  encoding=UTF-8 basis=bom_signature bom=efbbbf
+  rows=3 data_records_evidenced=3
+  [PASS] fragment:A_forward_only_utf8_bom:0:supplier_id  minimal raw fragment at supplier_id range [40,47) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_forward_only_utf8_bom:0:batch_no  minimal raw fragment at batch_no range [48,62) matches output
+         comparison=decoded-fragment == output value
+  fragment A_forward_only_utf8_bom row#0 material [63,72) 9B e9939ce68ea5e5a4b4… => "铜接头" MATCH
+  [PASS] fragment:A_forward_only_utf8_bom:0:material  minimal raw fragment at material range [63,72) matches output
+         comparison=decoded-fragment == output value
+  fragment A_forward_only_utf8_bom row#0 remark [73,100) 27B e58d8ee4b89ce4bb93e8a1a5… => "华东仓补货（加急）" MATCH
+  [PASS] fragment:A_forward_only_utf8_bom:0:remark  minimal raw fragment at remark range [73,100) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_forward_only_utf8_bom:1:supplier_id  minimal raw fragment at supplier_id range [101,108) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_forward_only_utf8_bom:1:batch_no  minimal raw fragment at batch_no range [109,123) matches output
+         comparison=decoded-fragment == output value
+  fragment A_forward_only_utf8_bom row#1 material [124,133) 9B e5af86e5b081e59c88… => "密封圈" MATCH
+  [PASS] fragment:A_forward_only_utf8_bom:1:material  minimal raw fragment at material range [124,133) matches output
+         comparison=decoded-fragment == output value
+  fragment A_forward_only_utf8_bom row#1 remark [134,163) 29B e8b4a8e6a380e59088e6a0bc… => "质检合格·随附合格证" MATCH
+  [PASS] fragment:A_forward_only_utf8_bom:1:remark  minimal raw fragment at remark range [134,163) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_forward_only_utf8_bom:2:supplier_id  minimal raw fragment at supplier_id range [164,171) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:A_forward_only_utf8_bom:2:batch_no  minimal raw fragment at batch_no range [172,186) matches output
+         comparison=decoded-fragment == output value
+  fragment A_forward_only_utf8_bom row#2 material [187,202) 15B e4b88de99488e992a2e6b395… => "不锈钢法兰" MATCH
+  [PASS] fragment:A_forward_only_utf8_bom:2:material  minimal raw fragment at material range [187,202) matches output
+         comparison=decoded-fragment == output value
+  fragment A_forward_only_utf8_bom row#2 remark [203,235) 32B e8a5bfe58c97e9a1b9e79bae… => "西北项目备用·含质保书" MATCH
+  [PASS] fragment:A_forward_only_utf8_bom:2:remark  minimal raw fragment at remark range [203,235) matches output
+         comparison=decoded-fragment == output value
+  [PASS] coords-in-bounds:A_forward_only_utf8_bom  all record ranges lie within the original bytes
+         file_size=236 ranges=[[3, 40], [40, 101], [101, 164], [164, 236]]
+  [PASS] coords-monotonic:A_forward_only_utf8_bom  record ranges are ordered and non-overlapping
+         [[3, 40], [40, 101], [101, 164], [164, 236]]
+  [PASS] coords-first:A_forward_only_utf8_bom  first record starts after the BOM (3)
+         first_start=3
+  [PASS] coords-tile-eof:A_forward_only_utf8_bom  traced records tile the archive up to EOF
+         last_end=236 file_size=236
+  [PASS] coords-fields:A_forward_only_utf8_bom  field ranges stay inside their record range
+
+=== READ B_forward_only_gb18030 ===
+  input=#<ForwardOnlyIO:0x00000001229d78a8 @io=#<StringIO:0x00000001229d7858>,  options={file_encoding: "gb18030"}
+  encoding=GB18030 basis=explicit_option bom=
+  rows=3 data_records_evidenced=3
+  [PASS] fragment:B_forward_only_gb18030:0:supplier_id  minimal raw fragment at supplier_id range [37,44) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_forward_only_gb18030:0:batch_no  minimal raw fragment at batch_no range [45,59) matches output
+         comparison=decoded-fragment == output value
+  fragment B_forward_only_gb18030 row#0 material [60,66) 6B cdadbdd3cdb7… => "铜接头" MATCH
+  [PASS] fragment:B_forward_only_gb18030:0:material  minimal raw fragment at material range [60,66) matches output
+         comparison=decoded-fragment == output value
+  fragment B_forward_only_gb18030 row#0 remark [67,85) 18B bbaab6abb2d6b2b9bbf5a3a8… => "华东仓补货（加急）" MATCH
+  [PASS] fragment:B_forward_only_gb18030:0:remark  minimal raw fragment at remark range [67,85) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_forward_only_gb18030:1:supplier_id  minimal raw fragment at supplier_id range [86,93) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_forward_only_gb18030:1:batch_no  minimal raw fragment at batch_no range [94,108) matches output
+         comparison=decoded-fragment == output value
+  fragment B_forward_only_gb18030 row#1 material [109,115) 6B c3dcb7e2c8a6… => "密封圈" MATCH
+  [PASS] fragment:B_forward_only_gb18030:1:material  minimal raw fragment at material range [109,115) matches output
+         comparison=decoded-fragment == output value
+  fragment B_forward_only_gb18030 row#1 remark [116,136) 20B d6cabcecbacfb8f1a1a4cbe6… => "质检合格·随附合格证" MATCH
+  [PASS] fragment:B_forward_only_gb18030:1:remark  minimal raw fragment at remark range [116,136) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_forward_only_gb18030:2:supplier_id  minimal raw fragment at supplier_id range [137,144) matches output
+         comparison=decoded-fragment == output value
+  [PASS] fragment:B_forward_only_gb18030:2:batch_no  minimal raw fragment at batch_no range [145,159) matches output
+         comparison=decoded-fragment == output value
+  fragment B_forward_only_gb18030 row#2 material [160,170) 10B b2bbd0e2b8d6b7a8c0bc… => "不锈钢法兰" MATCH
+  [PASS] fragment:B_forward_only_gb18030:2:material  minimal raw fragment at material range [160,170) matches output
+         comparison=decoded-fragment == output value
+  fragment B_forward_only_gb18030 row#2 remark [171,193) 22B cef7b1b1cfeec4bfb1b8d3c3… => "西北项目备用·含质保书" MATCH
+  [PASS] fragment:B_forward_only_gb18030:2:remark  minimal raw fragment at remark range [171,193) matches output
+         comparison=decoded-fragment == output value
+  [PASS] coords-in-bounds:B_forward_only_gb18030  all record ranges lie within the original bytes
+         file_size=194 ranges=[[0, 37], [37, 86], [86, 137], [137, 194]]
+  [PASS] coords-monotonic:B_forward_only_gb18030  record ranges are ordered and non-overlapping
+         [[0, 37], [37, 86], [86, 137], [137, 194]]
+  [PASS] coords-first:B_forward_only_gb18030  first record starts after the BOM (0)
+         first_start=0
+  [PASS] coords-tile-eof:B_forward_only_gb18030  traced records tile the archive up to EOF
+         last_end=194 file_size=194
+  [PASS] coords-fields:B_forward_only_gb18030  field ranges stay inside their record range
+  [PASS] table:A_explicit==B_explicit  explicit UTF-8(BOM) and explicit GB18030 reads yield identical rows
+         rows=3
+  [PASS] table:A_auto==canonical  normal automatic read of the BOM archive yields the canonical table
+         [{supplier_id: "SUP-001", batch_no: "PC-20261208-01", material: "铜接头", remark: "华东仓补货（加急）"}, {supplier_id: "SUP-002", batch_no: "PC-20261208-02", material: "密封圈
+  [PASS] table:A_explicit==canonical  explicit UTF-8 read of the BOM archive yields the canonical table
+  [PASS] table:B_explicit==canonical  explicit GB18030 read yields the canonical table
+  [PASS] table:A_forward==canonical  forward-only BOM stream yields the canonical table
+  [PASS] table:B_forward==canonical  forward-only GB18030 stream with explicit encoding yields the canonical table
+  [PASS] negative:B_auto_multibyte_not_decoded  default UTF-8 auto read of GB18030 leaves the multibyte field invalid
+         remark="\xBB\xAA\xB6\xAB\xB2ֲ\xB9\xBB\xF5\xA3\xA8\xBCӼ\xB1\xA3\xA9"
+  [PASS] negative:B_auto_ascii_columns_still_match  ASCII surface columns (supplier_id/batch_no) still match under the default read
+  [PASS] forward:coordinates_match_seekable_file  forward-only PeekableIO run reports the same byte ranges as the file path run
+  [PASS] forward:checkpoint_harvest_matches_range  a forward-only line pass harvests the evidenced window without seeking
+         window=[73,100) harvested=27B
+  [PASS] forward:no_rewind_api  the forward-only source exposes no rewind/pos/seek (random re-access impossible)
+  [PASS] api:SmarterCSV.encoding_evidence  SmarterCSV.process stores evidence on the thread-local accessor
+  [PASS] api:default_no_evidence  ordinary reads without encoding_evidence: true return nil evidence
+
+####################################################################
+CHECKS: 115/115 passed
+ALL VERIFICATION CHECKS PASSED
+JSON report: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/evidence/verification_report.json
+####################################################################

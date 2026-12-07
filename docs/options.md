@@ -58,6 +58,9 @@
 | `:file_encoding`         | `utf-8` | Set the file encoding, e.g. `'windows-1252'` or `'iso-8859-1'`.        |
 | `:invalid_byte_sequence` | `''`    | What to replace invalid byte sequences with.                           |
 | `:force_utf8`            | `false` | Force UTF-8 encoding of all lines (including headers) in the CSV file. |
+| `:encoding_evidence`     | `false` | Opt-in forensic provenance: when `true`, `Reader#encoding_evidence` / `SmarterCSV.encoding_evidence` reports the encoding actually used and its basis (`:explicit_option` / `:bom_signature` / `:default_option`), BOM evidence, and 0-based half-open byte ranges of records/fields in the original input. See [Encoding evidence and original-byte positions](./encoding_evidence.md). |
+
+See [Encoding evidence and original-byte positions](./encoding_evidence.md) for the coordinate contract, the BOM/basis semantics, fragment readback, and forward-only stream behavior.
 
 ### File Layout
 

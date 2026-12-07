@@ -25,6 +25,7 @@ module SmarterCSV
           next_line = filehandle.gets(options[:row_sep])
           raise SmarterCSV::MalformedCSV, "Unclosed quoted field detected in the header" if next_line.nil?
 
+          @evidence&.observe_physical_line!(next_line.b)
           @file_line_count += 1
           @raw_header += next_line
           header_line = preprocess_header_line(@raw_header, options)

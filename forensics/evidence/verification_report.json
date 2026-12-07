@@ -1,0 +1,2914 @@
+{
+  "question_id": "FB-20261208-WORK-58613",
+  "generated_at": "2026-12-07T16:47:08Z",
+  "environment": {
+    "ruby_version": "4.0.7",
+    "ruby_engine": "ruby",
+    "smarter_csv_version": "1.19.0",
+    "c_acceleration_loaded": false
+  },
+  "archives": {
+    "supplier_a": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_a_utf8_bom.csv",
+      "bytesize": 236,
+      "sha256": "88abc6cef63eff8248babb826bbe8fdbce8d79662fb970079cc958c1076884d9",
+      "encoding": "UTF-8",
+      "bom": "efbbbf"
+    },
+    "supplier_b": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_b_gb18030.csv",
+      "bytesize": 194,
+      "sha256": "31bfb89a89b89f9bc64da2945a84de2abc7ed22997580a65f1eda32568cc67d3",
+      "encoding": "GB18030",
+      "bom": null
+    }
+  },
+  "coordinate_convention": "zero_based_half_open_byte_offsets_from_original_source_start",
+  "run_summaries": {
+    "A_explicit_utf8": {
+      "basis": "explicit_option",
+      "effective_source_encoding": "UTF-8",
+      "requested_option": "utf-8",
+      "bom": {
+        "present": true,
+        "bytes_hex": "efbbbf",
+        "bytesize": 3,
+        "encoding": "UTF-8",
+        "label": "UTF-8 BOM",
+        "range": [
+          0,
+          3
+        ]
+      },
+      "input": {
+        "source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_a_utf8_bom.csv",
+        "input_kind": "path",
+        "io_class": null,
+        "seekable": true,
+        "wrapped_peekable": false,
+        "file_size_bytes": 236
+      },
+      "totals": {
+        "records": 4,
+        "header_records": 1,
+        "data_rows": 3,
+        "bad_rows": 0,
+        "bytes_traced": 236
+      }
+    },
+    "B_explicit_gb18030": {
+      "basis": "explicit_option",
+      "effective_source_encoding": "GB18030",
+      "requested_option": "gb18030",
+      "bom": null,
+      "input": {
+        "source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_b_gb18030.csv",
+        "input_kind": "path",
+        "io_class": null,
+        "seekable": true,
+        "wrapped_peekable": false,
+        "file_size_bytes": 194
+      },
+      "totals": {
+        "records": 4,
+        "header_records": 1,
+        "data_rows": 3,
+        "bad_rows": 0,
+        "bytes_traced": 194
+      }
+    },
+    "A_auto_default": {
+      "basis": "bom_signature",
+      "effective_source_encoding": "UTF-8",
+      "requested_option": "utf-8",
+      "bom": {
+        "present": true,
+        "bytes_hex": "efbbbf",
+        "bytesize": 3,
+        "encoding": "UTF-8",
+        "label": "UTF-8 BOM",
+        "range": [
+          0,
+          3
+        ]
+      },
+      "input": {
+        "source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_a_utf8_bom.csv",
+        "input_kind": "path",
+        "io_class": null,
+        "seekable": true,
+        "wrapped_peekable": false,
+        "file_size_bytes": 236
+      },
+      "totals": {
+        "records": 4,
+        "header_records": 1,
+        "data_rows": 3,
+        "bad_rows": 0,
+        "bytes_traced": 236
+      }
+    },
+    "B_auto_default_negative_control": {
+      "basis": "default_option",
+      "effective_source_encoding": "UTF-8",
+      "requested_option": "utf-8",
+      "bom": null,
+      "input": {
+        "source": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_b_gb18030.csv",
+        "input_kind": "path",
+        "io_class": null,
+        "seekable": true,
+        "wrapped_peekable": false,
+        "file_size_bytes": 194
+      },
+      "totals": {
+        "records": 4,
+        "header_records": 1,
+        "data_rows": 3,
+        "bad_rows": 0,
+        "bytes_traced": 194
+      }
+    },
+    "A_forward_only_utf8_bom": {
+      "basis": "bom_signature",
+      "effective_source_encoding": "UTF-8",
+      "requested_option": "utf-8",
+      "bom": {
+        "present": true,
+        "bytes_hex": "efbbbf",
+        "bytesize": 3,
+        "encoding": "UTF-8",
+        "label": "UTF-8 BOM",
+        "range": [
+          0,
+          3
+        ]
+      },
+      "input": {
+        "source": null,
+        "input_kind": "io",
+        "io_class": "ForwardOnlyIO",
+        "seekable": false,
+        "wrapped_peekable": true,
+        "file_size_bytes": null
+      },
+      "totals": {
+        "records": 4,
+        "header_records": 1,
+        "data_rows": 3,
+        "bad_rows": 0,
+        "bytes_traced": 236
+      }
+    },
+    "B_forward_only_gb18030": {
+      "basis": "explicit_option",
+      "effective_source_encoding": "GB18030",
+      "requested_option": "gb18030",
+      "bom": null,
+      "input": {
+        "source": null,
+        "input_kind": "io",
+        "io_class": "ForwardOnlyIO",
+        "seekable": false,
+        "wrapped_peekable": true,
+        "file_size_bytes": null
+      },
+      "totals": {
+        "records": 4,
+        "header_records": 1,
+        "data_rows": 3,
+        "bad_rows": 0,
+        "bytes_traced": 194
+      }
+    }
+  },
+  "coordinate_tables": {
+    "A_explicit_utf8": [
+      {
+        "role": "header",
+        "row_index": null,
+        "csv_line_number": 1,
+        "file_line_number": 1,
+        "byte_start": 3,
+        "byte_end": 40,
+        "byte_length": 37,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 3,
+            "byte_end": 14,
+            "bytesize": 11
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 15,
+            "byte_end": 23,
+            "bytesize": 8
+          },
+          {
+            "name": "material",
+            "byte_start": 24,
+            "byte_end": 32,
+            "bytesize": 8
+          },
+          {
+            "name": "remark",
+            "byte_start": 33,
+            "byte_end": 39,
+            "bytesize": 6
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 0,
+        "csv_line_number": 2,
+        "file_line_number": 2,
+        "byte_start": 40,
+        "byte_end": 101,
+        "byte_length": 61,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 40,
+            "byte_end": 47,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 48,
+            "byte_end": 62,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 63,
+            "byte_end": 72,
+            "bytesize": 9
+          },
+          {
+            "name": "remark",
+            "byte_start": 73,
+            "byte_end": 100,
+            "bytesize": 27
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 1,
+        "csv_line_number": 3,
+        "file_line_number": 3,
+        "byte_start": 101,
+        "byte_end": 164,
+        "byte_length": 63,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 101,
+            "byte_end": 108,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 109,
+            "byte_end": 123,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 124,
+            "byte_end": 133,
+            "bytesize": 9
+          },
+          {
+            "name": "remark",
+            "byte_start": 134,
+            "byte_end": 163,
+            "bytesize": 29
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 2,
+        "csv_line_number": 4,
+        "file_line_number": 4,
+        "byte_start": 164,
+        "byte_end": 236,
+        "byte_length": 72,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 164,
+            "byte_end": 171,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 172,
+            "byte_end": 186,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 187,
+            "byte_end": 202,
+            "bytesize": 15
+          },
+          {
+            "name": "remark",
+            "byte_start": 203,
+            "byte_end": 235,
+            "bytesize": 32
+          }
+        ]
+      }
+    ],
+    "B_explicit_gb18030": [
+      {
+        "role": "header",
+        "row_index": null,
+        "csv_line_number": 1,
+        "file_line_number": 1,
+        "byte_start": 0,
+        "byte_end": 37,
+        "byte_length": 37,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 0,
+            "byte_end": 11,
+            "bytesize": 11
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 12,
+            "byte_end": 20,
+            "bytesize": 8
+          },
+          {
+            "name": "material",
+            "byte_start": 21,
+            "byte_end": 29,
+            "bytesize": 8
+          },
+          {
+            "name": "remark",
+            "byte_start": 30,
+            "byte_end": 36,
+            "bytesize": 6
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 0,
+        "csv_line_number": 2,
+        "file_line_number": 2,
+        "byte_start": 37,
+        "byte_end": 86,
+        "byte_length": 49,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 37,
+            "byte_end": 44,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 45,
+            "byte_end": 59,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 60,
+            "byte_end": 66,
+            "bytesize": 6
+          },
+          {
+            "name": "remark",
+            "byte_start": 67,
+            "byte_end": 85,
+            "bytesize": 18
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 1,
+        "csv_line_number": 3,
+        "file_line_number": 3,
+        "byte_start": 86,
+        "byte_end": 137,
+        "byte_length": 51,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 86,
+            "byte_end": 93,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 94,
+            "byte_end": 108,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 109,
+            "byte_end": 115,
+            "bytesize": 6
+          },
+          {
+            "name": "remark",
+            "byte_start": 116,
+            "byte_end": 136,
+            "bytesize": 20
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 2,
+        "csv_line_number": 4,
+        "file_line_number": 4,
+        "byte_start": 137,
+        "byte_end": 194,
+        "byte_length": 57,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 137,
+            "byte_end": 144,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 145,
+            "byte_end": 159,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 160,
+            "byte_end": 170,
+            "bytesize": 10
+          },
+          {
+            "name": "remark",
+            "byte_start": 171,
+            "byte_end": 193,
+            "bytesize": 22
+          }
+        ]
+      }
+    ],
+    "A_auto_default": [
+      {
+        "role": "header",
+        "row_index": null,
+        "csv_line_number": 1,
+        "file_line_number": 1,
+        "byte_start": 3,
+        "byte_end": 40,
+        "byte_length": 37,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 3,
+            "byte_end": 14,
+            "bytesize": 11
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 15,
+            "byte_end": 23,
+            "bytesize": 8
+          },
+          {
+            "name": "material",
+            "byte_start": 24,
+            "byte_end": 32,
+            "bytesize": 8
+          },
+          {
+            "name": "remark",
+            "byte_start": 33,
+            "byte_end": 39,
+            "bytesize": 6
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 0,
+        "csv_line_number": 2,
+        "file_line_number": 2,
+        "byte_start": 40,
+        "byte_end": 101,
+        "byte_length": 61,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 40,
+            "byte_end": 47,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 48,
+            "byte_end": 62,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 63,
+            "byte_end": 72,
+            "bytesize": 9
+          },
+          {
+            "name": "remark",
+            "byte_start": 73,
+            "byte_end": 100,
+            "bytesize": 27
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 1,
+        "csv_line_number": 3,
+        "file_line_number": 3,
+        "byte_start": 101,
+        "byte_end": 164,
+        "byte_length": 63,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 101,
+            "byte_end": 108,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 109,
+            "byte_end": 123,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 124,
+            "byte_end": 133,
+            "bytesize": 9
+          },
+          {
+            "name": "remark",
+            "byte_start": 134,
+            "byte_end": 163,
+            "bytesize": 29
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 2,
+        "csv_line_number": 4,
+        "file_line_number": 4,
+        "byte_start": 164,
+        "byte_end": 236,
+        "byte_length": 72,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 164,
+            "byte_end": 171,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 172,
+            "byte_end": 186,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 187,
+            "byte_end": 202,
+            "bytesize": 15
+          },
+          {
+            "name": "remark",
+            "byte_start": 203,
+            "byte_end": 235,
+            "bytesize": 32
+          }
+        ]
+      }
+    ],
+    "B_auto_default_negative_control": [
+      {
+        "role": "header",
+        "row_index": null,
+        "csv_line_number": 1,
+        "file_line_number": 1,
+        "byte_start": 0,
+        "byte_end": 37,
+        "byte_length": 37,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 0,
+            "byte_end": 11,
+            "bytesize": 11
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 12,
+            "byte_end": 20,
+            "bytesize": 8
+          },
+          {
+            "name": "material",
+            "byte_start": 21,
+            "byte_end": 29,
+            "bytesize": 8
+          },
+          {
+            "name": "remark",
+            "byte_start": 30,
+            "byte_end": 36,
+            "bytesize": 6
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 0,
+        "csv_line_number": 2,
+        "file_line_number": 2,
+        "byte_start": 37,
+        "byte_end": 86,
+        "byte_length": 49,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 37,
+            "byte_end": 44,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 45,
+            "byte_end": 59,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 60,
+            "byte_end": 66,
+            "bytesize": 6
+          },
+          {
+            "name": "remark",
+            "byte_start": 67,
+            "byte_end": 85,
+            "bytesize": 18
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 1,
+        "csv_line_number": 3,
+        "file_line_number": 3,
+        "byte_start": 86,
+        "byte_end": 137,
+        "byte_length": 51,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 86,
+            "byte_end": 93,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 94,
+            "byte_end": 108,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 109,
+            "byte_end": 115,
+            "bytesize": 6
+          },
+          {
+            "name": "remark",
+            "byte_start": 116,
+            "byte_end": 136,
+            "bytesize": 20
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 2,
+        "csv_line_number": 4,
+        "file_line_number": 4,
+        "byte_start": 137,
+        "byte_end": 194,
+        "byte_length": 57,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 137,
+            "byte_end": 144,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 145,
+            "byte_end": 159,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 160,
+            "byte_end": 170,
+            "bytesize": 10
+          },
+          {
+            "name": "remark",
+            "byte_start": 171,
+            "byte_end": 193,
+            "bytesize": 22
+          }
+        ]
+      }
+    ],
+    "A_forward_only_utf8_bom": [
+      {
+        "role": "header",
+        "row_index": null,
+        "csv_line_number": 1,
+        "file_line_number": 1,
+        "byte_start": 3,
+        "byte_end": 40,
+        "byte_length": 37,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 3,
+            "byte_end": 14,
+            "bytesize": 11
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 15,
+            "byte_end": 23,
+            "bytesize": 8
+          },
+          {
+            "name": "material",
+            "byte_start": 24,
+            "byte_end": 32,
+            "bytesize": 8
+          },
+          {
+            "name": "remark",
+            "byte_start": 33,
+            "byte_end": 39,
+            "bytesize": 6
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 0,
+        "csv_line_number": 2,
+        "file_line_number": 2,
+        "byte_start": 40,
+        "byte_end": 101,
+        "byte_length": 61,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 40,
+            "byte_end": 47,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 48,
+            "byte_end": 62,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 63,
+            "byte_end": 72,
+            "bytesize": 9
+          },
+          {
+            "name": "remark",
+            "byte_start": 73,
+            "byte_end": 100,
+            "bytesize": 27
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 1,
+        "csv_line_number": 3,
+        "file_line_number": 3,
+        "byte_start": 101,
+        "byte_end": 164,
+        "byte_length": 63,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 101,
+            "byte_end": 108,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 109,
+            "byte_end": 123,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 124,
+            "byte_end": 133,
+            "bytesize": 9
+          },
+          {
+            "name": "remark",
+            "byte_start": 134,
+            "byte_end": 163,
+            "bytesize": 29
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 2,
+        "csv_line_number": 4,
+        "file_line_number": 4,
+        "byte_start": 164,
+        "byte_end": 236,
+        "byte_length": 72,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 164,
+            "byte_end": 171,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 172,
+            "byte_end": 186,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 187,
+            "byte_end": 202,
+            "bytesize": 15
+          },
+          {
+            "name": "remark",
+            "byte_start": 203,
+            "byte_end": 235,
+            "bytesize": 32
+          }
+        ]
+      }
+    ],
+    "B_forward_only_gb18030": [
+      {
+        "role": "header",
+        "row_index": null,
+        "csv_line_number": 1,
+        "file_line_number": 1,
+        "byte_start": 0,
+        "byte_end": 37,
+        "byte_length": 37,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 0,
+            "byte_end": 11,
+            "bytesize": 11
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 12,
+            "byte_end": 20,
+            "bytesize": 8
+          },
+          {
+            "name": "material",
+            "byte_start": 21,
+            "byte_end": 29,
+            "bytesize": 8
+          },
+          {
+            "name": "remark",
+            "byte_start": 30,
+            "byte_end": 36,
+            "bytesize": 6
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 0,
+        "csv_line_number": 2,
+        "file_line_number": 2,
+        "byte_start": 37,
+        "byte_end": 86,
+        "byte_length": 49,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 37,
+            "byte_end": 44,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 45,
+            "byte_end": 59,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 60,
+            "byte_end": 66,
+            "bytesize": 6
+          },
+          {
+            "name": "remark",
+            "byte_start": 67,
+            "byte_end": 85,
+            "bytesize": 18
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 1,
+        "csv_line_number": 3,
+        "file_line_number": 3,
+        "byte_start": 86,
+        "byte_end": 137,
+        "byte_length": 51,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 86,
+            "byte_end": 93,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 94,
+            "byte_end": 108,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 109,
+            "byte_end": 115,
+            "bytesize": 6
+          },
+          {
+            "name": "remark",
+            "byte_start": 116,
+            "byte_end": 136,
+            "bytesize": 20
+          }
+        ]
+      },
+      {
+        "role": "data",
+        "row_index": 2,
+        "csv_line_number": 4,
+        "file_line_number": 4,
+        "byte_start": 137,
+        "byte_end": 194,
+        "byte_length": 57,
+        "fields": [
+          {
+            "name": "supplier_id",
+            "byte_start": 137,
+            "byte_end": 144,
+            "bytesize": 7
+          },
+          {
+            "name": "batch_no",
+            "byte_start": 145,
+            "byte_end": 159,
+            "bytesize": 14
+          },
+          {
+            "name": "material",
+            "byte_start": 160,
+            "byte_end": 170,
+            "bytesize": 10
+          },
+          {
+            "name": "remark",
+            "byte_start": 171,
+            "byte_end": 193,
+            "bytesize": 22
+          }
+        ]
+      }
+    ]
+  },
+  "fragment_audits": [
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 0,
+      "field": "supplier_id",
+      "range": [
+        40,
+        47
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-001",
+      "output_value": "SUP-001",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 0,
+      "field": "batch_no",
+      "range": [
+        48,
+        62
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-01",
+      "output_value": "PC-20261208-01",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 0,
+      "field": "material",
+      "range": [
+        63,
+        72
+      ],
+      "fragment_bytesize": 9,
+      "fragment_hex": "e9939ce68ea5e5a4b4",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "铜接头",
+      "output_value": "铜接头",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 0,
+      "field": "remark",
+      "range": [
+        73,
+        100
+      ],
+      "fragment_bytesize": 27,
+      "fragment_hex": "e58d8ee4b89ce4bb93e8a1a5e8b4a7efbc88e58aa0e680a5efbc89",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "华东仓补货（加急）",
+      "output_value": "华东仓补货（加急）",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 1,
+      "field": "supplier_id",
+      "range": [
+        101,
+        108
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-002",
+      "output_value": "SUP-002",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 1,
+      "field": "batch_no",
+      "range": [
+        109,
+        123
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-02",
+      "output_value": "PC-20261208-02",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 1,
+      "field": "material",
+      "range": [
+        124,
+        133
+      ],
+      "fragment_bytesize": 9,
+      "fragment_hex": "e5af86e5b081e59c88",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "密封圈",
+      "output_value": "密封圈",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 1,
+      "field": "remark",
+      "range": [
+        134,
+        163
+      ],
+      "fragment_bytesize": 29,
+      "fragment_hex": "e8b4a8e6a380e59088e6a0bcc2b7e99a8fe99984e59088e6a0bce8af81",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "质检合格·随附合格证",
+      "output_value": "质检合格·随附合格证",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 2,
+      "field": "supplier_id",
+      "range": [
+        164,
+        171
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303033",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-003",
+      "output_value": "SUP-003",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 2,
+      "field": "batch_no",
+      "range": [
+        172,
+        186
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230392d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261209-01",
+      "output_value": "PC-20261209-01",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 2,
+      "field": "material",
+      "range": [
+        187,
+        202
+      ],
+      "fragment_bytesize": 15,
+      "fragment_hex": "e4b88de99488e992a2e6b395e585b0",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "不锈钢法兰",
+      "output_value": "不锈钢法兰",
+      "passed": true
+    },
+    {
+      "run": "A_explicit_utf8",
+      "row_index": 2,
+      "field": "remark",
+      "range": [
+        203,
+        235
+      ],
+      "fragment_bytesize": 32,
+      "fragment_hex": "e8a5bfe58c97e9a1b9e79baee5a487e794a8c2b7e590abe8b4a8e4bf9de4b9a6",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "西北项目备用·含质保书",
+      "output_value": "西北项目备用·含质保书",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 0,
+      "field": "supplier_id",
+      "range": [
+        37,
+        44
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303031",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-001",
+      "output_value": "SUP-001",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 0,
+      "field": "batch_no",
+      "range": [
+        45,
+        59
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3031",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-01",
+      "output_value": "PC-20261208-01",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 0,
+      "field": "material",
+      "range": [
+        60,
+        66
+      ],
+      "fragment_bytesize": 6,
+      "fragment_hex": "cdadbdd3cdb7",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "铜接头",
+      "output_value": "铜接头",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 0,
+      "field": "remark",
+      "range": [
+        67,
+        85
+      ],
+      "fragment_bytesize": 18,
+      "fragment_hex": "bbaab6abb2d6b2b9bbf5a3a8bcd3bcb1a3a9",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "华东仓补货（加急）",
+      "output_value": "华东仓补货（加急）",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 1,
+      "field": "supplier_id",
+      "range": [
+        86,
+        93
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303032",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-002",
+      "output_value": "SUP-002",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 1,
+      "field": "batch_no",
+      "range": [
+        94,
+        108
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3032",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-02",
+      "output_value": "PC-20261208-02",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 1,
+      "field": "material",
+      "range": [
+        109,
+        115
+      ],
+      "fragment_bytesize": 6,
+      "fragment_hex": "c3dcb7e2c8a6",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "密封圈",
+      "output_value": "密封圈",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 1,
+      "field": "remark",
+      "range": [
+        116,
+        136
+      ],
+      "fragment_bytesize": 20,
+      "fragment_hex": "d6cabcecbacfb8f1a1a4cbe6b8bdbacfb8f1d6a4",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "质检合格·随附合格证",
+      "output_value": "质检合格·随附合格证",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 2,
+      "field": "supplier_id",
+      "range": [
+        137,
+        144
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303033",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-003",
+      "output_value": "SUP-003",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 2,
+      "field": "batch_no",
+      "range": [
+        145,
+        159
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230392d3031",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261209-01",
+      "output_value": "PC-20261209-01",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 2,
+      "field": "material",
+      "range": [
+        160,
+        170
+      ],
+      "fragment_bytesize": 10,
+      "fragment_hex": "b2bbd0e2b8d6b7a8c0bc",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "不锈钢法兰",
+      "output_value": "不锈钢法兰",
+      "passed": true
+    },
+    {
+      "run": "B_explicit_gb18030",
+      "row_index": 2,
+      "field": "remark",
+      "range": [
+        171,
+        193
+      ],
+      "fragment_bytesize": 22,
+      "fragment_hex": "cef7b1b1cfeec4bfb1b8d3c3a1a4baacd6cab1a3cae9",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "西北项目备用·含质保书",
+      "output_value": "西北项目备用·含质保书",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 0,
+      "field": "supplier_id",
+      "range": [
+        40,
+        47
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-001",
+      "output_value": "SUP-001",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 0,
+      "field": "batch_no",
+      "range": [
+        48,
+        62
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-01",
+      "output_value": "PC-20261208-01",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 0,
+      "field": "material",
+      "range": [
+        63,
+        72
+      ],
+      "fragment_bytesize": 9,
+      "fragment_hex": "e9939ce68ea5e5a4b4",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "铜接头",
+      "output_value": "铜接头",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 0,
+      "field": "remark",
+      "range": [
+        73,
+        100
+      ],
+      "fragment_bytesize": 27,
+      "fragment_hex": "e58d8ee4b89ce4bb93e8a1a5e8b4a7efbc88e58aa0e680a5efbc89",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "华东仓补货（加急）",
+      "output_value": "华东仓补货（加急）",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 1,
+      "field": "supplier_id",
+      "range": [
+        101,
+        108
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-002",
+      "output_value": "SUP-002",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 1,
+      "field": "batch_no",
+      "range": [
+        109,
+        123
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-02",
+      "output_value": "PC-20261208-02",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 1,
+      "field": "material",
+      "range": [
+        124,
+        133
+      ],
+      "fragment_bytesize": 9,
+      "fragment_hex": "e5af86e5b081e59c88",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "密封圈",
+      "output_value": "密封圈",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 1,
+      "field": "remark",
+      "range": [
+        134,
+        163
+      ],
+      "fragment_bytesize": 29,
+      "fragment_hex": "e8b4a8e6a380e59088e6a0bcc2b7e99a8fe99984e59088e6a0bce8af81",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "质检合格·随附合格证",
+      "output_value": "质检合格·随附合格证",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 2,
+      "field": "supplier_id",
+      "range": [
+        164,
+        171
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303033",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-003",
+      "output_value": "SUP-003",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 2,
+      "field": "batch_no",
+      "range": [
+        172,
+        186
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230392d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261209-01",
+      "output_value": "PC-20261209-01",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 2,
+      "field": "material",
+      "range": [
+        187,
+        202
+      ],
+      "fragment_bytesize": 15,
+      "fragment_hex": "e4b88de99488e992a2e6b395e585b0",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "不锈钢法兰",
+      "output_value": "不锈钢法兰",
+      "passed": true
+    },
+    {
+      "run": "A_auto_default",
+      "row_index": 2,
+      "field": "remark",
+      "range": [
+        203,
+        235
+      ],
+      "fragment_bytesize": 32,
+      "fragment_hex": "e8a5bfe58c97e9a1b9e79baee5a487e794a8c2b7e590abe8b4a8e4bf9de4b9a6",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "西北项目备用·含质保书",
+      "output_value": "西北项目备用·含质保书",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 0,
+      "field": "supplier_id",
+      "range": [
+        37,
+        44
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-001",
+      "output_value": "SUP-001",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 0,
+      "field": "batch_no",
+      "range": [
+        45,
+        59
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-01",
+      "output_value": "PC-20261208-01",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 0,
+      "field": "material",
+      "range": [
+        60,
+        66
+      ],
+      "fragment_bytesize": 6,
+      "fragment_hex": "cdadbdd3cdb7",
+      "source_encoding": "UTF-8",
+      "comparison": "raw-fragment bytes == output bytes (invalid-UTF-8 default read)",
+      "decoded_fragment": {
+        "_invalid_utf8_bytes_hex": "cdadbdd3cdb7"
+      },
+      "output_value": {
+        "_invalid_utf8_bytes_hex": "cdadbdd3cdb7"
+      },
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 0,
+      "field": "remark",
+      "range": [
+        67,
+        85
+      ],
+      "fragment_bytesize": 18,
+      "fragment_hex": "bbaab6abb2d6b2b9bbf5a3a8bcd3bcb1a3a9",
+      "source_encoding": "UTF-8",
+      "comparison": "raw-fragment bytes == output bytes (invalid-UTF-8 default read)",
+      "decoded_fragment": {
+        "_invalid_utf8_bytes_hex": "bbaab6abb2d6b2b9bbf5a3a8bcd3bcb1a3a9"
+      },
+      "output_value": {
+        "_invalid_utf8_bytes_hex": "bbaab6abb2d6b2b9bbf5a3a8bcd3bcb1a3a9"
+      },
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 1,
+      "field": "supplier_id",
+      "range": [
+        86,
+        93
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-002",
+      "output_value": "SUP-002",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 1,
+      "field": "batch_no",
+      "range": [
+        94,
+        108
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-02",
+      "output_value": "PC-20261208-02",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 1,
+      "field": "material",
+      "range": [
+        109,
+        115
+      ],
+      "fragment_bytesize": 6,
+      "fragment_hex": "c3dcb7e2c8a6",
+      "source_encoding": "UTF-8",
+      "comparison": "raw-fragment bytes == output bytes (invalid-UTF-8 default read)",
+      "decoded_fragment": {
+        "_invalid_utf8_bytes_hex": "c3dcb7e2c8a6"
+      },
+      "output_value": {
+        "_invalid_utf8_bytes_hex": "c3dcb7e2c8a6"
+      },
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 1,
+      "field": "remark",
+      "range": [
+        116,
+        136
+      ],
+      "fragment_bytesize": 20,
+      "fragment_hex": "d6cabcecbacfb8f1a1a4cbe6b8bdbacfb8f1d6a4",
+      "source_encoding": "UTF-8",
+      "comparison": "raw-fragment bytes == output bytes (invalid-UTF-8 default read)",
+      "decoded_fragment": {
+        "_invalid_utf8_bytes_hex": "d6cabcecbacfb8f1a1a4cbe6b8bdbacfb8f1d6a4"
+      },
+      "output_value": {
+        "_invalid_utf8_bytes_hex": "d6cabcecbacfb8f1a1a4cbe6b8bdbacfb8f1d6a4"
+      },
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 2,
+      "field": "supplier_id",
+      "range": [
+        137,
+        144
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303033",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-003",
+      "output_value": "SUP-003",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 2,
+      "field": "batch_no",
+      "range": [
+        145,
+        159
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230392d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261209-01",
+      "output_value": "PC-20261209-01",
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 2,
+      "field": "material",
+      "range": [
+        160,
+        170
+      ],
+      "fragment_bytesize": 10,
+      "fragment_hex": "b2bbd0e2b8d6b7a8c0bc",
+      "source_encoding": "UTF-8",
+      "comparison": "raw-fragment bytes == output bytes (invalid-UTF-8 default read)",
+      "decoded_fragment": {
+        "_invalid_utf8_bytes_hex": "b2bbd0e2b8d6b7a8c0bc"
+      },
+      "output_value": {
+        "_invalid_utf8_bytes_hex": "b2bbd0e2b8d6b7a8c0bc"
+      },
+      "passed": true
+    },
+    {
+      "run": "B_auto_default_negative_control",
+      "row_index": 2,
+      "field": "remark",
+      "range": [
+        171,
+        193
+      ],
+      "fragment_bytesize": 22,
+      "fragment_hex": "cef7b1b1cfeec4bfb1b8d3c3a1a4baacd6cab1a3cae9",
+      "source_encoding": "UTF-8",
+      "comparison": "raw-fragment bytes == output bytes (invalid-UTF-8 default read)",
+      "decoded_fragment": {
+        "_invalid_utf8_bytes_hex": "cef7b1b1cfeec4bfb1b8d3c3a1a4baacd6cab1a3cae9"
+      },
+      "output_value": {
+        "_invalid_utf8_bytes_hex": "cef7b1b1cfeec4bfb1b8d3c3a1a4baacd6cab1a3cae9"
+      },
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 0,
+      "field": "supplier_id",
+      "range": [
+        40,
+        47
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-001",
+      "output_value": "SUP-001",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 0,
+      "field": "batch_no",
+      "range": [
+        48,
+        62
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-01",
+      "output_value": "PC-20261208-01",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 0,
+      "field": "material",
+      "range": [
+        63,
+        72
+      ],
+      "fragment_bytesize": 9,
+      "fragment_hex": "e9939ce68ea5e5a4b4",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "铜接头",
+      "output_value": "铜接头",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 0,
+      "field": "remark",
+      "range": [
+        73,
+        100
+      ],
+      "fragment_bytesize": 27,
+      "fragment_hex": "e58d8ee4b89ce4bb93e8a1a5e8b4a7efbc88e58aa0e680a5efbc89",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "华东仓补货（加急）",
+      "output_value": "华东仓补货（加急）",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 1,
+      "field": "supplier_id",
+      "range": [
+        101,
+        108
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-002",
+      "output_value": "SUP-002",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 1,
+      "field": "batch_no",
+      "range": [
+        109,
+        123
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3032",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-02",
+      "output_value": "PC-20261208-02",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 1,
+      "field": "material",
+      "range": [
+        124,
+        133
+      ],
+      "fragment_bytesize": 9,
+      "fragment_hex": "e5af86e5b081e59c88",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "密封圈",
+      "output_value": "密封圈",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 1,
+      "field": "remark",
+      "range": [
+        134,
+        163
+      ],
+      "fragment_bytesize": 29,
+      "fragment_hex": "e8b4a8e6a380e59088e6a0bcc2b7e99a8fe99984e59088e6a0bce8af81",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "质检合格·随附合格证",
+      "output_value": "质检合格·随附合格证",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 2,
+      "field": "supplier_id",
+      "range": [
+        164,
+        171
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303033",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-003",
+      "output_value": "SUP-003",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 2,
+      "field": "batch_no",
+      "range": [
+        172,
+        186
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230392d3031",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261209-01",
+      "output_value": "PC-20261209-01",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 2,
+      "field": "material",
+      "range": [
+        187,
+        202
+      ],
+      "fragment_bytesize": 15,
+      "fragment_hex": "e4b88de99488e992a2e6b395e585b0",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "不锈钢法兰",
+      "output_value": "不锈钢法兰",
+      "passed": true
+    },
+    {
+      "run": "A_forward_only_utf8_bom",
+      "row_index": 2,
+      "field": "remark",
+      "range": [
+        203,
+        235
+      ],
+      "fragment_bytesize": 32,
+      "fragment_hex": "e8a5bfe58c97e9a1b9e79baee5a487e794a8c2b7e590abe8b4a8e4bf9de4b9a6",
+      "source_encoding": "UTF-8",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "西北项目备用·含质保书",
+      "output_value": "西北项目备用·含质保书",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 0,
+      "field": "supplier_id",
+      "range": [
+        37,
+        44
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303031",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-001",
+      "output_value": "SUP-001",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 0,
+      "field": "batch_no",
+      "range": [
+        45,
+        59
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3031",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-01",
+      "output_value": "PC-20261208-01",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 0,
+      "field": "material",
+      "range": [
+        60,
+        66
+      ],
+      "fragment_bytesize": 6,
+      "fragment_hex": "cdadbdd3cdb7",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "铜接头",
+      "output_value": "铜接头",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 0,
+      "field": "remark",
+      "range": [
+        67,
+        85
+      ],
+      "fragment_bytesize": 18,
+      "fragment_hex": "bbaab6abb2d6b2b9bbf5a3a8bcd3bcb1a3a9",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "华东仓补货（加急）",
+      "output_value": "华东仓补货（加急）",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 1,
+      "field": "supplier_id",
+      "range": [
+        86,
+        93
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303032",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-002",
+      "output_value": "SUP-002",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 1,
+      "field": "batch_no",
+      "range": [
+        94,
+        108
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230382d3032",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261208-02",
+      "output_value": "PC-20261208-02",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 1,
+      "field": "material",
+      "range": [
+        109,
+        115
+      ],
+      "fragment_bytesize": 6,
+      "fragment_hex": "c3dcb7e2c8a6",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "密封圈",
+      "output_value": "密封圈",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 1,
+      "field": "remark",
+      "range": [
+        116,
+        136
+      ],
+      "fragment_bytesize": 20,
+      "fragment_hex": "d6cabcecbacfb8f1a1a4cbe6b8bdbacfb8f1d6a4",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "质检合格·随附合格证",
+      "output_value": "质检合格·随附合格证",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 2,
+      "field": "supplier_id",
+      "range": [
+        137,
+        144
+      ],
+      "fragment_bytesize": 7,
+      "fragment_hex": "5355502d303033",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "SUP-003",
+      "output_value": "SUP-003",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 2,
+      "field": "batch_no",
+      "range": [
+        145,
+        159
+      ],
+      "fragment_bytesize": 14,
+      "fragment_hex": "50432d32303236313230392d3031",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "PC-20261209-01",
+      "output_value": "PC-20261209-01",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 2,
+      "field": "material",
+      "range": [
+        160,
+        170
+      ],
+      "fragment_bytesize": 10,
+      "fragment_hex": "b2bbd0e2b8d6b7a8c0bc",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "不锈钢法兰",
+      "output_value": "不锈钢法兰",
+      "passed": true
+    },
+    {
+      "run": "B_forward_only_gb18030",
+      "row_index": 2,
+      "field": "remark",
+      "range": [
+        171,
+        193
+      ],
+      "fragment_bytesize": 22,
+      "fragment_hex": "cef7b1b1cfeec4bfb1b8d3c3a1a4baacd6cab1a3cae9",
+      "source_encoding": "GB18030",
+      "comparison": "decoded-fragment == output value",
+      "decoded_fragment": "西北项目备用·含质保书",
+      "output_value": "西北项目备用·含质保书",
+      "passed": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "fragment:A_explicit_utf8:0:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [40,47) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:0:batch_no",
+      "description": "minimal raw fragment at batch_no range [48,62) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:0:material",
+      "description": "minimal raw fragment at material range [63,72) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:0:remark",
+      "description": "minimal raw fragment at remark range [73,100) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:1:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [101,108) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:1:batch_no",
+      "description": "minimal raw fragment at batch_no range [109,123) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:1:material",
+      "description": "minimal raw fragment at material range [124,133) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:1:remark",
+      "description": "minimal raw fragment at remark range [134,163) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:2:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [164,171) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:2:batch_no",
+      "description": "minimal raw fragment at batch_no range [172,186) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:2:material",
+      "description": "minimal raw fragment at material range [187,202) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_explicit_utf8:2:remark",
+      "description": "minimal raw fragment at remark range [203,235) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "coords-in-bounds:A_explicit_utf8",
+      "description": "all record ranges lie within the original bytes",
+      "passed": true,
+      "detail": "file_size=236 ranges=[[3, 40], [40, 101], [101, 164], [164, 236]]"
+    },
+    {
+      "id": "coords-monotonic:A_explicit_utf8",
+      "description": "record ranges are ordered and non-overlapping",
+      "passed": true,
+      "detail": "[[3, 40], [40, 101], [101, 164], [164, 236]]"
+    },
+    {
+      "id": "coords-first:A_explicit_utf8",
+      "description": "first record starts after the BOM (3)",
+      "passed": true,
+      "detail": "first_start=3"
+    },
+    {
+      "id": "coords-tile-eof:A_explicit_utf8",
+      "description": "traced records tile the archive up to EOF",
+      "passed": true,
+      "detail": "last_end=236 file_size=236"
+    },
+    {
+      "id": "coords-fields:A_explicit_utf8",
+      "description": "field ranges stay inside their record range",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:0:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [37,44) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:0:batch_no",
+      "description": "minimal raw fragment at batch_no range [45,59) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:0:material",
+      "description": "minimal raw fragment at material range [60,66) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:0:remark",
+      "description": "minimal raw fragment at remark range [67,85) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:1:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [86,93) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:1:batch_no",
+      "description": "minimal raw fragment at batch_no range [94,108) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:1:material",
+      "description": "minimal raw fragment at material range [109,115) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:1:remark",
+      "description": "minimal raw fragment at remark range [116,136) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:2:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [137,144) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:2:batch_no",
+      "description": "minimal raw fragment at batch_no range [145,159) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:2:material",
+      "description": "minimal raw fragment at material range [160,170) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_explicit_gb18030:2:remark",
+      "description": "minimal raw fragment at remark range [171,193) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "coords-in-bounds:B_explicit_gb18030",
+      "description": "all record ranges lie within the original bytes",
+      "passed": true,
+      "detail": "file_size=194 ranges=[[0, 37], [37, 86], [86, 137], [137, 194]]"
+    },
+    {
+      "id": "coords-monotonic:B_explicit_gb18030",
+      "description": "record ranges are ordered and non-overlapping",
+      "passed": true,
+      "detail": "[[0, 37], [37, 86], [86, 137], [137, 194]]"
+    },
+    {
+      "id": "coords-first:B_explicit_gb18030",
+      "description": "first record starts after the BOM (0)",
+      "passed": true,
+      "detail": "first_start=0"
+    },
+    {
+      "id": "coords-tile-eof:B_explicit_gb18030",
+      "description": "traced records tile the archive up to EOF",
+      "passed": true,
+      "detail": "last_end=194 file_size=194"
+    },
+    {
+      "id": "coords-fields:B_explicit_gb18030",
+      "description": "field ranges stay inside their record range",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "fragment:A_auto_default:0:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [40,47) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:0:batch_no",
+      "description": "minimal raw fragment at batch_no range [48,62) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:0:material",
+      "description": "minimal raw fragment at material range [63,72) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:0:remark",
+      "description": "minimal raw fragment at remark range [73,100) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:1:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [101,108) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:1:batch_no",
+      "description": "minimal raw fragment at batch_no range [109,123) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:1:material",
+      "description": "minimal raw fragment at material range [124,133) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:1:remark",
+      "description": "minimal raw fragment at remark range [134,163) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:2:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [164,171) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:2:batch_no",
+      "description": "minimal raw fragment at batch_no range [172,186) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:2:material",
+      "description": "minimal raw fragment at material range [187,202) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_auto_default:2:remark",
+      "description": "minimal raw fragment at remark range [203,235) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "coords-in-bounds:A_auto_default",
+      "description": "all record ranges lie within the original bytes",
+      "passed": true,
+      "detail": "file_size=236 ranges=[[3, 40], [40, 101], [101, 164], [164, 236]]"
+    },
+    {
+      "id": "coords-monotonic:A_auto_default",
+      "description": "record ranges are ordered and non-overlapping",
+      "passed": true,
+      "detail": "[[3, 40], [40, 101], [101, 164], [164, 236]]"
+    },
+    {
+      "id": "coords-first:A_auto_default",
+      "description": "first record starts after the BOM (3)",
+      "passed": true,
+      "detail": "first_start=3"
+    },
+    {
+      "id": "coords-tile-eof:A_auto_default",
+      "description": "traced records tile the archive up to EOF",
+      "passed": true,
+      "detail": "last_end=236 file_size=236"
+    },
+    {
+      "id": "coords-fields:A_auto_default",
+      "description": "field ranges stay inside their record range",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:0:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [37,44) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:0:batch_no",
+      "description": "minimal raw fragment at batch_no range [45,59) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:0:material",
+      "description": "minimal raw fragment at material range [60,66) matches output",
+      "passed": true,
+      "detail": "comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:0:remark",
+      "description": "minimal raw fragment at remark range [67,85) matches output",
+      "passed": true,
+      "detail": "comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:1:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [86,93) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:1:batch_no",
+      "description": "minimal raw fragment at batch_no range [94,108) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:1:material",
+      "description": "minimal raw fragment at material range [109,115) matches output",
+      "passed": true,
+      "detail": "comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:1:remark",
+      "description": "minimal raw fragment at remark range [116,136) matches output",
+      "passed": true,
+      "detail": "comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:2:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [137,144) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:2:batch_no",
+      "description": "minimal raw fragment at batch_no range [145,159) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:2:material",
+      "description": "minimal raw fragment at material range [160,170) matches output",
+      "passed": true,
+      "detail": "comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)"
+    },
+    {
+      "id": "fragment:B_auto_default_negative_control:2:remark",
+      "description": "minimal raw fragment at remark range [171,193) matches output",
+      "passed": true,
+      "detail": "comparison=raw-fragment bytes == output bytes (invalid-UTF-8 default read)"
+    },
+    {
+      "id": "coords-in-bounds:B_auto_default_negative_control",
+      "description": "all record ranges lie within the original bytes",
+      "passed": true,
+      "detail": "file_size=194 ranges=[[0, 37], [37, 86], [86, 137], [137, 194]]"
+    },
+    {
+      "id": "coords-monotonic:B_auto_default_negative_control",
+      "description": "record ranges are ordered and non-overlapping",
+      "passed": true,
+      "detail": "[[0, 37], [37, 86], [86, 137], [137, 194]]"
+    },
+    {
+      "id": "coords-first:B_auto_default_negative_control",
+      "description": "first record starts after the BOM (0)",
+      "passed": true,
+      "detail": "first_start=0"
+    },
+    {
+      "id": "coords-tile-eof:B_auto_default_negative_control",
+      "description": "traced records tile the archive up to EOF",
+      "passed": true,
+      "detail": "last_end=194 file_size=194"
+    },
+    {
+      "id": "coords-fields:B_auto_default_negative_control",
+      "description": "field ranges stay inside their record range",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:0:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [40,47) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:0:batch_no",
+      "description": "minimal raw fragment at batch_no range [48,62) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:0:material",
+      "description": "minimal raw fragment at material range [63,72) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:0:remark",
+      "description": "minimal raw fragment at remark range [73,100) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:1:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [101,108) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:1:batch_no",
+      "description": "minimal raw fragment at batch_no range [109,123) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:1:material",
+      "description": "minimal raw fragment at material range [124,133) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:1:remark",
+      "description": "minimal raw fragment at remark range [134,163) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:2:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [164,171) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:2:batch_no",
+      "description": "minimal raw fragment at batch_no range [172,186) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:2:material",
+      "description": "minimal raw fragment at material range [187,202) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:A_forward_only_utf8_bom:2:remark",
+      "description": "minimal raw fragment at remark range [203,235) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "coords-in-bounds:A_forward_only_utf8_bom",
+      "description": "all record ranges lie within the original bytes",
+      "passed": true,
+      "detail": "file_size=236 ranges=[[3, 40], [40, 101], [101, 164], [164, 236]]"
+    },
+    {
+      "id": "coords-monotonic:A_forward_only_utf8_bom",
+      "description": "record ranges are ordered and non-overlapping",
+      "passed": true,
+      "detail": "[[3, 40], [40, 101], [101, 164], [164, 236]]"
+    },
+    {
+      "id": "coords-first:A_forward_only_utf8_bom",
+      "description": "first record starts after the BOM (3)",
+      "passed": true,
+      "detail": "first_start=3"
+    },
+    {
+      "id": "coords-tile-eof:A_forward_only_utf8_bom",
+      "description": "traced records tile the archive up to EOF",
+      "passed": true,
+      "detail": "last_end=236 file_size=236"
+    },
+    {
+      "id": "coords-fields:A_forward_only_utf8_bom",
+      "description": "field ranges stay inside their record range",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:0:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [37,44) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:0:batch_no",
+      "description": "minimal raw fragment at batch_no range [45,59) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:0:material",
+      "description": "minimal raw fragment at material range [60,66) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:0:remark",
+      "description": "minimal raw fragment at remark range [67,85) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:1:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [86,93) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:1:batch_no",
+      "description": "minimal raw fragment at batch_no range [94,108) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:1:material",
+      "description": "minimal raw fragment at material range [109,115) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:1:remark",
+      "description": "minimal raw fragment at remark range [116,136) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:2:supplier_id",
+      "description": "minimal raw fragment at supplier_id range [137,144) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:2:batch_no",
+      "description": "minimal raw fragment at batch_no range [145,159) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:2:material",
+      "description": "minimal raw fragment at material range [160,170) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "fragment:B_forward_only_gb18030:2:remark",
+      "description": "minimal raw fragment at remark range [171,193) matches output",
+      "passed": true,
+      "detail": "comparison=decoded-fragment == output value"
+    },
+    {
+      "id": "coords-in-bounds:B_forward_only_gb18030",
+      "description": "all record ranges lie within the original bytes",
+      "passed": true,
+      "detail": "file_size=194 ranges=[[0, 37], [37, 86], [86, 137], [137, 194]]"
+    },
+    {
+      "id": "coords-monotonic:B_forward_only_gb18030",
+      "description": "record ranges are ordered and non-overlapping",
+      "passed": true,
+      "detail": "[[0, 37], [37, 86], [86, 137], [137, 194]]"
+    },
+    {
+      "id": "coords-first:B_forward_only_gb18030",
+      "description": "first record starts after the BOM (0)",
+      "passed": true,
+      "detail": "first_start=0"
+    },
+    {
+      "id": "coords-tile-eof:B_forward_only_gb18030",
+      "description": "traced records tile the archive up to EOF",
+      "passed": true,
+      "detail": "last_end=194 file_size=194"
+    },
+    {
+      "id": "coords-fields:B_forward_only_gb18030",
+      "description": "field ranges stay inside their record range",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "table:A_explicit==B_explicit",
+      "description": "explicit UTF-8(BOM) and explicit GB18030 reads yield identical rows",
+      "passed": true,
+      "detail": "rows=3"
+    },
+    {
+      "id": "table:A_auto==canonical",
+      "description": "normal automatic read of the BOM archive yields the canonical table",
+      "passed": true,
+      "detail": "[{supplier_id: \"SUP-001\", batch_no: \"PC-20261208-01\", material: \"铜接头\", remark: \"华东仓补货（加急）\"}, {supplier_id: \"SUP-002\", batch_no: \"PC-20261208-02\", material: \"密封圈"
+    },
+    {
+      "id": "table:A_explicit==canonical",
+      "description": "explicit UTF-8 read of the BOM archive yields the canonical table",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "table:B_explicit==canonical",
+      "description": "explicit GB18030 read yields the canonical table",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "table:A_forward==canonical",
+      "description": "forward-only BOM stream yields the canonical table",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "table:B_forward==canonical",
+      "description": "forward-only GB18030 stream with explicit encoding yields the canonical table",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "negative:B_auto_multibyte_not_decoded",
+      "description": "default UTF-8 auto read of GB18030 leaves the multibyte field invalid",
+      "passed": true,
+      "detail": "remark=\"\\xBB\\xAA\\xB6\\xAB\\xB2ֲ\\xB9\\xBB\\xF5\\xA3\\xA8\\xBCӼ\\xB1\\xA3\\xA9\""
+    },
+    {
+      "id": "negative:B_auto_ascii_columns_still_match",
+      "description": "ASCII surface columns (supplier_id/batch_no) still match under the default read",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "forward:coordinates_match_seekable_file",
+      "description": "forward-only PeekableIO run reports the same byte ranges as the file path run",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "forward:checkpoint_harvest_matches_range",
+      "description": "a forward-only line pass harvests the evidenced window without seeking",
+      "passed": true,
+      "detail": "window=[73,100) harvested=27B"
+    },
+    {
+      "id": "forward:no_rewind_api",
+      "description": "the forward-only source exposes no rewind/pos/seek (random re-access impossible)",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "api:SmarterCSV.encoding_evidence",
+      "description": "SmarterCSV.process stores evidence on the thread-local accessor",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "api:default_no_evidence",
+      "description": "ordinary reads without encoding_evidence: true return nil evidence",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "summary": {
+    "total": 115,
+    "passed": 115,
+    "failed": 0
+  }
+}

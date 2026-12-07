@@ -7,6 +7,7 @@ require "smarter_csv/errors"
 
 require "smarter_csv/file_io"
 require "smarter_csv/auto_detection" # MAX_AUTO_ROW_SEP_CHARS is the canonical 64KB cap; loaded first so peekable_io.rb and reader_options.rb can reference it
+require "smarter_csv/encoding_evidence"
 require "smarter_csv/peekable_io"
 require "smarter_csv/reader_options"
 require "smarter_csv/writer_options"
@@ -82,6 +83,7 @@ module SmarterCSV
   def self.process(input, given_options = {}, &block)
     Thread.current[:current_thread_recent_errors] = {}
     Thread.current[:current_thread_recent_warnings] = []
+    Thread.current[:current_thread_recent_encoding_evidence] = nil
     reader = Reader.new(input, given_options)
     reader.process(&block)
   ensure
@@ -91,6 +93,7 @@ module SmarterCSV
     if reader
       Thread.current[:current_thread_recent_errors] = reader.errors
       Thread.current[:current_thread_recent_warnings] = reader.warnings
+      Thread.current[:current_thread_recent_encoding_evidence] = reader.encoding_evidence
     end
   end
 
@@ -120,12 +123,14 @@ module SmarterCSV
   def self.each(input, options = {}, &block)
     Thread.current[:current_thread_recent_errors] = {}
     Thread.current[:current_thread_recent_warnings] = []
+    Thread.current[:current_thread_recent_encoding_evidence] = nil
     reader = Reader.new(input, options)
     reader.each(&block)
   ensure
     if reader
       Thread.current[:current_thread_recent_errors] = reader.errors
       Thread.current[:current_thread_recent_warnings] = reader.warnings
+      Thread.current[:current_thread_recent_encoding_evidence] = reader.encoding_evidence
     end
   end
 
@@ -141,12 +146,14 @@ module SmarterCSV
   def self.each_chunk(input, options = {}, &block)
     Thread.current[:current_thread_recent_errors] = {}
     Thread.current[:current_thread_recent_warnings] = []
+    Thread.current[:current_thread_recent_encoding_evidence] = nil
     reader = Reader.new(input, options)
     reader.each_chunk(&block)
   ensure
     if reader
       Thread.current[:current_thread_recent_errors] = reader.errors
       Thread.current[:current_thread_recent_warnings] = reader.warnings
+      Thread.current[:current_thread_recent_encoding_evidence] = reader.encoding_evidence
     end
   end
 
@@ -178,6 +185,27 @@ module SmarterCSV
   #
   def self.warnings
     Thread.current[:current_thread_recent_warnings] || []
+  end
+
+  # Returns the optional encoding/byte-position evidence from the most recent
+  # call to .process, .parse, .each, or .each_chunk on the current thread when
+  # the call used `encoding_evidence: true`. Returns nil otherwise (the feature
+  # is opt-in and has zero effect on ordinary reads).
+  #
+  # The report records the encoding actually used and its basis
+  # (`:explicit_option`, `:bom_signature`, or `:default_option`), the BOM
+  # signature/range when present, and 0-based half-open byte ranges
+  # `[byte_start, byte_end)` into the original input for the header and every
+  # taken record/field. See SmarterCSV::EncodingEvidence for the coordinate
+  # contract and the forensic write-up under forensics/REPORT.md.
+  #
+  # Example:
+  #   rows = SmarterCSV.process('supplier_b.csv', file_encoding: 'gb18030',
+  #                             encoding_evidence: true)
+  #   SmarterCSV.encoding_evidence[:encoding][:basis] # => :explicit_option
+  #   SmarterCSV.encoding_evidence[:records].first[:fields]
+  def self.encoding_evidence
+    Thread.current[:current_thread_recent_encoding_evidence]
   end
 
   # Convenience method for generating CSV files, IO objects, or in-memory strings.

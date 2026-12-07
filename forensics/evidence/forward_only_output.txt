@@ -1,0 +1,46 @@
+====================================================================
+ Forward-only read example — supplier_a_utf8_bom.csv
+ Archive: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_a_utf8_bom.csv (236 bytes, head=efbbbf = UTF-8 BOM)
+====================================================================
+
+--- Step 1 — SmarterCSV + encoding_evidence on a forward-only source ---
+  decoded first data row remark = "华东仓补货（加急）"
+  encoding used = UTF-8 (basis=bom_signature; BOM=efbbbf)
+  input meta    = {source: nil, input_kind: "io", io_class: "ForwardOnlyStream", seekable: false, wrapped_peekable: true, file_size_bytes: nil}
+  target record byte range = [40, 101)
+  target remark field      = [73, 100) (27 source bytes)
+[OK]   forward-read-decodes-table: remark="华东仓补货（加急）"
+[OK]   forward-evidence-coordinates: record=[40,101) field=[73,100) (same coordinates as the seekable file run)
+
+--- Step 2 — seekable archive: read back the minimal original fragment ---
+  minimal fragment hex = e58d8ee4b89ce4bb93e8a1a5e8b4a7efbc88e58aa0e680a5efbc89
+  fragment decoded     = "华东仓补货（加急）"
+  output value         = "华东仓补货（加急）"
+[OK]   seekable-fragment-readback: 27 bytes decode to the reported remark
+
+--- Step 3 — forward-only checkpoint pass (cursor + evidenced offsets) ---
+  walked 2 physical lines; cursor ended at byte 101 (file size 236)
+  captured csv-line-2 61 bytes (evidenced record span 61 bytes)
+  harvested remark window 27 bytes; hex=e58d8ee4b89ce4bb93e8a1a5e8b4a7efbc88e58aa0e680a5efbc89
+[OK]   forward-line-capture-matches-record-range: the line reached by forward line counting equals the evidenced record byte span
+[OK]   forward-window-harvest-matches-minimal-fragment: the offset-checkpoint harvest equals the minimal original fragment and its decoded value
+
+--- Step 4 — forward-only limitation: no rewind/seek on the stream ---
+  ForwardOnlyStream after one line: rewind?=false seek?=false pos?=false
+[OK]   wrapper-has-no-random-access-api: the one-pass wrapper exposes only forward reads
+  real IO.pipe read-end after one line, #rewind => Errno::ESPIPE: Illegal seek
+[OK]   real-pipe-rewind-raises-ESPIPE: Errno::ESPIPE: Illegal seek
+
+====================================================================
+ WHAT REMAINS VERIFIABLE WITH A FORWARD-ONLY READ
+  + All evidenced [byte_start, byte_end) ranges are verifiable on the original supplier archive file: reopen it binary and byteslice the range (Step 2).
+  + Through a forward-only stream, every range is verifiable during the single forward pass by advancing a byte cursor and harvesting the window when the cursor crosses it (Step 3); line numbers give an equivalent checkpoint.
+  + Coordinates produced through the PeekableIO forward path equal those of the seekable file path, including the 3-byte UTF-8 BOM prefix correction.
+  + The encoding/basis/BOM evidence is itself observable: basis=explicit_option or bom_signature/default_option and the BOM hex efbbbf are recorded per run.
+ --------------------------------------------------------------------
+ LIMITATIONS / MISSING EVIDENCE
+  - A true one-pass stream (pipe/STDIN/socket) cannot revisit a byte range after it has been consumed: there is no seek/rewind and the kernel rejects lseek on pipes (ESPIPE, Step 4). Post-hoc random fragment readback therefore requires the persisted archive file or an in-flight captured fragment/hash.
+  - SmarterCSV auto-detects separators and strips BOMs; it does not sniff non-BOM text encodings. A GB18030 archive read with the UTF-8 default keeps the raw bytes but yields invalid UTF-8 values (see verification_report.json run B_auto_default_negative_control).
+  - If only decoded result hashes are stored (no bytes, encoding basis, BOM, offsets or raw fragment hashes), the original bytes cannot be relocated and the two suppliers cannot be forensically reconciled.
+====================================================================
+STEPS: 7/7 passed; report=/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/evidence/forward_only_report.json

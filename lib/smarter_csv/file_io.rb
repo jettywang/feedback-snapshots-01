@@ -10,6 +10,10 @@ module SmarterCSV
 
       @file_line_count += 1
       @csv_line_count += 1
+      # Evidence tap on the raw line exactly as the IO returned it — before
+      # BOM removal and before Reader#enforce_utf8_encoding transcodes it.
+      # The recorder ignores observations outside the parse phase.
+      @evidence&.observe_physical_line!(line.b)
       line = remove_bom(line) if @csv_line_count == 1
       line
     end

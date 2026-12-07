@@ -25,6 +25,11 @@ module SmarterCSV
     # Matches one EBS gp3 I/O block and one Apple Silicon VM page exactly.
     DEFAULT_PEEK_SIZE = 16_384
 
+    # Optional SmarterCSV::EncodingEvidence::Recorder, set by Reader when
+    # encoding_evidence: true. Used only to report a BOM stripped from the
+    # raw peek buffer so byte coordinates stay anchored to the original source.
+    attr_accessor :evidence_recorder
+
     # Lower bound for a sane peek buffer chunk size. Below this the buffer is
     # too small to be useful even on local SSD (one VM page on x86 is 4 KB).
     MIN_BUFFER_SIZE = 4_096
@@ -65,7 +70,10 @@ module SmarterCSV
       # r:utf-8 handle to stop after the first invalid byte.
       chunk = @io.read(n)
       if chunk && !chunk.empty?
-        raw = strip_bom(chunk.b)
+        chunk_bytes = chunk.b
+        bom_info = SmarterCSV::EncodingEvidence.detect_bom(chunk_bytes)
+        @evidence_recorder&.note_stream_bom!(bom_info) if bom_info
+        raw = strip_bom(chunk_bytes)
         # The buffer always holds raw bytes in the external encoding (ASCII-8BIT tagged).
         # Transcoding (ext → int) is the caller's responsibility — it happens externally
         # when consuming data, not here during storage.

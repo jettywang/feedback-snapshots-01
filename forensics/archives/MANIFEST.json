@@ -1,0 +1,69 @@
+{
+  "schema": "supplier-encoding-evidence-archives/v1",
+  "generated_by": "forensics/tools/build_archives.rb",
+  "coordinate_convention": "zero_based_half_open_byte_offsets_from_original_source_start",
+  "canonical_table": [
+    [
+      "supplier_id",
+      "batch_no",
+      "material",
+      "remark"
+    ],
+    [
+      "SUP-001",
+      "PC-20261208-01",
+      "铜接头",
+      "华东仓补货（加急）"
+    ],
+    [
+      "SUP-002",
+      "PC-20261208-02",
+      "密封圈",
+      "质检合格·随附合格证"
+    ],
+    [
+      "SUP-003",
+      "PC-20261209-01",
+      "不锈钢法兰",
+      "西北项目备用·含质保书"
+    ]
+  ],
+  "logical_csv_utf8": "supplier_id,batch_no,material,remark\nSUP-001,PC-20261208-01,铜接头,华东仓补货（加急）\nSUP-002,PC-20261208-02,密封圈,质检合格·随附合格证\nSUP-003,PC-20261209-01,不锈钢法兰,西北项目备用·含质保书\n",
+  "archives": {
+    "supplier_a": {
+      "path": "supplier_a_utf8_bom.csv",
+      "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_a_utf8_bom.csv",
+      "size_bytes": 236,
+      "sha256": "88abc6cef63eff8248babb826bbe8fdbce8d79662fb970079cc958c1076884d9",
+      "bytes_hex_head": "efbbbf737570706c6965725f69642c62",
+      "encoding": "UTF-8",
+      "has_bom": true,
+      "bom_bytes_hex": "efbbbf",
+      "bom_bytesize": 3,
+      "line_ending": "LF",
+      "multibyte_fields": [
+        "material",
+        "remark"
+      ],
+      "bytes_per_multibyte_char": "UTF-8: 3 for CJK/full-width punctuation"
+    },
+    "supplier_b": {
+      "path": "supplier_b_gb18030.csv",
+      "absolute_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58613/workspace/forensics/archives/supplier_b_gb18030.csv",
+      "size_bytes": 194,
+      "sha256": "31bfb89a89b89f9bc64da2945a84de2abc7ed22997580a65f1eda32568cc67d3",
+      "bytes_hex_head": "737570706c6965725f69642c62617463",
+      "encoding": "GB18030",
+      "has_bom": false,
+      "bom_bytes_hex": null,
+      "bom_bytesize": 0,
+      "line_ending": "LF",
+      "multibyte_fields": [
+        "material",
+        "remark"
+      ],
+      "bytes_per_multibyte_char": "GB18030: 2 for CJK/full-width punctuation"
+    }
+  },
+  "note": "The two archives decode to the same logical table. Identical record values therefore map to different byte ranges because the encodings use different multibyte widths and only supplier A carries a BOM."
+}
