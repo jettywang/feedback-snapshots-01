@@ -1,0 +1,589 @@
+{
+  "question_id": "FB-20261208-WORK-58653",
+  "generated_at": "2026-12-08T01:53:18",
+  "ok": true,
+  "passed_checks": 28,
+  "total_checks": 28,
+  "artifacts": {
+    "internal_audit_short_workbook": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_full_internal_audit.xlsx",
+    "external_narrowed_workbook": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_external_narrowed.xlsx"
+  },
+  "checks": [
+    {
+      "id": "zip-internal-integrity",
+      "title": "内审短工作簿是完整的 XLSX(ZIP) 包",
+      "passed": true,
+      "evidence": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_full_internal_audit.xlsx",
+        "error": null
+      }
+    },
+    {
+      "id": "zip-external-integrity",
+      "title": "外发产物是完整的 XLSX(ZIP) 包",
+      "passed": true,
+      "evidence": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_external_narrowed.xlsx",
+        "error": null
+      }
+    },
+    {
+      "id": "read-back",
+      "title": "已用标准库重新读取两个包的 OOXML 部件",
+      "passed": true,
+      "evidence": {
+        "internal_parts": 10,
+        "external_parts": 10
+      }
+    },
+    {
+      "id": "internal-defined-names-listed",
+      "title": "内审版实际定义名已从 workbook.xml 重新读取",
+      "passed": true,
+      "evidence": [
+        {
+          "name": "InternalAuditScope",
+          "value": "打印统计表!$A$1:$G$8",
+          "local_sheet_id": null,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Area",
+          "value": "打印统计表!$A$1:$G$8",
+          "local_sheet_id": 0,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Titles",
+          "value": "打印统计表!$1:$2",
+          "local_sheet_id": 0,
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "internal-print-titles-name",
+      "title": "内审版 _xlnm.Print_Titles 定义名指向获准的重复标题行",
+      "passed": true,
+      "evidence": {
+        "observed_value": "打印统计表!$1:$2",
+        "sheet": "打印统计表",
+        "range_part": "$1:$2",
+        "resolved_rows": [
+          1,
+          2
+        ],
+        "expected_rows": [
+          1,
+          2
+        ],
+        "sheet_part": "xl/worksheets/sheet1.xml"
+      }
+    },
+    {
+      "id": "internal-print-area-name",
+      "title": "内审版 _xlnm.Print_Area 定义名与实际渲染范围一致",
+      "passed": true,
+      "evidence": {
+        "observed": "打印统计表!$A$1:$G$8",
+        "expected": "打印统计表!$A$1:$G$8"
+      }
+    },
+    {
+      "id": "internal-user-scope-name",
+      "title": "内审版 用户定义名 InternalAuditScope 覆盖实际表格范围",
+      "passed": true,
+      "evidence": {
+        "observed": "打印统计表!$A$1:$G$8",
+        "expected": "打印统计表!$A$1:$G$8"
+      }
+    },
+    {
+      "id": "external-defined-names-listed",
+      "title": "外发版实际定义名已从 workbook.xml 重新读取",
+      "passed": true,
+      "evidence": [
+        {
+          "name": "ExternalReleaseScope",
+          "value": "打印统计表!$A$1:$G$5",
+          "local_sheet_id": null,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Area",
+          "value": "打印统计表!$A$1:$G$5",
+          "local_sheet_id": 0,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Titles",
+          "value": "打印统计表!$1:$1",
+          "local_sheet_id": 0,
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "external-print-titles-name",
+      "title": "外发版 _xlnm.Print_Titles 定义名指向获准的重复标题行",
+      "passed": true,
+      "evidence": {
+        "observed_value": "打印统计表!$1:$1",
+        "sheet": "打印统计表",
+        "range_part": "$1:$1",
+        "resolved_rows": [
+          1
+        ],
+        "expected_rows": [
+          1
+        ],
+        "sheet_part": "xl/worksheets/sheet1.xml"
+      }
+    },
+    {
+      "id": "external-print-area-name",
+      "title": "外发版 _xlnm.Print_Area 定义名与实际渲染范围一致",
+      "passed": true,
+      "evidence": {
+        "observed": "打印统计表!$A$1:$G$5",
+        "expected": "打印统计表!$A$1:$G$5"
+      }
+    },
+    {
+      "id": "external-user-scope-name",
+      "title": "外发版 用户定义名 ExternalReleaseScope 覆盖实际表格范围",
+      "passed": true,
+      "evidence": {
+        "observed": "打印统计表!$A$1:$G$5",
+        "expected": "打印统计表!$A$1:$G$5"
+      }
+    },
+    {
+      "id": "external-approved-title-usable",
+      "title": "外发版获准的分页标题仍可用：Print_Titles 解析到第1行且含获准标题文本",
+      "passed": true,
+      "evidence": {
+        "print_title_rows": [
+          1
+        ],
+        "title_row_texts": [
+          "2026年11月渠道统计打印表"
+        ],
+        "dimension": "A1:G5",
+        "title_defined_name": "打印统计表!$1:$1"
+      }
+    },
+    {
+      "id": "internal-title-band-intact",
+      "title": "内审版沿用现有配置：重复标题带仍含主标题与内部合成标题行",
+      "passed": true,
+      "evidence": {
+        "print_title_rows": [
+          1,
+          2
+        ],
+        "title_row_texts": [
+          "2026年11月渠道统计打印表",
+          "后台合成标题标记 SYN-TITLE-MARKER-8F3A（内审专用，不随外发）"
+        ]
+      }
+    },
+    {
+      "id": "internal-header-text",
+      "title": "内审版页眉实际 XML 文本与获准页眉片段合成结果一致",
+      "passed": true,
+      "evidence": {
+        "observed": "&L2026年11月渠道统计打印表&C渠道月度打印统计表&R内部配置 SYN-HEADER-3C91",
+        "expected": "&L2026年11月渠道统计打印表&C渠道月度打印统计表&R内部配置 SYN-HEADER-3C91",
+        "header_footer_attrs": {}
+      }
+    },
+    {
+      "id": "internal-footer-text",
+      "title": "内审版页脚实际 XML 文本与获准页脚片段合成结果一致",
+      "passed": true,
+      "evidence": {
+        "observed": "&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准&R内部核验码 SYN-FOOTER-77B2 · audit-internal@example.invalid",
+        "expected": "&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准&R内部核验码 SYN-FOOTER-77B2 · audit-internal@example.invalid"
+      }
+    },
+    {
+      "id": "external-header-text",
+      "title": "外发版页眉实际 XML 文本与获准页眉片段合成结果一致",
+      "passed": true,
+      "evidence": {
+        "observed": "&L2026年11月渠道统计打印表&C渠道月度打印统计表",
+        "expected": "&L2026年11月渠道统计打印表&C渠道月度打印统计表",
+        "header_footer_attrs": {}
+      }
+    },
+    {
+      "id": "external-footer-text",
+      "title": "外发版页脚实际 XML 文本与获准页脚片段合成结果一致",
+      "passed": true,
+      "evidence": {
+        "observed": "&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准",
+        "expected": "&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准"
+      }
+    },
+    {
+      "id": "external-chrome-no-internal",
+      "title": "外发版页眉页脚不含任何未批准的内部片段或合成标记",
+      "passed": true,
+      "evidence": {
+        "leaked_tokens": [],
+        "chrome_text": "&L2026年11月渠道统计打印表&C渠道月度打印统计表\n&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准"
+      }
+    },
+    {
+      "id": "internal-table-grid",
+      "title": "内审版表格数据逐格与批准范围一致",
+      "passed": true,
+      "evidence": {
+        "mismatches": [],
+        "extra_rows": [],
+        "rows_checked": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      }
+    },
+    {
+      "id": "external-table-grid",
+      "title": "外发版表格数据逐格与批准范围一致",
+      "passed": true,
+      "evidence": {
+        "mismatches": [],
+        "extra_rows": [],
+        "rows_checked": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "external-body-row-scope",
+      "title": "外发版正文恰好包含批准的 3 行（按渠道编码核对，序号已连续重排）",
+      "passed": true,
+      "evidence": {
+        "observed_codes": [
+          "CH-EAST-01",
+          "CH-SOUTH-02",
+          "CH-NORTH-04"
+        ],
+        "approved_codes": [
+          "CH-EAST-01",
+          "CH-SOUTH-02",
+          "CH-NORTH-04"
+        ]
+      }
+    },
+    {
+      "id": "external-body-no-rejected-values",
+      "title": "外发版单元格数据中不存在被拒行的任何业务值或合成值",
+      "passed": true,
+      "evidence": {
+        "remaining_rejected_texts": [],
+        "external_cell_text_count": 23
+      }
+    },
+    {
+      "id": "internal-body-all-rows",
+      "title": "内审版正文保留后台全部 5 行（含两条合成校验行）",
+      "passed": true,
+      "evidence": {
+        "observed_codes": [
+          "CH-EAST-01",
+          "CH-SOUTH-02",
+          "CH-SYN-INT-03",
+          "CH-NORTH-04",
+          "CH-SYN-INT-05"
+        ]
+      }
+    },
+    {
+      "id": "external-shared-strings-clean",
+      "title": "外发版 sharedStrings.xml 不含合成内部值",
+      "passed": true,
+      "evidence": {
+        "leaked_markers": [],
+        "shared_string_count": 20,
+        "shared_strings": [
+          "2026年11月渠道统计打印表",
+          "序号",
+          "渠道编码",
+          "渠道名称",
+          "区域",
+          "申报金额(元)",
+          "审核状态",
+          "备注",
+          "CH-EAST-01",
+          "华东直营渠道",
+          "上海",
+          "已核准",
+          "正常外发数据",
+          "CH-SOUTH-02",
+          "华南加盟渠道",
+          "广州",
+          "审批通过",
+          "CH-NORTH-04",
+          "华北直营渠道",
+          "北京"
+        ]
+      }
+    },
+    {
+      "id": "external-shared-strings-complete",
+      "title": "外发版共享文本表包含获准标题、表头与批准渠道编码",
+      "passed": true,
+      "evidence": {
+        "missing": [],
+        "count": 20
+      }
+    },
+    {
+      "id": "internal-shared-strings-carry-synthetic",
+      "title": "对照有效：内审短工作簿共享文本确实携带合成标题/正文内部值",
+      "passed": true,
+      "evidence": {
+        "missing_markers": [],
+        "shared_string_count": 30
+      }
+    },
+    {
+      "id": "external-whole-package-sweep",
+      "title": "外发包逐部件扫描：定义名/页眉页脚/工作表/共享文本/属性均无内部合成值",
+      "passed": true,
+      "evidence": {
+        "leaks": [],
+        "tokens_scanned": 20
+      }
+    },
+    {
+      "id": "internal-package-carries-markers",
+      "title": "内审包扫描到全部合成标记及其实际所在部件（证明对照基准真实）",
+      "passed": true,
+      "evidence": {
+        "SYN-TITLE-MARKER-8F3A": [
+          "xl/sharedStrings.xml"
+        ],
+        "SYN-HEADER-3C91": [
+          "xl/worksheets/sheet1.xml"
+        ],
+        "SYN-FOOTER-77B2": [
+          "xl/worksheets/sheet1.xml"
+        ],
+        "SYN-BODY-03-7C21": [
+          "xl/sharedStrings.xml"
+        ],
+        "SYN-BODY-05-9D44": [
+          "xl/sharedStrings.xml"
+        ],
+        "合成内部值 8848": [
+          "xl/sharedStrings.xml"
+        ],
+        "内部成本合成值 999999": [
+          "xl/sharedStrings.xml"
+        ],
+        "audit-internal@example.invalid": [
+          "xl/worksheets/sheet1.xml"
+        ]
+      }
+    }
+  ],
+  "comparison": {
+    "internal": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_full_internal_audit.xlsx",
+      "size_bytes": 7102,
+      "zip_part_count": 10,
+      "shared_string_count": 30,
+      "dimension": "A1:G8",
+      "defined_names": [
+        {
+          "name": "InternalAuditScope",
+          "value": "打印统计表!$A$1:$G$8",
+          "local_sheet_id": null,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Area",
+          "value": "打印统计表!$A$1:$G$8",
+          "local_sheet_id": 0,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Titles",
+          "value": "打印统计表!$1:$2",
+          "local_sheet_id": 0,
+          "hidden": false
+        }
+      ],
+      "odd_header": "&L2026年11月渠道统计打印表&C渠道月度打印统计表&R内部配置 SYN-HEADER-3C91",
+      "odd_footer": "&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准&R内部核验码 SYN-FOOTER-77B2 · audit-internal@example.invalid",
+      "body_codes": [
+        "CH-EAST-01",
+        "CH-SOUTH-02",
+        "CH-SYN-INT-03",
+        "CH-NORTH-04",
+        "CH-SYN-INT-05"
+      ],
+      "title_rows_text": [
+        "2026年11月渠道统计打印表",
+        "后台合成标题标记 SYN-TITLE-MARKER-8F3A（内审专用，不随外发）"
+      ]
+    },
+    "external": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_external_narrowed.xlsx",
+      "size_bytes": 6685,
+      "zip_part_count": 10,
+      "shared_string_count": 20,
+      "dimension": "A1:G5",
+      "defined_names": [
+        {
+          "name": "ExternalReleaseScope",
+          "value": "打印统计表!$A$1:$G$5",
+          "local_sheet_id": null,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Area",
+          "value": "打印统计表!$A$1:$G$5",
+          "local_sheet_id": 0,
+          "hidden": false
+        },
+        {
+          "name": "_xlnm.Print_Titles",
+          "value": "打印统计表!$1:$1",
+          "local_sheet_id": 0,
+          "hidden": false
+        }
+      ],
+      "odd_header": "&L2026年11月渠道统计打印表&C渠道月度打印统计表",
+      "odd_footer": "&L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准",
+      "body_codes": [
+        "CH-EAST-01",
+        "CH-SOUTH-02",
+        "CH-NORTH-04"
+      ],
+      "title_rows_text": [
+        "2026年11月渠道统计打印表"
+      ]
+    }
+  },
+  "leak_sweep": {
+    "external": {
+      "SYN-TITLE-MARKER-8F3A": [],
+      "SYN-HEADER-3C91": [],
+      "SYN-FOOTER-77B2": [],
+      "SYN-BODY-03-7C21": [],
+      "SYN-BODY-05-9D44": [],
+      "合成内部值 8848": [],
+      "内部成本合成值 999999": [],
+      "audit-internal@example.invalid": [],
+      "SYN": [],
+      "合成": [],
+      "INTERNAL": [],
+      "audit-internal": [],
+      "后台合成标题标记": [],
+      "内审专用": [],
+      "内部配置": [],
+      "内部核验码": [],
+      "合成渠道-校验03": [],
+      "合成渠道-校验05": [],
+      "内部试验区": [],
+      "内部冻结": []
+    },
+    "internal": {
+      "SYN-TITLE-MARKER-8F3A": [
+        "xl/sharedStrings.xml"
+      ],
+      "SYN-HEADER-3C91": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "SYN-FOOTER-77B2": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "SYN-BODY-03-7C21": [
+        "xl/sharedStrings.xml"
+      ],
+      "SYN-BODY-05-9D44": [
+        "xl/sharedStrings.xml"
+      ],
+      "合成内部值 8848": [
+        "xl/sharedStrings.xml"
+      ],
+      "内部成本合成值 999999": [
+        "xl/sharedStrings.xml"
+      ],
+      "audit-internal@example.invalid": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "SYN": [
+        "xl/worksheets/sheet1.xml",
+        "xl/sharedStrings.xml"
+      ],
+      "合成": [
+        "xl/sharedStrings.xml"
+      ],
+      "INTERNAL": [],
+      "audit-internal": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "后台合成标题标记": [
+        "xl/sharedStrings.xml"
+      ],
+      "内审专用": [
+        "xl/sharedStrings.xml"
+      ],
+      "内部配置": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "内部核验码": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "合成渠道-校验03": [
+        "xl/sharedStrings.xml"
+      ],
+      "合成渠道-校验05": [
+        "xl/sharedStrings.xml"
+      ],
+      "内部试验区": [
+        "xl/sharedStrings.xml"
+      ],
+      "内部冻结": [
+        "xl/sharedStrings.xml"
+      ]
+    }
+  },
+  "sweep_tokens": [
+    "SYN-TITLE-MARKER-8F3A",
+    "SYN-HEADER-3C91",
+    "SYN-FOOTER-77B2",
+    "SYN-BODY-03-7C21",
+    "SYN-BODY-05-9D44",
+    "合成内部值 8848",
+    "内部成本合成值 999999",
+    "audit-internal@example.invalid",
+    "SYN",
+    "合成",
+    "INTERNAL",
+    "audit-internal",
+    "后台合成标题标记",
+    "内审专用",
+    "内部配置",
+    "内部核验码",
+    "合成渠道-校验03",
+    "合成渠道-校验05",
+    "内部试验区",
+    "内部冻结"
+  ]
+}

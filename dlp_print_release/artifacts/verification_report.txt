@@ -1,0 +1,80 @@
+==============================================================================
+打印标题与实际外发范围一致 — 整包核对 (FB-20261208-WORK-58653)
+==============================================================================
+内审短工作簿: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_full_internal_audit.xlsx
+外发缩小产物: /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58653/workspace/dlp_print_release/artifacts/print_stats_external_narrowed.xlsx
+核对结果: 28/28 项通过 => ALL PASS
+------------------------------------------------------------------------------
+[PASS] zip-internal-integrity: 内审短工作簿是完整的 XLSX(ZIP) 包
+[PASS] zip-external-integrity: 外发产物是完整的 XLSX(ZIP) 包
+[PASS] read-back: 已用标准库重新读取两个包的 OOXML 部件
+[PASS] internal-defined-names-listed: 内审版实际定义名已从 workbook.xml 重新读取
+[PASS] internal-print-titles-name: 内审版 _xlnm.Print_Titles 定义名指向获准的重复标题行
+[PASS] internal-print-area-name: 内审版 _xlnm.Print_Area 定义名与实际渲染范围一致
+[PASS] internal-user-scope-name: 内审版 用户定义名 InternalAuditScope 覆盖实际表格范围
+[PASS] external-defined-names-listed: 外发版实际定义名已从 workbook.xml 重新读取
+[PASS] external-print-titles-name: 外发版 _xlnm.Print_Titles 定义名指向获准的重复标题行
+[PASS] external-print-area-name: 外发版 _xlnm.Print_Area 定义名与实际渲染范围一致
+[PASS] external-user-scope-name: 外发版 用户定义名 ExternalReleaseScope 覆盖实际表格范围
+[PASS] external-approved-title-usable: 外发版获准的分页标题仍可用：Print_Titles 解析到第1行且含获准标题文本
+[PASS] internal-title-band-intact: 内审版沿用现有配置：重复标题带仍含主标题与内部合成标题行
+[PASS] internal-header-text: 内审版页眉实际 XML 文本与获准页眉片段合成结果一致
+[PASS] internal-footer-text: 内审版页脚实际 XML 文本与获准页脚片段合成结果一致
+[PASS] external-header-text: 外发版页眉实际 XML 文本与获准页眉片段合成结果一致
+[PASS] external-footer-text: 外发版页脚实际 XML 文本与获准页脚片段合成结果一致
+[PASS] external-chrome-no-internal: 外发版页眉页脚不含任何未批准的内部片段或合成标记
+[PASS] internal-table-grid: 内审版表格数据逐格与批准范围一致
+[PASS] external-table-grid: 外发版表格数据逐格与批准范围一致
+[PASS] external-body-row-scope: 外发版正文恰好包含批准的 3 行（按渠道编码核对，序号已连续重排）
+[PASS] external-body-no-rejected-values: 外发版单元格数据中不存在被拒行的任何业务值或合成值
+[PASS] internal-body-all-rows: 内审版正文保留后台全部 5 行（含两条合成校验行）
+[PASS] external-shared-strings-clean: 外发版 sharedStrings.xml 不含合成内部值
+[PASS] external-shared-strings-complete: 外发版共享文本表包含获准标题、表头与批准渠道编码
+[PASS] internal-shared-strings-carry-synthetic: 对照有效：内审短工作簿共享文本确实携带合成标题/正文内部值
+[PASS] external-whole-package-sweep: 外发包逐部件扫描：定义名/页眉页脚/工作表/共享文本/属性均无内部合成值
+[PASS] internal-package-carries-markers: 内审包扫描到全部合成标记及其实际所在部件（证明对照基准真实）
+------------------------------------------------------------------------------
+[内审版(现有配置)] print_stats_full_internal_audit.xlsx
+  size=7102B parts=10 sharedStrings=30 dimension=A1:G8
+  definedName InternalAuditScope -> 打印统计表!$A$1:$G$8
+  definedName _xlnm.Print_Area -> 打印统计表!$A$1:$G$8
+  definedName _xlnm.Print_Titles -> 打印统计表!$1:$2
+  oddHeader: &L2026年11月渠道统计打印表&C渠道月度打印统计表&R内部配置 SYN-HEADER-3C91
+  oddFooter: &L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准&R内部核验码 SYN-FOOTER-77B2 · audit-internal@example.invalid
+  title rows text: ['2026年11月渠道统计打印表', '后台合成标题标记 SYN-TITLE-MARKER-8F3A（内审专用，不随外发）']
+  body codes: ['CH-EAST-01', 'CH-SOUTH-02', 'CH-SYN-INT-03', 'CH-NORTH-04', 'CH-SYN-INT-05']
+[外发版(缩小范围)] print_stats_external_narrowed.xlsx
+  size=6685B parts=10 sharedStrings=20 dimension=A1:G5
+  definedName ExternalReleaseScope -> 打印统计表!$A$1:$G$5
+  definedName _xlnm.Print_Area -> 打印统计表!$A$1:$G$5
+  definedName _xlnm.Print_Titles -> 打印统计表!$1:$1
+  oddHeader: &L2026年11月渠道统计打印表&C渠道月度打印统计表
+  oddFooter: &L外发审批口径：仅批准材料可外发&C外发审批版 · 数据范围已经批准
+  title rows text: ['2026年11月渠道统计打印表']
+  body codes: ['CH-EAST-01', 'CH-SOUTH-02', 'CH-NORTH-04']
+------------------------------------------------------------------------------
+整包泄漏扫描（外发包每个 ZIP 部件）:
+  'SYN-TITLE-MARKER-8F3A': CLEAN
+  'SYN-HEADER-3C91': CLEAN
+  'SYN-FOOTER-77B2': CLEAN
+  'SYN-BODY-03-7C21': CLEAN
+  'SYN-BODY-05-9D44': CLEAN
+  '合成内部值 8848': CLEAN
+  '内部成本合成值 999999': CLEAN
+  'audit-internal@example.invalid': CLEAN
+  'SYN': CLEAN
+  '合成': CLEAN
+  'INTERNAL': CLEAN
+  'audit-internal': CLEAN
+  '后台合成标题标记': CLEAN
+  '内审专用': CLEAN
+  '内部配置': CLEAN
+  '内部核验码': CLEAN
+  '合成渠道-校验03': CLEAN
+  '合成渠道-校验05': CLEAN
+  '内部试验区': CLEAN
+  '内部冻结': CLEAN
+==============================================================================
+结论: 获准分页标题可解析到实际标题行且内容可用；外发包定义名、
+页眉页脚、表格数据、共享文本及全部 XML 部件均无合成内部值。
+==============================================================================
