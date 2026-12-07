@@ -2,6 +2,15 @@ Changelog
 =========
 
 
+Development version
+-------------------
+
+* Add the :mod:`tinycss2.audit` module to locate each property declaration,
+  report its block path and inheritance context, mark declarations nested in
+  preview-only ``@media`` rules, and verify the paths after re-parsing and
+  after stripping comments
+
+
 Version 1.5.1
 -------------
 

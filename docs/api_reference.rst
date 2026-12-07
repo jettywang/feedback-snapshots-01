@@ -38,6 +38,32 @@ serialization-related functions are available:
 .. autofunction:: serialize_identifier
 
 
+Declaration audit
+-----------------
+
+.. module:: tinycss2.audit
+
+These helpers walk a parsed stylesheet and report, for every property
+declaration, the block path that contains it. When the same declaration is
+written in several style blocks, each location gets its own record so the
+approved copy can be told apart from a preview-only copy nested in an
+``@media preview`` rule.
+
+.. autofunction:: audit_stylesheet
+.. autofunction:: group_identical_declarations
+.. autofunction:: is_preview_at_rule
+.. autofunction:: verify_round_trip
+.. autofunction:: verify_without_comments
+.. autofunction:: strip_comments
+
+.. autoclass:: DeclarationRecord()
+   :members:
+.. autoclass:: PathEntry()
+   :members:
+.. autoclass:: CrossCheck()
+   :members:
+
+
 Color Level 3
 -------------
 
