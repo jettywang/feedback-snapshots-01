@@ -596,9 +596,87 @@ end
 
 ## Appending to an Existing CSV File
 
-Use `write_headers: false` to suppress the header line when appending rows to an
-existing CSV file. The caller is responsible for opening the file in append mode — the
-Writer writes only what you ask it to write.
+### Safe appending with `SmarterCSV.append` / `SmarterCSV::Appender`
+
+A consumer may be continuously reading a CSV that is appended to. Naively opening the
+file in `"a"` mode and writing rows is unsafe because the existing file may already carry
+a BOM, a different separator, an explicit header line, and a final record that only ends
+after a closing quote (embedded newlines). Writing past the wrong endpoint, or with the
+wrong column order, silently corrupts what the reader sees.
+
+`SmarterCSV.append` (and the full `SmarterCSV::Appender` interface) verifies the **actual
+on-disk boundary before writing anything**, then appends complete logical records:
+
+```ruby
+SmarterCSV.append('output.csv') do |csv|
+  csv << { name: 'Bob', age: 25 }
+end
+```
+
+Before the first byte is written, the Appender:
+
+1. **Reads the file the same way a consumer does** (via `SmarterCSV::Reader`), proving every
+   existing record parses — including records that span multiple physical lines because of
+   quoted fields containing newlines.
+2. **Runs an independent byte-level boundary scan** that locates the exact end of the last
+   complete logical record. It rejects:
+   * an unclosed quoted field at the tail (`SmarterCSV::IncompleteRecord`),
+   * dangling bytes or a blank line after the final row separator (`SmarterCSV::IncompleteRecord`),
+   * historical rows whose field count does not match the header (`SmarterCSV::IncompatibleColumns`).
+3. **Adopts the file's existing format**: BOM presence, `col_sep`, `row_sep`, and the header
+   column order are taken from the file, so the original bytes are never rewritten.
+4. **Snapshots file identity** (inode/device, size, mtime). At `finalize` the snapshot is
+   re-checked; if another process replaced, moved, or extended the file after the pre-check,
+   the write is refused with `SmarterCSV::FileChangedDuringAppend` instead of silently
+   landing in the wrong place.
+
+Rows are buffered in memory and issued as **a single append write at commit time**, so a
+concurrent reader only ever observes whole logical records — never a half-written row.
+
+**Different key order is accepted and explicitly realigned.** Upstream callers may pass
+hashes whose keys are in any order (or as strings); columns are emitted in the file's
+header order. A row carrying a key that is not a file column raises
+`SmarterCSV::IncompatibleColumns` rather than being silently dropped or added.
+
+```ruby
+# File header is: id,name,note — the shuffled hash is realigned automatically
+SmarterCSV.append('output.csv') do |csv|
+  csv << { note: 'shuffled', id: 3, name: 'Matz' }
+  csv << { 'id' => 4, 'name' => 'Yukihiro', 'note' => 'string keys also work' }
+end
+```
+
+To **impose a different (but equivalent) column order**, pass `headers:` explicitly. The
+given set of columns must match the file's columns exactly or `IncompatibleColumns` is
+raised:
+
+```ruby
+SmarterCSV.append('output.csv', headers: %i[note id name]) do |csv|
+  csv << { id: 5, name: 'Rear', note: 'ordered' }
+end
+```
+
+`quote_char` has no auto-detection, so when the file uses a non-default quote character
+pass it explicitly: `SmarterCSV.append(path, quote_char: "'")`. Options that would change
+the file's shape (`map_headers:`, `write_headers: true`, `write_bom: true`) are rejected
+with a `ValidationError`.
+
+**New files keep the original writing behavior.** When the target does not exist (or is
+empty), `SmarterCSV.append` delegates straight to `SmarterCSV::Writer`, including header
+discovery, the header line, and optional BOM:
+
+```ruby
+SmarterCSV.append('fresh.csv', write_bom: true) do |csv|
+  csv << { name: 'Alice', age: 30 }
+end
+# => BOM + "name,age\n" + "Alice,30\n"
+```
+
+### Manual append (caller-managed file handle)
+
+If you manage the file handle yourself, `write_headers: false` suppresses the header line.
+This does **not** perform any boundary verification — you are responsible for opening the
+file in append mode at a valid record boundary and matching its format:
 
 ```ruby
 # First write: create the file with header + first batch of rows
@@ -641,6 +719,7 @@ end
 
 > **Note:** `write_headers: false` only suppresses the header line. All other
 > options (`col_sep:`, `row_sep:`, `value_converters:`, etc.) apply as normal.
+> Prefer `SmarterCSV.append` when a reader may be consuming the file concurrently.
 
 ## Read-Transform-Write Pipelines
 
