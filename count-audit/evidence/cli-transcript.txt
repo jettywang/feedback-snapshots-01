@@ -1,0 +1,29 @@
+
+===== sqlite-utils enable-counts feedback（建立快速计数基线） @ 2026-12-08T00:37:03.297113+08:00 =====
+$ /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58626/workspace/.venv/bin/sqlite-utils enable-counts /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58626/workspace/count-audit/feedback_launch.db feedback
+[exit=0]
+--- stdout ---
+
+--- stderr ---
+
+
+===== sqlite-utils reset-counts 按真实 COUNT(*) 重建缓存 @ 2026-12-08T00:37:03.384589+08:00 =====
+$ /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58626/workspace/.venv/bin/sqlite-utils reset-counts /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58626/workspace/count-audit/feedback_launch.db
+[exit=0]
+--- stdout ---
+
+--- stderr ---
+
+
+===== sqlite-utils tables --counts（新进程，默认真实计数） @ 2026-12-08T00:37:03.462973+08:00 =====
+$ /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58626/workspace/.venv/bin/sqlite-utils tables /Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58626/workspace/count-audit/feedback_launch.db --counts
+[exit=0]
+--- stdout ---
+[{"table": "feedback", "count": 12},
+ {"table": "approval_scope", "count": 2},
+ {"table": "approval_scope_history", "count": 2},
+ {"table": "sqlite_sequence", "count": 1},
+ {"table": "_counts", "count": 1}]
+
+--- stderr ---
+

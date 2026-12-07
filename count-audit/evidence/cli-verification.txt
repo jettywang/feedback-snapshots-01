@@ -1,0 +1,82 @@
+########## 文件与哈希 ##########
+.:
+total 144
+drwx------@  7 apple  staff    224 Dec  8 00:37 .
+drwx------@ 22 apple  staff    704 Dec  8 00:35 ..
+drwx------@  3 apple  staff     96 Dec  8 00:36 __pycache__
+-rw-------@  1 apple  staff  35167 Dec  8 00:37 count_audit.py
+drwx------@  9 apple  staff    288 Dec  8 00:37 evidence
+-rw-------@  1 apple  staff  36864 Dec  8 00:37 feedback_launch.db
+drwx------@  5 apple  staff    160 Dec  8 00:37 snapshots
+
+evidence:
+total 128
+drwx------@ 9 apple  staff    288 Dec  8 00:37 .
+drwx------@ 7 apple  staff    224 Dec  8 00:37 ..
+-rw-------@ 1 apple  staff   1459 Dec  8 00:37 cli-transcript.txt
+-rw-------@ 1 apple  staff     38 Dec  8 00:37 cli-verification.txt
+-rw-------@ 1 apple  staff   4104 Dec  8 00:37 manifest.json
+-rw-------@ 1 apple  staff  11849 Dec  8 00:37 readings.csv
+-rw-------@ 1 apple  staff  20020 Dec  8 00:37 readings.jsonl
+-rw-------@ 1 apple  staff   8700 Dec  8 00:37 readings.md
+-rw-------@ 1 apple  staff   1942 Dec  8 00:37 schema-final.sql
+
+snapshots:
+total 200
+drwx------@ 5 apple  staff    160 Dec  8 00:37 .
+drwx------@ 7 apple  staff    224 Dec  8 00:37 ..
+-rw-------@ 1 apple  staff  28672 Dec  8 00:37 01-feedback.pre-counts-baseline.db
+-rw-------@ 1 apple  staff  36864 Dec  8 00:37 02-after-rollback.db
+-rw-------@ 1 apple  staff  36864 Dec  8 00:37 03-after-scope-narrow.db
+
+########## sha256 ##########
+bc509b4b433b7230b79aafff811fd15063c089a200cf9e3f8fa5b568fb1cb1d7  feedback_launch.db
+5d8cb907572ecd029cf3f0ad4144b887e02846429ec5a968b8db6bfa289b5281  snapshots/01-feedback.pre-counts-baseline.db
+84a4b4719058aa302b4ddf5314583f00d11864015225b4679fc22d975a2a6f7e  snapshots/02-after-rollback.db
+8643bc677716359667082bb8e3abbf645fffe4af8826b87cf2e9faebe2e26a39  snapshots/03-after-scope-narrow.db
+
+########## 最终库对象 ##########
+table|_counts
+table|approval_scope
+table|approval_scope_history
+table|feedback
+trigger|feedback_counts_delete
+trigger|feedback_counts_insert
+view|v_launch_auditor_feedback
+
+########## _counts / 触发器 ##########
+table     count
+--------  -----
+feedback  12   
+feedback_counts_delete
+feedback_counts_insert
+
+########## 最终各口径独立查询 ##########
+global COUNT(*) feedback = 12
+v1 谓词 state=approved = 9
+v2 谓词 approved+支付组 = 4
+角色视图 v2 = 4
+--- 视图定义 ---
+CREATE VIEW v_launch_auditor_feedback AS SELECT id,ticket_no,team,channel,state,reviewed_at FROM feedback WHERE state = 'approved' AND team = '支付组'
+--- 审批范围登记 ---
+scope_key          version  predicate                               is_current  approved_by             approved_at                     
+-----------------  -------  --------------------------------------  ----------  ----------------------  --------------------------------
+launch_auditor@v1  1        state = 'approved'                      0           backend-approval-board  2026-12-08T00:37:03.181861+08:00
+launch_auditor@v2  2        state = 'approved' AND team = '支付组'  1           security-review         2026-12-08T00:37:03.302689+08:00
+
+########## 快照01（基线前）应无 _counts/触发器 ##########
+snap01 feedback count = 12
+
+########## 快照02（回滚后）##########
+table     count
+--------  -----
+feedback  12   
+FB-2413 残留行数(应为0) = 0
+snap02 v1 视图计数(应为8) = 8
+
+########## 快照03（收窄后）##########
+snap03 角色视图计数(应为4) = 4
+FB-2401
+FB-2402
+FB-2403
+FB-2410

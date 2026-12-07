@@ -1,0 +1,89 @@
+{
+  "question_id": "FB-20261208-WORK-58626",
+  "title": "计数快照和权限表读口径对照",
+  "run_start_cst": "2026-12-08T00:37:03.181861+08:00",
+  "run_end_cst": "2026-12-08T00:37:03.482419+08:00",
+  "versions": {
+    "python": "3.12.11",
+    "sqlite": "3.50.4",
+    "sqlite_utils": "4.2.2",
+    "cli": ".venv/bin/sqlite-utils"
+  },
+  "git_head": "2465bbff43715de5b49672da8599b31d38ce7f37",
+  "database": "feedback_launch.db",
+  "scenario": {
+    "main_table": "feedback",
+    "seed_rows": 12,
+    "role": "launch_auditor",
+    "scope_v1": {
+      "key": "launch_auditor@v1",
+      "predicate": "state = 'approved'",
+      "view_sql_at_stage4_before_drop": "CREATE VIEW v_launch_auditor_feedback AS SELECT id,ticket_no,team,channel,state,reviewed_at FROM feedback WHERE state = 'approved'",
+      "approved_at": "2026-12-08T00:37:03.181861+08:00",
+      "approved_by": "backend-approval-board"
+    },
+    "scope_v2": {
+      "key": "launch_auditor@v2",
+      "predicate": "state = 'approved' AND team = '支付组'",
+      "view_sql_after_narrow": "CREATE VIEW v_launch_auditor_feedback AS SELECT id,ticket_no,team,channel,state,reviewed_at FROM feedback WHERE state = 'approved' AND team = '支付组'",
+      "approved_at": "2026-12-08T00:37:03.302689+08:00",
+      "approved_by": "security-review"
+    },
+    "role_view": "v_launch_auditor_feedback"
+  },
+  "trigger_sql": {
+    "feedback_counts_delete": "CREATE TRIGGER \"feedback_counts_delete\" AFTER DELETE ON \"feedback\"\nBEGIN\n    INSERT OR REPLACE INTO \"_counts\"\n    VALUES (\n        'feedback',\n        COALESCE(\n            (SELECT count FROM \"_counts\" WHERE \"table\" = 'feedback'),\n        0\n        ) - 1\n    );\nEND",
+    "feedback_counts_insert": "CREATE TRIGGER \"feedback_counts_insert\" AFTER INSERT ON \"feedback\"\nBEGIN\n    INSERT OR REPLACE INTO \"_counts\"\n    VALUES (\n        'feedback',\n        COALESCE(\n            (SELECT count FROM \"_counts\" WHERE \"table\" = 'feedback'),\n        0\n        ) + 1\n    );\nEND"
+  },
+  "snapshots": [
+    {
+      "file": "snapshots/01-feedback.pre-counts-baseline.db",
+      "sha256": "5d8cb907572ecd029cf3f0ad4144b887e02846429ec5a968b8db6bfa289b5281",
+      "meaning": "尚未建立快速计数基线的同一小库（无 _counts/触发器）"
+    },
+    {
+      "file": "snapshots/02-after-rollback.db",
+      "sha256": "84a4b4719058aa302b4ddf5314583f00d11864015225b4679fc22d975a2a6f7e",
+      "meaning": "事务回滚后的小库（触发器缓存已随回滚复位）"
+    },
+    {
+      "file": "snapshots/03-after-scope-narrow.db",
+      "sha256": "8643bc677716359667082bb8e3abbf645fffe4af8826b87cf2e9faebe2e26a39",
+      "meaning": "角色范围收窄 v2 后的小库"
+    }
+  ],
+  "pair_EQ_9": {
+    "meaning": "两次数值同为 9 的批准范围读数，但真实口径时点/事务状态/成员不同",
+    "readings": [
+      "R13",
+      "R20"
+    ],
+    "R13": "事务未提交时按 v1 谓词重算=9，成员含未提交且随后回滚的 FB-2413",
+    "R20": "FB-2403 审批提交后按 v1 谓词重算=9，成员为已提交的 FB-2403 等 9 张"
+  },
+  "artifacts": {
+    "readings_jsonl": "evidence/readings.jsonl",
+    "readings_csv": "evidence/readings.csv",
+    "readings_md": "evidence/readings.md",
+    "cli_transcript": "evidence/cli-transcript.txt",
+    "schema_final": "evidence/schema-final.sql"
+  },
+  "db_sha256_final": "bc509b4b433b7230b79aafff811fd15063c089a200cf9e3f8fa5b568fb1cb1d7",
+  "events": [
+    {
+      "event": "snapshot",
+      "file": "snapshots/02-after-rollback.db",
+      "sha256": "84a4b4719058aa302b4ddf5314583f00d11864015225b4679fc22d975a2a6f7e",
+      "at": "2026-12-08T00:37:03.301191+08:00",
+      "meaning": "事务回滚后的小库状态（含 _counts 与触发器，计数=12）"
+    },
+    {
+      "event": "snapshot",
+      "file": "snapshots/03-after-scope-narrow.db",
+      "sha256": "8643bc677716359667082bb8e3abbf645fffe4af8826b87cf2e9faebe2e26a39",
+      "at": "2026-12-08T00:37:03.306644+08:00",
+      "meaning": "角色范围收窄到 v2 后的小库状态"
+    }
+  ],
+  "reading_count": 26
+}
