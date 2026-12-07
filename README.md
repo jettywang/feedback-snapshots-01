@@ -107,6 +107,49 @@ def app
 end
 ```
 
+### Request log excerpts
+
+`RequestStore::LogBus` is an optional, request-local queue for log excerpts. It
+does not change the normal `RequestStore.read`/`write` API: application code
+can keep sharing one mutable Hash under several RequestStore keys.
+
+```ruby
+require 'request_store'
+
+receiver = :reporting
+bus = RequestStore::LogBus.new(markers: %i[audit request])
+bus.set_approvals(receiver, [
+  %w[account id],
+  %w[request amount],
+  %w[request tags]
+])
+
+RequestStore.write(:audit, record)       # same object can be stored under
+RequestStore.write(:request, record)     # any number of keys
+
+entry = bus.enqueue(:audit, receiver: receiver)
+entry.deliver_to(receiver)
+# => { "account" => { "id" => 7 }, "request" => { "amount" => 0, "tags" => [] } }
+```
+
+An entry captures the marker's value when it is enqueued. Only paths approved
+for that receiver at that moment are copied, and the copied excerpt is deep and
+independent of the source Hash. When the entry is delivered, the bus intersects
+the enqueue-time paths with the receiver's current paths. A grant made later can
+therefore narrow an entry, but never add a field that was not present when it
+was queued. Revoking a path removes it (and its descendants) even when a broader
+parent path is approved. Values such as `0`, `false`, `nil`, and `[]` are kept
+as values; they are not treated as missing.
+
+The default module-level bus is per request and is cleared by
+`RequestStore.clear!`:
+
+```ruby
+RequestStore.log_bus = RequestStore::LogBus.new(markers: %i[audit])
+RequestStore.log(:audit, receiver: receiver)
+RequestStore.deliver_logs(receiver)
+```
+
 ## Using with Sidekiq
 
 This gem uses a Rack middleware to clear the store object after every request,
