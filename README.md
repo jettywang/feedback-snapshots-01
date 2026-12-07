@@ -68,6 +68,34 @@ top_posts = RequestStore.fetch(:top_posts) do
 end
 ```
 
+### In-process checks on one thread
+
+When a worker thread alternates between in-process checks with Fibers, the
+request store already keeps each Fiber's values apart because `Thread.current`
+storage is fiber-local. To report which check is actually running on an ops
+page, use `RequestStore::Scheduler`: checks are keyed by their Fiber (plus a
+unique id), never by their business label, so two checks may share a label
+without sharing state.
+
+```ruby
+scheduler = RequestStore::Scheduler.new
+
+check = scheduler.start("billing") do
+  RequestStore.store[:marker] = :billing_check
+  Fiber.yield                       # paused: another check may run now
+  RequestStore.store[:marker]       # still reads this Fiber's own marker
+end
+
+scheduler.advance(check)             # run until the Fiber yields or ends
+scheduler.state_for(check).status    # :running, :paused, or :ended
+scheduler.current                    # the check executing right now, or nil
+scheduler.active?(check)             # false once the check has ended
+```
+
+Ending a check invalidates only that check's state. A later check that reuses
+the same label gets a fresh id and a fresh state; the previous state can never
+leak into it.
+
 ### Rails 2 compatibility
 
 The gem includes a Railtie that will configure everything properly for Rails 3+
