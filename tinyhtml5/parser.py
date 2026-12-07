@@ -15,6 +15,7 @@ from .constants import (
     space_characters,
     special_elements,
 )
+from .forensic import LIMIT_NO_VALUE_SPAN, AttributeRecord, ForensicReport, read_archive
 from .tokenizer import HTMLTokenizer
 from .treebuilder import Marker, TreeBuilder
 
@@ -63,15 +64,19 @@ class HTMLParser:
 
     """
 
-    def __init__(self, namespace_html_elements=True):
+    def __init__(self, namespace_html_elements=True, forensic=False):
         self.tree = TreeBuilder(namespace_html_elements)
+        self.forensic = forensic
         self.errors = []
         self.phases = {name: cls(self, self.tree) for name, cls in _phases.items()}
 
     def _parse(self, stream, container=None, scripting=False, **kwargs):
         self.container = container
         self.scripting = scripting
-        self.tokenizer = HTMLTokenizer(stream, parser=self, **kwargs)
+        self.forensic = kwargs.pop("forensic", self.forensic)
+        self._forensic_source = stream
+        self.tokenizer = HTMLTokenizer(
+            stream, parser=self, forensic=self.forensic, **kwargs)
         self.reset()
         try:
             self.main_loop()
@@ -81,6 +86,7 @@ class HTMLParser:
 
     def reset(self):
         self.tree.reset()
+        self.tree.forensic_records = [] if self.forensic else None
         self.first_start_tag = False
         self.errors = []
         self.compatibility_mode = "no quirks"  # or "quirks" or "limited quirks"
@@ -211,6 +217,49 @@ class HTMLParser:
         """
         self._parse(stream, container=container, **kwargs)
         return self.tree.get_fragment()
+
+    def forensic_report(self):
+        """Return the forensic report for the last parsed document.
+
+        The report links each attribute adopted into the tree to the range
+        of its raw value in the original document, so that the spelling and
+        value actually used in the archived source can be checked. Forensic
+        mode must have been enabled with ``forensic=True``.
+
+        :returns: :class:`tinyhtml5.forensic.ForensicReport`.
+
+        """
+        if not self.forensic:
+            raise RuntimeError(
+                "forensic mode is not enabled, "
+                "create the parser with forensic=True")
+        archive, limitations = read_archive(self._forensic_source, self.encoding)
+        records = []
+        for element, spans in self.tree.forensic_records or ():
+            for name, span in spans.items():
+                records.append(
+                    self._forensic_record(element, name, span,
+                                          archive, limitations))
+        return ForensicReport(records)
+
+    @staticmethod
+    def _forensic_record(element, name, span, archive, limitations):
+        value = element.attrib.get(name)
+        raw = position = None
+        verifiable = False
+        if span is None or span[1] is None:
+            # The attribute has no value range in the source.
+            limitations = (*limitations, LIMIT_NO_VALUE_SPAN)
+            span = None
+        elif archive is not None:
+            start, end = span
+            raw = archive[start:end]
+            verifiable = True
+            position = (
+                archive.count("\n", 0, start) + 1,
+                start - (archive.rfind("\n", 0, start) + 1))
+        return AttributeRecord(
+            element, name, value, span, position, raw, verifiable, limitations)
 
     def parse_error(self, errorcode, datavars=None):
         if datavars is None:

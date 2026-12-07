@@ -38,9 +38,13 @@ def longest_prefix(prefix):
 class HTMLTokenizer:
     """HTML tokenizer."""
 
-    def __init__(self, stream, parser=None, **kwargs):
+    def __init__(self, stream, parser=None, forensic=False, **kwargs):
         self.stream = HTMLInputStream(stream, **kwargs)  # HTMLInputStream object
         self.parser = parser
+        self.forensic = forensic
+        # Raw value spans of the attributes of the tag being tokenized,
+        # indexed by the id of each [name, value] entry of the token data.
+        self._attribute_spans = {}
 
         # Setup the initial tokenizer state
         self.state = self.data_state  # method to be invoked
@@ -205,6 +209,29 @@ class HTMLTokenizer:
         """Replace the need for entity_in_attribute_value_state."""
         self.consume_entity(allowed=allowed, from_attribute=True)
 
+    def _attribute_value_started(self):
+        """Record where the raw value of the current attribute starts.
+
+        The just-consumed character (a quote or the first character of an
+        unquoted value) opens the value, so the span starts one character
+        back. Only used in forensic mode.
+
+        """
+        if self.forensic:
+            entry = self.current_token["data"][-1]
+            self._attribute_spans[id(entry)] = [self.stream.offset - 1, None]
+
+    def _attribute_value_ended(self, offset):
+        """Record where the raw value of the current attribute ends.
+
+        Only used in forensic mode.
+
+        """
+        if self.forensic:
+            entry = self.current_token["data"][-1]
+            if (span := self._attribute_spans.get(id(entry))) is not None:
+                span[1] = offset
+
     def emit_current_token(self):
         """This method is a generic handler for emitting the tags.
 
@@ -223,6 +250,15 @@ class HTMLTokenizer:
                     # We had some duplicated attribute, fix so first wins.
                     data.update(raw[::-1])
                 token["data"] = data
+                if self.forensic:
+                    # Map each adopted attribute to the raw span of its value
+                    # in the source. As with values, the first occurrence of
+                    # a duplicated attribute wins.
+                    token["spans"] = spans = {}
+                    for entry in raw:
+                        if entry[0] not in spans:
+                            span = self._attribute_spans.get(id(entry))
+                            spans[entry[0]] = tuple(span) if span else None
 
             if token["type"] == Token.END_TAG:
                 if token["data"]:
@@ -351,6 +387,7 @@ class HTMLTokenizer:
                 "selfClosing": False,
                 "selfClosingAcknowledged": False,
             }
+            self._attribute_spans = {}
             self.state = self.tag_name_state
         elif data == ">":
             # XXX In theory it could be something besides a tag name. But
@@ -950,27 +987,33 @@ class HTMLTokenizer:
         if data in space_characters:
             self.stream.chars_until(space_characters, True)
         elif data == '"':
+            self._attribute_value_started()
             self.state = self.attribute_value_double_quoted_state
         elif data == "&":
+            self._attribute_value_started()
             self.state = self.attribute_value_unquoted_state
             self.stream.unget(data)
         elif data == "'":
+            self._attribute_value_started()
             self.state = self.attribute_value_single_quoted_state
         elif data == ">":
             self.parse_error("expected-attribute-value-but-got-right-bracket")
             self.emit_current_token()
         elif data == "\u0000":
             self.parse_error("invalid-codepoint")
+            self._attribute_value_started()
             self.current_token["data"][-1][1] += "\uFFFD"
             self.state = self.attribute_value_unquoted_state
         elif data in ("=", "<", "`"):
             self.parse_error("equals-in-unquoted-attribute-value")
+            self._attribute_value_started()
             self.current_token["data"][-1][1] += data
             self.state = self.attribute_value_unquoted_state
         elif data is EOF:
             self.parse_error("expected-attribute-value-but-got-eof")
             self.state = self.data_state
         else:
+            self._attribute_value_started()
             self.current_token["data"][-1][1] += data
             self.state = self.attribute_value_unquoted_state
         return True
@@ -978,6 +1021,7 @@ class HTMLTokenizer:
     def attribute_value_double_quoted_state(self):
         data = self.stream.character()
         if data == '"':
+            self._attribute_value_ended(self.stream.offset)
             self.state = self.after_attribute_value_state
         elif data == "&":
             self.process_entity_in_attribute('"')
@@ -986,6 +1030,7 @@ class HTMLTokenizer:
             self.current_token["data"][-1][1] += "\uFFFD"
         elif data is EOF:
             self.parse_error("eof-in-attribute-value-double-quote")
+            self._attribute_value_ended(self.stream.offset)
             self.state = self.data_state
         else:
             self.current_token["data"][-1][1] += (
@@ -995,6 +1040,7 @@ class HTMLTokenizer:
     def attribute_value_single_quoted_state(self):
         data = self.stream.character()
         if data == "'":
+            self._attribute_value_ended(self.stream.offset)
             self.state = self.after_attribute_value_state
         elif data == "&":
             self.process_entity_in_attribute("'")
@@ -1003,6 +1049,7 @@ class HTMLTokenizer:
             self.current_token["data"][-1][1] += "\uFFFD"
         elif data is EOF:
             self.parse_error("eof-in-attribute-value-single-quote")
+            self._attribute_value_ended(self.stream.offset)
             self.state = self.data_state
         else:
             self.current_token["data"][-1][1] += (
@@ -1012,10 +1059,12 @@ class HTMLTokenizer:
     def attribute_value_unquoted_state(self):
         data = self.stream.character()
         if data in space_characters:
+            self._attribute_value_ended(self.stream.offset - 1)
             self.state = self.before_attribute_name_state
         elif data == "&":
             self.process_entity_in_attribute(">")
         elif data == ">":
+            self._attribute_value_ended(self.stream.offset - 1)
             self.emit_current_token()
         elif data in ('"', "'", "=", "<", "`"):
             self.parse_error("unexpected-character-in-unquoted-attribute-value")
@@ -1025,6 +1074,7 @@ class HTMLTokenizer:
             self.current_token["data"][-1][1] += "\uFFFD"
         elif data is EOF:
             self.parse_error("eof-in-attribute-value-no-quotes")
+            self._attribute_value_ended(self.stream.offset)
             self.state = self.data_state
         else:
             self.current_token["data"][-1][1] += (

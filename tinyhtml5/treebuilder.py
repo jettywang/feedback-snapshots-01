@@ -228,6 +228,10 @@ class TreeBuilder:
 
         self.insert_from_table = False
 
+        # List of (etree element, attribute spans) pairs filled in forensic
+        # mode, or None when forensic mode is disabled.
+        self.forensic_records = None
+
         self.document = Document()
 
     def element_in_scope(self, target, variant=None):
@@ -322,6 +326,7 @@ class TreeBuilder:
 
     def insert_root(self, token):
         element = self.create_element(token)
+        self._record_spans(element, token)
         self.open_elements.append(element)
         self.document.append_child(element)
 
@@ -357,12 +362,23 @@ class TreeBuilder:
 
     insert_from_table = property(_get_insert_from_table, _set_insert_from_table)
 
+    def _record_spans(self, element, token):
+        """Record the source spans of the element's attributes, if any.
+
+        The spans stay attached to the inserted element whatever its final
+        position in the tree, including when table fixup moves it.
+
+        """
+        if self.forensic_records is not None and token.get("spans"):
+            self.forensic_records.append((element._element, token["spans"]))
+
     def insert_element_normal(self, token):
         name = token["name"]
         assert isinstance(name, str), f"Element {name} not unicode"
         namespace = token.get("namespace", self.default_namespace)
         element = Element(name, namespace)
         element.attributes = token["data"]
+        self._record_spans(element, token)
         self.open_elements[-1].append_child(element)
         self.open_elements.append(element)
         return element
@@ -375,6 +391,7 @@ class TreeBuilder:
         else:
             # We should be in the InTable mode. This means we want to do
             # special magic element rearranging.
+            self._record_spans(element, token)
             parent, insert_before = self.get_table_misnested_node_position()
             if insert_before is None:
                 parent.append_child(element)
