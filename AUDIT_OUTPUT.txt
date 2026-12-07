@@ -1,0 +1,380 @@
+
+==============================================================================
+样例原文 D（三条相同注释：根前 / 正文 / 根后；保留文档类型）
+==============================================================================
+<!-- ARCHIVE-MAINT -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>归档文档</title>
+</head>
+<body>
+<!-- ARCHIVE-MAINT -->
+<h1>归档标题</h1>
+<p>正文段落，含 <strong>加粗</strong> 与 <a href="/x">链接</a>。</p>
+</body>
+</html>
+<!-- ARCHIVE-MAINT -->
+
+--- 从 <body> 切出的片段输入 BODY_INNER（repr）---
+'\n<!-- ARCHIVE-MAINT -->\n<h1>归档标题</h1>\n<p>正文段落，含 <strong>加粗</strong> 与 <a href="/x">链接</a>。</p>\n'
+
+==============================================================================
+入口 A：tinyhtml5.parse(DOC) —— 模块公开入口，默认返回 <html> 根
+==============================================================================
+返回对象: xml.etree.ElementTree.Element
+返回根 tag: '{http://www.w3.org/1999/xhtml}html'
+可达 doctype/comment 清单：
+  - comment  sibling=  1/3  父级链: html > body > #comment('ARCHIVE-MAINT')
+项目契约渲染（tests 序列化器，去命名空间包裹）：
+    | <html>
+    |   lang="zh-CN"
+    |   <head>
+    |     "
+    | "
+    |     <meta>
+    |       charset="utf-8"
+    |     "
+    | "
+    |     <title>
+    |       "归档文档"
+    |     "
+    | "
+    |   "
+    | "
+    |   <body>
+    |     "
+    | "
+    |     <!--  ARCHIVE-MAINT  -->
+    |     "
+    | "
+    |     <h1>
+    |       "归档标题"
+    |     "
+    | "
+    |     <p>
+    |       "正文段落，含 "
+    |       <strong>
+    |         "加粗"
+    |       " 与 "
+    |       <a>
+    |         href="/x"
+    |         "链接"
+    |       "。"
+    |     "
+    | 
+    | 
+    | 
+    | "
+  ET.tostring(默认根) -> ok
+    | <html:html xmlns:html="http://www.w3.org/1999/xhtml" lang="zh-CN"><html:head>
+    | <html:meta charset="utf-8" />
+    | <html:title>归档文档</html:title>
+    | </html:head>
+    | <html:body>
+    | <!-- ARCHIVE-MAINT -->
+    | <html:h1>归档标题</html:h1>
+    | <html:p>正文段落，含 <html:strong>加粗</html:strong> 与 <html:a href="/x">链接</html:a>。</html:p>
+    | 
+    | 
+    | 
+    | </html:body></html:html>
+[PASS] A 返回 XHTML html 根 — '{http://www.w3.org/1999/xhtml}html'
+[PASS] A 只能看到正文内 1 条 MARK 注释且父级链为 html>body>comment — [['html', 'body', "#comment('ARCHIVE-MAINT')"]]
+[PASS] A 看不到文档类型
+[PASS] A 的 ET.tostring 成功且仅含 1 条 MARK 注释 — status=ok comment-open-count=1
+[PASS] 模块 parse 与 HTMLParser(True).parse 同根 tag
+
+==============================================================================
+入口 B：HTMLParser().parse(DOC, full_tree=True) —— 完整文档节点
+==============================================================================
+返回对象: xml.etree.ElementTree.Element
+返回根 tag: 'DOCUMENT_ROOT' （TreeBuilder.get_document(True) 返回 document._element）
+插入阶段事件（包装 insert_comment/insert_doctype 实测）：
+  #1 comment  插入阶段=InitialPhase           目的地=Document(DOCUMENT_ROOT)      内容='ARCHIVE-MAINT'
+  #2 doctype  插入阶段=InitialPhase           目的地=TreeBuilder.document(Document) 内容='html'
+  #3 comment  插入阶段=InBodyPhase            目的地=Element(body)                内容='ARCHIVE-MAINT'
+  #4 comment  插入阶段=AfterAfterBodyPhase    目的地=Document(DOCUMENT_ROOT)      内容='ARCHIVE-MAINT'
+可达 doctype/comment 清单（文档顺序）：
+  - comment  sibling=  1/4  父级链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+  - doctype  sibling=  2/4  父级链: DOCUMENT_ROOT > <!DOCTYPE name='html' public=None system=None>
+  - comment  sibling=  1/3  父级链: DOCUMENT_ROOT > html > body > #comment('ARCHIVE-MAINT')
+  - comment  sibling=  4/4  父级链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+DOCUMENT_ROOT 直接子节点顺序：
+  child#1: #comment('ARCHIVE-MAINT')
+  child#2: <!DOCTYPE name='html' public=None system=None>
+  child#3: html
+  child#4: #comment('ARCHIVE-MAINT')
+项目契约渲染：
+    | <DOCUMENT_ROOT>
+    |   <!--  ARCHIVE-MAINT  -->
+    | <!DOCTYPE html>
+    |   <html>
+    |     lang="zh-CN"
+    |     <head>
+    |       "
+    | "
+    |       <meta>
+    |         charset="utf-8"
+    |       "
+    | "
+    |       <title>
+    |         "归档文档"
+    |       "
+    | "
+    |     "
+    | "
+    |     <body>
+    |       "
+    | "
+    |       <!--  ARCHIVE-MAINT  -->
+    |       "
+    | "
+    |       <h1>
+    |         "归档标题"
+    |       "
+    | "
+    |       <p>
+    |         "正文段落，含 "
+    |         <strong>
+    |           "加粗"
+    |         " 与 "
+    |         <a>
+    |           href="/x"
+    |           "链接"
+    |         "。"
+    |       "
+    | 
+    | 
+    | 
+    | "
+    |   <!--  ARCHIVE-MAINT  -->
+  ET.tostring(完整树（裸 <!DOCTYPE html>，无 public/system）) -> raised
+    | TypeError: cannot serialize None (type NoneType)
+[PASS] B 返回合成 DOCUMENT_ROOT
+[PASS] B 顶层顺序 = 注释, <!DOCTYPE>, html, 注释 — ['#comment', "<!DOCTYPE name='html' public=None system=None>", 'html', '#comment']
+[PASS] B 共保留 3 条 MARK 注释 + 1 个 doctype
+[PASS] B 的裸 doctype 使标准 ET.tostring 抛 TypeError(None 属性) — TypeError: cannot serialize None (type NoneType)
+[PASS] B 的解析错误列表为空（样例本身合规） — []
+
+==============================================================================
+附：带 PUBLIC/SYSTEM 的 doctype 走 ET.tostring 的真实形态
+==============================================================================
+  ET.tostring(完整树+带 id doctype) -> ok
+    | <DOCUMENT_ROOT xmlns:html="http://www.w3.org/1999/xhtml"><<!DOCTYPE> publicId="-//W3C//DTD HTML 4.01//EN" systemId="http://www.w3.org/TR/html4/strict.dtd">html</<!DOCTYPE>><html:html><html:head /><html:body><html:p>x</html:p></html:body></html:html></DOCUMENT_ROOT>
+项目契约渲染 doctype 行： ['<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN">']
+[PASS] tinyhtml5.parse(DOC, full_tree=True) 同样到达 DOCUMENT_ROOT
+
+==============================================================================
+入口 C：HTMLParser().parse_fragment(BODY_INNER, container='body') —— 正文片段
+==============================================================================
+返回对象: xml.etree.ElementTree.Element
+返回根 tag: 'DOCUMENT_FRAGMENT' （TreeBuilder.get_fragment() 返回 fragment._element）
+插入阶段事件：
+  #1 comment  插入阶段=InBodyPhase            目的地=Element(html)                内容='ARCHIVE-MAINT'
+可达 doctype/comment 清单：
+  - comment  sibling=  1/3  父级链: DOCUMENT_FRAGMENT > #comment('ARCHIVE-MAINT')
+项目契约渲染：
+    | <DOCUMENT_FRAGMENT>
+    |   "
+    | "
+    |   <!--  ARCHIVE-MAINT  -->
+    |   "
+    | "
+    |   <h1>
+    |     "归档标题"
+    |   "
+    | "
+    |   <p>
+    |     "正文段落，含 "
+    |     <strong>
+    |       "加粗"
+    |     " 与 "
+    |     <a>
+    |       href="/x"
+    |       "链接"
+    |     "。"
+    |   "
+    | "
+  ET.tostring(片段根) -> ok
+    | <DOCUMENT_FRAGMENT xmlns:html="http://www.w3.org/1999/xhtml">
+    | <!-- ARCHIVE-MAINT -->
+    | <html:h1>归档标题</html:h1>
+    | <html:p>正文段落，含 <html:strong>加粗</html:strong> 与 <html:a href="/x">链接</html:a>。</html:p>
+    | </DOCUMENT_FRAGMENT>
+[PASS] C 返回合成 DOCUMENT_FRAGMENT
+[PASS] C 保留正文那条 MARK 注释（父级即片段根） — [['DOCUMENT_FRAGMENT', "#comment('ARCHIVE-MAINT')"]]
+[PASS] C 不含 doctype（片段上下文没有 initial 阶段）
+[PASS] C 的 ET.tostring 成功并保留注释 — status=ok
+[PASS] C 默认 container='div' 与 container='body' 注释落点一致
+[PASS] 片段中的 doctype 不进入片段树
+[PASS] 片段中的 doctype 触发 unexpected-doctype 且被丢弃 — [((1, 15), 'unexpected-doctype', {})]
+
+==============================================================================
+落点矩阵：同一条注释放在不同槽位时的插入阶段与父级（完整树入口）
+==============================================================================
+
+  P1 根前-位于 doctype 之前
+    事件: [('comment', 'InitialPhase', 'Document(DOCUMENT_ROOT)', 'ARCHIVE-MAINT')]
+    MARK 注释兄弟序号: 1/3
+    父级链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+
+  P2 根前-位于 doctype 与 <html> 之间
+    事件: [('comment', 'BeforeHtmlPhase', 'Document(DOCUMENT_ROOT)', 'ARCHIVE-MAINT')]
+    MARK 注释兄弟序号: 2/3
+    父级链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+
+  P3 正文 <body> 内
+    事件: [('comment', 'InBodyPhase', 'Element(body)', 'ARCHIVE-MAINT')]
+    MARK 注释兄弟序号: 1/1
+    父级链: DOCUMENT_ROOT > html > body > #comment('ARCHIVE-MAINT')
+
+  P4 </body> 后、</html> 前
+    事件: [('comment', 'AfterBodyPhase', 'Element(html)', 'ARCHIVE-MAINT')]
+    MARK 注释兄弟序号: 3/3
+    父级链: DOCUMENT_ROOT > html > #comment('ARCHIVE-MAINT')
+
+  P5 根后-</html> 之后
+    事件: [('comment', 'AfterAfterBodyPhase', 'Document(DOCUMENT_ROOT)', 'ARCHIVE-MAINT')]
+    MARK 注释兄弟序号: 3/3
+    父级链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+[PASS] P1 注释父级=Document（InitialPhase）
+[PASS] P2 注释父级=Document（BeforeHtmlPhase），且位于 doctype 之后
+[PASS] P3 注释父级=body（InBodyPhase）
+[PASS] P4 注释父级=html（AfterBodyPhase 显式挂 open_elements[0]）
+[PASS] P5 注释父级=Document（AfterAfterBodyPhase）
+
+==============================================================================
+同一 parser 连续读取另一份文档：前一次返回的树仍可复核
+==============================================================================
+  第一次返回的完整树根 id: 4451752816
+  第二次解析后 parser.tree.document 是否仍是旧树: False
+  旧树指纹（契约渲染 sha256 前16位）解析前后: bb3cfdcb98beabf0 -> bb3cfdcb98beabf0
+  第二次返回的默认根 tag: '{http://www.w3.org/1999/xhtml}html'
+  第二份文档的特殊节点：
+  - comment  sibling=  1/2  父级链: html > body > #comment('SECOND-DOC-MARKER')
+  复用后再复核第一次的树 D，其 MARK 节点仍为：
+    - comment 链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+    - doctype 链: DOCUMENT_ROOT > <!DOCTYPE name='html' public=None system=None>
+    - comment 链: DOCUMENT_ROOT > html > body > #comment('ARCHIVE-MAINT')
+    - comment 链: DOCUMENT_ROOT > #comment('ARCHIVE-MAINT')
+[PASS] 复用后旧树指纹不变
+[PASS] 第二次解析 reset 新建 Document，旧返回根不再是 parser 当前 document
+[PASS] 旧树 D 复用后仍含 3 条 MARK 注释 + 1 个 doctype
+[PASS] 第二次返回的根只含第二份文档的注释
+
+==============================================================================
+旧文件只有“根输出”时的信息恢复实验
+==============================================================================
+  模拟旧根输出文件: /tmp/claude-501/fb58642_old_root_only.html
+  文件内容（即当年仅保存 <html> 根序列化的产物）：
+    | <html lang="zh-CN"><head>
+    | <meta charset="utf-8" />
+    | <title>归档文档</title>
+    | </head>
+    | <body>
+    | <!-- ARCHIVE-MAINT -->
+    | <h1>归档标题</h1>
+    | <p>正文段落，含 <strong>加粗</strong> 与 <a href="/x">链接</a>。</p>
+    | 
+    | 
+    | 
+    | </body></html>
+  重新解析旧文件后返回根 tag: '{http://www.w3.org/1999/xhtml}html'
+  重新解析后可达 doctype/comment：
+  - comment  sibling=  1/3  父级链: html > body > #comment('ARCHIVE-MAINT')
+[PASS] 旧根文件可恢复正文那条 MARK 注释（C2）
+[PASS] 旧根文件无法恢复 doctype
+[PASS] 旧根文件无法恢复根前/根后两条 MARK（它们不在 <html> 子树）
+[PASS] 旧根文件可恢复正文结构（h1/p/strong/a） — {'h1': 1, 'p': 1, 'strong': 1, 'a': 1}
+
+  对照：默认命名空间根的 ET 方言（html: 前缀 + xmlns）直接回读：
+    序列化片段: <html:html xmlns:html="http://www.w3.org/1999/xhtml" lang="zh-CN"><html:head>
+<html:meta charset="utf-8" />
+<html:title>归档文档</html:title>
+</html:head>
+<html:bod...
+    回读默认根 tag: '{http://www.w3.org/1999/xhtml}html'
+    MARK 注释仍可被找到，但其父级链变为： [['html', 'body', 'html:html', 'html:body', "#comment('ARCHIVE-MAINT')"]]
+
+==============================================================================
+契约感知 HTML 导出：同一批树用懂 doctype/注释节点的序列化路径生成的内容
+==============================================================================
+  A（默认 <html> 根）导出：
+    | <html lang="zh-CN"><head>
+    | <meta charset="utf-8">
+    | <title>归档文档</title>
+    | </head>
+    | <body>
+    | <!-- ARCHIVE-MAINT -->
+    | <h1>归档标题</h1>
+    | <p>正文段落，含 <strong>加粗</strong> 与 <a href="/x">链接</a>。</p>
+    | 
+    | 
+    | 
+    | </body></html>
+
+  B（完整 DOCUMENT_ROOT）导出：
+    | <!-- ARCHIVE-MAINT --><!DOCTYPE html><html lang="zh-CN"><head>
+    | <meta charset="utf-8">
+    | <title>归档文档</title>
+    | </head>
+    | <body>
+    | <!-- ARCHIVE-MAINT -->
+    | <h1>归档标题</h1>
+    | <p>正文段落，含 <strong>加粗</strong> 与 <a href="/x">链接</a>。</p>
+    | 
+    | 
+    | 
+    | </body></html><!-- ARCHIVE-MAINT -->
+
+  C（DOCUMENT_FRAGMENT）导出：
+    | 
+    | <!-- ARCHIVE-MAINT -->
+    | <h1>归档标题</h1>
+    | <p>正文段落，含 <strong>加粗</strong> 与 <a href="/x">链接</a>。</p>
+[PASS] 契约导出 B 还原出真实 doctype 声明且三条注释各就其位 — 首/尾/计数符合原文顺序
+[PASS] 契约导出 A 只含正文注释、无 doctype 与外层注释
+[PASS] 契约导出 C 是可独立使用的正文片段（无包裹根标签、无 doctype）
+
+==============================================================================
+汇总
+==============================================================================
+  [PASS] A 返回 XHTML html 根
+  [PASS] A 只能看到正文内 1 条 MARK 注释且父级链为 html>body>comment
+  [PASS] A 看不到文档类型
+  [PASS] A 的 ET.tostring 成功且仅含 1 条 MARK 注释
+  [PASS] 模块 parse 与 HTMLParser(True).parse 同根 tag
+  [PASS] B 返回合成 DOCUMENT_ROOT
+  [PASS] B 顶层顺序 = 注释, <!DOCTYPE>, html, 注释
+  [PASS] B 共保留 3 条 MARK 注释 + 1 个 doctype
+  [PASS] B 的裸 doctype 使标准 ET.tostring 抛 TypeError(None 属性)
+  [PASS] B 的解析错误列表为空（样例本身合规）
+  [PASS] tinyhtml5.parse(DOC, full_tree=True) 同样到达 DOCUMENT_ROOT
+  [PASS] C 返回合成 DOCUMENT_FRAGMENT
+  [PASS] C 保留正文那条 MARK 注释（父级即片段根）
+  [PASS] C 不含 doctype（片段上下文没有 initial 阶段）
+  [PASS] C 的 ET.tostring 成功并保留注释
+  [PASS] C 默认 container='div' 与 container='body' 注释落点一致
+  [PASS] 片段中的 doctype 不进入片段树
+  [PASS] 片段中的 doctype 触发 unexpected-doctype 且被丢弃
+  [PASS] P1 注释父级=Document（InitialPhase）
+  [PASS] P2 注释父级=Document（BeforeHtmlPhase），且位于 doctype 之后
+  [PASS] P3 注释父级=body（InBodyPhase）
+  [PASS] P4 注释父级=html（AfterBodyPhase 显式挂 open_elements[0]）
+  [PASS] P5 注释父级=Document（AfterAfterBodyPhase）
+  [PASS] 复用后旧树指纹不变
+  [PASS] 第二次解析 reset 新建 Document，旧返回根不再是 parser 当前 document
+  [PASS] 旧树 D 复用后仍含 3 条 MARK 注释 + 1 个 doctype
+  [PASS] 第二次返回的根只含第二份文档的注释
+  [PASS] 旧根文件可恢复正文那条 MARK 注释（C2）
+  [PASS] 旧根文件无法恢复 doctype
+  [PASS] 旧根文件无法恢复根前/根后两条 MARK（它们不在 <html> 子树）
+  [PASS] 旧根文件可恢复正文结构（h1/p/strong/a）
+  [PASS] 契约导出 B 还原出真实 doctype 声明且三条注释各就其位
+  [PASS] 契约导出 A 只含正文注释、无 doctype 与外层注释
+  [PASS] 契约导出 C 是可独立使用的正文片段（无包裹根标签、无 doctype）
+
+34/34 项断言通过
+全部观察与断言完成。
