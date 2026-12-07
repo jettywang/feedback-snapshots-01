@@ -1,0 +1,247 @@
+{
+  "task": {
+    "question_id": "FB-20261208-WORK-58657",
+    "record_id": "reczz28fq9PnP1xs",
+    "title": "隐私归档保留策略迁移核对：业务地区本地日期 vs 工作簿日期纪元 vs 时区证据",
+    "audit_as_of": "2026-12-08",
+    "display_datetime_format": "yyyy-mm-dd hh:mm:ss",
+    "display_date_format": "yyyy-mm-dd",
+    "serial_mirror_format": "0.0000000000",
+    "retention_policy": {
+      "retention_years": 3,
+      "rule": "保留边界按批准业务地区的本地事件日期起算，加 3 个公历年；保留至 retention_until 当天结束（含当天）。audit_as_of <= retention_until 判 RETAIN，否则判 DISPOSE_ELIGIBLE；无可靠时区来源时一律 HOLD_FOR_AUDIT，不得给出保留结论。",
+      "boundary_check_dates": ["2026-12-08", "2026-12-31", "2027-01-01", "2027-01-02"]
+    }
+  },
+  "evidence": [
+    {
+      "evidence_id": "APR-RET-2024-0091",
+      "record_id": "REC-CROSS-SH",
+      "approved_at": "2023-12-20",
+      "approver_reference": "合规保留审批 APR-RET-2024-0091（华东客服隐私归档批，审批人：合规值班组）",
+      "basis_type": "IANA_REGION",
+      "region": "Asia/Shanghai",
+      "offset_minutes_at_event": 480,
+      "offset_note": "批准依据为业务地区时区 Asia/Shanghai；该地区 2024-01-01 为 UTC+8，无夏令时。",
+      "status": "APPROVED"
+    },
+    {
+      "evidence_id": "APR-RET-2024-0092",
+      "record_id": "REC-CROSS-LA",
+      "approved_at": "2023-12-20",
+      "approver_reference": "合规保留审批 APR-RET-2024-0092（美西客服隐私归档批，审批人：合规值班组）",
+      "basis_type": "IANA_REGION",
+      "region": "America/Los_Angeles",
+      "offset_minutes_at_event": -480,
+      "offset_note": "批准依据为业务地区时区 America/Los_Angeles；2024-01-01 处于 PST（UTC-8），夏令时尚未开始。",
+      "status": "APPROVED"
+    },
+    {
+      "evidence_id": "APR-RET-2024-0207-A",
+      "record_id": "REC-DST-NY-1",
+      "approved_at": "2024-10-28",
+      "approver_reference": "变更控制 APR-RET-2024-0207（纽约业务区 2024 秋令回拨窗口保留口径）",
+      "basis_type": "FIXED_OFFSET",
+      "region_hint": "America/New_York",
+      "offset_minutes_at_event": -240,
+      "fold": 0,
+      "offset_note": "同一表面时间 2024-11-03 01:30 的第一次出现（回拨前 EDT，UTC-4）；批准时按显式偏移 -04:00 绑定，不依赖读表后自行补时区。",
+      "status": "APPROVED"
+    },
+    {
+      "evidence_id": "APR-RET-2024-0207-B",
+      "record_id": "REC-DST-NY-2",
+      "approved_at": "2024-10-28",
+      "approver_reference": "变更控制 APR-RET-2024-0207（纽约业务区 2024 秋令回拨窗口保留口径）",
+      "basis_type": "FIXED_OFFSET",
+      "region_hint": "America/New_York",
+      "offset_minutes_at_event": -300,
+      "fold": 1,
+      "offset_note": "同一表面时间 2024-11-03 01:30 的第二次出现（回拨后 EST，UTC-5）；批准时按显式偏移 -05:00 绑定。",
+      "status": "APPROVED"
+    },
+    {
+      "evidence_id": "APR-RET-2021-0330",
+      "record_id": "REC-EXPIRED-SG",
+      "approved_at": "2021-06-10",
+      "approver_reference": "合规保留审批 APR-RET-2021-0330（新加坡业务区归档批）",
+      "basis_type": "IANA_REGION",
+      "region": "Asia/Singapore",
+      "offset_minutes_at_event": 480,
+      "offset_note": "批准依据为业务地区时区 Asia/Singapore；全年 UTC+8，无夏令时。用作到期处置对照。",
+      "status": "APPROVED"
+    },
+    {
+      "evidence_id": "EVID-MISSING-TZ-2024-07",
+      "record_id": "REC-LEGACY-NOTZ",
+      "approved_at": null,
+      "approver_reference": "无：旧导出仅存表面时间，审批台账与地区/偏移登记中均无该记录的时区来源",
+      "basis_type": "NONE",
+      "region": null,
+      "offset_minutes_at_event": null,
+      "offset_note": "写入前时区信息已被剥离，且没有批准的地区或偏移旁证；显示值与纽约回拨两条记录完全相同，不能据显示猜测。",
+      "status": "MISSING_SOURCE"
+    }
+  ],
+  "records": [
+    {
+      "record_id": "REC-CROSS-SH",
+      "scenario_class": "cross_region_date_line",
+      "scenario_label": "同一时刻·上海业务区（本地日期跨入新年）",
+      "canonical_instant_utc": "2024-01-01T00:30:00Z",
+      "evidence_id": "APR-RET-2024-0091",
+      "new_table_surface_source": "approved_local_wall",
+      "legacy": {
+        "lineage": "utc_stripped_remove_timezone",
+        "surface": "2024-01-01T00:30:00",
+        "region_label_free_text": "华东业务区",
+        "note": "旧管线把 aware UTC 时间在写入前去除 tzinfo，序列只保留 UTC 分量"
+      },
+      "oracle": {
+        "expected_local_date": "2024-01-01",
+        "expected_utc_instant": "2024-01-01T00:30:00Z",
+        "expected_retention_until": "2027-01-01",
+        "expected_decision_at_as_of": "RETAIN",
+        "expected_serial_1900": 45292.3541666667,
+        "expected_serial_1904": 43830.3541666667
+      }
+    },
+    {
+      "record_id": "REC-CROSS-LA",
+      "scenario_class": "cross_region_date_line",
+      "scenario_label": "同一时刻·美西业务区（本地日期仍在上一年）",
+      "canonical_instant_utc": "2024-01-01T00:30:00Z",
+      "evidence_id": "APR-RET-2024-0092",
+      "new_table_surface_source": "approved_local_wall",
+      "legacy": {
+        "lineage": "utc_stripped_remove_timezone",
+        "surface": "2024-01-01T00:30:00",
+        "region_label_free_text": "美西业务区",
+        "note": "与上海侧在旧表中保存为完全相同的序列 45292.020833，但批准地区不同，保留本地日期相差一天"
+      },
+      "oracle": {
+        "expected_local_date": "2023-12-31",
+        "expected_utc_instant": "2024-01-01T00:30:00Z",
+        "expected_retention_until": "2026-12-31",
+        "expected_decision_at_as_of": "RETAIN",
+        "expected_serial_1900": 45291.6875,
+        "expected_serial_1904": 43829.6875
+      }
+    },
+    {
+      "record_id": "REC-DST-NY-1",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "scenario_label": "秋令回拨·表面 01:30 第一次（EDT -04:00）",
+      "canonical_instant_utc": "2024-11-03T05:30:00Z",
+      "evidence_id": "APR-RET-2024-0207-A",
+      "new_table_surface_source": "approved_local_wall",
+      "legacy": {
+        "lineage": "naive_local_wall",
+        "surface": "2024-11-03T01:30:00",
+        "region_label_free_text": "纽约",
+        "note": "旧表只写本地表面时间，未记录回拨次序；由批准偏移证据区分"
+      },
+      "oracle": {
+        "expected_local_date": "2024-11-03",
+        "expected_utc_instant": "2024-11-03T05:30:00Z",
+        "expected_retention_until": "2027-11-03",
+        "expected_decision_at_as_of": "RETAIN",
+        "expected_serial_1900": 45599.0625,
+        "expected_serial_1904": 44137.0625
+      }
+    },
+    {
+      "record_id": "REC-DST-NY-2",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "scenario_label": "秋令回拨·表面 01:30 第二次（EST -05:00）",
+      "canonical_instant_utc": "2024-11-03T06:30:00Z",
+      "evidence_id": "APR-RET-2024-0207-B",
+      "new_table_surface_source": "approved_local_wall",
+      "legacy": {
+        "lineage": "naive_local_wall",
+        "surface": "2024-11-03T01:30:00",
+        "region_label_free_text": "纽约",
+        "note": "与 REC-DST-NY-1 在同一纪元表中序列完全相同，对应另一个真实时刻"
+      },
+      "oracle": {
+        "expected_local_date": "2024-11-03",
+        "expected_utc_instant": "2024-11-03T06:30:00Z",
+        "expected_retention_until": "2027-11-03",
+        "expected_decision_at_as_of": "RETAIN",
+        "expected_serial_1900": 45599.0625,
+        "expected_serial_1904": 44137.0625
+      }
+    },
+    {
+      "record_id": "REC-LEGACY-NOTZ",
+      "scenario_class": "no_reliable_timezone_source",
+      "scenario_label": "旧值·显示与回拨行相同但无时区来源",
+      "canonical_instant_utc": null,
+      "evidence_id": "EVID-MISSING-TZ-2024-07",
+      "new_table_surface_source": "explicit_naive_surface",
+      "surface": "2024-11-03T01:30:00",
+      "legacy": {
+        "lineage": "naive_local_wall",
+        "surface": "2024-11-03T01:30:00",
+        "region_label_free_text": "",
+        "note": "旧工作簿中的历史值；无任何批准地区或偏移证据"
+      },
+      "oracle": {
+        "expected_local_date": null,
+        "expected_utc_instant": null,
+        "expected_retention_until": null,
+        "expected_decision_at_as_of": "HOLD_FOR_AUDIT",
+        "expected_serial_1900": 45599.0625,
+        "expected_serial_1904": 44137.0625
+      }
+    },
+    {
+      "record_id": "REC-EXPIRED-SG",
+      "scenario_class": "expiry_control",
+      "scenario_label": "到期对照·新加坡（保留期满可处置）",
+      "canonical_instant_utc": "2021-06-15T01:00:00Z",
+      "evidence_id": "APR-RET-2021-0330",
+      "new_table_surface_source": "approved_local_wall",
+      "legacy": {
+        "lineage": "naive_local_wall",
+        "surface": "2021-06-15T09:00:00",
+        "region_label_free_text": "新加坡",
+        "note": "用于验证到期处置分支被独立复算出来"
+      },
+      "oracle": {
+        "expected_local_date": "2021-06-15",
+        "expected_utc_instant": "2021-06-15T01:00:00Z",
+        "expected_retention_until": "2024-06-15",
+        "expected_decision_at_as_of": "DISPOSE_ELIGIBLE",
+        "expected_serial_1900": 44362.375,
+        "expected_serial_1904": 42900.375
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "key": "legacy",
+      "filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "sheet": "旧隐私记录_1900",
+      "epoch": 1900,
+      "kind": "legacy_source_workbook",
+      "description": "迁移前旧工作簿：XlsxWriter 默认 1900 纪元；部分行写入前去除时区"
+    },
+    {
+      "key": "table_1900",
+      "filename": "retention_short_table_epoch1900.xlsx",
+      "sheet": "保留核对_1900",
+      "epoch": 1900,
+      "kind": "migration_short_table",
+      "description": "迁移核对短表（Excel 1900 纪元，保留 yyyy-mm-dd hh:mm:ss 显示）"
+    },
+    {
+      "key": "table_1904",
+      "filename": "retention_short_table_epoch1904.xlsx",
+      "sheet": "保留核对_1904",
+      "epoch": 1904,
+      "kind": "migration_short_table",
+      "description": "迁移核对短表（Excel 1904 纪元，显示表面时间与 1900 表一致，序列相差 1462 天）"
+    }
+  ]
+}

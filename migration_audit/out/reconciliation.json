@@ -1,0 +1,1802 @@
+{
+  "task": {
+    "question_id": "FB-20261208-WORK-58657",
+    "record_id": "reczz28fq9PnP1xs",
+    "title": "隐私归档保留策略迁移核对：业务地区本地日期 vs 工作簿日期纪元 vs 时区证据",
+    "audit_as_of": "2026-12-08",
+    "display_datetime_format": "yyyy-mm-dd hh:mm:ss",
+    "display_date_format": "yyyy-mm-dd",
+    "serial_mirror_format": "0.0000000000",
+    "retention_policy": {
+      "retention_years": 3,
+      "rule": "保留边界按批准业务地区的本地事件日期起算，加 3 个公历年；保留至 retention_until 当天结束（含当天）。audit_as_of <= retention_until 判 RETAIN，否则判 DISPOSE_ELIGIBLE；无可靠时区来源时一律 HOLD_FOR_AUDIT，不得给出保留结论。",
+      "boundary_check_dates": [
+        "2026-12-08",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02"
+      ]
+    }
+  },
+  "tool_versions": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "xlsxwriter": "3.3.5",
+    "time_calculation": "auditkit.timecore（stdlib datetime/zoneinfo，独立于 XlsxWriter）",
+    "readback": "auditkit.readback（stdlib zipfile + ElementTree 解析 XML）"
+  },
+  "as_of_date": "2026-12-08",
+  "retention_years": 3,
+  "artifact_summaries": {
+    "legacy": {
+      "filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks/legacy_privacy_archive_epoch1900.xlsx",
+      "expected_epoch": 1900,
+      "xml_date1904": false,
+      "date1904_attribute_present": false,
+      "sheets": [
+        "旧隐私记录_1900",
+        "旧表说明"
+      ],
+      "custom_date_formats": {
+        "164": "yyyy-mm-dd hh:mm:ss"
+      }
+    },
+    "table_1900": {
+      "filename": "retention_short_table_epoch1900.xlsx",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks/retention_short_table_epoch1900.xlsx",
+      "expected_epoch": 1900,
+      "xml_date1904": false,
+      "date1904_attribute_present": false,
+      "sheets": [
+        "保留核对_1900",
+        "核对说明"
+      ],
+      "custom_date_formats": {
+        "164": "yyyy-mm-dd hh:mm:ss",
+        "166": "yyyy-mm-dd"
+      }
+    },
+    "table_1904": {
+      "filename": "retention_short_table_epoch1904.xlsx",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks/retention_short_table_epoch1904.xlsx",
+      "expected_epoch": 1904,
+      "xml_date1904": true,
+      "date1904_attribute_present": true,
+      "sheets": [
+        "保留核对_1904",
+        "核对说明"
+      ],
+      "custom_date_formats": {
+        "164": "yyyy-mm-dd hh:mm:ss",
+        "166": "yyyy-mm-dd"
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "C1-legacy",
+      "title": "纪元标志一致：legacy_privacy_archive_epoch1900.xlsx 应为 1900 纪元",
+      "status": "PASS",
+      "detail": "workbook.xml workbookPr@date1904=False（属性存在=False），清单纪元=1900"
+    },
+    {
+      "id": "C1-table_1900",
+      "title": "纪元标志一致：retention_short_table_epoch1900.xlsx 应为 1900 纪元",
+      "status": "PASS",
+      "detail": "workbook.xml workbookPr@date1904=False（属性存在=False），清单纪元=1900"
+    },
+    {
+      "id": "C1-table_1904",
+      "title": "纪元标志一致：retention_short_table_epoch1904.xlsx 应为 1904 纪元",
+      "status": "PASS",
+      "detail": "workbook.xml workbookPr@date1904=True（属性存在=True），清单纪元=1904"
+    },
+    {
+      "id": "C2-FMT-legacy-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=C2 style=3 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-legacy-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45292.02083333334；独立解码=2024-01-01 00:30:00.000001（秒级对齐 2024-01-01 00:30:00，误差 0.000001s）；预期表面=2024-01-01 00:30:00；预期序列=45292.0208333333"
+    },
+    {
+      "id": "C4-MIRROR-legacy-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45292.02083333334；对照列=45292.02083333334"
+    },
+    {
+      "id": "C2-FMT-legacy-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=C3 style=3 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-legacy-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45292.02083333334；独立解码=2024-01-01 00:30:00.000001（秒级对齐 2024-01-01 00:30:00，误差 0.000001s）；预期表面=2024-01-01 00:30:00；预期序列=45292.0208333333"
+    },
+    {
+      "id": "C4-MIRROR-legacy-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45292.02083333334；对照列=45292.02083333334"
+    },
+    {
+      "id": "C2-FMT-legacy-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=C4 style=3 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-legacy-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45599.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=45599.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-legacy-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45599.0625；对照列=45599.0625"
+    },
+    {
+      "id": "C2-FMT-legacy-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=C5 style=3 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-legacy-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45599.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=45599.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-legacy-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45599.0625；对照列=45599.0625"
+    },
+    {
+      "id": "C2-FMT-legacy-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=C6 style=3 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-legacy-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45599.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=45599.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-legacy-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45599.0625；对照列=45599.0625"
+    },
+    {
+      "id": "C2-FMT-legacy-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=C7 style=3 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-legacy-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=44362.375；独立解码=2021-06-15 09:00:00（秒级对齐 2021-06-15 09:00:00，误差 0.000000s）；预期表面=2021-06-15 09:00:00；预期序列=44362.3750000000"
+    },
+    {
+      "id": "C4-MIRROR-legacy-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=44362.375；对照列=44362.375"
+    },
+    {
+      "id": "C2-FMT-table_1900-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E2 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1900-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45292.35416666666；独立解码=2024-01-01 08:29:59.999999（秒级对齐 2024-01-01 08:30:00，误差 0.000001s）；预期表面=2024-01-01 08:30:00；预期序列=45292.3541666667"
+    },
+    {
+      "id": "C4-MIRROR-table_1900-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45292.35416666666；对照列=45292.35416666666"
+    },
+    {
+      "id": "C8-DECCOL-table_1900-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 工作簿决定列与读回复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1900-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 工作簿本地日期/保留至列与复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2024-01-01'；保留至='2027-01-01'；复算本地=2024-01-01；复算至=2027-01-01"
+    },
+    {
+      "id": "C2-FMT-table_1900-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E3 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1900-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45291.6875；独立解码=2023-12-31 16:30:00（秒级对齐 2023-12-31 16:30:00，误差 0.000000s）；预期表面=2023-12-31 16:30:00；预期序列=45291.6875000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1900-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45291.6875；对照列=45291.6875"
+    },
+    {
+      "id": "C8-DECCOL-table_1900-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 工作簿决定列与读回复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1900-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 工作簿本地日期/保留至列与复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2023-12-31'；保留至='2026-12-31'；复算本地=2023-12-31；复算至=2026-12-31"
+    },
+    {
+      "id": "C2-FMT-table_1900-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E4 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1900-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45599.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=45599.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1900-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45599.0625；对照列=45599.0625"
+    },
+    {
+      "id": "C8-DECCOL-table_1900-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 工作簿决定列与读回复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1900-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 工作簿本地日期/保留至列与复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2024-11-03'；保留至='2027-11-03'；复算本地=2024-11-03；复算至=2027-11-03"
+    },
+    {
+      "id": "C2-FMT-table_1900-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E5 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1900-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45599.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=45599.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1900-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45599.0625；对照列=45599.0625"
+    },
+    {
+      "id": "C8-DECCOL-table_1900-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 工作簿决定列与读回复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1900-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 工作簿本地日期/保留至列与复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2024-11-03'；保留至='2027-11-03'；复算本地=2024-11-03；复算至=2027-11-03"
+    },
+    {
+      "id": "C2-FMT-table_1900-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E6 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1900-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=45599.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=45599.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1900-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=45599.0625；对照列=45599.0625"
+    },
+    {
+      "id": "C8-DECCOL-table_1900-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 工作簿决定列与读回复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿决定列='HOLD_FOR_AUDIT 留内审核对'；独立复算=HOLD_FOR_AUDIT"
+    },
+    {
+      "id": "C8-DATES-table_1900-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 工作簿本地日期/保留至列与复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='证据不足，不计算'；保留至='—'；复算本地=None；复算至=None"
+    },
+    {
+      "id": "C2-FMT-table_1900-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E7 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1900-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 读回序列可按 1900 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=44362.375；独立解码=2021-06-15 09:00:00（秒级对齐 2021-06-15 09:00:00，误差 0.000000s）；预期表面=2021-06-15 09:00:00；预期序列=44362.3750000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1900-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=44362.375；对照列=44362.375"
+    },
+    {
+      "id": "C8-DECCOL-table_1900-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 工作簿决定列与读回复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿决定列='DISPOSE_ELIGIBLE 到期可处置'；独立复算=DISPOSE_ELIGIBLE"
+    },
+    {
+      "id": "C8-DATES-table_1900-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 工作簿本地日期/保留至列与复算一致（table_1900）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2021-06-15'；保留至='2024-06-15'；复算本地=2021-06-15；复算至=2024-06-15"
+    },
+    {
+      "id": "C2-FMT-table_1904-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E2 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1904-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 读回序列可按 1904 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=43830.35416666666；独立解码=2024-01-01 08:29:59.999999（秒级对齐 2024-01-01 08:30:00，误差 0.000001s）；预期表面=2024-01-01 08:30:00；预期序列=43830.3541666667"
+    },
+    {
+      "id": "C4-MIRROR-table_1904-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=43830.35416666666；对照列=43830.35416666666"
+    },
+    {
+      "id": "C8-DECCOL-table_1904-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 工作簿决定列与读回复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1904-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 工作簿本地日期/保留至列与复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2024-01-01'；保留至='2027-01-01'；复算本地=2024-01-01；复算至=2027-01-01"
+    },
+    {
+      "id": "C2-FMT-table_1904-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E3 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1904-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 读回序列可按 1904 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=43829.6875；独立解码=2023-12-31 16:30:00（秒级对齐 2023-12-31 16:30:00，误差 0.000000s）；预期表面=2023-12-31 16:30:00；预期序列=43829.6875000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1904-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=43829.6875；对照列=43829.6875"
+    },
+    {
+      "id": "C8-DECCOL-table_1904-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 工作簿决定列与读回复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1904-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 工作簿本地日期/保留至列与复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2023-12-31'；保留至='2026-12-31'；复算本地=2023-12-31；复算至=2026-12-31"
+    },
+    {
+      "id": "C2-FMT-table_1904-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E4 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1904-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 读回序列可按 1904 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=44137.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=44137.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1904-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=44137.0625；对照列=44137.0625"
+    },
+    {
+      "id": "C8-DECCOL-table_1904-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 工作簿决定列与读回复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1904-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 工作簿本地日期/保留至列与复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2024-11-03'；保留至='2027-11-03'；复算本地=2024-11-03；复算至=2027-11-03"
+    },
+    {
+      "id": "C2-FMT-table_1904-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E5 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1904-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 读回序列可按 1904 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=44137.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=44137.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1904-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=44137.0625；对照列=44137.0625"
+    },
+    {
+      "id": "C8-DECCOL-table_1904-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 工作簿决定列与读回复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿决定列='RETAIN 保留'；独立复算=RETAIN"
+    },
+    {
+      "id": "C8-DATES-table_1904-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 工作簿本地日期/保留至列与复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2024-11-03'；保留至='2027-11-03'；复算本地=2024-11-03；复算至=2027-11-03"
+    },
+    {
+      "id": "C2-FMT-table_1904-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E6 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1904-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 读回序列可按 1904 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=44137.0625；独立解码=2024-11-03 01:30:00（秒级对齐 2024-11-03 01:30:00，误差 0.000000s）；预期表面=2024-11-03 01:30:00；预期序列=44137.0625000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1904-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=44137.0625；对照列=44137.0625"
+    },
+    {
+      "id": "C8-DECCOL-table_1904-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 工作簿决定列与读回复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿决定列='HOLD_FOR_AUDIT 留内审核对'；独立复算=HOLD_FOR_AUDIT"
+    },
+    {
+      "id": "C8-DATES-table_1904-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 工作簿本地日期/保留至列与复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='证据不足，不计算'；保留至='—'；复算本地=None；复算至=None"
+    },
+    {
+      "id": "C2-FMT-table_1904-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 日期单元格保留日期显示格式",
+      "status": "PASS",
+      "detail": "cell=E7 style=4 numFmtId=164 formatCode='yyyy-mm-dd hh:mm:ss'"
+    },
+    {
+      "id": "C3-SERIAL-table_1904-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 读回序列可按 1904 纪元还原为预期表面时间",
+      "status": "PASS",
+      "detail": "XML <v>=42900.375；独立解码=2021-06-15 09:00:00（秒级对齐 2021-06-15 09:00:00，误差 0.000000s）；预期表面=2021-06-15 09:00:00；预期序列=42900.3750000000"
+    },
+    {
+      "id": "C4-MIRROR-table_1904-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 日期单元格序列与独立编码对照列一致",
+      "status": "PASS",
+      "detail": "日期单元格序列=42900.375；对照列=42900.375"
+    },
+    {
+      "id": "C8-DECCOL-table_1904-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 工作簿决定列与读回复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿决定列='DISPOSE_ELIGIBLE 到期可处置'；独立复算=DISPOSE_ELIGIBLE"
+    },
+    {
+      "id": "C8-DATES-table_1904-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 工作簿本地日期/保留至列与复算一致（table_1904）",
+      "status": "PASS",
+      "detail": "工作簿本地日期='2021-06-15'；保留至='2024-06-15'；复算本地=2021-06-15；复算至=2024-06-15"
+    },
+    {
+      "id": "C5-EPOCHDELTA-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 两纪元同表面序列差 = 1462 天",
+      "status": "PASS",
+      "detail": "1900 序列=45292.35416666666；1904 序列=43830.35416666666；差值=1462.0"
+    },
+    {
+      "id": "C5-EPOCHDELTA-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 两纪元同表面序列差 = 1462 天",
+      "status": "PASS",
+      "detail": "1900 序列=45291.6875；1904 序列=43829.6875；差值=1462.0"
+    },
+    {
+      "id": "C5-EPOCHDELTA-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 两纪元同表面序列差 = 1462 天",
+      "status": "PASS",
+      "detail": "1900 序列=45599.0625；1904 序列=44137.0625；差值=1462.0"
+    },
+    {
+      "id": "C5-EPOCHDELTA-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 两纪元同表面序列差 = 1462 天",
+      "status": "PASS",
+      "detail": "1900 序列=45599.0625；1904 序列=44137.0625；差值=1462.0"
+    },
+    {
+      "id": "C5-EPOCHDELTA-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 两纪元同表面序列差 = 1462 天",
+      "status": "PASS",
+      "detail": "1900 序列=45599.0625；1904 序列=44137.0625；差值=1462.0"
+    },
+    {
+      "id": "C5-EPOCHDELTA-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 两纪元同表面序列差 = 1462 天",
+      "status": "PASS",
+      "detail": "1900 序列=44362.375；1904 序列=42900.375；差值=1462.0"
+    },
+    {
+      "id": "C6-CANON-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 地区/偏移证据 + 读回序列复算的瞬间与规范瞬间一致",
+      "status": "PASS",
+      "detail": "复算 UTC=2024-01-01T00:30:00+00:00；规范 UTC=2024-01-01T00:30:00+00:00"
+    },
+    {
+      "id": "C6-ORACLE-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 复算本地日期/保留至/决定与独立 oracle 一致",
+      "status": "PASS",
+      "detail": "本地 2024-01-01 vs 2024-01-01；保留至 2027-01-01 vs 2027-01-01；决定 RETAIN vs RETAIN"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-CROSS-SH-table_1900",
+      "title": "REC-CROSS-SH table_1900 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=45292.35416666666；oracle=45292.3541666667"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-CROSS-SH-table_1904",
+      "title": "REC-CROSS-SH table_1904 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=43830.35416666666；oracle=43830.3541666667"
+    },
+    {
+      "id": "C6-CANON-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 地区/偏移证据 + 读回序列复算的瞬间与规范瞬间一致",
+      "status": "PASS",
+      "detail": "复算 UTC=2024-01-01T00:30:00+00:00；规范 UTC=2024-01-01T00:30:00+00:00"
+    },
+    {
+      "id": "C6-ORACLE-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 复算本地日期/保留至/决定与独立 oracle 一致",
+      "status": "PASS",
+      "detail": "本地 2023-12-31 vs 2023-12-31；保留至 2026-12-31 vs 2026-12-31；决定 RETAIN vs RETAIN"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-CROSS-LA-table_1900",
+      "title": "REC-CROSS-LA table_1900 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=45291.6875；oracle=45291.6875"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-CROSS-LA-table_1904",
+      "title": "REC-CROSS-LA table_1904 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=43829.6875；oracle=43829.6875"
+    },
+    {
+      "id": "C6-CANON-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 地区/偏移证据 + 读回序列复算的瞬间与规范瞬间一致",
+      "status": "PASS",
+      "detail": "复算 UTC=2024-11-03T05:30:00+00:00；规范 UTC=2024-11-03T05:30:00+00:00"
+    },
+    {
+      "id": "C6-ORACLE-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 复算本地日期/保留至/决定与独立 oracle 一致",
+      "status": "PASS",
+      "detail": "本地 2024-11-03 vs 2024-11-03；保留至 2027-11-03 vs 2027-11-03；决定 RETAIN vs RETAIN"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-DST-NY-1-table_1900",
+      "title": "REC-DST-NY-1 table_1900 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=45599.0625；oracle=45599.0625"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-DST-NY-1-table_1904",
+      "title": "REC-DST-NY-1 table_1904 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=44137.0625；oracle=44137.0625"
+    },
+    {
+      "id": "C6-CANON-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 地区/偏移证据 + 读回序列复算的瞬间与规范瞬间一致",
+      "status": "PASS",
+      "detail": "复算 UTC=2024-11-03T06:30:00+00:00；规范 UTC=2024-11-03T06:30:00+00:00"
+    },
+    {
+      "id": "C6-ORACLE-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 复算本地日期/保留至/决定与独立 oracle 一致",
+      "status": "PASS",
+      "detail": "本地 2024-11-03 vs 2024-11-03；保留至 2027-11-03 vs 2027-11-03；决定 RETAIN vs RETAIN"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-DST-NY-2-table_1900",
+      "title": "REC-DST-NY-2 table_1900 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=45599.0625；oracle=45599.0625"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-DST-NY-2-table_1904",
+      "title": "REC-DST-NY-2 table_1904 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=44137.0625；oracle=44137.0625"
+    },
+    {
+      "id": "C6-CANON-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 无规范瞬间（依据不足记录）保持不可解析",
+      "status": "PASS",
+      "detail": "证据 basis_type=NONE，复算结果 resolved=null"
+    },
+    {
+      "id": "C6-CANON-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 地区/偏移证据 + 读回序列复算的瞬间与规范瞬间一致",
+      "status": "PASS",
+      "detail": "复算 UTC=2021-06-15T01:00:00+00:00；规范 UTC=2021-06-15T01:00:00+00:00"
+    },
+    {
+      "id": "C6-ORACLE-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 复算本地日期/保留至/决定与独立 oracle 一致",
+      "status": "PASS",
+      "detail": "本地 2021-06-15 vs 2021-06-15；保留至 2024-06-15 vs 2024-06-15；决定 DISPOSE_ELIGIBLE vs DISPOSE_ELIGIBLE"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-EXPIRED-SG-table_1900",
+      "title": "REC-EXPIRED-SG table_1900 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=44362.375；oracle=44362.375"
+    },
+    {
+      "id": "C6-SERIALORACLE-REC-EXPIRED-SG-table_1904",
+      "title": "REC-EXPIRED-SG table_1904 XML 序列与手算 oracle 锚点一致",
+      "status": "PASS",
+      "detail": "XML 读回=42900.375；oracle=42900.375"
+    },
+    {
+      "id": "C7-PARITY-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 迁移前后三份产物的保留决定一致",
+      "status": "PASS",
+      "detail": "legacy=RETAIN / table_1900=RETAIN / table_1904=RETAIN"
+    },
+    {
+      "id": "C7-DATEPARITY-REC-CROSS-SH",
+      "title": "REC-CROSS-SH 迁移前后复算的业务本地日期一致",
+      "status": "PASS",
+      "detail": "legacy=2024-01-01 / table_1900=2024-01-01 / table_1904=2024-01-01"
+    },
+    {
+      "id": "C7-PARITY-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 迁移前后三份产物的保留决定一致",
+      "status": "PASS",
+      "detail": "legacy=RETAIN / table_1900=RETAIN / table_1904=RETAIN"
+    },
+    {
+      "id": "C7-DATEPARITY-REC-CROSS-LA",
+      "title": "REC-CROSS-LA 迁移前后复算的业务本地日期一致",
+      "status": "PASS",
+      "detail": "legacy=2023-12-31 / table_1900=2023-12-31 / table_1904=2023-12-31"
+    },
+    {
+      "id": "C7-PARITY-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 迁移前后三份产物的保留决定一致",
+      "status": "PASS",
+      "detail": "legacy=RETAIN / table_1900=RETAIN / table_1904=RETAIN"
+    },
+    {
+      "id": "C7-DATEPARITY-REC-DST-NY-1",
+      "title": "REC-DST-NY-1 迁移前后复算的业务本地日期一致",
+      "status": "PASS",
+      "detail": "legacy=2024-11-03 / table_1900=2024-11-03 / table_1904=2024-11-03"
+    },
+    {
+      "id": "C7-PARITY-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 迁移前后三份产物的保留决定一致",
+      "status": "PASS",
+      "detail": "legacy=RETAIN / table_1900=RETAIN / table_1904=RETAIN"
+    },
+    {
+      "id": "C7-DATEPARITY-REC-DST-NY-2",
+      "title": "REC-DST-NY-2 迁移前后复算的业务本地日期一致",
+      "status": "PASS",
+      "detail": "legacy=2024-11-03 / table_1900=2024-11-03 / table_1904=2024-11-03"
+    },
+    {
+      "id": "C7-PARITY-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 迁移前后三份产物的保留决定一致",
+      "status": "PASS",
+      "detail": "legacy=HOLD_FOR_AUDIT / table_1900=HOLD_FOR_AUDIT / table_1904=HOLD_FOR_AUDIT"
+    },
+    {
+      "id": "C7-DATEPARITY-REC-LEGACY-NOTZ",
+      "title": "REC-LEGACY-NOTZ 迁移前后复算的业务本地日期一致",
+      "status": "PASS",
+      "detail": "legacy=None / table_1900=None / table_1904=None"
+    },
+    {
+      "id": "C7-PARITY-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 迁移前后三份产物的保留决定一致",
+      "status": "PASS",
+      "detail": "legacy=DISPOSE_ELIGIBLE / table_1900=DISPOSE_ELIGIBLE / table_1904=DISPOSE_ELIGIBLE"
+    },
+    {
+      "id": "C7-DATEPARITY-REC-EXPIRED-SG",
+      "title": "REC-EXPIRED-SG 迁移前后复算的业务本地日期一致",
+      "status": "PASS",
+      "detail": "legacy=2021-06-15 / table_1900=2021-06-15 / table_1904=2021-06-15"
+    },
+    {
+      "id": "C9-NOTZ-HOLD",
+      "title": "无可靠时区来源的旧值在三份产物中均为 HOLD 且无保留日期",
+      "status": "PASS",
+      "detail": "核对行数=3；决定集合=['HOLD_FOR_AUDIT']"
+    },
+    {
+      "id": "C9-SAMEDISPLAY-table_1900",
+      "title": "table_1900 中回拨两行与缺证行显示表面/序列完全相同",
+      "status": "PASS",
+      "detail": "三条记录的原始序列集合=[45599.0625]"
+    },
+    {
+      "id": "C9-SAMEDISPLAY-table_1904",
+      "title": "table_1904 中回拨两行与缺证行显示表面/序列完全相同",
+      "status": "PASS",
+      "detail": "三条记录的原始序列集合=[44137.0625]"
+    },
+    {
+      "id": "C9-SAMEDISPLAY-legacy",
+      "title": "legacy 中回拨两行与缺证行显示表面/序列完全相同",
+      "status": "PASS",
+      "detail": "三条记录的原始序列集合=[45599.0625]"
+    },
+    {
+      "id": "C11-BOUNDARY-DIVERGENCE",
+      "title": "边界敏感性：2027-01-01 上海侧仍保留、美西侧到期（地区本地日期相差一天）",
+      "status": "PASS",
+      "detail": "{\"check_date\": \"2027-01-01\", \"REC-CROSS-SH\": {\"decision\": \"RETAIN\", \"retention_until\": \"2027-01-01\"}, \"REC-CROSS-LA\": {\"decision\": \"DISPOSE_ELIGIBLE\", \"retention_until\": \"2026-12-31\"}}"
+    },
+    {
+      "id": "C12-EVIDENCE-SEPARATION",
+      "title": "地区证据、偏移证据、依据不足三类可分开说明且均被 join",
+      "status": "PASS",
+      "detail": "证据计数={'IANA_REGION': 3, 'FIXED_OFFSET': 2, 'NONE': 1}；每条短表行均带 evidence_id 并完成 join"
+    }
+  ],
+  "all_checks_pass": true,
+  "reconciliation": [
+    {
+      "artifact_key": "legacy",
+      "artifact_filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "旧隐私记录_1900",
+      "row_index": 2,
+      "record_id": "REC-CROSS-SH",
+      "scenario_class": "cross_region_date_line",
+      "evidence_id": "APR-RET-2024-0091",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "Asia/Shanghai",
+      "offset_minutes": 480,
+      "cell_ref_surface": "C2",
+      "raw_serial_text": "45292.02083333334",
+      "raw_serial": 45292.02083333334,
+      "surface_decoded": "2024-01-01 00:30:00",
+      "surface_expected": "2024-01-01 00:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45292.02083333334,
+      "lineage": "utc_stripped_remove_timezone",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-01-01 00:30:00",
+          "basis_type": "IANA_REGION",
+          "region": "Asia/Shanghai",
+          "offset_minutes": 480,
+          "offset_text": "IANA Asia/Shanghai（旧序列按 UTC 分量解释）",
+          "instant_utc": "2024-01-01T00:30:00+00:00",
+          "local_datetime": "2024-01-01 08:30:00+08:00",
+          "local_date": "2024-01-01"
+        },
+        "governing_local_date": "2024-01-01",
+        "retention_until": "2027-01-01",
+        "decision": "RETAIN",
+        "reason": "旧序列为 UTC 分量，先还原 UTC 瞬间再按批准地区换算"
+      },
+      "workbook_decision_text": null,
+      "workbook_local_date_text": null,
+      "workbook_retention_until_text": null
+    },
+    {
+      "artifact_key": "legacy",
+      "artifact_filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "旧隐私记录_1900",
+      "row_index": 3,
+      "record_id": "REC-CROSS-LA",
+      "scenario_class": "cross_region_date_line",
+      "evidence_id": "APR-RET-2024-0092",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "America/Los_Angeles",
+      "offset_minutes": -480,
+      "cell_ref_surface": "C3",
+      "raw_serial_text": "45292.02083333334",
+      "raw_serial": 45292.02083333334,
+      "surface_decoded": "2024-01-01 00:30:00",
+      "surface_expected": "2024-01-01 00:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45292.02083333334,
+      "lineage": "utc_stripped_remove_timezone",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-01-01 00:30:00",
+          "basis_type": "IANA_REGION",
+          "region": "America/Los_Angeles",
+          "offset_minutes": -480,
+          "offset_text": "IANA America/Los_Angeles（旧序列按 UTC 分量解释）",
+          "instant_utc": "2024-01-01T00:30:00+00:00",
+          "local_datetime": "2023-12-31 16:30:00-08:00",
+          "local_date": "2023-12-31"
+        },
+        "governing_local_date": "2023-12-31",
+        "retention_until": "2026-12-31",
+        "decision": "RETAIN",
+        "reason": "旧序列为 UTC 分量，先还原 UTC 瞬间再按批准地区换算"
+      },
+      "workbook_decision_text": null,
+      "workbook_local_date_text": null,
+      "workbook_retention_until_text": null
+    },
+    {
+      "artifact_key": "legacy",
+      "artifact_filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "旧隐私记录_1900",
+      "row_index": 4,
+      "record_id": "REC-DST-NY-1",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "evidence_id": "APR-RET-2024-0207-A",
+      "basis_type": "FIXED_OFFSET",
+      "basis_status": "APPROVED",
+      "region": null,
+      "offset_minutes": -240,
+      "cell_ref_surface": "C4",
+      "raw_serial_text": "45599.0625",
+      "raw_serial": 45599.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45599.0625,
+      "lineage": "naive_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-11-03 01:30:00",
+          "basis_type": "FIXED_OFFSET",
+          "region": "America/New_York",
+          "offset_minutes": -240,
+          "offset_text": "UTC-04:00（偏移证据；地区提示 America/New_York，不单独作为裁决依据）",
+          "instant_utc": "2024-11-03T05:30:00+00:00",
+          "local_datetime": "2024-11-03 01:30:00-04:00",
+          "local_date": "2024-11-03"
+        },
+        "governing_local_date": "2024-11-03",
+        "retention_until": "2027-11-03",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": null,
+      "workbook_local_date_text": null,
+      "workbook_retention_until_text": null
+    },
+    {
+      "artifact_key": "legacy",
+      "artifact_filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "旧隐私记录_1900",
+      "row_index": 5,
+      "record_id": "REC-DST-NY-2",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "evidence_id": "APR-RET-2024-0207-B",
+      "basis_type": "FIXED_OFFSET",
+      "basis_status": "APPROVED",
+      "region": null,
+      "offset_minutes": -300,
+      "cell_ref_surface": "C5",
+      "raw_serial_text": "45599.0625",
+      "raw_serial": 45599.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45599.0625,
+      "lineage": "naive_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-11-03 01:30:00",
+          "basis_type": "FIXED_OFFSET",
+          "region": "America/New_York",
+          "offset_minutes": -300,
+          "offset_text": "UTC-05:00（偏移证据；地区提示 America/New_York，不单独作为裁决依据）",
+          "instant_utc": "2024-11-03T06:30:00+00:00",
+          "local_datetime": "2024-11-03 01:30:00-05:00",
+          "local_date": "2024-11-03"
+        },
+        "governing_local_date": "2024-11-03",
+        "retention_until": "2027-11-03",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": null,
+      "workbook_local_date_text": null,
+      "workbook_retention_until_text": null
+    },
+    {
+      "artifact_key": "legacy",
+      "artifact_filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "旧隐私记录_1900",
+      "row_index": 6,
+      "record_id": "REC-LEGACY-NOTZ",
+      "scenario_class": "no_reliable_timezone_source",
+      "evidence_id": "EVID-MISSING-TZ-2024-07",
+      "basis_type": "NONE",
+      "basis_status": "MISSING_SOURCE",
+      "region": null,
+      "offset_minutes": null,
+      "cell_ref_surface": "C6",
+      "raw_serial_text": "45599.0625",
+      "raw_serial": 45599.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45599.0625,
+      "lineage": "naive_local_wall",
+      "recomputed": {
+        "resolved": null,
+        "governing_local_date": null,
+        "retention_until": null,
+        "decision": "HOLD_FOR_AUDIT",
+        "reason": "无可靠地区/偏移证据，禁止根据显示猜测"
+      },
+      "workbook_decision_text": null,
+      "workbook_local_date_text": null,
+      "workbook_retention_until_text": null
+    },
+    {
+      "artifact_key": "legacy",
+      "artifact_filename": "legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "旧隐私记录_1900",
+      "row_index": 7,
+      "record_id": "REC-EXPIRED-SG",
+      "scenario_class": "expiry_control",
+      "evidence_id": "APR-RET-2021-0330",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "Asia/Singapore",
+      "offset_minutes": 480,
+      "cell_ref_surface": "C7",
+      "raw_serial_text": "44362.375",
+      "raw_serial": 44362.375,
+      "surface_decoded": "2021-06-15 09:00:00",
+      "surface_expected": "2021-06-15 09:00:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 44362.375,
+      "lineage": "naive_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2021-06-15 09:00:00",
+          "basis_type": "IANA_REGION",
+          "region": "Asia/Singapore",
+          "offset_minutes": 480,
+          "offset_text": "IANA Asia/Singapore",
+          "instant_utc": "2021-06-15T01:00:00+00:00",
+          "local_datetime": "2021-06-15 09:00:00+08:00",
+          "local_date": "2021-06-15"
+        },
+        "governing_local_date": "2021-06-15",
+        "retention_until": "2024-06-15",
+        "decision": "DISPOSE_ELIGIBLE",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": null,
+      "workbook_local_date_text": null,
+      "workbook_retention_until_text": null
+    },
+    {
+      "artifact_key": "table_1900",
+      "artifact_filename": "retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "保留核对_1900",
+      "row_index": 2,
+      "record_id": "REC-CROSS-SH",
+      "scenario_class": "cross_region_date_line",
+      "evidence_id": "APR-RET-2024-0091",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "Asia/Shanghai",
+      "offset_minutes": 480,
+      "cell_ref_surface": "E2",
+      "raw_serial_text": "45292.35416666666",
+      "raw_serial": 45292.35416666666,
+      "surface_decoded": "2024-01-01 08:30:00",
+      "surface_expected": "2024-01-01 08:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45292.35416666666,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-01-01 08:30:00",
+          "basis_type": "IANA_REGION",
+          "region": "Asia/Shanghai",
+          "offset_minutes": 480,
+          "offset_text": "IANA Asia/Shanghai",
+          "instant_utc": "2024-01-01T00:30:00+00:00",
+          "local_datetime": "2024-01-01 08:30:00+08:00",
+          "local_date": "2024-01-01"
+        },
+        "governing_local_date": "2024-01-01",
+        "retention_until": "2027-01-01",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2024-01-01",
+      "workbook_retention_until_text": "2027-01-01"
+    },
+    {
+      "artifact_key": "table_1900",
+      "artifact_filename": "retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "保留核对_1900",
+      "row_index": 3,
+      "record_id": "REC-CROSS-LA",
+      "scenario_class": "cross_region_date_line",
+      "evidence_id": "APR-RET-2024-0092",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "America/Los_Angeles",
+      "offset_minutes": -480,
+      "cell_ref_surface": "E3",
+      "raw_serial_text": "45291.6875",
+      "raw_serial": 45291.6875,
+      "surface_decoded": "2023-12-31 16:30:00",
+      "surface_expected": "2023-12-31 16:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45291.6875,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2023-12-31 16:30:00",
+          "basis_type": "IANA_REGION",
+          "region": "America/Los_Angeles",
+          "offset_minutes": -480,
+          "offset_text": "IANA America/Los_Angeles",
+          "instant_utc": "2024-01-01T00:30:00+00:00",
+          "local_datetime": "2023-12-31 16:30:00-08:00",
+          "local_date": "2023-12-31"
+        },
+        "governing_local_date": "2023-12-31",
+        "retention_until": "2026-12-31",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2023-12-31",
+      "workbook_retention_until_text": "2026-12-31"
+    },
+    {
+      "artifact_key": "table_1900",
+      "artifact_filename": "retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "保留核对_1900",
+      "row_index": 4,
+      "record_id": "REC-DST-NY-1",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "evidence_id": "APR-RET-2024-0207-A",
+      "basis_type": "FIXED_OFFSET",
+      "basis_status": "APPROVED",
+      "region": null,
+      "offset_minutes": -240,
+      "cell_ref_surface": "E4",
+      "raw_serial_text": "45599.0625",
+      "raw_serial": 45599.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45599.0625,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-11-03 01:30:00",
+          "basis_type": "FIXED_OFFSET",
+          "region": "America/New_York",
+          "offset_minutes": -240,
+          "offset_text": "UTC-04:00（偏移证据；地区提示 America/New_York，不单独作为裁决依据）",
+          "instant_utc": "2024-11-03T05:30:00+00:00",
+          "local_datetime": "2024-11-03 01:30:00-04:00",
+          "local_date": "2024-11-03"
+        },
+        "governing_local_date": "2024-11-03",
+        "retention_until": "2027-11-03",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2024-11-03",
+      "workbook_retention_until_text": "2027-11-03"
+    },
+    {
+      "artifact_key": "table_1900",
+      "artifact_filename": "retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "保留核对_1900",
+      "row_index": 5,
+      "record_id": "REC-DST-NY-2",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "evidence_id": "APR-RET-2024-0207-B",
+      "basis_type": "FIXED_OFFSET",
+      "basis_status": "APPROVED",
+      "region": null,
+      "offset_minutes": -300,
+      "cell_ref_surface": "E5",
+      "raw_serial_text": "45599.0625",
+      "raw_serial": 45599.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45599.0625,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-11-03 01:30:00",
+          "basis_type": "FIXED_OFFSET",
+          "region": "America/New_York",
+          "offset_minutes": -300,
+          "offset_text": "UTC-05:00（偏移证据；地区提示 America/New_York，不单独作为裁决依据）",
+          "instant_utc": "2024-11-03T06:30:00+00:00",
+          "local_datetime": "2024-11-03 01:30:00-05:00",
+          "local_date": "2024-11-03"
+        },
+        "governing_local_date": "2024-11-03",
+        "retention_until": "2027-11-03",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2024-11-03",
+      "workbook_retention_until_text": "2027-11-03"
+    },
+    {
+      "artifact_key": "table_1900",
+      "artifact_filename": "retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "保留核对_1900",
+      "row_index": 6,
+      "record_id": "REC-LEGACY-NOTZ",
+      "scenario_class": "no_reliable_timezone_source",
+      "evidence_id": "EVID-MISSING-TZ-2024-07",
+      "basis_type": "NONE",
+      "basis_status": "MISSING_SOURCE",
+      "region": null,
+      "offset_minutes": null,
+      "cell_ref_surface": "E6",
+      "raw_serial_text": "45599.0625",
+      "raw_serial": 45599.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 45599.0625,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": null,
+        "governing_local_date": null,
+        "retention_until": null,
+        "decision": "HOLD_FOR_AUDIT",
+        "reason": "无可靠地区/偏移证据，禁止根据显示猜测"
+      },
+      "workbook_decision_text": "HOLD_FOR_AUDIT 留内审核对",
+      "workbook_local_date_text": "证据不足，不计算",
+      "workbook_retention_until_text": "—"
+    },
+    {
+      "artifact_key": "table_1900",
+      "artifact_filename": "retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "sheet": "保留核对_1900",
+      "row_index": 7,
+      "record_id": "REC-EXPIRED-SG",
+      "scenario_class": "expiry_control",
+      "evidence_id": "APR-RET-2021-0330",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "Asia/Singapore",
+      "offset_minutes": 480,
+      "cell_ref_surface": "E7",
+      "raw_serial_text": "44362.375",
+      "raw_serial": 44362.375,
+      "surface_decoded": "2021-06-15 09:00:00",
+      "surface_expected": "2021-06-15 09:00:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 44362.375,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2021-06-15 09:00:00",
+          "basis_type": "IANA_REGION",
+          "region": "Asia/Singapore",
+          "offset_minutes": 480,
+          "offset_text": "IANA Asia/Singapore",
+          "instant_utc": "2021-06-15T01:00:00+00:00",
+          "local_datetime": "2021-06-15 09:00:00+08:00",
+          "local_date": "2021-06-15"
+        },
+        "governing_local_date": "2021-06-15",
+        "retention_until": "2024-06-15",
+        "decision": "DISPOSE_ELIGIBLE",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "DISPOSE_ELIGIBLE 到期可处置",
+      "workbook_local_date_text": "2021-06-15",
+      "workbook_retention_until_text": "2024-06-15"
+    },
+    {
+      "artifact_key": "table_1904",
+      "artifact_filename": "retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "sheet": "保留核对_1904",
+      "row_index": 2,
+      "record_id": "REC-CROSS-SH",
+      "scenario_class": "cross_region_date_line",
+      "evidence_id": "APR-RET-2024-0091",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "Asia/Shanghai",
+      "offset_minutes": 480,
+      "cell_ref_surface": "E2",
+      "raw_serial_text": "43830.35416666666",
+      "raw_serial": 43830.35416666666,
+      "surface_decoded": "2024-01-01 08:30:00",
+      "surface_expected": "2024-01-01 08:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 43830.35416666666,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-01-01 08:30:00",
+          "basis_type": "IANA_REGION",
+          "region": "Asia/Shanghai",
+          "offset_minutes": 480,
+          "offset_text": "IANA Asia/Shanghai",
+          "instant_utc": "2024-01-01T00:30:00+00:00",
+          "local_datetime": "2024-01-01 08:30:00+08:00",
+          "local_date": "2024-01-01"
+        },
+        "governing_local_date": "2024-01-01",
+        "retention_until": "2027-01-01",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2024-01-01",
+      "workbook_retention_until_text": "2027-01-01"
+    },
+    {
+      "artifact_key": "table_1904",
+      "artifact_filename": "retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "sheet": "保留核对_1904",
+      "row_index": 3,
+      "record_id": "REC-CROSS-LA",
+      "scenario_class": "cross_region_date_line",
+      "evidence_id": "APR-RET-2024-0092",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "America/Los_Angeles",
+      "offset_minutes": -480,
+      "cell_ref_surface": "E3",
+      "raw_serial_text": "43829.6875",
+      "raw_serial": 43829.6875,
+      "surface_decoded": "2023-12-31 16:30:00",
+      "surface_expected": "2023-12-31 16:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 43829.6875,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2023-12-31 16:30:00",
+          "basis_type": "IANA_REGION",
+          "region": "America/Los_Angeles",
+          "offset_minutes": -480,
+          "offset_text": "IANA America/Los_Angeles",
+          "instant_utc": "2024-01-01T00:30:00+00:00",
+          "local_datetime": "2023-12-31 16:30:00-08:00",
+          "local_date": "2023-12-31"
+        },
+        "governing_local_date": "2023-12-31",
+        "retention_until": "2026-12-31",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2023-12-31",
+      "workbook_retention_until_text": "2026-12-31"
+    },
+    {
+      "artifact_key": "table_1904",
+      "artifact_filename": "retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "sheet": "保留核对_1904",
+      "row_index": 4,
+      "record_id": "REC-DST-NY-1",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "evidence_id": "APR-RET-2024-0207-A",
+      "basis_type": "FIXED_OFFSET",
+      "basis_status": "APPROVED",
+      "region": null,
+      "offset_minutes": -240,
+      "cell_ref_surface": "E4",
+      "raw_serial_text": "44137.0625",
+      "raw_serial": 44137.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 44137.0625,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-11-03 01:30:00",
+          "basis_type": "FIXED_OFFSET",
+          "region": "America/New_York",
+          "offset_minutes": -240,
+          "offset_text": "UTC-04:00（偏移证据；地区提示 America/New_York，不单独作为裁决依据）",
+          "instant_utc": "2024-11-03T05:30:00+00:00",
+          "local_datetime": "2024-11-03 01:30:00-04:00",
+          "local_date": "2024-11-03"
+        },
+        "governing_local_date": "2024-11-03",
+        "retention_until": "2027-11-03",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2024-11-03",
+      "workbook_retention_until_text": "2027-11-03"
+    },
+    {
+      "artifact_key": "table_1904",
+      "artifact_filename": "retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "sheet": "保留核对_1904",
+      "row_index": 5,
+      "record_id": "REC-DST-NY-2",
+      "scenario_class": "dst_fallback_same_wall_twice",
+      "evidence_id": "APR-RET-2024-0207-B",
+      "basis_type": "FIXED_OFFSET",
+      "basis_status": "APPROVED",
+      "region": null,
+      "offset_minutes": -300,
+      "cell_ref_surface": "E5",
+      "raw_serial_text": "44137.0625",
+      "raw_serial": 44137.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 44137.0625,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2024-11-03 01:30:00",
+          "basis_type": "FIXED_OFFSET",
+          "region": "America/New_York",
+          "offset_minutes": -300,
+          "offset_text": "UTC-05:00（偏移证据；地区提示 America/New_York，不单独作为裁决依据）",
+          "instant_utc": "2024-11-03T06:30:00+00:00",
+          "local_datetime": "2024-11-03 01:30:00-05:00",
+          "local_date": "2024-11-03"
+        },
+        "governing_local_date": "2024-11-03",
+        "retention_until": "2027-11-03",
+        "decision": "RETAIN",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "RETAIN 保留",
+      "workbook_local_date_text": "2024-11-03",
+      "workbook_retention_until_text": "2027-11-03"
+    },
+    {
+      "artifact_key": "table_1904",
+      "artifact_filename": "retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "sheet": "保留核对_1904",
+      "row_index": 6,
+      "record_id": "REC-LEGACY-NOTZ",
+      "scenario_class": "no_reliable_timezone_source",
+      "evidence_id": "EVID-MISSING-TZ-2024-07",
+      "basis_type": "NONE",
+      "basis_status": "MISSING_SOURCE",
+      "region": null,
+      "offset_minutes": null,
+      "cell_ref_surface": "E6",
+      "raw_serial_text": "44137.0625",
+      "raw_serial": 44137.0625,
+      "surface_decoded": "2024-11-03 01:30:00",
+      "surface_expected": "2024-11-03 01:30:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 44137.0625,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": null,
+        "governing_local_date": null,
+        "retention_until": null,
+        "decision": "HOLD_FOR_AUDIT",
+        "reason": "无可靠地区/偏移证据，禁止根据显示猜测"
+      },
+      "workbook_decision_text": "HOLD_FOR_AUDIT 留内审核对",
+      "workbook_local_date_text": "证据不足，不计算",
+      "workbook_retention_until_text": "—"
+    },
+    {
+      "artifact_key": "table_1904",
+      "artifact_filename": "retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "sheet": "保留核对_1904",
+      "row_index": 7,
+      "record_id": "REC-EXPIRED-SG",
+      "scenario_class": "expiry_control",
+      "evidence_id": "APR-RET-2021-0330",
+      "basis_type": "IANA_REGION",
+      "basis_status": "APPROVED",
+      "region": "Asia/Singapore",
+      "offset_minutes": 480,
+      "cell_ref_surface": "E7",
+      "raw_serial_text": "42900.375",
+      "raw_serial": 42900.375,
+      "surface_decoded": "2021-06-15 09:00:00",
+      "surface_expected": "2021-06-15 09:00:00",
+      "format_code": "yyyy-mm-dd hh:mm:ss",
+      "num_fmt_id": 164,
+      "mirror_serial": 42900.375,
+      "lineage": "approved_local_wall",
+      "recomputed": {
+        "resolved": {
+          "surface": "2021-06-15 09:00:00",
+          "basis_type": "IANA_REGION",
+          "region": "Asia/Singapore",
+          "offset_minutes": 480,
+          "offset_text": "IANA Asia/Singapore",
+          "instant_utc": "2021-06-15T01:00:00+00:00",
+          "local_datetime": "2021-06-15 09:00:00+08:00",
+          "local_date": "2021-06-15"
+        },
+        "governing_local_date": "2021-06-15",
+        "retention_until": "2024-06-15",
+        "decision": "DISPOSE_ELIGIBLE",
+        "reason": "序列即业务本地表面时间，按批准证据附加偏移/地区"
+      },
+      "workbook_decision_text": "DISPOSE_ELIGIBLE 到期可处置",
+      "workbook_local_date_text": "2021-06-15",
+      "workbook_retention_until_text": "2024-06-15"
+    }
+  ],
+  "decision_matrix": {
+    "REC-CROSS-SH": {
+      "legacy": "RETAIN",
+      "table_1900": "RETAIN",
+      "table_1904": "RETAIN"
+    },
+    "REC-CROSS-LA": {
+      "legacy": "RETAIN",
+      "table_1900": "RETAIN",
+      "table_1904": "RETAIN"
+    },
+    "REC-DST-NY-1": {
+      "legacy": "RETAIN",
+      "table_1900": "RETAIN",
+      "table_1904": "RETAIN"
+    },
+    "REC-DST-NY-2": {
+      "legacy": "RETAIN",
+      "table_1900": "RETAIN",
+      "table_1904": "RETAIN"
+    },
+    "REC-LEGACY-NOTZ": {
+      "legacy": "HOLD_FOR_AUDIT",
+      "table_1900": "HOLD_FOR_AUDIT",
+      "table_1904": "HOLD_FOR_AUDIT"
+    },
+    "REC-EXPIRED-SG": {
+      "legacy": "DISPOSE_ELIGIBLE",
+      "table_1900": "DISPOSE_ELIGIBLE",
+      "table_1904": "DISPOSE_ELIGIBLE"
+    }
+  },
+  "local_date_matrix": {
+    "REC-CROSS-SH": {
+      "legacy": "2024-01-01",
+      "table_1900": "2024-01-01",
+      "table_1904": "2024-01-01"
+    },
+    "REC-CROSS-LA": {
+      "legacy": "2023-12-31",
+      "table_1900": "2023-12-31",
+      "table_1904": "2023-12-31"
+    },
+    "REC-DST-NY-1": {
+      "legacy": "2024-11-03",
+      "table_1900": "2024-11-03",
+      "table_1904": "2024-11-03"
+    },
+    "REC-DST-NY-2": {
+      "legacy": "2024-11-03",
+      "table_1900": "2024-11-03",
+      "table_1904": "2024-11-03"
+    },
+    "REC-LEGACY-NOTZ": {
+      "legacy": null,
+      "table_1900": null,
+      "table_1904": null
+    },
+    "REC-EXPIRED-SG": {
+      "legacy": "2021-06-15",
+      "table_1900": "2021-06-15",
+      "table_1904": "2021-06-15"
+    }
+  },
+  "serial_matrix": {
+    "REC-CROSS-SH": {
+      "legacy": 45292.02083333334,
+      "table_1900": 45292.35416666666,
+      "table_1904": 43830.35416666666
+    },
+    "REC-CROSS-LA": {
+      "legacy": 45292.02083333334,
+      "table_1900": 45291.6875,
+      "table_1904": 43829.6875
+    },
+    "REC-DST-NY-1": {
+      "legacy": 45599.0625,
+      "table_1900": 45599.0625,
+      "table_1904": 44137.0625
+    },
+    "REC-DST-NY-2": {
+      "legacy": 45599.0625,
+      "table_1900": 45599.0625,
+      "table_1904": 44137.0625
+    },
+    "REC-LEGACY-NOTZ": {
+      "legacy": 45599.0625,
+      "table_1900": 45599.0625,
+      "table_1904": 44137.0625
+    },
+    "REC-EXPIRED-SG": {
+      "legacy": 44362.375,
+      "table_1900": 44362.375,
+      "table_1904": 42900.375
+    }
+  },
+  "boundary_sensitivity": [
+    {
+      "check_date": "2026-12-08",
+      "REC-CROSS-SH": {
+        "decision": "RETAIN",
+        "retention_until": "2027-01-01"
+      },
+      "REC-CROSS-LA": {
+        "decision": "RETAIN",
+        "retention_until": "2026-12-31"
+      }
+    },
+    {
+      "check_date": "2026-12-31",
+      "REC-CROSS-SH": {
+        "decision": "RETAIN",
+        "retention_until": "2027-01-01"
+      },
+      "REC-CROSS-LA": {
+        "decision": "RETAIN",
+        "retention_until": "2026-12-31"
+      }
+    },
+    {
+      "check_date": "2027-01-01",
+      "REC-CROSS-SH": {
+        "decision": "RETAIN",
+        "retention_until": "2027-01-01"
+      },
+      "REC-CROSS-LA": {
+        "decision": "DISPOSE_ELIGIBLE",
+        "retention_until": "2026-12-31"
+      }
+    },
+    {
+      "check_date": "2027-01-02",
+      "REC-CROSS-SH": {
+        "decision": "DISPOSE_ELIGIBLE",
+        "retention_until": "2027-01-01"
+      },
+      "REC-CROSS-LA": {
+        "decision": "DISPOSE_ELIGIBLE",
+        "retention_until": "2026-12-31"
+      }
+    }
+  ],
+  "evidence_separation": {
+    "region": [
+      {
+        "evidence_id": "APR-RET-2024-0091",
+        "record_id": "REC-CROSS-SH",
+        "approved_at": "2023-12-20",
+        "approver_reference": "合规保留审批 APR-RET-2024-0091（华东客服隐私归档批，审批人：合规值班组）",
+        "status": "APPROVED",
+        "region": "Asia/Shanghai",
+        "offset_minutes_at_event": 480,
+        "note": "批准依据为业务地区时区 Asia/Shanghai；该地区 2024-01-01 为 UTC+8，无夏令时。"
+      },
+      {
+        "evidence_id": "APR-RET-2024-0092",
+        "record_id": "REC-CROSS-LA",
+        "approved_at": "2023-12-20",
+        "approver_reference": "合规保留审批 APR-RET-2024-0092（美西客服隐私归档批，审批人：合规值班组）",
+        "status": "APPROVED",
+        "region": "America/Los_Angeles",
+        "offset_minutes_at_event": -480,
+        "note": "批准依据为业务地区时区 America/Los_Angeles；2024-01-01 处于 PST（UTC-8），夏令时尚未开始。"
+      },
+      {
+        "evidence_id": "APR-RET-2021-0330",
+        "record_id": "REC-EXPIRED-SG",
+        "approved_at": "2021-06-10",
+        "approver_reference": "合规保留审批 APR-RET-2021-0330（新加坡业务区归档批）",
+        "status": "APPROVED",
+        "region": "Asia/Singapore",
+        "offset_minutes_at_event": 480,
+        "note": "批准依据为业务地区时区 Asia/Singapore；全年 UTC+8，无夏令时。用作到期处置对照。"
+      }
+    ],
+    "fixed_offset": [
+      {
+        "evidence_id": "APR-RET-2024-0207-A",
+        "record_id": "REC-DST-NY-1",
+        "approved_at": "2024-10-28",
+        "approver_reference": "变更控制 APR-RET-2024-0207（纽约业务区 2024 秋令回拨窗口保留口径）",
+        "status": "APPROVED",
+        "offset_minutes_at_event": -240,
+        "region_hint": "America/New_York",
+        "fold": 0,
+        "note": "同一表面时间 2024-11-03 01:30 的第一次出现（回拨前 EDT，UTC-4）；批准时按显式偏移 -04:00 绑定，不依赖读表后自行补时区。"
+      },
+      {
+        "evidence_id": "APR-RET-2024-0207-B",
+        "record_id": "REC-DST-NY-2",
+        "approved_at": "2024-10-28",
+        "approver_reference": "变更控制 APR-RET-2024-0207（纽约业务区 2024 秋令回拨窗口保留口径）",
+        "status": "APPROVED",
+        "offset_minutes_at_event": -300,
+        "region_hint": "America/New_York",
+        "fold": 1,
+        "note": "同一表面时间 2024-11-03 01:30 的第二次出现（回拨后 EST，UTC-5）；批准时按显式偏移 -05:00 绑定。"
+      }
+    ],
+    "insufficient": [
+      {
+        "evidence_id": "EVID-MISSING-TZ-2024-07",
+        "record_id": "REC-LEGACY-NOTZ",
+        "approved_at": null,
+        "approver_reference": "无：旧导出仅存表面时间，审批台账与地区/偏移登记中均无该记录的时区来源",
+        "status": "MISSING_SOURCE",
+        "note": "写入前时区信息已被剥离，且没有批准的地区或偏移旁证；显示值与纽约回拨两条记录完全相同，不能据显示猜测。"
+      }
+    ]
+  },
+  "inputs_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/inputs/migration_inputs.json",
+  "build": {
+    "legacy": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks/legacy_privacy_archive_epoch1900.xlsx",
+      "epoch": 1900,
+      "xlsxwriter_version": "3.3.5",
+      "records_written": 6
+    },
+    "table_1900": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks/retention_short_table_epoch1900.xlsx",
+      "epoch": 1900,
+      "xlsxwriter_version": "3.3.5",
+      "records_written": 6
+    },
+    "table_1904": {
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks/retention_short_table_epoch1904.xlsx",
+      "epoch": 1904,
+      "xlsxwriter_version": "3.3.5",
+      "records_written": 6
+    }
+  },
+  "outputs": {
+    "reconciliation_json": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/reconciliation.json",
+    "report_markdown": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/reconciliation_report.md",
+    "workbooks_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261208-0000/jobs/58657/workspace/migration_audit/out/workbooks"
+  }
+}

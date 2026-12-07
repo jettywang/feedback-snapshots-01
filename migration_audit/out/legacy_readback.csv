@@ -1,0 +1,7 @@
+﻿产物,纪元,记录编号,场景类别,依据类别,证据编号,日期单元格,XML原始序列,独立解码表面时间,写入谱系,复算本地日期,保留至,迁移决定
+legacy,1900,REC-CROSS-SH,cross_region_date_line,IANA_REGION,APR-RET-2024-0091,C2,45292.02083333334,2024-01-01 00:30:00,utc_stripped_remove_timezone,2024-01-01,2027-01-01,RETAIN
+legacy,1900,REC-CROSS-LA,cross_region_date_line,IANA_REGION,APR-RET-2024-0092,C3,45292.02083333334,2024-01-01 00:30:00,utc_stripped_remove_timezone,2023-12-31,2026-12-31,RETAIN
+legacy,1900,REC-DST-NY-1,dst_fallback_same_wall_twice,FIXED_OFFSET,APR-RET-2024-0207-A,C4,45599.0625,2024-11-03 01:30:00,naive_local_wall,2024-11-03,2027-11-03,RETAIN
+legacy,1900,REC-DST-NY-2,dst_fallback_same_wall_twice,FIXED_OFFSET,APR-RET-2024-0207-B,C5,45599.0625,2024-11-03 01:30:00,naive_local_wall,2024-11-03,2027-11-03,RETAIN
+legacy,1900,REC-LEGACY-NOTZ,no_reliable_timezone_source,NONE,EVID-MISSING-TZ-2024-07,C6,45599.0625,2024-11-03 01:30:00,naive_local_wall,UNKNOWN,—,HOLD_FOR_AUDIT
+legacy,1900,REC-EXPIRED-SG,expiry_control,IANA_REGION,APR-RET-2021-0330,C7,44362.375,2021-06-15 09:00:00,naive_local_wall,2021-06-15,2024-06-15,DISPOSE_ELIGIBLE
