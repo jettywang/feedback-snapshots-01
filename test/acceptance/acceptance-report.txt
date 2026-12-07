@@ -1,0 +1,72 @@
+FB-20261208-WORK-58605 元数据刷新 × 对外字段批准 验收对照
+夹具：test/fixtures/image.jpg（真实 JPEG，100x67）
+
+========================================================================
+场景一 · 完整刷新：内部值 / 模型存储 / 公开结果
+========================================================================
+内部提取日志（本次新属性）:
+  dimensions   => {"width" => 100, "height" => 67}
+  color_profile=> "YCbCr"
+模型读回（PhotoRecord 列）:
+  file_data     => {"id":"photos/photo_complete/image.jpg","storage":"store","metadata":{"filename":"image.jpg","size":6147,"mime_type":"image/jpeg","width":100,"height":67,"color_profile":"YCbCr"}}
+  file_width     => 100
+  file_height   => 67
+  file_color    => "YCbCr"
+模型读回（由 file_data 重建 UploadedFile 的 metadata）:
+  metadata      => {"filename" => "image.jpg", "size" => 6147, "mime_type" => "image/jpeg", "width" => 100, "height" => 67, "color_profile" => "YCbCr"}
+公开预览（批准台账当前版本 v1，刷新后未获新批准）:
+  public        => {"filename" => "image.jpg", "size" => 6147, "mime_type" => "image/jpeg"}
+  [PASS] 内部算出新尺寸 100x67
+  [PASS] 内部算出新色彩属性 YCbCr
+  [PASS] 模型列真实保存 width/height/color_profile
+  [PASS] 模型 file_data 元数据包含全部新属性
+  [PASS] 公开端刷新后仍输出旧批准 v1 的约定字段
+  [PASS] 公开投影不包含本次新属性
+
+========================================================================
+批准流转 · 新批准后公开完整新快照，旧快照保留可复查
+========================================================================
+新批准 v2（基于模型中真正保存的完整数据）:
+  agreed_fields => ["filename", "size", "mime_type", "width", "height", "color_profile"]
+  public v2     => {"filename" => "image.jpg", "size" => 6147, "mime_type" => "image/jpeg", "width" => 100, "height" => 67, "color_profile" => "YCbCr"}
+旧批准 v1 单独复查:
+  public v1     => {"filename" => "image.jpg", "size" => 6147, "mime_type" => "image/jpeg"}
+  [PASS] 新批准快照是完整快照
+  [PASS] 公开端在新批准后输出完整 v2
+  [PASS] 旧批准 v1 仍可按版本复查且内容不变
+  [PASS] 台账保留两个版本
+
+========================================================================
+场景二 · 部分失败：第一项已落库，第二项无法完成
+========================================================================
+中断异常: MetadataApproval::ExtractionInterrupted: color profile analyzer failed during backfill
+内部提取日志:
+  dimensions    => {"width" => 100, "height" => 67}
+  color_profile => nil (interrupted=true)
+模型读回（真正保存的属性）:
+  file_width     => 100
+  file_height    => 67
+  file_color     => nil
+  metadata keys => ["filename", "size", "mime_type", "width", "height"]
+公开预览（仍只有旧批准 v1）:
+  public        => {"filename" => "image.jpg", "size" => 6147, "mime_type" => "image/jpeg"}
+  [PASS] 第二项失败以 ExtractionInterrupted 抛出
+  [PASS] 第一项宽高在中断前已计算
+  [PASS] 模型读回第一项已真实持久化（width/height=100/67）
+  [PASS] 模型中第二项属性不存在
+  [PASS] 公开端仍按已有批准 v1 输出，未被部分结果拼接
+  [PASS] 部分失败资产没有产生新批准版本
+
+========================================================================
+附加核对 · 原生 refresh_metadata! 部分失败时的原子边界
+========================================================================
+中断异常: MetadataApproval::ExtractionInterrupted: color profile analyzer is unavailable
+失败后模型列: width=nil height=nil color=nil
+失败后模型 metadata keys: ["filename", "size", "mime_type"]
+公开预览: {"filename" => "image.jpg", "size" => 6147, "mime_type" => "image/jpeg"}
+  [PASS] 原生刷新同样在第二项中断时抛出
+  [PASS] 整批提取失败后模型保持刷新前状态（无新属性落库）
+  [PASS] 原生路径下公开端也保持旧批准 v1
+
+验收判定：19 项通过，0 项失败
+结论：完整刷新与部分失败下，内部新数据、模型存储与公开批准快照的边界均符合约定。

@@ -1,0 +1,218 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# 验收对照报告：元数据定期补齐 vs 模型真实存储 vs 对外已批准快照。
+#
+# 运行（仓库根目录）：
+#   .feedback/bundle-env exec ruby -Ilib bin/metadata_approval_acceptance
+#
+# 退出码 0 表示全部验收不变量成立；否则为 1。
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "logger"
+require_relative "../test/acceptance/metadata_approval_scenario"
+
+Shrine.logger = Logger.new(nil)
+
+M = MetadataApproval
+
+class ReportChecks
+  def initialize
+    @failures = []
+    @passed = 0
+  end
+
+  def check(label, condition, detail = nil)
+    if condition
+      @passed += 1
+      puts "  [PASS] #{label}"
+    else
+      @failures << [label, detail]
+      puts "  [FAIL] #{label}#{detail ? " -- #{detail}" : ''}"
+    end
+  end
+
+  def finish!
+    puts
+    puts "验收判定：#{@passed} 项通过，#{@failures.size} 项失败"
+    exit(1) if @failures.any?
+    puts "结论：完整刷新与部分失败下，内部新数据、模型存储与公开批准快照的边界均符合约定。"
+    exit(0)
+  end
+end
+
+def print_section(title)
+  puts
+  puts "=" * 72
+  puts title
+  puts "=" * 72
+end
+
+checks = ReportChecks.new
+fixture_size = File.size(M::FIXTURE_IMAGE)
+legacy_public = { "filename" => "image.jpg", "size" => fixture_size, "mime_type" => "image/jpeg" }
+
+puts "FB-20261208-WORK-58605 元数据刷新 × 对外字段批准 验收对照"
+puts "夹具：#{M::FIXTURE_IMAGE.sub(Dir.pwd + '/', '')}（真实 JPEG，#{M::FIXTURE_WIDTH}x#{M::FIXTURE_HEIGHT}）"
+
+# ---------------------------------------------------------------------------
+# 场景一：一次完整刷新（Shrine 原生 refresh_metadata! 全提取成功）
+# ---------------------------------------------------------------------------
+print_section("场景一 · 完整刷新：内部值 / 模型存储 / 公开结果")
+
+world = M::World.new
+record, attacher, key, = world.seed_photo(key: "photo:complete")
+world.approve_legacy_snapshot!(key)
+
+world.refresh!(attacher)
+
+dims_entry = world.log.last_for("dimensions")
+color_entry = world.log.last_for("color_profile")
+saved_file = world.reload_file(record)
+public_v1_after_refresh = world.preview.render(key)
+
+puts "内部提取日志（本次新属性）:"
+puts "  dimensions   => #{dims_entry.value.inspect}"
+puts "  color_profile=> #{color_entry.value.inspect}"
+puts "模型读回（PhotoRecord 列）:"
+puts "  file_data     => #{record.file_data}"
+puts "  file_width     => #{record.file_width.inspect}"
+puts "  file_height   => #{record.file_height.inspect}"
+puts "  file_color    => #{record.file_color_profile.inspect}"
+puts "模型读回（由 file_data 重建 UploadedFile 的 metadata）:"
+puts "  metadata      => #{saved_file.metadata.inspect}"
+puts "公开预览（批准台账当前版本 v1，刷新后未获新批准）:"
+puts "  public        => #{public_v1_after_refresh.inspect}"
+
+checks.check("内部算出新尺寸 100x67",
+             dims_entry.value == { "width" => 100, "height" => 67 }, dims_entry.value.inspect)
+checks.check("内部算出新色彩属性 YCbCr", color_entry.value == "YCbCr", color_entry.value.inspect)
+checks.check("模型列真实保存 width/height/color_profile",
+             record.file_width == 100 && record.file_height == 67 && record.file_color_profile == "YCbCr",
+             [record.file_width, record.file_height, record.file_color_profile].inspect)
+checks.check("模型 file_data 元数据包含全部新属性",
+             saved_file.metadata["width"] == 100 &&
+               saved_file.metadata["height"] == 67 &&
+               saved_file.metadata["color_profile"] == "YCbCr")
+checks.check("公开端刷新后仍输出旧批准 v1 的约定字段",
+             public_v1_after_refresh == legacy_public, public_v1_after_refresh.inspect)
+checks.check("公开投影不包含本次新属性",
+             public_v1_after_refresh.keys.none? { |k| %w[width height color_profile].include?(k) })
+
+# ---------------------------------------------------------------------------
+# 批准流转：新批准 v2 发布完整新快照；旧 v1 仍可单独复查
+# ---------------------------------------------------------------------------
+print_section("批准流转 · 新批准后公开完整新快照，旧快照保留可复查")
+
+new_fields = %w[filename size mime_type width height color_profile]
+v2 = world.ledger.approve!(
+  key: key,
+  version: 2,
+  agreed_fields: new_fields,
+  attributes: saved_file.metadata.slice(*new_fields),
+  approved_at: "2026-12-08T09:30:00+08:00",
+)
+public_v2 = world.preview.render(key)
+old_v1_reread = world.preview.render_version(key, 1)
+
+puts "新批准 v2（基于模型中真正保存的完整数据）:"
+puts "  agreed_fields => #{v2.agreed_fields.inspect}"
+puts "  public v2     => #{public_v2.inspect}"
+puts "旧批准 v1 单独复查:"
+puts "  public v1     => #{old_v1_reread.inspect}"
+
+checks.check("新批准快照是完整快照", v2.complete?)
+checks.check("公开端在新批准后输出完整 v2",
+             public_v2.keys == new_fields &&
+               public_v2["width"] == 100 &&
+               public_v2["height"] == 67 &&
+               public_v2["color_profile"] == "YCbCr",
+             public_v2.inspect)
+checks.check("旧批准 v1 仍可按版本复查且内容不变",
+             old_v1_reread == legacy_public, old_v1_reread.inspect)
+checks.check("台账保留两个版本", world.ledger.version_count(key) == 2)
+
+# ---------------------------------------------------------------------------
+# 场景二：一次部分失败（补齐服务逐项落库，第一项完成后第二项中断）
+# ---------------------------------------------------------------------------
+print_section("场景二 · 部分失败：第一项已落库，第二项无法完成")
+
+partial_world = M::World.new
+partial_record, partial_attacher, partial_key, = partial_world.seed_photo(key: "photo:partial")
+partial_world.approve_legacy_snapshot!(partial_key)
+
+service = M::MetadataBackfillService.new(
+  partial_attacher,
+  log: partial_world.log,
+  color_failing: true,
+)
+
+failure = nil
+begin
+  service.run!
+rescue M::ExtractionInterrupted => error
+  failure = error
+end
+
+partial_dims = partial_world.log.last_for("dimensions")
+partial_color = partial_world.log.last_for("color_profile")
+partial_saved = partial_world.reload_file(partial_record)
+partial_public = partial_world.preview.render(partial_key)
+
+puts "中断异常: #{failure.class}: #{failure&.message}"
+puts "内部提取日志:"
+puts "  dimensions    => #{partial_dims&.value.inspect}"
+puts "  color_profile => #{partial_color&.value.inspect} (interrupted=#{partial_color&.interrupted})"
+puts "模型读回（真正保存的属性）:"
+puts "  file_width     => #{partial_record.file_width.inspect}"
+puts "  file_height    => #{partial_record.file_height.inspect}"
+puts "  file_color     => #{partial_record.file_color_profile.inspect}"
+puts "  metadata keys => #{partial_saved.metadata.keys.inspect}"
+puts "公开预览（仍只有旧批准 v1）:"
+puts "  public        => #{partial_public.inspect}"
+
+checks.check("第二项失败以 ExtractionInterrupted 抛出", failure.is_a?(M::ExtractionInterrupted), failure.inspect)
+checks.check("第一项宽高在中断前已计算",
+             partial_dims&.value == { "width" => 100, "height" => 67 }, partial_dims&.value.inspect)
+checks.check("模型读回第一项已真实持久化（width/height=100/67）",
+             partial_record.file_width == 100 && partial_record.file_height == 67,
+             [partial_record.file_width, partial_record.file_height].inspect)
+checks.check("模型中第二项属性不存在",
+             partial_record.file_color_profile.nil? &&
+               !partial_saved.metadata.key?("color_profile"))
+checks.check("公开端仍按已有批准 v1 输出，未被部分结果拼接",
+             partial_public == legacy_public, partial_public.inspect)
+checks.check("部分失败资产没有产生新批准版本", partial_world.ledger.version_count(partial_key) == 1)
+
+# ---------------------------------------------------------------------------
+# 附加契约核对：Shrine 原生 refresh_metadata! 的整批原子写回边界
+# ---------------------------------------------------------------------------
+print_section("附加核对 · 原生 refresh_metadata! 部分失败时的原子边界")
+
+atomic_world = M::World.new(color_failing: true)
+atomic_record, atomic_attacher, atomic_key, = atomic_world.seed_photo(key: "photo:atomic-partial")
+atomic_world.approve_legacy_snapshot!(atomic_key)
+
+atomic_failure = nil
+begin
+  atomic_world.refresh!(atomic_attacher)
+rescue M::ExtractionInterrupted => error
+  atomic_failure = error
+end
+
+atomic_saved = atomic_world.reload_file(atomic_record)
+atomic_public = atomic_world.preview.render(atomic_key)
+
+puts "中断异常: #{atomic_failure.class}: #{atomic_failure&.message}"
+puts "失败后模型列: width=#{atomic_record.file_width.inspect} height=#{atomic_record.file_height.inspect} color=#{atomic_record.file_color_profile.inspect}"
+puts "失败后模型 metadata keys: #{atomic_saved.metadata.keys.inspect}"
+puts "公开预览: #{atomic_public.inspect}"
+
+checks.check("原生刷新同样在第二项中断时抛出", atomic_failure.is_a?(M::ExtractionInterrupted))
+checks.check("整批提取失败后模型保持刷新前状态（无新属性落库）",
+             atomic_record.file_width.nil? &&
+               atomic_record.file_height.nil? &&
+               atomic_record.file_color_profile.nil? &&
+               !atomic_saved.metadata.key?("width"))
+checks.check("原生路径下公开端也保持旧批准 v1", atomic_public == legacy_public)
+
+checks.finish!
