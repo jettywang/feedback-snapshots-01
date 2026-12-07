@@ -84,12 +84,26 @@ Strings are then handled as follows:
   using :func:`write_number()` in order to avoid Excel warnings about "Numbers
   Stored as Text". See the note below.
 
+* If the cell, row or column has a text format (``@`` or ``quote_prefix``) the
+  string is written using :func:`write_string()` instead, so that leading zeros
+  and the original text are kept.
+
 * Strings that don't match any of the above criteria are written using
   :func:`write_string()`.
 
 If none of the above types are matched the value is evaluated with ``float()``
 to see if it corresponds to a user defined float type. If it does then it is
-written using :func:`write_number()`.
+written using :func:`write_number()`, unless the effective cell, row or column
+format is a text format.
+
+The effective format is the explicit cell format, or the row format, or the
+column format, in that order. This applies to both the ``write()`` method and
+the :func:`write_row()` / :func:`write_column()` methods, which call
+``write()`` for each element of the data.
+
+Explicit write methods such as :func:`write_number()` and
+:func:`write_datetime()` still write numbers and dates, even if the cell has a
+text format.
 
 Finally, if none of these rules are matched then a ``TypeError`` exception is
 raised. However, it is also possible to handle additional, user defined, data

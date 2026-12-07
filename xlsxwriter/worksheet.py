@@ -680,9 +680,42 @@ class Worksheet(xmlwriter.XMLwriter):
         self.ignore_write_string = False
         self.embedded_images = None
 
+    # Utility function to get the cell format that will be used for a cell.
+    # This follows the same precedence as the cell writer: an explicit cell
+    # format, then a row format, then a column format.
+    def _get_cell_format(self, row: int, col: int, cell_format=None):
+        if cell_format is not None:
+            return cell_format
+
+        row_info = self.row_info.get(row)
+        if row_info is not None and row_info.row_format is not None:
+            return row_info.row_format
+
+        col_info = self.col_info.get(col)
+        if col_info is not None:
+            return col_info.column_format
+
+        return None
+
+    # Check if a format declares that the cell/column contains text.
+    @staticmethod
+    def _is_text_format(cell_format) -> bool:
+        if cell_format is None:
+            return False
+
+        # Excel's built-in text format is "@", with a numFmtId of 49. The
+        # quote prefix format also declares that a cell holds text.
+        return cell_format.num_format in ("@", 49) or cell_format.quote_prefix
+
+    # Check if the effective cell format declares a text cell/column.
+    def _is_text_cell(self, row: int, col: int, cell_format=None) -> bool:
+        return self._is_text_format(self._get_cell_format(row, col, cell_format))
+
     # Utility function for writing different types of strings.
     def _write_token_as_string(self, token, row: int, col: int, *args):
         # Map the data to the appropriate write_*() method.
+        cell_format = args[1] if len(args) > 1 else None
+
         if token == "":
             return self._write_blank(row, col, *args)
 
@@ -705,7 +738,9 @@ class Worksheet(xmlwriter.XMLwriter):
         ):
             return self._write_url(row, col, *args)
 
-        if self.strings_to_numbers:
+        # If the cell/column is declared as text, write numeric-like strings
+        # as strings so that leading zeros and the original value are kept.
+        if self.strings_to_numbers and not self._is_text_cell(row, col, cell_format):
             try:
                 f = float(token)
                 if self.nan_inf_to_errors or (not isnan(f) and not isinf(f)):
@@ -808,9 +843,17 @@ class Worksheet(xmlwriter.XMLwriter):
         if isinstance(token, Url):
             return self._write_url(row, col, *args)
 
+        # Check if the effective cell/column format declares a text cell.
+        # This must be done before the float() fallback below so that custom
+        # values with a numeric conversion don't lose their leading zeros.
+        cell_format = args[1] if len(args) > 1 else None
+        is_text_cell = self._is_text_cell(row, col, cell_format)
+
         # We haven't matched a supported type. Try float.
         try:
             f = float(token)
+            if is_text_cell:
+                return self._write_string(row, col, str(token), cell_format)
             return self._write_number(row, col, f, *args[1:])
         except ValueError:
             pass
@@ -819,8 +862,10 @@ class Worksheet(xmlwriter.XMLwriter):
 
         # Finally try string.
         try:
-            str(token)
-            return self._write_string(row, col, *args)
+            string = str(token)
+            if is_text_cell:
+                return self._write_string(row, col, string, cell_format)
+            return self._write_string(row, col, string, *args[1:])
         except ValueError:
             raise TypeError(f"Unsupported type {type(token)} in write()")
 
