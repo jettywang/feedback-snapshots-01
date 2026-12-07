@@ -201,6 +201,22 @@ class MyUploader < Shrine
 end
 ```
 
+## Restrict preview reads to an approved byte range
+
+When support staff only need to read the opening of an attachment (for example
+a notice at the start of a customer report), do not expose the full file and
+rely on a client-side `Range` header. The [`preview_range` plugin](plugins/preview_range.md)
+adds a separate Rack entry point whose responses are bound to a server-side
+approval (a grant) naming one local Shrine file and one inclusive byte
+interval. The endpoint validates the exact interval that will be returned, the
+Rack body enforces it across fixed-size read blocks (so misaligned block
+boundaries or multi-byte text cannot leak bytes outside the grant), and every
+decision, block read and stream close is audit-logged. The file is opened at
+body-consumption time and closed on `#close`, including after early
+termination. Full downloads keep using the existing
+[`download_endpoint`](plugins/download_endpoint.md) authorization (such as
+signed URLs); a preview grant never authorizes the complete file.
+
 ## References
 
 * [Nvisium: Secure File Uploads](https://nvisium.com/blog/2015/10/13/secure-file-uploads/)
