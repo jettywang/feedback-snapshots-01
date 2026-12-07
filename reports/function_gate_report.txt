@@ -1,0 +1,78 @@
+FUNCTION GATE - ORDINARY APPROVAL REPORT
+============================================================
+
+1. Registration reconciliation (ledger vs SQLite function_list)
+  - tax/1: sqlite=present, state=CONFIRMED, impl=tax_v1, roles=restricted,auditor
+  - tax/2: sqlite=present, state=CONFIRMED, impl=tax_two_arg_v1, roles=auditor
+  - normalize/1: sqlite=present, state=CONFIRMED, impl=normalize_v1, roles=restricted,auditor
+
+2. Controlled report scenarios
+  [restricted account runs the approved report]
+  id | gross | levy
+  ---+-------+-----
+  1  | 250.0 | 25.0
+  2  | 5.0   | 0.5 
+  3  | 120.0 | 12.0
+
+  [auditor account runs the approved report]
+  id | gross | levy
+  ---+-------+-----
+  1  | 250.0 | 25.0
+  2  | 5.0   | 0.5 
+  3  | 120.0 | 12.0
+
+  [auditor account calls the same-name two-argument audit function]
+  id | gross | levy | reviewed
+  ---+-------+------+---------
+  1  | 250.0 | 25.0 | 17.5    
+  2  | 5.0   | 0.5  | 0.35    
+  3  | 120.0 | 12.0 | 8.4     
+
+  [restricted account attempts the unapproved two-argument arity]
+  DENIED -> UNCONFIRMED_ARITY: role 'restricted' may not call tax/2
+
+  [restricted account attempts an unregistered function]
+  DENIED -> UNREGISTERED_FUNCTION: nonexistent/1 is not a managed function
+
+3. Which implementation each account actually executed
+  - role=restricted ran tax/1 via impl_id=tax_v1 args=[250.0]
+  - role=restricted ran tax/1 via impl_id=tax_v1 args=[5.0]
+  - role=restricted ran tax/1 via impl_id=tax_v1 args=[120.0]
+  - role=auditor ran tax/1 via impl_id=tax_v1 args=[250.0]
+  - role=auditor ran tax/1 via impl_id=tax_v1 args=[5.0]
+  - role=auditor ran tax/1 via impl_id=tax_v1 args=[120.0]
+  - role=auditor ran tax/1 via impl_id=tax_v1 args=[250.0]
+  - role=auditor ran tax/2 via impl_id=tax_two_arg_v1 args=[250.0, 0.07]
+  - role=auditor ran tax/1 via impl_id=tax_v1 args=[5.0]
+  - role=auditor ran tax/2 via impl_id=tax_two_arg_v1 args=[5.0, 0.07]
+  - role=auditor ran tax/1 via impl_id=tax_v1 args=[120.0]
+  - role=auditor ran tax/2 via impl_id=tax_two_arg_v1 args=[120.0, 0.07]
+
+4. Explicit implementation replacement record
+  - tax/1: tax_v1 -> tax_v2 (apply minimum-charge floor), reapproved=False
+
+  Reconciliation immediately after the unconfirmed swap:
+  - tax/1: sqlite=present, state=UNCONFIRMED, impl=tax_v2, roles=restricted,auditor
+  - tax/2: sqlite=present, state=CONFIRMED, impl=tax_two_arg_v1, roles=auditor
+  - normalize/1: sqlite=present, state=CONFIRMED, impl=normalize_v1, roles=restricted,auditor
+
+  Identifiable denials while the replacement is unconfirmed:
+  - restricted account blocked by unconfirmed replacement: UNCONFIRMED_IMPLEMENTATION
+  - auditor account blocked by unconfirmed replacement: UNCONFIRMED_IMPLEMENTATION
+
+5. Controlled re-approval
+  - tax/1 reapproved=True on impl tax_v2
+  id | gross | levy
+  ---+-------+-----
+  1  | 250.0 | 25.0
+  2  | 5.0   | 1.0 
+  3  | 120.0 | 12.0
+
+6. Append-only replacement ledger
+  - tax/1: tax_v1 -> tax_v2, reapproved=True
+
+7. Recognizable denial codes
+  - UNREGISTERED_FUNCTION
+  - UNCONFIRMED_ARITY
+  - UNCONFIRMED_IMPLEMENTATION
+
