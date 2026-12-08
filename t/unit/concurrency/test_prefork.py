@@ -1748,6 +1748,38 @@ class test_TaskPool:
         pool.shrink(2)
         assert pool._pool._processes == 9
 
+    def test_grow_starts_new_children_immediately(self):
+        """The added slots are forked now, not on the next maintain pass.
+
+        billiard's grow() only raises the process count; the children used
+        to appear on the 5 second maintain_pool timer, during which the
+        consumer had already raised its prefetch count and the broker kept
+        delivering work no process could accept.  grow() must fork the
+        missing children itself.
+        """
+        pool = TaskPool(2)
+        pool._pool = Mock(name='pool')
+        pool._pool.grow = Mock(name='grow')
+        pool._pool._repopulate_pool = Mock(name='repopulate')
+        pool.grow(2)
+        pool._pool.grow.assert_called_once_with(2)
+        pool._pool._repopulate_pool.assert_called_once_with([])
+
+    def test_grow_does_not_reap_or_replace_existing_children(self):
+        """A child about to report a result must not be restarted by grow().
+
+        grow() fills only the missing slots instead of running the full
+        maintenance pass, which would also reap exited children and could
+        restart a process that is still finishing a job.
+        """
+        pool = TaskPool(2)
+        pool._pool = Mock(name='pool')
+        pool._pool.grow = Mock(name='grow')
+        pool._pool.maintain_pool = Mock(name='maintain_pool')
+        pool.grow(3)
+        pool._pool.grow.assert_called_once_with(3)
+        pool._pool.maintain_pool.assert_not_called()
+
     def test_info(self):
         pool = TaskPool(10)
         procs = [Bunch(pid=i) for i in range(pool.limit)]

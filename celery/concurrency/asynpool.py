@@ -891,9 +891,13 @@ class AsynPool(_pool.Pool):
         self.on_inqueue_close = on_inqueue_close
         self.hub_remove = hub_remove
 
-        def schedule_writes(ready_fds, total_write_count=None):
-            if not total_write_count:
-                total_write_count = [0]
+        # Rotation position shared by every consolidation pass.  It used to
+        # be created fresh inside each call, so each pass restarted from the
+        # first ready fd and the busiest fd took nearly all of the work while
+        # the other idle processes stayed empty.
+        total_write_count = [0]
+
+        def schedule_writes(ready_fds, total_write_count=total_write_count):
             # Schedule write operation to ready file descriptor.
             # The file descriptor is writable, but that does not
             # mean the process is currently reading from the socket.

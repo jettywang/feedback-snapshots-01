@@ -12,6 +12,19 @@ an overview of what's new in Celery 5.7.0.
 Unreleased
 ==========
 
+- ``pool_grow`` and autoscaling now start the new prefork children
+  immediately instead of waiting for the next ``maintain_pool`` pass, which
+  runs every 5 seconds. Until that pass the consumer had already raised its
+  prefetch count, so the broker kept delivering tasks that no process could
+  accept: the unacknowledged messages piled up and short tasks stayed queued
+  behind long ones even though the control panel reported more execution
+  slots. Only the missing slots are forked, so children already running a
+  task are left untouched.
+- The prefork pool now keeps one write-rotation position across event loop
+  passes. Each pass used to restart from the first ready process, so a
+  handful of processes received nearly all of the work while the newly
+  added ones sat idle, which is what made a scale-up look like it had no
+  effect.
 - A worker no longer loses ``acks_late`` tasks during a short result backend
   outage. While a task runs, a pool process now retries storing its state
   (``STARTED``, the result or the failure) for up to 20 seconds, stopping a

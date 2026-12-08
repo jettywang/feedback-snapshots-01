@@ -155,6 +155,11 @@ class TaskPool(BasePool):
     uses_semaphore = True
     write_stats = None
 
+    #: Serializes the immediate fork done by grow() against billiard's own
+    #: maintenance pass, which runs on the Supervisor thread and also fills
+    #: the missing child slots.
+    _pool_mutex = threading.RLock()
+
     def on_start(self):
         if self.forking_enable:
             forking_enable(True)
@@ -191,9 +196,15 @@ class TaskPool(BasePool):
         self.on_apply = P.apply_async
         self.maintain_pool = P.maintain_pool
         self.terminate_job = P.terminate_job
-        self.grow = P.grow
         self.shrink = P.shrink
         self.flush = getattr(P, 'flush', None)  # FIXME add to billiard
+        #: billiard's Supervisor thread and grow() both fill the missing
+        #: child slots.  Serialize them so a grow() running while the timer
+        #: fires cannot fill the same slot twice and overshoot the requested
+        #: process count.
+        self._maintain_pool_func = getattr(P, '_maintain_pool', None)
+        if self._maintain_pool_func is not None:
+            P._maintain_pool = self._maintain_pool_serialized
 
     def restart(self):
         self._pool.restart()
@@ -201,6 +212,38 @@ class TaskPool(BasePool):
 
     def did_start_ok(self):
         return self._pool.did_start_ok()
+
+    def _maintain_pool_serialized(self):
+        """Run billiard's maintenance pass under the grow() lock."""
+        with self._pool_mutex:
+            return self._maintain_pool_func()
+
+    def grow(self, n=1):
+        """Grow the pool by ``n`` processes, starting them immediately.
+
+        :meth:`billiard.pool.Pool.grow` only raises the process count; the
+        new children are not forked until the next ``maintain_pool`` pass,
+        which runs on a 5 second timer.  Meanwhile the consumer has already
+        raised its prefetch count, so the broker keeps delivering tasks
+        that no process can accept, and the messages sit unacknowledged
+        until the timer catches up.  Fork the new children now so the
+        added capacity is usable as soon as the control command returns.
+
+        Only the missing slots are filled.  This deliberately does not run
+        the full maintenance pass (which also reaps exited children and
+        releases the slots of their finished jobs): a child that is about
+        to report a result is still alive here, so nothing it is running
+        gets restarted, and the regular maintenance pass handles the rest.
+        The existing, possibly busy, processes are left untouched.
+        """
+        with self._pool_mutex:
+            self._pool.grow(n)
+            repopulate = getattr(self._pool, '_repopulate_pool', None)
+            if repopulate is not None:
+                # billiard's private helper; the blocking mock pools used by
+                # tests and the thread pools have no equivalent and just
+                # track the count.
+                repopulate([])
 
     def register_with_event_loop(self, loop):
         try:
