@@ -4,6 +4,30 @@
 Version History
 ===============
 
+Unreleased
+==========
+
+Bug Fixes
+---------
+
+* ``ZstdDecompressor.multi_decompress_to_buffer()`` now attributes every
+  decompression failure to the specific frame that failed instead of an
+  earlier, otherwise healthy frame in the same worker's range. Each input
+  segment is now resolved, decompressed and verified independently, and a
+  failed batch never returns a buffer mixing verified and unverified data.
+* ``ZstdDecompressor.multi_decompress_to_buffer()`` no longer allocates output
+  storage from a caller-supplied ``decompressed_sizes`` claim before the frame
+  contents are verified. A bogus or oversized declared size can therefore no
+  longer force a large up-front allocation; output buffers are sized from the
+  frames' own embedded sizes (or grown from bytes actually emitted), keeping
+  peak resident memory close to the real decompressed payload.
+* Work is now partitioned into deterministic, non-empty contiguous frame
+  ranges per worker thread, preventing a worker from being assigned an empty
+  range (which could silently drop frames under the previous byte-budget
+  split).
+* Batches containing zero-byte (empty) frames now decompress consistently at
+  every thread count, including a batch consisting of a single empty frame.
+
 0.26.0 (released 2026-12-04)
 ============================
 

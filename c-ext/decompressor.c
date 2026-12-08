@@ -927,6 +927,10 @@ typedef struct {
     /* Compression state and settings. */
     ZSTD_DCtx *dctx;
     int requireOutputSizes;
+    /* Whether the caller supplied an explicit decompressed_sizes array. This
+       distinguishes a declared size of zero (an empty frame) from having no
+       size information at all. */
+    int hasDeclaredSizes;
 
     /* Output storage. */
     DecompressorDestBuffer *destBuffers;
@@ -941,250 +945,370 @@ typedef struct {
 } DecompressorWorkerState;
 
 #ifdef HAVE_ZSTD_POOL_APIS
-static void decompress_worker(DecompressorWorkerState *state) {
-    size_t allocationSize;
-    DecompressorDestBuffer *destBuffer;
-    Py_ssize_t frameIndex;
-    Py_ssize_t localOffset = 0;
-    Py_ssize_t currentBufferStartIndex = state->startOffset;
-    Py_ssize_t remainingItems = state->endOffset - state->startOffset + 1;
-    void *tmpBuf;
-    Py_ssize_t destOffset = 0;
-    FramePointer *framePointers = state->framePointers;
+
+/* Initial capacity of the per-frame decompression scratch buffer. It starts
+   small and grows on demand so a merely *declared* output size can never force
+   a large allocation before the frame content has been verified. */
+#define DECOMPRESS_SCRATCH_INITIAL 1024
+
+/* Grow a malloc() backed buffer geometrically until it can hold need bytes.
+   Returns 0 on success and sets *buf / *capacity accordingly. On failure the
+   original allocation is preserved and -1 is returned. */
+static int grow_buffer(void **buf, size_t *capacity, size_t need) {
+    size_t newCapacity = *capacity ? *capacity : DECOMPRESS_SCRATCH_INITIAL;
+    void *newBuf;
+
+    if (need <= *capacity) {
+        return 0;
+    }
+
+    while (newCapacity < need) {
+        if (newCapacity > SIZE_MAX / 2) {
+            newCapacity = need;
+            break;
+        }
+        newCapacity *= 2;
+    }
+
+    newBuf = realloc(*buf, newCapacity);
+    if (NULL == newBuf) {
+        return -1;
+    }
+
+    *buf = newBuf;
+    *capacity = newCapacity;
+    return 0;
+}
+
+/* Decompress a single frame into a freshly grown scratch buffer without
+   trusting any externally declared output size.
+
+   On success returns 0 and the verified bytes live in *scratch (length
+   *produced). The caller retains ownership of *scratch. On failure returns -1
+   and records the precise failure in the worker state. */
+static int decompress_single_frame(DecompressorWorkerState *state,
+                                   FramePointer *fp, Py_ssize_t frameIndex,
+                                   void **scratch, size_t *scratchCapacity,
+                                   size_t *produced) {
+    ZSTD_inBuffer inBuffer;
+    ZSTD_outBuffer outBuffer;
     size_t zresult;
 
-    assert(NULL == state->destBuffers);
-    assert(0 == state->destCount);
-    assert(state->endOffset - state->startOffset >= 0);
+    inBuffer.src = fp->sourceData;
+    inBuffer.size = fp->sourceSize;
+    inBuffer.pos = 0;
 
-    /* We could get here due to the way work is allocated. Ideally we wouldn't
-       get here. But that would require a bit of a refactor in the caller. */
-    if (state->totalSourceSize > SIZE_MAX) {
-        state->error = DecompressorWorkerError_memory;
-        state->errorOffset = 0;
-        return;
-    }
+    *produced = 0;
 
-    /*
-     * We need to allocate a buffer to hold decompressed data. How we do this
-     * depends on what we know about the output. The following scenarios are
-     * possible:
-     *
-     * 1. All structs defining frames declare the output size.
-     * 2. The decompressed size is embedded within the zstd frame.
-     * 3. The decompressed size is not stored anywhere.
-     *
-     * For now, we only support #1 and #2.
-     */
+    /* Stream the frame into a growing buffer. The claimed/determined size is
+       never used to pre-allocate: growth is driven solely by bytes that zstd
+       actually emits, so an unverified declaration cannot exhaust memory. */
+    for (;;) {
+        size_t available = *scratchCapacity - *produced;
 
-    /* Resolve ouput segments. */
-    for (frameIndex = state->startOffset; frameIndex <= state->endOffset;
-         frameIndex++) {
-        FramePointer *fp = &framePointers[frameIndex];
-        unsigned long long decompressedSize;
-
-        if (0 == fp->destSize) {
-            decompressedSize =
-                ZSTD_getFrameContentSize(fp->sourceData, fp->sourceSize);
-
-            if (ZSTD_CONTENTSIZE_ERROR == decompressedSize) {
-                state->error = DecompressorWorkerError_unknownSize;
-                state->errorOffset = frameIndex;
-                return;
-            }
-            else if (ZSTD_CONTENTSIZE_UNKNOWN == decompressedSize) {
-                if (state->requireOutputSizes) {
-                    state->error = DecompressorWorkerError_unknownSize;
-                    state->errorOffset = frameIndex;
-                    return;
-                }
-
-                /* This will fail the assert for .destSize > 0 below. */
-                decompressedSize = 0;
-            }
-
-            if (decompressedSize > SIZE_MAX) {
+        if (0 == available) {
+            if (grow_buffer(scratch, scratchCapacity, *scratchCapacity + 1)) {
                 state->error = DecompressorWorkerError_memory;
                 state->errorOffset = frameIndex;
-                return;
+                return -1;
             }
-
-            fp->destSize = (size_t)decompressedSize;
-        }
-    }
-
-    state->destBuffers = calloc(1, sizeof(DecompressorDestBuffer));
-    if (NULL == state->destBuffers) {
-        state->error = DecompressorWorkerError_memory;
-        return;
-    }
-
-    state->destCount = 1;
-
-    destBuffer = &state->destBuffers[state->destCount - 1];
-
-    assert(framePointers[state->startOffset].destSize > 0); /* For now. */
-
-    allocationSize = roundpow2((size_t)state->totalSourceSize);
-
-    if (framePointers[state->startOffset].destSize > allocationSize) {
-        allocationSize = roundpow2(framePointers[state->startOffset].destSize);
-    }
-
-    destBuffer->dest = malloc(allocationSize);
-    if (NULL == destBuffer->dest) {
-        state->error = DecompressorWorkerError_memory;
-        return;
-    }
-
-    destBuffer->destSize = allocationSize;
-
-    destBuffer->segments = calloc(remainingItems, sizeof(BufferSegment));
-    if (NULL == destBuffer->segments) {
-        /* Caller will free state->dest as part of cleanup. */
-        state->error = DecompressorWorkerError_memory;
-        return;
-    }
-
-    destBuffer->segmentsSize = remainingItems;
-
-    for (frameIndex = state->startOffset; frameIndex <= state->endOffset;
-         frameIndex++) {
-        ZSTD_outBuffer outBuffer;
-        ZSTD_inBuffer inBuffer;
-        const void *source = framePointers[frameIndex].sourceData;
-        const size_t sourceSize = framePointers[frameIndex].sourceSize;
-        void *dest;
-        const size_t decompressedSize = framePointers[frameIndex].destSize;
-        size_t destAvailable = destBuffer->destSize - destOffset;
-
-        assert(decompressedSize > 0); /* For now. */
-
-        /*
-         * Not enough space in current buffer. Finish current before and
-         * allocate and switch to a new one.
-         */
-        if (decompressedSize > destAvailable) {
-            /*
-             * Shrinking the destination buffer is optional. But it should be
-             * cheap, so we just do it.
-             */
-            if (destAvailable) {
-                tmpBuf = realloc(destBuffer->dest, destOffset);
-                if (NULL == tmpBuf) {
-                    state->error = DecompressorWorkerError_memory;
-                    return;
-                }
-
-                destBuffer->dest = tmpBuf;
-                destBuffer->destSize = destOffset;
-            }
-
-            /* Truncate segments buffer. */
-            tmpBuf = realloc(destBuffer->segments,
-                             (frameIndex - currentBufferStartIndex) *
-                                 sizeof(BufferSegment));
-            if (NULL == tmpBuf) {
-                state->error = DecompressorWorkerError_memory;
-                return;
-            }
-
-            destBuffer->segments = tmpBuf;
-            destBuffer->segmentsSize = frameIndex - currentBufferStartIndex;
-
-            /* Grow space for new DestBuffer. */
-            tmpBuf =
-                realloc(state->destBuffers, (state->destCount + 1) *
-                                                sizeof(DecompressorDestBuffer));
-            if (NULL == tmpBuf) {
-                state->error = DecompressorWorkerError_memory;
-                return;
-            }
-
-            state->destBuffers = tmpBuf;
-            state->destCount++;
-
-            destBuffer = &state->destBuffers[state->destCount - 1];
-
-            /* Don't take any chances will non-NULL pointers. */
-            memset(destBuffer, 0, sizeof(DecompressorDestBuffer));
-
-            allocationSize = roundpow2((size_t)state->totalSourceSize);
-
-            if (decompressedSize > allocationSize) {
-                allocationSize = roundpow2(decompressedSize);
-            }
-
-            destBuffer->dest = malloc(allocationSize);
-            if (NULL == destBuffer->dest) {
-                state->error = DecompressorWorkerError_memory;
-                return;
-            }
-
-            destBuffer->destSize = allocationSize;
-            destAvailable = allocationSize;
-            destOffset = 0;
-            localOffset = 0;
-
-            destBuffer->segments =
-                calloc(remainingItems, sizeof(BufferSegment));
-            if (NULL == destBuffer->segments) {
-                state->error = DecompressorWorkerError_memory;
-                return;
-            }
-
-            destBuffer->segmentsSize = remainingItems;
-            currentBufferStartIndex = frameIndex;
+            available = *scratchCapacity - *produced;
         }
 
-        dest = (char *)destBuffer->dest + destOffset;
-
-        outBuffer.dst = dest;
-        outBuffer.size = decompressedSize;
+        outBuffer.dst = (char *)*scratch + *produced;
+        outBuffer.size = available;
         outBuffer.pos = 0;
-
-        inBuffer.src = source;
-        inBuffer.size = sourceSize;
-        inBuffer.pos = 0;
 
         zresult = ZSTD_decompressStream(state->dctx, &outBuffer, &inBuffer);
         if (ZSTD_isError(zresult)) {
             state->error = DecompressorWorkerError_zstd;
             state->zresult = zresult;
             state->errorOffset = frameIndex;
-            return;
+            return -1;
         }
-        else if (zresult || outBuffer.pos != decompressedSize) {
-            state->error = DecompressorWorkerError_sizeMismatch;
-            state->zresult = outBuffer.pos;
+
+        *produced += outBuffer.pos;
+
+        /* zstd returns 0 only when the frame is fully consumed. */
+        if (0 == zresult) {
+            break;
+        }
+
+        /* No progress means the frame is truncated / cannot continue. */
+        if (0 == outBuffer.pos && inBuffer.pos == inBuffer.size) {
+            state->error = DecompressorWorkerError_zstd;
+            state->zresult = zresult;
             state->errorOffset = frameIndex;
-            return;
+            return -1;
+        }
+    }
+
+    /* A declared size is a contract: verify it against what was produced. */
+    if (fp->destSize && *produced != fp->destSize) {
+        state->error = DecompressorWorkerError_sizeMismatch;
+        state->zresult = *produced;
+        state->errorOffset = frameIndex;
+        return -1;
+    }
+
+    return 0;
+}
+
+/* Resolve the output size of one frame lazily, attributing any failure to that
+   frame. A size embedded in the frame header is trusted (the frame asserts it);
+   a caller-supplied declared size is only a contract to verify later. */
+static int resolve_frame_size(DecompressorWorkerState *state, FramePointer *fp,
+                              Py_ssize_t frameIndex, int *sizeIsKnown) {
+    unsigned long long frameContentSize =
+        ZSTD_getFrameContentSize(fp->sourceData, fp->sourceSize);
+
+    *sizeIsKnown = 0;
+
+    if (ZSTD_CONTENTSIZE_ERROR == frameContentSize) {
+        /*
+         * The frame header is unreadable. If the caller supplied an explicit
+         * output size (including zero) we do not depend on reading the header
+         * to allocate, so defer to decompression and let zstd report the true
+         * corruption as a ZstdError (preserving the historical exception
+         * type). Only when we have no other way to size the output do we fail
+         * here.
+         */
+        if (state->hasDeclaredSizes) {
+            *sizeIsKnown = 1;
+            return 0;
+        }
+
+        state->error = DecompressorWorkerError_unknownSize;
+        state->errorOffset = frameIndex;
+        return -1;
+    }
+
+    if (ZSTD_CONTENTSIZE_UNKNOWN == frameContentSize) {
+        /* An explicit caller declaration (including zero for an empty frame)
+           gives us a usable size even though the header omits it. */
+        if (state->hasDeclaredSizes) {
+            *sizeIsKnown = 1;
+            return 0;
+        }
+
+        if (state->requireOutputSizes && 0 == fp->destSize) {
+            state->error = DecompressorWorkerError_unknownSize;
+            state->errorOffset = frameIndex;
+            return -1;
+        }
+
+        /* Streamable without a known size; the produced length is verified
+           against any caller declaration after decompression. */
+        return 0;
+    }
+
+    if (frameContentSize > SIZE_MAX) {
+        state->error = DecompressorWorkerError_memory;
+        state->errorOffset = frameIndex;
+        return -1;
+    }
+
+    *sizeIsKnown = 1;
+
+    if (0 == fp->destSize) {
+        fp->destSize = (size_t)frameContentSize;
+    }
+
+    return 0;
+}
+
+/* The reusable per-worker scratch backs frames whose output size is not known
+   up front. It grows strictly from bytes zstd emits (never from a caller
+   declaration) and is reused across such frames, so its peak footprint is the
+   single largest unsized frame rather than their aggregate. */
+static void decompress_worker(DecompressorWorkerState *state) {
+    Py_ssize_t frameIndex;
+    Py_ssize_t localOffset = 0;
+    Py_ssize_t itemCount = state->endOffset - state->startOffset + 1;
+    FramePointer *framePointers = state->framePointers;
+    DecompressorDestBuffer *destBuffer;
+    void *scratch = NULL;
+    size_t scratchCapacity = 0;
+    size_t totalKnown = 0;
+    size_t packedCapacity = 0;
+    int hasUnknownSize = 0;
+    size_t destOffset = 0;
+
+    assert(NULL == state->destBuffers);
+    assert(0 == state->destCount);
+    assert(itemCount > 0);
+
+    /*
+     * Header pre-pass: resolve every frame's output size from the frame header
+     * alone and sum the trusted total. This reads no payload and allocates
+     * nothing, but lets us size the packed destination exactly up front. A
+     * caller-supplied declared size is never counted here: only the frame's
+     * own embedded size is trusted, so a bogus declaration cannot inflate the
+     * allocation. Any failure is attributed to the specific frame.
+     */
+    for (frameIndex = state->startOffset; frameIndex <= state->endOffset;
+         frameIndex++) {
+        FramePointer *fp = &framePointers[frameIndex];
+        int sizeIsKnown;
+
+        if (resolve_frame_size(state, fp, frameIndex, &sizeIsKnown)) {
+            goto done;
+        }
+
+        if (sizeIsKnown) {
+            if (totalKnown > SIZE_MAX - fp->destSize) {
+                state->error = DecompressorWorkerError_memory;
+                state->errorOffset = frameIndex;
+                goto done;
+            }
+            totalKnown += fp->destSize;
+        }
+        else {
+            hasUnknownSize = 1;
+        }
+    }
+
+    state->destBuffers = calloc(1, sizeof(DecompressorDestBuffer));
+    if (NULL == state->destBuffers) {
+        state->error = DecompressorWorkerError_memory;
+        goto done;
+    }
+    state->destCount = 1;
+    destBuffer = &state->destBuffers[0];
+
+    destBuffer->segments = calloc((size_t)itemCount, sizeof(BufferSegment));
+    if (NULL == destBuffer->segments) {
+        state->error = DecompressorWorkerError_memory;
+        goto done;
+    }
+    destBuffer->segmentsSize = itemCount;
+
+    /*
+     * When every frame's size is known (the common case), allocate the packed
+     * destination once at the exact verified total. This avoids per-frame
+     * realloc churn and keeps peak memory within a small constant of the real
+     * output. With any unknown-size frame, start empty and grow on demand.
+     *
+     * A 1-byte minimum keeps the allocation non-NULL and the resulting
+     * BufferWithSegments non-empty even when a worker's frames are all zero
+     * bytes; the padding byte is never referenced by any segment.
+     */
+    if (!hasUnknownSize) {
+        size_t allocSize = totalKnown ? totalKnown : 1;
+
+        destBuffer->dest = malloc(allocSize);
+        if (NULL == destBuffer->dest) {
+            state->error = DecompressorWorkerError_memory;
+            goto done;
+        }
+        packedCapacity = allocSize;
+        destBuffer->destSize = (Py_ssize_t)allocSize;
+    }
+
+    localOffset = 0;
+
+    for (frameIndex = state->startOffset; frameIndex <= state->endOffset;
+         frameIndex++) {
+        FramePointer *fp = &framePointers[frameIndex];
+        size_t produced;
+
+        if (!hasUnknownSize) {
+            /*
+             * Known-size frame: stream directly into its reserved slice of the
+             * exact-sized packed buffer. No scratch, no copy, no reallocation,
+             * and the destination length is the frame's own asserted size.
+             */
+            ZSTD_inBuffer inBuffer;
+            ZSTD_outBuffer outBuffer;
+            size_t zresult;
+
+            inBuffer.src = fp->sourceData;
+            inBuffer.size = fp->sourceSize;
+            inBuffer.pos = 0;
+
+            outBuffer.dst = (char *)destBuffer->dest + destOffset;
+            outBuffer.size = fp->destSize;
+            outBuffer.pos = 0;
+
+            zresult = ZSTD_decompressStream(state->dctx, &outBuffer, &inBuffer);
+            if (ZSTD_isError(zresult)) {
+                state->error = DecompressorWorkerError_zstd;
+                state->zresult = zresult;
+                state->errorOffset = frameIndex;
+                goto done;
+            }
+            else if (zresult || outBuffer.pos != fp->destSize) {
+                state->error = DecompressorWorkerError_sizeMismatch;
+                state->zresult = outBuffer.pos;
+                state->errorOffset = frameIndex;
+                goto done;
+            }
+
+            produced = outBuffer.pos;
+        }
+        else {
+            /*
+             * Unknown-size frame: decompress into the bounded reusable scratch
+             * (grown only from emitted bytes, never from a claimed size), then
+             * grow the packed destination on demand and copy the bytes.
+             */
+            if (decompress_single_frame(state, fp, frameIndex, &scratch,
+                                        &scratchCapacity, &produced)) {
+                goto done;
+            }
+
+            if (grow_buffer(&destBuffer->dest, &packedCapacity,
+                            destOffset + produced)) {
+                state->error = DecompressorWorkerError_memory;
+                state->errorOffset = frameIndex;
+                goto done;
+            }
+            destBuffer->destSize = (Py_ssize_t)packedCapacity;
+
+            memcpy((char *)destBuffer->dest + destOffset, scratch, produced);
         }
 
         destBuffer->segments[localOffset].offset = destOffset;
-        destBuffer->segments[localOffset].length = outBuffer.pos;
-        destOffset += outBuffer.pos;
+        destBuffer->segments[localOffset].length = produced;
+        destOffset += produced;
         localOffset++;
-        remainingItems--;
     }
 
-    if (destBuffer->destSize > destOffset) {
-        tmpBuf = realloc(destBuffer->dest, destOffset);
-        if (NULL == tmpBuf) {
-            state->error = DecompressorWorkerError_memory;
-            return;
+    /* Finalize the unknown-size path: guarantee a non-NULL, non-empty backing
+       buffer and release geometric slack. A 1-byte minimum lets an all-empty
+       worker still produce a valid BufferWithSegments. */
+    if (hasUnknownSize) {
+        if (NULL == destBuffer->dest) {
+            destBuffer->dest = malloc(1);
+            if (NULL == destBuffer->dest) {
+                state->error = DecompressorWorkerError_memory;
+                goto done;
+            }
+            packedCapacity = 1;
         }
-
-        destBuffer->dest = tmpBuf;
-        destBuffer->destSize = destOffset;
+        else if (packedCapacity > destOffset) {
+            size_t finalSize = destOffset ? destOffset : 1;
+            void *tmpBuf = realloc(destBuffer->dest, finalSize);
+            if (NULL == tmpBuf) {
+                state->error = DecompressorWorkerError_memory;
+                goto done;
+            }
+            destBuffer->dest = tmpBuf;
+            packedCapacity = finalSize;
+        }
+        destBuffer->destSize = (Py_ssize_t)packedCapacity;
     }
+
+done:
+    free(scratch);
 }
 #endif
 
 #ifdef HAVE_ZSTD_POOL_APIS
 ZstdBufferWithSegmentsCollection *
 decompress_from_framesources(ZstdDecompressor *decompressor,
-                             FrameSources *frames, Py_ssize_t threadCount) {
+                             FrameSources *frames, Py_ssize_t threadCount,
+                             int hasDeclaredSizes) {
     Py_ssize_t i = 0;
     int errored = 0;
     Py_ssize_t segmentsCount;
@@ -1193,12 +1317,8 @@ decompress_from_framesources(ZstdDecompressor *decompressor,
     Py_ssize_t resultIndex;
     ZstdBufferWithSegmentsCollection *result = NULL;
     FramePointer *framePointers = frames->frames;
-    unsigned long long workerBytes = 0;
-    Py_ssize_t currentThread = 0;
-    Py_ssize_t workerStartOffset = 0;
     POOL_ctx *pool = NULL;
     DecompressorWorkerState *workerStates = NULL;
-    unsigned long long bytesPerWorker;
 
     /* Caller should normalize 0 and negative values to 1 or larger. */
     assert(threadCount >= 1);
@@ -1234,14 +1354,6 @@ decompress_from_framesources(ZstdDecompressor *decompressor,
         }
     }
 
-    bytesPerWorker = frames->compressedSize / threadCount;
-
-    if (bytesPerWorker > SIZE_MAX) {
-        PyErr_SetString(ZstdError,
-                        "too much data per worker for this platform");
-        goto finally;
-    }
-
     for (i = 0; i < threadCount; i++) {
         size_t zresult;
 
@@ -1264,60 +1376,38 @@ decompress_from_framesources(ZstdDecompressor *decompressor,
 
         workerStates[i].framePointers = framePointers;
         workerStates[i].requireOutputSizes = 1;
+        workerStates[i].hasDeclaredSizes = hasDeclaredSizes;
     }
 
     Py_BEGIN_ALLOW_THREADS
-        /* There are many ways to split work among workers.
+        /* Partition frames into threadCount contiguous, non-empty index ranges.
 
-           For now, we take a simple approach of splitting work so each worker
-           gets roughly the same number of input bytes. This will result in more
-           starvation than running N>threadCount jobs. But it avoids
-           complications around state tracking, which could involve extra
-           locking.
-        */
-        for (i = 0; i < frames->framesSize; i++) {
-        workerBytes += frames->frames[i].sourceSize;
+           A byte-budget split could hand a worker an empty range when a single
+           frame already exceeded the per-worker budget, silently idling a
+           worker. Index-based ranges guarantee every worker owns at least one
+           frame and that the ranges are disjoint and together cover every
+           input exactly once, in order. */
+        for (i = 0; i < threadCount; i++) {
+            Py_ssize_t start =
+                (Py_ssize_t)(((unsigned long long)i * frames->framesSize) /
+                             (unsigned long long)threadCount);
+            Py_ssize_t end =
+                (Py_ssize_t)(((unsigned long long)(i + 1) *
+                              frames->framesSize) /
+                             (unsigned long long)threadCount) -
+                1;
 
-        /*
-         * The last worker/thread needs to handle all remaining work. Don't
-         * trigger it prematurely. Defer to the block outside of the loop.
-         * (But still process this loop so workerBytes is correct.
-         */
-        if (currentThread == threadCount - 1) {
-            continue;
-        }
-
-        if (workerBytes >= bytesPerWorker) {
-            workerStates[currentThread].startOffset = workerStartOffset;
-            workerStates[currentThread].endOffset = i;
-            workerStates[currentThread].totalSourceSize = workerBytes;
+            workerStates[i].startOffset = start;
+            workerStates[i].endOffset = end;
 
             if (threadCount > 1) {
                 POOL_add(pool, (POOL_function)decompress_worker,
-                         &workerStates[currentThread]);
+                         &workerStates[i]);
             }
             else {
-                decompress_worker(&workerStates[currentThread]);
+                decompress_worker(&workerStates[i]);
             }
-            currentThread++;
-            workerStartOffset = i + 1;
-            workerBytes = 0;
         }
-    }
-
-    if (workerBytes) {
-        workerStates[currentThread].startOffset = workerStartOffset;
-        workerStates[currentThread].endOffset = frames->framesSize - 1;
-        workerStates[currentThread].totalSourceSize = workerBytes;
-
-        if (threadCount > 1) {
-            POOL_add(pool, (POOL_function)decompress_worker,
-                     &workerStates[currentThread]);
-        }
-        else {
-            decompress_worker(&workerStates[currentThread]);
-        }
-    }
 
     if (threadCount > 1) {
         POOL_free(pool);
@@ -1695,7 +1785,8 @@ Decompressor_multi_decompress_to_buffer(ZstdDecompressor *self, PyObject *args,
     frameSources.framesSize = frameCount;
     frameSources.compressedSize = totalInputSize;
 
-    result = decompress_from_framesources(self, &frameSources, threads);
+    result = decompress_from_framesources(self, &frameSources, threads,
+                                          frameSizesP != NULL);
 
 finally:
     if (frameSizes.buf) {
