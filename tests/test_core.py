@@ -1151,6 +1151,88 @@ def test_cull_timeout(cache):
                     cache.cull()
 
 
+def test_cull_keeps_open_stream_available(cache):
+    # Evicting an object while a streaming reader is open must not disturb
+    # the bytes the reader still serves.
+    cache.reset('cull_limit', 0)
+    blob = b'z' * (4 * cache.disk_min_file_size)
+    cache.set('pinned', blob)
+    digest = hashlib.sha256(blob).hexdigest()
+
+    reader = cache.read('pinned')
+    try:
+        cache.reset('size_limit', 0)
+        assert 'pinned' not in cache
+        assert cache.disk.ghost_size == len(blob)
+        assert hashlib.sha256(reader.read()).hexdigest() == digest
+    finally:
+        reader.close()
+
+    assert cache.disk.ghost_size == 0
+    assert cache.check() == []
+
+
+def test_read_miss_while_evicted_is_explicit(cache):
+    cache.reset('cull_limit', 0)
+    blob = b'q' * (4 * cache.disk_min_file_size)
+    cache.set('gone', blob)
+
+    reader = cache.read('gone')
+    cache.reset('size_limit', 0)
+
+    assert cache.get('gone') is None
+    with pytest.raises(KeyError):
+        cache.read('gone')
+    reader.close()
+
+
+def test_set_waits_for_reader_reclamation(cache):
+    cache.reset('cull_limit', 10)
+    big = b'w' * (8 * cache.disk_min_file_size)
+    small = b's' * (2 * cache.disk_min_file_size)
+    cache.set('pinned', big)
+
+    reader = cache.read('pinned')
+    cache.reset('size_limit', 4 * cache.disk_min_file_size)
+    assert cache.disk.ghost_size == len(big)
+
+    errors = []
+
+    def writer():
+        try:
+            cache.set('replacement', small)
+        except Exception as exc:  # pragma: no cover - reported below
+            errors.append(exc)
+
+    thread = threading.Thread(target=writer)
+    thread.start()
+    thread.join(timeout=1)
+    assert thread.is_alive(), 'writer must wait while readers pin the disk'
+
+    reader.close()
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert errors == []
+    assert cache.disk.ghost_size == 0
+    assert cache['replacement'] == small
+
+
+def test_volume_counts_ghost_blocks(cache):
+    cache.reset('cull_limit', 0)
+    blob = b'g' * (4 * cache.disk_min_file_size)
+    cache.set('pinned', blob)
+
+    before = cache.volume()
+    reader = cache.read('pinned')
+    cache.reset('size_limit', 0)
+
+    # The reported volume still covers the unlinked-but-open value file.
+    assert cache.volume() >= len(blob)
+    assert cache.volume() >= before - len(blob)
+    reader.close()
+    assert cache.disk.ghost_size == 0
+
+
 def test_key_roundtrip(cache):
     key_part_0 = 'part0'
     key_part_1 = 'part1'

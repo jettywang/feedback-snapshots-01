@@ -100,6 +100,38 @@ EVICTION_POLICY = {
 }
 
 
+class TrackedReader(io.BufferedReader):
+    """File reader that releases its reservation when closed.
+
+    The backing value file may be unlinked while this reader is still open.
+    Closing (or garbage collecting) the reader notifies the owning
+    :class:`Disk` so that the disk blocks held by the now-unlinked file can
+    be reclaimed.
+
+    """
+
+    def __init__(self, raw, disk, filename):
+        super().__init__(raw)
+        self._disk = disk
+        self._filename = filename
+        self._released = False
+
+    def close(self):
+        if not self._released:
+            self._released = True
+            disk, filename = self._disk, self._filename
+            self._disk, self._filename = None, None
+            super().close()
+            disk._release_reader(filename)
+        else:
+            super().close()
+
+    def __del__(self):
+        # Reclaim reservation if a caller dropped the handle without closing.
+        with cl.suppress(Exception):
+            self.close()
+
+
 class Disk:
     """Cache key and value serialization for SQLite database and files."""
 
@@ -114,6 +146,15 @@ class Disk:
         self._directory = directory
         self.min_file_size = min_file_size
         self.pickle_protocol = pickle_protocol
+        # Readers currently streaming value files. Keys are relative
+        # filenames and values are the number of open readers.
+        self._readers = {}
+        # Value files unlinked while readers held them open. Maps the
+        # relative filename to the on-disk size still reserved.
+        self._ghosts = {}
+        # Total bytes held by unlinked files with open readers.
+        self.ghost_size = 0
+        self._ref_lock = threading.Condition()
 
     def hash(self, key):
         """Compute portable hash for `key`.
@@ -268,7 +309,7 @@ class Disk:
             return bytes(value) if type(value) is sqlite3.Binary else value
         elif mode == MODE_BINARY:
             if read:
-                return open(op.join(self._directory, filename), 'rb')
+                return self._open_reader(filename)
             else:
                 with open(op.join(self._directory, filename), 'rb') as reader:
                     return reader.read()
@@ -309,11 +350,66 @@ class Disk:
         full_path = op.join(self._directory, filename)
         return filename, full_path
 
+    def _open_reader(self, filename):
+        """Open a tracked binary reader for the value at `filename`.
+
+        The reservation is registered before the file is opened so that a
+        concurrent :meth:`remove` can never miss an active reader. If the file
+        was already unlinked, an :class:`IOError` is raised and the caller
+        treats the key as a miss.
+
+        """
+        full_path = op.join(self._directory, filename)
+        with self._ref_lock:
+            self._readers[filename] = self._readers.get(filename, 0) + 1
+            try:
+                raw = open(full_path, 'rb')
+            except OSError:
+                count = self._readers[filename] - 1
+                if count:
+                    self._readers[filename] = count
+                else:
+                    del self._readers[filename]
+                raise
+            return TrackedReader(raw, self, filename)
+
+    def _release_reader(self, filename):
+        """Release a reader reservation and reclaim any ghost reservation."""
+        with self._ref_lock:
+            count = self._readers.get(filename, 0) - 1
+            if count > 0:
+                self._readers[filename] = count
+                return
+            self._readers.pop(filename, None)
+            reserved = self._ghosts.pop(filename, None)
+            if reserved is not None:
+                self.ghost_size -= reserved
+            self._ref_lock.notify_all()
+
+    def wait_for_reclaim(self, timeout):
+        """Wait up to `timeout` seconds for ghost blocks to be reclaimed.
+
+        :param float timeout: maximum seconds to wait
+        :return: True if ghost space was reclaimed, False on timeout
+
+        """
+        with self._ref_lock:
+            if self.ghost_size == 0:
+                return True
+            return self._ref_lock.wait_for(
+                lambda: self.ghost_size == 0, timeout
+            )
+
     def remove(self, file_path):
         """Remove a file given by `file_path`.
 
         This method is cross-thread and cross-process safe. If an OSError
         occurs, it is suppressed.
+
+        When readers are streaming the file, it is unlinked immediately but
+        its blocks remain reserved until every reader closes. The reserved
+        bytes are exposed in :attr:`ghost_size` so the cache accounts for the
+        real on-disk footprint while the file stays open.
 
         :param str file_path: relative path to file
 
@@ -321,11 +417,27 @@ class Disk:
         full_path = op.join(self._directory, file_path)
         full_dir, _ = op.split(full_path)
 
-        # Suppress OSError that may occur if two caches attempt to delete the
-        # same file or directory at the same time.
+        with self._ref_lock:
+            reserved = op.getsize(full_path) if op.exists(full_path) else None
+            active = self._readers.get(file_path, 0) > 0
 
-        with cl.suppress(OSError):
-            os.remove(full_path)
+            # Suppress OSError that may occur if two caches attempt to delete
+            # the same file or directory at the same time. Only account for
+            # the reservation when the unlink actually succeeds.
+
+            removed = False
+            with cl.suppress(OSError):
+                os.remove(full_path)
+                removed = True
+
+            if (
+                removed
+                and active
+                and reserved is not None
+                and file_path not in self._ghosts
+            ):
+                self._ghosts[file_path] = reserved
+                self.ghost_size += reserved
 
         with cl.suppress(OSError):
             os.removedirs(full_dir)
@@ -441,6 +553,7 @@ class Cache:
         self._timeout = 0  # Manually handle retries during initialization.
         self._local = threading.local()
         self._txn_id = None
+        self._initialized = False
 
         if not op.isdir(directory):
             try:
@@ -589,6 +702,7 @@ class Cache:
         self.close()
         self._timeout = timeout
         self._sql  # pylint: disable=pointless-statement
+        self._initialized = True
 
     @property
     def directory(self):
@@ -769,6 +883,7 @@ class Cache:
         now = time.time()
         db_key, raw = self._disk.put(key)
         expire_time = None if expire is None else now + expire
+        self._await_capacity(retry)
         size, mode, filename, db_value = self._disk.store(value, read, key=key)
         columns = (expire_time, tag, size, mode, filename, db_value)
 
@@ -909,13 +1024,22 @@ class Cache:
 
         select_policy = EVICTION_POLICY[self.eviction_policy]['cull']
 
-        if select_policy is None or self.volume() < self.size_limit:
+        if select_policy is None or limit is not None:
             return
 
-        select_filename = select_policy.format(fields='filename', now=now)
-        rows = sql(select_filename, (cull_limit,)).fetchall()
+        # Keep evicting while the real on-disk footprint (value files recorded
+        # in the database plus value files unlinked while readers stream them)
+        # exceeds the size limit. A bounded number of rows are removed per
+        # round so a single write cannot monopolize the database lock.
 
-        if rows:
+        select_filename = select_policy.format(fields='filename', now=now)
+
+        while self.volume() >= self.size_limit and cull_limit > 0:
+            rows = sql(select_filename, (cull_limit,)).fetchall()
+
+            if not rows:
+                break
+
             delete = 'DELETE FROM Cache WHERE rowid IN (%s)' % (
                 select_policy.format(fields='rowid', now=now)
             )
@@ -923,6 +1047,11 @@ class Cache:
 
             for (filename,) in rows:
                 cleanup(filename)
+
+            cull_limit -= len(rows)
+
+            if self.volume() < self.size_limit:
+                break
 
     def touch(self, key, expire=None, retry=False):
         """Touch `key` in cache and update `expire` time.
@@ -989,6 +1118,7 @@ class Cache:
         now = time.time()
         db_key, raw = self._disk.put(key)
         expire_time = None if expire is None else now + expire
+        self._await_capacity(retry)
         size, mode, filename, db_value = self._disk.store(value, read, key=key)
         columns = (expire_time, tag, size, mode, filename, db_value)
 
@@ -1446,6 +1576,7 @@ class Cache:
         now = time.time()
         raw = True
         expire_time = None if expire is None else now + expire
+        self._await_capacity(retry)
         size, mode, filename, db_value = self._disk.store(value, read)
         columns = (expire_time, tag, size, mode, filename, db_value)
         order = {'back': 'DESC', 'front': 'ASC'}
@@ -2327,15 +2458,60 @@ class Cache:
 
         return result
 
+    def _await_capacity(self, retry):
+        """Make room before storing a new value on disk.
+
+        Cull evictable rows first. If the size limit is still exceeded, the
+        remaining footprint must consist of value files held open by active
+        readers. Block until those readers close and their blocks are
+        reclaimed instead of letting actual disk usage grow without bound.
+
+        :raises Timeout: if capacity cannot be reclaimed in time
+
+        """
+        if self.cull_limit == 0:
+            return
+
+        self.cull(retry=retry)
+
+        if EVICTION_POLICY[self.eviction_policy]['cull'] is None:
+            return
+
+        deadline = None
+
+        while self.volume() >= self.size_limit:
+            if self._disk.ghost_size == 0:
+                # Nothing is held by readers yet culling cannot make room
+                # (for example a single value larger than the limit). Avoid
+                # blocking forever on unreclaimable space.
+                break
+
+            if deadline is None:
+                deadline = time.monotonic() + self._timeout
+
+            remaining = deadline - time.monotonic()
+
+            if remaining <= 0:
+                raise Timeout
+
+            if not self._disk.wait_for_reclaim(remaining):
+                raise Timeout
+
+            self.cull(retry=retry)
+
     def volume(self):
         """Return estimated total size of cache on disk.
+
+        Includes value files that have been unlinked while readers still hold
+        them open, because their blocks remain allocated on disk until the
+        last reader closes.
 
         :return: size in bytes
 
         """
         ((page_count,),) = self._sql('PRAGMA page_count').fetchall()
         total_size = self._page_size * page_count + self.reset('size')
-        return total_size
+        return total_size + self._disk.ghost_size
 
     def close(self):
         """Close database connection."""
@@ -2452,4 +2628,10 @@ class Cache:
             setattr(self._disk, attr, value)
 
         setattr(self, key, value)
+
+        if key == 'size_limit' and self._initialized:
+            # Apply a tightened limit promptly once the cache is fully
+            # initialized and the Cache table exists.
+            self.cull()
+
         return value
