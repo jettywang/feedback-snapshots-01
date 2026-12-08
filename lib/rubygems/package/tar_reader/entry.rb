@@ -54,6 +54,23 @@ class Gem::Package::TarReader::Entry
   end
 
   ##
+  # Byte offset in the package stream of the first data byte of this entry,
+  # immediately after its 512-byte header block.
+
+  def data_offset
+    @orig_pos
+  end
+
+  ##
+  # Number of zero padding bytes after the declared entry data that round
+  # the member up to the next 512-byte TAR block boundary.  This padding is
+  # normal TAR framing and must not be confused with truncated content.
+
+  def padding_size
+    (512 - (@header.size % 512)) % 512
+  end
+
+  ##
   # Closes the tar entry
 
   def close

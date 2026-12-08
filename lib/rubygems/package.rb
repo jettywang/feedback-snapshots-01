@@ -419,14 +419,21 @@ EOM
   end
 
   ##
-  # A list of file names contained in this gem
+  # A list of file names contained in this gem.
+  #
+  # The list is only returned after the package (outer TAR boundaries and
+  # the complete +data.tar.gz+ gzip/TAR stream) has been verified.  A
+  # corrupted package raises a classified +Gem::Package::StructureError+ and
+  # never leaves a partial list cached on this package.
 
   def contents
     return @contents if @contents
 
     verify unless @spec
 
-    @contents = []
+    return @contents if @contents
+
+    names = nil
 
     @gem.with_read_io do |io|
       gem_tar = Gem::Package::TarReader.new io
@@ -434,17 +441,34 @@ EOM
       gem_tar.each do |entry|
         next unless entry.full_name == "data.tar.gz"
 
-        open_tar_gz entry do |pkg_tar|
-          pkg_tar.each do |contents_entry|
-            @contents << contents_entry.full_name
-          end
-        end
-
-        return @contents
+        names = list_data_contents(entry)
+        break # ignore further entries
       end
     end
+
+    @contents = names || []
+  rescue Gem::Package::StructureError
+    @contents = nil
+    raise
   rescue Zlib::GzipFile::Error, EOFError, Gem::Package::TarInvalidError => e
+    @contents = nil
     raise Gem::Package::FormatError.new e.message, @gem
+  end
+
+  ##
+  # Performs a strict streaming inspection of this package and returns a
+  # +Gem::Package::Inspector::Result+ containing the confirmed spec, outer
+  # member ranges/hashes and the inner file list with per-item hashes.
+  #
+  # Unlike #verify, every nested layer is consumed to its natural end and
+  # the result is only returned when the whole package is consistent.  Use
+  # this from a cache service that needs to distinguish an incomplete outer
+  # TAR member, an unfinished inner gzip stream and normal block padding.
+
+  def inspect(algorithms: %w[SHA256], load_spec: true)
+    @inspection ||= Gem::Package::Inspector.inspect(
+      @gem, algorithms: algorithms, load_spec: load_spec
+    )
   end
 
   ##
@@ -461,9 +485,23 @@ EOM
     return @digests if algorithms.nil? || algorithms.empty?
 
     buf = String.new(capacity: 16_384, encoding: Encoding::BINARY)
-    until entry.eof?
-      entry.readpartial(16_384, buf)
-      algorithms.each_value {|digester| digester << buf }
+    begin
+      until entry.eof?
+        entry.readpartial(16_384, buf)
+        algorithms.each_value {|digester| digester << buf }
+      end
+    rescue EOFError
+      raise Gem::Package::TruncatedMemberError.new(
+        "outer TAR member #{entry.full_name.inspect} is truncated: header " \
+          "declares #{entry.size} bytes but the stream ended after " \
+          "#{entry.bytes_read}",
+        @gem,
+        member: entry.full_name,
+        offset: entry.data_offset - 512,
+        declared_size: entry.size,
+        available_size: entry.bytes_read,
+        data_offset: entry.data_offset
+      )
     end
     entry.rewind
 
@@ -654,26 +692,85 @@ EOM
         @spec = Gem::Specification.from_yaml limit_read(gzio, "metadata.gz", limit)
       end
     end
+  rescue Zlib::GzipFile::Error, EOFError => e
+    raise Gem::Package::TruncatedGzipError.new(
+      "gzip stream in outer TAR member #{entry.full_name.inspect} is not " \
+        "finished: #{e.message}",
+      @gem,
+      member: entry.full_name,
+      offset: entry.data_offset,
+      stage: :gzip
+    )
   end
 
   ##
   # Opens +io+ as a gzipped tar archive
+  #
+  # When +strict+ is true the remaining gzip data is consumed after the
+  # yielded TAR block finishes, so a truncated gzip tail raises instead of
+  # being swallowed.  Listing/verification use strict mode; extraction keeps
+  # the historical drain that only avoids the unfinished-zstream warning.
 
-  def open_tar_gz(io) # :nodoc:
+  def open_tar_gz(io, strict: false) # :nodoc:
     Zlib::GzipReader.wrap io do |gzio|
       tar = Gem::Package::TarReader.new gzio
 
-      yield tar
-    ensure
-      # Consume remaining gzip data to prevent the
-      # "attempt to close unfinished zstream; reset forced" warning
-      # when the GzipReader is closed with unconsumed compressed data.
       begin
-        IO.copy_stream(gzio, IO::NULL)
-      rescue Zlib::GzipFile::Error, IOError
-        nil
+        yield tar
+      ensure
+        if strict
+          IO.copy_stream(gzio, IO::NULL)
+        else
+          # Consume remaining gzip data to prevent the
+          # "attempt to close unfinished zstream; reset forced" warning
+          # when the GzipReader is closed with unconsumed compressed data.
+          begin
+            IO.copy_stream(gzio, IO::NULL)
+          rescue Zlib::GzipFile::Error, IOError
+            nil
+          end
+        end
       end
     end
+  end
+
+  ##
+  # Lists the inner file names of the +data.tar.gz+ outer entry +entry+,
+  # requiring both the inner TAR and the enclosing gzip stream to end
+  # cleanly.  Failures are converted into classified structure errors that
+  # name the outer member.
+
+  def list_data_contents(entry) # :nodoc:
+    names = []
+
+    open_tar_gz(entry, strict: true) do |pkg_tar|
+      pkg_tar.each do |contents_entry|
+        names << contents_entry.full_name
+      end
+    end
+
+    names
+  rescue Zlib::GzipFile::Error => e
+    raise Gem::Package::TruncatedGzipError.new(
+      "gzip stream in outer TAR member #{entry.full_name.inspect} is not " \
+        "finished: #{e.message}",
+      @gem,
+      member: entry.full_name,
+      offset: entry.data_offset,
+      stage: :gzip
+    )
+  rescue EOFError => e
+    raise Gem::Package::TruncatedGzipError.new(
+      "content archive #{entry.full_name.inspect} is truncated: #{e.message}",
+      @gem,
+      member: entry.full_name,
+      offset: entry.data_offset,
+      stage: :inner_tar
+    )
+  rescue Gem::Package::TarInvalidError => e
+    raise Gem::Package::TruncatedGzipError.new(
+      e.message, @gem, member: entry.full_name, stage: :inner_tar
+    )
   end
 
   ##
@@ -682,11 +779,49 @@ EOM
   def read_checksums(gem)
     Gem.load_yaml
 
+    checksum_entry = nil
     @checksums = gem.seek "checksums.yaml.gz" do |entry|
+      checksum_entry = entry
+      assert_entry_complete! entry
       Zlib::GzipReader.wrap entry do |gz_io|
         Gem::SafeYAML.safe_load limit_read(gz_io, "checksums.yaml.gz", 10 * 1024 * 1024)
       end
     end
+  rescue Zlib::GzipFile::Error, EOFError => e
+    raise Gem::Package::TruncatedGzipError.new(
+      "gzip stream in outer TAR member \"checksums.yaml.gz\" is not finished: #{e.message}",
+      @gem,
+      member: "checksums.yaml.gz",
+      offset: checksum_entry&.data_offset,
+      stage: :gzip
+    )
+  end
+
+  ##
+  # Reads the complete declared payload of +entry+ in bounded chunks and
+  # rewinds it, raising a classified outer-truncation error when the stream
+  # ends before the header size is reached.  This keeps an insufficient outer
+  # TAR member distinct from a truncated gzip stream inside a complete member.
+
+  def assert_entry_complete!(entry) # :nodoc:
+    buffer = String.new(capacity: 16_384, encoding: Encoding::BINARY)
+
+    until entry.eof?
+      entry.readpartial(16_384, buffer)
+    end
+
+    entry.rewind
+  rescue EOFError
+    raise Gem::Package::TruncatedMemberError.new(
+      "outer TAR member #{entry.full_name.inspect} is truncated: header declares " \
+        "#{entry.size} bytes but the stream ended after #{entry.bytes_read}",
+      @gem,
+      member: entry.full_name,
+      offset: entry.data_offset - 512,
+      declared_size: entry.size,
+      available_size: entry.bytes_read,
+      data_offset: entry.data_offset
+    )
   end
 
   ##
@@ -737,8 +872,7 @@ EOM
   # #spec
 
   def verify
-    @files     = []
-    @spec      = nil
+    reset_verification_state!
 
     @gem.with_read_io do |io|
       Gem::Package::TarReader.new io do |reader|
@@ -754,13 +888,31 @@ EOM
 
     true
   rescue Gem::Security::Exception
-    @spec = nil
-    @files = []
+    reset_verification_state!
+    raise
+  rescue Gem::Package::StructureError
+    reset_verification_state!
     raise
   rescue Errno::ENOENT => e
+    reset_verification_state!
     raise Gem::Package::FormatError.new e.message
   rescue Zlib::GzipFile::Error, EOFError, Gem::Package::TarInvalidError => e
+    reset_verification_state!
     raise Gem::Package::FormatError.new e.message, @gem
+  end
+
+  private
+
+  ##
+  # Clears every memoized result of a failed or restarted verification so a
+  # corrupted package can never leave a partially confirmed spec or file
+  # list reachable through #spec, #contents or #inspect.
+
+  def reset_verification_state!
+    @files      = []
+    @spec       = nil
+    @contents   = nil
+    @inspection = nil
   end
 
   private
@@ -922,6 +1074,14 @@ EOM
     end
 
     load_spec_from_metadata entry
+
+    if file_name == "data.tar.gz"
+      # Validate the nested content archive itself: outer hashing and
+      # checksums only cover the compressed bytes and cannot tell a
+      # truncated gzip/TAR stream from a complete one.  The confirmed list
+      # is published on @contents only once the whole archive reads cleanly.
+      @contents = list_data_contents(entry)
+    end
   rescue StandardError
     warn "Exception while verifying #{@gem.path}"
     raise
@@ -983,6 +1143,7 @@ EOM
   end
 end
 
+require_relative "package/structure_errors"
 require_relative "package/digest_io"
 require_relative "package/source"
 require_relative "package/file_source"
@@ -992,3 +1153,4 @@ require_relative "package/tar_header"
 require_relative "package/tar_reader"
 require_relative "package/tar_reader/entry"
 require_relative "package/tar_writer"
+require_relative "package/inspector"

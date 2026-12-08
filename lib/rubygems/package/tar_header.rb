@@ -102,6 +102,18 @@ class Gem::Package::TarHeader
 
   def self.from(stream)
     header = stream.read 512
+    from_block header
+  end
+
+  ##
+  # Parses a raw 512-byte tar header block already read from a stream.  A
+  # +nil+ block means clean end of stream and yields the empty header; a
+  # short block is parsed permissively so low-level callers that only supply
+  # the fields they need keep working.  Package-level readers use
+  # Gem::Package::TarReader's strict mode to reject truncated header blocks.
+
+  def self.from_block(header)
+    return EMPTY if header.nil?
     return EMPTY if header == EMPTY_HEADER
 
     fields = header.unpack UNPACK_FORMAT

@@ -1692,12 +1692,15 @@ class TestGemPackage < Gem::Package::TarTestCase
 
     e = nil
     out_err = capture_output do
-      e = assert_raise Gem::Package::FormatError do
+      e = assert_raise Gem::Package::TruncatedMemberError do
         package.verify
       end
     end
 
-    assert_match(/(EOFError|end of file reached) in corrupt.gem/i, e.message)
+    assert_equal "metadata.gz", e.member
+    assert_equal 999, e.declared_size
+    assert_equal 0, e.available_size
+    assert_match(/outer TAR member "metadata\.gz" is truncated.*in corrupt\.gem/i, e.message)
     assert_equal(["", "Exception while verifying corrupt.gem\n"], out_err)
   end
 
@@ -1710,11 +1713,13 @@ class TestGemPackage < Gem::Package::TarTestCase
 
     package = Gem::Package.new "corrupt.gem"
 
-    e = assert_raise Gem::Package::FormatError do
+    e = assert_raise Gem::Package::TruncatedMemberError do
       package.verify
     end
 
-    assert_equal "not in gzip format in corrupt.gem", e.message
+    assert_equal "checksums.yaml.gz", e.member
+    assert_equal 100, e.declared_size
+    assert_match(/outer TAR member "checksums\.yaml\.gz" is truncated.*in corrupt\.gem/i, e.message)
   end
 
   def test_verify_corrupt_tar_data_entry
@@ -1728,12 +1733,15 @@ class TestGemPackage < Gem::Package::TarTestCase
 
     e = nil
     out_err = capture_output do
-      e = assert_raise Gem::Package::FormatError do
+      e = assert_raise Gem::Package::TruncatedMemberError do
         package.verify
       end
     end
 
-    assert_match(/(EOFError|end of file reached) in corrupt.gem/i, e.message)
+    assert_equal "data.tar.gz", e.member
+    assert_equal 100, e.declared_size
+    assert_equal 0, e.available_size
+    assert_match(/outer TAR member "data\.tar\.gz" is truncated.*in corrupt\.gem/i, e.message)
     assert_equal(["", "Exception while verifying corrupt.gem\n"], out_err)
   end
 
@@ -1757,17 +1765,20 @@ class TestGemPackage < Gem::Package::TarTestCase
 
     package = Gem::Package.new "corrupt.gem"
 
-    e = assert_raise Gem::Package::FormatError do
+    e = assert_raise Gem::Package::TruncatedGzipError do
       package.contents
     end
 
-    assert_match(/(EOFError|end of file reached) in corrupt.gem/i, e.message)
+    assert_equal "data.tar.gz", e.member
+    assert_equal :inner_tar, e.stage
+    assert_match(/(EOFError|end of file reached|truncated).*in corrupt\.gem/i, e.message)
 
-    e = assert_raise Gem::Package::FormatError do
+    e = assert_raise Gem::Package::TruncatedGzipError do
       package.extract_files @destination
     end
 
-    assert_match(/(EOFError|end of file reached) in corrupt.gem/i, e.message)
+    assert_equal "data.tar.gz", e.member
+    assert_match(/(EOFError|end of file reached|truncated).*in corrupt\.gem/i, e.message)
   end
 
   def test_verify_empty
