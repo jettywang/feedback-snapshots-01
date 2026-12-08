@@ -1,0 +1,16 @@
+{
+  "role": "old",
+  "run_id": "20261208-181222-70dcb6",
+  "submitted": 71,
+  "done": 71,
+  "failed": 0,
+  "latency_ms": {
+    "min": 10,
+    "median": 19,
+    "p95": 30,
+    "max": 385
+  },
+  "failures": [],
+  "finished_at_ms": 1796753700213,
+  "wall_seconds": 156.32
+}

@@ -1,0 +1,65 @@
+# Containerized realization of the two-broker cutover drill.
+#
+# The executed evidence in drill/out/REPORT.md was produced by the sanctioned
+# Linux lab fixture (`.feedback/lab.py`): the harness provisioned the two
+# independent Redis broker containers (LAB_OLD_HOST / LAB_NEW_HOST) and the
+# orchestrator supervised independent Beat/worker/writer/proxy processes inside
+# the lab peer container.  This compose file reproduces the same topology on a
+# normal Docker host: two independent broker containers plus one drill
+# controller container that runs the identical orchestrator, which supervises
+# the independent Beat-old/new, worker-old/new, fault-proxy and concurrent
+# writer role processes (separate PIDs/logs) against the two brokers.
+#
+# Run from the repository root:
+#   docker compose -f drill/docker-compose.yml up --build --abort-on-container-exit
+#   cat drill/out/REPORT.md
+#
+# The controller exits 0 on PASS (all invariants) and non-zero otherwise.
+services:
+  redis-old:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [drill-net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  redis-new:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [drill-net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  drill:
+    build:
+      context: ..
+      dockerfile: drill/docker/Dockerfile.drill
+    image: celery-cutover-drill:latest
+    depends_on:
+      redis-old:
+        condition: service_healthy
+      redis-new:
+        condition: service_healthy
+    environment:
+      LAB_OLD_HOST: redis-old
+      LAB_OLD_PORT: "6379"
+      LAB_NEW_HOST: redis-new
+      LAB_NEW_PORT: "6379"
+      DRILL_OUT: /work/drill/out
+      DRILL_PROXY_PORT: "16379"
+      DRILL_CONTROL_PORT: "16380"
+    volumes:
+      - ..:/work
+    working_dir: /work
+    networks: [drill-net]
+    restart: "no"
+
+networks:
+  drill-net:
+    driver: bridge

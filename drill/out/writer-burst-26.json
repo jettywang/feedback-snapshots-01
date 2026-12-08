@@ -1,0 +1,16 @@
+{
+  "role": "burst",
+  "run_id": "20261208-181222-70dcb6",
+  "submitted": 16,
+  "done": 16,
+  "failed": 0,
+  "latency_ms": {
+    "min": 568,
+    "median": 711,
+    "p95": 812,
+    "max": 834
+  },
+  "failures": [],
+  "finished_at_ms": 1796753630551,
+  "wall_seconds": 86.66
+}

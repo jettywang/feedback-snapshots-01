@@ -1,0 +1,18 @@
+# Drill controller image: installs the exact pinned dependency baseline used by
+# the Linux lab fixture (.feedback/requirements.txt).  The Celery source tree is
+# bind-mounted at /work by docker-compose and imported from there (the exercise
+# runs the workspace's own Celery 5.7.0 checkout).
+FROM python:3.13-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/work
+
+WORKDIR /work
+
+COPY .feedback/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# The orchestrator spawns celery beat/worker and writer roles as child
+# processes; the source tree is provided by the compose bind mount.
+CMD ["python", "-m", "drill.run_drill"]

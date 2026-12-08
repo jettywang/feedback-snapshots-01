@@ -1,0 +1,1 @@
+DRILL_VERDICT=PASS checks=8/8 slots=32/32 manual=213/213 manual_failed=0

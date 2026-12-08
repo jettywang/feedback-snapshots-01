@@ -1,0 +1,24 @@
+celery beat v5.7.0 (collider) is starting.
+__    -    ... __   -        _
+LocalTime -> 2026-12-08 18:12:23
+Configuration ->
+    . broker -> redis://:**@127.0.0.1:16379/0
+    . loader -> celery.loaders.app.AppLoader
+    . scheduler -> drill.fenced_scheduler.FencedSlotScheduler
+
+    . logfile -> [stderr]@%INFO
+    . maxinterval -> now (0.2s)
+
+[2026-12-08 18:12:23,566: INFO/MainProcess] beat: Starting...
+[2026-12-08 18:12:23,575: INFO/MainProcess] FencedSlotScheduler constructed profile=old offset=400ms pid=21
+[2026-12-08 18:12:49,739: INFO/MainProcess] dispatched reconcile-g000 -> drill-1b756946d19f479db9e2c04f7307286d (latency=-314ms, owner=beat-old)
+[2026-12-08 18:12:49,740: INFO/MainProcess] dispatched rollup-g000 -> drill-039e9c810d1b4db5a9772c58e912c1dd (latency=-260ms, owner=beat-old)
+[2026-12-08 18:12:59,712: INFO/MainProcess] dispatched reconcile-g002 -> drill-251dc4eaf2a94949a7757e8032bcc37a (latency=-289ms, owner=beat-old)
+[2026-12-08 18:13:09,649: INFO/MainProcess] dispatched reconcile-g004 -> drill-6ddb503334e74626a860068e1c65d0ad (latency=-352ms, owner=beat-old)
+[2026-12-08 18:13:09,649: INFO/MainProcess] dispatched rollup-g004 -> drill-69656c8ebfca4e5d80d0b7e68f45770e (latency=-351ms, owner=beat-old)
+[2026-12-08 18:13:19,724: INFO/MainProcess] dispatched reconcile-g006 -> drill-751e55005af243e89478ae9ab92d277b (latency=-277ms, owner=beat-old)
+[2026-12-08 18:13:29,742: INFO/MainProcess] dispatched reconcile-g008 -> drill-fd24d989dd0f4a29b1cdb70c1378e22c (latency=-259ms, owner=beat-old)
+[2026-12-08 18:13:29,743: INFO/MainProcess] dispatched rollup-g008 -> drill-151e1e90f94c49008de45defca7eb4de (latency=-257ms, owner=beat-old)
+[2026-12-08 18:13:39,790: INFO/MainProcess] dispatched reconcile-g010 -> drill-ac7b9801896f4b64b7461900a5cf3b89 (latency=-211ms, owner=beat-old)
+[2026-12-08 18:13:50,070: INFO/MainProcess] dispatched reconcile-g012 -> drill-22a0fc2d481a4644847a3cecb5a1d812 (latency=-251ms, owner=beat-old)
+[2026-12-08 18:13:50,071: INFO/MainProcess] dispatched rollup-g012 -> drill-b4240896901242fea4919968a4511067 (latency=71ms, owner=beat-old)

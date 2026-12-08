@@ -1,0 +1,33 @@
+﻿slot_key,group,phase,cadence,scheduled_utc,scheduled_beijing,broker_path,claim_owner,clock_offset_ms,celery_execution_id,dispatch_latency_ms,exec_latency_ms,delivery_runs,status,worker_node
+reconcile-g000,reconcile,old,10s,18:12:50,2026-12-09 02:12:50,old(via-pause-proxy),beat-old,400,drill-1b756946d19f479db9e2c04f7307286d,-314,-260,1,done,worker-old@af2f796a9c83:11
+rollup-g000,rollup,old,20s,18:12:50,2026-12-09 02:12:50,old(via-pause-proxy),beat-old,400,drill-039e9c810d1b4db5a9772c58e912c1dd,-260,-232,1,done,worker-old@af2f796a9c83:11
+reconcile-g002,reconcile,old,10s,18:13:00,2026-12-09 02:13:00,old(via-pause-proxy),beat-old,400,drill-251dc4eaf2a94949a7757e8032bcc37a,-289,-287,1,done,worker-old@af2f796a9c83:11
+reconcile-g004,reconcile,old,10s,18:13:10,2026-12-09 02:13:10,old(via-pause-proxy),beat-old,400,drill-6ddb503334e74626a860068e1c65d0ad,-352,-351,1,done,worker-old@af2f796a9c83:11
+rollup-g004,rollup,old,20s,18:13:10,2026-12-09 02:13:10,old(via-pause-proxy),beat-old,400,drill-69656c8ebfca4e5d80d0b7e68f45770e,-351,-313,1,done,worker-old@af2f796a9c83:11
+reconcile-g006,reconcile,old,10s,18:13:20,2026-12-09 02:13:20,old(via-pause-proxy),beat-old,400,drill-751e55005af243e89478ae9ab92d277b,-277,-275,1,done,worker-old@af2f796a9c83:11
+reconcile-g008,reconcile,old,10s,18:13:30,2026-12-09 02:13:30,old(via-pause-proxy),beat-old,400,drill-fd24d989dd0f4a29b1cdb70c1378e22c,-259,-257,1,done,worker-old@af2f796a9c83:11
+rollup-g008,rollup,old,20s,18:13:30,2026-12-09 02:13:30,old(via-pause-proxy),beat-old,400,drill-151e1e90f94c49008de45defca7eb4de,-257,-180,1,done,worker-old@af2f796a9c83:11
+reconcile-g010,reconcile,old,10s,18:13:40,2026-12-09 02:13:40,old(via-pause-proxy),beat-old,400,drill-ac7b9801896f4b64b7461900a5cf3b89,-211,-209,1,done,worker-old@af2f796a9c83:11
+reconcile-g012,reconcile,cutover,10s->10s,18:13:50,2026-12-09 02:13:50,old+new fence race,beat-old,400,drill-22a0fc2d481a4644847a3cecb5a1d812,-251,81,1,done,worker-old@af2f796a9c83:11
+rollup-g012,rollup,cutover,20s->5s,18:13:50,2026-12-09 02:13:50,old+new fence race,beat-old,400,drill-b4240896901242fea4919968a4511067,71,115,1,done,worker-old@af2f796a9c83:11
+rollup-g013,rollup,new,5s,18:13:55,2026-12-09 02:13:55,new-direct,beat-new,-300,drill-320c7143cfc84ce18b8e30b31b4bf8df,439,447,1,done,worker-new@af2f796a9c83:12
+reconcile-g014,reconcile,new,10s,18:14:00,2026-12-09 02:14:00,new-direct,beat-new,-300,drill-42deb2a0f6834bd2a795503b71968df4,449,451,1,done,worker-new@af2f796a9c83:12
+rollup-g014,rollup,new,5s,18:14:00,2026-12-09 02:14:00,new-direct,beat-new,-300,drill-5b3af7f1ee1e491e8a452811b8d9f90e,451,473,1,done,worker-new@af2f796a9c83:12
+rollup-g015,rollup,new,5s,18:14:05,2026-12-09 02:14:05,new-direct,beat-new,-300,drill-f2243f3f5aa24be8bfeb13a9b20da801,357,359,1,done,worker-new@af2f796a9c83:12
+reconcile-g016,reconcile,new,10s,18:14:10,2026-12-09 02:14:10,new-direct,beat-new,-300,drill-2f00a4a0f40346f0a996a14d04fd2329,434,435,1,done,worker-new@af2f796a9c83:12
+rollup-g016,rollup,new,5s,18:14:10,2026-12-09 02:14:10,new-direct,beat-new,-300,drill-d788121fa1444e6fab770c3da7b4ad0d,434,455,1,done,worker-new@af2f796a9c83:12
+rollup-g017,rollup,new,5s,18:14:15,2026-12-09 02:14:15,new-direct,beat-new,-300,drill-6bb1bd7548604b5cb9d08d34a9b95632,336,338,1,done,worker-new@af2f796a9c83:12
+reconcile-g018,reconcile,new,10s,18:14:20,2026-12-09 02:14:20,new-direct,beat-new,-300,drill-79ee1bcabd1f4a4fa19de932b55c633d,330,332,1,done,worker-new@af2f796a9c83:12
+rollup-g018,rollup,new,5s,18:14:20,2026-12-09 02:14:20,new-direct,beat-new,-300,drill-dc45529c750e451389609bc060a59262,331,386,1,done,worker-new@af2f796a9c83:12
+rollup-g019,rollup,new,5s,18:14:25,2026-12-09 02:14:25,new-direct,beat-new,-300,drill-714ef7c990af4e429f6a517de521f2ec,442,444,1,done,worker-new@af2f796a9c83:12
+reconcile-g020,reconcile,new,10s,18:14:30,2026-12-09 02:14:30,new-direct,beat-new,-300,drill-b0098ab3f1b141d5aaef18223084680c,332,334,1,done,worker-new@af2f796a9c83:12
+rollup-g020,rollup,new,5s,18:14:30,2026-12-09 02:14:30,new-direct,beat-new,-300,drill-d90fe7593d2e4796ba8810112865581d,333,361,1,done,worker-new@af2f796a9c83:12
+rollup-g021,rollup,new,5s,18:14:35,2026-12-09 02:14:35,new-direct,beat-new,-300,drill-87278b0e4f514f8eadd24199c4c2212b,417,419,1,done,worker-new@af2f796a9c83:12
+reconcile-g022,reconcile,new,10s,18:14:40,2026-12-09 02:14:40,new-direct,beat-new,-300,drill-49f56891f2674b65a7fb0055aed83bb6,396,398,1,done,worker-new@af2f796a9c83:12
+rollup-g022,rollup,new,5s,18:14:40,2026-12-09 02:14:40,new-direct,beat-new,-300,drill-a69415cb21c64064a3bb3f7516006f92,397,440,1,done,worker-new@af2f796a9c83:12
+rollup-g023,rollup,new,5s,18:14:45,2026-12-09 02:14:45,new-direct,beat-new,-300,drill-6404a4d9408b40a2a457fb1a56786b53,507,509,1,done,worker-new@af2f796a9c83:12
+reconcile-g024,reconcile,new,10s,18:14:50,2026-12-09 02:14:50,new-direct,beat-new,-300,drill-ed653d1c7fce41459b524ab567bf3338,404,405,1,done,worker-new@af2f796a9c83:12
+rollup-g024,rollup,new,5s,18:14:50,2026-12-09 02:14:50,new-direct,beat-new,-300,drill-54a91fc83df1495a9129e9fabb4f54db,405,469,1,done,worker-new@af2f796a9c83:12
+rollup-g025,rollup,new,5s,18:14:55,2026-12-09 02:14:55,new-direct,beat-new,-300,drill-fc1bfac580cc4a998a58328c01ef3d90,506,508,1,done,worker-new@af2f796a9c83:12
+reconcile-g026,reconcile,new,10s,18:15:00,2026-12-09 02:15:00,new-direct,beat-new,-300,drill-b0fb67993e334b5b9eae2466961a1a84,462,463,1,done,worker-new@af2f796a9c83:12
+rollup-g026,rollup,new,5s,18:15:00,2026-12-09 02:15:00,new-direct,beat-new,-300,drill-fb2e2c632d044de98e49650fa0a1e944,463,503,1,done,worker-new@af2f796a9c83:12

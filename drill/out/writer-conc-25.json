@@ -1,0 +1,16 @@
+{
+  "role": "conc",
+  "run_id": "20261208-181222-70dcb6",
+  "submitted": 90,
+  "done": 90,
+  "failed": 0,
+  "latency_ms": {
+    "min": 9,
+    "median": 25,
+    "p95": 48,
+    "max": 238
+  },
+  "failures": [],
+  "finished_at_ms": 1796753637799,
+  "wall_seconds": 65.92
+}

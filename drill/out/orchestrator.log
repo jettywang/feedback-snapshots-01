@@ -1,0 +1,42 @@
+[18:12:22] === drill 20261208-181222-70dcb6 start; runtime=/tmp/drill-20261208-181222-70dcb6 out=/work/drill/out ===
+[18:12:22] container limits: cgroup pids.max=180 RLIMIT_NPROC=soft=27411 hard=27411
+[18:12:22] old broker diag: {"host": "10.4.2.2", "port": 6379, "reachable": true, "version": "7.4.12", "clock_offset_ms_local_minus_server": 0, "rtt_ms": 0}
+[18:12:22] new broker diag: {"host": "10.4.2.3", "port": 6379, "reachable": true, "version": "7.4.12", "clock_offset_ms_local_minus_server": 0, "rtt_ms": 0}
+[18:12:22] spawned fault-proxy pid=7 log=/work/drill/out/logs/fault-proxy.log
+[18:12:22] fault proxy is listening
+[18:12:22] spawned worker-old pid=11 log=/work/drill/out/logs/worker-old.log
+[18:12:22] spawned worker-new pid=12 log=/work/drill/out/logs/worker-new.log
+[18:12:23] worker-old ready marker: pid=11 ts_ms=1796753543187 app=worker-old
+[18:12:23] worker-new ready marker: pid=12 ts_ms=1796753543139 app=worker-new
+[18:12:23] worker readiness: {'worker-old': True, 'worker-new': True}
+[18:12:23] timetable anchored t0=1796753570 cut=1796753630 fault_window=[1796753629.550,1796753630.050]
+[18:12:23] spawned beat-old pid=21 log=/work/drill/out/logs/beat-old.log
+[18:12:23] spawned beat-new pid=22 log=/work/drill/out/logs/beat-new.log
+[18:12:23] beat-old heartbeat fresh (age=197ms)
+[18:12:23] beat-new heartbeat fresh (age=196ms)
+[18:12:23] spawned writer-old pid=23 log=/work/drill/out/logs/writer-old.log
+[18:12:23] spawned writer-new pid=24 log=/work/drill/out/logs/writer-new.log
+[18:12:23] spawned writer-conc pid=25 log=/work/drill/out/logs/writer-conc.log
+[18:12:23] spawned writer-burst pid=26 log=/work/drill/out/logs/writer-burst.log
+[18:13:49] FAULT PAUSE requested: OK PAUSE {"ms": 500, "started_monotonic": 23152.931159502, "until_monotonic": 23153.431159502, "started_wall_ms": 1796753629568}
+[18:13:50] cutover boundary reached
+[18:15:02] timeline complete; stopping Beats
+[18:15:02] stopped beat-old rc=0
+[18:15:02] stopped beat-new rc=0
+[18:15:02] writer-old exited rc=0
+[18:15:02] writer-new exited rc=0
+[18:15:02] writer-conc exited rc=0
+[18:15:02] writer-burst exited rc=0
+[18:15:02] drain complete: 32 slots done, 213 manual rows settled
+[18:15:02] stopped worker-old rc=0
+[18:15:02] stopped worker-new rc=0
+[18:15:02] stopped fault-proxy rc=-15
+[18:15:02] DRILL_VERDICT=PASS checks=8/8 slots=32/32 manual=213/213 manual_failed=0
+[18:15:02] [PASS] cadence: reconcile: old_cadence=[10]s (expect 10s), new_cadence=[10]s (expect 10s); rollup: old_cadence=[20]s (expect 20s), new_cadence=[5]s (expect 5s)
+[18:15:02] [PASS] slot_complete: expected=32 ledger=32 missing=[] not_done=[] extra=[]
+[18:15:02] [PASS] slot_single_delivery: duplicate deliveries: none
+[18:15:02] [PASS] latency: out-of-bound: none；迟到最大值=507ms
+[18:15:02] [PASS] manual_results: ledger manual rows=213 done=213 not_done=[] writer_submitted=213 writer_failed=0
+[18:15:02] [PASS] fault_survived: proxy_pause_events=1 held_bytes=2752 held_released_bytes=2752 reply_bytes_forwarded=268647 control_events=1 first=pause_request_ms=1796753629568 window=[1796753629550,1796753630050] response=OK PAUSE {"ms": 500, "started_monotonic": 23152.931159502, "until_monotonic": 23153
+[18:15:02] [PASS] topology: beat_starts=2 worker_old_ready=True worker_new_ready=True proxy_connections=60
+[18:15:02] [PASS] brokers: old=10.4.2.2:6379 redis=7.4.12 reachable=True; new=10.4.2.3:6379 redis=7.4.12 reachable=True; LAB env=(10.4.2.2,10.4.2.3)

@@ -1,0 +1,16 @@
+{
+  "pause_events": 1,
+  "bytes_held": 2752,
+  "bytes_held_released": 2752,
+  "bytes_flushed": 268647,
+  "active_connections": 0,
+  "total_connections": 60,
+  "refused_connections": 0,
+  "last_pause": {
+    "ms": 500,
+    "started_monotonic": 23152.931159502,
+    "until_monotonic": 23153.431159502,
+    "started_wall_ms": 1796753629568
+  },
+  "paused_now": false
+}

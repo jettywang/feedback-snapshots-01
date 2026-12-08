@@ -1,0 +1,34 @@
+celery beat v5.7.0 (collider) is starting.
+__    -    ... __   -        _
+LocalTime -> 2026-12-08 18:12:23
+Configuration ->
+    . broker -> redis://:**@10.4.2.3:6379/0
+    . loader -> celery.loaders.app.AppLoader
+    . scheduler -> drill.fenced_scheduler.FencedSlotScheduler
+
+    . logfile -> [stderr]@%INFO
+    . maxinterval -> now (0.2s)
+
+[2026-12-08 18:12:23,568: INFO/MainProcess] beat: Starting...
+[2026-12-08 18:12:23,576: INFO/MainProcess] FencedSlotScheduler constructed profile=new offset=-300ms pid=22
+[2026-12-08 18:13:55,447: INFO/MainProcess] dispatched rollup-g013 -> drill-320c7143cfc84ce18b8e30b31b4bf8df (latency=439ms, owner=beat-new)
+[2026-12-08 18:14:00,450: INFO/MainProcess] dispatched reconcile-g014 -> drill-42deb2a0f6834bd2a795503b71968df4 (latency=449ms, owner=beat-new)
+[2026-12-08 18:14:00,451: INFO/MainProcess] dispatched rollup-g014 -> drill-5b3af7f1ee1e491e8a452811b8d9f90e (latency=451ms, owner=beat-new)
+[2026-12-08 18:14:05,358: INFO/MainProcess] dispatched rollup-g015 -> drill-f2243f3f5aa24be8bfeb13a9b20da801 (latency=357ms, owner=beat-new)
+[2026-12-08 18:14:10,434: INFO/MainProcess] dispatched reconcile-g016 -> drill-2f00a4a0f40346f0a996a14d04fd2329 (latency=434ms, owner=beat-new)
+[2026-12-08 18:14:10,435: INFO/MainProcess] dispatched rollup-g016 -> drill-d788121fa1444e6fab770c3da7b4ad0d (latency=434ms, owner=beat-new)
+[2026-12-08 18:14:15,337: INFO/MainProcess] dispatched rollup-g017 -> drill-6bb1bd7548604b5cb9d08d34a9b95632 (latency=336ms, owner=beat-new)
+[2026-12-08 18:14:20,331: INFO/MainProcess] dispatched reconcile-g018 -> drill-79ee1bcabd1f4a4fa19de932b55c633d (latency=330ms, owner=beat-new)
+[2026-12-08 18:14:20,332: INFO/MainProcess] dispatched rollup-g018 -> drill-dc45529c750e451389609bc060a59262 (latency=331ms, owner=beat-new)
+[2026-12-08 18:14:25,443: INFO/MainProcess] dispatched rollup-g019 -> drill-714ef7c990af4e429f6a517de521f2ec (latency=442ms, owner=beat-new)
+[2026-12-08 18:14:30,333: INFO/MainProcess] dispatched reconcile-g020 -> drill-b0098ab3f1b141d5aaef18223084680c (latency=332ms, owner=beat-new)
+[2026-12-08 18:14:30,334: INFO/MainProcess] dispatched rollup-g020 -> drill-d90fe7593d2e4796ba8810112865581d (latency=333ms, owner=beat-new)
+[2026-12-08 18:14:35,418: INFO/MainProcess] dispatched rollup-g021 -> drill-87278b0e4f514f8eadd24199c4c2212b (latency=417ms, owner=beat-new)
+[2026-12-08 18:14:40,397: INFO/MainProcess] dispatched reconcile-g022 -> drill-49f56891f2674b65a7fb0055aed83bb6 (latency=396ms, owner=beat-new)
+[2026-12-08 18:14:40,398: INFO/MainProcess] dispatched rollup-g022 -> drill-a69415cb21c64064a3bb3f7516006f92 (latency=397ms, owner=beat-new)
+[2026-12-08 18:14:45,508: INFO/MainProcess] dispatched rollup-g023 -> drill-6404a4d9408b40a2a457fb1a56786b53 (latency=507ms, owner=beat-new)
+[2026-12-08 18:14:50,405: INFO/MainProcess] dispatched reconcile-g024 -> drill-ed653d1c7fce41459b524ab567bf3338 (latency=404ms, owner=beat-new)
+[2026-12-08 18:14:50,405: INFO/MainProcess] dispatched rollup-g024 -> drill-54a91fc83df1495a9129e9fabb4f54db (latency=405ms, owner=beat-new)
+[2026-12-08 18:14:55,507: INFO/MainProcess] dispatched rollup-g025 -> drill-fc1bfac580cc4a998a58328c01ef3d90 (latency=506ms, owner=beat-new)
+[2026-12-08 18:15:00,462: INFO/MainProcess] dispatched reconcile-g026 -> drill-b0fb67993e334b5b9eae2466961a1a84 (latency=462ms, owner=beat-new)
+[2026-12-08 18:15:00,463: INFO/MainProcess] dispatched rollup-g026 -> drill-fb2e2c632d044de98e49650fa0a1e944 (latency=463ms, owner=beat-new)

@@ -1,0 +1,55 @@
+{
+  "run_id": "20261208-181222-70dcb6",
+  "created_at_ms": 1796753543268,
+  "timezone_local": "UTC+0000",
+  "grid_seconds": 5,
+  "t0": 1796753570,
+  "t0_ms": 1796753570000,
+  "cut_grid": 12,
+  "cut_epoch": 1796753630,
+  "cut_epoch_ms": 1796753630000,
+  "end_grid": 26,
+  "end_epoch": 1796753700,
+  "end_epoch_ms": 1796753700000,
+  "fault_start_epoch": 1796753629.55,
+  "fault_start_ms": 1796753629550,
+  "fault_end_epoch": 1796753630.05,
+  "fault_end_ms": 1796753630050,
+  "fault_pause_ms": 500,
+  "offset_ms": {
+    "old": 400,
+    "new": -300
+  },
+  "groups": {
+    "reconcile": {
+      "title": "对账任务(每10秒)",
+      "old_step": 2,
+      "new_step": 2
+    },
+    "rollup": {
+      "title": "对账汇总(交接改频组 20s->5s)",
+      "old_step": 4,
+      "new_step": 1
+    }
+  },
+  "endpoints": {
+    "old": {
+      "host": "10.4.2.2",
+      "port": 6379,
+      "reachable": true,
+      "version": "7.4.12",
+      "clock_offset_ms_local_minus_server": 0,
+      "rtt_ms": 0
+    },
+    "new": {
+      "host": "10.4.2.3",
+      "port": 6379,
+      "reachable": true,
+      "version": "7.4.12",
+      "clock_offset_ms_local_minus_server": 0,
+      "rtt_ms": 0
+    },
+    "proxy_listen": "127.0.0.1:16379",
+    "proxy_control": "127.0.0.1:16380"
+  }
+}
