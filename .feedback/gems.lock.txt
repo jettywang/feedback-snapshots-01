@@ -1,0 +1,2 @@
+minitest-6.1.0
+prism-2.1.0-arm64-darwin
