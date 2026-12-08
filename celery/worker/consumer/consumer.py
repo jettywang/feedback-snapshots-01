@@ -235,6 +235,13 @@ class Consumer:
         # running consumers. See ``on_connection_error_after_connected``.
         self.qos_global = None
 
+        #: Upper bound on events replayed per pass after a broker outage,
+        #: and the interval between passes.  Keeping the backlog from
+        #: flushing at once avoids a recovery burst that would compete with
+        #: new short tasks for the broker connection.
+        self.event_replay_batch_size = 24
+        self.event_replay_interval = 0.1
+
         # this contains a tokenbucket for each task type by name, used for
         # rate limits, or None if rate limits are disabled for that task.
         self.task_buckets = defaultdict(lambda: None)

@@ -23,6 +23,7 @@ class Events(bootsteps.StartStopStep):
                  without_gossip=False,
                  **kwargs):
         self.groups = None if task_events else ['worker']
+        self.paused_groups = set()
         self.send_events = (
             task_events or
             not without_gossip or
@@ -36,6 +37,10 @@ class Events(bootsteps.StartStopStep):
         # flush events sent while connection was down.
         prev = self._close(c)
         conn = c.connection_for_write(heartbeat=c.amqheartbeat)
+        paused_groups = getattr(prev, 'paused_groups', None)
+        if not isinstance(paused_groups, (set, frozenset, list, tuple)):
+            paused_groups = ()
+        paused_groups = set(paused_groups)
         dis = c.event_dispatcher = c.app.events.Dispatcher(
             conn,
             hostname=c.hostname,
@@ -45,15 +50,39 @@ class Events(bootsteps.StartStopStep):
             # XXX This excludes eventlet/gevent, which should actually buffer.
             buffer_group=['task'] if c.hub else None,
             on_send_buffered=c.on_send_event_buffered if c.hub else None,
+            # Replay the backlog left by a broker outage in bounded batches
+            # paced by the worker timer, instead of publishing it all at once
+            # when the broker comes back.
+            timer=c.timer,
+            replay_batch_size=(
+                getattr(c, 'event_replay_batch_size', None) or 24
+            ),
+            replay_interval=getattr(c, 'event_replay_interval', 0.1),
+            paused_groups=paused_groups,
         )
-        # register for reads so broker heartbeats are consumed.
         if c.hub and c.amqheartbeat and conn.supports_heartbeats:
             conn.transport.register_with_event_loop(conn.connection, c.hub)
         if prev:
             dis.extend_buffer(prev)
+            self._restore_pending_replay(prev, dis)
             dis.flush()
             for request in tuple(reserved_requests):
                 request.eventer = dis
+
+    @staticmethod
+    def _restore_pending_replay(prev, dis):
+        """Keep the event-id ledger of the previous dispatcher.
+
+        ``extend_buffer`` copies the buffered events; their ledger entries
+        must follow so :meth:`replay_status` can still reconcile them.
+        """
+        pending = getattr(prev, '_pending_replay', None)
+        if isinstance(pending, dict) and pending:
+            dis._pending_replay.update(pending)
+            stats = getattr(prev, 'stats', None)
+            if isinstance(stats, dict):
+                dis.stats['buffered'] += stats.get('buffered', 0)
+                dis.stats['replayed'] += stats.get('replayed', 0)
 
     def stop(self, c):
         pass
@@ -63,6 +92,11 @@ class Events(bootsteps.StartStopStep):
             dispatcher = c.event_dispatcher
             # remember changes from remote control commands:
             self.groups = dispatcher.groups
+            paused_groups = getattr(dispatcher, 'paused_groups', None)
+            if isinstance(paused_groups, (set, frozenset, list, tuple)):
+                self.paused_groups = set(paused_groups)
+            else:
+                self.paused_groups = set()
 
             # close custom connection
             if dispatcher.connection:

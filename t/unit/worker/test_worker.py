@@ -201,6 +201,29 @@ class test_Consumer(ConsumerCase):
         assert c.event_dispatcher is not prev
         assert req.eventer is c.event_dispatcher
 
+    def test_events_start_preserves_pause_across_reconnect(self):
+        # A pause must survive a broker reconnect: otherwise reconnecting
+        # silently resumes task events the operator asked to stop.
+        c = self.NoopConsumer()
+        events = find_step(c, consumer.Events)
+        prev = c.event_dispatcher
+        prev.groups = {'worker'}
+        prev.paused_groups = {'task'}
+        prev._pending_replay = {}
+        prev.stats = {'buffered': 2, 'replayed': 1}
+        with patch('celery.worker.consumer.events.reserved_requests', set()):
+            events.start(c)
+        assert 'task' in c.event_dispatcher.paused_groups
+        assert c.event_dispatcher.paused
+        assert c.event_dispatcher.replay_batch_size == 24
+
+    def test_events_start_replays_bounded_batches_by_default(self):
+        c = self.NoopConsumer()
+        events = find_step(c, consumer.Events)
+        events.start(c)
+        assert c.event_dispatcher.replay_batch_size == 24
+        assert c.event_dispatcher.timer is c.timer
+
     @patch('celery.worker.consumer.consumer.warn')
     def test_receive_message_unknown(self, warn):
         c = self.LoopConsumer()

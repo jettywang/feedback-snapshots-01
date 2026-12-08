@@ -1274,6 +1274,23 @@ a worker using :program:`celery events`/:program:`celerymon`.
     >>> app.control.enable_events()
     >>> app.control.disable_events()
 
+``disable_events`` stops task events without stopping the worker's own
+heartbeat, so a monitor still sees the worker online.  It also withholds
+task events that were already buffered for publishing, instead of replaying
+them in a burst when events are enabled again.  Buffered events that the
+worker committed to send before the pause keep their ``event_id`` and are
+replayed at a limited rate after ``enable_events``, marked with
+``replayed: true`` so a receiver can tell them apart from live events.
+
+To reconcile a replay after a monitor outage, inspect the worker:
+
+.. code-block:: pycon
+
+    >>> app.control.inspect().event_status()
+
+The reply lists the buffered events (by ``event_id`` and task ``uuid``),
+the groups currently paused, and counters for buffered/replayed events.
+
 .. _worker-custom-control-commands:
 
 Writing your own remote control commands

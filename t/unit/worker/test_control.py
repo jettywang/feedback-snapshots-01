@@ -1252,3 +1252,50 @@ class test_ControlPanel:
         finally:
             worker_state.active_requests.clear()
             worker_state.revoked_stamps.clear()
+
+
+def _event_control_state(app, dispatcher):
+    consumer = Mock(event_dispatcher=dispatcher)
+    return AttributeDict(app=app, consumer=consumer, hostname='w@h')
+
+
+def test_disable_events_with_all_groups_really_stops_task_events(app):
+    # ``groups == set()`` means "send every group"; before, removing ``task``
+    # from it was a no-op and task events kept flowing, so a remote pause
+    # never took effect on a worker started with ``-E``.
+    from celery.events.dispatcher import EventDispatcher
+
+    dispatcher = EventDispatcher(
+        Mock(transport=Mock(driver_type='amqp')), enabled=False, app=app,
+    )
+    dispatcher.enabled = True
+    dispatcher.producer = Mock()
+    state = _event_control_state(app, dispatcher)
+    panel = app.control.mailbox.Node(
+        hostname='w@h', state=state, handlers=control.Panel.data,
+    )
+
+    assert 'task events disabled' in panel.handle('disable_events')['ok']
+    dispatcher.send('task-received', uuid='t1')
+    assert not dispatcher.producer.publish.called
+
+    assert 'task events enabled' in panel.handle('enable_events')['ok']
+    dispatcher.send('task-received', uuid='t2')
+    assert dispatcher.producer.publish.called
+
+
+def test_event_status_reports_replay_ledger(app):
+    from celery.events.dispatcher import EventDispatcher
+
+    class FailingProducer:
+        def publish(self, *args, **kwargs):
+            raise OSError('broker down')
+
+    dispatcher = EventDispatcher(
+        Mock(transport=Mock(driver_type='amqp')), enabled=False, app=app,
+    )
+    dispatcher.enabled = True
+    dispatcher.producer = FailingProducer()
+    dispatcher.send('task-succeeded', uuid='task-1')
+    status = control.event_status(_event_control_state(app, dispatcher))
+    assert status['ok']['pending'][0]['uuid'] == 'task-1'

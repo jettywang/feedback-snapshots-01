@@ -662,6 +662,14 @@ Combining these you can easily process events in real-time:
     to force them to send a heartbeat. This way you can immediately see
     workers when the monitor starts.
 
+Every event carries an ``event_id``.  When a worker's broker connection is
+lost, events it committed to send are buffered and replayed after the
+reconnect.  Those replays are marked with ``replayed: true``, and the
+:class:`~celery.events.EventReceiver` remembers the ``event_id`` values it
+has processed, so a replayed event does not reach the handlers twice.
+A custom receiver that wants to reconcile replays itself can compare the
+``event_id`` of incoming events with :meth:`~celery.events.EventReceiver.seen_events`.
+
 
 You can listen to specific events by specifying the handlers:
 

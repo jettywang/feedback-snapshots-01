@@ -622,6 +622,29 @@ class test_EventReceiver:
         )
         assert body['clock'] == r.clock.value + CLIENT_CLOCK_SKEW
 
+    def test_receive_deduplicates_replayed_event_ids(self):
+        r = self.app.events.Receiver(Mock(name='connection'))
+        got = []
+        r.handlers['*'] = got.append
+        event = {'type': 'task-started', 'uuid': 't1',
+                 'event_id': 'evt-1', 'clock': 1}
+        r.event_from_message = lambda body, **kw: (body['type'], body)
+        r._receive([event, dict(event, clock=2)], Mock())
+        # The replay after a reconnect carried the same event id: only the
+        # first delivery reaches the handler.
+        assert len(got) == 1
+        assert r.seen_events() == ['evt-1']
+
+    def test_seen_event_ids_are_bounded(self):
+        r = self.app.events.Receiver(Mock(name='connection'),
+                                     seen_event_ids_limit=2)
+        r.handlers['*'] = lambda event: None
+        r.event_from_message = lambda body, **kw: (body['type'], body)
+        for index in range(3):
+            r._receive([{'type': 'task-started', 'event_id': f'e{index}'}],
+                       Mock())
+        assert r.seen_events() == ['e1', 'e2']
+
     def test_receive_multi(self):
         r = self.app.events.Receiver(Mock(name='connection'))
         r.process = Mock(name='process')
@@ -745,3 +768,169 @@ def test_group_from():
     assert event.group_from('task-sent') == 'task'
     assert event.group_from('custom-my-event') == 'custom'
     assert event.group_from('foo') == 'foo'
+
+
+class test_EventDispatcherPauseReplay:
+
+    def _dispatcher(self, **kwargs):
+        connection = Mock()
+        connection.transport.driver_type = 'amqp'
+        eventer = EventDispatcher(connection, enabled=False, app=self.app)
+        eventer.producer = MockProducer()
+        eventer.enabled = True
+        for key, value in kwargs.items():
+            setattr(eventer, key, value)
+        return eventer
+
+    def test_pause_withholds_task_events_but_not_heartbeats(self):
+        eventer = self._dispatcher()
+        eventer.pause()
+        eventer.send('task-received', uuid='t1')
+        assert not eventer.producer.has_event('task-received')
+        eventer.send('worker-heartbeat')
+        assert eventer.producer.has_event('worker-heartbeat')
+        assert eventer.stats['dropped_while_paused'] == 1
+
+    def test_resume_replays_events_buffered_before_pause(self):
+        eventer = self._dispatcher(buffer_group={'task'})
+        eventer.send('task-received', uuid='before')
+        eventer.pause()
+        eventer.send('task-received', uuid='during')
+        eventer.resume()
+        sent = [event['uuid'] for batch in eventer.producer.sent
+                for event in batch]
+        assert sent == ['before']
+        assert eventer.stats['dropped_while_paused'] == 1
+        assert not eventer.replay_status()['pending']
+
+    def test_pause_keeps_events_buffered_while_offline(self):
+        eventer = self._dispatcher()
+        eventer.producer.raise_on_publish = True
+        eventer.send('task-received', uuid='offline')
+        assert eventer._outbound_buffer
+        eventer.pause()
+        eventer.resume()
+        eventer.producer.raise_on_publish = False
+        eventer.flush()
+        assert [event['uuid'] for event in eventer.producer.sent] == ['offline']
+        # Buffered by an outage: its replay is tagged for reconciliation.
+        assert eventer.producer.sent[0]['replayed'] is True
+        assert eventer.stats['replayed'] == 1
+
+    def test_resume_replays_in_bounded_batches(self):
+        eventer = self._dispatcher(replay_batch_size=2)
+        eventer.producer.raise_on_publish = True
+        for uuid in range(5):
+            eventer.send('task-sent', uuid=uuid)
+        assert len(eventer._outbound_buffer) == 5
+
+        eventer.producer.raise_on_publish = False
+        eventer.flush()
+        assert len(eventer.producer.sent) == 2
+        assert len(eventer._outbound_buffer) == 3
+
+        eventer.flush()
+        assert len(eventer.producer.sent) == 4
+        eventer.flush()
+        assert not eventer._outbound_buffer
+        assert [event['uuid'] for event in eventer.producer.sent] == list(range(5))
+
+    def test_flush_schedules_remaining_replay_with_timer(self):
+        timer = Mock()
+        timer.call_after.return_value = Mock()
+        eventer = self._dispatcher(replay_batch_size=1, timer=timer)
+        eventer.producer.raise_on_publish = True
+        eventer.send('task-sent', uuid='a')
+        eventer.send('task-sent', uuid='b')
+        eventer.producer.raise_on_publish = False
+        eventer.flush()
+        timer.call_after.assert_called_once()
+        assert eventer._replay_scheduled
+        # the scheduled callback publishes the next batch
+        eventer._replay()
+        assert [event['uuid'] for event in eventer.producer.sent] == ['a', 'b']
+        assert not eventer._outbound_buffer
+
+    def test_replay_marks_events_for_reconciliation(self):
+        eventer = self._dispatcher()
+        eventer.producer.raise_on_publish = True
+        eventer.send('task-started', uuid='task-1')
+        status = eventer.replay_status()
+        assert status['pending']
+        record = status['pending'][0]
+        assert record['uuid'] == 'task-1'
+        assert record['event_id']
+        assert status['stats']['buffered'] == 1
+
+        eventer.producer.raise_on_publish = False
+        eventer.flush()
+        event = eventer.producer.sent[0]
+        assert event['replayed'] is True
+        assert event['event_id'] == record['event_id']
+        assert not eventer.replay_status()['pending']
+
+    def test_group_batch_replay_is_tagged_only_when_deferred(self):
+        eventer = self._dispatcher(buffer_group={'task'})
+        eventer.send('task-received', uuid='live')
+        eventer.flush()
+        assert 'replayed' not in eventer.producer.sent[0][0]
+        assert eventer.stats['replayed'] == 0
+
+        eventer.producer.raise_on_publish = True
+        eventer.send('task-received', uuid='offline')
+        eventer.pause()
+        eventer.resume()
+        eventer.producer.raise_on_publish = False
+        eventer.flush()
+        assert eventer.producer.sent[-1][0]['replayed'] is True
+
+    def test_pause_and_resume_are_idempotent(self):
+        eventer = self._dispatcher()
+        eventer.pause()
+        eventer.pause()
+        assert eventer.is_paused('task')
+        eventer.resume()
+        assert not eventer.paused
+        eventer.resume()
+        assert not eventer.paused
+
+    def test_events_carry_stable_event_id(self):
+        event = Event('task-sent', uuid='t1')
+        assert event['event_id']
+        same = {'event_id': event['event_id'], 'uuid': 't1'}
+        rebuilt = Event('task-sent', same)
+        assert rebuilt['event_id'] == event['event_id']
+
+    def test_extend_buffer_carries_group_events_and_ids(self):
+        first = self._dispatcher(buffer_group={'task'})
+        second = self._dispatcher(buffer_group={'task'})
+        first.send('task-received', uuid='buffered-before-reconnect')
+        event_id = first._group_buffer['task'][0]['event_id']
+        first._outbound_buffer.append(('legacy-event', 'task.received'))
+
+        second.extend_buffer(first)
+        assert second._group_buffer['task'][0]['uuid'] == \
+            'buffered-before-reconnect'
+        assert event_id in second._pending_replay
+        assert second._pending_replay[event_id]['deferred'] is True
+
+    def test_close_cancels_pending_replay_timer(self):
+        timer = Mock()
+        entry = timer.call_after.return_value = Mock()
+        eventer = self._dispatcher(replay_batch_size=1, timer=timer)
+        eventer.producer.raise_on_publish = True
+        eventer.send('task-sent', uuid='a')
+        eventer.send('task-sent', uuid='b')
+        eventer.flush()
+        eventer.close()
+        timer.cancel.assert_called_with(entry)
+
+
+def test_single_event_with_seen_id_is_skipped(app):
+    receiver = app.events.Receiver(Mock(name='connection'))
+    seen = []
+    receiver.handlers['*'] = seen.append
+    event = {'type': 'worker-heartbeat', 'event_id': 'heartbeat-1'}
+    receiver._receive(event, Mock())
+    receiver._receive(dict(event), Mock())
+    assert len(seen) == 1

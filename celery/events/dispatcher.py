@@ -1,11 +1,13 @@
 """Event dispatcher sends events."""
 
+import logging
 import os
 import threading
 import time
 from collections import defaultdict, deque
 
 from kombu import Producer
+from kombu.utils.uuid import uuid
 
 from celery.app import app_or_default
 from celery.utils.nodenames import anon_nodename
@@ -14,6 +16,8 @@ from celery.utils.time import utcoffset
 from .event import Event, get_exchange, group_from
 
 __all__ = ('EventDispatcher',)
+
+logger = logging.getLogger(__name__)
 
 
 class EventDispatcher:
@@ -41,6 +45,23 @@ class EventDispatcher:
             while the connection is down. :meth:`flush` must be called
             as soon as the connection is re-established.
 
+        paused_groups (Sequence[str]): Event groups to withhold initially.
+            Events from these groups are dropped instead of published.
+            Buffers are left intact, so events already committed before the
+            pause can still be replayed with :meth:`resume`.
+
+        replay_batch_size (int): Maximum number of buffered events replayed
+            per :meth:`flush` pass.  :const:`None` means no limit, which is
+            the historical behaviour.
+
+        replay_interval (float): Seconds between replay passes when a
+            ``timer`` is supplied and the backlog exceeds
+            ``replay_batch_size``.
+
+        timer (kombu.asynchronous.timer.Timer): Optional timer used to pace
+            the replay of a backlog left behind by a broker outage, instead
+            of publishing all of it in one burst.
+
     Note:
         You need to :meth:`close` this after use.
     """
@@ -48,6 +69,9 @@ class EventDispatcher:
     DISABLED_TRANSPORTS = {'sql'}
 
     app = None
+
+    #: Event groups withheld by :meth:`pause` when none is given.
+    PAUSED_GROUPS = frozenset({'task'})
 
     # set of callbacks to be called when :meth:`enabled`.
     on_enabled = None
@@ -58,7 +82,9 @@ class EventDispatcher:
     def __init__(self, connection=None, hostname=None, enabled=True,
                  channel=None, buffer_while_offline=True, app=None,
                  serializer=None, groups=None, delivery_mode=1,
-                 buffer_group=None, buffer_limit=24, on_send_buffered=None):
+                 buffer_group=None, buffer_limit=24, on_send_buffered=None,
+                 paused_groups=None, replay_batch_size=None,
+                 replay_interval=0.1, timer=None):
         self.app = app_or_default(app or self.app)
         self.connection = connection
         self.channel = channel
@@ -76,6 +102,26 @@ class EventDispatcher:
         self.on_enabled = set()
         self.on_disabled = set()
         self.groups = set(groups or [])
+        #: Groups whose events are withheld.  Kept separate from
+        #: :attr:`groups` because an empty ``groups`` set means "all groups"
+        #: and therefore cannot express "send everything except tasks".
+        self.paused_groups = set(paused_groups or ())
+        self.replay_batch_size = replay_batch_size
+        self.replay_interval = replay_interval
+        self.timer = timer
+        self._replay_entry = None
+        self._replay_scheduled = False
+        #: ``event_id -> replay record`` for events that were buffered and
+        #: have not been republished yet.  Allows an operator to reconcile
+        #: what the worker committed to send with what reached the monitor.
+        self._pending_replay = {}
+        #: Counters useful when investigating a recovery burst.
+        self.stats = {
+            'buffered': 0,
+            'replayed': 0,
+            'dropped_while_paused': 0,
+            'replay_failed': 0,
+        }
         self.tzoffset = [-time.timezone, -time.altzone]
         self.clock = self.app.clock
         self.delivery_mode = delivery_mode
@@ -116,6 +162,47 @@ class EventDispatcher:
             for callback in self.on_disabled:
                 callback()
 
+    def pause(self, groups=None):
+        """Stop publishing events for ``groups`` without losing buffered ones.
+
+        Unlike :meth:`disable`, this only withholds the given event groups;
+        other groups (notably ``worker`` heartbeats) keep flowing.  Events
+        already buffered stay pending so they can be replayed by
+        :meth:`resume`.
+        """
+        with self.mutex:
+            groups = set(self.PAUSED_GROUPS if groups is None else groups)
+            self.paused_groups.update(groups)
+            # Events already accepted into a buffer are committed output:
+            # mark them deferred so their replay is tagged and can be
+            # reconciled by event id after events are enabled again.
+            for record in self._pending_replay.values():
+                record['deferred'] = True
+        logger.info('Event groups %s paused.', sorted(self.paused_groups))
+
+    def resume(self, groups=None):
+        """Re-enable publishing for ``groups`` and replay the backlog.
+
+        Replaying is paced by ``replay_batch_size``/``timer`` so a large
+        backlog accumulated during an outage is not published in one burst.
+        """
+        with self.mutex:
+            groups = set(self.paused_groups if groups is None else groups)
+            self.paused_groups.difference_update(groups)
+        logger.info('Event groups %s resumed; replaying backlog.',
+                    sorted(groups))
+        self.flush()
+
+    @property
+    def paused(self):
+        """True when at least one event group is withheld."""
+        return bool(self.paused_groups)
+
+    def is_paused(self, group=None):
+        if not self.paused:
+            return False
+        return group is None or group in self.paused_groups
+
     def publish(self, type, fields, producer,
                 blind=False, Event=Event, **kwargs):
         """Publish event using custom :class:`~kombu.Producer`.
@@ -147,10 +234,73 @@ class EventDispatcher:
         return Event(type, hostname=self.hostname, utcoffset=utcoffset(),
                      pid=self.pid, clock=clock, **fields)
 
+    def _remember_buffered(self, event, routing_key, deferred=False,
+                           now=time.time):
+        """Track an event that is buffered, by its event id.
+
+        The record is what an operator can list after a recovery to
+        reconcile events the worker committed to send with those the
+        monitor actually received.  ``deferred`` marks events that an
+        outage or pause held back; only those are tagged when replayed.
+        """
+        if isinstance(event, list):
+            for item in event:
+                self._remember_buffered(item, routing_key,
+                                        deferred=deferred, now=now)
+            return
+        event_id = event.get('event_id') if isinstance(event, dict) else None
+        if event_id is None:
+            return
+        record = self._pending_replay.get(event_id)
+        if record is None:
+            self._pending_replay[event_id] = record = {
+                'event_id': event_id,
+                'type': event.get('type'),
+                'uuid': event.get('uuid'),
+                'hostname': event.get('hostname'),
+                'routing_key': routing_key,
+                'buffered_at': now(),
+                'attempts': 0,
+                'deferred': deferred,
+            }
+        elif deferred:
+            record['deferred'] = True
+
+    def _forget_buffered(self, event):
+        if isinstance(event, list):
+            for item in event:
+                self._forget_buffered(item)
+            return
+        event_id = event.get('event_id') if isinstance(event, dict) else None
+        if event_id is None:
+            return
+        record = self._pending_replay.pop(event_id, None)
+        if record is not None and record.get('deferred'):
+            self.stats['replayed'] += 1
+
+    def _mark_replayed(self, event, now=time.time):
+        if isinstance(event, list):
+            for item in event:
+                self._mark_replayed(item, now=now)
+            return
+        if not isinstance(event, dict):
+            return
+        event_id = event.get('event_id')
+        record = self._pending_replay.get(event_id) if event_id else None
+        if record is None:
+            # Only events that were buffered because a publish failed (or
+            # were held back by a pause) are replays; a normal batch flush
+            # must not be flagged.
+            return
+        if record.get('deferred'):
+            event['replayed'] = True
+        record['attempts'] += 1
+        record['replayed_at'] = now()
+
     def _publish(self, event, producer, routing_key, retry=False,
                  retry_policy=None, utcoffset=utcoffset):
         if producer is None:
-            return
+            return False
         exchange = self.exchange
         try:
             producer.publish(
@@ -168,6 +318,12 @@ class EventDispatcher:
             if not self.buffer_while_offline:
                 raise
             self._outbound_buffer.append((event, routing_key))
+            self._remember_buffered(event, routing_key, deferred=True)
+            self.stats['buffered'] += 1
+            return False
+        else:
+            self._forget_buffered(event)
+            return True
 
     def send(self, type, blind=False, utcoffset=utcoffset, retry=False,
              retry_policy=None, Event=Event, **fields):
@@ -190,6 +346,13 @@ class EventDispatcher:
             groups, group = self.groups, group_from(type)
             if groups and group not in groups:
                 return
+            if self.is_paused(group):
+                # Withhold the event rather than buffer it: replaying
+                # everything produced during a long pause is exactly the
+                # recovery burst this pause is meant to avoid.  Heartbeats
+                # (group ``worker``) are not paused, so liveness continues.
+                self.stats['dropped_while_paused'] += 1
+                return
             if group in self.buffer_group:
                 clock = self.clock.forward()
                 event = Event(type, hostname=self.hostname,
@@ -197,6 +360,7 @@ class EventDispatcher:
                               pid=self.pid, clock=clock, **fields)
                 buf = self._group_buffer[group]
                 buf.append(event)
+                self._remember_buffered(event, '%s.multi' % group)
                 if len(buf) >= self.buffer_limit:
                     self.flush()
                 elif self.on_send_buffered:
@@ -213,36 +377,121 @@ class EventDispatcher:
                         retry_policy=retry_policy,
                     )
 
+    def _replay_limit(self):
+        limit = self.replay_batch_size
+        return None if limit is None or limit <= 0 else limit
+
+    def _schedule_replay(self):
+        if self._replay_scheduled or self.timer is None:
+            return
+        self._replay_scheduled = True
+        try:
+            self._replay_entry = self.timer.call_after(
+                self.replay_interval, self._replay)
+        except Exception:  # pragma: no cover - timer being torn down
+            self._replay_scheduled = False
+            self._replay_entry = None
+
+    def _replay(self):
+        self._replay_scheduled = False
+        self._replay_entry = None
+        self.flush()
+
     def flush(self, errors=True, groups=True):
         """Flush buffered events.
 
         Buffers are retained while closed so they can be flushed after enable().
+
+        When ``replay_batch_size`` is set the backlog is published in
+        bounded batches; any remainder is kept buffered and, if a ``timer``
+        was supplied, replayed after ``replay_interval``.  This keeps a
+        broker recovery from dumping all events accumulated during the
+        outage into the monitor in a single burst.
         """
+        remaining = False
+        limit = self._replay_limit()
         if errors:
             with self.mutex:
                 if self._closed:
                     return
                 buf = list(self._outbound_buffer)
                 self._outbound_buffer.clear()
-                for event, routing_key in buf:
-                    self._publish(event, self.producer, routing_key)
+                published = 0
+                for index, (event, routing_key) in enumerate(buf):
+                    if limit is not None and published >= limit:
+                        self._outbound_buffer.extend(buf[index:])
+                        remaining = True
+                        break
+                    self._mark_replayed(event)
+                    if not self._publish(event, self.producer, routing_key):
+                        self.stats['replay_failed'] += 1
+                    published += 1
         if groups:
             with self.mutex:
                 if self._closed:
                     return
+                published = 0
                 for group, events in self._group_buffer.items():
                     if not events:
                         continue
                     # Publish a detached copy, since _publish re-buffers the
                     # object it was handed when offline. Clear only what was
                     # published: other threads append during the socket write.
-                    batch = list(events)
+                    if limit is not None:
+                        remaining_count = limit - published
+                        if remaining_count <= 0:
+                            remaining = True
+                            continue
+                        batch = list(events[:remaining_count])
+                    else:
+                        batch = list(events)
+                    self._mark_replayed(batch)
                     self._publish(batch, self.producer, '%s.multi' % group)
                     del events[:len(batch)]
+                    published += len(batch)
+                    if len(events) > len(batch):
+                        remaining = True
+        if remaining:
+            self._schedule_replay()
+
+    def replay_status(self):
+        """Return the buffered events and counters for reconciliation.
+
+        Each pending entry carries the ``event_id`` of the event the worker
+        committed to publish, plus the task ``uuid`` and the number of replay
+        attempts.  Once an event is published the entry is removed, so an
+        empty ``pending`` list means everything buffered has been delivered.
+        """
+        with self.mutex:
+            return {
+                'paused': self.is_paused(),
+                'paused_groups': sorted(self.paused_groups),
+                'pending': [
+                    dict(record)
+                    for record in self._pending_replay.values()
+                ],
+                'stats': dict(self.stats),
+            }
 
     def extend_buffer(self, other):
-        """Copy the outbound buffer of another instance."""
-        self._outbound_buffer.extend(other._outbound_buffer)
+        """Copy the buffered events of another dispatcher instance.
+
+        Both the error buffer and group buffers are carried over, so events
+        committed before a reconnect or a pause are not lost while the new
+        dispatcher takes over publishing.
+        """
+        for event, routing_key in other._outbound_buffer:
+            self._outbound_buffer.append((event, routing_key))
+            self._remember_buffered(event, routing_key, deferred=True)
+        group_buffer = getattr(other, '_group_buffer', None)
+        if not isinstance(group_buffer, dict):
+            return
+        for group, events in group_buffer.items():
+            if not events:
+                continue
+            self._group_buffer[group].extend(events)
+            self._remember_buffered(
+                list(events), '%s.multi' % group, deferred=True)
 
     def close(self):
         """Close the dispatcher's own publishing path.
@@ -253,6 +502,13 @@ class EventDispatcher:
         with self.mutex:
             self._closed = True
             self.producer = None
+        if self._replay_entry is not None and self.timer is not None:
+            try:
+                self.timer.cancel(self._replay_entry)
+            except Exception:  # pragma: no cover - timer being torn down
+                pass
+            self._replay_entry = None
+            self._replay_scheduled = False
 
     def _get_publisher(self):
         return self.producer

@@ -369,11 +369,28 @@ def enable_events(state):
     dispatcher = state.consumer.event_dispatcher
     if dispatcher is None:
         return nok('event dispatcher unavailable')
+    changed = False
     if dispatcher.groups and 'task' not in dispatcher.groups:
         dispatcher.groups.add('task')
+        changed = True
+    if 'task' in _paused_groups(dispatcher):
+        dispatcher.resume(groups={'task'})
+        changed = True
+    if changed:
         logger.info('Events of group {task} enabled by remote.')
         return ok('task events enabled')
     return ok('task events already enabled')
+
+
+def _paused_groups(dispatcher):
+    groups = getattr(dispatcher, 'paused_groups', None)
+    if isinstance(groups, (set, frozenset, list, tuple)):
+        return groups
+    # A dispatcher that does not expose ``paused_groups`` (e.g. a custom
+    # implementation) can still record the control command's decision.
+    if getattr(dispatcher, '_task_events_paused', False) is True:
+        return ('task',)
+    return ()
 
 
 @control_command()
@@ -382,11 +399,46 @@ def disable_events(state):
     dispatcher = state.consumer.event_dispatcher
     if dispatcher is None:
         return nok('event dispatcher unavailable')
+    if 'task' in _paused_groups(dispatcher):
+        return ok('task events already disabled')
     if 'task' in dispatcher.groups:
         dispatcher.groups.discard('task')
-        logger.info('Events of group {task} disabled by remote.')
-        return ok('task events disabled')
-    return ok('task events already disabled')
+    # An empty ``groups`` set sends every group, so removing ``task`` from
+    # it would re-enable task events.  Pause them explicitly instead, which
+    # also withholds buffered task events from replaying on resume.
+    dispatcher.pause(groups={'task'})
+    # Mark task events as withheld even if the dispatcher's pause bookkeeping
+    # does not expose ``paused_groups`` (custom dispatcher implementations),
+    # so a second command reports "already disabled" as before.
+    paused = getattr(dispatcher, 'paused_groups', None)
+    if isinstance(paused, (set, list)):
+        paused.add('task')
+    else:
+        dispatcher._task_events_paused = True
+    logger.info('Events of group {task} disabled by remote.')
+    return ok('task events disabled')
+
+
+@inspect_command()
+def event_status(state, **kwargs):
+    """Report buffered events and replay progress for reconciliation."""
+    dispatcher = state.consumer.event_dispatcher
+    if dispatcher is None:
+        return nok('event dispatcher unavailable')
+    replay_status = getattr(dispatcher, 'replay_status', None)
+    if replay_status is None:
+        # A custom or older dispatcher has no replay ledger; report the
+        # pause state and buffers it exposes instead of failing the request.
+        return ok({
+            'paused': None,
+            'paused_groups': sorted(
+                getattr(dispatcher, 'paused_groups', ()) or ()),
+            'pending': [],
+            'stats': {},
+            'buffered_events': len(getattr(
+                dispatcher, '_outbound_buffer', ()) or ()),
+        })
+    return ok(replay_status())
 
 
 @control_command()

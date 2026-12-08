@@ -1,5 +1,6 @@
 """Event receiver implementation."""
 import time
+from collections import OrderedDict
 from operator import itemgetter
 
 from kombu import Queue
@@ -38,8 +39,8 @@ class EventReceiver(ConsumerMixin):
     def __init__(self, channel, handlers=None, routing_key='#',
                  node_id=None, app=None, queue_prefix=None,
                  accept=None, queue_ttl=None, queue_expires=None,
-                 queue_exclusive=None,
-                 queue_durable=None):
+                 queue_exclusive=None, queue_durable=None,
+                 seen_event_ids_limit=4096):
         self.app = app_or_default(app or self.app)
         self.channel = maybe_channel(channel)
         self.handlers = {} if handlers is None else handlers
@@ -75,6 +76,13 @@ class EventReceiver(ConsumerMixin):
         self.clock = self.app.clock
         self.adjust_clock = self.clock.adjust
         self.forward_clock = self.clock.forward
+        #: Set of ``event_id`` values already handed to a handler.
+        #: Events buffered during a broker outage are replayed after the
+        #: reconnect, so the receiver may see the same event twice.  Keeping
+        #: the ids lets :meth:`_receive` skip the duplicate and lets a caller
+        #: reconcile what was replayed against what it already processed.
+        self._seen_event_ids = OrderedDict()
+        self._seen_event_ids_limit = seen_event_ids_limit
         if accept is None:
             accept = {self.app.conf.event_serializer, 'json'}
         self.accept = accept
@@ -139,12 +147,40 @@ class EventReceiver(ConsumerMixin):
         body['local_received'] = now()
         return type, body
 
+    def _remember_event_id(self, event):
+        """Record an event id, dropping the oldest once the limit is hit."""
+        if not isinstance(event, dict):
+            return False
+        event_id = event.get('event_id')
+        if not event_id:
+            return False
+        seen = self._seen_event_ids
+        if event_id in seen:
+            return True
+        seen[event_id] = True
+        limit = self._seen_event_ids_limit
+        if limit is not None and limit > 0:
+            while len(seen) > limit:
+                seen.popitem(last=False)
+        return False
+
     def _receive(self, body, message, list=list, isinstance=isinstance):
         if isinstance(body, list):  # celery 4.0+: List of events
             process, from_message = self.process, self.event_from_message
-            [process(*from_message(event)) for event in body]
+            for event in body:
+                memo = self._remember_event_id(event)
+                if memo:
+                    # Replayed after a reconnect; it was already processed.
+                    continue
+                process(*from_message(event))
         else:
+            if self._remember_event_id(body):
+                return
             self.process(*self.event_from_message(body))
+
+    def seen_events(self):
+        """Return the event ids processed so far, oldest first."""
+        return list(self._seen_event_ids)
 
     @property
     def connection(self):

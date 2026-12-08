@@ -244,6 +244,21 @@ class Inspect:
         """
         return self._request('stats')
 
+    def event_status(self):
+        """Report buffered events and replay progress on each worker.
+
+        Each reply lists the events a worker committed to publish but has
+        not delivered yet, keyed by ``event_id`` and task ``uuid``, plus the
+        paused event groups and replay counters.
+
+        Returns:
+            Dict: Dictionary ``{HOSTNAME: EVENT_STATUS}``.
+
+        See Also:
+            :meth:`broadcast` for supported keyword arguments.
+        """
+        return self._request('event_status')
+
     def revoked(self):
         """Return list of revoked tasks.
 
