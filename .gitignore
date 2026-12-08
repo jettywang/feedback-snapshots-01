@@ -58,3 +58,6 @@ compile_commands.json
 .cache/
 /apsw/sqlite_extra_binaries/
 !/apsw/sqlite_extra_binaries/README.md
+
+# pytest
+.pytest_cache/

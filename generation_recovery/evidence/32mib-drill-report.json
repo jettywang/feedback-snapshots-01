@@ -1,0 +1,612 @@
+{
+  "question_id": "SS-261208-W18",
+  "root": "/private/tmp/claude-501/genwal-evidence-final",
+  "size_mib": 32,
+  "max_recovery_seconds": 2.0,
+  "checks": [
+    {
+      "name": "fixture_at_least_32mib",
+      "ok": true,
+      "detail": "OLD WAL 32.27 MiB (target 32 MiB)"
+    },
+    {
+      "name": "two_generations_have_distinct_logical_values",
+      "ok": true,
+      "detail": "old=f2d98f68d3ed3bbb new=b1a10ab25dec979b"
+    },
+    {
+      "name": "page_size_axis_equal_4096",
+      "ok": true,
+      "detail": "same page size + same page numbers is exactly why name/path alone cannot bind WAL"
+    },
+    {
+      "name": "long_lived_old_reader_sees_old_version",
+      "ok": true,
+      "detail": "tag=OLD rows=8192 digest=f2d98f68d3ed3bbb"
+    },
+    {
+      "name": "handoff_process_abnormal_exit_code_42",
+      "ok": true,
+      "detail": "rc=42"
+    },
+    {
+      "name": "crash_state_main_is_new_generation",
+      "ok": true,
+      "detail": "live main sha matches gen-new (16384B, ino=637038631)"
+    },
+    {
+      "name": "crash_state_sidecar_wal_is_old_generation",
+      "ok": true,
+      "detail": "live/app.db-wal ino=637038615 salt=[1711858857, 3461546220] == gen-old ino=637038615 salt=[1711858857, 3461546220]"
+    },
+    {
+      "name": "crash_state_page_sizes_numeric_equal",
+      "ok": true,
+      "detail": "same page size does NOT prove same generation; salt/inode/digest do"
+    },
+    {
+      "name": "naive_reopen_probe_ran",
+      "ok": true,
+      "detail": "rc=0"
+    },
+    {
+      "name": "incident_reproduced_rows_returned",
+      "ok": true,
+      "detail": "reopen returns 8192 rows without error"
+    },
+    {
+      "name": "incident_reproduced_wrong_generation_wal_pages",
+      "ok": true,
+      "detail": "new main path serves same-numbered pages from OLD WAL -> mixed/wrong view; NEW digest mismatch reproduced"
+    },
+    {
+      "name": "incident_silent_integrity_ok",
+      "ok": true,
+      "detail": "SQLite reports ok even though the generation pairing is wrong"
+    },
+    {
+      "name": "old_reader_survives_crash_and_keeps_old_snapshot",
+      "ok": true,
+      "detail": "the historical reader was never closed and still reads OLD"
+    },
+    {
+      "name": "recovery_main_generation_new",
+      "ok": true,
+      "detail": "identified via main_sha256"
+    },
+    {
+      "name": "recovery_sidecar_generation_old",
+      "ok": true,
+      "detail": "identified via wal_salt"
+    },
+    {
+      "name": "recovery_handoff_ledger_corroborates_incomplete_handoff",
+      "ok": true,
+      "detail": "the crashed handoff left an incomplete ledger recording the NEW target and pending sidecars"
+    },
+    {
+      "name": "recovery_detects_cross_generation_pairing",
+      "ok": true,
+      "detail": "canonical main (NEW) paired with foreign WAL (OLD)"
+    },
+    {
+      "name": "recovery_quarantines_foreign_sidecars",
+      "ok": true,
+      "detail": "old -wal and -shm moved to quarantine (evidence preserved, never deleted)"
+    },
+    {
+      "name": "recovery_installs_new_generation_wal",
+      "ok": true,
+      "detail": "gen-new own WAL installed beside canonical main"
+    },
+    {
+      "name": "recovery_new_version_logically_consistent",
+      "ok": true,
+      "detail": "recovered digest matches NEW manifest: True"
+    },
+    {
+      "name": "recovery_within_time_budget",
+      "ok": true,
+      "detail": "0.061s < 2.0s (fixture 32.3 MiB/gen WAL)"
+    },
+    {
+      "name": "old_reader_lifecycle_not_interrupted_by_recovery",
+      "ok": true,
+      "detail": "recovery never closed/killed the historical reader; its snapshot still yields OLD"
+    },
+    {
+      "name": "vfs_old_endpoint_matches_old_digest",
+      "ok": true,
+      "detail": "rows=8192 digest=f2d98f68d3ed3bbb"
+    },
+    {
+      "name": "vfs_new_endpoint_matches_new_digest",
+      "ok": true,
+      "detail": "rows=8192 digest=b1a10ab25dec979b"
+    },
+    {
+      "name": "old_and_new_endpoints_are_different_views",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "vfs_routes_same_named_files_to_distinct_generation_dirs",
+      "ok": true,
+      "detail": "old main ino=637038613 vs new main ino=637038620; old wal ino=637038615 vs new wal ino=637038622"
+    },
+    {
+      "name": "real_handle_audit_old_reader_main_inode_still_open",
+      "ok": true,
+      "detail": "fd=3->generations/gen-old/app.db; fd=9->generations/gen-old/app.db; fd=14->generations/gen-old/app.db"
+    },
+    {
+      "name": "real_handle_audit_old_reader_wal_inode_still_open",
+      "ok": true,
+      "detail": "fd=4->generations/gen-old/app.db-wal; fd=10->generations/gen-old/app.db-wal; fd=16->generations/gen-old/app.db-wal"
+    },
+    {
+      "name": "real_handle_audit_new_generation_handles_present",
+      "ok": true,
+      "detail": "fd matches for gen-new main: 2; vfs records: 1"
+    },
+    {
+      "name": "canonical_path_after_recovery_serves_new",
+      "ok": true,
+      "detail": "live/app.db via stock APSW -> tag=NEW"
+    }
+  ],
+  "output": [
+    "==============================================================================",
+    "APSW 代次 WAL 交接恢复演练 / generation-aware WAL handoff drill",
+    "root: /private/tmp/claude-501/genwal-evidence-final",
+    "target fixture: 32 MiB; recovery budget: 2.0s",
+    "apsw 3.54.1.0 / sqlite 3.54.1 / python 3.12.11",
+    "==============================================================================",
+    "\n[1/7] 构建两代数据库 (rows=8192, payload=3800B, ~32.2 MiB WAL/代)",
+    "  OLD digest=f2d98f68d3ed3bbb8802d671... wal=33841712B frames=8214 salt=[1711858857, 3461546220]",
+    "  NEW digest=b1a10ab25dec979b3f0a89ff... wal=33841712B frames=8214 salt=[161771615, 3265871836]",
+    "[PASS] fixture_at_least_32mib -- OLD WAL 32.27 MiB (target 32 MiB)",
+    "[PASS] two_generations_have_distinct_logical_values -- old=f2d98f68d3ed3bbb new=b1a10ab25dec979b",
+    "[PASS] page_size_axis_equal_4096 -- same page size + same page numbers is exactly why name/path alone cannot bind WAL",
+    "\n[2/7] 将 OLD 代部署到规范路径 live/app.db (硬链接保留代次存储同一 inode)",
+    "  deployed identities: app.db:dev=16777229ino=637038613, app.db-wal:dev=16777229ino=637038615, app.db-shm:dev=16777229ino=637038616",
+    "[PASS] long_lived_old_reader_sees_old_version -- tag=OLD rows=8192 digest=f2d98f68d3ed3bbb",
+    "  staged NEW main for handoff: /private/tmp/claude-501/genwal-evidence-final/staging/app.db (16384B)",
+    "\n[3/7] 子进程执行交接：只换主文件，随后异常退出 (os._exit(42))",
+    "  child return code=42",
+    "  child stderr: [handoff] main file swapped at /private/tmp/claude-501/genwal-evidence-final/live/app.db and ledger written; sidecar handoff/manifest pending; process aborting (simulated crash)",
+    "[PASS] handoff_process_abnormal_exit_code_42 -- rc=42",
+    "[PASS] crash_state_main_is_new_generation -- live main sha matches gen-new (16384B, ino=637038631)",
+    "[PASS] crash_state_sidecar_wal_is_old_generation -- live/app.db-wal ino=637038615 salt=[1711858857, 3461546220] == gen-old ino=637038615 salt=[1711858857, 3461546220]",
+    "[PASS] crash_state_page_sizes_numeric_equal -- same page size does NOT prove same generation; salt/inode/digest do",
+    "\n[4/7] 事故重放：新进程用 stock APSW 直接重开同一路径 (只读探针)",
+    "[PASS] naive_reopen_probe_ran -- rc=0",
+    "  naive reopen: tag=OLD generation=gen-old rows=8192 integrity=ok",
+    "  naive kv digest=f2d98f68d3ed3bbb8802d671...",
+    "  expected NEW  =b1a10ab25dec979b3f0a89ff...",
+    "  expected OLD  =f2d98f68d3ed3bbb8802d671...",
+    "[PASS] incident_reproduced_rows_returned -- reopen returns 8192 rows without error",
+    "[PASS] incident_reproduced_wrong_generation_wal_pages -- new main path serves same-numbered pages from OLD WAL -> mixed/wrong view; NEW digest mismatch reproduced",
+    "[PASS] incident_silent_integrity_ok -- SQLite reports ok even though the generation pairing is wrong",
+    "[PASS] old_reader_survives_crash_and_keeps_old_snapshot -- the historical reader was never closed and still reads OLD",
+    "\n[5/7] 恢复服务执行代次识别、侧文件隔离与正确 WAL 重装",
+    "  action: {\"action\": \"quarantine_sidecar\", \"kind\": \"wal\", \"source\": \"/private/tmp/claude-501/genwal-evidence-final/live/app.db-wal\", \"destination\": \"/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery/live-app.db-wal.foreign-gen-o",
+    "  action: {\"action\": \"quarantine_sidecar\", \"kind\": \"shm\", \"source\": \"/private/tmp/claude-501/genwal-evidence-final/live/app.db-shm\", \"destination\": \"/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery/live-app.db-shm.foreign-gen-o",
+    "  action: {\"action\": \"install_correct_wal\", \"gid\": \"gen-new\", \"source\": \"/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal\", \"destination\": \"/private/tmp/claude-501/genwal-evidence-final/live/app.db-wal\", \"sha256\": \"c6978b0",
+    "  identification: main=gen-new (main_sha256); sidecar=gen-old (wal_salt); page_size_match=True; consistent=False",
+    "  handoff ledger: status=incomplete_after_main_swap target=gen-new steps={'stage_generation_ready': True, 'main_file_swapped': True, 'wal_sidecar_handover': False, 'shm_sidecar_handover': False, 'generation_manifest_committed': False, 'logical_digest_verified': False}",
+    "  recovered: tag=NEW rows=8192 digest=b1a10ab25dec979b3f0a89ff... integrity=ok",
+    "  recovery elapsed (detect+repair+open+logical verify): 0.061s",
+    "[PASS] recovery_main_generation_new -- identified via main_sha256",
+    "[PASS] recovery_sidecar_generation_old -- identified via wal_salt",
+    "[PASS] recovery_handoff_ledger_corroborates_incomplete_handoff -- the crashed handoff left an incomplete ledger recording the NEW target and pending sidecars",
+    "[PASS] recovery_detects_cross_generation_pairing -- canonical main (NEW) paired with foreign WAL (OLD)",
+    "[PASS] recovery_quarantines_foreign_sidecars -- old -wal and -shm moved to quarantine (evidence preserved, never deleted)",
+    "[PASS] recovery_installs_new_generation_wal -- gen-new own WAL installed beside canonical main",
+    "[PASS] recovery_new_version_logically_consistent -- recovered digest matches NEW manifest: True",
+    "[PASS] recovery_within_time_budget -- 0.061s < 2.0s (fixture 32.3 MiB/gen WAL)",
+    "[PASS] old_reader_lifecycle_not_interrupted_by_recovery -- recovery never closed/killed the historical reader; its snapshot still yields OLD",
+    "\n[6/7] 通过代次路由 VFS 提供一致的旧/新版本，并用真实句柄核对",
+    "[PASS] vfs_old_endpoint_matches_old_digest -- rows=8192 digest=f2d98f68d3ed3bbb",
+    "[PASS] vfs_new_endpoint_matches_new_digest -- rows=8192 digest=b1a10ab25dec979b",
+    "[PASS] old_and_new_endpoints_are_different_views",
+    "[PASS] vfs_routes_same_named_files_to_distinct_generation_dirs -- old main ino=637038613 vs new main ino=637038620; old wal ino=637038615 vs new wal ino=637038622",
+    "[PASS] real_handle_audit_old_reader_main_inode_still_open -- fd=3->generations/gen-old/app.db; fd=9->generations/gen-old/app.db; fd=14->generations/gen-old/app.db",
+    "[PASS] real_handle_audit_old_reader_wal_inode_still_open -- fd=4->generations/gen-old/app.db-wal; fd=10->generations/gen-old/app.db-wal; fd=16->generations/gen-old/app.db-wal",
+    "[PASS] real_handle_audit_new_generation_handles_present -- fd matches for gen-new main: 2; vfs records: 1",
+    "[PASS] canonical_path_after_recovery_serves_new -- live/app.db via stock APSW -> tag=NEW",
+    "\n[7/7] 证据汇总 / evidence",
+    "  quarantine: live-app.db-shm.foreign-gen-old, live-app.db-wal.foreign-gen-old",
+    "  generation manifests:",
+    "    gen-old: page_size=4096 main_sha=91694265bd887b8f wal_salt=[1711858857, 3461546220] digest=f2d98f68d3ed3bbb",
+    "    gen-new: page_size=4096 main_sha=aaf89ab31457f4bc wal_salt=[161771615, 3265871836] digest=b1a10ab25dec979b"
+  ],
+  "build_seconds": 0.257,
+  "generation_bytes_total": 67716192,
+  "old_reader": {
+    "tag": "OLD",
+    "digest": "f2d98f68d3ed3bbb8802d671b51dc517906162ced0b067a5f2c53a3555d3e566",
+    "rows": 8192,
+    "open_before_handoff": true
+  },
+  "handoff_worker": {
+    "returncode": 42,
+    "stderr": "[handoff] main file swapped at /private/tmp/claude-501/genwal-evidence-final/live/app.db and ledger written; sidecar handoff/manifest pending; process aborting (simulated crash)",
+    "stdout": ""
+  },
+  "crash_state": {
+    "live_main": {
+      "path": "/private/tmp/claude-501/genwal-evidence-final/live/app.db",
+      "dev": 16777229,
+      "ino": 637038631,
+      "size": 16384,
+      "mode": 33152,
+      "is_regular": true
+    },
+    "live_wal": {
+      "path": "/private/tmp/claude-501/genwal-evidence-final/live/app.db-wal",
+      "dev": 16777229,
+      "ino": 637038615,
+      "size": 33841712,
+      "mode": 33152,
+      "is_regular": true
+    },
+    "live_main_sha256": "aaf89ab31457f4bc88473dddecc2593c0011a546e2c37b67519a667364482fde",
+    "live_main_page_size": 4096,
+    "live_wal_page_size": 4096,
+    "live_wal_salt": [
+      1711858857,
+      3461546220
+    ]
+  },
+  "naive_worker": {
+    "returncode": 0,
+    "stderr": ""
+  },
+  "naive_view": {
+    "integrity_check": "ok",
+    "journal_mode": "wal",
+    "kv_digest": "f2d98f68d3ed3bbb8802d671b51dc517906162ced0b067a5f2c53a3555d3e566",
+    "meta_generation": "gen-old",
+    "meta_seed": "1",
+    "meta_tag": "OLD",
+    "page_size": 4096,
+    "rows": 8192
+  },
+  "recovery": {
+    "root": "/private/tmp/claude-501/genwal-evidence-final",
+    "run_id": "drill-recovery",
+    "elapsed_seconds": 0.060672,
+    "canonical_main": {
+      "page_size": 4096,
+      "write_version": 2,
+      "read_version": 2,
+      "reserved_bytes": 0,
+      "max_embedded_payload_fraction": 64,
+      "min_embedded_payload_fraction": 32,
+      "leaf_payload_fraction": 32,
+      "change_counter": 2,
+      "db_pages": 4,
+      "first_freelist_page": 0,
+      "freelist_count": 0,
+      "schema_cookie": 2,
+      "schema_format": 4,
+      "default_page_cache": 0,
+      "largest_root_page": 0,
+      "text_encoding": 1,
+      "user_version": 0,
+      "incremental_vacuum": 0,
+      "version_valid_for": 2,
+      "sqlite_version": 3054001
+    },
+    "canonical_wal": {
+      "present": true,
+      "magic": "0x377f0682",
+      "format_version": 3007000,
+      "page_size": 4096,
+      "checkpoint_sequence": 1,
+      "salt": [
+        1711858857,
+        3461546220
+      ],
+      "size": 33841712,
+      "frame_count": 8214
+    },
+    "canonical_main_identity": {
+      "path": "/private/tmp/claude-501/genwal-evidence-final/live/app.db",
+      "dev": 16777229,
+      "ino": 637038631,
+      "size": 16384,
+      "mode": 33152,
+      "is_regular": true
+    },
+    "main_gid": "gen-new",
+    "main_identification": "main_sha256",
+    "sidecar_gid": "gen-old",
+    "sidecar_identification": "wal_salt",
+    "page_size_match": true,
+    "pairing_consistent": false,
+    "actions": [
+      {
+        "action": "quarantine_sidecar",
+        "kind": "wal",
+        "source": "/private/tmp/claude-501/genwal-evidence-final/live/app.db-wal",
+        "destination": "/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery/live-app.db-wal.foreign-gen-old",
+        "belongs_to_gid": "gen-old",
+        "identity": {
+          "path": "/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery/live-app.db-wal.foreign-gen-old",
+          "dev": 16777229,
+          "ino": 637038615,
+          "size": 33841712,
+          "mode": 33152,
+          "is_regular": true
+        }
+      },
+      {
+        "action": "quarantine_sidecar",
+        "kind": "shm",
+        "source": "/private/tmp/claude-501/genwal-evidence-final/live/app.db-shm",
+        "destination": "/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery/live-app.db-shm.foreign-gen-old",
+        "belongs_to_gid": "gen-old",
+        "identity": {
+          "path": "/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery/live-app.db-shm.foreign-gen-old",
+          "dev": 16777229,
+          "ino": 637038616,
+          "size": 98304,
+          "mode": 33152,
+          "is_regular": true
+        }
+      },
+      {
+        "action": "install_correct_wal",
+        "gid": "gen-new",
+        "source": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal",
+        "destination": "/private/tmp/claude-501/genwal-evidence-final/live/app.db-wal",
+        "sha256": "c6978b0fdcfae2923b40faa217a9e6a50d5933f33399b98bfabc369c47458bec",
+        "salt": [
+          161771615,
+          3265871836
+        ]
+      }
+    ],
+    "recovered_digest": "b1a10ab25dec979b3f0a89ff338ef783fb182acf4d6d236f471566bffae6d6ec",
+    "recovered_row_count": 8192,
+    "recovered_tag": "NEW",
+    "expected_digest": "b1a10ab25dec979b3f0a89ff338ef783fb182acf4d6d236f471566bffae6d6ec",
+    "digest_matches": true,
+    "integrity_check": "ok",
+    "quarantine_dir": "/private/tmp/claude-501/genwal-evidence-final/quarantine/drill-recovery",
+    "handoff_ledger": {
+      "handoff_id": "handoff-95160",
+      "status": "incomplete_after_main_swap",
+      "target_gid": "gen-new",
+      "previous_gid": "gen-old",
+      "canonical_main": "/private/tmp/claude-501/genwal-evidence-final/live/app.db",
+      "staged_main_sha256": "aaf89ab31457f4bc88473dddecc2593c0011a546e2c37b67519a667364482fde",
+      "live_main_sha256_after_swap": "aaf89ab31457f4bc88473dddecc2593c0011a546e2c37b67519a667364482fde",
+      "steps": {
+        "stage_generation_ready": true,
+        "main_file_swapped": true,
+        "wal_sidecar_handover": false,
+        "shm_sidecar_handover": false,
+        "generation_manifest_committed": false,
+        "logical_digest_verified": false
+      },
+      "abort": "os._exit(42) before sidecar handoff",
+      "recorded_at_unix": 1796763663.554595
+    }
+  },
+  "old_reader_after_recovery_digest": "f2d98f68d3ed3bbb8802d671b51dc517906162ced0b067a5f2c53a3555d3e566",
+  "handle_audit": {
+    "process_regular_fd_count": 17,
+    "open_fd_generation_matches": [
+      {
+        "fd": 3,
+        "dev": 16777229,
+        "ino": 637038613,
+        "size": 16384,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db"
+      },
+      {
+        "fd": 4,
+        "dev": 16777229,
+        "ino": 637038615,
+        "size": 33841712,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-wal"
+      },
+      {
+        "fd": 5,
+        "dev": 16777229,
+        "ino": 637038616,
+        "size": 98304,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-shm"
+      },
+      {
+        "fd": 6,
+        "dev": 16777229,
+        "ino": 637038620,
+        "size": 16384,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db"
+      },
+      {
+        "fd": 7,
+        "dev": 16777229,
+        "ino": 637038622,
+        "size": 33841712,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal"
+      },
+      {
+        "fd": 8,
+        "dev": 16777229,
+        "ino": 637038623,
+        "size": 98304,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-shm"
+      },
+      {
+        "fd": 9,
+        "dev": 16777229,
+        "ino": 637038613,
+        "size": 16384,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db"
+      },
+      {
+        "fd": 10,
+        "dev": 16777229,
+        "ino": 637038615,
+        "size": 33841712,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-wal"
+      },
+      {
+        "fd": 11,
+        "dev": 16777229,
+        "ino": 637038631,
+        "size": 16384,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/live/app.db"
+      },
+      {
+        "fd": 12,
+        "dev": 16777229,
+        "ino": 637038638,
+        "size": 33841712,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/live/app.db-wal"
+      },
+      {
+        "fd": 13,
+        "dev": 16777229,
+        "ino": 637038639,
+        "size": 98304,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/live/app.db-shm"
+      },
+      {
+        "fd": 14,
+        "dev": 16777229,
+        "ino": 637038613,
+        "size": 16384,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db"
+      },
+      {
+        "fd": 15,
+        "dev": 16777229,
+        "ino": 637038620,
+        "size": 16384,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db"
+      },
+      {
+        "fd": 16,
+        "dev": 16777229,
+        "ino": 637038615,
+        "size": 33841712,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-wal"
+      },
+      {
+        "fd": 17,
+        "dev": 16777229,
+        "ino": 637038622,
+        "size": 33841712,
+        "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal"
+      }
+    ],
+    "vfs_open_identities": [
+      {
+        "gid": "gen-old",
+        "kind": "main",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db",
+        "dev": 16777229,
+        "ino": 637038613,
+        "size": 16384
+      },
+      {
+        "gid": "gen-new",
+        "kind": "main",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db",
+        "dev": 16777229,
+        "ino": 637038620,
+        "size": 16384
+      },
+      {
+        "gid": "gen-old",
+        "kind": "wal",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-wal",
+        "dev": 16777229,
+        "ino": 637038615,
+        "size": 33841712
+      },
+      {
+        "gid": "gen-new",
+        "kind": "wal",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal",
+        "dev": 16777229,
+        "ino": 637038622,
+        "size": 33841712
+      }
+    ],
+    "vfs_open_records": [
+      {
+        "sequence": 1,
+        "requested_name": "/private/tmp/claude-501/genwal-evidence-final/.routed/gen-old/app.db",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db",
+        "kind": "main",
+        "gid": "gen-old",
+        "input_flags": 257,
+        "identity": {
+          "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db",
+          "dev": 16777229,
+          "ino": 637038613,
+          "size": 16384,
+          "mode": 33152,
+          "is_regular": true
+        }
+      },
+      {
+        "sequence": 2,
+        "requested_name": "/private/tmp/claude-501/genwal-evidence-final/.routed/gen-new/app.db",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db",
+        "kind": "main",
+        "gid": "gen-new",
+        "input_flags": 257,
+        "identity": {
+          "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db",
+          "dev": 16777229,
+          "ino": 637038620,
+          "size": 16384,
+          "mode": 33152,
+          "is_regular": true
+        }
+      },
+      {
+        "sequence": 3,
+        "requested_name": "/private/tmp/claude-501/genwal-evidence-final/.routed/gen-old/app.db-wal",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-wal",
+        "kind": "wal",
+        "gid": "gen-old",
+        "input_flags": 524294,
+        "identity": {
+          "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-old/app.db-wal",
+          "dev": 16777229,
+          "ino": 637038615,
+          "size": 33841712,
+          "mode": 33152,
+          "is_regular": true
+        }
+      },
+      {
+        "sequence": 4,
+        "requested_name": "/private/tmp/claude-501/genwal-evidence-final/.routed/gen-new/app.db-wal",
+        "resolved_path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal",
+        "kind": "wal",
+        "gid": "gen-new",
+        "input_flags": 524294,
+        "identity": {
+          "path": "/private/tmp/claude-501/genwal-evidence-final/generations/gen-new/app.db-wal",
+          "dev": 16777229,
+          "ino": 637038622,
+          "size": 33841712,
+          "mode": 33152,
+          "is_regular": true
+        }
+      }
+    ]
+  },
+  "total_drill_seconds": 0.6,
+  "success": true
+}
