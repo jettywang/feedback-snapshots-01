@@ -2,6 +2,15 @@
 Version history
 ===============
 
+Development
+===========
+
+* Add ``plyvel.reclaim``, a generation-aware, prefix-bounded reclamation
+  helper that deletes a single authorized old generation of keys while
+  preserving newer generations and neighbouring namespaces, with
+  snapshot-based streaming scans, batched idempotent deletes and bounded
+  range compaction.
+
 Plyvel 1.5.1
 ============
 

@@ -52,6 +52,7 @@ let me know you appreciate my work. Thanks!
    installation
    user
    api
+   reclaim
    news
    developer
    license
