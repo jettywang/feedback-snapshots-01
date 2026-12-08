@@ -1,0 +1,4 @@
+--- ingestor new start bind_unroutable=False ---
+INGESTOR {"duplicates_dropped": 0, "forwarded": 1580, "reconnects": 0, "role": "new", "seen_forwarded": 1580, "staging_depth_at_exit": 0}
+--- ingestor new start bind_unroutable=True ---
+INGESTOR {"duplicates_dropped": 0, "forwarded": 20, "reconnects": 0, "role": "new", "seen_forwarded": 1600, "staging_depth_at_exit": 0}

@@ -1,0 +1,386 @@
+{
+  "all_passed": true,
+  "business_failure_gate": {
+    "nacked": 0,
+    "non_terminal": 0,
+    "passed": true
+  },
+  "experiment": "fsfc9cdabf1eda403b-final",
+  "phases": {
+    "baseline": {
+      "senders": [
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.7273,
+            "outbox": {
+              "confirmed": 600,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 0,
+              "total": 600
+            },
+            "reconnects": 0,
+            "role": "old",
+            "sender": "senderA",
+            "settled": {
+              "confirmed": 600,
+              "nacked": 0,
+              "returned": 0
+            }
+          },
+          "sender": "senderA"
+        },
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.7089,
+            "outbox": {
+              "confirmed": 600,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 0,
+              "total": 600
+            },
+            "reconnects": 0,
+            "role": "new",
+            "sender": "senderB",
+            "settled": {
+              "confirmed": 600,
+              "nacked": 0,
+              "returned": 0
+            }
+          },
+          "sender": "senderB"
+        }
+      ],
+      "throughput": {
+        "elapsed_s": 1.3767,
+        "messages": 1200,
+        "msg_per_s": 871.62
+      }
+    },
+    "ingestors": [
+      [
+        {
+          "duplicates_dropped": 0,
+          "forwarded": 1580,
+          "reconnects": 0,
+          "role": "old",
+          "seen_forwarded": 1580,
+          "staging_depth_at_exit": 0
+        },
+        {
+          "duplicates_dropped": 0,
+          "forwarded": 20,
+          "reconnects": 0,
+          "role": "old",
+          "seen_forwarded": 1600,
+          "staging_depth_at_exit": 0
+        }
+      ],
+      [
+        {
+          "duplicates_dropped": 0,
+          "forwarded": 1580,
+          "reconnects": 0,
+          "role": "new",
+          "seen_forwarded": 1580,
+          "staging_depth_at_exit": 0
+        },
+        {
+          "duplicates_dropped": 0,
+          "forwarded": 20,
+          "reconnects": 0,
+          "role": "new",
+          "seen_forwarded": 1600,
+          "staging_depth_at_exit": 0
+        }
+      ]
+    ],
+    "migration": {
+      "confirmed_ledger": 3200,
+      "depths_after": {
+        "new": {
+          "pika.cutover.fsfc9cdabf1eda403b-final.returned": 20,
+          "pika.cutover.fsfc9cdabf1eda403b-final.staging": 0,
+          "pika.cutover.fsfc9cdabf1eda403b-final.takeover": 3200
+        },
+        "old": {
+          "pika.cutover.fsfc9cdabf1eda403b-final.returned": 20,
+          "pika.cutover.fsfc9cdabf1eda403b-final.staging": 0,
+          "pika.cutover.fsfc9cdabf1eda403b-final.takeover": 0
+        }
+      },
+      "depths_before": {
+        "new": {
+          "pika.cutover.fsfc9cdabf1eda403b-final.staging": 0,
+          "pika.cutover.fsfc9cdabf1eda403b-final.takeover": 1600
+        },
+        "old": {
+          "pika.cutover.fsfc9cdabf1eda403b-final.staging": 0,
+          "pika.cutover.fsfc9cdabf1eda403b-final.takeover": 1600
+        }
+      },
+      "duplicates_dropped": 0,
+      "moved": 1600,
+      "new_role_confirmed_seeded": 1600,
+      "new_takeover_depth": 3200,
+      "seeded_from_ledger": 1600,
+      "seen_forwarded": 3200,
+      "takeover_matches_ledger": true
+    },
+    "scenario_a": {
+      "senders": [
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 1,
+            "elapsed_s": 0.6682,
+            "outbox": {
+              "confirmed": 600,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 0,
+              "total": 600
+            },
+            "reconnects": 1,
+            "role": "old",
+            "sender": "senderA",
+            "settled": {
+              "confirmed": 600,
+              "nacked": 0,
+              "returned": 0
+            }
+          },
+          "sender": "senderA"
+        },
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.6951,
+            "outbox": {
+              "confirmed": 600,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 0,
+              "total": 600
+            },
+            "reconnects": 0,
+            "role": "new",
+            "sender": "senderB",
+            "settled": {
+              "confirmed": 600,
+              "nacked": 0,
+              "returned": 0
+            }
+          },
+          "sender": "senderB"
+        }
+      ],
+      "throughput": {
+        "elapsed_s": 1.36,
+        "messages": 1200,
+        "msg_per_s": 882.38
+      }
+    },
+    "scenario_b_first_pass": {
+      "senders": [
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.5433,
+            "outbox": {
+              "confirmed": 380,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 20,
+              "total": 400
+            },
+            "reconnects": 0,
+            "role": "old",
+            "sender": "senderA",
+            "settled": {
+              "confirmed": 380,
+              "nacked": 0,
+              "returned": 20
+            }
+          },
+          "sender": "senderA"
+        },
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.5415,
+            "outbox": {
+              "confirmed": 380,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 20,
+              "total": 400
+            },
+            "reconnects": 0,
+            "role": "new",
+            "sender": "senderB",
+            "settled": {
+              "confirmed": 380,
+              "nacked": 0,
+              "returned": 20
+            }
+          },
+          "sender": "senderB"
+        }
+      ],
+      "throughput": {
+        "elapsed_s": 1.0191,
+        "messages": 800,
+        "msg_per_s": 784.98
+      }
+    },
+    "scenario_b_replay": {
+      "senders": [
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.0279,
+            "outbox": {
+              "confirmed": 400,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 0,
+              "total": 400
+            },
+            "reconnects": 0,
+            "role": "old",
+            "sender": "senderA",
+            "settled": {
+              "confirmed": 20,
+              "nacked": 0,
+              "returned": 0
+            }
+          },
+          "sender": "senderA"
+        },
+        {
+          "code": 0,
+          "result": {
+            "drops_injected": 0,
+            "elapsed_s": 0.0239,
+            "outbox": {
+              "confirmed": 400,
+              "inflight": 0,
+              "nacked": 0,
+              "pending": 0,
+              "returned": 0,
+              "total": 400
+            },
+            "reconnects": 0,
+            "role": "new",
+            "sender": "senderB",
+            "settled": {
+              "confirmed": 20,
+              "nacked": 0,
+              "returned": 0
+            }
+          },
+          "sender": "senderB"
+        }
+      ]
+    },
+    "verify_new": {
+      "code": 0,
+      "report": {
+        "all_passed": true,
+        "checks": {
+          "confirmed_count_matches_takeover_queue": true,
+          "every_confirmed_in_takeover_queue": true,
+          "every_role_return_captured": true,
+          "no_broker_nacks": true,
+          "no_non_terminal_requests": true,
+          "no_unconfirmed_id_in_takeover_queue": true,
+          "return_stream_unique": true,
+          "returned_queue_matches_ledger": true,
+          "staging_drained": true,
+          "takeover_queue_unique_delivery": true
+        },
+        "confirmed_total": 3200,
+        "ever_returned_total": 40,
+        "evidence": {
+          "duplicate_delivery": [],
+          "missing_in_queue": [],
+          "nacked": [],
+          "non_terminal": [],
+          "return_duplicates": [],
+          "returns_missing": [],
+          "returns_unexpected": [],
+          "staging_residual": [],
+          "unexpected_in_queue": []
+        },
+        "ledger_total": 3200,
+        "nacked_total": 0,
+        "non_terminal_total": 0,
+        "return_stream_drained": 20,
+        "return_stream_unique": 20,
+        "role_returned_total": 20,
+        "role_verified": "new",
+        "takeover_drained": 3200,
+        "takeover_unique": 3200
+      }
+    },
+    "verify_old": {
+      "code": 0,
+      "report": {
+        "all_passed": true,
+        "checks": {
+          "every_role_return_captured": true,
+          "no_broker_nacks": true,
+          "no_non_terminal_requests": true,
+          "old_staging_drained": true,
+          "old_takeover_queue_drained": true,
+          "return_stream_unique": true,
+          "returned_queue_matches_ledger": true
+        },
+        "confirmed_total": 3200,
+        "ever_returned_total": 40,
+        "evidence": {
+          "nacked": [],
+          "non_terminal": [],
+          "old_staging_residual": [],
+          "old_takeover_residual": [],
+          "return_duplicates": [],
+          "returns_missing": [],
+          "returns_unexpected": []
+        },
+        "ledger_total": 3200,
+        "nacked_total": 0,
+        "non_terminal_total": 0,
+        "return_stream_drained": 20,
+        "return_stream_unique": 20,
+        "role_returned_total": 20,
+        "role_verified": "old",
+        "takeover_drained": 0,
+        "takeover_unique": 0
+      }
+    }
+  },
+  "throughput_gate": {
+    "baseline_msg_per_s": 871.62,
+    "cutover_msg_per_s": 882.38,
+    "minimum_ratio": 0.85,
+    "passed": true,
+    "ratio": 1.0123
+  }
+}

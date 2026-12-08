@@ -1,0 +1,2 @@
+[senderB] replaying 20 returned request(s) after the binding was added
+RESULT {"drops_injected": 0, "elapsed_s": 0.0239, "outbox": {"confirmed": 400, "inflight": 0, "nacked": 0, "pending": 0, "returned": 0, "total": 400}, "reconnects": 0, "role": "new", "sender": "senderB", "settled": {"confirmed": 20, "nacked": 0, "returned": 0}}

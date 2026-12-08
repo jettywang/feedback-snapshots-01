@@ -1,0 +1,1 @@
+RESULT {"drops_injected": 0, "elapsed_s": 0.6951, "outbox": {"confirmed": 600, "inflight": 0, "nacked": 0, "pending": 0, "returned": 0, "total": 600}, "reconnects": 0, "role": "new", "sender": "senderB", "settled": {"confirmed": 600, "nacked": 0, "returned": 0}}

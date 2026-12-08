@@ -1,0 +1,4 @@
+REPORT /work/.feedback/drill/run/drill-report.json
+{"baseline_msg_per_s": 871.62, "cutover_msg_per_s": 882.38, "minimum_ratio": 0.85, "passed": true, "ratio": 1.0123}
+{"nacked": 0, "non_terminal": 0, "passed": true}
+EXIT=0
