@@ -174,16 +174,43 @@ def stream_read(stream, length, path):
         data = stream.read(length)
     except Exception:
         raise StreamError("stream.read() failed, requested %s bytes" % (length,), path=path)
-    if len(data) != length:
+    if len(data) == length:
+        return data
+    if len(data) > length:
         raise StreamError("stream read less than specified amount, expected %d, found %d" % (length, len(data)), path=path)
-    return data
+    # Some streams (pipes, sockets, raw IO) may legally return less than
+    # requested even when not at EOF, so keep reading until satisfied or EOF.
+    chunks = [data]
+    pos = len(data)
+    while pos < length:
+        try:
+            chunk = stream.read(length - pos)
+        except Exception:
+            raise StreamError("stream.read() failed, requested %s bytes" % (length,), path=path)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        pos += len(chunk)
+    if pos != length:
+        raise StreamError("stream read less than specified amount, expected %d, found %d" % (length, pos), path=path)
+    return b"".join(chunks)
 
 
 def stream_read_entire(stream, path):
-    try:
-        return stream.read()
-    except Exception:
-        raise StreamError("stream.read() failed when reading until EOF", path=path)
+    # A single read() call may legally return less than the remaining data on
+    # some streams (pipes, sockets, raw IO), so keep reading until actual EOF.
+    chunks = []
+    while True:
+        try:
+            chunk = stream.read()
+        except Exception:
+            raise StreamError("stream.read() failed when reading until EOF", path=path)
+        if not chunk:
+            break
+        chunks.append(chunk)
+    if len(chunks) == 1:
+        return chunks[0]
+    return b"".join(chunks)
 
 
 def stream_write(stream, data, length, path):
@@ -256,6 +283,95 @@ class BytesIOWithOffsets(io.BytesIO):
         else:
             super().seek(offset - self.parent_stream_offset)
         return self.tell()
+
+
+class SubstreamView:
+    r"""
+    A lazy, bounded, read-only view over a seekable parent stream, used to avoid copying an entire region into memory when parsing length-delimited constructs like :class:`~construct.core.Prefixed` .
+
+    Mirrors :class:`BytesIOWithOffsets` semantics: tell and seek use absolute positions of the parent stream, reads are clamped to the region [offset, offset+length), and reading at or past the region end yields EOF. Data is fetched from the parent stream in batches, only as the subcon requests it.
+    """
+
+    def __init__(self, parent_stream, offset: int, length: int, path: str):
+        self.parent_stream = parent_stream
+        self.parent_stream_offset = offset
+        self.length = length
+        self.pos = offset
+        self.path = path
+
+    def tell(self) -> int:
+        return self.pos
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        if whence == io.SEEK_SET:
+            newpos = offset
+        elif whence == io.SEEK_CUR:
+            newpos = self.pos + offset
+        elif whence == io.SEEK_END:
+            newpos = self.parent_stream_offset + self.length + offset
+        else:
+            raise ValueError("invalid whence %r" % (whence,))
+        if newpos < self.parent_stream_offset:
+            raise ValueError("negative seek position %r" % (newpos,))
+        self.pos = newpos
+        return self.tell()
+
+    def seekable(self) -> bool:
+        return True
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, count=None) -> bytes:
+        end = self.parent_stream_offset + self.length
+        if count is None or count < 0:
+            count = end - self.pos
+        else:
+            count = min(count, end - self.pos)
+        if count <= 0:
+            return b""
+        stream_seek(self.parent_stream, self.pos, 0, self.path)
+        try:
+            data = self.parent_stream.read(count)
+            if 0 <= len(data) < count:
+                # keep reading, short reads are legal on some streams
+                chunks = [data]
+                remaining = count - len(data)
+                while remaining > 0:
+                    chunk = self.parent_stream.read(remaining)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    remaining -= len(chunk)
+                data = b"".join(chunks)
+        except Exception:
+            raise StreamError("stream.read() failed, requested %s bytes" % (count,), path=self.path)
+        self.pos += len(data)
+        return data
+
+
+def _parse_bounded_substream(subcon, stream, length, context, path):
+    r"""
+    Parses the subcon from a bounded region of `length` bytes starting at the current stream position. Leaves the stream positioned right after the region, whether parsing succeeded or not. Uses a lazy :class:`SubstreamView` over seekable streams so that large regions are read in batches instead of being copied into memory, and falls back to reading the entire region upfront otherwise.
+    """
+    if length < 0:
+        raise StreamError("length must be non-negative, found %s" % length, path=path)
+    try:
+        size = stream_size(stream)
+    except StreamError:
+        size = None
+    if size is None:
+        substream = BytesIOWithOffsets.from_reading(stream, length, path)
+        return subcon._parsereport(substream, context, path)
+    offset = stream_tell(stream, path)
+    available = size - offset
+    if length > available:
+        raise StreamError("stream read less than specified amount, expected %d, found %d" % (length, max(available, 0)), path=path)
+    substream = SubstreamView(stream, offset, length, path)
+    try:
+        return subcon._parsereport(substream, context, path)
+    finally:
+        stream_seek(stream, offset + length, 0, path)
 
 
 class CodeGen:
@@ -4223,7 +4339,12 @@ class Padded(Subconstruct):
         pad = length - (position2 - position1)
         if pad < 0:
             raise PaddingError("subcon parsed %d bytes but was allowed only %d" % (position2-position1, length), path=path)
-        stream_read(stream, pad, path)
+        # consume the padding in bounded batches, so that large paddings do not
+        # get loaded into memory all at once
+        while pad > 0:
+            batch = min(pad, 1024*1024)
+            stream_read(stream, batch, path)
+            pad -= batch
         return obj
 
     def _build(self, obj, stream, context, path):
@@ -4581,8 +4702,7 @@ class OffsettedEnd(Subconstruct):
         endpos = stream_tell(stream, path)
         stream_seek(stream, curpos, 0, path)
         length = endpos + endoffset - curpos
-        substream = BytesIOWithOffsets.from_reading(stream, length, path)
-        return self.subcon._parsereport(substream, context, path)
+        return _parse_bounded_substream(self.subcon, stream, length, context, path)
 
     def _build(self, obj, stream, context, path):
         return self.subcon._build(obj, stream, context, path)
@@ -4895,8 +5015,7 @@ class Prefixed(Subconstruct):
         length = self.lengthfield._parsereport(stream, context, path)
         if self.includelength:
             length -= self.lengthfield._sizeof(context, path)
-        substream = BytesIOWithOffsets.from_reading(stream, length, path)
-        return self.subcon._parsereport(substream, context, path)
+        return _parse_bounded_substream(self.subcon, stream, length, context, path)
 
     def _build(self, obj, stream, context, path):
         stream2 = io.BytesIO()
@@ -5017,8 +5136,7 @@ class FixedSized(Subconstruct):
         length = evaluate(self.length, context)
         if length < 0:
             raise PaddingError("length cannot be negative", path=path)
-        substream = BytesIOWithOffsets.from_reading(stream, length, path)
-        return self.subcon._parsereport(substream, context, path)
+        return _parse_bounded_substream(self.subcon, stream, length, context, path)
 
     def _build(self, obj, stream, context, path):
         length = evaluate(self.length, context)

@@ -1310,6 +1310,224 @@ def test_checksum_nonbytes_issue_323():
     assert d.parse(b"\x00\x00\x00") == Container(vals=[0, 0], checksum=0)
     assert raises(d.parse, b"\x00\x00\x01") == ChecksumError
 
+class ThrottledReader(io.RawIOBase):
+    # A stream that legally returns at most `grain` bytes per read() call,
+    # like pipes, sockets and other raw IO sources do.
+    def __init__(self, data, grain):
+        self._buf = io.BytesIO(data)
+        self._grain = grain
+    def read(self, n=-1):
+        if n is None or n < 0:
+            n = self._grain
+        else:
+            n = min(n, self._grain)
+        return self._buf.read(n)
+    def seek(self, offset, whence=0):
+        return self._buf.seek(offset, whence)
+    def tell(self):
+        return self._buf.tell()
+    def readable(self):
+        return True
+    def seekable(self):
+        return True
+
+def _checksum_record_format():
+    # a format that hands the raw bytes of a nested record to an external
+    # tool (here hashlib) that computes a digest over them
+    return Struct(
+        "fields" / RawCopy(Struct(
+            "tag" / Byte,
+            "n" / Default(Byte, 0),
+            "blob" / Bytes(this.n),
+            Padding(2),
+        )),
+        "checksum" / Checksum(Bytes(32),
+            lambda data: hashlib.sha256(data).digest(),
+            this.fields.data),
+    )
+
+def test_checksum_record_outcomes():
+    d = _checksum_record_format()
+    data = d.build(dict(fields=dict(value=dict(tag=7, n=3, blob=b"abc"))))
+
+    # a legal record parses into a reviewable raw range
+    obj = d.parse(data)
+    assert obj.fields.value == Container(tag=7, n=3, blob=b"abc")
+    assert obj.fields.data == data[:7]
+    assert (obj.fields.offset1, obj.fields.offset2, obj.fields.length) == (0, 7, 7)
+    assert hashlib.sha256(obj.fields.data).digest() == obj.checksum
+    assert d.build(obj) == data
+
+    # record with its tail missing fails deterministically
+    assert raises(d.parse, data[:5] + data[7:]) == StreamError
+    assert raises(d.parse, data[:-20]) == StreamError
+    assert raises(d.parse, b"") == StreamError
+
+    # a digest that does not match the record range fails deterministically
+    bad = bytearray(data)
+    bad[2] ^= 0xff
+    assert raises(d.parse, bytes(bad)) == ChecksumError
+    bad = bytearray(data)
+    bad[-1] ^= 0xff
+    assert raises(d.parse, bytes(bad)) == ChecksumError
+
+def test_checksum_record_default_and_padding():
+    d = _checksum_record_format()
+    # Default supplies the field value when building, and parses back verbatim
+    data = d.build(dict(fields=dict(value=dict(tag=1, blob=b""))))
+    assert data[:4] == b"\x01\x00\x00\x00"
+    obj = d.parse(data)
+    assert obj.fields.value == Container(tag=1, n=0, blob=b"")
+    # padding is written as zeros and skipped (not validated) when parsing,
+    # but it is still part of the digested raw range
+    assert data[2:4] == b"\x00\x00"
+    nonzero = data[:2] + b"\xff\xff" + data[4:]
+    assert raises(d.parse, nonzero) == ChecksumError
+
+def test_checksum_record_read_granularity():
+    d = _checksum_record_format()
+    data = d.build(dict(fields=dict(value=dict(tag=7, n=3, blob=b"abc"))))
+    expected = d.parse(data)
+    for grain in (1, 2, 3, 5, 64, 1 << 20):
+        obj = d.parse_stream(ThrottledReader(data, grain))
+        assert obj == expected
+        assert obj.fields.data == data[:7]
+        assert (obj.fields.offset1, obj.fields.offset2) == (0, 7)
+    # truncated input fails deterministically at every read granularity
+    for grain in (1, 3, 64):
+        assert raises(d.parse_stream, ThrottledReader(data[:-20], grain)) == StreamError
+
+def test_greedybytes_read_granularity():
+    d = Struct("header" / Byte, "rest" / GreedyBytes)
+    data = bytes(range(256)) * 4
+    expected = d.parse(data)
+    for grain in (1, 3, 17, 4096):
+        assert d.parse_stream(ThrottledReader(data, grain)) == expected
+
+def test_checksum_record_read_entire_granularity():
+    # digest stored at the beginning, record spans the rest of the stream
+    d = Struct(
+        "offset" / Tell,
+        "checksum" / Padding(32),
+        "fields" / RawCopy(Struct(
+            "tag" / Byte,
+            "blob" / GreedyBytes,
+        )),
+        "check" / Pointer(this.offset, Checksum(Bytes(32),
+            lambda data: hashlib.sha256(data).digest(),
+            this.fields.data)),
+    )
+    record = bytes([7]) + bytes(range(256)) * 3
+    data = hashlib.sha256(record).digest() + record
+    for grain in (1, 5, 100, 1 << 20):
+        obj = d.parse_stream(ThrottledReader(data, grain))
+        assert obj.fields.data == record
+        assert (obj.fields.offset1, obj.fields.offset2) == (32, 32 + len(record))
+    # a record missing its tail must not verify, at any read granularity
+    truncated = hashlib.sha256(record).digest() + record[:-10]
+    for grain in (1, 5, 1 << 20):
+        assert raises(d.parse_stream, ThrottledReader(truncated, grain)) == ChecksumError
+    # a digest computed over a shorter range must not validate the full record
+    wrong = hashlib.sha256(record[:5]).digest() + record
+    assert raises(d.parse_stream, ThrottledReader(wrong, 5)) == ChecksumError
+
+def test_checksum_record_outer_packages():
+    record = _checksum_record_format()
+    value = dict(fields=dict(value=dict(tag=7, n=3, blob=b"abc")))
+    recordbytes = record.build(value)
+    # the same record embedded into two outer packages of different sizes
+    small = Struct("pkg" / Prefixed(VarInt, record), "next" / Int32ub)
+    large = Struct("pkg" / FixedSized(4096, record), "next" / Int32ub)
+    small_data = small.build(dict(pkg=value, next=0xdeadbeef))
+    large_data = large.build(dict(pkg=value, next=0xdeadbeef))
+    assert len(small_data) == 1 + len(recordbytes) + 4
+    assert len(large_data) == 4096 + 4
+    for grain in (1, 7, 256, 1 << 20):
+        # actual read range and digest range are absolute and reviewable
+        obj = small.parse_stream(ThrottledReader(small_data, grain))
+        assert (obj.pkg.fields.offset1, obj.pkg.fields.offset2) == (1, 8)
+        assert obj.pkg.fields.data == small_data[1:8]
+        assert hashlib.sha256(obj.pkg.fields.data).digest() == obj.pkg.checksum
+        # the stream ends up at the start of the next record
+        assert obj.next == 0xdeadbeef
+        obj = large.parse_stream(ThrottledReader(large_data, grain))
+        assert (obj.pkg.fields.offset1, obj.pkg.fields.offset2) == (0, 7)
+        assert obj.pkg.fields.data == large_data[:7]
+        assert hashlib.sha256(obj.pkg.fields.data).digest() == obj.pkg.checksum
+        assert obj.next == 0xdeadbeef
+    # both packages give the record the same range relative to package start
+    assert small.parse(small_data).pkg.fields.data == large.parse(large_data).pkg.fields.data
+    # missing content inside either package fails deterministically
+    assert raises(small.parse, small_data[:-20]) == StreamError
+    assert raises(large.parse, large_data[:-20]) == StreamError
+    # a corrupted record inside either package fails deterministically
+    bad = bytearray(small_data)
+    bad[3] ^= 0xff
+    assert raises(small.parse, bytes(bad)) == ChecksumError
+    bad = bytearray(large_data)
+    bad[2] ^= 0xff
+    assert raises(large.parse, bytes(bad)) == ChecksumError
+
+def test_prefixed_nonseekable_stream():
+    # tellable but not seekable streams fall back to reading the region upfront
+    class PipeReader(io.RawIOBase):
+        def __init__(self, data, grain):
+            self._buf = io.BytesIO(data)
+            self._grain = grain
+        def read(self, n=-1):
+            if n is None or n < 0:
+                n = self._grain
+            else:
+                n = min(n, self._grain)
+            return self._buf.read(n)
+        def tell(self):
+            return self._buf.tell()
+        def readable(self):
+            return True
+    d = Struct("pkg" / Prefixed(VarInt, GreedyBytes), "next" / Byte)
+    data = d.build(dict(pkg=b"abcdef", next=0x42))
+    for grain in (1, 3, 1 << 20):
+        obj = d.parse_stream(PipeReader(data, grain))
+        assert obj == Container(pkg=b"abcdef", next=0x42)
+    assert raises(d.parse_stream, PipeReader(data[:-3], 2)) == StreamError
+
+def test_prefixed_large_package_memory():
+    # a large complete package is read in batches, extra memory stays bounded
+    import tracemalloc
+    n = 24 * 1024 * 1024
+    record = Struct(
+        "fields" / RawCopy(Struct(
+            "n" / Int32ub,
+            "blob" / Bytes(this.n),
+        )),
+        "checksum" / Checksum(Bytes(32),
+            lambda data: hashlib.sha256(data).digest(),
+            this.fields.data),
+    )
+    d = Struct("pkg" / Prefixed(VarInt, record), "next" / Tell)
+    data = d.build(dict(pkg=dict(fields=dict(value=dict(n=n, blob=b"\xaa" * n)))))
+    tracemalloc.start()
+    obj = d.parse(data)
+    current, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert obj.pkg.fields.value.blob == b"\xaa" * n
+    assert obj.next == len(data)
+    # the result itself retains the blob and its raw copy (~2x package size),
+    # anything beyond that is transient overhead
+    assert peak <= 2 * len(data) + 10 * 1024 * 1024
+
+def test_padded_large_padding_memory():
+    # large paddings are consumed in batches instead of all at once
+    import tracemalloc
+    d = Padded(20 * 1024 * 1024, Byte)
+    data = b"\x01" + bytes(20 * 1024 * 1024 - 1)
+    tracemalloc.start()
+    assert d.parse(data) == 1
+    current, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert peak <= 10 * 1024 * 1024
+    assert raises(d.parse, data[:-1]) == StreamError
+
 def test_compressed_zlib():
     zeros = bytes(10000)
     d = Compressed(GreedyBytes, "zlib")
