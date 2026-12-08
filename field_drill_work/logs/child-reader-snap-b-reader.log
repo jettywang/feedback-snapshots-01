@@ -1,0 +1,2 @@
+{"event": "reader_ready", "label": "snap-b-reader", "initial_read": {"value": "gen-2", "gen": 2}, "pid": 92498}
+{"event": "reader_exit", "label": "snap-b-reader", "final_reread": {"value": "gen-2", "gen": 2}, "released": true}

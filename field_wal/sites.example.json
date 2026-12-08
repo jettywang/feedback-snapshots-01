@@ -1,0 +1,8 @@
+{
+  "schema": "field-wal-sites-manifest/1",
+  "comment": "两个 sqlite-utils 管理的现场库；路径换成真实绝对路径后传给 maintain apply --manifest",
+  "databases": [
+    {"id": "site-a", "path": "/var/lib/field/sites/site-a.db"},
+    {"id": "site-b", "path": "/var/lib/field/sites/site-b.db"}
+  ]
+}

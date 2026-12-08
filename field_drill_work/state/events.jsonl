@@ -1,0 +1,16 @@
+{"ts": "2026-12-08T20:54:45.698+00:00", "pid": 92485, "event": "apply_db_start", "db_id": "site-a", "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db"}
+{"ts": "2026-12-08T20:54:46.056+00:00", "pid": 92485, "event": "pragma_attempt_error", "db_id": "site-a", "seq": 1, "error": "OperationalError: database is locked", "lock_like": true}
+{"ts": "2026-12-08T20:54:46.497+00:00", "pid": 92485, "event": "pragma_attempt_error", "db_id": "site-a", "seq": 2, "error": "OperationalError: database is locked", "lock_like": true}
+{"ts": "2026-12-08T20:54:46.498+00:00", "pid": 92485, "event": "switch_not_confirmed", "db_id": "site-a", "state": "busy", "error": "OperationalError: database is locked"}
+{"ts": "2026-12-08T20:54:46.498+00:00", "pid": 92485, "event": "apply_db_start", "db_id": "site-b", "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db"}
+{"ts": "2026-12-08T20:54:46.500+00:00", "pid": 92485, "event": "pragma_observed", "db_id": "site-b", "seq": 1, "observed": "wal"}
+{"ts": "2026-12-08T20:54:46.500+00:00", "pid": 92485, "event": "fault_crash_before_receipt", "db_id": "site-b", "fault": "FIELD_WAL_FAULT", "observed": "wal", "detail": "switch durable at database level; confirmed receipt not yet written"}
+{"ts": "2026-12-08T20:54:47.065+00:00", "pid": 92494, "event": "apply_db_start", "db_id": "site-a", "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db"}
+{"ts": "2026-12-08T20:54:47.105+00:00", "pid": 92494, "event": "pragma_observed", "db_id": "site-a", "seq": 3, "observed": "wal"}
+{"ts": "2026-12-08T20:54:47.107+00:00", "pid": 92494, "event": "receipt_confirmed", "db_id": "site-a", "receipt_id": "rcpt-fa8151cbfd014d25", "journal_mode": "wal"}
+{"ts": "2026-12-08T20:54:47.107+00:00", "pid": 92494, "event": "apply_db_start", "db_id": "site-b", "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db"}
+{"ts": "2026-12-08T20:54:47.109+00:00", "pid": 92494, "event": "receipt_reconciled", "db_id": "site-b", "previous_state": "switching", "journal_mode": "wal"}
+{"ts": "2026-12-08T20:54:47.157+00:00", "pid": 92495, "event": "apply_db_start", "db_id": "site-a", "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db"}
+{"ts": "2026-12-08T20:54:47.158+00:00", "pid": 92495, "event": "recheck_already_confirmed", "db_id": "site-a", "journal_mode": "wal"}
+{"ts": "2026-12-08T20:54:47.158+00:00", "pid": 92495, "event": "apply_db_start", "db_id": "site-b", "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db"}
+{"ts": "2026-12-08T20:54:47.159+00:00", "pid": 92495, "event": "recheck_already_confirmed", "db_id": "site-b", "journal_mode": "wal"}

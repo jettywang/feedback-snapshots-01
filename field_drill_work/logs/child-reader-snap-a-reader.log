@@ -1,0 +1,2 @@
+{"event": "reader_ready", "label": "snap-a-reader", "initial_read": {"value": "gen-2", "gen": 2}, "pid": 92496}
+{"event": "reader_exit", "label": "snap-a-reader", "final_reread": {"value": "gen-2", "gen": 2}, "released": true}

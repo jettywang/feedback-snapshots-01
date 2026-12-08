@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-08T20:54:46.892+00:00",
+  "source_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db",
+  "copy_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/evidence/main-copy-site-b/main_only_copy.db",
+  "copy_only_read": {
+    "value": "gen-1",
+    "gen": 1
+  },
+  "copy_only_write_ids": [
+    "seed-site-b-001"
+  ],
+  "live_read_at_copy_time": {
+    "value": "gen-2",
+    "gen": 2
+  },
+  "live_write_ids_at_copy_time": [
+    "indep-site-b-001",
+    "seed-site-b-001"
+  ],
+  "source_files": {
+    "site-b.db": {
+      "size": 20480,
+      "mtime": 1796763286.5004044
+    },
+    "site-b.db-wal": {
+      "size": 12392,
+      "mtime": 1796763286.8778093
+    },
+    "site-b.db-shm": {
+      "size": 32768,
+      "mtime": 1796763286.5604544
+    }
+  },
+  "note": "copy of the main file only; the -wal tail was deliberately not copied"
+}

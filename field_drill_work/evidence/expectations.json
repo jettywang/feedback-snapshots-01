@@ -1,0 +1,45 @@
+{
+  "schema": "field-wal-drill-expectations/1",
+  "run_id": "20261208-205445-c40b51",
+  "written_at": "2026-12-08T20:54:47.688+00:00",
+  "sites": {
+    "site-a": {
+      "write_ids": [
+        "seed-site-a-001",
+        "indep-site-a-001",
+        "snap-site-a-001"
+      ],
+      "marker_final": {
+        "value": "gen-3",
+        "gen": 3
+      },
+      "chaos_old": {
+        "value": "gen-1",
+        "gen": 1
+      },
+      "chaos_current_at_copy": {
+        "value": "gen-2",
+        "gen": 2
+      }
+    },
+    "site-b": {
+      "write_ids": [
+        "seed-site-b-001",
+        "indep-site-b-001",
+        "snap-site-b-001"
+      ],
+      "marker_final": {
+        "value": "gen-3",
+        "gen": 3
+      },
+      "chaos_old": {
+        "value": "gen-1",
+        "gen": 1
+      },
+      "chaos_current_at_copy": {
+        "value": "gen-2",
+        "gen": 2
+      }
+    }
+  }
+}

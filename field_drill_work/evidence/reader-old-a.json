@@ -1,0 +1,17 @@
+{
+  "kind": "snapshot-reader",
+  "label": "old-a",
+  "db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+  "pid": 92479,
+  "started_at": "2026-12-08T20:54:45.587+00:00",
+  "phase": "released",
+  "initial_read": {
+    "value": "gen-1",
+    "gen": 1
+  },
+  "final_reread": {
+    "value": "gen-1",
+    "gen": 1
+  },
+  "released_at": "2026-12-08T20:54:46.749+00:00"
+}

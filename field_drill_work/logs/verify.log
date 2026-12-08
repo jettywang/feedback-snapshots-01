@@ -1,0 +1,18 @@
+[PASS] pragma_wal_site-a :: fresh PRAGMA journal_mode='wal' header=(2,2)
+[PASS] sqlite_utils_sees_wal_site-a :: sqlite-utils Database.journal_mode='wal'; marker={'key': 'marker', 'value': 'gen-3', 'gen': 3}
+[PASS] receipt_confirmed_site-a :: receipt state=confirmed receipt_id=rcpt-fa8151cbfd014d25
+[PASS] busy_then_confirmed_site-a :: attempt errors included lock/busy=True; successful attempt=True; attempts=3
+[PASS] writes_exactly_once_site-a :: expected=['seed-site-a-001', 'indep-site-a-001', 'snap-site-a-001'] observed=['indep-site-a-001', 'seed-site-a-001', 'snap-site-a-001'] missing=[] duplicated=[] unexpected=[]; live_marker={'value': 'gen-3', 'gen': 3} expected_final={'value': 'gen-3', 'gen': 3}
+[PASS] old_snapshot_vs_current_site-a :: old={'value': 'gen-1', 'gen': 1} (held-tx reread {'value': 'gen-1', 'gen': 1}); mid={'value': 'gen-2', 'gen': 2} (reread {'value': 'gen-2', 'gen': 2}); current={'value': 'gen-3', 'gen': 3}
+[PASS] small_read_under_200ms_site-a :: app-read gate max=0.034ms p95=0.03ms median=0.004ms (raw+sqlite-utils, threshold 200ms); sqlite3 CLI max=6.206ms (startup included, evidence only); sqlite_utils_error=None; cli_error=None
+[PASS] small_write_under_200ms_site-a :: small-write (latency_probe insert/update) max=0.148ms p95=0.112ms median=0.082ms (threshold 200ms); write_error=None
+[PASS] pragma_wal_site-b :: fresh PRAGMA journal_mode='wal' header=(2,2)
+[PASS] sqlite_utils_sees_wal_site-b :: sqlite-utils Database.journal_mode='wal'; marker={'key': 'marker', 'value': 'gen-3', 'gen': 3}
+[PASS] receipt_confirmed_site-b :: receipt state=confirmed receipt_id=rcpt-0c10b3ba39e64dec
+[PASS] crash_receipt_gap_reconciled_site-b :: recovery=wal_durable_without_confirmed_receipt previous=switching; reconcile_attempt=True; fault_event=True
+[PASS] writes_exactly_once_site-b :: expected=['seed-site-b-001', 'indep-site-b-001', 'snap-site-b-001'] observed=['indep-site-b-001', 'seed-site-b-001', 'snap-site-b-001'] missing=[] duplicated=[] unexpected=[]; live_marker={'value': 'gen-3', 'gen': 3} expected_final={'value': 'gen-3', 'gen': 3}
+[PASS] old_snapshot_vs_current_site-b :: old={'value': 'gen-1', 'gen': 1} (held-tx reread {'value': 'gen-1', 'gen': 1}); mid={'value': 'gen-2', 'gen': 2} (reread {'value': 'gen-2', 'gen': 2}); current={'value': 'gen-3', 'gen': 3}
+[PASS] small_read_under_200ms_site-b :: app-read gate max=0.091ms p95=0.033ms median=0.003ms (raw+sqlite-utils, threshold 200ms); sqlite3 CLI max=5.68ms (startup included, evidence only); sqlite_utils_error=None; cli_error=None
+[PASS] small_write_under_200ms_site-b :: small-write (latency_probe insert/update) max=0.133ms p95=0.101ms median=0.076ms (threshold 200ms); write_error=None
+[PASS] main_file_only_copy_misses_wal_tail_site-b :: main-only copy reads marker={'value': 'gen-1', 'gen': 1} write_ids=['seed-site-b-001'] (frozen stale main); observation={'value': 'gen-1', 'gen': 1} vs live-at-time={'value': 'gen-2', 'gen': 2}; error=None
+VERIFY PASS (17/17)

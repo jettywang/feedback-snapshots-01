@@ -1,0 +1,2 @@
+{"event": "writer_at_barrier", "label": "write-indep-a", "write_id": "indep-site-a-001"}
+{"event": "writer_committed", "label": "write-indep-a", "write_id": "indep-site-a-001", "readback": {"marker": {"value": "gen-2", "gen": 2}, "write_id_row_count": 1}, "commit_ms": 0.403}

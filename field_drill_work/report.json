@@ -1,0 +1,384 @@
+{
+  "schema": "field-wal-verification-report/1",
+  "generated_at": "2026-12-08T20:54:47.848+00:00",
+  "workdir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work",
+  "ok": true,
+  "total_checks": 17,
+  "passed_checks": 17,
+  "failed_checks": [],
+  "checks": [
+    {
+      "id": "pragma_wal_site-a",
+      "ok": true,
+      "detail": "fresh PRAGMA journal_mode='wal' header=(2,2)"
+    },
+    {
+      "id": "sqlite_utils_sees_wal_site-a",
+      "ok": true,
+      "detail": "sqlite-utils Database.journal_mode='wal'; marker={'key': 'marker', 'value': 'gen-3', 'gen': 3}"
+    },
+    {
+      "id": "receipt_confirmed_site-a",
+      "ok": true,
+      "detail": "receipt state=confirmed receipt_id=rcpt-fa8151cbfd014d25"
+    },
+    {
+      "id": "busy_then_confirmed_site-a",
+      "ok": true,
+      "detail": "attempt errors included lock/busy=True; successful attempt=True; attempts=3"
+    },
+    {
+      "id": "writes_exactly_once_site-a",
+      "ok": true,
+      "detail": "expected=['seed-site-a-001', 'indep-site-a-001', 'snap-site-a-001'] observed=['indep-site-a-001', 'seed-site-a-001', 'snap-site-a-001'] missing=[] duplicated=[] unexpected=[]; live_marker={'value': 'gen-3', 'gen': 3} expected_final={'value': 'gen-3', 'gen': 3}"
+    },
+    {
+      "id": "old_snapshot_vs_current_site-a",
+      "ok": true,
+      "detail": "old={'value': 'gen-1', 'gen': 1} (held-tx reread {'value': 'gen-1', 'gen': 1}); mid={'value': 'gen-2', 'gen': 2} (reread {'value': 'gen-2', 'gen': 2}); current={'value': 'gen-3', 'gen': 3}"
+    },
+    {
+      "id": "small_read_under_200ms_site-a",
+      "ok": true,
+      "detail": "app-read gate max=0.034ms p95=0.03ms median=0.004ms (raw+sqlite-utils, threshold 200ms); sqlite3 CLI max=6.206ms (startup included, evidence only); sqlite_utils_error=None; cli_error=None",
+      "latency": {
+        "n": 80,
+        "min_ms": 0.003,
+        "median_ms": 0.004,
+        "p95_ms": 0.03,
+        "max_ms": 0.034,
+        "threshold_ms": 200.0,
+        "pass_max_under_threshold": true
+      }
+    },
+    {
+      "id": "small_write_under_200ms_site-a",
+      "ok": true,
+      "detail": "small-write (latency_probe insert/update) max=0.148ms p95=0.112ms median=0.082ms (threshold 200ms); write_error=None",
+      "latency": {
+        "n": 21,
+        "min_ms": 0.072,
+        "median_ms": 0.082,
+        "p95_ms": 0.112,
+        "max_ms": 0.148,
+        "threshold_ms": 200.0,
+        "pass_max_under_threshold": true
+      }
+    },
+    {
+      "id": "pragma_wal_site-b",
+      "ok": true,
+      "detail": "fresh PRAGMA journal_mode='wal' header=(2,2)"
+    },
+    {
+      "id": "sqlite_utils_sees_wal_site-b",
+      "ok": true,
+      "detail": "sqlite-utils Database.journal_mode='wal'; marker={'key': 'marker', 'value': 'gen-3', 'gen': 3}"
+    },
+    {
+      "id": "receipt_confirmed_site-b",
+      "ok": true,
+      "detail": "receipt state=confirmed receipt_id=rcpt-0c10b3ba39e64dec"
+    },
+    {
+      "id": "crash_receipt_gap_reconciled_site-b",
+      "ok": true,
+      "detail": "recovery=wal_durable_without_confirmed_receipt previous=switching; reconcile_attempt=True; fault_event=True"
+    },
+    {
+      "id": "writes_exactly_once_site-b",
+      "ok": true,
+      "detail": "expected=['seed-site-b-001', 'indep-site-b-001', 'snap-site-b-001'] observed=['indep-site-b-001', 'seed-site-b-001', 'snap-site-b-001'] missing=[] duplicated=[] unexpected=[]; live_marker={'value': 'gen-3', 'gen': 3} expected_final={'value': 'gen-3', 'gen': 3}"
+    },
+    {
+      "id": "old_snapshot_vs_current_site-b",
+      "ok": true,
+      "detail": "old={'value': 'gen-1', 'gen': 1} (held-tx reread {'value': 'gen-1', 'gen': 1}); mid={'value': 'gen-2', 'gen': 2} (reread {'value': 'gen-2', 'gen': 2}); current={'value': 'gen-3', 'gen': 3}"
+    },
+    {
+      "id": "small_read_under_200ms_site-b",
+      "ok": true,
+      "detail": "app-read gate max=0.091ms p95=0.033ms median=0.003ms (raw+sqlite-utils, threshold 200ms); sqlite3 CLI max=5.68ms (startup included, evidence only); sqlite_utils_error=None; cli_error=None",
+      "latency": {
+        "n": 80,
+        "min_ms": 0.003,
+        "median_ms": 0.003,
+        "p95_ms": 0.033,
+        "max_ms": 0.091,
+        "threshold_ms": 200.0,
+        "pass_max_under_threshold": true
+      }
+    },
+    {
+      "id": "small_write_under_200ms_site-b",
+      "ok": true,
+      "detail": "small-write (latency_probe insert/update) max=0.133ms p95=0.101ms median=0.076ms (threshold 200ms); write_error=None",
+      "latency": {
+        "n": 21,
+        "min_ms": 0.066,
+        "median_ms": 0.076,
+        "p95_ms": 0.101,
+        "max_ms": 0.133,
+        "threshold_ms": 200.0,
+        "pass_max_under_threshold": true
+      }
+    },
+    {
+      "id": "main_file_only_copy_misses_wal_tail_site-b",
+      "ok": true,
+      "detail": "main-only copy reads marker={'value': 'gen-1', 'gen': 1} write_ids=['seed-site-b-001'] (frozen stale main); observation={'value': 'gen-1', 'gen': 1} vs live-at-time={'value': 'gen-2', 'gen': 2}; error=None"
+    }
+  ],
+  "sites": {
+    "site-a": {
+      "id": "site-a",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+      "pragma_probe": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+        "exists": true,
+        "sqlite_version": "3.50.4",
+        "header_read_version": 2,
+        "header_write_version": 2,
+        "wal_file_exists": false,
+        "shm_file_exists": false,
+        "journal_mode": "wal",
+        "ok": true
+      },
+      "receipt_state": "confirmed",
+      "live_marker": {
+        "value": "gen-3",
+        "gen": 3
+      },
+      "write_counts": {
+        "indep-site-a-001": 1,
+        "seed-site-a-001": 1,
+        "snap-site-a-001": 1
+      },
+      "snapshot_evidence": {
+        "chaos_old_read": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "chaos_reader_final_reread": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "chaos_writer_readback": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "snap_reader_old_read": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "snap_reader_final_reread": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "snap_writer_readback": {
+          "value": "gen-3",
+          "gen": 3
+        },
+        "current_live": {
+          "value": "gen-3",
+          "gen": 3
+        }
+      },
+      "latency": {
+        "raw_sqlite3": {
+          "n": 60,
+          "min_ms": 0.003,
+          "median_ms": 0.003,
+          "p95_ms": 0.004,
+          "max_ms": 0.005,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "sqlite_utils": {
+          "n": 20,
+          "min_ms": 0.029,
+          "median_ms": 0.03,
+          "p95_ms": 0.032,
+          "max_ms": 0.034,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "sqlite3_cli": {
+          "n": 8,
+          "min_ms": 3.743,
+          "median_ms": 4.077,
+          "p95_ms": 6.206,
+          "max_ms": 6.206,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "small_writes": {
+          "n": 21,
+          "min_ms": 0.072,
+          "median_ms": 0.082,
+          "p95_ms": 0.112,
+          "max_ms": 0.148,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "sqlite_utils_error": null,
+        "cli_error": null,
+        "write_error": null,
+        "gate": {
+          "n": 80,
+          "min_ms": 0.003,
+          "median_ms": 0.004,
+          "p95_ms": 0.03,
+          "max_ms": 0.034,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "combined": {
+          "n": 88,
+          "min_ms": 0.003,
+          "median_ms": 0.004,
+          "p95_ms": 4.002,
+          "max_ms": 6.206,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "pass": true,
+        "write_pass": true
+      }
+    },
+    "site-b": {
+      "id": "site-b",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db",
+      "pragma_probe": {
+        "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db",
+        "exists": true,
+        "sqlite_version": "3.50.4",
+        "header_read_version": 2,
+        "header_write_version": 2,
+        "wal_file_exists": false,
+        "shm_file_exists": false,
+        "journal_mode": "wal",
+        "ok": true
+      },
+      "receipt_state": "confirmed",
+      "live_marker": {
+        "value": "gen-3",
+        "gen": 3
+      },
+      "write_counts": {
+        "indep-site-b-001": 1,
+        "seed-site-b-001": 1,
+        "snap-site-b-001": 1
+      },
+      "snapshot_evidence": {
+        "chaos_old_read": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "chaos_reader_final_reread": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "chaos_writer_readback": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "snap_reader_old_read": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "snap_reader_final_reread": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "snap_writer_readback": {
+          "value": "gen-3",
+          "gen": 3
+        },
+        "current_live": {
+          "value": "gen-3",
+          "gen": 3
+        }
+      },
+      "latency": {
+        "raw_sqlite3": {
+          "n": 60,
+          "min_ms": 0.003,
+          "median_ms": 0.003,
+          "p95_ms": 0.004,
+          "max_ms": 0.005,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "sqlite_utils": {
+          "n": 20,
+          "min_ms": 0.029,
+          "median_ms": 0.03,
+          "p95_ms": 0.044,
+          "max_ms": 0.091,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "sqlite3_cli": {
+          "n": 8,
+          "min_ms": 3.788,
+          "median_ms": 4.514,
+          "p95_ms": 5.68,
+          "max_ms": 5.68,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "small_writes": {
+          "n": 21,
+          "min_ms": 0.066,
+          "median_ms": 0.076,
+          "p95_ms": 0.101,
+          "max_ms": 0.133,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "sqlite_utils_error": null,
+        "cli_error": null,
+        "write_error": null,
+        "gate": {
+          "n": 80,
+          "min_ms": 0.003,
+          "median_ms": 0.003,
+          "p95_ms": 0.033,
+          "max_ms": 0.091,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "combined": {
+          "n": 88,
+          "min_ms": 0.003,
+          "median_ms": 0.003,
+          "p95_ms": 4.284,
+          "max_ms": 5.68,
+          "threshold_ms": 200.0,
+          "pass_max_under_threshold": true
+        },
+        "pass": true,
+        "write_pass": true
+      }
+    }
+  },
+  "event_kinds": [
+    "apply_db_start",
+    "pragma_attempt_error",
+    "pragma_attempt_error",
+    "switch_not_confirmed",
+    "apply_db_start",
+    "pragma_observed",
+    "fault_crash_before_receipt",
+    "apply_db_start",
+    "pragma_observed",
+    "receipt_confirmed",
+    "apply_db_start",
+    "receipt_reconciled",
+    "apply_db_start",
+    "recheck_already_confirmed",
+    "apply_db_start",
+    "recheck_already_confirmed"
+  ]
+}

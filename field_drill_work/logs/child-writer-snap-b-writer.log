@@ -1,0 +1,1 @@
+{"event": "writer_committed", "label": "snap-b-writer", "write_id": "snap-site-b-001", "readback": {"marker": {"value": "gen-3", "gen": 3}, "write_id_row_count": 1}, "commit_ms": 0.266}

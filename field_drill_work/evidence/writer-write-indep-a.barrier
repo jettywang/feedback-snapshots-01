@@ -1,0 +1,8 @@
+{
+  "stage": "before_commit",
+  "label": "write-indep-a",
+  "write_id": "indep-site-a-001",
+  "pid": 92491,
+  "at": "2026-12-08T20:54:46.666+00:00",
+  "transaction_open": true
+}

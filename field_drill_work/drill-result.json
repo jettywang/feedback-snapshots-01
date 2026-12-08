@@ -1,0 +1,212 @@
+{
+  "schema": "field-wal-drill-result/1",
+  "ok": true,
+  "run_id": "20261208-205445-c40b51",
+  "workdir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work",
+  "phases": [
+    {
+      "phase": "0_setup",
+      "at": "2026-12-08T20:54:45.559+00:00",
+      "run_id": "20261208-205445-c40b51",
+      "initial_modes": {
+        "site-a": "delete",
+        "site-b": "delete"
+      },
+      "seed_write_ids": [
+        "seed-site-a-001",
+        "seed-site-b-001"
+      ]
+    },
+    {
+      "phase": "1_long_reader_site_a",
+      "at": "2026-12-08T20:54:45.672+00:00",
+      "pid": 92479,
+      "old_snapshot": {
+        "value": "gen-1",
+        "gen": 1
+      }
+    },
+    {
+      "phase": "2_first_batch_faults",
+      "at": "2026-12-08T20:54:46.534+00:00",
+      "apply1_exit": 137,
+      "site_a_receipt_state": "busy",
+      "site_a_lock_errors": [
+        "OperationalError: database is locked",
+        "OperationalError: database is locked"
+      ],
+      "site_b_receipt_state": "switching",
+      "site_a_real_mode": "delete",
+      "site_b_real_mode": "wal"
+    },
+    {
+      "phase": "3_chaos_writes",
+      "at": "2026-12-08T20:54:47.040+00:00",
+      "site_a": {
+        "old_snapshot": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "reader_final_reread": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "writer": {
+          "marker": {
+            "value": "gen-2",
+            "gen": 2
+          },
+          "write_id_row_count": 1
+        },
+        "commit_ms": 0.403
+      },
+      "site_b": {
+        "old_snapshot": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "reader_final_reread": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "writer": {
+          "marker": {
+            "value": "gen-2",
+            "gen": 2
+          },
+          "write_id_row_count": 1
+        },
+        "commit_ms": 0.296
+      },
+      "main_copy": {
+        "at": "2026-12-08T20:54:46.892+00:00",
+        "source_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db",
+        "copy_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/evidence/main-copy-site-b/main_only_copy.db",
+        "copy_only_read": {
+          "value": "gen-1",
+          "gen": 1
+        },
+        "copy_only_write_ids": [
+          "seed-site-b-001"
+        ],
+        "live_read_at_copy_time": {
+          "value": "gen-2",
+          "gen": 2
+        },
+        "live_write_ids_at_copy_time": [
+          "indep-site-b-001",
+          "seed-site-b-001"
+        ],
+        "source_files": {
+          "site-b.db": {
+            "size": 20480,
+            "mtime": 1796763286.5004044
+          },
+          "site-b.db-wal": {
+            "size": 12392,
+            "mtime": 1796763286.8778093
+          },
+          "site-b.db-shm": {
+            "size": 32768,
+            "mtime": 1796763286.5604544
+          }
+        },
+        "note": "copy of the main file only; the -wal tail was deliberately not copied"
+      }
+    },
+    {
+      "phase": "4_retry_reconcile",
+      "at": "2026-12-08T20:54:47.131+00:00",
+      "outcomes": {
+        "site-a": {
+          "db_id": "site-a",
+          "outcome": "switched",
+          "state": "confirmed",
+          "receipt_id": "rcpt-fa8151cbfd014d25",
+          "journal_mode": "wal",
+          "attempts_used": 1
+        },
+        "site-b": {
+          "db_id": "site-b",
+          "outcome": "reconciled",
+          "state": "confirmed",
+          "receipt_id": "rcpt-0c10b3ba39e64dec",
+          "journal_mode": "wal",
+          "recovered_from": "switching"
+        }
+      },
+      "receipt_a_state": "confirmed",
+      "receipt_b_state": "confirmed",
+      "receipt_b_recovery": {
+        "kind": "wal_durable_without_confirmed_receipt",
+        "previous_state": "switching",
+        "reconciled_at": "2026-12-08T20:54:47.108+00:00",
+        "note": "fresh PRAGMA + header check prove the switch already landed; only the receipt was missing"
+      }
+    },
+    {
+      "phase": "5_idempotent_rerun",
+      "at": "2026-12-08T20:54:47.173+00:00",
+      "outcomes": {
+        "site-a": {
+          "db_id": "site-a",
+          "outcome": "already_confirmed",
+          "state": "confirmed",
+          "receipt_id": "rcpt-fa8151cbfd014d25",
+          "journal_mode": "wal"
+        },
+        "site-b": {
+          "db_id": "site-b",
+          "outcome": "already_confirmed",
+          "state": "confirmed",
+          "receipt_id": "rcpt-0c10b3ba39e64dec",
+          "journal_mode": "wal"
+        }
+      },
+      "receipt_sha256_unchanged": true
+    },
+    {
+      "phase": "6_snapshot_round",
+      "at": "2026-12-08T20:54:47.688+00:00",
+      "sites": {
+        "site-a": {
+          "old_read": {
+            "value": "gen-2",
+            "gen": 2
+          },
+          "reread_in_tx": {
+            "value": "gen-2",
+            "gen": 2
+          },
+          "new_write_readback": {
+            "value": "gen-3",
+            "gen": 3
+          },
+          "write_id": "snap-site-a-001"
+        },
+        "site-b": {
+          "old_read": {
+            "value": "gen-2",
+            "gen": 2
+          },
+          "reread_in_tx": {
+            "value": "gen-2",
+            "gen": 2
+          },
+          "new_write_readback": {
+            "value": "gen-3",
+            "gen": 3
+          },
+          "write_id": "snap-site-b-001"
+        }
+      }
+    }
+  ],
+  "verify": {
+    "passed_checks": 17,
+    "total_checks": 17,
+    "failed_checks": [],
+    "report_json": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/report.json",
+    "report_markdown": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/report.md"
+  }
+}

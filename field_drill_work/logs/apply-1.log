@@ -1,0 +1,2 @@
+{"db_id": "site-a", "outcome": "busy", "state": "busy", "error": "OperationalError: database is locked"}
+FAULT_INJECTED crash-after-switch db=site-b observed=wal before confirmed receipt

@@ -1,0 +1,3 @@
+{"db_id": "site-a", "outcome": "already_confirmed", "state": "confirmed", "receipt_id": "rcpt-fa8151cbfd014d25", "journal_mode": "wal"}
+{"db_id": "site-b", "outcome": "already_confirmed", "state": "confirmed", "receipt_id": "rcpt-0c10b3ba39e64dec", "journal_mode": "wal"}
+{"batch": "complete", "all_confirmed": true, "databases": ["site-a", "site-b"]}

@@ -1,0 +1,28 @@
+{
+  "schema": "field-wal-drill-manifest/1",
+  "run_id": "20261208-205445-c40b51",
+  "created_at": "2026-12-08T20:54:45.558+00:00",
+  "workdir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work",
+  "sites": [
+    {
+      "id": "site-a",
+      "short": "a",
+      "title": "第一库（长读事务 -> 切换报忙）",
+      "role": "busy_long_reader",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+      "seed_write_id": "seed-site-a-001",
+      "chaos_write_id": "indep-site-a-001",
+      "snapshot_write_id": "snap-site-a-001"
+    },
+    {
+      "id": "site-b",
+      "short": "b",
+      "title": "第二库（切换完成、回执缺失后崩溃）",
+      "role": "crash_receipt_gap",
+      "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db",
+      "seed_write_id": "seed-site-b-001",
+      "chaos_write_id": "indep-site-b-001",
+      "snapshot_write_id": "snap-site-b-001"
+    }
+  ]
+}

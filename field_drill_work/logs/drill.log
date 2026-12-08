@@ -1,0 +1,26 @@
+[20:54:45] === WAL receipt drill start run_id=20261208-205445-c40b51 workdir=/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work ===
+[20:54:45] phase 0_setup: {"run_id": "20261208-205445-c40b51", "initial_modes": {"site-a": "delete", "site-b": "delete"}, "seed_write_ids": ["seed-site-a-001", "seed-site-b-001"]}
+[20:54:45] phase 1: start long snapshot reader on site-a
+[20:54:45] phase 1_long_reader_site_a: {"pid": 92479, "old_snapshot": {"value": "gen-1", "gen": 1}}
+[20:54:45] phase 2: maintainer apply #1 with crash injection on site-b
+[20:54:46] apply#1 exit code=137
+[20:54:46] phase 2_first_batch_faults: {"apply1_exit": 137, "site_a_receipt_state": "busy", "site_a_lock_errors": ["OperationalError: database is locked", "OperationalError: database is locked"], "site_b_receipt_state": "switching", "site_a_real_mode": "delete", "site_b_real_mode": "wal"}
+[20:54:46] phase 3: start old reader on site-b and barrier writers
+[20:54:46] barriers reached: A=before_commit B=before_commit
+[20:54:46] phase 3a: release site-a old reader, then proceed site-a writer
+[20:54:46] phase 3b: proceed site-b WAL writer while old reader stays open
+[20:54:46] main-only copy site-b: copy={'value': 'gen-1', 'gen': 1}/['seed-site-b-001'] live={'value': 'gen-2', 'gen': 2}/['indep-site-b-001', 'seed-site-b-001']
+[20:54:46] phase 3c: release site-b old reader and verify its snapshot
+[20:54:47] phase 3_chaos_writes: {"site_a": {"old_snapshot": {"value": "gen-1", "gen": 1}, "reader_final_reread": {"value": "gen-1", "gen": 1}, "writer": {"marker": {"value": "gen-2", "gen": 2}, "write_id_row_count": 1}, "commit_ms": 0.403}, "site_b": {"old_snapshot": {"value": "gen-1", "gen": 1}, "reader_final_reread": {"value": "gen-1", "gen": 1}, "writer": {"marker": {"value": "gen-2", "gen": 2}, "write_id_row_count": 1}, "commit_ms": 0.296}, "main_copy": {"at": "2026-12-08T20:54:46.892+00:00", "source_db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/
+[20:54:47] phase 4: maintainer apply #2 (retry / reconcile)
+[20:54:47] apply#2 exit code=0
+[20:54:47] phase 4_retry_reconcile: {"outcomes": {"site-a": {"db_id": "site-a", "outcome": "switched", "state": "confirmed", "receipt_id": "rcpt-fa8151cbfd014d25", "journal_mode": "wal", "attempts_used": 1}, "site-b": {"db_id": "site-b", "outcome": "reconciled", "state": "confirmed", "receipt_id": "rcpt-0c10b3ba39e64dec", "journal_mode": "wal", "recovered_from": "switching"}}, "receipt_a_state": "confirmed", "receipt_b_state": "confirmed", "receipt_b_recovery": {"kind": "wal_durable_without_confirmed_receipt", "previous_state": "switching", "reconciled_at": "2026-12-08T20:54:47.108+00:00", "note": "fresh PRAGMA + header check pr
+[20:54:47] phase 5: maintainer apply #3 (idempotent no-op)
+[20:54:47] phase 5_idempotent_rerun: {"outcomes": {"site-a": {"db_id": "site-a", "outcome": "already_confirmed", "state": "confirmed", "receipt_id": "rcpt-fa8151cbfd014d25", "journal_mode": "wal"}, "site-b": {"db_id": "site-b", "outcome": "already_confirmed", "state": "confirmed", "receipt_id": "rcpt-0c10b3ba39e64dec", "journal_mode": "wal"}}, "receipt_sha256_unchanged": true}
+[20:54:47] phase 6: final WAL snapshot round on both sites
+[20:54:47] phase 6 site-a: old={'value': 'gen-2', 'gen': 2} reread={'value': 'gen-2', 'gen': 2} new={'value': 'gen-3', 'gen': 3}
+[20:54:47] phase 6 site-b: old={'value': 'gen-2', 'gen': 2} reread={'value': 'gen-2', 'gen': 2} new={'value': 'gen-3', 'gen': 3}
+[20:54:47] phase 6_snapshot_round: {"sites": {"site-a": {"old_read": {"value": "gen-2", "gen": 2}, "reread_in_tx": {"value": "gen-2", "gen": 2}, "new_write_readback": {"value": "gen-3", "gen": 3}, "write_id": "snap-site-a-001"}, "site-b": {"old_read": {"value": "gen-2", "gen": 2}, "reread_in_tx": {"value": "gen-2", "gen": 2}, "new_write_readback": {"value": "gen-3", "gen": 3}, "write_id": "snap-site-b-001"}}}
+[20:54:47] phase 7: independent verifier in a fresh process
+[20:54:47] verify exit code=0
+[20:54:47] === DRILL PASS: 17/17 checks; report at /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/report.md ===

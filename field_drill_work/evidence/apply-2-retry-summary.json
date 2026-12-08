@@ -1,0 +1,26 @@
+{
+  "schema": "field-wal-apply-summary/1",
+  "started_at": "2026-12-08T20:54:47.065+00:00",
+  "finished_at": "2026-12-08T20:54:47.109+00:00",
+  "state_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/state",
+  "target_journal_mode": "wal",
+  "all_confirmed": true,
+  "databases": [
+    {
+      "db_id": "site-a",
+      "outcome": "switched",
+      "state": "confirmed",
+      "receipt_id": "rcpt-fa8151cbfd014d25",
+      "journal_mode": "wal",
+      "attempts_used": 1
+    },
+    {
+      "db_id": "site-b",
+      "outcome": "reconciled",
+      "state": "confirmed",
+      "receipt_id": "rcpt-0c10b3ba39e64dec",
+      "journal_mode": "wal",
+      "recovered_from": "switching"
+    }
+  ]
+}

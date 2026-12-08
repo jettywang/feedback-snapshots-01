@@ -1,0 +1,21 @@
+{
+  "kind": "independent-writer",
+  "label": "snap-b-writer",
+  "db": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-b.db",
+  "pid": 92499,
+  "write_id": "snap-site-b-001",
+  "gen": 3,
+  "value": "gen-3",
+  "started_at": "2026-12-08T20:54:47.579+00:00",
+  "phase": "committed",
+  "committed_at": "2026-12-08T20:54:47.580+00:00",
+  "commit_ms": 0.266,
+  "total_ms": 0.754,
+  "readback": {
+    "marker": {
+      "value": "gen-3",
+      "gen": 3
+    },
+    "write_id_row_count": 1
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "field-wal-receipt/1",
+  "db_id": "site-a",
+  "db_path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+  "change_id": "wal-switch-v1:/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+  "target_journal_mode": "wal",
+  "state": "confirmed",
+  "receipt_id": "rcpt-fa8151cbfd014d25",
+  "created_at": "2026-12-08T20:54:45.699+00:00",
+  "updated_at": "2026-12-08T20:54:47.106+00:00",
+  "confirmed_at": "2026-12-08T20:54:47.106+00:00",
+  "pid": 92485,
+  "attempts": [
+    {
+      "seq": 1,
+      "phase": "PRAGMA journal_mode=wal",
+      "started_at": "2026-12-08T20:54:45.700+00:00",
+      "finished_at": "2026-12-08T20:54:46.055+00:00",
+      "requested": "wal",
+      "busy_timeout_ms": 250,
+      "observed": null,
+      "ok": false,
+      "error": "OperationalError: database is locked",
+      "pid": 92485
+    },
+    {
+      "seq": 2,
+      "phase": "PRAGMA journal_mode=wal",
+      "started_at": "2026-12-08T20:54:46.216+00:00",
+      "finished_at": "2026-12-08T20:54:46.496+00:00",
+      "requested": "wal",
+      "busy_timeout_ms": 250,
+      "observed": null,
+      "ok": false,
+      "error": "OperationalError: database is locked",
+      "pid": 92485
+    },
+    {
+      "seq": 3,
+      "phase": "PRAGMA journal_mode=wal",
+      "started_at": "2026-12-08T20:54:47.066+00:00",
+      "finished_at": "2026-12-08T20:54:47.105+00:00",
+      "requested": "wal",
+      "busy_timeout_ms": 1000,
+      "observed": "wal",
+      "ok": true,
+      "error": null,
+      "pid": 92494
+    }
+  ],
+  "verification": {
+    "path": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74847/workspace/field_drill_work/sites/site-a.db",
+    "exists": true,
+    "sqlite_version": "3.50.4",
+    "header_read_version": 2,
+    "header_write_version": 2,
+    "wal_file_exists": false,
+    "shm_file_exists": false,
+    "journal_mode": "wal",
+    "ok": true
+  },
+  "recovery": null
+}
