@@ -1,0 +1,11 @@
+{
+  "role": "new-writer",
+  "tag": "fsd23d2b03cdff4dbb",
+  "wave_a": 60,
+  "wave_b": 60,
+  "rollback_attempts": 10,
+  "lat_samples": 120,
+  "head_seq": 67,
+  "head_receipt": true,
+  "receipt_status": "acked"
+}

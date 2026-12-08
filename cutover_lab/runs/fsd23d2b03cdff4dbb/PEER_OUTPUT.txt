@@ -1,0 +1,136 @@
+peer 0
+[peer0 18:36:58.666] coordinator starting tag=fsd23d2b03cdff4dbb peers=4
+[ok]   C01 cutover bus has independent LISTEN sessions on OLD and NEW — old_pid=80 new_pid=85
+[ok]   C02 legacy stock OLD listener ready — pid=81
+[ok]   C03 naive stock OLD listener ready before cutover — pid=82
+[peer0 18:36:58.773] subs_ready signaled; waiting for independent observer
+[peer0 18:36:58.877] observer ready; workloads can start
+[peer0 18:36:59.377] waiting for old_tail_prepared (held old transaction)...
+[ok]   C04 old tail transaction opened with a unique sequence — {"key":"old-tail-boundary","seq":209,"prepared_mono":24553.861955724}
+[peer0 18:37:01.142] reload barrier reconciliation caught missing rows old=0 new=0
+[ok]   C05 naive OLD listener detached and its backend closed at reload — naive_pid=82
+[peer0 18:37:01.216] reload complete at mono=24553.909749276; released old tail
+[ok]   C06 bus observes the delayed old tail after reload — tail={:seq=>209, :origin=>:notify, :received_at=>24554.024252385} reload_mono=24553.909749276
+[ok]   C07 old tail has a durable acknowledgement receipt on OLD — {:subscriber_id=>"t18-coord-bus", :source=>"old", :seq=>209, :event_key=>"old-tail-boundary", :status=>"acked", :latency_ms=>162.373, :received_at=>2026-12-08 18:37:01.232947 +0000, :acked_at=>2026-12-08 18:37:01.232947 +0000}
+[ok]   C08 first NEW change has bus delivery and receipt — head={"key":"new-head-boundary","seq":67,"receipt":true,"status":"acked"} event_origin=notify
+[ok]   C09 writer containers report completion with boundary receipts — old={"role":"old-writer","tag":"fsd23d2b03cdff4dbb","base_samples":120,"old_load":80,"rollback_attempts":8,"tail_key":"old-tail-boundary","tail_seq":209,"tail_receipt":true,"receipt_status":"acked"} new={"role":"new-writer","tag":"fsd23d2b03cdff4dbb","wave_a":60,"wave_b":60,"rollback_attempts":10,"lat_samples":120,"head_seq":67,"head_receipt":true,"receipt_status":"acked"}
+[peer0 18:37:04.584] drain old=201 committed / 201 delivered; new=241 / 241
+[ok]   C10 legacy stock OLD listener drained and closed — records=201
+[ok]   C11 independent observer OLD listener closed
+[ok]   C12 all OLD listener connections are drained (bus/legacy/naive/observer) — remaining=[]
+[ok]   C13 independent observer produced a log for both instances — old=201 new=241
+[ok]   C14 all NEW listener connections are drained — remaining=[]
+[ok]   C15 no OLD listener connection reappeared — remaining=[]
+[ok]   C16 bus listener threads all joined
+[ok]   C17 bus had zero handler/receipt/listener errors — [[:old, {:notifications=>201, :delivered=>201, :origin_notify=>201, :handler_calls=>201, :receipts_written=>201, :duplicate_deliveries=>201}, [], nil], [:new, {:notifications=>241, :delivered=>241, :origin_notify=>241, :handler_calls=>241, :receipts_written=>241, :duplicate_deliveries=>241}, [], nil]]
+[ok]   C18 OLD bus stream matches committed log key-for-key (no gap/phantom) — bus=201 table=201
+[ok]   C19 NEW bus stream matches committed log key-for-key — bus=241 table=241
+[ok]   C20 unique seq/key per source in delivered stream
+[ok]   C21 rolled-back transactions never reached any subscription or the log — old_rb_rows=0 new_rb_rows=0 bus_rb=0
+[ok]   C22 bus OLD notify order equals legacy stock listener order — identical
+[ok]   C23 bus OLD order equals independent observer OLD order — identical
+[ok]   C24 bus NEW order equals independent observer NEW order — identical
+[ok]   C24b stock observer notify+reconcile covers every committed row — obs_old=201/201 obs_new=241/241
+[ok]   C25 the delayed old tail is the final OLD event in commit/notify order — tail_index=200 total=201
+[ok]   C26 the naive switch reproduced the reported gap (tail missing) — naive_events=200 tail_seen=false
+[ok]   C27 naive listener stayed attached through the pre-cutover traffic — naive=200 expected~200
+[ok]   C28 every delivered event has a bus acknowledgement receipt — old receipts=201/201 new=241/241
+
+== LATENCY (commit-ish -> handler, ms) ==
+normal stock OLD (lat-base): {"samples":120,"p50_ms":0.467,"p95_ms":1.508,"p99_ms":1.676,"max_ms":1.943,"mean_ms":0.606}
+normal bus   OLD (lat-base): {"samples":120,"p50_ms":0.65,"p95_ms":2.265,"p99_ms":3.234,"max_ms":3.426,"mean_ms":0.883}
+cutover bus  NEW (lat-new) : {"samples":120,"p50_ms":0.617,"p95_ms":1.468,"p99_ms":2.324,"max_ms":2.559,"mean_ms":0.723}
+P99 delta (cut NEW - normal stock OLD): 0.648 ms (budget +150 ms)
+[ok]   C29 post-switch P99 is at most normal P99 + 150ms — base_p99=1.676 cut_p99=2.324 delta=0.648
+[ok]   C30 latency samples are sane across containers (shared kernel clock) — cut_n=120 base_n=120
+
+== FINAL ==
+{
+  "tag": "fsd23d2b03cdff4dbb",
+  "elapsed_s": 6.42,
+  "old_committed": 201,
+  "new_committed": 241,
+  "old_delivered": 201,
+  "new_delivered": 241,
+  "latency": {
+    "normal_stock_old": {
+      "samples": 120,
+      "p50_ms": 0.467,
+      "p95_ms": 1.508,
+      "p99_ms": 1.676,
+      "max_ms": 1.943,
+      "mean_ms": 0.606
+    },
+    "normal_bus_old": {
+      "samples": 120,
+      "p50_ms": 0.65,
+      "p95_ms": 2.265,
+      "p99_ms": 3.234,
+      "max_ms": 3.426,
+      "mean_ms": 0.883
+    },
+    "cutover_bus_new": {
+      "samples": 120,
+      "p50_ms": 0.617,
+      "p95_ms": 1.468,
+      "p99_ms": 2.324,
+      "max_ms": 2.559,
+      "mean_ms": 0.723
+    },
+    "p99_delta_ms": 0.648
+  },
+  "checks_passed": 31,
+  "checks_total": 31,
+  "failures": []
+}
+
+CUTOVER_VERIFY_PASS {"tag":"fsd23d2b03cdff4dbb","elapsed_s":6.42,"old_committed":201,"new_committed":241,"old_delivered":201,"new_delivered":241,"latency":{"normal_stock_old":{"samples":120,"p50_ms":0.467,"p95_ms":1.508,"p99_ms":1.676,"max_ms":1.943,"mean_ms":0.606},"normal_bus_old":{"samples":120,"p50_ms":0.65,"p95_ms":2.265,"p99_ms":3.234,"max_ms":3.426,"mean_ms":0.883},"cutover_bus_new":{"samples":120,"p50_ms":0.617,"p95_ms":1.468,"p99_ms":2.324,"max_ms":2.559,"mean_ms":0.723},"p99_delta_ms":0.648},"checks_passed":31,"checks_total":31,"failures":[]}
+peer 1
+[peer1 18:36:58.580] old writer (peer1) starting
+[peer1 18:36:58.877] subscriptions ready; old-side workload begins
+[peer1 18:37:00.886] baseline latency stream committed: 120 samples
+[peer1 18:37:00.888] rollback old-rollback-00 consumed seq=121 but transaction is discarded
+[peer1 18:37:00.909] rollback old-rollback-01 consumed seq=135 but transaction is discarded
+[peer1 18:37:00.930] rollback old-rollback-02 consumed seq=151 but transaction is discarded
+[peer1 18:37:00.950] rollback old-rollback-03 consumed seq=169 but transaction is discarded
+[peer1 18:37:00.971] rollback old-rollback-04 consumed seq=187 but transaction is discarded
+[peer1 18:37:00.992] rollback old-rollback-05 consumed seq=199 but transaction is discarded
+[peer1 18:37:01.014] rollback old-rollback-06 consumed seq=207 but transaction is discarded
+[peer1 18:37:01.037] rollback old-rollback-07 consumed seq=208 but transaction is discarded
+[peer1 18:37:01.058] old load committed=80; rollback attempts=8
+[peer1 18:37:01.070] held old tail transaction open key=old-tail-boundary seq=209; signaling prepared
+[peer1 18:37:01.232] reload_done observed inside open tail transaction; committing now
+[peer1 18:37:01.232] old tail committed key=old-tail-boundary seq=209 commit_mono=24554.023920508
+[peer1 18:37:01.233] old tail acknowledgement receipt: acked
+[peer1 18:37:05.142] old writer finished cleanly
+peer 2
+[peer2 18:36:58.540] new writer (peer2) starting
+[peer2 18:36:58.880] subscriptions ready; new-side wave A begins (parallel with old)
+[peer2 18:36:58.896] rollback new-rollback-a-00 consumed seq=1 but transaction is discarded
+[peer2 18:36:58.916] rollback new-rollback-a-01 consumed seq=15 but transaction is discarded
+[peer2 18:36:58.937] rollback new-rollback-a-02 consumed seq=33 but transaction is discarded
+[peer2 18:36:58.957] rollback new-rollback-a-03 consumed seq=52 but transaction is discarded
+[peer2 18:36:58.978] rollback new-rollback-a-04 consumed seq=65 but transaction is discarded
+[peer2 18:36:58.999] rollback new-rollback-a-05 consumed seq=66 but transaction is discarded
+[peer2 18:36:59.019] new wave A committed=60; rollback attempts=6
+[peer2 18:36:59.019] waiting for reload_done before the cutover boundary
+[peer2 18:37:01.230] new cutover head committed key=new-head-boundary seq=67
+[peer2 18:37:01.231] new head acknowledgement receipt: acked
+[peer2 18:37:03.282] post-switch latency stream committed: 120 samples
+[peer2 18:37:03.283] rollback new-rollback-b-00 consumed seq=188 but transaction is discarded
+[peer2 18:37:03.304] rollback new-rollback-b-01 consumed seq=204 but transaction is discarded
+[peer2 18:37:03.325] rollback new-rollback-b-02 consumed seq=228 but transaction is discarded
+[peer2 18:37:03.346] rollback new-rollback-b-03 consumed seq=246 but transaction is discarded
+[peer2 18:37:03.366] new wave B committed=60; rollback attempts=4
+[peer2 18:37:05.142] new writer finished cleanly
+peer 3
+[peer3 18:36:58.475] observer (peer3) starting
+[peer3 18:36:58.848] observer listeners ready old_pid=83 new_pid=86
+[peer3 18:37:00.939] observer incremental reconcile caught old-load-0068 seq=158
+[peer3 18:37:04.682] observer draining OLD
+[peer3 18:37:04.765] observer OLD stopped; notify=201 reconciled=1
+[peer3 18:37:04.923] observer draining NEW and stopping
+[peer3 18:37:04.970] observer NEW stopped; notify=241 reconciled=0
+[peer3 18:37:05.126] observer finished cleanly
+
+[exited with code 0]

@@ -1,5 +1,7 @@
 === master
 
+* Add pg_cutover_subscription extension for cutover-safe PostgreSQL LISTEN/NOTIFY source migration. It provides one independent listener session per source, durable event-log reconciliation with unique per-source sequence numbers, deduplicated delivery, acknowledgement receipts, cooperative drain and full listener-connection shutdown, so an old instance's still-open tail transaction cannot create an ordering gap during a database cutover.
+
 * Add Database#repack on PostgreSQL 19+ (jeremyevans)
 
 * Treat BigDecimal input with too large exponent as invalid when typecasting to integer (jeremyevans)

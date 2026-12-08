@@ -1,0 +1,11 @@
+{
+  "role": "old-writer",
+  "tag": "fsd23d2b03cdff4dbb",
+  "base_samples": 120,
+  "old_load": 80,
+  "rollback_attempts": 8,
+  "tail_key": "old-tail-boundary",
+  "tail_seq": 209,
+  "tail_receipt": true,
+  "receipt_status": "acked"
+}

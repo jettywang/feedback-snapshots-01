@@ -1,0 +1,2664 @@
+{
+  "role": "observer",
+  "tag": "fsd23d2b03cdff4dbb",
+  "old": [
+    {
+      "key": "lat-base-000",
+      "seq": 1,
+      "latency_ms": 0.691,
+      "recv_mono": 24551.683612204
+    },
+    {
+      "key": "lat-base-001",
+      "seq": 2,
+      "latency_ms": 0.633,
+      "recv_mono": 24551.699376517
+    },
+    {
+      "key": "lat-base-002",
+      "seq": 3,
+      "latency_ms": 0.249,
+      "recv_mono": 24551.714733784
+    },
+    {
+      "key": "lat-base-003",
+      "seq": 4,
+      "latency_ms": 0.241,
+      "recv_mono": 24551.730605076
+    },
+    {
+      "key": "lat-base-004",
+      "seq": 5,
+      "latency_ms": 0.277,
+      "recv_mono": 24551.746139037
+    },
+    {
+      "key": "lat-base-005",
+      "seq": 6,
+      "latency_ms": 0.312,
+      "recv_mono": 24551.762275643
+    },
+    {
+      "key": "lat-base-006",
+      "seq": 7,
+      "latency_ms": 0.284,
+      "recv_mono": 24551.778196075
+    },
+    {
+      "key": "lat-base-007",
+      "seq": 8,
+      "latency_ms": 0.54,
+      "recv_mono": 24551.794235828
+    },
+    {
+      "key": "lat-base-008",
+      "seq": 9,
+      "latency_ms": 0.394,
+      "recv_mono": 24551.810080039
+    },
+    {
+      "key": "lat-base-009",
+      "seq": 10,
+      "latency_ms": 0.513,
+      "recv_mono": 24551.82630948
+    },
+    {
+      "key": "lat-base-010",
+      "seq": 11,
+      "latency_ms": 0.553,
+      "recv_mono": 24551.842334789
+    },
+    {
+      "key": "lat-base-011",
+      "seq": 12,
+      "latency_ms": 0.58,
+      "recv_mono": 24551.858304874
+    },
+    {
+      "key": "lat-base-012",
+      "seq": 13,
+      "latency_ms": 0.508,
+      "recv_mono": 24551.874131528
+    },
+    {
+      "key": "lat-base-013",
+      "seq": 14,
+      "latency_ms": 0.435,
+      "recv_mono": 24551.890131671
+    },
+    {
+      "key": "lat-base-014",
+      "seq": 15,
+      "latency_ms": 0.312,
+      "recv_mono": 24551.906608385
+    },
+    {
+      "key": "lat-base-015",
+      "seq": 16,
+      "latency_ms": 0.241,
+      "recv_mono": 24551.9221983
+    },
+    {
+      "key": "lat-base-016",
+      "seq": 17,
+      "latency_ms": 0.311,
+      "recv_mono": 24551.937957899
+    },
+    {
+      "key": "lat-base-017",
+      "seq": 18,
+      "latency_ms": 0.372,
+      "recv_mono": 24551.953990315
+    },
+    {
+      "key": "lat-base-018",
+      "seq": 19,
+      "latency_ms": 0.376,
+      "recv_mono": 24551.969949991
+    },
+    {
+      "key": "lat-base-019",
+      "seq": 20,
+      "latency_ms": 0.387,
+      "recv_mono": 24551.985774304
+    },
+    {
+      "key": "lat-base-020",
+      "seq": 21,
+      "latency_ms": 0.398,
+      "recv_mono": 24552.002142786
+    },
+    {
+      "key": "lat-base-021",
+      "seq": 22,
+      "latency_ms": 0.308,
+      "recv_mono": 24552.018113917
+    },
+    {
+      "key": "lat-base-022",
+      "seq": 23,
+      "latency_ms": 0.274,
+      "recv_mono": 24552.033992534
+    },
+    {
+      "key": "lat-base-023",
+      "seq": 24,
+      "latency_ms": 0.322,
+      "recv_mono": 24552.04990472
+    },
+    {
+      "key": "lat-base-024",
+      "seq": 25,
+      "latency_ms": 0.389,
+      "recv_mono": 24552.066041396
+    },
+    {
+      "key": "lat-base-025",
+      "seq": 26,
+      "latency_ms": 0.425,
+      "recv_mono": 24552.082038403
+    },
+    {
+      "key": "lat-base-026",
+      "seq": 27,
+      "latency_ms": 0.4,
+      "recv_mono": 24552.098097992
+    },
+    {
+      "key": "lat-base-027",
+      "seq": 28,
+      "latency_ms": 0.461,
+      "recv_mono": 24552.114133209
+    },
+    {
+      "key": "lat-base-028",
+      "seq": 29,
+      "latency_ms": 0.364,
+      "recv_mono": 24552.129934027
+    },
+    {
+      "key": "lat-base-029",
+      "seq": 30,
+      "latency_ms": 0.256,
+      "recv_mono": 24552.145908
+    },
+    {
+      "key": "lat-base-030",
+      "seq": 31,
+      "latency_ms": 0.453,
+      "recv_mono": 24552.162101238
+    },
+    {
+      "key": "lat-base-031",
+      "seq": 32,
+      "latency_ms": 0.509,
+      "recv_mono": 24552.178046241
+    },
+    {
+      "key": "lat-base-032",
+      "seq": 33,
+      "latency_ms": 0.392,
+      "recv_mono": 24552.19399141
+    },
+    {
+      "key": "lat-base-033",
+      "seq": 34,
+      "latency_ms": 0.618,
+      "recv_mono": 24552.210226035
+    },
+    {
+      "key": "lat-base-034",
+      "seq": 35,
+      "latency_ms": 0.397,
+      "recv_mono": 24552.226682558
+    },
+    {
+      "key": "lat-base-035",
+      "seq": 36,
+      "latency_ms": 0.527,
+      "recv_mono": 24552.244083905
+    },
+    {
+      "key": "lat-base-036",
+      "seq": 37,
+      "latency_ms": 0.458,
+      "recv_mono": 24552.260477804
+    },
+    {
+      "key": "lat-base-037",
+      "seq": 38,
+      "latency_ms": 0.551,
+      "recv_mono": 24552.276927973
+    },
+    {
+      "key": "lat-base-038",
+      "seq": 39,
+      "latency_ms": 0.552,
+      "recv_mono": 24552.294162687
+    },
+    {
+      "key": "lat-base-039",
+      "seq": 40,
+      "latency_ms": 0.449,
+      "recv_mono": 24552.31060253
+    },
+    {
+      "key": "lat-base-040",
+      "seq": 41,
+      "latency_ms": 0.584,
+      "recv_mono": 24552.326727752
+    },
+    {
+      "key": "lat-base-041",
+      "seq": 42,
+      "latency_ms": 0.876,
+      "recv_mono": 24552.343049873
+    },
+    {
+      "key": "lat-base-042",
+      "seq": 43,
+      "latency_ms": 0.678,
+      "recv_mono": 24552.359114813
+    },
+    {
+      "key": "lat-base-043",
+      "seq": 44,
+      "latency_ms": 1.265,
+      "recv_mono": 24552.376584761
+    },
+    {
+      "key": "lat-base-044",
+      "seq": 45,
+      "latency_ms": 1.107,
+      "recv_mono": 24552.394327568
+    },
+    {
+      "key": "lat-base-045",
+      "seq": 46,
+      "latency_ms": 0.577,
+      "recv_mono": 24552.410624355
+    },
+    {
+      "key": "lat-base-046",
+      "seq": 47,
+      "latency_ms": 1.382,
+      "recv_mono": 24552.428574847
+    },
+    {
+      "key": "lat-base-047",
+      "seq": 48,
+      "latency_ms": 1.19,
+      "recv_mono": 24552.446447373
+    },
+    {
+      "key": "lat-base-048",
+      "seq": 49,
+      "latency_ms": 1.658,
+      "recv_mono": 24552.46528387
+    },
+    {
+      "key": "lat-base-049",
+      "seq": 50,
+      "latency_ms": 1.074,
+      "recv_mono": 24552.484897429
+    },
+    {
+      "key": "lat-base-050",
+      "seq": 51,
+      "latency_ms": 0.782,
+      "recv_mono": 24552.502601065
+    },
+    {
+      "key": "lat-base-051",
+      "seq": 52,
+      "latency_ms": 1.508,
+      "recv_mono": 24552.521192964
+    },
+    {
+      "key": "lat-base-052",
+      "seq": 53,
+      "latency_ms": 0.878,
+      "recv_mono": 24552.540979343
+    },
+    {
+      "key": "lat-base-053",
+      "seq": 54,
+      "latency_ms": 1.493,
+      "recv_mono": 24552.561312819
+    },
+    {
+      "key": "lat-base-054",
+      "seq": 55,
+      "latency_ms": 1.725,
+      "recv_mono": 24552.580860411
+    },
+    {
+      "key": "lat-base-055",
+      "seq": 56,
+      "latency_ms": 1.198,
+      "recv_mono": 24552.600840261
+    },
+    {
+      "key": "lat-base-056",
+      "seq": 57,
+      "latency_ms": 1.185,
+      "recv_mono": 24552.620105882
+    },
+    {
+      "key": "lat-base-057",
+      "seq": 58,
+      "latency_ms": 1.548,
+      "recv_mono": 24552.639508036
+    },
+    {
+      "key": "lat-base-058",
+      "seq": 59,
+      "latency_ms": 1.664,
+      "recv_mono": 24552.659997568
+    },
+    {
+      "key": "lat-base-059",
+      "seq": 60,
+      "latency_ms": 1.4,
+      "recv_mono": 24552.678742763
+    },
+    {
+      "key": "lat-base-060",
+      "seq": 61,
+      "latency_ms": 1.316,
+      "recv_mono": 24552.697689959
+    },
+    {
+      "key": "lat-base-061",
+      "seq": 62,
+      "latency_ms": 1.912,
+      "recv_mono": 24552.719820611
+    },
+    {
+      "key": "lat-base-062",
+      "seq": 63,
+      "latency_ms": 0.876,
+      "recv_mono": 24552.736224418
+    },
+    {
+      "key": "lat-base-063",
+      "seq": 64,
+      "latency_ms": 0.501,
+      "recv_mono": 24552.752871612
+    },
+    {
+      "key": "lat-base-064",
+      "seq": 65,
+      "latency_ms": 0.595,
+      "recv_mono": 24552.769541129
+    },
+    {
+      "key": "lat-base-065",
+      "seq": 66,
+      "latency_ms": 0.406,
+      "recv_mono": 24552.786470921
+    },
+    {
+      "key": "lat-base-066",
+      "seq": 67,
+      "latency_ms": 0.767,
+      "recv_mono": 24552.802513148
+    },
+    {
+      "key": "lat-base-067",
+      "seq": 68,
+      "latency_ms": 0.517,
+      "recv_mono": 24552.818290342
+    },
+    {
+      "key": "lat-base-068",
+      "seq": 69,
+      "latency_ms": 0.471,
+      "recv_mono": 24552.834240254
+    },
+    {
+      "key": "lat-base-069",
+      "seq": 70,
+      "latency_ms": 0.574,
+      "recv_mono": 24552.850254564
+    },
+    {
+      "key": "lat-base-070",
+      "seq": 71,
+      "latency_ms": 0.423,
+      "recv_mono": 24552.865768649
+    },
+    {
+      "key": "lat-base-071",
+      "seq": 72,
+      "latency_ms": 0.454,
+      "recv_mono": 24552.882469609
+    },
+    {
+      "key": "lat-base-072",
+      "seq": 73,
+      "latency_ms": 0.434,
+      "recv_mono": 24552.898275847
+    },
+    {
+      "key": "lat-base-073",
+      "seq": 74,
+      "latency_ms": 0.356,
+      "recv_mono": 24552.914234744
+    },
+    {
+      "key": "lat-base-074",
+      "seq": 75,
+      "latency_ms": 0.66,
+      "recv_mono": 24552.930550735
+    },
+    {
+      "key": "lat-base-075",
+      "seq": 76,
+      "latency_ms": 0.814,
+      "recv_mono": 24552.947267324
+    },
+    {
+      "key": "lat-base-076",
+      "seq": 77,
+      "latency_ms": 0.592,
+      "recv_mono": 24552.963392837
+    },
+    {
+      "key": "lat-base-077",
+      "seq": 78,
+      "latency_ms": 0.938,
+      "recv_mono": 24552.982616194
+    },
+    {
+      "key": "lat-base-078",
+      "seq": 79,
+      "latency_ms": 1.032,
+      "recv_mono": 24552.999464171
+    },
+    {
+      "key": "lat-base-079",
+      "seq": 80,
+      "latency_ms": 1.201,
+      "recv_mono": 24553.016717301
+    },
+    {
+      "key": "lat-base-080",
+      "seq": 81,
+      "latency_ms": 0.958,
+      "recv_mono": 24553.035209084
+    },
+    {
+      "key": "lat-base-081",
+      "seq": 82,
+      "latency_ms": 0.664,
+      "recv_mono": 24553.052172527
+    },
+    {
+      "key": "lat-base-082",
+      "seq": 83,
+      "latency_ms": 0.478,
+      "recv_mono": 24553.069189335
+    },
+    {
+      "key": "lat-base-083",
+      "seq": 84,
+      "latency_ms": 0.358,
+      "recv_mono": 24553.08654811
+    },
+    {
+      "key": "lat-base-084",
+      "seq": 85,
+      "latency_ms": 0.342,
+      "recv_mono": 24553.102025044
+    },
+    {
+      "key": "lat-base-085",
+      "seq": 86,
+      "latency_ms": 0.3,
+      "recv_mono": 24553.117924431
+    },
+    {
+      "key": "lat-base-086",
+      "seq": 87,
+      "latency_ms": 0.38,
+      "recv_mono": 24553.13451515
+    },
+    {
+      "key": "lat-base-087",
+      "seq": 88,
+      "latency_ms": 0.329,
+      "recv_mono": 24553.149987821
+    },
+    {
+      "key": "lat-base-088",
+      "seq": 89,
+      "latency_ms": 0.387,
+      "recv_mono": 24553.166089555
+    },
+    {
+      "key": "lat-base-089",
+      "seq": 90,
+      "latency_ms": 0.434,
+      "recv_mono": 24553.182573835
+    },
+    {
+      "key": "lat-base-090",
+      "seq": 91,
+      "latency_ms": 0.293,
+      "recv_mono": 24553.198159129
+    },
+    {
+      "key": "lat-base-091",
+      "seq": 92,
+      "latency_ms": 0.476,
+      "recv_mono": 24553.213985928
+    },
+    {
+      "key": "lat-base-092",
+      "seq": 93,
+      "latency_ms": 0.341,
+      "recv_mono": 24553.230013235
+    },
+    {
+      "key": "lat-base-093",
+      "seq": 94,
+      "latency_ms": 0.347,
+      "recv_mono": 24553.246011289
+    },
+    {
+      "key": "lat-base-094",
+      "seq": 95,
+      "latency_ms": 0.602,
+      "recv_mono": 24553.262356073
+    },
+    {
+      "key": "lat-base-095",
+      "seq": 96,
+      "latency_ms": 0.451,
+      "recv_mono": 24553.278202096
+    },
+    {
+      "key": "lat-base-096",
+      "seq": 97,
+      "latency_ms": 0.304,
+      "recv_mono": 24553.293728341
+    },
+    {
+      "key": "lat-base-097",
+      "seq": 98,
+      "latency_ms": 0.485,
+      "recv_mono": 24553.309920593
+    },
+    {
+      "key": "lat-base-098",
+      "seq": 99,
+      "latency_ms": 0.366,
+      "recv_mono": 24553.326057807
+    },
+    {
+      "key": "lat-base-099",
+      "seq": 100,
+      "latency_ms": 0.35,
+      "recv_mono": 24553.342293227
+    },
+    {
+      "key": "lat-base-100",
+      "seq": 101,
+      "latency_ms": 0.398,
+      "recv_mono": 24553.358330188
+    },
+    {
+      "key": "lat-base-101",
+      "seq": 102,
+      "latency_ms": 0.441,
+      "recv_mono": 24553.374152975
+    },
+    {
+      "key": "lat-base-102",
+      "seq": 103,
+      "latency_ms": 0.471,
+      "recv_mono": 24553.389889841
+    },
+    {
+      "key": "lat-base-103",
+      "seq": 104,
+      "latency_ms": 0.309,
+      "recv_mono": 24553.406791017
+    },
+    {
+      "key": "lat-base-104",
+      "seq": 105,
+      "latency_ms": 0.519,
+      "recv_mono": 24553.422824676
+    },
+    {
+      "key": "lat-base-105",
+      "seq": 106,
+      "latency_ms": 0.323,
+      "recv_mono": 24553.438470399
+    },
+    {
+      "key": "lat-base-106",
+      "seq": 107,
+      "latency_ms": 0.297,
+      "recv_mono": 24553.454029199
+    },
+    {
+      "key": "lat-base-107",
+      "seq": 108,
+      "latency_ms": 0.494,
+      "recv_mono": 24553.470235325
+    },
+    {
+      "key": "lat-base-108",
+      "seq": 109,
+      "latency_ms": 0.445,
+      "recv_mono": 24553.486306009
+    },
+    {
+      "key": "lat-base-109",
+      "seq": 110,
+      "latency_ms": 0.42,
+      "recv_mono": 24553.502403941
+    },
+    {
+      "key": "lat-base-110",
+      "seq": 111,
+      "latency_ms": 0.505,
+      "recv_mono": 24553.518666985
+    },
+    {
+      "key": "lat-base-111",
+      "seq": 112,
+      "latency_ms": 0.343,
+      "recv_mono": 24553.534398753
+    },
+    {
+      "key": "lat-base-112",
+      "seq": 113,
+      "latency_ms": 0.364,
+      "recv_mono": 24553.55023182
+    },
+    {
+      "key": "lat-base-113",
+      "seq": 114,
+      "latency_ms": 0.455,
+      "recv_mono": 24553.566126904
+    },
+    {
+      "key": "lat-base-114",
+      "seq": 115,
+      "latency_ms": 0.311,
+      "recv_mono": 24553.58215279
+    },
+    {
+      "key": "lat-base-115",
+      "seq": 116,
+      "latency_ms": 0.683,
+      "recv_mono": 24553.598611619
+    },
+    {
+      "key": "lat-base-116",
+      "seq": 117,
+      "latency_ms": 0.376,
+      "recv_mono": 24553.61467708
+    },
+    {
+      "key": "lat-base-117",
+      "seq": 118,
+      "latency_ms": 0.332,
+      "recv_mono": 24553.63046188
+    },
+    {
+      "key": "lat-base-118",
+      "seq": 119,
+      "latency_ms": 0.465,
+      "recv_mono": 24553.646218221
+    },
+    {
+      "key": "lat-base-119",
+      "seq": 120,
+      "latency_ms": 0.52,
+      "recv_mono": 24553.662868072
+    },
+    {
+      "key": "old-load-0054",
+      "seq": 122,
+      "latency_ms": null,
+      "recv_mono": 24553.681321575
+    },
+    {
+      "key": "old-load-0055",
+      "seq": 123,
+      "latency_ms": null,
+      "recv_mono": 24553.683398575
+    },
+    {
+      "key": "old-load-0056",
+      "seq": 124,
+      "latency_ms": null,
+      "recv_mono": 24553.687594198
+    },
+    {
+      "key": "old-load-0057",
+      "seq": 125,
+      "latency_ms": null,
+      "recv_mono": 24553.687909461
+    },
+    {
+      "key": "old-load-0000",
+      "seq": 126,
+      "latency_ms": null,
+      "recv_mono": 24553.691463191
+    },
+    {
+      "key": "old-load-0027",
+      "seq": 127,
+      "latency_ms": null,
+      "recv_mono": 24553.691637831
+    },
+    {
+      "key": "old-load-0028",
+      "seq": 128,
+      "latency_ms": null,
+      "recv_mono": 24553.69231395
+    },
+    {
+      "key": "old-load-0058",
+      "seq": 129,
+      "latency_ms": null,
+      "recv_mono": 24553.692583871
+    },
+    {
+      "key": "old-load-0001",
+      "seq": 130,
+      "latency_ms": null,
+      "recv_mono": 24553.69600379
+    },
+    {
+      "key": "old-load-0059",
+      "seq": 131,
+      "latency_ms": null,
+      "recv_mono": 24553.696326575
+    },
+    {
+      "key": "old-load-0060",
+      "seq": 132,
+      "latency_ms": null,
+      "recv_mono": 24553.696966128
+    },
+    {
+      "key": "old-load-0002",
+      "seq": 133,
+      "latency_ms": null,
+      "recv_mono": 24553.697735689
+    },
+    {
+      "key": "old-load-0029",
+      "seq": 134,
+      "latency_ms": null,
+      "recv_mono": 24553.697996166
+    },
+    {
+      "key": "old-load-0061",
+      "seq": 136,
+      "latency_ms": null,
+      "recv_mono": 24553.701462555
+    },
+    {
+      "key": "old-load-0003",
+      "seq": 137,
+      "latency_ms": null,
+      "recv_mono": 24553.702242104
+    },
+    {
+      "key": "old-load-0030",
+      "seq": 138,
+      "latency_ms": null,
+      "recv_mono": 24553.703605458
+    },
+    {
+      "key": "old-load-0062",
+      "seq": 139,
+      "latency_ms": null,
+      "recv_mono": 24553.7049536
+    },
+    {
+      "key": "old-load-0004",
+      "seq": 140,
+      "latency_ms": null,
+      "recv_mono": 24553.705818693
+    },
+    {
+      "key": "old-load-0031",
+      "seq": 141,
+      "latency_ms": null,
+      "recv_mono": 24553.707349917
+    },
+    {
+      "key": "old-load-0063",
+      "seq": 142,
+      "latency_ms": null,
+      "recv_mono": 24553.708769854
+    },
+    {
+      "key": "old-load-0032",
+      "seq": 143,
+      "latency_ms": null,
+      "recv_mono": 24553.711768614
+    },
+    {
+      "key": "old-load-0005",
+      "seq": 144,
+      "latency_ms": null,
+      "recv_mono": 24553.711910031
+    },
+    {
+      "key": "old-load-0064",
+      "seq": 145,
+      "latency_ms": null,
+      "recv_mono": 24553.712444483
+    },
+    {
+      "key": "old-load-0033",
+      "seq": 146,
+      "latency_ms": null,
+      "recv_mono": 24553.717787489
+    },
+    {
+      "key": "old-load-0006",
+      "seq": 147,
+      "latency_ms": null,
+      "recv_mono": 24553.717982815
+    },
+    {
+      "key": "old-load-0065",
+      "seq": 148,
+      "latency_ms": null,
+      "recv_mono": 24553.718124567
+    },
+    {
+      "key": "old-load-0007",
+      "seq": 149,
+      "latency_ms": null,
+      "recv_mono": 24553.721061269
+    },
+    {
+      "key": "old-load-0066",
+      "seq": 150,
+      "latency_ms": null,
+      "recv_mono": 24553.721531907
+    },
+    {
+      "key": "old-load-0008",
+      "seq": 152,
+      "latency_ms": null,
+      "recv_mono": 24553.72271477
+    },
+    {
+      "key": "old-load-0067",
+      "seq": 153,
+      "latency_ms": null,
+      "recv_mono": 24553.723454326
+    },
+    {
+      "key": "old-load-0034",
+      "seq": 154,
+      "latency_ms": null,
+      "recv_mono": 24553.723596412
+    },
+    {
+      "key": "old-load-0035",
+      "seq": 155,
+      "latency_ms": null,
+      "recv_mono": 24553.725548167
+    },
+    {
+      "key": "old-load-0009",
+      "seq": 156,
+      "latency_ms": null,
+      "recv_mono": 24553.725625103
+    },
+    {
+      "key": "old-load-0036",
+      "seq": 157,
+      "latency_ms": null,
+      "recv_mono": 24553.730068874
+    },
+    {
+      "key": "old-load-0068",
+      "seq": 158,
+      "latency_ms": null,
+      "recv_mono": 24553.731099037
+    },
+    {
+      "key": "old-load-0010",
+      "seq": 159,
+      "latency_ms": null,
+      "recv_mono": 24553.731103634
+    },
+    {
+      "key": "old-load-0011",
+      "seq": 160,
+      "latency_ms": null,
+      "recv_mono": 24553.731109526
+    },
+    {
+      "key": "old-load-0012",
+      "seq": 161,
+      "latency_ms": null,
+      "recv_mono": 24553.731538751
+    },
+    {
+      "key": "old-load-0037",
+      "seq": 162,
+      "latency_ms": null,
+      "recv_mono": 24553.732763863
+    },
+    {
+      "key": "old-load-0013",
+      "seq": 163,
+      "latency_ms": null,
+      "recv_mono": 24553.73584846
+    },
+    {
+      "key": "old-load-0069",
+      "seq": 164,
+      "latency_ms": null,
+      "recv_mono": 24553.736062006
+    },
+    {
+      "key": "old-load-0070",
+      "seq": 165,
+      "latency_ms": null,
+      "recv_mono": 24553.736757014
+    },
+    {
+      "key": "old-load-0038",
+      "seq": 166,
+      "latency_ms": null,
+      "recv_mono": 24553.738349544
+    },
+    {
+      "key": "old-load-0039",
+      "seq": 167,
+      "latency_ms": null,
+      "recv_mono": 24553.740247976
+    },
+    {
+      "key": "old-load-0014",
+      "seq": 168,
+      "latency_ms": null,
+      "recv_mono": 24553.741605229
+    },
+    {
+      "key": "old-load-0071",
+      "seq": 170,
+      "latency_ms": null,
+      "recv_mono": 24553.742509479
+    },
+    {
+      "key": "old-load-0040",
+      "seq": 171,
+      "latency_ms": null,
+      "recv_mono": 24553.743189651
+    },
+    {
+      "key": "old-load-0072",
+      "seq": 172,
+      "latency_ms": null,
+      "recv_mono": 24553.743373151
+    },
+    {
+      "key": "old-load-0073",
+      "seq": 173,
+      "latency_ms": null,
+      "recv_mono": 24553.744973495
+    },
+    {
+      "key": "old-load-0015",
+      "seq": 174,
+      "latency_ms": null,
+      "recv_mono": 24553.746010386
+    },
+    {
+      "key": "old-load-0074",
+      "seq": 175,
+      "latency_ms": null,
+      "recv_mono": 24553.748025872
+    },
+    {
+      "key": "old-load-0041",
+      "seq": 176,
+      "latency_ms": null,
+      "recv_mono": 24553.74816545
+    },
+    {
+      "key": "old-load-0016",
+      "seq": 177,
+      "latency_ms": null,
+      "recv_mono": 24553.751092373
+    },
+    {
+      "key": "old-load-0042",
+      "seq": 178,
+      "latency_ms": null,
+      "recv_mono": 24553.752586655
+    },
+    {
+      "key": "old-load-0075",
+      "seq": 179,
+      "latency_ms": null,
+      "recv_mono": 24553.753596717
+    },
+    {
+      "key": "old-load-0043",
+      "seq": 180,
+      "latency_ms": null,
+      "recv_mono": 24553.755500999
+    },
+    {
+      "key": "old-load-0017",
+      "seq": 181,
+      "latency_ms": null,
+      "recv_mono": 24553.756697528
+    },
+    {
+      "key": "old-load-0044",
+      "seq": 182,
+      "latency_ms": null,
+      "recv_mono": 24553.757059512
+    },
+    {
+      "key": "old-load-0076",
+      "seq": 183,
+      "latency_ms": null,
+      "recv_mono": 24553.759568662
+    },
+    {
+      "key": "old-load-0018",
+      "seq": 184,
+      "latency_ms": null,
+      "recv_mono": 24553.759969636
+    },
+    {
+      "key": "old-load-0045",
+      "seq": 185,
+      "latency_ms": null,
+      "recv_mono": 24553.762122735
+    },
+    {
+      "key": "old-load-0077",
+      "seq": 186,
+      "latency_ms": null,
+      "recv_mono": 24553.762369338
+    },
+    {
+      "key": "old-load-0019",
+      "seq": 188,
+      "latency_ms": null,
+      "recv_mono": 24553.763477439
+    },
+    {
+      "key": "old-load-0078",
+      "seq": 189,
+      "latency_ms": null,
+      "recv_mono": 24553.764784126
+    },
+    {
+      "key": "old-load-0020",
+      "seq": 190,
+      "latency_ms": null,
+      "recv_mono": 24553.766342262
+    },
+    {
+      "key": "old-load-0046",
+      "seq": 191,
+      "latency_ms": null,
+      "recv_mono": 24553.766536585
+    },
+    {
+      "key": "old-load-0079",
+      "seq": 192,
+      "latency_ms": null,
+      "recv_mono": 24553.768478144
+    },
+    {
+      "key": "old-load-0021",
+      "seq": 193,
+      "latency_ms": null,
+      "recv_mono": 24553.771093064
+    },
+    {
+      "key": "old-load-0047",
+      "seq": 194,
+      "latency_ms": null,
+      "recv_mono": 24553.77227225
+    },
+    {
+      "key": "old-load-0048",
+      "seq": 195,
+      "latency_ms": null,
+      "recv_mono": 24553.77832907
+    },
+    {
+      "key": "old-load-0022",
+      "seq": 196,
+      "latency_ms": null,
+      "recv_mono": 24553.778503877
+    },
+    {
+      "key": "old-load-0049",
+      "seq": 197,
+      "latency_ms": null,
+      "recv_mono": 24553.780954521
+    },
+    {
+      "key": "old-load-0023",
+      "seq": 198,
+      "latency_ms": null,
+      "recv_mono": 24553.783523347
+    },
+    {
+      "key": "old-load-0024",
+      "seq": 200,
+      "latency_ms": null,
+      "recv_mono": 24553.786923332
+    },
+    {
+      "key": "old-load-0050",
+      "seq": 201,
+      "latency_ms": null,
+      "recv_mono": 24553.787047656
+    },
+    {
+      "key": "old-load-0051",
+      "seq": 202,
+      "latency_ms": null,
+      "recv_mono": 24553.790154736
+    },
+    {
+      "key": "old-load-0025",
+      "seq": 203,
+      "latency_ms": null,
+      "recv_mono": 24553.791542997
+    },
+    {
+      "key": "old-load-0052",
+      "seq": 204,
+      "latency_ms": null,
+      "recv_mono": 24553.794116628
+    },
+    {
+      "key": "old-load-0026",
+      "seq": 205,
+      "latency_ms": null,
+      "recv_mono": 24553.797199247
+    },
+    {
+      "key": "old-load-0053",
+      "seq": 206,
+      "latency_ms": null,
+      "recv_mono": 24553.797745566
+    },
+    {
+      "key": "old-tail-boundary",
+      "seq": 209,
+      "latency_ms": 162.038,
+      "recv_mono": 24554.023917792
+    }
+  ],
+  "new": [
+    {
+      "key": "new-load-a-0040",
+      "seq": 2,
+      "latency_ms": null,
+      "recv_mono": 24551.689400767
+    },
+    {
+      "key": "new-load-a-0041",
+      "seq": 3,
+      "latency_ms": null,
+      "recv_mono": 24551.691783241
+    },
+    {
+      "key": "new-load-a-0042",
+      "seq": 4,
+      "latency_ms": null,
+      "recv_mono": 24551.693194123
+    },
+    {
+      "key": "new-load-a-0043",
+      "seq": 5,
+      "latency_ms": null,
+      "recv_mono": 24551.696943607
+    },
+    {
+      "key": "new-load-a-0000",
+      "seq": 6,
+      "latency_ms": null,
+      "recv_mono": 24551.699675581
+    },
+    {
+      "key": "new-load-a-0020",
+      "seq": 7,
+      "latency_ms": null,
+      "recv_mono": 24551.699840733
+    },
+    {
+      "key": "new-load-a-0021",
+      "seq": 8,
+      "latency_ms": null,
+      "recv_mono": 24551.700408289
+    },
+    {
+      "key": "new-load-a-0001",
+      "seq": 9,
+      "latency_ms": null,
+      "recv_mono": 24551.701393138
+    },
+    {
+      "key": "new-load-a-0044",
+      "seq": 10,
+      "latency_ms": null,
+      "recv_mono": 24551.701514294
+    },
+    {
+      "key": "new-load-a-0002",
+      "seq": 11,
+      "latency_ms": null,
+      "recv_mono": 24551.701905908
+    },
+    {
+      "key": "new-load-a-0022",
+      "seq": 12,
+      "latency_ms": null,
+      "recv_mono": 24551.705528047
+    },
+    {
+      "key": "new-load-a-0045",
+      "seq": 13,
+      "latency_ms": null,
+      "recv_mono": 24551.705648283
+    },
+    {
+      "key": "new-load-a-0003",
+      "seq": 14,
+      "latency_ms": null,
+      "recv_mono": 24551.707995669
+    },
+    {
+      "key": "new-load-a-0004",
+      "seq": 16,
+      "latency_ms": null,
+      "recv_mono": 24551.70853993
+    },
+    {
+      "key": "new-load-a-0023",
+      "seq": 17,
+      "latency_ms": null,
+      "recv_mono": 24551.709070726
+    },
+    {
+      "key": "new-load-a-0046",
+      "seq": 18,
+      "latency_ms": null,
+      "recv_mono": 24551.710335108
+    },
+    {
+      "key": "new-load-a-0024",
+      "seq": 19,
+      "latency_ms": null,
+      "recv_mono": 24551.710869793
+    },
+    {
+      "key": "new-load-a-0005",
+      "seq": 20,
+      "latency_ms": null,
+      "recv_mono": 24551.712996069
+    },
+    {
+      "key": "new-load-a-0025",
+      "seq": 21,
+      "latency_ms": null,
+      "recv_mono": 24551.713476051
+    },
+    {
+      "key": "new-load-a-0026",
+      "seq": 22,
+      "latency_ms": null,
+      "recv_mono": 24551.714922983
+    },
+    {
+      "key": "new-load-a-0047",
+      "seq": 23,
+      "latency_ms": null,
+      "recv_mono": 24551.715794413
+    },
+    {
+      "key": "new-load-a-0006",
+      "seq": 24,
+      "latency_ms": null,
+      "recv_mono": 24551.716466229
+    },
+    {
+      "key": "new-load-a-0007",
+      "seq": 25,
+      "latency_ms": null,
+      "recv_mono": 24551.71839536
+    },
+    {
+      "key": "new-load-a-0008",
+      "seq": 26,
+      "latency_ms": null,
+      "recv_mono": 24551.718869404
+    },
+    {
+      "key": "new-load-a-0027",
+      "seq": 27,
+      "latency_ms": null,
+      "recv_mono": 24551.719402667
+    },
+    {
+      "key": "new-load-a-0048",
+      "seq": 28,
+      "latency_ms": null,
+      "recv_mono": 24551.720504699
+    },
+    {
+      "key": "new-load-a-0009",
+      "seq": 29,
+      "latency_ms": null,
+      "recv_mono": 24551.720622886
+    },
+    {
+      "key": "new-load-a-0010",
+      "seq": 30,
+      "latency_ms": null,
+      "recv_mono": 24551.725592338
+    },
+    {
+      "key": "new-load-a-0028",
+      "seq": 31,
+      "latency_ms": null,
+      "recv_mono": 24551.725732983
+    },
+    {
+      "key": "new-load-a-0049",
+      "seq": 32,
+      "latency_ms": null,
+      "recv_mono": 24551.725979687
+    },
+    {
+      "key": "new-load-a-0011",
+      "seq": 34,
+      "latency_ms": null,
+      "recv_mono": 24551.731106136
+    },
+    {
+      "key": "new-load-a-0029",
+      "seq": 35,
+      "latency_ms": null,
+      "recv_mono": 24551.731553331
+    },
+    {
+      "key": "new-load-a-0050",
+      "seq": 36,
+      "latency_ms": null,
+      "recv_mono": 24551.731663823
+    },
+    {
+      "key": "new-load-a-0012",
+      "seq": 37,
+      "latency_ms": null,
+      "recv_mono": 24551.73405972
+    },
+    {
+      "key": "new-load-a-0030",
+      "seq": 38,
+      "latency_ms": null,
+      "recv_mono": 24551.736914858
+    },
+    {
+      "key": "new-load-a-0013",
+      "seq": 39,
+      "latency_ms": null,
+      "recv_mono": 24551.737047849
+    },
+    {
+      "key": "new-load-a-0051",
+      "seq": 40,
+      "latency_ms": null,
+      "recv_mono": 24551.737168671
+    },
+    {
+      "key": "new-load-a-0052",
+      "seq": 41,
+      "latency_ms": null,
+      "recv_mono": 24551.740679231
+    },
+    {
+      "key": "new-load-a-0014",
+      "seq": 42,
+      "latency_ms": null,
+      "recv_mono": 24551.74165513
+    },
+    {
+      "key": "new-load-a-0015",
+      "seq": 43,
+      "latency_ms": null,
+      "recv_mono": 24551.742169824
+    },
+    {
+      "key": "new-load-a-0031",
+      "seq": 44,
+      "latency_ms": null,
+      "recv_mono": 24551.742331337
+    },
+    {
+      "key": "new-load-a-0032",
+      "seq": 45,
+      "latency_ms": null,
+      "recv_mono": 24551.744275482
+    },
+    {
+      "key": "new-load-a-0016",
+      "seq": 46,
+      "latency_ms": null,
+      "recv_mono": 24551.744595875
+    },
+    {
+      "key": "new-load-a-0053",
+      "seq": 47,
+      "latency_ms": null,
+      "recv_mono": 24551.745178068
+    },
+    {
+      "key": "new-load-a-0054",
+      "seq": 48,
+      "latency_ms": null,
+      "recv_mono": 24551.745605691
+    },
+    {
+      "key": "new-load-a-0033",
+      "seq": 49,
+      "latency_ms": null,
+      "recv_mono": 24551.746737249
+    },
+    {
+      "key": "new-load-a-0034",
+      "seq": 50,
+      "latency_ms": null,
+      "recv_mono": 24551.748789292
+    },
+    {
+      "key": "new-load-a-0035",
+      "seq": 51,
+      "latency_ms": null,
+      "recv_mono": 24551.749357016
+    },
+    {
+      "key": "new-load-a-0036",
+      "seq": 53,
+      "latency_ms": null,
+      "recv_mono": 24551.749836873
+    },
+    {
+      "key": "new-load-a-0017",
+      "seq": 54,
+      "latency_ms": null,
+      "recv_mono": 24551.750394141
+    },
+    {
+      "key": "new-load-a-0055",
+      "seq": 55,
+      "latency_ms": null,
+      "recv_mono": 24551.750549591
+    },
+    {
+      "key": "new-load-a-0037",
+      "seq": 56,
+      "latency_ms": null,
+      "recv_mono": 24551.750707675
+    },
+    {
+      "key": "new-load-a-0018",
+      "seq": 57,
+      "latency_ms": null,
+      "recv_mono": 24551.751006111
+    },
+    {
+      "key": "new-load-a-0038",
+      "seq": 58,
+      "latency_ms": null,
+      "recv_mono": 24551.75223206
+    },
+    {
+      "key": "new-load-a-0056",
+      "seq": 59,
+      "latency_ms": null,
+      "recv_mono": 24551.754551634
+    },
+    {
+      "key": "new-load-a-0019",
+      "seq": 60,
+      "latency_ms": null,
+      "recv_mono": 24551.754679105
+    },
+    {
+      "key": "new-load-a-0039",
+      "seq": 61,
+      "latency_ms": null,
+      "recv_mono": 24551.756688616
+    },
+    {
+      "key": "new-load-a-0057",
+      "seq": 62,
+      "latency_ms": null,
+      "recv_mono": 24551.760024781
+    },
+    {
+      "key": "new-load-a-0058",
+      "seq": 63,
+      "latency_ms": null,
+      "recv_mono": 24551.763684852
+    },
+    {
+      "key": "new-load-a-0059",
+      "seq": 64,
+      "latency_ms": null,
+      "recv_mono": 24551.768499482
+    },
+    {
+      "key": "new-head-boundary",
+      "seq": 67,
+      "latency_ms": 0.512,
+      "recv_mono": 24554.02218751
+    },
+    {
+      "key": "lat-new-000",
+      "seq": 68,
+      "latency_ms": 0.377,
+      "recv_mono": 24554.025705309
+    },
+    {
+      "key": "lat-new-001",
+      "seq": 69,
+      "latency_ms": 0.313,
+      "recv_mono": 24554.04217915
+    },
+    {
+      "key": "lat-new-002",
+      "seq": 70,
+      "latency_ms": 0.328,
+      "recv_mono": 24554.05807279
+    },
+    {
+      "key": "lat-new-003",
+      "seq": 71,
+      "latency_ms": 0.422,
+      "recv_mono": 24554.074288532
+    },
+    {
+      "key": "lat-new-004",
+      "seq": 72,
+      "latency_ms": 0.213,
+      "recv_mono": 24554.089889023
+    },
+    {
+      "key": "lat-new-005",
+      "seq": 73,
+      "latency_ms": 0.338,
+      "recv_mono": 24554.11101583
+    },
+    {
+      "key": "lat-new-006",
+      "seq": 74,
+      "latency_ms": 0.348,
+      "recv_mono": 24554.12761613
+    },
+    {
+      "key": "lat-new-007",
+      "seq": 75,
+      "latency_ms": 0.331,
+      "recv_mono": 24554.146009963
+    },
+    {
+      "key": "lat-new-008",
+      "seq": 76,
+      "latency_ms": 0.341,
+      "recv_mono": 24554.161982938
+    },
+    {
+      "key": "lat-new-009",
+      "seq": 77,
+      "latency_ms": 0.38,
+      "recv_mono": 24554.178063573
+    },
+    {
+      "key": "lat-new-010",
+      "seq": 78,
+      "latency_ms": 0.243,
+      "recv_mono": 24554.193855027
+    },
+    {
+      "key": "lat-new-011",
+      "seq": 79,
+      "latency_ms": 0.272,
+      "recv_mono": 24554.209905164
+    },
+    {
+      "key": "lat-new-012",
+      "seq": 80,
+      "latency_ms": 0.437,
+      "recv_mono": 24554.226163101
+    },
+    {
+      "key": "lat-new-013",
+      "seq": 81,
+      "latency_ms": 0.267,
+      "recv_mono": 24554.241937258
+    },
+    {
+      "key": "lat-new-014",
+      "seq": 82,
+      "latency_ms": 0.273,
+      "recv_mono": 24554.257958653
+    },
+    {
+      "key": "lat-new-015",
+      "seq": 83,
+      "latency_ms": 0.323,
+      "recv_mono": 24554.273984936
+    },
+    {
+      "key": "lat-new-016",
+      "seq": 84,
+      "latency_ms": 0.341,
+      "recv_mono": 24554.289730267
+    },
+    {
+      "key": "lat-new-017",
+      "seq": 85,
+      "latency_ms": 0.311,
+      "recv_mono": 24554.30602267
+    },
+    {
+      "key": "lat-new-018",
+      "seq": 86,
+      "latency_ms": 0.371,
+      "recv_mono": 24554.322511592
+    },
+    {
+      "key": "lat-new-019",
+      "seq": 87,
+      "latency_ms": 0.385,
+      "recv_mono": 24554.338685014
+    },
+    {
+      "key": "lat-new-020",
+      "seq": 88,
+      "latency_ms": 0.284,
+      "recv_mono": 24554.354864368
+    },
+    {
+      "key": "lat-new-021",
+      "seq": 89,
+      "latency_ms": 0.42,
+      "recv_mono": 24554.370829948
+    },
+    {
+      "key": "lat-new-022",
+      "seq": 90,
+      "latency_ms": 0.473,
+      "recv_mono": 24554.388595119
+    },
+    {
+      "key": "lat-new-023",
+      "seq": 91,
+      "latency_ms": 0.5,
+      "recv_mono": 24554.404563583
+    },
+    {
+      "key": "lat-new-024",
+      "seq": 92,
+      "latency_ms": 0.517,
+      "recv_mono": 24554.421601748
+    },
+    {
+      "key": "lat-new-025",
+      "seq": 93,
+      "latency_ms": 0.445,
+      "recv_mono": 24554.437726207
+    },
+    {
+      "key": "lat-new-026",
+      "seq": 94,
+      "latency_ms": 0.519,
+      "recv_mono": 24554.455542305
+    },
+    {
+      "key": "lat-new-027",
+      "seq": 95,
+      "latency_ms": 0.623,
+      "recv_mono": 24554.474431907
+    },
+    {
+      "key": "lat-new-028",
+      "seq": 96,
+      "latency_ms": 1.466,
+      "recv_mono": 24554.492668532
+    },
+    {
+      "key": "lat-new-029",
+      "seq": 97,
+      "latency_ms": 0.86,
+      "recv_mono": 24554.51087395
+    },
+    {
+      "key": "lat-new-030",
+      "seq": 98,
+      "latency_ms": 0.712,
+      "recv_mono": 24554.527946833
+    },
+    {
+      "key": "lat-new-031",
+      "seq": 99,
+      "latency_ms": 0.532,
+      "recv_mono": 24554.545069013
+    },
+    {
+      "key": "lat-new-032",
+      "seq": 100,
+      "latency_ms": 0.38,
+      "recv_mono": 24554.56206749
+    },
+    {
+      "key": "lat-new-033",
+      "seq": 101,
+      "latency_ms": 0.359,
+      "recv_mono": 24554.578154225
+    },
+    {
+      "key": "lat-new-034",
+      "seq": 102,
+      "latency_ms": 0.262,
+      "recv_mono": 24554.594079908
+    },
+    {
+      "key": "lat-new-035",
+      "seq": 103,
+      "latency_ms": 0.307,
+      "recv_mono": 24554.610156532
+    },
+    {
+      "key": "lat-new-036",
+      "seq": 104,
+      "latency_ms": 0.403,
+      "recv_mono": 24554.626533324
+    },
+    {
+      "key": "lat-new-037",
+      "seq": 105,
+      "latency_ms": 0.396,
+      "recv_mono": 24554.642768952
+    },
+    {
+      "key": "lat-new-038",
+      "seq": 106,
+      "latency_ms": 0.437,
+      "recv_mono": 24554.65913718
+    },
+    {
+      "key": "lat-new-039",
+      "seq": 107,
+      "latency_ms": 0.382,
+      "recv_mono": 24554.677494458
+    },
+    {
+      "key": "lat-new-040",
+      "seq": 108,
+      "latency_ms": 0.396,
+      "recv_mono": 24554.693322174
+    },
+    {
+      "key": "lat-new-041",
+      "seq": 109,
+      "latency_ms": 0.342,
+      "recv_mono": 24554.712655324
+    },
+    {
+      "key": "lat-new-042",
+      "seq": 110,
+      "latency_ms": 0.289,
+      "recv_mono": 24554.729073142
+    },
+    {
+      "key": "lat-new-043",
+      "seq": 111,
+      "latency_ms": 0.525,
+      "recv_mono": 24554.744986835
+    },
+    {
+      "key": "lat-new-044",
+      "seq": 112,
+      "latency_ms": 0.354,
+      "recv_mono": 24554.762096732
+    },
+    {
+      "key": "lat-new-045",
+      "seq": 113,
+      "latency_ms": 0.355,
+      "recv_mono": 24554.777985108
+    },
+    {
+      "key": "lat-new-046",
+      "seq": 114,
+      "latency_ms": 0.366,
+      "recv_mono": 24554.797873204
+    },
+    {
+      "key": "lat-new-047",
+      "seq": 115,
+      "latency_ms": 0.242,
+      "recv_mono": 24554.81383605
+    },
+    {
+      "key": "lat-new-048",
+      "seq": 116,
+      "latency_ms": 0.226,
+      "recv_mono": 24554.829511086
+    },
+    {
+      "key": "lat-new-049",
+      "seq": 117,
+      "latency_ms": 0.403,
+      "recv_mono": 24554.847316309
+    },
+    {
+      "key": "lat-new-050",
+      "seq": 118,
+      "latency_ms": 0.414,
+      "recv_mono": 24554.865558278
+    },
+    {
+      "key": "lat-new-051",
+      "seq": 119,
+      "latency_ms": 0.324,
+      "recv_mono": 24554.883278549
+    },
+    {
+      "key": "lat-new-052",
+      "seq": 120,
+      "latency_ms": 0.264,
+      "recv_mono": 24554.899844578
+    },
+    {
+      "key": "lat-new-053",
+      "seq": 121,
+      "latency_ms": 0.382,
+      "recv_mono": 24554.916692735
+    },
+    {
+      "key": "lat-new-054",
+      "seq": 122,
+      "latency_ms": 0.495,
+      "recv_mono": 24554.933240929
+    },
+    {
+      "key": "lat-new-055",
+      "seq": 123,
+      "latency_ms": 0.432,
+      "recv_mono": 24554.950497223
+    },
+    {
+      "key": "lat-new-056",
+      "seq": 124,
+      "latency_ms": 0.406,
+      "recv_mono": 24554.969239339
+    },
+    {
+      "key": "lat-new-057",
+      "seq": 125,
+      "latency_ms": 0.368,
+      "recv_mono": 24554.986468652
+    },
+    {
+      "key": "lat-new-058",
+      "seq": 126,
+      "latency_ms": 0.418,
+      "recv_mono": 24555.004080791
+    },
+    {
+      "key": "lat-new-059",
+      "seq": 127,
+      "latency_ms": 0.45,
+      "recv_mono": 24555.020789742
+    },
+    {
+      "key": "lat-new-060",
+      "seq": 128,
+      "latency_ms": 0.508,
+      "recv_mono": 24555.037606283
+    },
+    {
+      "key": "lat-new-061",
+      "seq": 129,
+      "latency_ms": 0.633,
+      "recv_mono": 24555.054359047
+    },
+    {
+      "key": "lat-new-062",
+      "seq": 130,
+      "latency_ms": 0.615,
+      "recv_mono": 24555.072688682
+    },
+    {
+      "key": "lat-new-063",
+      "seq": 131,
+      "latency_ms": 0.518,
+      "recv_mono": 24555.089911856
+    },
+    {
+      "key": "lat-new-064",
+      "seq": 132,
+      "latency_ms": 0.55,
+      "recv_mono": 24555.106076054
+    },
+    {
+      "key": "lat-new-065",
+      "seq": 133,
+      "latency_ms": 0.634,
+      "recv_mono": 24555.122608503
+    },
+    {
+      "key": "lat-new-066",
+      "seq": 134,
+      "latency_ms": 1.139,
+      "recv_mono": 24555.140102528
+    },
+    {
+      "key": "lat-new-067",
+      "seq": 135,
+      "latency_ms": 0.707,
+      "recv_mono": 24555.159168455
+    },
+    {
+      "key": "lat-new-068",
+      "seq": 136,
+      "latency_ms": 0.685,
+      "recv_mono": 24555.177963906
+    },
+    {
+      "key": "lat-new-069",
+      "seq": 137,
+      "latency_ms": 1.387,
+      "recv_mono": 24555.202281436
+    },
+    {
+      "key": "lat-new-070",
+      "seq": 138,
+      "latency_ms": 1.373,
+      "recv_mono": 24555.220273436
+    },
+    {
+      "key": "lat-new-071",
+      "seq": 139,
+      "latency_ms": 1.415,
+      "recv_mono": 24555.238562934
+    },
+    {
+      "key": "lat-new-072",
+      "seq": 140,
+      "latency_ms": 1.097,
+      "recv_mono": 24555.25805195
+    },
+    {
+      "key": "lat-new-073",
+      "seq": 141,
+      "latency_ms": 0.583,
+      "recv_mono": 24555.274176137
+    },
+    {
+      "key": "lat-new-074",
+      "seq": 142,
+      "latency_ms": 0.323,
+      "recv_mono": 24555.290624344
+    },
+    {
+      "key": "lat-new-075",
+      "seq": 143,
+      "latency_ms": 0.435,
+      "recv_mono": 24555.308807047
+    },
+    {
+      "key": "lat-new-076",
+      "seq": 144,
+      "latency_ms": 0.315,
+      "recv_mono": 24555.325884958
+    },
+    {
+      "key": "lat-new-077",
+      "seq": 145,
+      "latency_ms": 0.444,
+      "recv_mono": 24555.341758634
+    },
+    {
+      "key": "lat-new-078",
+      "seq": 146,
+      "latency_ms": 0.442,
+      "recv_mono": 24555.358210182
+    },
+    {
+      "key": "lat-new-079",
+      "seq": 147,
+      "latency_ms": 0.392,
+      "recv_mono": 24555.374128379
+    },
+    {
+      "key": "lat-new-080",
+      "seq": 148,
+      "latency_ms": 0.432,
+      "recv_mono": 24555.390192632
+    },
+    {
+      "key": "lat-new-081",
+      "seq": 149,
+      "latency_ms": 0.637,
+      "recv_mono": 24555.412245114
+    },
+    {
+      "key": "lat-new-082",
+      "seq": 150,
+      "latency_ms": 0.374,
+      "recv_mono": 24555.430043153
+    },
+    {
+      "key": "lat-new-083",
+      "seq": 151,
+      "latency_ms": 0.361,
+      "recv_mono": 24555.446170431
+    },
+    {
+      "key": "lat-new-084",
+      "seq": 152,
+      "latency_ms": 0.344,
+      "recv_mono": 24555.462035251
+    },
+    {
+      "key": "lat-new-085",
+      "seq": 153,
+      "latency_ms": 0.364,
+      "recv_mono": 24555.481803054
+    },
+    {
+      "key": "lat-new-086",
+      "seq": 154,
+      "latency_ms": 0.308,
+      "recv_mono": 24555.497742344
+    },
+    {
+      "key": "lat-new-087",
+      "seq": 155,
+      "latency_ms": 0.369,
+      "recv_mono": 24555.513877056
+    },
+    {
+      "key": "lat-new-088",
+      "seq": 156,
+      "latency_ms": 0.3,
+      "recv_mono": 24555.529639091
+    },
+    {
+      "key": "lat-new-089",
+      "seq": 157,
+      "latency_ms": 0.243,
+      "recv_mono": 24555.546188413
+    },
+    {
+      "key": "lat-new-090",
+      "seq": 158,
+      "latency_ms": 0.334,
+      "recv_mono": 24555.562064594
+    },
+    {
+      "key": "lat-new-091",
+      "seq": 159,
+      "latency_ms": 0.297,
+      "recv_mono": 24555.578162468
+    },
+    {
+      "key": "lat-new-092",
+      "seq": 160,
+      "latency_ms": 0.329,
+      "recv_mono": 24555.597791567
+    },
+    {
+      "key": "lat-new-093",
+      "seq": 161,
+      "latency_ms": 0.302,
+      "recv_mono": 24555.613985169
+    },
+    {
+      "key": "lat-new-094",
+      "seq": 162,
+      "latency_ms": 0.308,
+      "recv_mono": 24555.629976874
+    },
+    {
+      "key": "lat-new-095",
+      "seq": 163,
+      "latency_ms": 0.231,
+      "recv_mono": 24555.645560318
+    },
+    {
+      "key": "lat-new-096",
+      "seq": 164,
+      "latency_ms": 0.338,
+      "recv_mono": 24555.661913591
+    },
+    {
+      "key": "lat-new-097",
+      "seq": 165,
+      "latency_ms": 0.245,
+      "recv_mono": 24555.67786942
+    },
+    {
+      "key": "lat-new-098",
+      "seq": 166,
+      "latency_ms": 0.324,
+      "recv_mono": 24555.693479343
+    },
+    {
+      "key": "lat-new-099",
+      "seq": 167,
+      "latency_ms": 0.269,
+      "recv_mono": 24555.709848654
+    },
+    {
+      "key": "lat-new-100",
+      "seq": 168,
+      "latency_ms": 0.362,
+      "recv_mono": 24555.728100689
+    },
+    {
+      "key": "lat-new-101",
+      "seq": 169,
+      "latency_ms": 0.383,
+      "recv_mono": 24555.744586485
+    },
+    {
+      "key": "lat-new-102",
+      "seq": 170,
+      "latency_ms": 0.427,
+      "recv_mono": 24555.761114005
+    },
+    {
+      "key": "lat-new-103",
+      "seq": 171,
+      "latency_ms": 0.288,
+      "recv_mono": 24555.782090555
+    },
+    {
+      "key": "lat-new-104",
+      "seq": 172,
+      "latency_ms": 0.386,
+      "recv_mono": 24555.798050825
+    },
+    {
+      "key": "lat-new-105",
+      "seq": 173,
+      "latency_ms": 0.316,
+      "recv_mono": 24555.813756173
+    },
+    {
+      "key": "lat-new-106",
+      "seq": 174,
+      "latency_ms": 0.43,
+      "recv_mono": 24555.833154096
+    },
+    {
+      "key": "lat-new-107",
+      "seq": 175,
+      "latency_ms": 0.453,
+      "recv_mono": 24555.850720639
+    },
+    {
+      "key": "lat-new-108",
+      "seq": 176,
+      "latency_ms": 0.445,
+      "recv_mono": 24555.868837819
+    },
+    {
+      "key": "lat-new-109",
+      "seq": 177,
+      "latency_ms": 0.382,
+      "recv_mono": 24555.886102173
+    },
+    {
+      "key": "lat-new-110",
+      "seq": 178,
+      "latency_ms": 0.449,
+      "recv_mono": 24555.908422815
+    },
+    {
+      "key": "lat-new-111",
+      "seq": 179,
+      "latency_ms": 0.495,
+      "recv_mono": 24555.92441891
+    },
+    {
+      "key": "lat-new-112",
+      "seq": 180,
+      "latency_ms": 1.691,
+      "recv_mono": 24555.942274071
+    },
+    {
+      "key": "lat-new-113",
+      "seq": 181,
+      "latency_ms": 0.343,
+      "recv_mono": 24555.958034746
+    },
+    {
+      "key": "lat-new-114",
+      "seq": 182,
+      "latency_ms": 0.464,
+      "recv_mono": 24555.97423244
+    },
+    {
+      "key": "lat-new-115",
+      "seq": 183,
+      "latency_ms": 0.304,
+      "recv_mono": 24555.992343565
+    },
+    {
+      "key": "lat-new-116",
+      "seq": 184,
+      "latency_ms": 0.378,
+      "recv_mono": 24556.00914238
+    },
+    {
+      "key": "lat-new-117",
+      "seq": 185,
+      "latency_ms": 0.351,
+      "recv_mono": 24556.026016732
+    },
+    {
+      "key": "lat-new-118",
+      "seq": 186,
+      "latency_ms": 0.364,
+      "recv_mono": 24556.04218766
+    },
+    {
+      "key": "lat-new-119",
+      "seq": 187,
+      "latency_ms": 0.48,
+      "recv_mono": 24556.058276412
+    },
+    {
+      "key": "new-load-b-0000",
+      "seq": 189,
+      "latency_ms": null,
+      "recv_mono": 24556.074877721
+    },
+    {
+      "key": "new-load-b-0020",
+      "seq": 190,
+      "latency_ms": null,
+      "recv_mono": 24556.075109926
+    },
+    {
+      "key": "new-load-b-0040",
+      "seq": 191,
+      "latency_ms": null,
+      "recv_mono": 24556.075527237
+    },
+    {
+      "key": "new-load-b-0021",
+      "seq": 192,
+      "latency_ms": null,
+      "recv_mono": 24556.078381893
+    },
+    {
+      "key": "new-load-b-0001",
+      "seq": 193,
+      "latency_ms": null,
+      "recv_mono": 24556.078522402
+    },
+    {
+      "key": "new-load-b-0041",
+      "seq": 194,
+      "latency_ms": null,
+      "recv_mono": 24556.081254379
+    },
+    {
+      "key": "new-load-b-0022",
+      "seq": 195,
+      "latency_ms": null,
+      "recv_mono": 24556.085201834
+    },
+    {
+      "key": "new-load-b-0002",
+      "seq": 196,
+      "latency_ms": null,
+      "recv_mono": 24556.085349609
+    },
+    {
+      "key": "new-load-b-0042",
+      "seq": 197,
+      "latency_ms": null,
+      "recv_mono": 24556.086001839
+    },
+    {
+      "key": "new-load-b-0043",
+      "seq": 198,
+      "latency_ms": null,
+      "recv_mono": 24556.088023294
+    },
+    {
+      "key": "new-load-b-0023",
+      "seq": 199,
+      "latency_ms": null,
+      "recv_mono": 24556.088793318
+    },
+    {
+      "key": "new-load-b-0003",
+      "seq": 200,
+      "latency_ms": null,
+      "recv_mono": 24556.089077176
+    },
+    {
+      "key": "new-load-b-0024",
+      "seq": 201,
+      "latency_ms": null,
+      "recv_mono": 24556.090481392
+    },
+    {
+      "key": "new-load-b-0004",
+      "seq": 202,
+      "latency_ms": null,
+      "recv_mono": 24556.090953403
+    },
+    {
+      "key": "new-load-b-0044",
+      "seq": 203,
+      "latency_ms": null,
+      "recv_mono": 24556.09271501
+    },
+    {
+      "key": "new-load-b-0025",
+      "seq": 205,
+      "latency_ms": null,
+      "recv_mono": 24556.09610786
+    },
+    {
+      "key": "new-load-b-0005",
+      "seq": 206,
+      "latency_ms": null,
+      "recv_mono": 24556.096587638
+    },
+    {
+      "key": "new-load-b-0026",
+      "seq": 207,
+      "latency_ms": null,
+      "recv_mono": 24556.096904776
+    },
+    {
+      "key": "new-load-b-0045",
+      "seq": 208,
+      "latency_ms": null,
+      "recv_mono": 24556.097380461
+    },
+    {
+      "key": "new-load-b-0046",
+      "seq": 209,
+      "latency_ms": null,
+      "recv_mono": 24556.09791615
+    },
+    {
+      "key": "new-load-b-0027",
+      "seq": 210,
+      "latency_ms": null,
+      "recv_mono": 24556.098526332
+    },
+    {
+      "key": "new-load-b-0028",
+      "seq": 211,
+      "latency_ms": null,
+      "recv_mono": 24556.10058662
+    },
+    {
+      "key": "new-load-b-0006",
+      "seq": 212,
+      "latency_ms": null,
+      "recv_mono": 24556.10115062
+    },
+    {
+      "key": "new-load-b-0047",
+      "seq": 213,
+      "latency_ms": null,
+      "recv_mono": 24556.102531369
+    },
+    {
+      "key": "new-load-b-0048",
+      "seq": 214,
+      "latency_ms": null,
+      "recv_mono": 24556.104573034
+    },
+    {
+      "key": "new-load-b-0007",
+      "seq": 215,
+      "latency_ms": null,
+      "recv_mono": 24556.104988757
+    },
+    {
+      "key": "new-load-b-0008",
+      "seq": 216,
+      "latency_ms": null,
+      "recv_mono": 24556.105516012
+    },
+    {
+      "key": "new-load-b-0029",
+      "seq": 217,
+      "latency_ms": null,
+      "recv_mono": 24556.106285911
+    },
+    {
+      "key": "new-load-b-0049",
+      "seq": 218,
+      "latency_ms": null,
+      "recv_mono": 24556.107278328
+    },
+    {
+      "key": "new-load-b-0030",
+      "seq": 219,
+      "latency_ms": null,
+      "recv_mono": 24556.107796104
+    },
+    {
+      "key": "new-load-b-0009",
+      "seq": 220,
+      "latency_ms": null,
+      "recv_mono": 24556.109105909
+    },
+    {
+      "key": "new-load-b-0031",
+      "seq": 221,
+      "latency_ms": null,
+      "recv_mono": 24556.10969584
+    },
+    {
+      "key": "new-load-b-0050",
+      "seq": 222,
+      "latency_ms": null,
+      "recv_mono": 24556.110842212
+    },
+    {
+      "key": "new-load-b-0010",
+      "seq": 223,
+      "latency_ms": null,
+      "recv_mono": 24556.111622466
+    },
+    {
+      "key": "new-load-b-0051",
+      "seq": 224,
+      "latency_ms": null,
+      "recv_mono": 24556.112402178
+    },
+    {
+      "key": "new-load-b-0032",
+      "seq": 225,
+      "latency_ms": null,
+      "recv_mono": 24556.113246904
+    },
+    {
+      "key": "new-load-b-0052",
+      "seq": 226,
+      "latency_ms": null,
+      "recv_mono": 24556.11392281
+    },
+    {
+      "key": "new-load-b-0011",
+      "seq": 227,
+      "latency_ms": null,
+      "recv_mono": 24556.114164244
+    },
+    {
+      "key": "new-load-b-0012",
+      "seq": 229,
+      "latency_ms": null,
+      "recv_mono": 24556.117098905
+    },
+    {
+      "key": "new-load-b-0033",
+      "seq": 230,
+      "latency_ms": null,
+      "recv_mono": 24556.117878282
+    },
+    {
+      "key": "new-load-b-0034",
+      "seq": 231,
+      "latency_ms": null,
+      "recv_mono": 24556.119913057
+    },
+    {
+      "key": "new-load-b-0053",
+      "seq": 232,
+      "latency_ms": null,
+      "recv_mono": 24556.120083756
+    },
+    {
+      "key": "new-load-b-0013",
+      "seq": 233,
+      "latency_ms": null,
+      "recv_mono": 24556.121975934
+    },
+    {
+      "key": "new-load-b-0014",
+      "seq": 234,
+      "latency_ms": null,
+      "recv_mono": 24556.122554214
+    },
+    {
+      "key": "new-load-b-0054",
+      "seq": 235,
+      "latency_ms": null,
+      "recv_mono": 24556.124523182
+    },
+    {
+      "key": "new-load-b-0035",
+      "seq": 236,
+      "latency_ms": null,
+      "recv_mono": 24556.125567794
+    },
+    {
+      "key": "new-load-b-0015",
+      "seq": 237,
+      "latency_ms": null,
+      "recv_mono": 24556.1261034
+    },
+    {
+      "key": "new-load-b-0055",
+      "seq": 238,
+      "latency_ms": null,
+      "recv_mono": 24556.128764516
+    },
+    {
+      "key": "new-load-b-0036",
+      "seq": 239,
+      "latency_ms": null,
+      "recv_mono": 24556.129132095
+    },
+    {
+      "key": "new-load-b-0016",
+      "seq": 240,
+      "latency_ms": null,
+      "recv_mono": 24556.1309008
+    },
+    {
+      "key": "new-load-b-0037",
+      "seq": 241,
+      "latency_ms": null,
+      "recv_mono": 24556.133079759
+    },
+    {
+      "key": "new-load-b-0056",
+      "seq": 242,
+      "latency_ms": null,
+      "recv_mono": 24556.133382825
+    },
+    {
+      "key": "new-load-b-0038",
+      "seq": 243,
+      "latency_ms": null,
+      "recv_mono": 24556.134658349
+    },
+    {
+      "key": "new-load-b-0057",
+      "seq": 244,
+      "latency_ms": null,
+      "recv_mono": 24556.136027072
+    },
+    {
+      "key": "new-load-b-0017",
+      "seq": 245,
+      "latency_ms": null,
+      "recv_mono": 24556.136548689
+    },
+    {
+      "key": "new-load-b-0018",
+      "seq": 247,
+      "latency_ms": null,
+      "recv_mono": 24556.138210457
+    },
+    {
+      "key": "new-load-b-0039",
+      "seq": 248,
+      "latency_ms": null,
+      "recv_mono": 24556.138345246
+    },
+    {
+      "key": "new-load-b-0058",
+      "seq": 249,
+      "latency_ms": null,
+      "recv_mono": 24556.138563922
+    },
+    {
+      "key": "new-load-b-0059",
+      "seq": 250,
+      "latency_ms": null,
+      "recv_mono": 24556.140583707
+    },
+    {
+      "key": "new-load-b-0019",
+      "seq": 251,
+      "latency_ms": null,
+      "recv_mono": 24556.140777246
+    }
+  ],
+  "reconciled_old": [
+    "old-load-0068"
+  ],
+  "reconciled_new": []
+}
