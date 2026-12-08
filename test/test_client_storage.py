@@ -11,6 +11,7 @@ from durus.serialize import pack_record
 from durus.storage_server import STATUS_INVALID, wait_for_server
 from durus.utils import int8_to_str, BytesIO, as_bytes, join_bytes
 from os import unlink, devnull
+import os
 from os.path import exists
 from subprocess import Popen
 from tempfile import mktemp
@@ -61,6 +62,9 @@ class TestClient:
         prepack = self.filename + '.prepack'
         if exists(prepack):
             unlink(prepack)
+        logfile = self.filename + '.log'
+        if exists(logfile):
+            unlink(logfile)
 
     def test_client_storage(self):
         b = ClientStorage(address=self.address)
@@ -163,6 +167,140 @@ class TestClient:
         r1._p_note_change()
         with pytest.raises(WriteConflictError):
             c1.commit()
+
+    def _start_logged_server(self, logfile):
+        cmd = [
+            sys.executable,
+            __main__.__file__,
+            '-s',
+            '--file=%s' % self.filename,
+        ]
+        if isinstance(self.address, tuple):
+            cmd.append('--port=%s' % self.address[1])
+        else:
+            cmd.append('--address=%s' % self.address)
+        cmd.append('--logginglevel=20')
+        cmd.append('--logfile=%s' % logfile)
+        Popen(cmd, stdout=open(devnull, 'w'),
+              stderr=open(devnull, 'w'))
+        wait_for_server(address=self.address, sleeptime=1, maxtries=10)
+
+    def test_reconnect_after_server_restart(self):
+        # Two clients: a stale reader and a writer of a cross-OID group.
+        stale = Connection(ClientStorage(address=self.address))
+        writer = Connection(ClientStorage(address=self.address))
+        old_group = PersistentDict()
+        old_group['a'] = Persistent()
+        old_group['a'].v = 'old-a'
+        old_group['b'] = Persistent()
+        old_group['b'].v = 'old-b'
+        stale.get_root()['group'] = old_group
+        stale.commit()
+        writer.abort()
+        # The stale client materializes the complete old group.
+        assert stale.get_root()['group']['a'].v == 'old-a'
+        assert stale.get_root()['group']['b'].v == 'old-b'
+        old_group_oid = old_group._p_oid
+
+        # A cross-OID commit replaces the whole group on the writer.
+        new_group = PersistentDict()
+        new_group['a'] = Persistent()
+        new_group['a'].v = 'new-a'
+        new_group['b'] = Persistent()
+        new_group['b'].v = 'new-b'
+        writer.get_root()['group'] = new_group
+        writer.commit()
+        new_group_oid = new_group._p_oid
+
+        # Stop the server near commit completion and reopen it with a log.
+        assert __main__.stop_durus(self.address)
+        logfile = self.filename + '.log'
+        self._start_logged_server(logfile)
+
+        # An unrelated normal write is committed in between.
+        third = Connection(ClientStorage(address=self.address))
+        third.get_root()['marker'] = 'unrelated'
+        third.commit()
+        third.abort()
+
+        # The old client reconnects and must see the complete new group.
+        stale.reconnect()
+        group = stale.get_root()['group']
+        assert group._p_oid == new_group_oid != old_group_oid
+        assert group['a'].v == 'new-a'
+        assert group['b'].v == 'new-b'
+        assert stale.get_root()['marker'] == 'unrelated'
+        with open(logfile) as f:
+            log_text = f.read()
+        assert 'Committed' in log_text
+        assert 'Ready on' in log_text
+
+    def test_reconnect_discards_uncommitted_changes(self):
+        stale = Connection(ClientStorage(address=self.address))
+        stale.get_root()['keep'] = Persistent()
+        stale.commit()
+        stale.get_root()['uncommitted'] = Persistent()
+        assert stale.changed
+        assert __main__.stop_durus(self.address)
+        self._start_logged_server(self.filename + '.log')
+        stale.reconnect()
+        assert stale.changed == {}
+        assert 'uncommitted' not in stale.get_root()
+        assert 'keep' in stale.get_root()
+
+    def test_repeated_reconnects_keep_cache_stable(self):
+        stale = Connection(
+            ClientStorage(address=self.address), cache_size=1000)
+        stale.get_root()['group'] = PersistentDict()
+        stale.commit()
+        counts = []
+        for index in range(3):
+            group = stale.get_root()['group']
+            group['item%s' % index] = Persistent()
+            writer = Connection(ClientStorage(address=self.address))
+            writer.abort()
+            writer.get_root()['tick'] = index
+            writer.commit()
+            assert __main__.stop_durus(self.address)
+            self._start_logged_server(self.filename + '.log')
+            stale.reconnect()
+            stale.cache.objects.clear_dead()
+            counts.append(stale.get_cache_count())
+        assert counts[-1] <= counts[0]
+
+    def test_reconnect_recovery_time_small_database(self):
+        # Build a roughly 32 MiB database and assert reconnect recovery is
+        # fast: only the root is reloaded, the rest stays ghosted.
+        from time import time
+        connection = Connection(
+            ClientStorage(address=self.address), cache_size=100000)
+        root = connection.get_root()
+        blob = PersistentDict()
+        root['blobs'] = blob
+        target_bytes = 32 * 1024 * 1024
+        chunk = 128 * 1024
+        written = 0
+        index = 0
+        # Random payloads do not compress, so the on-disk database really
+        # reaches the target size rather than collapsing repeated bytes.
+        while written < target_bytes:
+            item = Persistent()
+            item.payload = os.urandom(chunk)
+            blob[index] = item
+            written += chunk
+            index += 1
+        connection.commit()
+        # Warm the cache by touching the whole graph.
+        for item in blob.values():
+            assert item.payload
+        assert __main__.stop_durus(self.address)
+        self._start_logged_server(self.filename + '.log')
+        start = time()
+        connection.reconnect()
+        elapsed = time() - start
+        assert elapsed < 2.0, elapsed
+        # The graph still resolves fully against the reopened server.
+        assert len(connection.get_root()['blobs']) == index
 
     def test_end_protocol_error(self):
         s1 = ClientStorage(address=self.address)

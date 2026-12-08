@@ -12,16 +12,21 @@ from durus.storage_server import STATUS_OKAY, STATUS_KEYERROR, STATUS_INVALID
 from durus.utils import int4_to_str, read, write, join_bytes, write_all
 from durus.utils import read_int4, write_int4, write_int4_str, iteritems
 from durus.utils import as_bytes
+import socket
 
 
 class ClientStorage (Storage):
 
     def __init__(self, host=DEFAULT_HOST, port=DEFAULT_PORT, address=None):
         self.address = SocketAddress.new(address or (host, port))
-        self.s = self.address.get_connected_socket()
-        assert self.s, "Could not connect to %s" % self.address
         self.oid_pool = []
         self.oid_pool_size = 32
+        self._connect()
+
+    def _connect(self):
+        """Open the socket and perform the initial protocol handshake."""
+        self.s = self.address.get_connected_socket()
+        assert self.s, "Could not connect to %s" % self.address
         self.begin()
         protocol = StorageServer.protocol
         assert len(protocol) == 4
@@ -29,6 +34,25 @@ class ClientStorage (Storage):
         server_protocol = read(self.s, 4)
         if server_protocol != protocol:
             raise ProtocolError("Protocol version mismatch.")
+
+    def reconnect(self):
+        """Re-establish the connection after a storage server restart.
+
+        A restarted server has lost every per-connection invalidation set,
+        so it can no longer tell this client which cached objects are stale.
+        The connection is therefore reset to a pristine state; the owning
+        Connection is responsible for discarding its cached object graph so
+        that every subsequent read is served from the single, atomically
+        committed state now held by the server.
+
+        Any records buffered for an unconfirmed transaction are dropped.
+        """
+        try:
+            self.close()
+        except (socket.error, IOError, OSError):
+            pass
+        self.oid_pool = []
+        self._connect()
 
     def __str__(self):
         return "ClientStorage(%s)" % self.address

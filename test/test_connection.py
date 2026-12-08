@@ -4,8 +4,9 @@ from durus.client_storage import ClientStorage
 from durus.connection import Connection, touch_every_reference
 from durus.connection import ObjectDictionary
 from durus.error import ConflictError, WriteConflictError
-from durus.persistent import Persistent, PersistentBase
+from durus.persistent import Persistent, PersistentBase, GHOST
 from durus.persistent import ConnectionBase
+from durus.persistent_dict import PersistentDict
 from durus.storage import get_reference_index, get_census, MemoryStorage
 from durus.storage import gen_referring_oid_record, Storage
 from durus.storage_server import wait_for_server
@@ -14,7 +15,104 @@ from os import unlink, devnull
 from os.path import exists
 from subprocess import Popen
 from tempfile import mktemp
+import gc
 import sys
+
+
+class RestartableStorage(MemoryStorage):
+    """Model StorageServer invalidation semantics in a single process.
+
+    The committed records survive ``restart()`` (as they do in an on-disk
+    file), but the per-connection invalidation sets are wiped, exactly as
+    they are when a real storage server process exits and is reopened.
+    """
+
+    def __init__(self):
+        MemoryStorage.__init__(self)
+        self.connections = {}
+        self.active = None
+        self.reconnect_calls = 0
+
+    def register(self, connection):
+        self.connections[connection] = set()
+
+    def restart(self):
+        self.connections = {}
+
+    def reconnect(self):
+        # A real server gives the new socket a fresh per-client invalidation
+        # set; the reconnecting Connection is re-registered as that client.
+        current = self.active
+        self.reconnect_calls += 1
+        self.restart()
+        if current is not None:
+            self.connections[current] = set()
+            self.active = current
+
+    def sync(self):
+        invalid = self.connections.setdefault(self.active, set())
+        result = list(invalid)
+        invalid.clear()
+        return result
+
+    def pending_invalidations(self):
+        """Oids the active client would receive on a sync()/commit()."""
+        return list(self.connections.setdefault(self.active, set()))
+
+    def end(self, handle_invalidations=None):
+        committer = self.active
+        oids = list(self.transaction)
+        MemoryStorage.end(self, handle_invalidations)
+        for connection, invalid in self.connections.items():
+            if connection is not committer:
+                invalid.update(oids)
+
+
+class RestartableConnection(Connection):
+    """Tells RestartableStorage which client connection is active."""
+
+    def __init__(self, storage, **kwargs):
+        storage.active = self
+        storage.register(self)
+        Connection.__init__(self, storage, **kwargs)
+
+    def commit(self):
+        # ClientStorage.end() delivers this client's pending invalidations
+        # before applying the transaction; mirror that server round trip.
+        self.storage.active = self
+        if self.changed:
+            self._handle_invalidations(self.storage.pending_invalidations())
+        Connection.commit(self)
+
+    def begin(self):
+        # Connection.commit() calls storage.begin(); keep this client as the
+        # active one so end() routes invalidations to the other connections.
+        self.storage.active = self
+        self.storage.begin()
+
+    def abort(self):
+        self.storage.active = self
+        Connection.abort(self)
+
+    def reconnect(self):
+        self.storage.active = self
+        Connection.reconnect(self)
+
+    def _sync(self):
+        self.storage.active = self
+        Connection._sync(self)
+
+    def get_stored_pickle(self, oid):
+        self.storage.active = self
+        return Connection.get_stored_pickle(self, oid)
+
+    def load_state(self, obj):
+        self.storage.active = self
+        return Connection.load_state(self, obj)
+
+    def get(self, oid):
+        self.storage.active = self
+        return Connection.get(self, oid)
 
 
 class TestConnection:
@@ -139,6 +237,132 @@ class TestConnection:
         root = connection.get_root()
         assert isinstance(root, Persistent)
         connection2 = Connection(connection.storage, root_class=None)
+
+
+class TestReconnect:
+    """A reopened server cannot supply missed invalidations.  reconnect()
+    must align the client view with the single committed snapshot instead
+    of exposing a mix of old and new objects."""
+
+    def _group(self, tag):
+        group = PersistentDict()
+        group['a'] = Persistent()
+        group['a'].v = tag + '-a'
+        group['b'] = Persistent()
+        group['b'].v = tag + '-b'
+        return group
+
+    def _group_view(self, connection):
+        group = connection.get_root()['group']
+        return group._p_oid, group['a'].v, group['b'].v
+
+    def _setup(self):
+        storage = RestartableStorage()
+        stale = RestartableConnection(storage, cache_size=1000)
+        writer = RestartableConnection(storage, cache_size=1000)
+        stale.get_root()['group'] = self._group('old')
+        stale.commit()
+        writer.abort()
+        # The stale client materializes the whole old group and keeps it.
+        assert self._group_view(stale)[1:] == ('old-a', 'old-b')
+        old_group_oid = stale.get_root()['group']._p_oid
+        return storage, stale, writer, old_group_oid
+
+    def test_independent_snapshot_reads_complete_old_group(self):
+        storage, stale, writer, old_group_oid = self._setup()
+        writer.get_root()['group'] = self._group('new')
+        writer.commit()
+        # Before the restart the snapshot stays a consistent old group.
+        assert self._group_view(stale) == (
+            old_group_oid, 'old-a', 'old-b')
+
+    def test_reconnect_reads_complete_new_group(self):
+        storage, stale, writer, old_group_oid = self._setup()
+        writer.get_root()['group'] = self._group('new')
+        writer.commit()
+        new_group_oid = writer.get_root()['group']._p_oid
+        storage.restart()
+        # An unrelated, normal write lands between restart and reconnect.
+        other = RestartableConnection(storage)
+        other.get_root()['marker'] = 'unrelated'
+        other.commit()
+        other.abort()
+        stale.reconnect()
+        assert self._group_view(stale) == (
+            new_group_oid, 'new-a', 'new-b')
+        assert stale.get_root()['marker'] == 'unrelated'
+        assert storage.reconnect_calls == 1
+
+    def test_unconfirmed_changes_leave_no_orphan(self):
+        storage, stale, writer, old_group_oid = self._setup()
+        writer.get_root()['group'] = self._group('new')
+        writer.commit()
+        storage.restart()
+        stale.get_root()['local_edit'] = Persistent()
+        assert stale.changed
+        stale.reconnect()
+        assert stale.changed == {}
+        assert 'local_edit' not in stale.get_root()
+        root_oid = stale.get_root()._p_oid
+        assert b'local_edit' not in storage.load(root_oid)
+
+    def test_cache_is_ghostified_except_root_on_reconnect(self):
+        storage, stale, writer, old_group_oid = self._setup()
+        writer.get_root()['group'] = self._group('new')
+        writer.commit()
+        storage.restart()
+        stale.reconnect()
+        root = stale.get_root()
+        gc.collect()
+        stale.cache.objects.clear_dead()
+        materialized = [
+            oid for oid in list(stale.cache.objects)
+            if stale.cache.get(oid)._p_status != GHOST
+        ]
+        assert materialized == [root._p_oid]
+
+    def test_repeated_reconnects_do_not_grow_cache(self):
+        storage, stale, writer, old_group_oid = self._setup()
+        writer.get_root()['group'] = self._group('new')
+        writer.commit()
+        storage.restart()
+        stale.reconnect()
+        counts = [stale.get_cache_count()]
+        for index in range(3):
+            # Materialize the graph again before each new server generation.
+            assert self._group_view(stale)[1:] == ('new-a', 'new-b')
+            other = RestartableConnection(storage)
+            other.get_root()['tick'] = index
+            other.commit()
+            other.abort()
+            storage.restart()
+            stale.reconnect()
+            counts.append(stale.get_cache_count())
+        assert counts[-1] <= counts[0]
+        assert all(
+            later <= earlier + 1
+            for earlier, later in zip(counts, counts[1:]))
+
+    def test_write_transaction_after_reconnect_conflicts_or_reads_new(self):
+        storage, stale, writer, old_group_oid = self._setup()
+        writer.get_root()['group'] = self._group('new')
+        writer.commit()
+        new_group_oid = writer.get_root()['group']._p_oid
+        storage.restart()
+        stale.reconnect()
+        # Another writer changes an oid the reconnected client has loaded.
+        other = RestartableConnection(storage)
+        other.get_root()['later'] = 'change'
+        other.commit()
+        list(stale.get_root())
+        stale.get_root()._p_note_change()
+        with pytest.raises(WriteConflictError):
+            stale.commit()
+        # After aborting, the same connection reads the complete new state.
+        stale.abort()
+        assert stale.get_root()['later'] == 'change'
+        assert self._group_view(stale) == (
+            new_group_oid, 'new-a', 'new-b')
 
 
 class TestConnectionClientStorage(TestConnection):

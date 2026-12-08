@@ -316,6 +316,51 @@ class Connection (ConnectionBase):
         self.abort()
         self.storage.pack()
 
+    def reconnect(self):
+        """Re-synchronize after the storage server has been restarted.
+
+        The server loses its per-connection invalidation state on restart,
+        so it cannot report which of our cached objects are obsolete.  To
+        avoid exposing a mixture of objects from different committed
+        transactions, every cached object is ghostified: nothing remains
+        materialized from before the restart, and uncommitted changes are
+        discarded rather than orphaned.  Later attribute access reloads each
+        object from the single atomic snapshot that is now confirmed in
+        storage, so a traversal can only see one complete object group.
+
+        If the storage supports it, its connection to the server is
+        re-established first.  Storages without a reconnect() hook (for
+        example local file storages) only need the cache reset.
+        """
+        storage_reconnect = getattr(self.storage, 'reconnect', None)
+        if storage_reconnect is not None:
+            storage_reconnect()
+        # Uncommitted work was never confirmed, so drop it instead of
+        # leaving objects that are unreachable from any committed state.
+        for oid, obj in iteritems(self.changed):
+            if obj._p_oid is not None:
+                obj._p_set_status_ghost()
+        self.changed.clear()
+        self.invalid_oids.clear()
+        cache = self.cache
+        cache.recent_objects.map.clear()
+        cache.objects.clear_dead()
+        for oid in list(cache.objects):
+            obj = cache.objects.get(oid)
+            if obj is not None:
+                obj._p_set_status_ghost()
+        # A new server generation means the old serials cannot be used to
+        # reason about conflicts; restart the access counter at the baseline.
+        self.transaction_serial = 1
+        self.root = self.get(ROOT_OID)
+        assert self.root is not None
+        # get() returns a cached ghost without loading it; make the root
+        # immediately usable so the reconnected connection behaves like a
+        # freshly opened one.  Every other object stays a ghost and reloads
+        # lazily from the single committed snapshot now held by the server.
+        if self.root._p_is_ghost():
+            self.load_state(self.root)
+
 class ObjectDictionary (object):
     """
     Like a WeakValueDictionary, except that the actual removal of keys is
