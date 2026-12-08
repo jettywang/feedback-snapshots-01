@@ -92,6 +92,18 @@ module Sidekiq
       @server_chain
     end
 
+    # Attach a Sidekiq::Middleware::HotSwitch so the server middleware for
+    # this capsule can be swapped at runtime. When attached, the Processor
+    # routes every job through the switch instead of the static chain.
+    #
+    #   capsule.use_hot_switch(switch)
+    def use_hot_switch(switch)
+      @hot_switch = switch
+    end
+
+    # @return [Sidekiq::Middleware::HotSwitch, nil]
+    attr_reader :hot_switch
+
     def redis_pool
       Thread.current[:sidekiq_redis_pool] || local_redis_pool
     end

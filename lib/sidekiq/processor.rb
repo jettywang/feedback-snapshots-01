@@ -3,6 +3,7 @@
 require "sidekiq/fetch"
 require "sidekiq/job_logger"
 require "sidekiq/job_retry"
+require "sidekiq/middleware/hot_switch"
 require "sidekiq/profiler"
 
 module Sidekiq
@@ -189,7 +190,7 @@ module Sidekiq
       Thread.handle_interrupt(IGNORE_SHUTDOWN_INTERRUPTS) do
         Thread.handle_interrupt(ALLOW_SHUTDOWN_INTERRUPTS) do
           dispatch(job_hash, queue, jobstr) do |instance|
-            config.server_middleware.invoke(instance, job_hash, queue) do
+            invoke_server_middleware(instance, job_hash, queue) do
               execute_job(instance, job_hash["args"])
             end
           end
@@ -226,6 +227,18 @@ module Sidekiq
 
     def execute_job(instance, cloned_args)
       instance.perform(*cloned_args)
+    end
+
+    # Route the job through a runtime-switchable chain when the capsule has a
+    # HotSwitch attached, otherwise use the static chain. The version chosen
+    # at entry stays fixed for the whole job.
+    def invoke_server_middleware(instance, job_hash, queue, &block)
+      switch = @capsule.hot_switch
+      if switch
+        switch.invoke(instance, job_hash, queue, &block)
+      else
+        config.server_middleware.invoke(instance, job_hash, queue, &block)
+      end
     end
 
     # Ruby doesn't provide atomic counters out of the box so we'll
