@@ -1,0 +1,1 @@
+{"label":"D_gcstats","requests":102660,"failures":0,"failure_detail":[],"rps":6844.0,"p50_ms":0.92,"p99_ms":4.69,"max_ms":6.34,"stream_gap_count":0,"stream_gap_max_s":null,"stream_errors":[]}

@@ -1,0 +1,1 @@
+{"label":"AFTER","requests":29698,"failures":0,"failure_detail":[],"rps":2474.8,"p50_ms":1.0,"p99_ms":12.19,"max_ms":40.25,"stream_gap_count":0,"stream_gap_max_s":null,"stream_errors":[]}

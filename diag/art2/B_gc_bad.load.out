@@ -1,0 +1,1 @@
+{"label":"B_gc_bad","requests":68788,"failures":0,"failure_detail":[],"rps":3821.6,"p50_ms":0.91,"p99_ms":5.24,"max_ms":242.16,"stream_gap_count":0,"stream_gap_max_s":null,"stream_errors":[]}

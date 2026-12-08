@@ -1,0 +1,1 @@
+{"status":"tuned","guard_installed":true,"pacer_enabled":false,"guard":"control /gc -> 409 (no GC.start); read-only diagnostics unchanged","major_gc_count":94,"minor_gc_count":1096,"heap_live_slots":3549589}

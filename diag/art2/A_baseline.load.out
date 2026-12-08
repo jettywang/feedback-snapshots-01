@@ -1,0 +1,1 @@
+{"label":"A_baseline","requests":106035,"failures":0,"failure_detail":[],"rps":7069.0,"p50_ms":0.91,"p99_ms":4.67,"max_ms":103.36,"stream_gap_count":0,"stream_gap_max_s":null,"stream_errors":[]}

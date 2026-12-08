@@ -1,0 +1,1 @@
+{"status":"tuned","guard_installed":true,"guard":"control /gc -> 409 (no GC.start); /gc-stats and /stats unchanged","pacer":"1Hz incremental minor GC (full_mark: false, immediate_sweep: false)","major_gc_count":97,"minor_gc_count":2234,"heap_eden_pages":7298,"heap_live_slots":3564739}

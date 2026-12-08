@@ -1,0 +1,12 @@
+req0: status=200 latency=1.95ms bytes=845 VALID
+req1: status=200 latency=3.38ms bytes=845 VALID
+req2: status=200 latency=5.04ms bytes=845 VALID
+req3: status=200 latency=6.95ms bytes=845 VALID
+req4: status=200 latency=8.71ms bytes=845 VALID
+BURST endpoint=/gc-stats n=5 valid=5/5 max_latency=8.71ms
+req0: status=409 latency=1.96ms bytes=103 SUSPECT
+req1: status=409 latency=3.95ms bytes=103 SUSPECT
+req2: status=409 latency=5.8ms bytes=103 SUSPECT
+req3: status=409 latency=7.51ms bytes=103 SUSPECT
+req4: status=409 latency=12.66ms bytes=103 SUSPECT
+BURST endpoint=/gc n=5 valid=0/5 max_latency=12.66ms

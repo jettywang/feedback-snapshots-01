@@ -1,0 +1,10 @@
+Puma starting in single mode...
+* Puma version: 8.2.0.pre1 ("Windows 96")
+* Ruby version: ruby 3.3.14 (2026-11-19 revision f4c37f481b) [aarch64-linux-gnu]
+*  Min threads: 4
+*  Max threads: 8
+*  Environment: production
+*          PID: 9
+* Listening on http://127.0.0.1:9292
+* Starting control server on http://127.0.0.1:9293
+Use Ctrl-C to stop

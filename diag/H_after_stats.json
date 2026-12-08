@@ -1,0 +1,13 @@
+{
+  "label": "H_after_stats",
+  "requests": 82555,
+  "failures": 0,
+  "failure_detail": [],
+  "rps": 6879.6,
+  "p50_ms": 0.88,
+  "p99_ms": 4.56,
+  "max_ms": 10.5,
+  "stream_gap_count": 0,
+  "stream_gap_max_s": null,
+  "stream_errors": []
+}

@@ -1,0 +1,13 @@
+{
+  "label": "B_gc_4rps",
+  "requests": 24973,
+  "failures": 0,
+  "failure_detail": [],
+  "rps": 1248.7,
+  "p50_ms": 1.01,
+  "p99_ms": 132.11,
+  "max_ms": 225.71,
+  "stream_gap_count": 0,
+  "stream_gap_max_s": null,
+  "stream_errors": []
+}

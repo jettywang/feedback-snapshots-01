@@ -1,0 +1,13 @@
+{
+  "label": "G_after_fix",
+  "requests": 34585,
+  "failures": 0,
+  "failure_detail": [],
+  "rps": 1729.3,
+  "p50_ms": 1.17,
+  "p99_ms": 14.18,
+  "max_ms": 38.42,
+  "stream_gap_count": 0,
+  "stream_gap_max_s": null,
+  "stream_errors": []
+}

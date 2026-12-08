@@ -1,0 +1,1 @@
+{"label":"F_burst","requests":68362,"failures":0,"failure_detail":[],"rps":6836.2,"p50_ms":0.92,"p99_ms":4.58,"max_ms":5.7,"stream_gap_count":0,"stream_gap_max_s":null,"stream_errors":[]}
