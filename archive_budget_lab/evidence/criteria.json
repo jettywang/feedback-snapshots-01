@@ -1,0 +1,150 @@
+{
+  "overall_pass": true,
+  "total_checks": 22,
+  "passed": 22,
+  "failed": [],
+  "hard_failed": [],
+  "checks": [
+    {
+      "id": "corpus_total_within_64_mib",
+      "title": "测试文件总量 ≤ 64 MiB",
+      "pass": true,
+      "detail": "corpus total=36771750 bytes (35.068 MiB), ceiling=64 MiB; 5 sample files",
+      "measured_bytes": 36771750,
+      "limit_bytes": 67108864
+    },
+    {
+      "id": "corpus_files_present",
+      "title": "五份合成样本均已落盘且带 SHA-256 清单",
+      "pass": true,
+      "detail": "missing=none; manifest=archive_budget_lab/samples/MANIFEST.json"
+    },
+    {
+      "id": "matrix_workers_healthy",
+      "title": "34 个对照单元格的测量子进程全部正常返回",
+      "pass": true,
+      "detail": "cases=34, failed=none"
+    },
+    {
+      "id": "legal_large_c_delivered_complete",
+      "title": "合法 8 MiB 大值经短读分批完整接收，序号与 SHA-256 一致",
+      "pass": true,
+      "detail": "delivered=25/25, seqs_match=True, big_hash_match=True, bytes_fed=8395281"
+    },
+    {
+      "id": "legal_large_c_extra_memory_under_20mib",
+      "title": "合法流（默认 C 解包入口 + 双预算）额外内存上限 20 MiB",
+      "pass": true,
+      "detail": "tracemalloc_peak=16.559 MiB (gate 20); input buffer capacity peak=8.494 MiB; live input peak=8.001 MiB",
+      "measured_mib": {
+        "tracemalloc_peak": 16.559,
+        "buffer_capacity_peak": 8.494,
+        "live_input_peak": 8.001,
+        "rss_peak": 48.203
+      },
+      "limit_mib": 20
+    },
+    {
+      "id": "legal_large_c_tiny_chunks_under_20mib",
+      "title": "257 字节极短读压力下合法流仍完整且内存 ≤ 20 MiB",
+      "pass": true,
+      "detail": "chunk=257, delivered=25, hash=True, tm_peak=16.095 MiB, cap_peak=8.031 MiB"
+    },
+    {
+      "id": "legal_large_c_slow_batch_ok",
+      "title": "批间慢回调不影响完整性与内存边界",
+      "pass": true,
+      "detail": "delivered=25, hash=True, slow_slept=0.13s, tm_peak=16.559 MiB"
+    },
+    {
+      "id": "legal_large_py_budget_semantics_and_buffer",
+      "title": "纯 Python 后端同样完整接收合法大值，输入缓冲峰值 ≤ 20 MiB",
+      "pass": true,
+      "detail": "delivered=25, hash=True, buffer_capacity_peak=8.001 MiB; end-to-end tracemalloc peak=24.339 MiB (fallback decodes bin via slice+bytes copies, reported for comparison)"
+    },
+    {
+      "id": "short_batches_c_all_delivered",
+      "title": "4000 条短记录（5 批）按序全部交付（4096B 段）",
+      "pass": true,
+      "detail": "delivered=4000/4000, order_match=True, bytes_read/fed=1110416"
+    },
+    {
+      "id": "short_batches_c_chunk64_all_delivered",
+      "title": "64B 极短段 + 64 块/批调度下 4000 条全部按序交付",
+      "pass": true,
+      "detail": "delivered=4000/4000, order_match=True, bytes_read/fed=1110416"
+    },
+    {
+      "id": "short_batches_py_all_delivered",
+      "title": "纯 Python 后端 4000 条短记录全部按序交付",
+      "pass": true,
+      "detail": "delivered=4000/4000, order_match=True, bytes_read/fed=1110416"
+    },
+    {
+      "id": "short_batches_stock_unpacker_delivers_all",
+      "title": "对照：原生 Unpacker 流式入口同样交付全部短记录",
+      "pass": true,
+      "detail": "delivered=4000/4000, order_match=True, bytes_read/fed=1110416"
+    },
+    {
+      "id": "overcap_budgeted_c_explicit_early_reject",
+      "title": "超约定 24 MiB 记录在 c 后端报明确值长度错误，且仅读入首个分段、已交付的 4 条小值不丢失",
+      "pass": true,
+      "detail": "error=archive_budget_lab.policy.RecordValueTooLarge declared=25165824 limit=16777216; prefix_seqs=[0, 1, 2, 3]; bytes_read/fed=4096; msg='declared bin length 25165824 bytes exceeds agreed max 16777216 bytes at stream offset None; 4 earlier record(s) already '"
+    },
+    {
+      "id": "overcap_budgeted_py_explicit_early_reject",
+      "title": "超约定 24 MiB 记录在 py 后端报明确值长度错误，且仅读入首个分段、已交付的 4 条小值不丢失",
+      "pass": true,
+      "detail": "error=archive_budget_lab.policy.RecordValueTooLarge declared=25165824 limit=16777216; prefix_seqs=[0, 1, 2, 3]; bytes_read/fed=4096; msg='declared bin length 25165824 bytes exceeds agreed max 16777216 bytes at stream offset None; 4 earlier record(s) already '"
+    },
+    {
+      "id": "contrast_stock_unpacker_default_accepts_overcap",
+      "title": "对照红证据：原生 Unpacker 默认 100 MiB 上限会照常收下 24 MiB 越约定记录",
+      "pass": true,
+      "detail": "C: delivered=7 seqs=[0, 1, 2, 3, 4, 5, 6], tm_peak=56.168 MiB; PY: delivered=7, tm_peak=74.889 MiB (未配置约定预算时，值长度边界不生效)"
+    },
+    {
+      "id": "truncated_budgeted_c_explicit_eof_error",
+      "title": "声明 12 MiB（约定内）但仅到 2 MiB 即 EOF：c 后端明确报截断，不挂起、不静默结束，3 条前缀小值已交付",
+      "pass": true,
+      "detail": "error=archive_budget_lab.policy.ArchiveTruncated pending=2097152B; prefix_seqs=[0, 1, 2]; msg='archive truncated with 2097152 unparsed byte(s) and no EOF-completed value (declared=None); 3 record(s) delivered before truncation'"
+    },
+    {
+      "id": "truncated_budgeted_py_explicit_eof_error",
+      "title": "声明 12 MiB（约定内）但仅到 2 MiB 即 EOF：py 后端明确报截断，不挂起、不静默结束，3 条前缀小值已交付",
+      "pass": true,
+      "detail": "error=archive_budget_lab.policy.ArchiveTruncated pending=2097199B; prefix_seqs=[0, 1, 2]; msg='archive truncated with 2097199 unparsed byte(s) and no EOF-completed value (declared=None); 3 record(s) delivered before truncation'"
+    },
+    {
+      "id": "contrast_stock_unpacker_silent_truncation",
+      "title": "对照红证据：原生 Unpacker 迭代遇截断流静默 StopIteration，结束时仍有未解析字节（需接收器显式 finish 判定）",
+      "pass": true,
+      "detail": "iteration_ended=exhausted, delivered_seqs=[0, 1, 2], pending_at_end=2097152B (PY row pending=2097199B)"
+    },
+    {
+      "id": "absurd_decl_budgeted_c_rejected_at_header",
+      "title": "0xFFFFFFFF（4 GiB-1）畸形声明在 c 后端于头部被拒，不触发巨量分配",
+      "pass": true,
+      "detail": "declared=4294967295 error=RecordValueTooLarge, prefix_seqs=[0, 1, 2], bytes_read=806"
+    },
+    {
+      "id": "absurd_decl_budgeted_py_rejected_at_header",
+      "title": "0xFFFFFFFF（4 GiB-1）畸形声明在 py 后端于头部被拒，不触发巨量分配",
+      "pass": true,
+      "detail": "declared=4294967295 error=RecordValueTooLarge, prefix_seqs=[0, 1, 2], bytes_read=806"
+    },
+    {
+      "id": "contrast_unpackb_extra_data_on_archive_streams",
+      "title": "对照：两份后端的 unpackb 一次性入口对所有多记录归档均抛 ExtraData（只解出第一条记录，无法逐条交付）",
+      "pass": true,
+      "detail": "unpackb cells=10, ExtraData cells=10; 示例 msgpack.exceptions.ExtraData: unpack(b) received extra data."
+    },
+    {
+      "id": "library_c_backend_early_length_check_parity",
+      "title": "msgpack C 解包器已在头部解码声明长度时即拒绝越界（与 fallback 一致），不再等整值缓冲完才报错",
+      "pass": true,
+      "detail": "C stock Unpacker absurd: builtins.ValueError '4294967295 exceeds max_bin_len(104857600)'; PY: builtins.ValueError"
+    }
+  ]
+}

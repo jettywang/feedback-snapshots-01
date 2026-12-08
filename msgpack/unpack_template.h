@@ -226,17 +226,34 @@ static inline int unpack_execute(bool construct, unpack_context* ctx, const char
             if((size_t)(pe - p) < trail) { goto _out; }
             n = p;  p += trail - 1;
             switch(cs) {
-            case CS_EXT_8:
-                again_fixed_trail_if_zero(ACS_EXT_VALUE, *(uint8_t*)n+1, _ext_zero);
-            case CS_EXT_16:
-                again_fixed_trail_if_zero(ACS_EXT_VALUE,
-                                          _msgpack_load16(uint16_t,n)+1,
-                                          _ext_zero);
+            case CS_EXT_8: {
+                    unsigned int ext_size = *(uint8_t*)n;
+                    if ((Py_ssize_t)ext_size > user->max_ext_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_ext_len(%zd)",
+                                     ext_size, user->max_ext_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_EXT_VALUE, ext_size + 1, _ext_zero);
+                }
+            case CS_EXT_16: {
+                    unsigned int ext_size = _msgpack_load16(uint16_t,n);
+                    if ((Py_ssize_t)ext_size > user->max_ext_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_ext_len(%zd)",
+                                     ext_size, user->max_ext_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_EXT_VALUE, ext_size + 1, _ext_zero);
+                }
             case CS_EXT_32: {
                     uint32_t size = _msgpack_load32(uint32_t,n);
                     // trail includes the typecode, so size+1 must not wrap around.
                     if (size == UINT32_MAX) {
                         PyErr_Format(PyExc_ValueError, "%u exceeds max ext length", size);
+                        goto _failed;
+                    }
+                    if ((Py_ssize_t)size > user->max_ext_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_ext_len(%zd)",
+                                     (unsigned int)size, user->max_ext_len);
                         goto _failed;
                     }
                     again_fixed_trail_if_zero(ACS_EXT_VALUE, size+1, _ext_zero);
@@ -275,22 +292,64 @@ static inline int unpack_execute(bool construct, unpack_context* ctx, const char
             case CS_INT_64:
                 push_fixed_value(_int64, _msgpack_load64(int64_t,n));
 
-            case CS_BIN_8:
-                again_fixed_trail_if_zero(ACS_BIN_VALUE, *(uint8_t*)n, _bin_zero);
-            case CS_BIN_16:
-                again_fixed_trail_if_zero(ACS_BIN_VALUE, _msgpack_load16(uint16_t,n), _bin_zero);
-            case CS_BIN_32:
-                again_fixed_trail_if_zero(ACS_BIN_VALUE, _msgpack_load32(uint32_t,n), _bin_zero);
+            case CS_BIN_8: {
+                    unsigned int bin_len = *(uint8_t*)n;
+                    if ((Py_ssize_t)bin_len > user->max_bin_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_bin_len(%zd)",
+                                     bin_len, user->max_bin_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_BIN_VALUE, bin_len, _bin_zero);
+                }
+            case CS_BIN_16: {
+                    unsigned int bin_len = _msgpack_load16(uint16_t,n);
+                    if ((Py_ssize_t)bin_len > user->max_bin_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_bin_len(%zd)",
+                                     bin_len, user->max_bin_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_BIN_VALUE, bin_len, _bin_zero);
+                }
+            case CS_BIN_32: {
+                    uint32_t bin_len32 = _msgpack_load32(uint32_t,n);
+                    if ((Py_ssize_t)bin_len32 > user->max_bin_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_bin_len(%zd)",
+                                     (unsigned int)bin_len32, user->max_bin_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_BIN_VALUE, bin_len32, _bin_zero);
+                }
             case ACS_BIN_VALUE:
             _bin_zero:
                 push_variable_value(_bin, data, n, trail);
 
-            case CS_RAW_8:
-                again_fixed_trail_if_zero(ACS_RAW_VALUE, *(uint8_t*)n, _raw_zero);
-            case CS_RAW_16:
-                again_fixed_trail_if_zero(ACS_RAW_VALUE, _msgpack_load16(uint16_t,n), _raw_zero);
-            case CS_RAW_32:
-                again_fixed_trail_if_zero(ACS_RAW_VALUE, _msgpack_load32(uint32_t,n), _raw_zero);
+            case CS_RAW_8: {
+                    unsigned int raw_len = *(uint8_t*)n;
+                    if ((Py_ssize_t)raw_len > user->max_str_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_str_len(%zd)",
+                                     raw_len, user->max_str_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_RAW_VALUE, raw_len, _raw_zero);
+                }
+            case CS_RAW_16: {
+                    unsigned int raw_len = _msgpack_load16(uint16_t,n);
+                    if ((Py_ssize_t)raw_len > user->max_str_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_str_len(%zd)",
+                                     raw_len, user->max_str_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_RAW_VALUE, raw_len, _raw_zero);
+                }
+            case CS_RAW_32: {
+                    uint32_t raw_len32 = _msgpack_load32(uint32_t,n);
+                    if ((Py_ssize_t)raw_len32 > user->max_str_len) {
+                        PyErr_Format(PyExc_ValueError, "%u exceeds max_str_len(%zd)",
+                                     (unsigned int)raw_len32, user->max_str_len);
+                        goto _failed;
+                    }
+                    again_fixed_trail_if_zero(ACS_RAW_VALUE, raw_len32, _raw_zero);
+                }
             case ACS_RAW_VALUE:
             _raw_zero:
                 push_variable_value(_raw, data, n, trail);

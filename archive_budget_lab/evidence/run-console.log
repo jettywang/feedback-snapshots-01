@@ -1,0 +1,88 @@
+### python: Python 3.12.11 @ /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74822/workspace/.venv/bin/python
+### msgpack: 1.2.4 /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74822/workspace/msgpack/__init__.py
+corpus: 35.068 MiB (ceiling 64 MiB, within=True)
+[01/34] legal_large__unpackb__c
+[02/34] legal_large__unpacker__c
+[03/34] legal_large__unpackb__py
+[04/34] legal_large__unpacker__py
+[05/34] short_batches__unpackb__c
+[06/34] short_batches__unpacker__c
+[07/34] short_batches__unpackb__py
+[08/34] short_batches__unpacker__py
+[09/34] anom_value_over_cap__unpackb__c
+[10/34] anom_value_over_cap__unpacker__c
+[11/34] anom_value_over_cap__unpackb__py
+[12/34] anom_value_over_cap__unpacker__py
+[13/34] anom_buffer_truncated__unpackb__c
+[14/34] anom_buffer_truncated__unpacker__c
+[15/34] anom_buffer_truncated__unpackb__py
+[16/34] anom_buffer_truncated__unpacker__py
+[17/34] anom_absurd_decl__unpackb__c
+[18/34] anom_absurd_decl__unpacker__c
+[19/34] anom_absurd_decl__unpackb__py
+[20/34] anom_absurd_decl__unpacker__py
+[21/34] legal_large__budgeted__c
+[22/34] legal_large__budgeted__py
+[23/34] short_batches__budgeted__c
+[24/34] short_batches__budgeted__py
+[25/34] anom_value_over_cap__budgeted__c
+[26/34] anom_value_over_cap__budgeted__py
+[27/34] anom_buffer_truncated__budgeted__c
+[28/34] anom_buffer_truncated__budgeted__py
+[29/34] anom_absurd_decl__budgeted__c
+[30/34] anom_absurd_decl__budgeted__py
+[31/34] legal_large__budgeted__c__chunk257
+[32/34] legal_large__budgeted__c__slow_batch
+[33/34] short_batches__budgeted__c__chunk64
+[34/34] short_batches__budgeted__py__chunk4096
+
+==============================================================================
+[PASS] corpus_total_within_64_mib: 测试文件总量 ≤ 64 MiB
+       corpus total=36771750 bytes (35.068 MiB), ceiling=64 MiB; 5 sample files
+[PASS] corpus_files_present: 五份合成样本均已落盘且带 SHA-256 清单
+       missing=none; manifest=archive_budget_lab/samples/MANIFEST.json
+[PASS] matrix_workers_healthy: 34 个对照单元格的测量子进程全部正常返回
+       cases=34, failed=none
+[PASS] legal_large_c_delivered_complete: 合法 8 MiB 大值经短读分批完整接收，序号与 SHA-256 一致
+       delivered=25/25, seqs_match=True, big_hash_match=True, bytes_fed=8395281
+[PASS] legal_large_c_extra_memory_under_20mib: 合法流（默认 C 解包入口 + 双预算）额外内存上限 20 MiB
+       tracemalloc_peak=16.559 MiB (gate 20); input buffer capacity peak=8.494 MiB; live input peak=8.001 MiB
+[PASS] legal_large_c_tiny_chunks_under_20mib: 257 字节极短读压力下合法流仍完整且内存 ≤ 20 MiB
+       chunk=257, delivered=25, hash=True, tm_peak=16.095 MiB, cap_peak=8.031 MiB
+[PASS] legal_large_c_slow_batch_ok: 批间慢回调不影响完整性与内存边界
+       delivered=25, hash=True, slow_slept=0.13s, tm_peak=16.559 MiB
+[PASS] legal_large_py_budget_semantics_and_buffer: 纯 Python 后端同样完整接收合法大值，输入缓冲峰值 ≤ 20 MiB
+       delivered=25, hash=True, buffer_capacity_peak=8.001 MiB; end-to-end tracemalloc peak=24.339 MiB (fallback decodes bin via slice+bytes copies, reported for comparison)
+[PASS] short_batches_c_all_delivered: 4000 条短记录（5 批）按序全部交付（4096B 段）
+       delivered=4000/4000, order_match=True, bytes_read/fed=1110416
+[PASS] short_batches_c_chunk64_all_delivered: 64B 极短段 + 64 块/批调度下 4000 条全部按序交付
+       delivered=4000/4000, order_match=True, bytes_read/fed=1110416
+[PASS] short_batches_py_all_delivered: 纯 Python 后端 4000 条短记录全部按序交付
+       delivered=4000/4000, order_match=True, bytes_read/fed=1110416
+[PASS] short_batches_stock_unpacker_delivers_all: 对照：原生 Unpacker 流式入口同样交付全部短记录
+       delivered=4000/4000, order_match=True, bytes_read/fed=1110416
+[PASS] overcap_budgeted_c_explicit_early_reject: 超约定 24 MiB 记录在 c 后端报明确值长度错误，且仅读入首个分段、已交付的 4 条小值不丢失
+       error=archive_budget_lab.policy.RecordValueTooLarge declared=25165824 limit=16777216; prefix_seqs=[0, 1, 2, 3]; bytes_read/fed=4096; msg='declared bin length 25165824 bytes exceeds agreed max 16777216 bytes at stream offset None; 4 earlier record(s) already '
+[PASS] overcap_budgeted_py_explicit_early_reject: 超约定 24 MiB 记录在 py 后端报明确值长度错误，且仅读入首个分段、已交付的 4 条小值不丢失
+       error=archive_budget_lab.policy.RecordValueTooLarge declared=25165824 limit=16777216; prefix_seqs=[0, 1, 2, 3]; bytes_read/fed=4096; msg='declared bin length 25165824 bytes exceeds agreed max 16777216 bytes at stream offset None; 4 earlier record(s) already '
+[PASS] contrast_stock_unpacker_default_accepts_overcap: 对照红证据：原生 Unpacker 默认 100 MiB 上限会照常收下 24 MiB 越约定记录
+       C: delivered=7 seqs=[0, 1, 2, 3, 4, 5, 6], tm_peak=56.168 MiB; PY: delivered=7, tm_peak=74.889 MiB (未配置约定预算时，值长度边界不生效)
+[PASS] truncated_budgeted_c_explicit_eof_error: 声明 12 MiB（约定内）但仅到 2 MiB 即 EOF：c 后端明确报截断，不挂起、不静默结束，3 条前缀小值已交付
+       error=archive_budget_lab.policy.ArchiveTruncated pending=2097152B; prefix_seqs=[0, 1, 2]; msg='archive truncated with 2097152 unparsed byte(s) and no EOF-completed value (declared=None); 3 record(s) delivered before truncation'
+[PASS] truncated_budgeted_py_explicit_eof_error: 声明 12 MiB（约定内）但仅到 2 MiB 即 EOF：py 后端明确报截断，不挂起、不静默结束，3 条前缀小值已交付
+       error=archive_budget_lab.policy.ArchiveTruncated pending=2097199B; prefix_seqs=[0, 1, 2]; msg='archive truncated with 2097199 unparsed byte(s) and no EOF-completed value (declared=None); 3 record(s) delivered before truncation'
+[PASS] contrast_stock_unpacker_silent_truncation: 对照红证据：原生 Unpacker 迭代遇截断流静默 StopIteration，结束时仍有未解析字节（需接收器显式 finish 判定）
+       iteration_ended=exhausted, delivered_seqs=[0, 1, 2], pending_at_end=2097152B (PY row pending=2097199B)
+[PASS] absurd_decl_budgeted_c_rejected_at_header: 0xFFFFFFFF（4 GiB-1）畸形声明在 c 后端于头部被拒，不触发巨量分配
+       declared=4294967295 error=RecordValueTooLarge, prefix_seqs=[0, 1, 2], bytes_read=806
+[PASS] absurd_decl_budgeted_py_rejected_at_header: 0xFFFFFFFF（4 GiB-1）畸形声明在 py 后端于头部被拒，不触发巨量分配
+       declared=4294967295 error=RecordValueTooLarge, prefix_seqs=[0, 1, 2], bytes_read=806
+[PASS] contrast_unpackb_extra_data_on_archive_streams: 对照：两份后端的 unpackb 一次性入口对所有多记录归档均抛 ExtraData（只解出第一条记录，无法逐条交付）
+       unpackb cells=10, ExtraData cells=10; 示例 msgpack.exceptions.ExtraData: unpack(b) received extra data.
+[PASS] library_c_backend_early_length_check_parity: msgpack C 解包器已在头部解码声明长度时即拒绝越界（与 fallback 一致），不再等整值缓冲完才报错
+       C stock Unpacker absurd: builtins.ValueError '4294967295 exceeds max_bin_len(104857600)'; PY: builtins.ValueError
+==============================================================================
+ACCEPTANCE PASS (22/22 checks; hard_failed=[])
+evidence: /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74822/workspace/archive_budget_lab/evidence/criteria.json
+report:   /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74822/workspace/archive_budget_lab/evidence/acceptance-report.md
+table:    /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74822/workspace/archive_budget_lab/evidence/comparison.md

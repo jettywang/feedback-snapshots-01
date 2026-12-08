@@ -316,7 +316,11 @@ cdef class Unpacker:
     """
     cdef unpack_context ctx
     cdef char* buf
-    cdef Py_ssize_t buf_size, buf_head, buf_tail
+    # Read-only accounting exposed to budget-aware receivers and labs so the
+    # actually-held input memory (capacity and live suffix) is observable.
+    cdef readonly Py_ssize_t buf_size
+    cdef readonly Py_ssize_t buf_head
+    cdef readonly Py_ssize_t buf_tail
     cdef object file_like
     cdef object file_like_read
     cdef Py_ssize_t read_size

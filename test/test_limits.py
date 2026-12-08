@@ -92,6 +92,30 @@ def test_max_bin_len():
         unpacker.unpack()
 
 
+@pytest.mark.parametrize("header", [b"\xc4\x10", b"\xc5\x00\x10", b"\xc6\x00\x00\x00\x10"])
+def test_bin_length_rejected_at_header_before_body(header):
+    # The header declares a 16-byte bin while max_bin_len is 3 and the body
+    # is never fed.  The length budget must fire while decoding the header
+    # (matching the pure-Python Unpacker), not after buffering the value or
+    # surface as OutOfData waiting for the declared body.
+    unpacker = Unpacker(max_bin_len=3)
+    unpacker.feed(header)
+    with pytest.raises(UnpackValueError, match="exceeds max_bin_len"):
+        unpacker.unpack()
+
+
+def test_bin_over_cap_full_body_still_rejected_without_delivering_record():
+    # A complete but over-limit bin inside a small-record stream: the prefix
+    # record is already delivered by the streaming caller; the over-cap record
+    # raises the length error.
+    stream = packb({"seq": 0}) + b"\xc6\x00\x00\x01\x00" + b"b" * 256  # declares 256
+    unpacker = Unpacker(max_bin_len=16)
+    unpacker.feed(stream)
+    assert unpacker.unpack() == {"seq": 0}
+    with pytest.raises(UnpackValueError, match="exceeds max_bin_len"):
+        unpacker.unpack()
+
+
 def test_max_array_len():
     d = [1, 2, 3]
     packed = packb(d)
