@@ -48,3 +48,9 @@ test/test_schema.db
 /lib/**/*.cpp
 # cython annotated output
 /lib/**/*.html
+
+# acceptance runtime state (barriers, reports, verdict)
+acceptance/.state/
+
+# feedback lab mailbox (runtime)
+/.lab/

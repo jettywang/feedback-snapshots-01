@@ -1,0 +1,401 @@
+peer 0
+[accept] orchestrator peer=0 host=3e29bb89e968 pid=1 experiment=fsbe28a0af16f64e60 peers=3
+[accept] schema ensured on both independent PostgreSQL authorities
+[accept] orchestrator running its own wave 1 writer load (peer 0 container)
+[orch-p0-w1] peer=0 wave=1 batch=00 OK Bbe28a0af16f6-p0-s010000-2ec10d5ac0 29.7ms
+[orch-p0-w1] peer=0 wave=1 batch=01 OK Bbe28a0af16f6-p0-s010001-73e862dc75 34.9ms
+[orch-p0-w1] peer=0 wave=1 batch=02 OK Bbe28a0af16f6-p0-s010002-8bc699fc7a 17.7ms
+[orch-p0-w1] peer=0 wave=1 batch=03 OK Bbe28a0af16f6-p0-s010003-5d9e2fb070 19.4ms
+[orch-p0-w1] peer=0 wave=1 batch=04 OK Bbe28a0af16f6-p0-s010004-0d54ce3329 14.7ms
+[orch-p0-w1] peer=0 wave=1 batch=05 OK Bbe28a0af16f6-p0-s010005-d8781a8eb6 13.9ms
+[orch-p0-w1] peer=0 wave=1 batch=06 OK Bbe28a0af16f6-p0-s010006-bd16f76cc2 13.2ms
+[orch-p0-w1] peer=0 wave=1 batch=07 OK Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 12.7ms
+[orch-p0-w1] peer=0 wave=1 batch=08 OK Bbe28a0af16f6-p0-s010008-c1b6f11086 12.5ms
+[orch-p0-w1] peer=0 wave=1 batch=09 OK Bbe28a0af16f6-p0-s010009-4155f35075 13.3ms
+[orch-p0-w1] peer=0 wave=1 batch=10 OK Bbe28a0af16f6-p0-s010010-1c46112172 13.6ms
+[orch-p0-w1] peer=0 wave=1 batch=11 OK Bbe28a0af16f6-p0-s010011-85cb6bd3ea 12.1ms
+[orch-p0-w1] peer=0 wave=1 DONE 12/12 committed
+[accept] waiting for writer peers 1 and 2 to finish wave 1 and plant faults
+[accept] all four fault manifests present
+[accept] === RELOAD: fresh recovery process pass 1 (startup reconciliation) ===
+----- recovery-pass1 stdout -----
+[accept] recovery reload process start (pass 1) pid=9
+recovery pass 1: batches=41 actions=82 unattributed=0 failures=0 ok=True
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010000-2ec10d5ac0 batch=Bbe28a0af16f6-p0-s010000-2ec10d5ac0 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010000-2ec10d5ac0 batch=Bbe28a0af16f6-p0-s010000-2ec10d5ac0 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010001-73e862dc75 batch=Bbe28a0af16f6-p0-s010001-73e862dc75 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010001-73e862dc75 batch=Bbe28a0af16f6-p0-s010001-73e862dc75 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010002-8bc699fc7a batch=Bbe28a0af16f6-p0-s010002-8bc699fc7a -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010002-8bc699fc7a batch=Bbe28a0af16f6-p0-s010002-8bc699fc7a -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010003-5d9e2fb070 batch=Bbe28a0af16f6-p0-s010003-5d9e2fb070 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010003-5d9e2fb070 batch=Bbe28a0af16f6-p0-s010003-5d9e2fb070 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010004-0d54ce3329 batch=Bbe28a0af16f6-p0-s010004-0d54ce3329 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010004-0d54ce3329 batch=Bbe28a0af16f6-p0-s010004-0d54ce3329 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010005-d8781a8eb6 batch=Bbe28a0af16f6-p0-s010005-d8781a8eb6 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010005-d8781a8eb6 batch=Bbe28a0af16f6-p0-s010005-d8781a8eb6 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010006-bd16f76cc2 batch=Bbe28a0af16f6-p0-s010006-bd16f76cc2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010006-bd16f76cc2 batch=Bbe28a0af16f6-p0-s010006-bd16f76cc2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 batch=Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 batch=Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010008-c1b6f11086 batch=Bbe28a0af16f6-p0-s010008-c1b6f11086 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010008-c1b6f11086 batch=Bbe28a0af16f6-p0-s010008-c1b6f11086 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010009-4155f35075 batch=Bbe28a0af16f6-p0-s010009-4155f35075 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010009-4155f35075 batch=Bbe28a0af16f6-p0-s010009-4155f35075 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010010-1c46112172 batch=Bbe28a0af16f6-p0-s010010-1c46112172 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010010-1c46112172 batch=Bbe28a0af16f6-p0-s010010-1c46112172 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010011-85cb6bd3ea batch=Bbe28a0af16f6-p0-s010011-85cb6bd3ea -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010011-85cb6bd3ea batch=Bbe28a0af16f6-p0-s010011-85cb6bd3ea -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s009001-4ddbc67c11 batch=Bbe28a0af16f6-p1-s009001-4ddbc67c11 -> not_prepared
+  old ROLLBACK_PREPARED gid=LG_OLD_Bbe28a0af16f6-p1-s009001-4ddbc67c11 batch=Bbe28a0af16f6-p1-s009001-4ddbc67c11 -> resolved
+  new ROLLBACK_PREPARED gid=LG_NEW_Bbe28a0af16f6-p1-s009002-5e96e2f741 batch=Bbe28a0af16f6-p1-s009002-5e96e2f741 -> resolved
+  old ROLLBACK_PREPARED gid=LG_OLD_Bbe28a0af16f6-p1-s009002-5e96e2f741 batch=Bbe28a0af16f6-p1-s009002-5e96e2f741 -> resolved
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010000-0ab97352cf batch=Bbe28a0af16f6-p1-s010000-0ab97352cf -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010000-0ab97352cf batch=Bbe28a0af16f6-p1-s010000-0ab97352cf -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010001-0c0c8c338d batch=Bbe28a0af16f6-p1-s010001-0c0c8c338d -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010001-0c0c8c338d batch=Bbe28a0af16f6-p1-s010001-0c0c8c338d -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010002-75b291e0cf batch=Bbe28a0af16f6-p1-s010002-75b291e0cf -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010002-75b291e0cf batch=Bbe28a0af16f6-p1-s010002-75b291e0cf -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010003-41aebca656 batch=Bbe28a0af16f6-p1-s010003-41aebca656 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010003-41aebca656 batch=Bbe28a0af16f6-p1-s010003-41aebca656 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010004-72fd7f6f98 batch=Bbe28a0af16f6-p1-s010004-72fd7f6f98 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010004-72fd7f6f98 batch=Bbe28a0af16f6-p1-s010004-72fd7f6f98 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010005-ee9313e03a batch=Bbe28a0af16f6-p1-s010005-ee9313e03a -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010005-ee9313e03a batch=Bbe28a0af16f6-p1-s010005-ee9313e03a -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010006-e896c984fb batch=Bbe28a0af16f6-p1-s010006-e896c984fb -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010006-e896c984fb batch=Bbe28a0af16f6-p1-s010006-e896c984fb -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010007-f671ed3b7b batch=Bbe28a0af16f6-p1-s010007-f671ed3b7b -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010007-f671ed3b7b batch=Bbe28a0af16f6-p1-s010007-f671ed3b7b -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010008-c3ddb2823d batch=Bbe28a0af16f6-p1-s010008-c3ddb2823d -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010008-c3ddb2823d batch=Bbe28a0af16f6-p1-s010008-c3ddb2823d -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010009-bdb6bf85ed batch=Bbe28a0af16f6-p1-s010009-bdb6bf85ed -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010009-bdb6bf85ed batch=Bbe28a0af16f6-p1-s010009-bdb6bf85ed -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010010-b374262bf2 batch=Bbe28a0af16f6-p1-s010010-b374262bf2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010010-b374262bf2 batch=Bbe28a0af16f6-p1-s010010-b374262bf2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010011-b3d21ab715 batch=Bbe28a0af16f6-p1-s010011-b3d21ab715 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010011-b3d21ab715 batch=Bbe28a0af16f6-p1-s010011-b3d21ab715 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s009003-3211a082a5 batch=Bbe28a0af16f6-p2-s009003-3211a082a5 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s009003-3211a082a5 batch=Bbe28a0af16f6-p2-s009003-3211a082a5 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s009101-20406ef26b batch=Bbe28a0af16f6-p2-s009101-20406ef26b -> not_prepared
+  old ROLLBACK_PREPARED gid=txn-777 batch=Bbe28a0af16f6-p2-s009101-20406ef26b -> resolved
+  new COMMIT_PREPARED  gid=txn-777 batch=Bbe28a0af16f6-p2-s009102-7b4a39cffb -> resolved
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s009102-7b4a39cffb batch=Bbe28a0af16f6-p2-s009102-7b4a39cffb -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010000-cf3b99f2f2 batch=Bbe28a0af16f6-p2-s010000-cf3b99f2f2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010000-cf3b99f2f2 batch=Bbe28a0af16f6-p2-s010000-cf3b99f2f2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010001-1e96283446 batch=Bbe28a0af16f6-p2-s010001-1e96283446 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010001-1e96283446 batch=Bbe28a0af16f6-p2-s010001-1e96283446 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010002-212d175417 batch=Bbe28a0af16f6-p2-s010002-212d175417 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010002-212d175417 batch=Bbe28a0af16f6-p2-s010002-212d175417 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010003-ffde73e2a7 batch=Bbe28a0af16f6-p2-s010003-ffde73e2a7 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010003-ffde73e2a7 batch=Bbe28a0af16f6-p2-s010003-ffde73e2a7 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010004-6712fb665e batch=Bbe28a0af16f6-p2-s010004-6712fb665e -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010004-6712fb665e batch=Bbe28a0af16f6-p2-s010004-6712fb665e -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010005-9058bbe243 batch=Bbe28a0af16f6-p2-s010005-9058bbe243 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010005-9058bbe243 batch=Bbe28a0af16f6-p2-s010005-9058bbe243 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010006-00994f8bb7 batch=Bbe28a0af16f6-p2-s010006-00994f8bb7 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010006-00994f8bb7 batch=Bbe28a0af16f6-p2-s010006-00994f8bb7 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010007-b4cac51eb0 batch=Bbe28a0af16f6-p2-s010007-b4cac51eb0 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010007-b4cac51eb0 batch=Bbe28a0af16f6-p2-s010007-b4cac51eb0 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010008-fb0e4d5334 batch=Bbe28a0af16f6-p2-s010008-fb0e4d5334 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010008-fb0e4d5334 batch=Bbe28a0af16f6-p2-s010008-fb0e4d5334 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010009-fbb56ab112 batch=Bbe28a0af16f6-p2-s010009-fbb56ab112 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010009-fbb56ab112 batch=Bbe28a0af16f6-p2-s010009-fbb56ab112 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010010-518273dac2 batch=Bbe28a0af16f6-p2-s010010-518273dac2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010010-518273dac2 batch=Bbe28a0af16f6-p2-s010010-518273dac2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010011-20be159161 batch=Bbe28a0af16f6-p2-s010011-20be159161 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010011-20be159161 batch=Bbe28a0af16f6-p2-s010011-20be159161 -> not_prepared
+[accept] recovery pass 1 ok=True
+[accept] recovery.done marker released; post-reload traffic resumes
+[accept] orchestrator running post-reload wave 2 as a fresh worker process
+----- orch-p0-wave2 stdout -----
+[worker-p0-w2] peer=0 wave=2 batch=00 OK Bbe28a0af16f6-p0-s020000-72e624ce3c 29.6ms
+[worker-p0-w2] peer=0 wave=2 batch=01 OK Bbe28a0af16f6-p0-s020001-adb8629171 34.6ms
+[worker-p0-w2] peer=0 wave=2 batch=02 OK Bbe28a0af16f6-p0-s020002-bf02b84a01 16.5ms
+[worker-p0-w2] peer=0 wave=2 batch=03 OK Bbe28a0af16f6-p0-s020003-e12190891f 17.6ms
+[worker-p0-w2] peer=0 wave=2 batch=04 OK Bbe28a0af16f6-p0-s020004-22105a326e 18.0ms
+[worker-p0-w2] peer=0 wave=2 batch=05 OK Bbe28a0af16f6-p0-s020005-7f7a612cc8 18.8ms
+[worker-p0-w2] peer=0 wave=2 batch=06 OK Bbe28a0af16f6-p0-s020006-05cf30768b 14.1ms
+[worker-p0-w2] peer=0 wave=2 batch=07 OK Bbe28a0af16f6-p0-s020007-9ee29fd028 13.4ms
+[worker-p0-w2] peer=0 wave=2 batch=08 OK Bbe28a0af16f6-p0-s020008-bb55dd0b37 15.1ms
+[worker-p0-w2] peer=0 wave=2 batch=09 OK Bbe28a0af16f6-p0-s020009-b81d8af98c 15.1ms
+[worker-p0-w2] peer=0 wave=2 batch=10 OK Bbe28a0af16f6-p0-s020010-9e686a0b74 14.9ms
+[worker-p0-w2] peer=0 wave=2 batch=11 OK Bbe28a0af16f6-p0-s020011-b17f0d389e 12.5ms
+[worker-p0-w2] peer=0 wave=2 DONE 12/12 committed
+[accept] waiting for peers 1 and 2 post-reload wave 2 completion
+[accept] === second recovery pass (idempotent reconciliation after live load) ===
+----- recovery-pass2 stdout -----
+[accept] recovery reload process start (pass 2) pid=13
+recovery pass 2: batches=77 actions=154 unattributed=0 failures=0 ok=True
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010000-2ec10d5ac0 batch=Bbe28a0af16f6-p0-s010000-2ec10d5ac0 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010000-2ec10d5ac0 batch=Bbe28a0af16f6-p0-s010000-2ec10d5ac0 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010001-73e862dc75 batch=Bbe28a0af16f6-p0-s010001-73e862dc75 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010001-73e862dc75 batch=Bbe28a0af16f6-p0-s010001-73e862dc75 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010002-8bc699fc7a batch=Bbe28a0af16f6-p0-s010002-8bc699fc7a -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010002-8bc699fc7a batch=Bbe28a0af16f6-p0-s010002-8bc699fc7a -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010003-5d9e2fb070 batch=Bbe28a0af16f6-p0-s010003-5d9e2fb070 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010003-5d9e2fb070 batch=Bbe28a0af16f6-p0-s010003-5d9e2fb070 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010004-0d54ce3329 batch=Bbe28a0af16f6-p0-s010004-0d54ce3329 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010004-0d54ce3329 batch=Bbe28a0af16f6-p0-s010004-0d54ce3329 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010005-d8781a8eb6 batch=Bbe28a0af16f6-p0-s010005-d8781a8eb6 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010005-d8781a8eb6 batch=Bbe28a0af16f6-p0-s010005-d8781a8eb6 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010006-bd16f76cc2 batch=Bbe28a0af16f6-p0-s010006-bd16f76cc2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010006-bd16f76cc2 batch=Bbe28a0af16f6-p0-s010006-bd16f76cc2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 batch=Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 batch=Bbe28a0af16f6-p0-s010007-f8f2ac2ed6 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010008-c1b6f11086 batch=Bbe28a0af16f6-p0-s010008-c1b6f11086 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010008-c1b6f11086 batch=Bbe28a0af16f6-p0-s010008-c1b6f11086 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010009-4155f35075 batch=Bbe28a0af16f6-p0-s010009-4155f35075 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010009-4155f35075 batch=Bbe28a0af16f6-p0-s010009-4155f35075 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010010-1c46112172 batch=Bbe28a0af16f6-p0-s010010-1c46112172 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010010-1c46112172 batch=Bbe28a0af16f6-p0-s010010-1c46112172 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s010011-85cb6bd3ea batch=Bbe28a0af16f6-p0-s010011-85cb6bd3ea -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s010011-85cb6bd3ea batch=Bbe28a0af16f6-p0-s010011-85cb6bd3ea -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020000-72e624ce3c batch=Bbe28a0af16f6-p0-s020000-72e624ce3c -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020000-72e624ce3c batch=Bbe28a0af16f6-p0-s020000-72e624ce3c -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020001-adb8629171 batch=Bbe28a0af16f6-p0-s020001-adb8629171 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020001-adb8629171 batch=Bbe28a0af16f6-p0-s020001-adb8629171 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020002-bf02b84a01 batch=Bbe28a0af16f6-p0-s020002-bf02b84a01 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020002-bf02b84a01 batch=Bbe28a0af16f6-p0-s020002-bf02b84a01 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020003-e12190891f batch=Bbe28a0af16f6-p0-s020003-e12190891f -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020003-e12190891f batch=Bbe28a0af16f6-p0-s020003-e12190891f -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020004-22105a326e batch=Bbe28a0af16f6-p0-s020004-22105a326e -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020004-22105a326e batch=Bbe28a0af16f6-p0-s020004-22105a326e -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020005-7f7a612cc8 batch=Bbe28a0af16f6-p0-s020005-7f7a612cc8 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020005-7f7a612cc8 batch=Bbe28a0af16f6-p0-s020005-7f7a612cc8 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020006-05cf30768b batch=Bbe28a0af16f6-p0-s020006-05cf30768b -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020006-05cf30768b batch=Bbe28a0af16f6-p0-s020006-05cf30768b -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020007-9ee29fd028 batch=Bbe28a0af16f6-p0-s020007-9ee29fd028 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020007-9ee29fd028 batch=Bbe28a0af16f6-p0-s020007-9ee29fd028 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020008-bb55dd0b37 batch=Bbe28a0af16f6-p0-s020008-bb55dd0b37 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020008-bb55dd0b37 batch=Bbe28a0af16f6-p0-s020008-bb55dd0b37 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020009-b81d8af98c batch=Bbe28a0af16f6-p0-s020009-b81d8af98c -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020009-b81d8af98c batch=Bbe28a0af16f6-p0-s020009-b81d8af98c -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020010-9e686a0b74 batch=Bbe28a0af16f6-p0-s020010-9e686a0b74 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020010-9e686a0b74 batch=Bbe28a0af16f6-p0-s020010-9e686a0b74 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p0-s020011-b17f0d389e batch=Bbe28a0af16f6-p0-s020011-b17f0d389e -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p0-s020011-b17f0d389e batch=Bbe28a0af16f6-p0-s020011-b17f0d389e -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s009001-4ddbc67c11 batch=Bbe28a0af16f6-p1-s009001-4ddbc67c11 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s009001-4ddbc67c11 batch=Bbe28a0af16f6-p1-s009001-4ddbc67c11 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s009002-5e96e2f741 batch=Bbe28a0af16f6-p1-s009002-5e96e2f741 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s009002-5e96e2f741 batch=Bbe28a0af16f6-p1-s009002-5e96e2f741 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010000-0ab97352cf batch=Bbe28a0af16f6-p1-s010000-0ab97352cf -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010000-0ab97352cf batch=Bbe28a0af16f6-p1-s010000-0ab97352cf -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010001-0c0c8c338d batch=Bbe28a0af16f6-p1-s010001-0c0c8c338d -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010001-0c0c8c338d batch=Bbe28a0af16f6-p1-s010001-0c0c8c338d -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010002-75b291e0cf batch=Bbe28a0af16f6-p1-s010002-75b291e0cf -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010002-75b291e0cf batch=Bbe28a0af16f6-p1-s010002-75b291e0cf -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010003-41aebca656 batch=Bbe28a0af16f6-p1-s010003-41aebca656 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010003-41aebca656 batch=Bbe28a0af16f6-p1-s010003-41aebca656 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010004-72fd7f6f98 batch=Bbe28a0af16f6-p1-s010004-72fd7f6f98 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010004-72fd7f6f98 batch=Bbe28a0af16f6-p1-s010004-72fd7f6f98 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010005-ee9313e03a batch=Bbe28a0af16f6-p1-s010005-ee9313e03a -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010005-ee9313e03a batch=Bbe28a0af16f6-p1-s010005-ee9313e03a -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010006-e896c984fb batch=Bbe28a0af16f6-p1-s010006-e896c984fb -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010006-e896c984fb batch=Bbe28a0af16f6-p1-s010006-e896c984fb -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010007-f671ed3b7b batch=Bbe28a0af16f6-p1-s010007-f671ed3b7b -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010007-f671ed3b7b batch=Bbe28a0af16f6-p1-s010007-f671ed3b7b -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010008-c3ddb2823d batch=Bbe28a0af16f6-p1-s010008-c3ddb2823d -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010008-c3ddb2823d batch=Bbe28a0af16f6-p1-s010008-c3ddb2823d -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010009-bdb6bf85ed batch=Bbe28a0af16f6-p1-s010009-bdb6bf85ed -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010009-bdb6bf85ed batch=Bbe28a0af16f6-p1-s010009-bdb6bf85ed -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010010-b374262bf2 batch=Bbe28a0af16f6-p1-s010010-b374262bf2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010010-b374262bf2 batch=Bbe28a0af16f6-p1-s010010-b374262bf2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s010011-b3d21ab715 batch=Bbe28a0af16f6-p1-s010011-b3d21ab715 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s010011-b3d21ab715 batch=Bbe28a0af16f6-p1-s010011-b3d21ab715 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020000-af17562709 batch=Bbe28a0af16f6-p1-s020000-af17562709 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020000-af17562709 batch=Bbe28a0af16f6-p1-s020000-af17562709 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020001-27250409d7 batch=Bbe28a0af16f6-p1-s020001-27250409d7 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020001-27250409d7 batch=Bbe28a0af16f6-p1-s020001-27250409d7 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020002-cc6f227f43 batch=Bbe28a0af16f6-p1-s020002-cc6f227f43 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020002-cc6f227f43 batch=Bbe28a0af16f6-p1-s020002-cc6f227f43 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020003-27aa4d690c batch=Bbe28a0af16f6-p1-s020003-27aa4d690c -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020003-27aa4d690c batch=Bbe28a0af16f6-p1-s020003-27aa4d690c -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020004-1a4b89af8a batch=Bbe28a0af16f6-p1-s020004-1a4b89af8a -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020004-1a4b89af8a batch=Bbe28a0af16f6-p1-s020004-1a4b89af8a -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020005-9fee6aaae8 batch=Bbe28a0af16f6-p1-s020005-9fee6aaae8 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020005-9fee6aaae8 batch=Bbe28a0af16f6-p1-s020005-9fee6aaae8 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020006-437b64f6d2 batch=Bbe28a0af16f6-p1-s020006-437b64f6d2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020006-437b64f6d2 batch=Bbe28a0af16f6-p1-s020006-437b64f6d2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020007-5f87aba790 batch=Bbe28a0af16f6-p1-s020007-5f87aba790 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020007-5f87aba790 batch=Bbe28a0af16f6-p1-s020007-5f87aba790 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020008-8506dbe288 batch=Bbe28a0af16f6-p1-s020008-8506dbe288 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020008-8506dbe288 batch=Bbe28a0af16f6-p1-s020008-8506dbe288 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020009-e205eae39e batch=Bbe28a0af16f6-p1-s020009-e205eae39e -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020009-e205eae39e batch=Bbe28a0af16f6-p1-s020009-e205eae39e -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020010-79c5233ed0 batch=Bbe28a0af16f6-p1-s020010-79c5233ed0 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020010-79c5233ed0 batch=Bbe28a0af16f6-p1-s020010-79c5233ed0 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p1-s020011-f69cc658bb batch=Bbe28a0af16f6-p1-s020011-f69cc658bb -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p1-s020011-f69cc658bb batch=Bbe28a0af16f6-p1-s020011-f69cc658bb -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s009003-3211a082a5 batch=Bbe28a0af16f6-p2-s009003-3211a082a5 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s009003-3211a082a5 batch=Bbe28a0af16f6-p2-s009003-3211a082a5 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s009101-20406ef26b batch=Bbe28a0af16f6-p2-s009101-20406ef26b -> not_prepared
+  old NONE             gid=txn-777 batch=Bbe28a0af16f6-p2-s009101-20406ef26b -> not_prepared
+  new NONE             gid=txn-777 batch=Bbe28a0af16f6-p2-s009102-7b4a39cffb -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s009102-7b4a39cffb batch=Bbe28a0af16f6-p2-s009102-7b4a39cffb -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010000-cf3b99f2f2 batch=Bbe28a0af16f6-p2-s010000-cf3b99f2f2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010000-cf3b99f2f2 batch=Bbe28a0af16f6-p2-s010000-cf3b99f2f2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010001-1e96283446 batch=Bbe28a0af16f6-p2-s010001-1e96283446 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010001-1e96283446 batch=Bbe28a0af16f6-p2-s010001-1e96283446 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010002-212d175417 batch=Bbe28a0af16f6-p2-s010002-212d175417 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010002-212d175417 batch=Bbe28a0af16f6-p2-s010002-212d175417 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010003-ffde73e2a7 batch=Bbe28a0af16f6-p2-s010003-ffde73e2a7 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010003-ffde73e2a7 batch=Bbe28a0af16f6-p2-s010003-ffde73e2a7 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010004-6712fb665e batch=Bbe28a0af16f6-p2-s010004-6712fb665e -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010004-6712fb665e batch=Bbe28a0af16f6-p2-s010004-6712fb665e -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010005-9058bbe243 batch=Bbe28a0af16f6-p2-s010005-9058bbe243 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010005-9058bbe243 batch=Bbe28a0af16f6-p2-s010005-9058bbe243 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010006-00994f8bb7 batch=Bbe28a0af16f6-p2-s010006-00994f8bb7 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010006-00994f8bb7 batch=Bbe28a0af16f6-p2-s010006-00994f8bb7 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010007-b4cac51eb0 batch=Bbe28a0af16f6-p2-s010007-b4cac51eb0 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010007-b4cac51eb0 batch=Bbe28a0af16f6-p2-s010007-b4cac51eb0 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010008-fb0e4d5334 batch=Bbe28a0af16f6-p2-s010008-fb0e4d5334 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010008-fb0e4d5334 batch=Bbe28a0af16f6-p2-s010008-fb0e4d5334 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010009-fbb56ab112 batch=Bbe28a0af16f6-p2-s010009-fbb56ab112 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010009-fbb56ab112 batch=Bbe28a0af16f6-p2-s010009-fbb56ab112 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010010-518273dac2 batch=Bbe28a0af16f6-p2-s010010-518273dac2 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010010-518273dac2 batch=Bbe28a0af16f6-p2-s010010-518273dac2 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s010011-20be159161 batch=Bbe28a0af16f6-p2-s010011-20be159161 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s010011-20be159161 batch=Bbe28a0af16f6-p2-s010011-20be159161 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020000-b6d0bc967a batch=Bbe28a0af16f6-p2-s020000-b6d0bc967a -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020000-b6d0bc967a batch=Bbe28a0af16f6-p2-s020000-b6d0bc967a -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020001-33c415981d batch=Bbe28a0af16f6-p2-s020001-33c415981d -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020001-33c415981d batch=Bbe28a0af16f6-p2-s020001-33c415981d -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020002-97efeef2ad batch=Bbe28a0af16f6-p2-s020002-97efeef2ad -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020002-97efeef2ad batch=Bbe28a0af16f6-p2-s020002-97efeef2ad -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020003-e521499702 batch=Bbe28a0af16f6-p2-s020003-e521499702 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020003-e521499702 batch=Bbe28a0af16f6-p2-s020003-e521499702 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020004-b6e61e7ca8 batch=Bbe28a0af16f6-p2-s020004-b6e61e7ca8 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020004-b6e61e7ca8 batch=Bbe28a0af16f6-p2-s020004-b6e61e7ca8 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020005-c34d0d03fd batch=Bbe28a0af16f6-p2-s020005-c34d0d03fd -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020005-c34d0d03fd batch=Bbe28a0af16f6-p2-s020005-c34d0d03fd -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020006-dff20fd719 batch=Bbe28a0af16f6-p2-s020006-dff20fd719 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020006-dff20fd719 batch=Bbe28a0af16f6-p2-s020006-dff20fd719 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020007-79ab90aa4b batch=Bbe28a0af16f6-p2-s020007-79ab90aa4b -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020007-79ab90aa4b batch=Bbe28a0af16f6-p2-s020007-79ab90aa4b -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020008-25a839a616 batch=Bbe28a0af16f6-p2-s020008-25a839a616 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020008-25a839a616 batch=Bbe28a0af16f6-p2-s020008-25a839a616 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020009-8de9bdfb04 batch=Bbe28a0af16f6-p2-s020009-8de9bdfb04 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020009-8de9bdfb04 batch=Bbe28a0af16f6-p2-s020009-8de9bdfb04 -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020010-c62d0bef4e batch=Bbe28a0af16f6-p2-s020010-c62d0bef4e -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020010-c62d0bef4e batch=Bbe28a0af16f6-p2-s020010-c62d0bef4e -> not_prepared
+  new NONE             gid=LG_NEW_Bbe28a0af16f6-p2-s020011-9fefc8aaf8 batch=Bbe28a0af16f6-p2-s020011-9fefc8aaf8 -> not_prepared
+  old NONE             gid=LG_OLD_Bbe28a0af16f6-p2-s020011-9fefc8aaf8 batch=Bbe28a0af16f6-p2-s020011-9fefc8aaf8 -> not_prepared
+[accept] recovery pass 2 ok=True
+==============================================================================
+ACCEPTANCE VERDICT
+[PASS] normal_commit_success_100pct
+       attempts=72 expected=72 succeeded=72 rate=1.0000 failed=0
+[PASS] three_plus_writer_containers
+[PASS] recovery_pass1_report
+[PASS] recovery_pass2_report
+[PASS] no_unattributed_pass1
+[PASS] no_unattributed_pass2
+[PASS] recovery_pass1_ok
+[PASS] recovery_pass2_ok
+[PASS] catalog_empty_after_final_recovery
+[PASS] scenario_a_old_prepared_new_drop_aborted
+[PASS] scenario_a2_both_prepared_no_decision_aborted
+[PASS] scenario_b_commit_reply_lost_committed_preserved
+[PASS] identity_collision_same_local_number_no_cross_talk
+       old_txn777={'batch_id': 'Bbe28a0af16f6-p2-s009101-20406ef26b', 'chosen_outcome': 'ABORT', 'sql_action': 'ROLLBACK_PREPARED', 'resolution': 'resolved'} new_txn777={'batch_id': 'Bbe28a0af16f6-p2-s009102-7b4a39cffb', 'chosen_outcome': 'COMMIT', 'sql_action': 'COMMIT_PREPARED', 'resolution': 'resolved'} cross_talk=0
+[PASS] committed_flows_complete_on_both_exits
+       old_rows=296 new_rows=296 expected=296 (normal_batches=72* 4 + fault_committed=8)
+[PASS] balances_match_between_authorities
+[PASS] balances_reconcile_to_flows_old
+[PASS] balances_reconcile_to_flows_new
+[PASS] second_recovery_idempotent_no_resolutions
+==============================================================================
+ACCEPTANCE_PASS
+verdict written to acceptance/.state/<experiment>/verdict.json
+[accept] orchestrator finished in 3.9s verdict_ok=True
+peer 1
+[accept] writer container peer=1 host=5ec6388e86b1 pid=1 experiment=fsbe28a0af16f64e60
+[accept] peer 1 schema ready; starting wave 1 (12 batches x 2 threads)
+[container-p1-w1] peer=1 wave=1 batch=00 OK Bbe28a0af16f6-p1-s010000-0ab97352cf 33.2ms
+[container-p1-w1] peer=1 wave=1 batch=01 OK Bbe28a0af16f6-p1-s010001-0c0c8c338d 38.2ms
+[container-p1-w1] peer=1 wave=1 batch=02 OK Bbe28a0af16f6-p1-s010002-75b291e0cf 33.0ms
+[container-p1-w1] peer=1 wave=1 batch=03 OK Bbe28a0af16f6-p1-s010003-41aebca656 32.5ms
+[container-p1-w1] peer=1 wave=1 batch=05 OK Bbe28a0af16f6-p1-s010005-ee9313e03a 13.7ms
+[container-p1-w1] peer=1 wave=1 batch=04 OK Bbe28a0af16f6-p1-s010004-72fd7f6f98 26.3ms
+[container-p1-w1] peer=1 wave=1 batch=06 OK Bbe28a0af16f6-p1-s010006-e896c984fb 21.7ms
+[container-p1-w1] peer=1 wave=1 batch=07 OK Bbe28a0af16f6-p1-s010007-f671ed3b7b 21.6ms
+[container-p1-w1] peer=1 wave=1 batch=08 OK Bbe28a0af16f6-p1-s010008-c3ddb2823d 20.8ms
+[container-p1-w1] peer=1 wave=1 batch=09 OK Bbe28a0af16f6-p1-s010009-bdb6bf85ed 41.7ms
+[container-p1-w1] peer=1 wave=1 batch=11 OK Bbe28a0af16f6-p1-s010011-b3d21ab715 19.6ms
+[container-p1-w1] peer=1 wave=1 batch=10 OK Bbe28a0af16f6-p1-s010010-b374262bf2 58.9ms
+[container-p1-w1] peer=1 wave=1 DONE 12/12 committed
+[accept] peer 1 planting fault-a
+----- fault-a stdout -----
+[fault-a] OLD prepared gid=LG_OLD_Bbe28a0af16f6-p1-s009001-4ddbc67c11 pid=89
+[fault-a] NEW open tx pid=89, terminating link
+[fault-a] NEW prepare after link drop -> OperationalError: (psycopg.errors.AdminShutdown) terminating connection due to administrator command
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+[fault:fault-a] manifest written -> /work/acceptance/.state/fsbe28a0af16f64e60/faults/fault-a.json
+[accept] peer 1 planting fault-a2
+----- fault-a2 stdout -----
+[fault-a2] both prepared old=LG_OLD_Bbe28a0af16f6-p1-s009002-5e96e2f741 new=LG_NEW_Bbe28a0af16f6-p1-s009002-5e96e2f741
+[fault:fault-a2] manifest written -> /work/acceptance/.state/fsbe28a0af16f64e60/faults/fault-a2.json
+[accept] peer 1 ready marker written; waiting for recovery.done (reload)
+[accept] peer 1 starting post-reload wave 2 as a fresh worker process
+----- peer1-wave2 stdout -----
+[worker-p1-w2] peer=1 wave=2 batch=00 OK Bbe28a0af16f6-p1-s020000-af17562709 25.2ms
+[worker-p1-w2] peer=1 wave=2 batch=01 OK Bbe28a0af16f6-p1-s020001-27250409d7 36.9ms
+[worker-p1-w2] peer=1 wave=2 batch=02 OK Bbe28a0af16f6-p1-s020002-cc6f227f43 19.0ms
+[worker-p1-w2] peer=1 wave=2 batch=03 OK Bbe28a0af16f6-p1-s020003-27aa4d690c 14.5ms
+[worker-p1-w2] peer=1 wave=2 batch=04 OK Bbe28a0af16f6-p1-s020004-1a4b89af8a 15.9ms
+[worker-p1-w2] peer=1 wave=2 batch=05 OK Bbe28a0af16f6-p1-s020005-9fee6aaae8 15.8ms
+[worker-p1-w2] peer=1 wave=2 batch=06 OK Bbe28a0af16f6-p1-s020006-437b64f6d2 14.4ms
+[worker-p1-w2] peer=1 wave=2 batch=07 OK Bbe28a0af16f6-p1-s020007-5f87aba790 14.3ms
+[worker-p1-w2] peer=1 wave=2 batch=08 OK Bbe28a0af16f6-p1-s020008-8506dbe288 16.3ms
+[worker-p1-w2] peer=1 wave=2 batch=09 OK Bbe28a0af16f6-p1-s020009-e205eae39e 13.4ms
+[worker-p1-w2] peer=1 wave=2 batch=10 OK Bbe28a0af16f6-p1-s020010-79c5233ed0 11.4ms
+[worker-p1-w2] peer=1 wave=2 batch=11 OK Bbe28a0af16f6-p1-s020011-f69cc658bb 12.9ms
+[worker-p1-w2] peer=1 wave=2 DONE 12/12 committed
+[accept] peer 1 completed both waves and fault duties
+peer 2
+[accept] writer container peer=2 host=63c583916186 pid=1 experiment=fsbe28a0af16f64e60
+[accept] peer 2 schema ready; starting wave 1 (12 batches x 2 threads)
+[container-p2-w1] peer=2 wave=1 batch=00 OK Bbe28a0af16f6-p2-s010000-cf3b99f2f2 30.4ms
+[container-p2-w1] peer=2 wave=1 batch=02 OK Bbe28a0af16f6-p2-s010002-212d175417 32.2ms
+[container-p2-w1] peer=2 wave=1 batch=01 OK Bbe28a0af16f6-p2-s010001-1e96283446 72.1ms
+[container-p2-w1] peer=2 wave=1 batch=04 OK Bbe28a0af16f6-p2-s010004-6712fb665e 20.2ms
+[container-p2-w1] peer=2 wave=1 batch=05 OK Bbe28a0af16f6-p2-s010005-9058bbe243 20.2ms
+[container-p2-w1] peer=2 wave=1 batch=06 OK Bbe28a0af16f6-p2-s010006-00994f8bb7 22.4ms
+[container-p2-w1] peer=2 wave=1 batch=07 OK Bbe28a0af16f6-p2-s010007-b4cac51eb0 13.4ms
+[container-p2-w1] peer=2 wave=1 batch=08 OK Bbe28a0af16f6-p2-s010008-fb0e4d5334 27.1ms
+[container-p2-w1] peer=2 wave=1 batch=03 OK Bbe28a0af16f6-p2-s010003-ffde73e2a7 120.4ms
+[container-p2-w1] peer=2 wave=1 batch=09 OK Bbe28a0af16f6-p2-s010009-fbb56ab112 19.0ms
+[container-p2-w1] peer=2 wave=1 batch=10 OK Bbe28a0af16f6-p2-s010010-518273dac2 25.6ms
+[container-p2-w1] peer=2 wave=1 batch=11 OK Bbe28a0af16f6-p2-s010011-20be159161 19.0ms
+[container-p2-w1] peer=2 wave=1 DONE 12/12 committed
+[accept] peer 2 planting fault-b
+----- fault-b stdout -----
+[fault-b] both prepared old=LG_OLD_Bbe28a0af16f6-p2-s009003-3211a082a5 new=LG_NEW_Bbe28a0af16f6-p2-s009003-3211a082a5
+[fault-b] durable COMMIT decision written on both sides
+[fault-b] OLD COMMIT PREPARED acknowledged
+[fault-b] NEW COMMIT PREPARED acknowledged (final confirmation lost to caller)
+[fault:fault-b] manifest written -> /work/acceptance/.state/fsbe28a0af16f64e60/faults/fault-b.json
+[accept] peer 2 planting fault-collision
+----- fault-collision stdout -----
+[collision] X OLD prepared raw gid=txn-777
+[collision] X NEW link dropped: OperationalError: (psycopg.errors.AdminShutdown) terminating connection due to administrator command
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+[collision] Y OLD qualified=LG_OLD_Bbe28a0af16f6-p2-s009102-7b4a39cffb; Y NEW raw gid=txn-777
+[collision] Y OLD committed; Y NEW txn-777 left prepared with COMMIT decision
+[fault:collision] manifest written -> /work/acceptance/.state/fsbe28a0af16f64e60/faults/collision.json
+[accept] peer 2 ready marker written; waiting for recovery.done (reload)
+[accept] peer 2 starting post-reload wave 2 as a fresh worker process
+----- peer2-wave2 stdout -----
+[worker-p2-w2] peer=2 wave=2 batch=00 OK Bbe28a0af16f6-p2-s020000-b6d0bc967a 32.4ms
+[worker-p2-w2] peer=2 wave=2 batch=01 OK Bbe28a0af16f6-p2-s020001-33c415981d 43.2ms
+[worker-p2-w2] peer=2 wave=2 batch=02 OK Bbe28a0af16f6-p2-s020002-97efeef2ad 18.3ms
+[worker-p2-w2] peer=2 wave=2 batch=03 OK Bbe28a0af16f6-p2-s020003-e521499702 17.0ms
+[worker-p2-w2] peer=2 wave=2 batch=04 OK Bbe28a0af16f6-p2-s020004-b6e61e7ca8 16.5ms
+[worker-p2-w2] peer=2 wave=2 batch=05 OK Bbe28a0af16f6-p2-s020005-c34d0d03fd 12.7ms
+[worker-p2-w2] peer=2 wave=2 batch=06 OK Bbe28a0af16f6-p2-s020006-dff20fd719 17.5ms
+[worker-p2-w2] peer=2 wave=2 batch=07 OK Bbe28a0af16f6-p2-s020007-79ab90aa4b 18.4ms
+[worker-p2-w2] peer=2 wave=2 batch=08 OK Bbe28a0af16f6-p2-s020008-25a839a616 15.2ms
+[worker-p2-w2] peer=2 wave=2 batch=09 OK Bbe28a0af16f6-p2-s020009-8de9bdfb04 14.6ms
+[worker-p2-w2] peer=2 wave=2 batch=10 OK Bbe28a0af16f6-p2-s020010-c62d0bef4e 15.3ms
+[worker-p2-w2] peer=2 wave=2 batch=11 OK Bbe28a0af16f6-p2-s020011-9fefc8aaf8 13.2ms
+[worker-p2-w2] peer=2 wave=2 DONE 12/12 committed
+[accept] peer 2 completed both waves and fault duties

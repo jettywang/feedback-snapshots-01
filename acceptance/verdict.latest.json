@@ -1,0 +1,251 @@
+{
+  "ok": true,
+  "generated_at": "2026-12-08T17:29:10.208001+00:00",
+  "peer_count": 3,
+  "checks": [
+    {
+      "name": "normal_commit_success_100pct",
+      "ok": true,
+      "detail": "attempts=72 expected=72 succeeded=72 rate=1.0000 failed=0"
+    },
+    {
+      "name": "three_plus_writer_containers",
+      "ok": true,
+      "detail": "peers_with_stats=[0, 1, 2]"
+    },
+    {
+      "name": "recovery_pass1_report",
+      "ok": true,
+      "detail": "keys=['actions', 'batches', 'ok', 'pass_index', 'prepared_after', 'prepared_seen', 'unattributed', 'verification_failures']"
+    },
+    {
+      "name": "recovery_pass2_report",
+      "ok": true,
+      "detail": "ok=True"
+    },
+    {
+      "name": "no_unattributed_pass1",
+      "ok": true,
+      "detail": "unattributed=[]"
+    },
+    {
+      "name": "no_unattributed_pass2",
+      "ok": true,
+      "detail": "unattributed=[]"
+    },
+    {
+      "name": "recovery_pass1_ok",
+      "ok": true,
+      "detail": "failures=[]"
+    },
+    {
+      "name": "recovery_pass2_ok",
+      "ok": true,
+      "detail": "failures=[]"
+    },
+    {
+      "name": "catalog_empty_after_final_recovery",
+      "ok": true,
+      "detail": "old=[] new=[] pass2_seen={'old': [], 'new': []}"
+    },
+    {
+      "name": "scenario_a_old_prepared_new_drop_aborted",
+      "ok": true,
+      "detail": "bid=Bbe28a0af16f6-p1-s009001-4ddbc67c11 action={'side': 'old', 'gid': 'LG_OLD_Bbe28a0af16f6-p1-s009001-4ddbc67c11', 'batch_id': 'Bbe28a0af16f6-p1-s009001-4ddbc67c11', 'chosen_outcome': 'ABORT', 'resolution': 'resolved', 'sql_action': 'ROLLBACK_PREPARED', 'detail': 'no durable COMMIT decision (prepare-phase interruption) -> deterministic abort'} batch_outcome=ABORT verified=True old_rows=0"
+    },
+    {
+      "name": "scenario_a2_both_prepared_no_decision_aborted",
+      "ok": true,
+      "detail": "bid=Bbe28a0af16f6-p1-s009002-5e96e2f741 old=resolved new=resolved"
+    },
+    {
+      "name": "scenario_b_commit_reply_lost_committed_preserved",
+      "ok": true,
+      "detail": "bid=Bbe28a0af16f6-p2-s009003-3211a082a5 outcome=COMMIT verified=new: 4 flows intact; old: 4 flows intact old_rows=4 new_rows=4"
+    },
+    {
+      "name": "identity_collision_same_local_number_no_cross_talk",
+      "ok": true,
+      "detail": "old_txn777={'batch_id': 'Bbe28a0af16f6-p2-s009101-20406ef26b', 'chosen_outcome': 'ABORT', 'sql_action': 'ROLLBACK_PREPARED', 'resolution': 'resolved'} new_txn777={'batch_id': 'Bbe28a0af16f6-p2-s009102-7b4a39cffb', 'chosen_outcome': 'COMMIT', 'sql_action': 'COMMIT_PREPARED', 'resolution': 'resolved'} cross_talk=0"
+    },
+    {
+      "name": "committed_flows_complete_on_both_exits",
+      "ok": true,
+      "detail": "old_rows=296 new_rows=296 expected=296 (normal_batches=72* 4 + fault_committed=8)"
+    },
+    {
+      "name": "balances_match_between_authorities",
+      "ok": true,
+      "detail": "old_accounts=14 new_accounts=14 equal=True"
+    },
+    {
+      "name": "balances_reconcile_to_flows_old",
+      "ok": true,
+      "detail": "balance={'acct-alpha': -2000, 'acct-beta': 300, 'acct-delta': -2200, 'acct-epsilon': 1100, 'acct-gamma': 0, 'acct-zeta': 2700, 'coll-y-0': -600, 'coll-y-1': -1000, 'coll-y-2': 700, 'coll-y-3': 300, 'fault-b-0': -900, 'fault-b-1': 800, 'fault-b-2': 400, 'fault-b-3': 400} flow_sum={'acct-alpha': -2000, 'acct-beta': 300, 'acct-delta': -2200, 'acct-epsilon': 1100, 'acct-gamma': 0, 'acct-zeta': 2700, 'coll-y-0': -600, 'coll-y-1': -1000, 'coll-y-2': 700, 'coll-y-3': 300, 'fault-b-0': -900, 'fault-b-1': 800, 'fault-b-2': 400, 'fault-b-3': 400}"
+    },
+    {
+      "name": "balances_reconcile_to_flows_new",
+      "ok": true,
+      "detail": "balance={'acct-alpha': -2000, 'acct-beta': 300, 'acct-delta': -2200, 'acct-epsilon': 1100, 'acct-gamma': 0, 'acct-zeta': 2700, 'coll-y-0': -600, 'coll-y-1': -1000, 'coll-y-2': 700, 'coll-y-3': 300, 'fault-b-0': -900, 'fault-b-1': 800, 'fault-b-2': 400, 'fault-b-3': 400} flow_sum={'acct-alpha': -2000, 'acct-beta': 300, 'acct-delta': -2200, 'acct-epsilon': 1100, 'acct-gamma': 0, 'acct-zeta': 2700, 'coll-y-0': -600, 'coll-y-1': -1000, 'coll-y-2': 700, 'coll-y-3': 300, 'fault-b-0': -900, 'fault-b-1': 800, 'fault-b-2': 400, 'fault-b-3': 400}"
+    },
+    {
+      "name": "second_recovery_idempotent_no_resolutions",
+      "ok": true,
+      "detail": "pass2_resolving_actions=0"
+    }
+  ],
+  "normal": {
+    "attempts": 72,
+    "succeeded": 72,
+    "success_rate": 1.0,
+    "expected_attempts": 72,
+    "stats_files": [
+      {
+        "peer": 0,
+        "wave": 1,
+        "attempts": 12,
+        "succeeded": 12
+      },
+      {
+        "peer": 0,
+        "wave": 2,
+        "attempts": 12,
+        "succeeded": 12
+      },
+      {
+        "peer": 1,
+        "wave": 1,
+        "attempts": 12,
+        "succeeded": 12
+      },
+      {
+        "peer": 1,
+        "wave": 2,
+        "attempts": 12,
+        "succeeded": 12
+      },
+      {
+        "peer": 2,
+        "wave": 1,
+        "attempts": 12,
+        "succeeded": 12
+      },
+      {
+        "peer": 2,
+        "wave": 2,
+        "attempts": 12,
+        "succeeded": 12
+      }
+    ]
+  },
+  "fault_manifests": {
+    "fault-a": {
+      "name": "fault-a",
+      "batch_id": "Bbe28a0af16f6-p1-s009001-4ddbc67c11",
+      "expected_outcome": "ABORT",
+      "flow_count": 4,
+      "gids": {
+        "old": "LG_OLD_Bbe28a0af16f6-p1-s009001-4ddbc67c11",
+        "new": "LG_NEW_Bbe28a0af16f6-p1-s009001-4ddbc67c11"
+      },
+      "old_prepared": true,
+      "new_link_terminated_pid": 89,
+      "terminate_result": true,
+      "new_prepare_error": "OperationalError: (psycopg.errors.AdminShutdown) terminating connection due to administrator command\n(Background on this error at: https://sqlalche.me/e/21/e3q8)",
+      "note": "old prepared then new connection dropped; no COMMIT decision",
+      "planted_at": 1796750947.2723699
+    },
+    "fault-a2": {
+      "name": "fault-a2",
+      "batch_id": "Bbe28a0af16f6-p1-s009002-5e96e2f741",
+      "expected_outcome": "ABORT",
+      "flow_count": 4,
+      "gids": {
+        "old": "LG_OLD_Bbe28a0af16f6-p1-s009002-5e96e2f741",
+        "new": "LG_NEW_Bbe28a0af16f6-p1-s009002-5e96e2f741"
+      },
+      "old_prepared": true,
+      "new_prepared": true,
+      "note": "both sides prepared; coordinator died before COMMIT decision",
+      "planted_at": 1796750947.7619934
+    },
+    "fault-b": {
+      "name": "fault-b",
+      "batch_id": "Bbe28a0af16f6-p2-s009003-3211a082a5",
+      "expected_outcome": "COMMIT",
+      "flow_count": 4,
+      "gids": {
+        "old": "LG_OLD_Bbe28a0af16f6-p2-s009003-3211a082a5",
+        "new": "LG_NEW_Bbe28a0af16f6-p2-s009003-3211a082a5"
+      },
+      "old_prepared": false,
+      "new_prepared": false,
+      "note": "commit decision durable; both commits landed; process dies before DONE/ack",
+      "planted_at": 1796750947.2898808
+    },
+    "collision": {
+      "name": "collision",
+      "x": {
+        "batch_id": "Bbe28a0af16f6-p2-s009101-20406ef26b",
+        "side": "old",
+        "gid": "txn-777",
+        "expected_outcome": "ABORT",
+        "flow_count": 4,
+        "new_qualified_gid": "LG_NEW_Bbe28a0af16f6-p2-s009101-20406ef26b",
+        "new_prepare_error": "OperationalError: (psycopg.errors.AdminShutdown) terminating connection due to administrator command\n(Background on this error at: https://sqlalche.me/e/21/e3q8)"
+      },
+      "y": {
+        "batch_id": "Bbe28a0af16f6-p2-s009102-7b4a39cffb",
+        "side": "new",
+        "gid": "txn-777",
+        "expected_outcome": "COMMIT",
+        "flow_count": 4,
+        "old_qualified_gid": "LG_OLD_Bbe28a0af16f6-p2-s009102-7b4a39cffb"
+      },
+      "note": "identical local GID txn-777 on both authorities for different batches/outcomes",
+      "planted_at": 1796750947.8000212
+    }
+  },
+  "recovery_pass1_summary": null,
+  "catalog_final": {
+    "old_prepared": [],
+    "new_prepared": [],
+    "old_flow_rows": 296,
+    "new_flow_rows": 296,
+    "expected_rows_per_side": 296
+  },
+  "balances": {
+    "old": {
+      "acct-alpha": -2000,
+      "acct-beta": 300,
+      "acct-delta": -2200,
+      "acct-epsilon": 1100,
+      "acct-gamma": 0,
+      "acct-zeta": 2700,
+      "coll-y-0": -600,
+      "coll-y-1": -1000,
+      "coll-y-2": 700,
+      "coll-y-3": 300,
+      "fault-b-0": -900,
+      "fault-b-1": 800,
+      "fault-b-2": 400,
+      "fault-b-3": 400
+    },
+    "new": {
+      "acct-alpha": -2000,
+      "acct-beta": 300,
+      "acct-delta": -2200,
+      "acct-epsilon": 1100,
+      "acct-gamma": 0,
+      "acct-zeta": 2700,
+      "coll-y-0": -600,
+      "coll-y-1": -1000,
+      "coll-y-2": 700,
+      "coll-y-3": 300,
+      "fault-b-0": -900,
+      "fault-b-1": 800,
+      "fault-b-2": 400,
+      "fault-b-3": 400
+    }
+  }
+}
