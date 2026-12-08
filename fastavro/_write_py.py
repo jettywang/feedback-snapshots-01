@@ -22,7 +22,7 @@ from .validation import _validate
 from .read import HEADER_SCHEMA, SYNC_SIZE, MAGIC, reader
 from .logical_writers import LOGICAL_WRITERS
 from .schema import extract_record_type, extract_logical_type, parse_schema
-from ._write_common import _is_appendable
+from ._write_common import _is_appendable, _validate_appendable
 from .types import Schema, NamedSchemas
 
 
@@ -537,6 +537,10 @@ class Writer(GenericWriter):
             codec = avro_reader.metadata.get("avro.codec", "null")
 
             self.sync_marker = header["sync"]
+
+            # Refuse to append to a file whose last block is incomplete so that
+            # a failed previous write cannot turn into an unreadable file.
+            _validate_appendable(avro_reader)
 
             # Seek to the end of the file
             self.encoder._fo.seek(0, 2)

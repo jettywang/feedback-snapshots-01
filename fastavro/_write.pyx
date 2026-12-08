@@ -23,7 +23,7 @@ from ._logical_writers import LOGICAL_WRITERS
 from ._validation import _validate
 from ._read import HEADER_SCHEMA, SYNC_SIZE, MAGIC, reader
 from ._schema import extract_record_type, extract_logical_type, parse_schema
-from ._write_common import _is_appendable
+from ._write_common import _is_appendable, _validate_appendable
 
 CYTHON_MODULE = 1  # Tests check this to confirm whether using the Cython code.
 
@@ -685,6 +685,10 @@ cdef class Writer:
             codec = avro_reader.metadata.get("avro.codec", "null")
 
             self.sync_marker = header["sync"]
+
+            # Refuse to append to a file whose last block is incomplete so that
+            # a failed previous write cannot turn into an unreadable file.
+            _validate_appendable(avro_reader)
 
             # Seek to the end of the file
             self.fo.seek(0, 2)
