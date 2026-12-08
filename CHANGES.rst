@@ -5,6 +5,16 @@
 6.4 (unreleased)
 ----------------
 
+- Add ``test_read_current_dependency``: a FileStorage-based harness showing
+  that a transaction which reads an object from its cache to derive a write
+  to a *different* object must call ``Connection.readCurrent`` on the read
+  object, otherwise a stale derivation can be committed next to the newer
+  read object.  The harness covers a crash/truncation interleaving and a
+  pack/compaction interleaving, a safe control depending only on an
+  unrelated object, an independent reopen comparison of rule, stats and the
+  log tail, and an in-process throughput check that keeps the guarded path
+  at >= 85% of the plain path.  See ``demo/pricing_read_dependency.py``.
+
 
 6.3 (2026-04-14)
 ----------------
