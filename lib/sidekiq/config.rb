@@ -17,6 +17,9 @@ module Sidekiq
       poll_interval_average: nil,
       average_scheduled_poll_interval: 5,
       on_complex_arguments: :raise,
+      # max fetch retries per second, per capsule, while Redis is unhealthy;
+      # see Sidekiq::FetchThrottle
+      fetch_retry_rate: 4,
       # if the Iterable job runs longer than this value (in seconds), then the job
       # will be interrupted after the current iteration and re-enqueued at the back of the queue
       max_iteration_runtime: nil,

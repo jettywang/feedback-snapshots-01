@@ -28,6 +28,16 @@ describe Sidekiq::Capsule do
     assert_equal "world", two.redis { |c| c.get("hello") }
   end
 
+  it "provides its own fetch throttle" do
+    one = @cap
+    two = Sidekiq::Capsule.new("foo", @config)
+
+    # the throttle is cached per capsule
+    assert_equal one.fetch_throttle, one.fetch_throttle
+    # and independent between capsules
+    refute_equal one.fetch_throttle, two.fetch_throttle
+  end
+
   it "parses queues correctly" do
     cap = @cap
     assert_equal ["default"], cap.queues

@@ -194,6 +194,21 @@ describe Sidekiq::Processor do
 
       assert_instance_of StandardError, errors.last[:exception]
     end
+
+    it "converges fetch retries through the capsule's throttle" do
+      fetch_stub = lambda { raise StandardError, "fetch exception" }
+      throttled = 0
+      throttle = @processor.capsule.fetch_throttle
+      capture_logging(@config) do
+        @processor.capsule.fetcher.stub(:retrieve_work, fetch_stub) do
+          throttle.stub(:throttle, ->(*) { throttled += 1 }) do
+            @processor.send(:process_one)
+          end
+        end
+      end
+
+      assert_equal 1, throttled
+    end
   end
 
   describe "acknowledgement" do

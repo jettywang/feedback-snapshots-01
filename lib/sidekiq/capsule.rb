@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "sidekiq/component"
+require "sidekiq/fetch_throttle"
 
 module Sidekiq
   # A Sidekiq::Capsule is the set of resources necessary to
@@ -51,6 +52,13 @@ module Sidekiq
     end
 
     def stop
+    end
+
+    # Shared by all of this capsule's processor threads to converge fetch
+    # retries when Redis is unhealthy. Each capsule gets its own throttle
+    # so one capsule's Redis trouble never slows another capsule's fetch.
+    def fetch_throttle
+      @fetch_throttle ||= Sidekiq::FetchThrottle.new(self[:fetch_retry_rate] || Sidekiq::FetchThrottle::DEFAULT_RATE)
     end
 
     # Sidekiq checks queues in three modes:

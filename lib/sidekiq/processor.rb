@@ -116,7 +116,9 @@ module Sidekiq
         @down = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
         handle_exception(ex)
       end
-      sleep(1)
+      # Converge this capsule's fetch retries through its shared throttle
+      # so N threads don't storm Redis with N connection attempts/second.
+      capsule.fetch_throttle.throttle(method(:stopping?))
       nil
     end
 

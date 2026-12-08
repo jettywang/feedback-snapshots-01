@@ -5,6 +5,13 @@
 8.1.8
 ----------
 
+- Converge fetch retries when Redis is unhealthy: each capsule now paces its
+  processors' fetch retries through a shared token bucket (default 4
+  retries/second, i.e. at most 8 new Redis connections/second with the
+  default `reconnect_attempts: 1`; tunable via `config[:fetch_retry_rate]`)
+  instead of every thread retrying once per second. A flapping Redis no
+  longer causes a connection/CPU storm that starves healthy capsules in the
+  same process, and a recovered capsule resumes fetching within ~250ms.
 - Define job class attributes once instead of a set of closures per job class, saving ~6KB of retained memory per job class
 - Fix cancellation of iterable jobs before their first checkpoint [#7099]
 - Do not count or log an interrupted iterable job as a failure [#7103]
