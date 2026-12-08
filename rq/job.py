@@ -952,18 +952,34 @@ class Job:
 
         return Result.all(self, serializer=self.serializer)
 
-    def latest_result(self, timeout: int = 0) -> Result | None:
+    def latest_result(
+        self,
+        timeout: int = 0,
+        execution_id: str | None = None,
+        last_id: str | None = None,
+        deadline: float | None = None,
+    ) -> Result | None:
         """Get the latest job result.
 
         Args:
             timeout (int, optional): Number of seconds to block waiting for a result. Defaults to 0 (no blocking).
+            execution_id (str, optional): Only return results produced by this execution.
+            last_id (str, optional): Only return results newer than this result stream ID.
+            deadline (float, optional): Absolute monotonic deadline for the blocking wait.
 
         Returns:
             result (Result): The Result object
         """
         from .results import Result
 
-        return Result.fetch_latest(self, serializer=self.serializer, timeout=timeout)
+        return Result.fetch_latest(
+            self,
+            serializer=self.serializer,
+            timeout=timeout,
+            execution_id=execution_id,
+            last_id=last_id,
+            deadline=deadline,
+        )
 
     def restore(self, raw_data) -> Any:
         """Overwrite properties with the provided values stored in Redis.

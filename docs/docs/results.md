@@ -63,6 +63,37 @@ job = queue.enqueue(sleep_for_10_seconds)
 result = job.latest_result(timeout=60)  # Will hang for about 10 seconds.
 ```
 
+### Attributing a wait to an execution and a deadline
+
+When jobs are retried, re-enqueued under the same ID, or the Redis backing
+them is switched, result streams can contain entries from more than one
+execution. `latest_result()` accepts three optional arguments so a wait
+returns exactly the result it is entitled to:
+
+* `execution_id` - only return results produced by this execution, so a late
+  result of an older execution never replaces the current one.
+* `last_id` - only return results whose stream ID is strictly newer, letting a
+  caller ignore every result it has already observed.
+* `deadline` - absolute monotonic timestamp (from `time.monotonic()`) at which
+  the wait must end. When combined with `timeout`, the earlier limit applies,
+  so a wait re-issued after a connection cutover can inherit the original
+  caller's deadline instead of restarting the clock.
+
+```python
+import time
+
+deadline = time.monotonic() + 30
+result = job.latest_result(timeout=10, deadline=deadline)
+if result is None:
+    # Re-issue the wait elsewhere, still bounded by the original deadline.
+    result = Job.fetch(job.id, connection=new_redis).latest_result(
+        timeout=10, deadline=deadline, last_id=result_id_already_seen
+    )
+
+# Wait specifically for one execution; stale results of other executions are skipped.
+result = job.latest_result(timeout=30, execution_id=execution.id)
+```
+
 ### Result TTL
 Results are written back to Redis with a limited lifetime (via a Redis
 expiring key), which is merely to avoid ever-growing Redis databases.

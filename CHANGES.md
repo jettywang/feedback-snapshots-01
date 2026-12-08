@@ -11,6 +11,7 @@
 * Fixed typos in the documentation and docstrings. Thanks @sarankumar1325!
 * Ensure jobs that are rate limited in the same second are enqueued in the right order. Thanks @anish-yen!
 * Fixed Redis connection leak in `get_unique_enqueue_script()`. Thanks @ericdelorefice!
+* `Result.fetch_latest()` and `Job.latest_result()` now accept `execution_id`, `last_id` and a monotonic `deadline`, so long-polling waits can be attributed to a specific execution, skip results already observed and share one deadline across a Redis cutover instead of restarting the timeout.
 
 ### RQ 3.0 (2026-10-28)
 

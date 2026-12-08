@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 import zlib
 from base64 import b64decode, b64encode
 from datetime import datetime, timezone
@@ -12,6 +13,9 @@ from .defaults import RQ_KEY_PREFIX, UNSERIALIZABLE_RETURN_VALUE_PAYLOAD
 from .job import Job
 from .serializers import resolve_serializer
 from .utils import decode_redis_hash, now
+
+# Special stream ID that sorts before every real entry, i.e. "read from the start".
+FIRST_STREAM_ID = '0-0'
 
 
 class Result:
@@ -249,34 +253,117 @@ class Result:
         """
         return None
 
+    @staticmethod
+    def _matches(
+        result: 'Result',
+        execution_id: str | None,
+        last_id: str | None,
+    ) -> bool:
+        """Whether a restored result satisfies the caller's attribution fencing.
+
+        `last_id` fences stream position (a result from an earlier round must be
+        ignored) and `execution_id` fences the producing execution, so a late result
+        of an older execution can never replace the current execution's result.
+        """
+        if last_id is not None and result.id is not None and result.id <= last_id:
+            return False
+        if execution_id is not None and result.execution_id != execution_id:
+            return False
+        return True
+
     @classmethod
-    def fetch_latest(cls, job: Job, serializer=None, timeout: int = 0) -> Result | None:
+    def _restore_if_matching(
+        cls,
+        job: Job,
+        entry: tuple,
+        serializer,
+        execution_id: str | None,
+        last_id: str | None,
+    ) -> tuple['Result | None', str]:
+        """Restore a stream entry, returning (result_or_None, entry_stream_id).
+
+        Returns None when the entry does not match the requested attribution.
+        """
+        result_id, payload = entry
+        result_id = result_id.decode()
+        result = cls.restore(job.id, result_id, payload, connection=job.connection, serializer=serializer)
+        if cls._matches(result, execution_id, last_id):
+            return result, result_id
+        return None, result_id
+
+    @classmethod
+    def fetch_latest(
+        cls,
+        job: Job,
+        serializer=None,
+        timeout: int = 0,
+        execution_id: str | None = None,
+        last_id: str | None = None,
+        deadline: float | None = None,
+    ) -> Result | None:
         """Returns the latest result for given job instance or ID.
 
-        If a non-zero timeout is provided, block for a result until timeout is reached.
+        If a non-zero timeout is provided, block for a matching result until the
+        timeout is reached. Attribution can be constrained with:
+
+        - `last_id`: only results whose stream ID is strictly newer are returned,
+          letting a caller ignore every result it has already observed.
+        - `execution_id`: only results produced by this execution are returned,
+          keeping a late result from an older execution (for example one still
+          pointed at a decommissioned Redis) from replacing the current one.
+        - `deadline`: absolute monotonic timestamp (as returned by
+          `time.monotonic()`) at which the wait must end. Combined with `timeout`
+          the earlier of the two limits applies, so a re-issued wait inherits the
+          original caller's deadline instead of restarting the clock.
         """
         if serializer is None:
             serializer = job.serializer
-        if timeout:
-            # Unlike blpop, xread timeout is in milliseconds. "0-0" is the special value for the
-            # first item in the stream, like '-' for xrevrange.
-            timeout_ms = timeout * 1000
-            response = job.connection.xread({cls.get_key(job.id): '0-0'}, block=timeout_ms)
-            if not response:
-                return None
-            response = response[0]  # Querying single stream only.
-            response = response[1]  # Xread also returns Result.id, which we don't need.
-            result_id, payload = response[-1]  # Take most recent result.
+        key = cls.get_key(job.id)
+        # `fence_id` filters already-observed entries; `cursor` is the XREAD position.
+        # They start equal but the cursor advances past every read entry, including
+        # ones rejected by the attribution fence.
+        fence_id = last_id or FIRST_STREAM_ID
 
-        else:
+        if not timeout and deadline is None:
             # If not blocking, use xrevrange to load a single result (as xread will load them all).
-            response = job.connection.xrevrange(cls.get_key(job.id), '+', '-', count=1)
-            if not response:
-                return None
-            result_id, payload = response[0]
+            response = job.connection.xrevrange(key, '+', '-')
+            for entry in response:  # Newest first; the first matching entry is the answer.
+                result, _ = cls._restore_if_matching(job, entry, serializer, execution_id, fence_id)
+                if result is not None:
+                    return result
+            return None
 
-        res = cls.restore(job.id, result_id.decode(), payload, connection=job.connection, serializer=serializer)
-        return res
+        # Normalize the relative timeout onto the same monotonic clock as an explicit
+        # deadline so a wait that skips stale entries never restarts the full window.
+        timeout_deadline = time.monotonic() + timeout if timeout else None
+        if deadline is None:
+            deadline = timeout_deadline
+        elif timeout_deadline is not None:
+            deadline = min(deadline, timeout_deadline)
+
+        cursor = fence_id
+        # Unlike blpop, xread timeout is in milliseconds. Block relative to the
+        # caller-owned deadline, returning None as soon as it expires.
+        while True:
+            # Redis treats block=0 as an infinite block, so always pass at least 1 ms.
+            remaining_ms = max(1, int((deadline - time.monotonic()) * 1000))
+            if time.monotonic() >= deadline:
+                return None
+
+            response = job.connection.xread({key: cursor}, block=remaining_ms)
+            if not response:
+                # xread returns when the block elapsed; the deadline is re-checked on the next loop.
+                continue
+
+            entries = response[0][1]  # Querying a single stream; xread also returns Result.id.
+            # Advance the read cursor across the whole batch first. Otherwise, when the
+            # newest entry is skipped by the fence, the next XREAD would re-read it forever.
+            cursor = entries[-1][0].decode()
+            # Entries arrive oldest -> newest; walk backwards to prefer the freshest match.
+            for entry in reversed(entries):
+                result, _ = cls._restore_if_matching(job, entry, serializer, execution_id, fence_id)
+                if result is not None:
+                    return result
 
     @classmethod
     def get_key(cls, job_id):

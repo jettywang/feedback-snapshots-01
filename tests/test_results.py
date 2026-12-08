@@ -1,4 +1,5 @@
 import tempfile
+import threading
 import time
 from datetime import timedelta
 
@@ -359,3 +360,135 @@ class TestResult(RQTestCase):
         Result.create(job, Result.Type.SUCCESSFUL, ttl=10, return_value=2)
         result_blocking = Result.fetch_latest(job, timeout=1)
         self.assertEqual(result_blocking.return_value, 2)
+
+    def test_fetch_latest_filters_by_execution_id(self):
+        """Only results produced by the requested execution are returned."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+
+        old_result = Result.create(
+            job, Result.Type.FAILED, ttl=10, exc_string='stale', execution_id='exec-old'
+        )
+        new_result = Result.create(
+            job, Result.Type.SUCCESSFUL, ttl=10, return_value=42, execution_id='exec-new'
+        )
+
+        # Non-blocking: the newest matching result for each execution.
+        self.assertEqual(Result.fetch_latest(job, execution_id='exec-new'), new_result)
+        self.assertEqual(Result.fetch_latest(job, execution_id='exec-old'), old_result)
+        self.assertIsNone(Result.fetch_latest(job, execution_id='exec-unknown'))
+
+        # Blocking: a late result of the old execution cannot satisfy a new-execution wait.
+        self.assertEqual(
+            Result.fetch_latest(job, timeout=1, execution_id='exec-new'), new_result
+        )
+
+    def test_fetch_latest_respects_last_id_fence(self):
+        """Results at or older than last_id are never returned."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+
+        first = Result.create(job, Result.Type.SUCCESSFUL, ttl=10, return_value=1)
+        second = Result.create(job, Result.Type.SUCCESSFUL, ttl=10, return_value=2)
+
+        self.assertEqual(Result.fetch_latest(job, last_id=first.id), second)
+        self.assertEqual(Result.fetch_latest(job, last_id=second.id), None)
+
+        # The same fence applies to a blocking wait.
+        started_at = time.time()
+        self.assertIsNone(Result.fetch_latest(job, timeout=1, last_id=second.id))
+        self.assertGreaterEqual(time.time() - started_at, 1)
+
+    def test_blocking_fetch_skips_stale_entries_until_matching_result(self):
+        """A blocking wait ignores stale entries and returns the next matching one."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+
+        stale = Result.create(
+            job, Result.Type.FAILED, ttl=10, exc_string='late failure', execution_id='exec-old'
+        )
+
+        def add_new_result():
+            time.sleep(0.3)
+            Result.create(
+                job, Result.Type.SUCCESSFUL, ttl=10, return_value='ok', execution_id='exec-new'
+            )
+
+        thread = threading.Thread(target=add_new_result)
+        thread.start()
+        result = Result.fetch_latest(job, timeout=3, execution_id='exec-new', last_id=stale.id)
+        thread.join()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.execution_id, 'exec-new')
+        self.assertEqual(result.return_value, 'ok')
+        self.assertGreater(result.id, stale.id)
+
+    def test_blocking_fetch_honors_explicit_deadline(self):
+        """An explicit absolute deadline bounds the wait even when timeout is longer."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+
+        deadline = time.monotonic() + 0.5
+        started_at = time.time()
+        self.assertIsNone(Result.fetch_latest(job, timeout=5, deadline=deadline))
+        blocked_for = time.time() - started_at
+        self.assertGreaterEqual(blocked_for, 0.45)
+        self.assertLess(blocked_for, 1.5)
+
+        # A deadline already in the past returns immediately without blocking.
+        past = time.monotonic() - 1
+        self.assertIsNone(Result.fetch_latest(job, timeout=5, deadline=past))
+
+    def test_blocking_fetch_deadline_survives_skipping_stale_entries(self):
+        """The wait does not restart its clock after entries are skipped."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+
+        # An old-execution entry is already present and must be skipped, not returned.
+        Result.create(job, Result.Type.FAILED, ttl=10, exc_string='stale', execution_id='exec-old')
+        deadline = time.monotonic() + 0.5
+        started_at = time.time()
+        self.assertIsNone(Result.fetch_latest(job, timeout=5, execution_id='exec-new', deadline=deadline))
+        self.assertLess(time.time() - started_at, 1.5)
+
+    def test_job_latest_result_passes_attribution_arguments_through(self):
+        """Job.latest_result forwards the fencing and deadline arguments."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+        result = Result.create(
+            job, Result.Type.SUCCESSFUL, ttl=10, return_value=1, execution_id='exec-1'
+        )
+
+        self.assertEqual(job.latest_result(execution_id='exec-1').id, result.id)
+        self.assertIsNone(job.latest_result(execution_id='exec-other'))
+        self.assertIsNone(job.latest_result(last_id=result.id))
+
+        deadline = time.monotonic() + 0.3
+        started_at = time.time()
+        self.assertIsNone(job.latest_result(timeout=5, last_id=result.id, deadline=deadline))
+        self.assertLess(time.time() - started_at, 1.5)
+
+    def test_blocking_fetch_skips_stale_newest_entry_then_continues(self):
+        """A stale entry ending the first read batch must not trap the read cursor."""
+        queue = Queue(connection=self.connection)
+        job = queue.enqueue(say_hello)
+
+        # A stale old-execution entry is present before the blocking wait starts.
+        Result.create(job, Result.Type.FAILED, ttl=10, exc_string='late stale', execution_id='exec-old')
+
+        def produce_matching_entry():
+            time.sleep(0.4)
+            Result.create(
+                job, Result.Type.SUCCESSFUL, ttl=10, return_value='final', execution_id='exec-new'
+            )
+
+        thread = threading.Thread(target=produce_matching_entry)
+        thread.start()
+        # With the cursor correctly advanced past the stale entry, the next XREAD
+        # blocks for new entries and receives the matching one. A trapped cursor
+        # would re-read the stale entry forever and time out.
+        result = Result.fetch_latest(job, timeout=3, execution_id='exec-new')
+        thread.join()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.execution_id, 'exec-new')
+        self.assertEqual(result.return_value, 'final')
