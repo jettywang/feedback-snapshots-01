@@ -1,0 +1,87 @@
+{
+  "experiment": "fs2e0ab329267e4a77",
+  "tag": "feedback",
+  "slot": 4184,
+  "old_endpoint": [
+    "10.4.1.2",
+    6379
+  ],
+  "new_endpoint": [
+    "10.4.1.5",
+    6379
+  ],
+  "old_nodes": [
+    [
+      "10.4.1.2",
+      6379,
+      "859af6a431f5a2646c27a0ae40ca3accf719ea73"
+    ],
+    [
+      "10.4.1.3",
+      6379,
+      "02dde9e6d4cad76d005eb911b8e5bd0e11a6d277"
+    ],
+    [
+      "10.4.1.4",
+      6379,
+      "76c40c97cfaf50d3f8fcd1cc7bf08a54277f36fc"
+    ]
+  ],
+  "new_nodes": [
+    [
+      "10.4.1.5",
+      6379,
+      "19e58fffbee95c0909a6a5337fcce6dfb2abfa84"
+    ],
+    [
+      "10.4.1.6",
+      6379,
+      "bada53b93e5e9b15a07134b33a7a69380710fb7c"
+    ],
+    [
+      "10.4.1.7",
+      6379,
+      "c717bf26997f19e8bbbf814bc8c7296a98f65892"
+    ]
+  ],
+  "old_owner": [
+    "10.4.1.2",
+    6379,
+    "859af6a431f5a2646c27a0ae40ca3accf719ea73"
+  ],
+  "new_owner": [
+    "10.4.1.5",
+    6379,
+    "19e58fffbee95c0909a6a5337fcce6dfb2abfa84"
+  ],
+  "old_stale_redirect_addr": "10.4.1.2:6379",
+  "timing": {
+    "baseline": 18.0,
+    "old_reshard": 34.0,
+    "switch_settle": 2.0,
+    "merge": 6.0,
+    "new_phase": 54.0,
+    "rollback": 16.0,
+    "finish": 8.0
+  },
+  "group_keys": [
+    "cs:{feedback}:req:fb-000",
+    "cs:{feedback}:cnt:fb-000",
+    "cs:{feedback}:req:fb-001",
+    "cs:{feedback}:cnt:fb-001",
+    "cs:{feedback}:req:fb-002",
+    "cs:{feedback}:cnt:fb-002",
+    "cs:{feedback}:req:fb-003",
+    "cs:{feedback}:cnt:fb-003",
+    "cs:{feedback}:req:fb-004",
+    "cs:{feedback}:cnt:fb-004",
+    "cs:{feedback}:req:fb-005",
+    "cs:{feedback}:cnt:fb-005",
+    "cs:{feedback}:req:fb-006",
+    "cs:{feedback}:cnt:fb-006",
+    "cs:{feedback}:req:fb-007",
+    "cs:{feedback}:cnt:fb-007",
+    "iso:{feedback}:probe",
+    "iso:{feedback}:hits"
+  ]
+}

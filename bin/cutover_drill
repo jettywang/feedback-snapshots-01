@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# T16 (SS-261208-T16) three-peer online Redis Cluster cutover drill.
+#
+# Runs cutover.scenario inside the batch's isolated Linux laboratory fixture
+# via .feedback/lab.py. The fixture provisions two independent 3-master Redis
+# Clusters (LAB_OLD_HOST / LAB_NEW_HOST); --peers 3 starts three concurrent
+# request-sending containers that share this worktree.
+#
+# Usage:
+#   bin/cutover_drill                 # full 3-peer acceptance (~3 min)
+#   QUICK=1 bin/cutover_drill         # short single/3-peer smoke timeline
+#   PEERS=1 QUICK=1 bin/cutover_drill # fastest mechanics probe
+#
+# Extra arguments are forwarded to cutover.scenario, e.g.
+#   bin/cutover_drill -- --rate-per-peer 900
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+PEERS="${PEERS:-3}"
+LAB_SECONDS="${LAB_SECONDS:-240}"
+SCENARIO_ARGS=()
+if [[ "${QUICK:-0}" == "1" ]]; then
+  SCENARIO_ARGS+=(--quick)
+fi
+if [[ "$#" -gt 0 ]]; then
+  SCENARIO_ARGS+=("$@")
+fi
+
+exec python3 .feedback/lab.py --peers "$PEERS" --seconds "$LAB_SECONDS" -- \
+  python3 -m cutover.scenario "${SCENARIO_ARGS[@]}"

@@ -1,0 +1,141 @@
+{
+  "peer": 0,
+  "requests": 72048,
+  "batches": 1501,
+  "retried_batches": 0,
+  "business_failures": 0,
+  "phase_stats": {
+    "baseline": {
+      "requests": 10416,
+      "wall": 18.059374778000347
+    },
+    "old_reshard": {
+      "requests": 19824,
+      "wall": 34.02441447200181
+    },
+    "switch_new": {
+      "requests": 1296,
+      "wall": 2.2500473229993077
+    },
+    "new": {
+      "requests": 29568,
+      "wall": 54.00350600800084
+    },
+    "switch_old": {
+      "requests": 1632,
+      "wall": 2.878547800999513
+    },
+    "old": {
+      "requests": 9312,
+      "wall": 16.047534670997265
+    }
+  },
+  "redirects": {
+    "ask_seen": 11707,
+    "moved_seen": 11,
+    "connection_errors": 13,
+    "timeout_errors": 0,
+    "moved_patches": 58
+  },
+  "fences": {
+    "old": {
+      "name": "old",
+      "allowed": [
+        [
+          "10.4.1.2",
+          6379
+        ],
+        [
+          "10.4.1.3",
+          6379
+        ],
+        [
+          "10.4.1.4",
+          6379
+        ]
+      ],
+      "accept_count": 11737,
+      "reject_count": 0,
+      "rejected": []
+    },
+    "new": {
+      "name": "new",
+      "allowed": [
+        [
+          "10.4.1.9",
+          16400
+        ],
+        [
+          "10.4.1.9",
+          16401
+        ],
+        [
+          "10.4.1.9",
+          16402
+        ]
+      ],
+      "accept_count": 0,
+      "reject_count": 8,
+      "rejected": [
+        {
+          "ts": 22437.757127438,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22437.998161415,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22439.976469974,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22440.265529433,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22461.285394761,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22461.532547656,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22461.773402342,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        },
+        {
+          "ts": 22462.468065228,
+          "host": "10.4.1.2",
+          "port": 6379,
+          "kind": "moved",
+          "fence": "new"
+        }
+      ]
+    }
+  },
+  "error_samples": [],
+  "elapsed": 127.26389132199984
+}

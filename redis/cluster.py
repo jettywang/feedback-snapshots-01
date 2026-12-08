@@ -1300,6 +1300,7 @@ class RedisCluster(
         maint_notifications_config: MaintNotificationsConfig | None = None,
         metadata_resolver: MetadataResolver | None = None,
         topology_refresh_min_interval: float | None = None,
+        redirect_guard: Optional[Callable[[str, int, str], bool]] = None,
         **kwargs,
     ):
         """
@@ -1451,6 +1452,16 @@ class RedisCluster(
             Server-pushed refreshes (SMIGRATED), the first initialization and the
             refresh a ``CLUSTERDOWN`` or an uncovered slot runs are not limited.
             Defaults to one second when not set.
+        :param redirect_guard:
+            Optional callable ``(host, port, kind) -> bool`` consulted before a
+            MOVED/ASK redirect patches the slot topology or is followed. The
+            address is the remapped one the client would connect to, and
+            ``kind`` is ``"moved"`` or ``"ask"``. Returning ``False`` treats
+            the redirect as a late reply from another cluster generation: the
+            slot table is kept and the client refreshes from its own startup
+            nodes and retries by slot. Used by online cluster-to-cluster
+            cutovers so a stale redirect from the retired cluster cannot repoint
+            the active topology at the old endpoints.
         :**kwargs:
             Extra arguments that will be sent into Redis instance when created
             (See Official redis-py doc for supported kwargs - the only limitation
@@ -1612,6 +1623,7 @@ class RedisCluster(
             maint_notifications_config=maint_notifications_config,
             himport_registry=self._himport_registry,
             topology_refresh_min_interval=topology_refresh_min_interval,
+            redirect_guard=redirect_guard,
             **kwargs,
         )
 
@@ -3030,7 +3042,26 @@ class RedisCluster(
                 # reduce the frequency you can set this variable in the
                 # RedisCluster constructor.
                 self.reinitialize_counter += 1
-                self.nodes_manager.move_slot(e)
+                if not self.nodes_manager.move_slot(e):
+                    # A generation fence rejected the redirect target (a late
+                    # MOVED from the retired cluster, for example). The slot
+                    # table was left untouched; rebuild it from this client's
+                    # own startup nodes and let the loop retry the command
+                    # routed by the refreshed slot map instead of following
+                    # the foreign endpoint.
+                    self.nodes_manager.initialize()
+                    moved = True
+                    self._record_command_metric(
+                        command_name=command,
+                        duration_seconds=time.monotonic() - start_time,
+                        connection=connection,
+                        error=e,
+                    )
+                    self._record_error_metric(
+                        error=e,
+                        connection=connection,
+                    )
+                    continue
                 if _should_request_refresh(
                     self.reinitialize_steps, self.reinitialize_counter
                 ):
@@ -3096,6 +3127,28 @@ class RedisCluster(
                     )
                 _fill_missing_redirect_host(e, target_node.host)
                 redirect_addr = self.nodes_manager.remap_host_port(e.host, e.port)
+                if not self.nodes_manager.redirect_allowed(
+                    redirect_addr[0], redirect_addr[1], "ask"
+                ):
+                    # ASK is a per-command temporary route and never patches
+                    # the slot table, but following a stale ASK that names an
+                    # endpoint of another cluster generation would send the
+                    # write to the retired cluster. Refresh the trusted
+                    # topology and retry by slot.
+                    self.nodes_manager.initialize()
+                    asking = False
+                    moved = True
+                    self._record_command_metric(
+                        command_name=command,
+                        duration_seconds=time.monotonic() - start_time,
+                        connection=connection,
+                        error=e,
+                    )
+                    self._record_error_metric(
+                        error=e,
+                        connection=connection,
+                    )
+                    continue
                 asking = True
 
                 self._record_command_metric(
@@ -3420,12 +3473,23 @@ class NodesManager:
         himport_registry: HImportRegistry | None = None,
         metadata_resolver: MetadataResolver | None = None,
         topology_refresh_min_interval: float | None = None,
+        redirect_guard: Optional[
+            Callable[[str, int, str], bool]
+        ] = None,
         **kwargs,
     ):
         # Shared, cluster-wide HIMPORT registry object, injected onto every node's pool
         # in create_redis_node (not forwarded through connection_kwargs, so all nodes
         # reuse the one object rather than rebuilding it per node).
         self.himport_registry = himport_registry
+        # Optional generation fence for cross-cluster cutovers. Called as
+        # ``redirect_guard(host, port, kind)`` with the *remapped* address a
+        # MOVED/ASK redirect names and ``kind`` in {"moved", "ask"}. Returning
+        # False rejects the redirect: the slot table is not patched with an
+        # endpoint that belongs to another cluster generation, and the caller
+        # rebuilds topology from its own startup seeds and retries by slot.
+        # None (the default) keeps the historical accept-any-redirect behavior.
+        self.redirect_guard = redirect_guard
         self.nodes_cache: dict[str, ClusterNode] = {}
         self.slots_cache: dict[int, list[ClusterNode]] = {}
         self.startup_nodes: dict[str, ClusterNode] = {n.name: n for n in startup_nodes}
@@ -3558,14 +3622,50 @@ class NodesManager:
         else:
             return None
 
-    def move_slot(self, e: Union[AskError, MovedError]):
+    def redirect_allowed(self, host: str, port: int, kind: str) -> bool:
         """
-        Update the slot's node with the redirected one
+        Whether a MOVED/ASK redirect to ``(host, port)`` may update this
+        manager's topology. With no ``redirect_guard`` configured every
+        redirect is accepted, preserving the upstream behavior. A guard that
+        raises is treated as a rejection (fail closed) so a broken fence can
+        never let a foreign generation patch the slot table.
+        """
+        guard = self.redirect_guard
+        if guard is None:
+            return True
+        try:
+            return bool(guard(host, int(port), kind))
+        except Exception:
+            logger.exception(
+                "redirect guard raised for %s:%s (%s); rejecting redirect",
+                host,
+                port,
+                kind,
+            )
+            return False
+
+    def move_slot(self, e: Union[AskError, MovedError]) -> bool:
+        """
+        Update the slot's node with the redirected one.
+
+        Returns ``True`` when the redirect was applied (or was a no-op loop
+        back to the current owner) and ``False`` when a configured generation
+        fence rejected the redirected endpoint, leaving the slot table
+        untouched.
         """
         node_changed = False
         # The redirect carries the address the node advertises, like
         # CLUSTER SLOTS does, so it needs the same remapping to be reachable
         host, port = self.remap_host_port(e.host, e.port)
+        if not self.redirect_allowed(host, port, "moved"):
+            logger.warning(
+                "Rejecting MOVED for slot %s to %s:%s: endpoint is outside "
+                "this cluster generation's fence",
+                e.slot_id,
+                host,
+                port,
+            )
+            return False
         with self._lock:
             redirected_node = self.get_node(host=host, port=port)
             if redirected_node is not None:
@@ -3621,6 +3721,7 @@ class NodesManager:
                     type(exc).__name__,
                     exc,
                 )
+        return True
 
     @deprecated_args(
         args_to_warn=["server_type"],
@@ -6434,7 +6535,7 @@ class NodeCommands:
         """ """
         connection = self.connection
         unblocked = None
-        for c in self.commands:
+        for index, c in enumerate(self.commands):
             # if there is a result on this command,
             # it means we ran into an exception
             # like a connection error. Trying to parse
@@ -6457,8 +6558,18 @@ class NodeCommands:
                 try:
                     c.result = self.parse_response(connection, c.args[0], **c.options)
                 except (ConnectionError, TimeoutError) as e:
-                    for c in self.commands:
-                        c.result = e
+                    # Replies are read in command order over one connection.
+                    # Commands before ``index`` already got a parsed reply, so
+                    # their writes were answered and must not be resent just
+                    # because the reply stream broke later. Only the command
+                    # whose read failed and the unread tail have an unknown
+                    # outcome and are marked for retry; the caller's retry
+                    # path resends those (idempotent business keys make a
+                    # server-side commit before the break safe to replay).
+                    c.result = e
+                    for later in self.commands[index + 1 :]:
+                        if later.result is _UNANSWERED:
+                            later.result = e
                     return
                 except RedisError:
                     c.result = sys.exc_info()[1]
@@ -7233,6 +7344,7 @@ class PipelineStrategy(AbstractStrategy):
             # a second time. An ASK is not patched: it moves one key, not the
             # slot. Each slot is patched once, however many commands it holds.
             patched_slots = set()
+            foreign_redirect = False
             for node_name, n in nodes.items():
                 for cmd in n.commands:
                     error = cmd.result
@@ -7242,7 +7354,17 @@ class PipelineStrategy(AbstractStrategy):
                     ):
                         patched_slots.add(error.slot_id)
                         _fill_missing_redirect_host(error, node_objs[node_name].host)
-                        self._nodes_manager.move_slot(error)
+                        if not self._nodes_manager.move_slot(error):
+                            # The fence rejected a stale cross-generation
+                            # redirect; move_slot left the slot map untouched and
+                            # already logged it. The individual resend below
+                            # recovers through the trusted topology.
+                            patched_slots.discard(error.slot_id)
+                            foreign_redirect = True
+            if foreign_redirect:
+                # Ask for a topology rebuild from the startup seeds before the
+                # failed commands are sent again individually.
+                self._nodes_manager._request_refresh()
             if patched_slots:
                 # Each moved slot counts once towards reinitialize_steps, as
                 # the MOVED of a command sent on its own does. Other errors are
