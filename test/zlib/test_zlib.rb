@@ -5,6 +5,7 @@ require 'stringio'
 require 'tempfile'
 require 'tmpdir'
 require 'securerandom'
+require 'objspace'
 
 begin
   require 'zlib'
@@ -1962,6 +1963,146 @@ if defined? Zlib
         thr.kill
         thr.join
       end
+    end
+
+    # An IO-like object that serves short reads (at most +read_chunk+
+    # bytes per call) and records every read and seek, so that a test
+    # can replay the log against the raw archive and reconcile the
+    # byte offsets a GzipReader consumed.
+    class RecordingIO
+      attr_reader :log
+
+      def initialize(string, read_chunk: nil)
+        @io = StringIO.new(string)
+        @read_chunk = read_chunk
+        @log = []
+      end
+
+      def readpartial(maxlen, outbuf = nil)
+        maxlen = @read_chunk if @read_chunk && @read_chunk < maxlen
+        str = @io.readpartial(maxlen)
+        @log << [:readpartial, str.bytesize]
+        outbuf ? outbuf.replace(str) : str
+      end
+
+      def pos
+        @io.pos
+      end
+
+      def pos=(offset)
+        @log << [:seek, offset]
+        @io.pos = offset
+      end
+
+      def seek(offset, whence = IO::SEEK_SET)
+        @log << [:seek, offset]
+        @io.seek(offset, whence)
+      end
+    end
+
+    def gzip_member(payload)
+      io = StringIO.new
+      Zlib::GzipWriter.wrap(io) {|gz| gz.write(payload) }
+      io.string
+    end
+
+    def test_concatenated_members_reconcile_ungetc_unused_and_finish
+      payloads = ["alpha " * 100, "beta " * 100, "gamma"]
+      members = payloads.map {|payload| gzip_member(payload) }
+      offsets = [0]
+      members.each {|member| offsets << offsets[-1] + member.bytesize }
+      data = members.join
+
+      io = RecordingIO.new(data, read_chunk: 100)
+      payloads.zip(members, offsets).each do |payload, member, offset|
+        gz = Zlib::GzipReader.new(io)
+        preview = gz.read(4)
+        preview.chars.reverse_each {|c| gz.ungetc(c) }
+        assert_equal(payload, gz.read)
+        assert_equal(Zlib.crc32(payload), gz.crc)
+        assert_equal(payload.bytesize, gz.pos)
+
+        unused = gz.unused || "".b
+        # the leftover is exactly the raw data pulled past the member end
+        assert_equal(data.byteslice(offset + member.bytesize...io.pos).b, unused.b)
+        gz.finish
+        io.pos = io.pos - unused.bytesize
+        assert_equal(offset + member.bytesize, io.pos)
+      end
+      assert_equal(data.bytesize, io.pos)
+
+      # replay the recorded short reads and seeks against the raw archive
+      pos = 0
+      io.log.each do |op, arg|
+        case op
+        when :readpartial
+          pos += arg
+        when :seek
+          assert_include(offsets, arg)
+          pos = arg
+        end
+      end
+      assert_equal(data.bytesize, pos)
+    end
+
+    def test_truncated_member_footer_is_rechecked
+      data = gzip_member("truncated payload")[0...-8]
+
+      io = StringIO.new(data)
+      gz = Zlib::GzipReader.new(io)
+      assert_equal("truncated payload", gz.read)
+      # a member missing its footer must never pass as finished, no
+      # matter how often the end of the stream is probed
+      2.times do
+        assert_raise(Zlib::GzipFile::NoFooter) { gz.read }
+        assert_raise(Zlib::GzipFile::NoFooter) { gz.unused }
+      end
+      assert_raise(Zlib::GzipFile::NoFooter) { gz.finish }
+    end
+
+    def test_truncated_member_followed_by_valid_member_fails_consistently
+      m1 = gzip_member("first")
+      m2 = gzip_member("second")
+      data = m1[0...-8] + m2
+
+      io = RecordingIO.new(data, read_chunk: 100)
+      gz = Zlib::GzipReader.new(io)
+      assert_equal("first", gz.read)
+      # the following member's bytes must not let the truncated member pass
+      assert_raise(Zlib::GzipFile::CRCError) { gz.read }
+      reads_after_error = io.log.length
+      # the failure is deterministic and consumes nothing further
+      assert_raise(Zlib::GzipFile::CRCError) { gz.read }
+      assert_raise(Zlib::GzipFile::CRCError) { gz.unused }
+      assert_equal(reads_after_error, io.log.length)
+      assert_raise(Zlib::GzipFile::CRCError) { gz.finish }
+    end
+
+    def test_concatenated_stream_extra_memory
+      member_count = 32
+      payload = Random.new(42).bytes(1 << 20)
+      data = gzip_member(payload) * member_count # 32 MiB concatenated stream
+
+      io = StringIO.new(data)
+      GC.start
+      before = ObjectSpace.memsize_of_all
+      total = 0
+      member_count.times do
+        gz = Zlib::GzipReader.new(io)
+        gz.ungetc(gz.getc)
+        while (chunk = gz.read(1 << 20))
+          total += chunk.bytesize
+        end
+        unused = gz.unused
+        gz.finish
+        io.pos -= unused.bytesize if unused
+      end
+      GC.start
+      extra = ObjectSpace.memsize_of_all - before
+
+      assert_equal(member_count << 20, total)
+      assert_operator(extra, :<, 8 << 20,
+                      "extra memory #{extra} bytes for a 32 MiB concatenated stream")
     end
   end
 

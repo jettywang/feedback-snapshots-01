@@ -3020,8 +3020,6 @@ gzfile_check_footer(struct gzfile *gz, VALUE outbuf)
 {
     unsigned long crc, length;
 
-    gz->z.flags |= GZFILE_FLAG_FOOTER_FINISHED;
-
     /* 8 is the size of gzip footer */
     if (!gzfile_read_raw_ensure(gz, 8, outbuf)) {
 	gzfile_raise(gz, cNoFooter, "footer is not found");
@@ -3030,15 +3028,19 @@ gzfile_check_footer(struct gzfile *gz, VALUE outbuf)
     crc = gzfile_get32((Bytef*)RSTRING_PTR(gz->z.input));
     length = gzfile_get32((Bytef*)RSTRING_PTR(gz->z.input) + 4);
 
-    gz->z.stream.total_in += 8;  /* to rewind correctly */
-    zstream_discard_input(&gz->z, 8);
-
     if (gz->crc != crc) {
 	rb_raise(cCRCError, "invalid compressed data -- crc error");
     }
     if ((uint32_t)gz->z.stream.total_out != length) {
 	rb_raise(cLengthError, "invalid compressed data -- length error");
     }
+
+    /* consume the footer only after it has been validated, so that a
+       failed check leaves the stream state untouched and is reported
+       again by the next call */
+    gz->z.stream.total_in += 8;  /* to rewind correctly */
+    zstream_discard_input(&gz->z, 8);
+    gz->z.flags |= GZFILE_FLAG_FOOTER_FINISHED;
 }
 
 static void
