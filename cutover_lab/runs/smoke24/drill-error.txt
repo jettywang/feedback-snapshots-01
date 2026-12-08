@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/work/cutover_lab/drill.py", line 52, in main
+    report = AlignedDrill(config).run()
+  File "/work/cutover_lab/aligned.py", line 115, in run
+    return self._run_inner()
+           ~~~~~~~~~~~~~~~^^
+  File "/work/cutover_lab/aligned.py", line 176, in _run_inner
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: old backlog depth 0 below required 4 at reload checkpoint

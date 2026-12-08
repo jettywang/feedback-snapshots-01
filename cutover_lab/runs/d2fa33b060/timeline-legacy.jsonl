@@ -1,0 +1,5 @@
+{"ts": "2026-12-08T18:04:03.348Z", "t": 22565.156, "phase": "legacy_setup", "note": "only OLD subscriber topology exists before reload"}
+{"ts": "2026-12-08T18:04:03.362Z", "t": 22565.169, "phase": "legacy_old_consumers_started", "independent": ["indep-a", "indep-b"], "backlog_group": "bound_without_consumers"}
+{"ts": "2026-12-08T18:04:03.362Z", "t": 22565.17, "phase": "legacy_producer_started", "events": 500}
+{"ts": "2026-12-08T18:04:11.125Z", "t": 22572.932, "phase": "legacy_backlog_observed", "seq": 185, "old_backlog_ready": 185, "old_backlog_consumers": 0}
+{"ts": "2026-12-08T18:04:11.137Z", "t": 22572.944, "phase": "legacy_naive_reload", "bug": "new consumers added; OLD independent consumers kept; OLD backlog abandoned", "reload_seq": 185}

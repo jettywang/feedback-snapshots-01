@@ -1,0 +1,9 @@
+{
+  "subscription_id": "late",
+  "queue": "t10-79c458c007-indep-late",
+  "broker": "new",
+  "boundary_seq": 400,
+  "declared_at": "2026-12-08T18:08:12.628Z",
+  "after_confirmation": true,
+  "confirmation_boundary_seq": 320
+}

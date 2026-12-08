@@ -1,0 +1,4 @@
+{"ts": "2026-12-08T17:13:17.997Z", "t": 19518.687, "phase": "setup_topology", "exchange": "t10-7c281d5f6d-events", "run_id": "7c281d5f6d", "old": "10.4.1.2", "new": "10.4.1.3"}
+{"ts": "2026-12-08T17:13:32.558Z", "t": 19533.248, "phase": "initial_old_consumers", "active": ["indep-a", "indep-b", "workers"], "backlog_group_bound_but_stopped": "backlog"}
+{"ts": "2026-12-08T17:13:32.676Z", "t": 19533.366, "phase": "producers_started", "events": 500, "pace_ms": 20.0, "barriers": [320, 400]}
+{"ts": "2026-12-08T17:13:36.761Z", "t": 19537.451, "phase": "backlog_observed", "role": "backlog", "broker": "old", "queue": "t10-7c281d5f6d-group-backlog", "messages_ready": 0, "messages_unacked": 0, "consumers": 0, "publish_seq": 181}

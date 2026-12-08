@@ -1,0 +1,65 @@
+{
+  "queue_list": [
+    {
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "durable": true,
+      "exclusive": false,
+      "internal": false,
+      "internal_owner": false,
+      "name": "t10-api4418f4-indep-q",
+      "node": "rabbit@old",
+      "state": "running",
+      "type": "classic",
+      "vhost": "/"
+    }
+  ],
+  "queue_detail": {
+    "garbage_collection": {
+      "max_heap_size": -1,
+      "min_bin_vheap_size": -1,
+      "min_heap_size": -1,
+      "fullsweep_after": -1,
+      "minor_gcs": -1
+    },
+    "consumer_details": [],
+    "arguments": {
+      "x-queue-type": "classic"
+    },
+    "auto_delete": false,
+    "deliveries": [],
+    "durable": true,
+    "exclusive": false,
+    "incoming": [],
+    "internal": false,
+    "internal_owner": false,
+    "name": "t10-api4418f4-indep-q",
+    "node": "rabbit@old",
+    "state": "running",
+    "type": "classic",
+    "vhost": "/"
+  },
+  "consumers": [],
+  "bindings": [
+    {
+      "source": "",
+      "vhost": "/",
+      "destination": "t10-api4418f4-indep-q",
+      "destination_type": "queue",
+      "routing_key": "t10-api4418f4-indep-q",
+      "arguments": {},
+      "properties_key": "t10-api4418f4-indep-q"
+    },
+    {
+      "source": "t10-api4418f4-events",
+      "vhost": "/",
+      "destination": "t10-api4418f4-indep-q",
+      "destination_type": "queue",
+      "routing_key": "",
+      "arguments": {},
+      "properties_key": "~"
+    }
+  ]
+}

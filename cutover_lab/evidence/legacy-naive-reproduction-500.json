@@ -1,0 +1,171 @@
+{
+  "task": "SS-261208-T10",
+  "mode": "legacy",
+  "run_id": "d2fa33b060",
+  "acceptance_pass": false,
+  "symptoms_reproduced": true,
+  "symptoms": {
+    "independent_duplicates": true,
+    "shared_group_loss": true,
+    "old_backlog_stranded": true
+  },
+  "independent_accounting": {
+    "indep-a": {
+      "old_broker_deliveries": 500,
+      "new_broker_deliveries": 315,
+      "raw_deliveries_total": 815,
+      "unique_seqs_observed": 500,
+      "duplicated_seq_count": 315,
+      "max_copies": 2,
+      "duplicated_seq_range": [
+        186,
+        500
+      ]
+    },
+    "indep-b": {
+      "old_broker_deliveries": 500,
+      "new_broker_deliveries": 315,
+      "raw_deliveries_total": 815,
+      "unique_seqs_observed": 500,
+      "duplicated_seq_count": 315,
+      "max_copies": 2,
+      "duplicated_seq_range": [
+        186,
+        500
+      ]
+    }
+  },
+  "shared_backlog_accounting": {
+    "new_group_deliveries": 315,
+    "group_unique_processed_without_dedup": 315,
+    "missing_seq_count": 185,
+    "missing_sample": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "received_range": [
+      186,
+      500
+    ],
+    "duplicated_within_group": 0
+  },
+  "old_backlog_stranded": {
+    "queue": "t10-d2fa33b060-group-backlog",
+    "messages_ready": 500,
+    "messages_unacknowledged": 0
+  },
+  "broker_topology": {
+    "old": {
+      "broker": "old",
+      "host": "10.4.1.2:5672",
+      "queues": [
+        {
+          "name": "t10-d2fa33b060-group-backlog",
+          "durable": true,
+          "state": "running",
+          "messages": 500,
+          "messages_ready": 500,
+          "messages_unacknowledged": 0,
+          "consumers": 0
+        },
+        {
+          "name": "t10-d2fa33b060-indep-indep-a",
+          "durable": true,
+          "state": "running",
+          "messages": 0,
+          "messages_ready": 0,
+          "messages_unacknowledged": 0,
+          "consumers": 1
+        },
+        {
+          "name": "t10-d2fa33b060-indep-indep-b",
+          "durable": true,
+          "state": "running",
+          "messages": 0,
+          "messages_ready": 0,
+          "messages_unacknowledged": 0,
+          "consumers": 1
+        }
+      ],
+      "bound_queues_of_exchange": [
+        "t10-d2fa33b060-group-backlog",
+        "t10-d2fa33b060-indep-indep-a",
+        "t10-d2fa33b060-indep-indep-b"
+      ],
+      "consumer_counts": {
+        "t10-d2fa33b060-group-backlog": 0,
+        "t10-d2fa33b060-indep-indep-a": 1,
+        "t10-d2fa33b060-indep-indep-b": 1
+      }
+    },
+    "new": {
+      "broker": "new",
+      "host": "10.4.1.3:5672",
+      "queues": [
+        {
+          "name": "t10-d2fa33b060-group-backlog",
+          "durable": true,
+          "state": "running",
+          "messages": 0,
+          "messages_ready": 0,
+          "messages_unacknowledged": 0,
+          "consumers": 2
+        },
+        {
+          "name": "t10-d2fa33b060-indep-indep-a",
+          "durable": true,
+          "state": "running",
+          "messages": 0,
+          "messages_ready": 0,
+          "messages_unacknowledged": 0,
+          "consumers": 1
+        },
+        {
+          "name": "t10-d2fa33b060-indep-indep-b",
+          "durable": true,
+          "state": "running",
+          "messages": 0,
+          "messages_ready": 0,
+          "messages_unacknowledged": 0,
+          "consumers": 1
+        }
+      ],
+      "bound_queues_of_exchange": [
+        "t10-d2fa33b060-group-backlog",
+        "t10-d2fa33b060-indep-indep-a",
+        "t10-d2fa33b060-indep-indep-b"
+      ],
+      "consumer_counts": {
+        "t10-d2fa33b060-group-backlog": 2,
+        "t10-d2fa33b060-indep-indep-a": 1,
+        "t10-d2fa33b060-indep-indep-b": 1
+      }
+    }
+  },
+  "timeline_phases": [
+    "legacy_setup",
+    "legacy_old_consumers_started",
+    "legacy_producer_started",
+    "legacy_backlog_observed",
+    "legacy_naive_reload"
+  ],
+  "generated_at": "2026-12-08T18:04:29.136Z"
+}

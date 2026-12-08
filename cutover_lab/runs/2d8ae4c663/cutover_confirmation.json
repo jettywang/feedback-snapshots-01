@@ -1,0 +1,14 @@
+{
+  "confirmed": true,
+  "run_id": "2d8ae4c663",
+  "confirmed_at": "2026-12-08T18:03:55.730Z",
+  "boundary_seq": 320,
+  "active_generation": "new",
+  "roles": [
+    "indep-a",
+    "indep-b",
+    "workers",
+    "backlog"
+  ],
+  "protocol": "drain-through-boundary -> fence-old -> declare-new -> start-new -> confirm"
+}

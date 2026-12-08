@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/work/cutover_lab/drill.py", line 52, in main
+    report = AlignedDrill(config).run()
+  File "/work/cutover_lab/aligned.py", line 118, in run
+    return self._run_inner()
+           ~~~~~~~~~~~~~~~^^
+  File "/work/cutover_lab/aligned.py", line 361, in _run_inner
+    report = evaluate_aligned(cfg, evidence)
+  File "/work/cutover_lab/verify.py", line 221, in evaluate_aligned
+    final_empty = all(
+        (message_count(old_amqp, q) in (0, None) for q in (q_indep_a, q_indep_b, q_workers, q_backlog))
+        and message_count(new_amqp, q_late) == 0
+    )
+TypeError: 'bool' object is not iterable

@@ -1,0 +1,31 @@
+{
+  "run_id": "79c458c007",
+  "experiment": "fsb89d8c280ff3428d",
+  "events": 500,
+  "pace_ms": 20.0,
+  "exchange": "t10-79c458c007-events",
+  "uid_prefix": "79c458c007",
+  "barriers": [
+    320,
+    400
+  ],
+  "run_dir": "/work/cutover_lab/runs/79c458c007",
+  "old": {
+    "label": "old",
+    "host": "10.4.1.2",
+    "port": 5672,
+    "mgmt_port": 15672,
+    "user": "lab",
+    "password": "lab",
+    "vhost": "/"
+  },
+  "new": {
+    "label": "new",
+    "host": "10.4.1.3",
+    "port": 5672,
+    "mgmt_port": 15672,
+    "user": "lab",
+    "password": "lab",
+    "vhost": "/"
+  }
+}

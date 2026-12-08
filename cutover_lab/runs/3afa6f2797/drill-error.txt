@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/work/cutover_lab/drill.py", line 52, in main
+    report = AlignedDrill(config).run()
+  File "/work/cutover_lab/aligned.py", line 115, in run
+    return self._run_inner()
+           ~~~~~~~~~~~~~~~^^
+  File "/work/cutover_lab/aligned.py", line 150, in _run_inner
+    self._start_role("indep-a", cfg.old, REPLICA_COUNTS["indep-a"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/cutover_lab/aligned.py", line 105, in _start_role
+    self._wait_consumer_count(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.admin_old if endpoint.label == "old" else self.admin_new,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self._queue_name(key), replica_count,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/work/cutover_lab/aligned.py", line 98, in _wait_consumer_count
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: queue t10-3afa6f2797-indep-indep-a on old expected 1 consumers, depth=(ready,unacked,consumers)=(-1, -1, 0), replica_errors=[]

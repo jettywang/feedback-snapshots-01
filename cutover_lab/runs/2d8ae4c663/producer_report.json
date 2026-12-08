@@ -1,0 +1,32 @@
+{
+  "events": 500,
+  "elapsed_s": 11.564,
+  "pace_ms": 20.0,
+  "publish_response": {
+    "count": 500,
+    "min_ms": 0.1006,
+    "p50_ms": 0.1475,
+    "p95_ms": 0.227,
+    "p99_ms": 0.2607,
+    "max_ms": 0.3838,
+    "mean_ms": 0.1566
+  },
+  "old_broker_publish": {
+    "count": 500,
+    "min_ms": 0.0644,
+    "p50_ms": 0.1009,
+    "p95_ms": 0.1639,
+    "p99_ms": 0.185,
+    "max_ms": 0.2137,
+    "mean_ms": 0.1074
+  },
+  "new_broker_publish": {
+    "count": 500,
+    "min_ms": 0.0333,
+    "p50_ms": 0.0456,
+    "p95_ms": 0.0655,
+    "p99_ms": 0.1122,
+    "max_ms": 0.25,
+    "mean_ms": 0.0486
+  }
+}

@@ -1,0 +1,22 @@
+{"ts": "2026-12-08T18:08:03.010Z", "t": 22805.02, "phase": "setup_topology", "exchange": "t10-79c458c007-events", "run_id": "79c458c007", "old": "10.4.1.2", "new": "10.4.1.3"}
+{"ts": "2026-12-08T18:08:03.036Z", "t": 22805.047, "phase": "initial_old_consumers", "active": ["indep-a", "indep-b", "workers"], "backlog_group_bound_but_stopped": "backlog"}
+{"ts": "2026-12-08T18:08:03.121Z", "t": 22805.132, "phase": "producers_started", "events": 500, "pace_ms": 20.0, "barriers": [320, 400]}
+{"ts": "2026-12-08T18:08:07.139Z", "t": 22809.149, "phase": "backlog_observed", "role": "backlog", "broker": "old", "queue": "t10-79c458c007-group-backlog", "amqp_messages_ready": 182, "amqp_consumers": 0, "publish_seq": 182}
+{"ts": "2026-12-08T18:08:07.234Z", "t": 22809.244, "phase": "smooth_reload", "reloaded": ["indep-a", "indep-b", "workers"], "brought_online": ["backlog"]}
+{"ts": "2026-12-08T18:08:07.437Z", "t": 22809.447, "phase": "backlog_drained", "drained": true, "amqp_messages_after": 0, "amqp_consumers_after": 2, "drain_observed_at_seq": 196}
+{"ts": "2026-12-08T18:08:10.121Z", "t": 22812.132, "phase": "barrier_cutover", "seq": 320}
+{"ts": "2026-12-08T18:08:10.124Z", "t": 22812.134, "phase": "old_drained_to_boundary", "boundary_seq": 320}
+{"ts": "2026-12-08T18:08:10.338Z", "t": 22812.348, "phase": "cutover_handoff", "role": "indep-a", "from_generation": "old", "to_generation": "new", "replicas": 1, "boundary_seq": 320}
+{"ts": "2026-12-08T18:08:10.533Z", "t": 22812.543, "phase": "cutover_handoff", "role": "indep-b", "from_generation": "old", "to_generation": "new", "replicas": 1, "boundary_seq": 320}
+{"ts": "2026-12-08T18:08:10.737Z", "t": 22812.748, "phase": "cutover_handoff", "role": "workers", "from_generation": "old", "to_generation": "new", "replicas": 2, "boundary_seq": 320}
+{"ts": "2026-12-08T18:08:10.938Z", "t": 22812.949, "phase": "cutover_handoff", "role": "backlog", "from_generation": "old", "to_generation": "new", "replicas": 2, "boundary_seq": 320}
+{"ts": "2026-12-08T18:08:10.942Z", "t": 22812.952, "phase": "cutover_confirmed", "confirmed": true, "run_id": "79c458c007", "boundary_seq": 320, "active_generation": "new", "roles": ["indep-a", "indep-b", "workers", "backlog"], "protocol": "drain-through-boundary -> fence-old -> declare-new -> start-new -> confirm"}
+{"ts": "2026-12-08T18:08:10.942Z", "t": 22812.953, "phase": "producer_resumed_after_cutover"}
+{"ts": "2026-12-08T18:08:12.622Z", "t": 22814.632, "phase": "barrier_late", "seq": 400}
+{"ts": "2026-12-08T18:08:12.629Z", "t": 22814.639, "phase": "late_subscription_declared", "subscription_id": "late", "queue": "t10-79c458c007-indep-late", "broker": "new", "boundary_seq": 400, "declared_at": "2026-12-08T18:08:12.628Z", "after_confirmation": true, "confirmation_boundary_seq": 320}
+{"ts": "2026-12-08T18:08:14.798Z", "t": 22816.809, "phase": "producer_done", "events": 500}
+{"ts": "2026-12-08T18:08:14.801Z", "t": 22816.811, "phase": "new_catchup_complete", "last_publish_seq": 500}
+{"ts": "2026-12-08T18:08:15.604Z", "t": 22817.614, "phase": "switchback_start", "tails": {"indep-a": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0}, "indep-b": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0}, "workers": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0}, "backlog": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0}}}
+{"ts": "2026-12-08T18:08:15.812Z", "t": 22817.822, "phase": "switchback_tail_drained", "tails": {"indep-a": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0, "drained": true}, "indep-b": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0, "drained": true}, "workers": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0, "drained": true}, "backlog": {"old_tail_ready_before": 180, "old_tail_consumers_before": 0, "drained": true}}}
+{"ts": "2026-12-08T18:08:16.689Z", "t": 22818.699, "phase": "final_reload", "generation": "old"}
+{"ts": "2026-12-08T18:08:17.711Z", "t": 22819.721, "phase": "settled"}
