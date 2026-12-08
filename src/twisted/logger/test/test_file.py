@@ -195,3 +195,138 @@ class DummyFile:
         traceback: TracebackType | None,
     ) -> bool | None:
         pass
+
+
+def writeHandles(test: TestCase) -> tuple[IO[str], str]:
+    """
+    Create a real file for C{test} and return a writable handle and its path.
+    """
+    path = test.mktemp()
+    handle = open(path, "w")
+    test.addCleanup(handle.close)
+    return handle, path
+
+
+class RealFileQueueTests(TestCase):
+    """
+    Tests for the queued writer used when L{FileLogObserver} writes a real
+    file.
+    """
+
+    def test_realFileIsQueued(self) -> None:
+        """
+        A text file backed by a real descriptor is written through a queue, so
+        the call does not perform the write inline.
+        """
+        handle, path = writeHandles(self)
+        observer = textFileLogObserver(handle)
+        self.assertIsNotNone(observer._queue)
+        observer({"log_format": "record", "log_time": 0.0})
+        self.assertEqual(observer.receivedSequence, 1)
+        self.assertTrue(observer.flush(10.0))
+        self.assertEqual(observer.confirmedSequence, 1)
+        self.assertIn("record", open(path).read())
+
+    def test_inMemoryStreamIsSynchronous(self) -> None:
+        """
+        In-memory streams keep their synchronous, immediately visible
+        behaviour.
+        """
+        fileHandle = StringIO()
+        observer = textFileLogObserver(fileHandle)
+        self.assertIsNone(observer._queue)
+        observer({"log_format": "record"})
+        self.assertEqual(fileHandle.getvalue(), "- [-#-] record\n")
+
+    def test_noDuplicateRecords(self) -> None:
+        """
+        Every accepted record appears exactly once in the file.
+        """
+        handle, path = writeHandles(self)
+        observer = textFileLogObserver(handle)
+        for i in range(1000):
+            observer({"log_format": "record {n}", "log_time": 0.0, "n": i})
+        self.assertTrue(observer.flush(15.0))
+        handle.flush()
+        lines = [line for line in open(path) if "record" in line]
+        self.assertEqual(len(lines), 1000)
+        numbers = [int(line.rsplit(" ", 1)[1]) for line in lines]
+        self.assertEqual(numbers, list(range(1000)))
+
+
+    def test_flushReportsFailureInsteadOfBlockingForever(self) -> None:
+        """
+        If the destination never becomes available, C{flush} reports failure
+        after its timeout while keeping the records queued.
+        """
+        handle, path = writeHandles(self)
+        observer = textFileLogObserver(handle)
+
+        def neverWrite(data: str) -> None:
+            import time
+
+            time.sleep(60.0)
+
+        handle.write = neverWrite  # type: ignore[method-assign]
+        observer({"log_format": "record", "log_time": 0.0})
+        self.assertEqual(observer.flush(0.1), False)
+        self.assertEqual(observer.confirmedSequence, 0)
+        self.assertEqual(observer.pendingSequence, 1)
+        observer.stopNow(0.1)
+
+
+class ArchiveRecoveryTests(TestCase):
+    """
+    Behavioural tests for a stalled archive output alongside a healthy one.
+    """
+
+    def test_fastOutputUnaffectedByStalledArchive(self) -> None:
+        """
+        While an archive's destination is stalled, records for a healthy
+        output are still accepted immediately and confirmed, and the archive
+        catches up once it becomes available.
+        """
+        archiveHandle, archivePath = writeHandles(self)
+        fastHandle, fastPath = writeHandles(self)
+
+        archive = textFileLogObserver(archiveHandle)
+        fast = textFileLogObserver(fastHandle)
+
+        # Stall the archive by making its destination block.
+        import threading
+
+        gate = threading.Event()
+        gate.clear()
+        realWrite = archiveHandle.write
+
+        def stalledWrite(data: str) -> None:
+            gate.wait(10.0)
+            realWrite(data)
+
+        archiveHandle.write = stalledWrite  # type: ignore[method-assign]
+
+        for i in range(1, 101):
+            event = {"log_format": "order {n}", "log_time": 0.0, "n": i}
+            fast(event)
+            archive(event)
+
+        self.assertTrue(fast.flush(2.0))
+        self.assertEqual(fast.confirmedSequence, 100)
+        self.assertLess(archive.confirmedSequence, 100)
+
+        gate.set()
+        self.assertTrue(archive.flush(30.0))
+        self.assertEqual(archive.confirmedSequence, 100)
+
+        fastHandle.flush()
+        archiveHandle.flush()
+        fastNumbers = [
+            int(line.rsplit(" ", 1)[1]) for line in open(fastPath) if "order" in line
+        ]
+        archiveNumbers = [
+            int(line.rsplit(" ", 1)[1])
+            for line in open(archivePath)
+            if "order" in line
+        ]
+        self.assertEqual(fastNumbers, list(range(1, 101)))
+        self.assertEqual(archiveNumbers, list(range(1, 101)))

@@ -237,9 +237,16 @@ class AppLogger:
     def stop(self):
         """
         Remove all log observers previously set up by L{AppLogger.start}.
+
+        A log observer that buffers writes (such as a file observer whose
+        output is slow) is drained before being removed, so shutdown does not
+        silently drop records that were already accepted.
         """
         logger._loggerFor(self).info("Server Shut Down.")
         if self._observer is not None:
+            flush = getattr(self._observer, "flush", None)
+            if flush is not None:
+                flush(30.0)
             logger.globalLogPublisher.removeObserver(self._observer)
             self._observer = None
 

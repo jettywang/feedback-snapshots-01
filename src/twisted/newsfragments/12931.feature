@@ -1,0 +1,1 @@
+File log observers now queue writes to a worker thread when the output is a real file, so a slow or stalled destination can no longer block the reactor. Accepted records are retained until their write returns, in-memory use is bounded with disk spillover, and received/confirmed sequence boundaries are exposed for reconciliation.

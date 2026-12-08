@@ -65,6 +65,9 @@ __all__ = [
     # From ._file
     "FileLogObserver",
     "textFileLogObserver",
+    # From ._threaded
+    "ThreadedLogObserver",
+    "threadedFileLogObserver",
     # From ._filter
     "PredicateResult",
     "ILogFilterPredicate",
@@ -110,6 +113,8 @@ from ._observer import LogPublisher
 from ._buffer import LimitedHistoryLogObserver
 
 from ._file import FileLogObserver, textFileLogObserver
+
+from ._threaded import ThreadedLogObserver, threadedFileLogObserver
 
 from ._filter import (
     PredicateResult,

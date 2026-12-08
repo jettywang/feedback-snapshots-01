@@ -592,6 +592,55 @@ This module provides a number of pre-built observers for applications to use:
   :py:class:`LogLevelFilterPredicate <twisted.logger.LogLevelFilterPredicate>` is a predicate that be configured to keep track of which log levels to filter for different namespaces, and will filter out events that are not at the appropriate level or higher.
 
 
+Blocking and slow outputs
+-------------------------
+
+:py:class:`FileLogObserver <twisted.logger.FileLogObserver>` writes records to a file-like object.
+When that object is backed by a real file descriptor, the write and flush are performed on a worker thread instead of on the thread that emitted the event.
+That keeps a slow or stalled file (for example an archive volume that is being repaired) from blocking the reactor, with no change to the observer API:
+
+.. code-block:: python
+
+    from twisted.logger import textFileLogObserver
+
+    archive = open("/archive/audit.log", "a")
+    observer = textFileLogObserver(archive)
+    globalLogPublisher.addObserver(observer)
+
+The observer is lossless.
+An event accepted by the observer is retained until its destination call has returned successfully.
+Should the destination raise, the record stays at the head of the queue and is retried; it is not skipped.
+Records are never reordered and are never written twice, so a serial number carried in every event can be reconciled across outputs.
+
+Memory is bounded.
+The queue keeps at most ``maxPendingBytes`` (8 MiB by default) of records in memory; beyond that, older records are spilled to an anonymous temporary file and replayed when the destination catches up.
+Spill space is disk, not process memory, and is released as the backlog drains.
+
+Two boundaries are exposed for reconciliation:
+
+``receivedSequence``
+    The number of records accepted for this output.
+    The value is assigned synchronously, before the observer returns.
+
+``confirmedSequence``
+    The number of records whose write and flush have returned.
+    A record with sequence number ``n`` is present in the file when ``confirmedSequence >= n``.
+
+``pendingSequence`` is the difference between them.
+:py:meth:`FileLogObserver.flush <twisted.logger.FileLogObserver.flush>` waits for all accepted records to reach their destination and return a success flag.
+On shutdown, :py:meth:`AppLogger.stop <twisted.application.app.AppLogger.stop>` drains a buffering observer before removing it.
+
+In-memory streams such as :py:class:`io.StringIO` are still written synchronously.
+They cannot block, and synchronous writes keep tests and simple tools deterministic.
+Queuing can be forced either way with the ``queueWrites`` argument to :py:class:`FileLogObserver <twisted.logger.FileLogObserver>`.
+
+.. note::
+   A file observer can only confirm that its destination call returned.
+   Whether the bytes have reached stable storage depends on the destination: a regular file is subject to the operating system's writeback policy, so a later :py:func:`os.fsync` (or a database transaction) is the durability boundary, not this observer.
+   This observer is also not a substitute for monitoring the destination: a permanently unavailable archive retains its backlog (eventually on disk) and reports the failure through ``lastFailure``.
+
+For handlers that are not file-like, :py:class:`ThreadedLogObserver <twisted.logger.ThreadedLogObserver>` can wrap any observer, and :py:func:`threadedFileLogObserver <twisted.logger.threadedFileLogObserver>` provides the asynchronous form of :py:func:`textFileLogObserver <twisted.logger.textFileLogObserver>` explicitly.
+
 Compatibility with standard library logging
 -------------------------------------------
 
