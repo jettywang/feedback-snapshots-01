@@ -1,0 +1,73 @@
+[17:30:06] starting gunicorn on port 59505 (trace=True) in /tmp/rotlab/fix-gthread-canon-correctness-1796751006
+[17:30:10] rotation R1: rename access.log -> access.log.1 at 1796751010.913574, USR1 -> master 10
+[17:30:13] rotation R2: rename access.log -> access.log.2 at 1796751013.911630, USR1 -> master 10
+[17:30:21] stopping load drivers; draining in-flight requests
+=== ROT_SUMMARY correctness ===
+{
+  "checks": {
+    "all_200_ids_in_three_logs_once": true,
+    "all_streams_continuous": true,
+    "no_logging_errors": true,
+    "old_inode_handles_released": true,
+    "strace_covers_all_log_ids": true
+  },
+  "completion_gap_max_ms": 16.788,
+  "events": [
+    {
+      "arch": "access.log.1",
+      "rename_done_epoch": 1796751010.913641,
+      "rename_epoch": 1796751010.913574,
+      "signal_epoch": 1796751010.913652,
+      "tag": "R1"
+    },
+    {
+      "arch": "access.log.2",
+      "rename_done_epoch": 1796751013.911676,
+      "rename_epoch": 1796751013.91163,
+      "signal_epoch": 1796751013.911684,
+      "tag": "R2"
+    }
+  ],
+  "fd_holdings_count": 5,
+  "fd_stale_final": [],
+  "latency": {
+    "count": 7055,
+    "max": 107.908,
+    "p50": 64.079,
+    "p95": 77.488,
+    "p99": 84.61,
+    "rotation_window_max": 88.389,
+    "rotation_window_p99": 79.008
+  },
+  "log_counts": {
+    "access.log": 3356,
+    "access.log.1": 2194,
+    "access.log.2": 1521
+  },
+  "logging_errors": [],
+  "passed": true,
+  "phase": "correctness",
+  "quick_200_ok": 7055,
+  "quick_failed_sample": [],
+  "quick_total": 7055,
+  "reconcile": {
+    "duplicate_count": 0,
+    "duplicate_ids": [],
+    "expected_count": 7071,
+    "extra_count": 0,
+    "extra_ids": [],
+    "found_unique_count": 7071,
+    "missing_count": 0,
+    "missing_ids": []
+  },
+  "share": "/work/.lab/rotation-artifacts/fix-gthread-canon-correctness-1796751006",
+  "strace_missing_vs_logs": [],
+  "strace_write_count": 7071,
+  "streams_failed_sample": [],
+  "streams_ok": 16,
+  "streams_total": 16,
+  "tag": "fix-gthread-canon-correctness-1796751006",
+  "workdir": "/tmp/rotlab/fix-gthread-canon-correctness-1796751006"
+}
+=== END ROT_SUMMARY ===
+[17:30:22] phase correctness passed=True checks={'all_200_ids_in_three_logs_once': True, 'all_streams_continuous': True, 'old_inode_handles_released': True, 'no_logging_errors': True, 'strace_covers_all_log_ids': True}

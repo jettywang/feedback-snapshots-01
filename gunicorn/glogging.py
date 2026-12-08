@@ -398,26 +398,112 @@ class Logger:
 
     def reopen_files(self):
         if self.cfg.capture_output and self.cfg.errorlog != "-":
-            for stream in sys.stdout, sys.stderr:
-                stream.flush()
+            self._reopen_captured_output()
 
-            with self.lock:
+        for log in loggers():
+            for handler in log.handlers:
+                if isinstance(handler, logging.FileHandler):
+                    self._reopen_file_handler(handler)
+
+    def _reopen_captured_output(self):
+        # capture_output dup2's the error log onto stdout/stderr; rotate the
+        # backing file and re-point the standard streams at it.
+        for stream in sys.stdout, sys.stderr:
+            try:
+                stream.flush()
+            except Exception:
+                pass
+
+        with self.lock:
+            try:
                 if self.logfile is not None:
                     self.logfile.close()
                 self.logfile = open(self.cfg.errorlog, 'a+')
                 os.dup2(self.logfile.fileno(), sys.stdout.fileno())
                 os.dup2(self.logfile.fileno(), sys.stderr.fileno())
+            except Exception:
+                self._report_reopen_error()
 
-        for log in loggers():
-            for handler in log.handlers:
-                if isinstance(handler, logging.FileHandler):
-                    handler.acquire()
-                    try:
-                        if handler.stream:
-                            handler.close()
-                            handler.stream = handler._open()
-                    finally:
-                        handler.release()
+    def _reopen_file_handler(self, handler):
+        # Open the new generation before touching the current stream. If the
+        # open fails (e.g. the rotation script renamed the directory), the
+        # handler keeps writing to its existing file and the signal handler
+        # never raises into the request that was interrupted.
+        handler.acquire()
+        try:
+            try:
+                new_stream = handler._open()
+            except Exception:
+                self._report_reopen_error(handler)
+                return
+
+            old_stream = handler.stream
+            # Atomic generation swap: every emit resolves handler.stream
+            # under the handler lock, so a record either stays on the old
+            # generation (its writer already cached the stream) or uses the
+            # new one. The old stream is never closed from this call stack.
+            handler.stream = new_stream
+            if old_stream is not None and old_stream is not new_stream:
+                self._retire_stream(handler, old_stream)
+        finally:
+            handler.release()
+
+    def _retire_stream(self, handler, stream):
+        """Close a superseded stream off the writer's call stack.
+
+        USR1 runs as a Python signal handler on the main thread. In the sync
+        worker that same thread is the request thread and may be inside
+        ``StreamHandler.emit`` (even inside the buffered writer's flush) when
+        the signal is dispatched. Closing or flushing the old stream inline
+        then re-enters the buffered I/O lock, raises ``RuntimeError`` and
+        aborts the rotation before the handler points at the new file. A
+        short-lived closer waits for the handler lock, which every emit holds
+        for its whole duration (the reentrant same-thread writer keeps it
+        until its emit unwinds), and only then flushes and closes the old
+        generation. The thread is created in the process handling the signal,
+        so forked replacement workers never inherit a dead closer.
+        """
+        closer = threading.Thread(
+            target=self._close_retired_stream,
+            args=(handler, stream),
+            name="gunicorn-log-close",
+            daemon=True,
+        )
+        closer.start()
+
+    @staticmethod
+    def _close_retired_stream(handler, stream):
+        try:
+            handler.acquire()
+            try:
+                try:
+                    stream.flush()
+                except (OSError, RuntimeError, ValueError):
+                    pass
+                stream.close()
+            finally:
+                handler.release()
+        except Exception:
+            try:
+                stream.close()
+            except Exception:
+                pass
+
+    def _report_reopen_error(self, handler=None):
+        try:
+            target = getattr(handler, "baseFilename", None) if handler else None
+            if target:
+                sys.stderr.write(
+                    "gunicorn: failed to reopen log file %r after rotation\n"
+                    % target)
+            else:
+                sys.stderr.write(
+                    "gunicorn: failed to reopen captured output log after "
+                    "rotation\n")
+            traceback.print_exc(file=sys.stderr)
+            sys.stderr.flush()
+        except Exception:
+            pass
 
     def close_on_exec(self):
         for log in loggers():

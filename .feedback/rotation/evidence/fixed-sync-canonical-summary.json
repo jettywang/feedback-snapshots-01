@@ -1,0 +1,68 @@
+=== ROT_SUMMARY correctness ===
+{
+  "checks": {
+    "all_200_ids_in_three_logs_once": true,
+    "all_streams_continuous": true,
+    "no_logging_errors": true,
+    "old_inode_handles_released": true,
+    "strace_covers_all_log_ids": true
+  },
+  "completion_gap_max_ms": 12.895,
+  "events": [
+    {
+      "arch": "access.log.1",
+      "rename_done_epoch": 1796749755.445021,
+      "rename_epoch": 1796749755.44496,
+      "signal_epoch": 1796749755.445034,
+      "tag": "R1"
+    },
+    {
+      "arch": "access.log.2",
+      "rename_done_epoch": 1796749758.43188,
+      "rename_epoch": 1796749758.431829,
+      "signal_epoch": 1796749758.431888,
+      "tag": "R2"
+    }
+  ],
+  "fd_holdings_count": 17,
+  "fd_stale_final": [],
+  "latency": {
+    "count": 16473,
+    "max": 67.873,
+    "p50": 46.795,
+    "p95": 56.419,
+    "p99": 60.257,
+    "rotation_window_max": 67.873,
+    "rotation_window_p99": 61.1
+  },
+  "log_counts": {
+    "access.log": 8920,
+    "access.log.1": 4554,
+    "access.log.2": 3009
+  },
+  "logging_errors": [],
+  "passed": true,
+  "phase": "correctness",
+  "quick_200_ok": 16473,
+  "quick_failed_sample": [],
+  "quick_total": 16473,
+  "reconcile": {
+    "duplicate_count": 0,
+    "duplicate_ids": [],
+    "expected_count": 16483,
+    "extra_count": 0,
+    "extra_ids": [],
+    "found_unique_count": 16483,
+    "missing_count": 0,
+    "missing_ids": []
+  },
+  "share": "/work/.lab/rotation-artifacts/fix-sync-canon-correctness-1796749751",
+  "strace_missing_vs_logs": [],
+  "strace_write_count": 16483,
+  "streams_failed_sample": [],
+  "streams_ok": 10,
+  "streams_total": 10,
+  "tag": "fix-sync-canon-correctness-1796749751",
+  "workdir": "/tmp/rotlab/fix-sync-canon-correctness-1796749751"
+}
+=== END ROT_SUMMARY ===
