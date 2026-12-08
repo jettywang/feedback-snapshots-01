@@ -5,6 +5,23 @@
 6.4 (unreleased)
 ----------------
 
+- FileStorage: make persistent ``.index`` recovery distinguish a
+  trustworthy stale index from a partially written one and from an index
+  that predates a pack (whose physical offsets were rewritten).  A saved
+  index anchor is now verified transaction-by-transaction and a sample of
+  cached OID positions is resolved against the current log generation; a
+  verified stale anchor is reused and only the committed tail range is
+  scanned, while any untrusted/torn/pre-pack index falls back to a full
+  scan.  Every open exposes a ``recovery_report``
+  (``ZODB.FileStorage.recovery.RecoveryReport``) recording the index
+  classification, the scanned log ranges and byte counts, the first
+  committable write offset, the last transaction id, and a reconciliation
+  of the transaction versions on both sides of a pack switch (including
+  the ``.old`` predecessor).  The new ``python -m
+  ZODB.FileStorage.recovery`` / ``fsrecover`` command prints the ledger
+  as text or JSON.  ``read_index`` accepts an optional ``stats`` mapping
+  with scan counters and truncation markers.
+
 
 6.3 (2026-04-14)
 ----------------

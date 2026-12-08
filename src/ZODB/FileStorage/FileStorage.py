@@ -42,6 +42,7 @@ from ZODB.blob import link_or_copy
 from ZODB.blob import remove_committed
 from ZODB.blob import remove_committed_dir
 from ZODB.ConflictResolution import ConflictResolvingStorage
+from ZODB.FileStorage import recovery as _recovery
 from ZODB.FileStorage.format import DATA_HDR
 from ZODB.FileStorage.format import DATA_HDR_LEN
 from ZODB.FileStorage.format import TRANS_HDR
@@ -298,25 +299,40 @@ class FileStorage(
             self._file.write(packed_version)
 
         self._files = FilePool(self._file_name)
-        r = self._restore_index()
+
+        self.recovery_report = _recovery.RecoveryReport(
+            data_path=self._file_name,
+            index_path=self.__name__ + '.index',
+            data_size_at_open=os.fstat(self._file.fileno()).st_size,
+        )
+        self._recovery_stats = _recovery.new_scan_stats()
+        recovery_started = time.perf_counter()
+        r = self._restore_index(self.recovery_report)
         if r is not None:
             self._used_index = 1  # Marker for testing
             index, start, ltid = r
 
             self._initIndex(index, tindex)
+            self._recovery_stats["start"] = start
             self._pos, self._oid, tid = read_index(
                 self._file, file_name, index, tindex, stop,
                 ltid=ltid, start=start, read_only=read_only,
+                stats=self._recovery_stats,
             )
+            self.recovery_report.scan_mode = _recovery.SCAN_INCREMENTAL_TAIL
         else:
             self._used_index = 0  # Marker for testing
             self._pos, self._oid, tid = read_index(
                 self._file, file_name, index, tindex, stop,
-                read_only=read_only,
+                read_only=read_only, stats=self._recovery_stats,
             )
+            self.recovery_report.scan_mode = _recovery.SCAN_FULL
             self._save_index()
+            if not self._is_read_only:
+                self.recovery_report.index_rewritten_at_open = True
 
         self._ltid = tid
+        self._finalize_recovery_report(tid, recovery_started)
 
         # self._pos should always point just past the last
         # transaction.  During 2PC, data is written after _pos.
@@ -460,31 +476,65 @@ class FileStorage(
 
             return ltid
 
-    def _restore_index(self):
+    def _restore_index(self, report=None):
         """Load database index to support quick startup."""
-        # Returns (index, pos, tid), or None in case of error.
-        # The index returned is always an instance of fsIndex.  If the
-        # index cached in the file is a Python dict, it's converted to
-        # fsIndex here, and, if we're not in read-only mode, the .index
-        # file is rewritten with the converted fsIndex so we don't need to
-        # convert it again the next time.
+        # Returns (index, pos, tid), or None in case of error.  The index
+        # returned is always an instance of fsIndex.  If the index cached in
+        # the file is a Python dict, it's converted to fsIndex here, and, if
+        # we're not in read-only mode, the .index file is rewritten with the
+        # converted fsIndex so we don't need to convert it again the next
+        # time.  When ``report`` is given, the recovery classification and
+        # anchor verification details are recorded on it.
         file_name = self.__name__
         index_name = file_name + '.index'
 
-        if os.path.exists(index_name):
-            try:
-                info = fsIndex.load(index_name)
-            except:  # noqa: E722 do not use bare 'except'
-                logger.exception('loading index')
-                return None
-        else:
+        if report is not None:
+            report.index_path = index_name
+
+        if not os.path.exists(index_name):
+            if report is not None:
+                report.state = _recovery.INDEX_ABSENT
+            return None
+
+        try:
+            info = fsIndex.load(index_name)
+        except Exception as exc:  # noqa: BLE001 - any torn/garbled pickle
+            logger.exception('loading index')
+            if report is not None:
+                report.state = _recovery.INDEX_PARTIAL
+                report.index_load_error = '%s: %s' % (
+                    type(exc).__name__, exc)
+            return None
+
+        if not isinstance(info, dict):
+            # Very old on-disk format: fsIndex.load returned the first
+            # pickled object directly rather than the pos/index pair.
+            if report is not None:
+                report.state = _recovery.INDEX_PARTIAL
+                report.index_load_error = 'unrecognized index payload'
             return None
 
         index = info.get('index')
         pos = info.get('pos')
         if index is None or pos is None:
+            if report is not None:
+                report.state = _recovery.INDEX_PARTIAL
+                report.index_load_error = 'index payload missing index/pos'
             return None
-        pos = int(pos)
+        try:
+            pos = int(pos)
+        except (TypeError, ValueError):
+            if report is not None:
+                report.state = _recovery.INDEX_PARTIAL
+                report.index_load_error = 'bad anchor pos %r' % (pos,)
+            return None
+
+        if report is not None:
+            report.anchor_pos = pos
+            try:
+                report.cache_entries = len(index)
+            except Exception:  # noqa: BLE001
+                report.cache_entries = 0
 
         if (isinstance(index, dict) or
                 (isinstance(index, fsIndex) and
@@ -495,21 +545,93 @@ class FileStorage(
             newindex = fsIndex()
             newindex.update(index)
             index = newindex
+            if report is not None:
+                try:
+                    report.cache_entries = len(index)
+                except Exception:  # noqa: BLE001
+                    pass
             if not self._is_read_only:
                 # Save the converted index.
                 f = open(index_name, 'wb')
-                p = Pickler(f, _protocol)
-                info['index'] = index
-                p.dump(info)
-                f.close()
+                try:
+                    p = Pickler(f, _protocol)
+                    info['index'] = index
+                    p.dump(info)
+                finally:
+                    f.close()
                 # Now call this method again to get the new data.
-                return self._restore_index()
+                return self._restore_index(report)
 
-        tid = self._sane(index, pos)
-        if not tid:
+        verdict = _recovery.check_anchor(self._file, index, pos)
+        if report is not None:
+            report.anchor_tid = verdict.anchor_tid_hex
+            report.anchor_txn_start = verdict.txn_start
+            report.anchor_records_checked = verdict.records_checked
+            report.sample_entries_checked = verdict.sample_entries_checked
+            report.anchor_txns_walked = 1 + verdict.undone_skips
+
+        if not verdict.ok:
+            logger.warning("Ignoring index for %s: %s",
+                           self._file_name, verdict.reason)
+            if report is not None:
+                state, pack_report, warnings = \
+                    _recovery.classify_rejected_index(
+                        self._file_name, index, pos, verdict)
+                report.state = state
+                report.pack_switch = (pack_report.to_dict()
+                                      if pack_report is not None else None)
+                report.warnings.extend(warnings)
             return None
 
-        return index, pos, tid
+        if report is not None:
+            file_size = report.data_size_at_open
+            if not file_size:
+                file_size = _recovery._file_size(self._file)
+            report.state = (
+                _recovery.INDEX_HEALTHY if pos == file_size
+                else _recovery.INDEX_STALE)
+            if verdict.undone_skips:
+                report.warnings.append(
+                    'anchor tail was an undone transaction; walked back '
+                    '%d transaction(s)' % verdict.undone_skips)
+
+        return index, pos, verdict.anchor_tid
+
+    def _finalize_recovery_report(self, tid, started):
+        """Fill the scan-range / writable-boundary parts of the ledger."""
+        report = self.recovery_report
+        stats = self._recovery_stats
+        start = stats.get("start", 4)
+        end = stats.get("end", self._pos)
+        report.scanned_ranges = [{
+            "start": start,
+            "end": end,
+            "bytes_scanned": max(0, end - start),
+            "mode": report.scan_mode,
+        }]
+        report.scanned_bytes = max(0, end - start)
+        report.transactions_scanned = stats.get("transactions", 0)
+        report.records_scanned = stats.get("records", 0)
+        report.truncated_tail_at = stats.get("truncated_at")
+        report.recovered_end_pos = self._pos
+        # This is the offset at which the first new commit appends: the
+        # recovered end of the log.  Setting it from the scan result (rather
+        # than from the stale index anchor) guarantees new writes never
+        # overwrite committed history.
+        report.first_committable_pos = self._pos
+        report.last_tid = tid.hex() if isinstance(tid, bytes) else None
+        report.recovery_seconds = round(time.perf_counter() - started, 6)
+
+        if report.pack_switch is None:
+            pack = _recovery.build_pack_switch_report(self._file_name)
+            if pack is not None:
+                report.pack_switch = pack.to_dict()
+
+        if stats.get("damaged") and report.truncated_tail_at is not None:
+            report.warnings.append(
+                "truncated incomplete/damaged log tail at offset %s; "
+                "recovered writable boundary is %s"
+                % (report.truncated_tail_at, self._pos))
 
     def close(self):
         self._file.close()
@@ -1595,7 +1717,8 @@ def recover(file_name):
 
 
 def read_index(file, name, index, tindex, stop=b'\377' * 8,
-               ltid=z64, start=4, maxoid=z64, recover=0, read_only=0):
+               ltid=z64, start=4, maxoid=z64, recover=0, read_only=0,
+               stats=None):
     """Scan the file storage and update the index.
 
     Returns file position, max oid, and last transaction id.  It also
@@ -1633,6 +1756,14 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
     file_size = file.tell()
     fmt = TempFormatter(file)
 
+    if stats is not None:
+        stats.setdefault("start", start)
+        stats["end"] = start
+        stats["transactions"] = 0
+        stats["records"] = 0
+        stats["truncated_at"] = None
+        stats["damaged"] = False
+
     if file_size:
         if file_size < start:
             raise FileStorageFormatError(file.name)
@@ -1642,6 +1773,8 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
     else:
         if not read_only:
             file.write(packed_version)
+        if stats is not None:
+            stats["end"] = 4
         return 4, z64, ltid
 
     index_get = index.get
@@ -1660,6 +1793,9 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
                 logger.warning('%s truncated at %s', name, pos)
                 seek(pos)
                 file.truncate()
+            if stats is not None:
+                stats["truncated_at"] = pos
+                stats["damaged"] = True
             break
 
         tid, tl, status, ul, dl, el = unpack(TRANS_HDR, h)
@@ -1677,6 +1813,9 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
                 logger.warning("%s truncated, possibly due to damaged"
                                " records at %s", name, pos)
                 _truncate(file, name, pos)
+            if stats is not None:
+                stats["truncated_at"] = pos
+                stats["damaged"] = True
             break
 
         if status not in ' up':
@@ -1702,6 +1841,9 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
                         "the file, possibly due to a system crash.  %s "
                         "truncated to recover from bad data at end." % name)
                     _truncate(file, name, pos)
+                if stats is not None:
+                    stats["truncated_at"] = pos
+                    stats["damaged"] = True
                 break
             else:
                 if recover:
@@ -1732,6 +1874,8 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
             h = fmt._read_data_header(pos)
             dlen = h.recordlen()
             tindex[h.oid] = pos
+            if stats is not None:
+                stats["records"] += 1
 
             if pos + dlen > tend or h.tloc != tpos:
                 if recover:
@@ -1768,6 +1912,8 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
 
         index.update(tindex)
         tindex.clear()
+        if stats is not None:
+            stats["transactions"] += 1
 
     # Caution:  fsIndex doesn't have an efficient __nonzero__ or __len__.
     # That's why we do try/except instead.  fsIndex.maxKey() is fast.
@@ -1776,6 +1922,9 @@ def read_index(file, name, index, tindex, stop=b'\377' * 8,
     except ValueError:
         # The index is empty.
         pass  # maxoid is already equal to z64
+
+    if stats is not None:
+        stats["end"] = pos
 
     return pos, maxoid, ltid
 

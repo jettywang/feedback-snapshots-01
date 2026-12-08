@@ -53,6 +53,7 @@ fsdump = "ZODB.FileStorage.fsdump:main"
 fsoids = "ZODB.scripts.fsoids:main"
 fsrefs = "ZODB.scripts.fsrefs:main"
 fstail = "ZODB.scripts.fstail:Main"
+fsrecover = "ZODB.FileStorage.recovery:main"
 repozo = "ZODB.scripts.repozo:main"
 
 [project.optional-dependencies]
