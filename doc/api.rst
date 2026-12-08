@@ -655,3 +655,110 @@ raise a few custom exceptions, which are described below.
 
 
 .. vim: set tabstop=3 shiftwidth=3:
+
+
+Task store
+==========
+
+The :py:class:`TaskStore` class provides atomic, idempotent task checkpoints
+on top of a :py:class:`DB`.  Each committed request is a single native
+write batch containing the request's data keys, the new progress value, and a
+durable receipt for the caller's request id.  A retry using the same request
+id never writes again and therefore never advances progress; a batch that was
+not durably committed leaves no visible data keys.
+
+.. py:class:: TaskStore(db, prefix='task', sync=True)
+
+   Create a task store on an open :py:class:`DB` instance.
+
+   :param DB db: database used for task checkpoints
+   :param bytes prefix: key namespace used for progress, data keys, and
+                        request receipts
+   :param bool sync: whether each commit uses a synchronous LevelDB write
+                     (enabled by default)
+
+   .. py:method:: commit(request_id, records, progress=None)
+
+      Atomically commit one request.  ``records`` is a mapping or iterable of
+      ``(key, value)`` pairs.  If the request id already has a durable
+      receipt, no write is performed and the existing receipt is returned.
+
+      :return: commit result
+      :rtype: :py:class:`CommitResult`
+
+   .. py:method:: request(request_id)
+
+      Return a :py:class:`TaskTransaction` for staging a cancellable request.
+
+   .. py:method:: receipt(request_id)
+
+      Return the durable :py:class:`RequestReceipt` for ``request_id``, or
+      ``None`` if the request was not committed.
+
+   .. py:method:: is_committed(request_id)
+
+      Return whether ``request_id`` has a durable receipt.
+
+   .. py:attribute:: progress
+
+      The last durably committed progress value.
+
+   .. py:method:: state()
+
+      Read progress and data records from one consistent snapshot.
+
+      :return: progress and records
+      :rtype: :py:class:`TaskState`
+
+   .. py:method:: recover()
+
+      Scan the task key space and verify that every data key belongs to a
+      committed request and that its count matches the request receipt.
+
+      :return: recovery report including elapsed scan time
+      :rtype: :py:class:`RecoveryReport`
+
+.. py:class:: TaskTransaction
+
+   A staged request obtained from :py:meth:`TaskStore.request`.  The
+   transaction can be used as a context manager; it commits on normal exit and
+   is cancelled when the block raises an exception.
+
+   .. py:method:: put(key, value)
+
+      Stage a data key/value pair.
+
+   .. py:method:: cancel()
+
+      Discard the staged changes.  A cancelled transaction cannot be
+      committed.
+
+   .. py:method:: commit(progress=None)
+
+      Atomically commit the staged request.
+
+.. py:exception:: RequestCancelledError
+
+   Raised when attempting to commit a cancelled transaction.
+
+.. py:class:: CommitResult
+
+   Result of :py:meth:`TaskStore.commit` with fields ``request_id``,
+   ``progress``, ``request_progress``, ``data_keys``, ``duplicate``,
+   ``wrote``, and ``elapsed``.
+
+.. py:class:: RequestReceipt
+
+   Durable acknowledgement with fields ``request_id``, ``progress``, and
+   ``data_keys``.
+
+.. py:class:: TaskState
+
+   Consistent read result with fields ``progress``, ``records``, and
+   ``data_keys``.
+
+.. py:class:: RecoveryReport
+
+   Recovery scan result with fields ``progress``, ``data_keys``,
+   ``receipts``, ``key_distribution``, ``errors``, and ``elapsed``.  The
+   ``consistent`` property is false when any inconsistency was found.

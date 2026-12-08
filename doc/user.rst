@@ -513,3 +513,36 @@ The user guide should be enough to get you started with Plyvel. A complete
 description of the Plyvel API is available from the :doc:`API reference <api>`.
 
 .. vim: set spell spelllang=en:
+
+
+Atomic task checkpoints
+=======================
+
+A common task writes several data keys and one progress key.  The progress key
+must never run ahead of the data keys, and a caller's timeout retry must not
+advance progress a second time.  :py:class:`~plyvel.taskstore.TaskStore`
+solves this by putting all data keys, the progress key, and a receipt for the
+request id in one local write batch::
+
+    store = plyvel.TaskStore(db, prefix=b'jobs')
+    store.commit(b'request-001', {
+        b'item-001': b'value',
+        b'meta-001': b'metadata',
+        b'extra-001': b'extra',
+    })
+
+A retry using the same request id returns the durable receipt without
+writing again::
+
+    result = store.commit(b'request-001', {b'ignored': b'value'})
+    assert result.duplicate
+
+Staged work can be cancelled before it reaches the native batch::
+
+    transaction = store.request(b'request-002')
+    transaction.put(b'item-002', b'value')
+    transaction.cancel()
+
+Use :py:meth:`~plyvel.taskstore.TaskStore.state` for a consistent reader view,
+and :py:meth:`~plyvel.taskstore.TaskStore.recover` after an abnormal exit to
+verify progress, data key counts, and scan time.

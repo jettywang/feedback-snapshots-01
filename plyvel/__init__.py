@@ -15,3 +15,14 @@ from ._plyvel import (  # noqa
 )
 
 from ._version import __version__  # noqa
+from .taskstore import (  # noqa
+    CommitResult,
+    Record,
+    RecoveryReport,
+    RequestCancelledError,
+    RequestReceipt,
+    TaskState,
+    TaskStore,
+    TaskStoreError,
+    TaskTransaction,
+)
