@@ -33,6 +33,7 @@ try:
     from .cysqlite import *
 except ImportError:
     print('Unable to import sqlite C extension tests, skipping.')
+from .batch_receipt import *
 from .dataset import *
 from .db_url import *
 from .extra_fields import *
