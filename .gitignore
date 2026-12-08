@@ -48,3 +48,6 @@ test/test_schema.db
 /lib/**/*.cpp
 # cython annotated output
 /lib/**/*.html
+
+# on-call acceptance artifacts
+tools/oncall/results/
