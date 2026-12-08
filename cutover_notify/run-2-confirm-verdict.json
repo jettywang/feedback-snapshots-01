@@ -1,0 +1,245 @@
+{
+  "run_id": "20261208-173910-602d78b9",
+  "env": {
+    "python": "3.13.5",
+    "platform": "Linux-6.12.115+deb13.1-cloud-arm64-aarch64-with-glibc2.41",
+    "django": "6.2",
+    "django_file": "/work/django/__init__.py",
+    "psycopg": "3.3.10",
+    "lab_old_host": "10.4.2.2",
+    "lab_new_host": "10.4.2.3",
+    "lab_old_port": "5432",
+    "lab_new_port": "5432",
+    "lab_db": "lab",
+    "lab_experiment": "fs6e0e9dddad674a92",
+    "pid": 1
+  },
+  "phases": {
+    "baseline": {
+      "stats": {
+        "name": "baseline",
+        "tag": "baseline",
+        "logical_requests": 540,
+        "http_attempts": 724,
+        "transport_retries": 0,
+        "business_failures": 0,
+        "failure_samples": [],
+        "replay_responses": 184,
+        "client_latency": {
+          "count": 724,
+          "min_ms": 5.516,
+          "p50_ms": 7.206,
+          "p95_ms": 10.603,
+          "p99_ms": 26.244,
+          "max_ms": 95.68,
+          "mean_ms": 8.007
+        }
+      },
+      "latency": {
+        "count": 540,
+        "min_ms": 0.744,
+        "p50_ms": 6.863,
+        "p95_ms": 11.992,
+        "p99_ms": 13.21,
+        "max_ms": 15.28,
+        "mean_ms": 6.801
+      },
+      "latency_queue_only": {
+        "count": 537,
+        "min_ms": 0.744,
+        "p50_ms": 6.93,
+        "p95_ms": 11.992,
+        "p99_ms": 13.217,
+        "max_ms": 15.28,
+        "mean_ms": 6.821
+      }
+    },
+    "cutover": {
+      "old_window": {
+        "name": "cutover_old",
+        "tag": "cutover",
+        "logical_requests": 315,
+        "http_attempts": 411,
+        "transport_retries": 0,
+        "business_failures": 0,
+        "failure_samples": [],
+        "replay_responses": 96,
+        "client_latency": {
+          "count": 411,
+          "min_ms": 5.939,
+          "p50_ms": 7.2,
+          "p95_ms": 11.577,
+          "p99_ms": 23.42,
+          "max_ms": 40.395,
+          "mean_ms": 7.994
+        }
+      },
+      "new_window": {
+        "name": "cutover_new",
+        "tag": "cutover",
+        "logical_requests": 315,
+        "http_attempts": 427,
+        "transport_retries": 0,
+        "business_failures": 0,
+        "failure_samples": [],
+        "replay_responses": 112,
+        "client_latency": {
+          "count": 427,
+          "min_ms": 6.055,
+          "p50_ms": 7.879,
+          "p95_ms": 12.212,
+          "p99_ms": 17.968,
+          "max_ms": 53.181,
+          "mean_ms": 8.555
+        }
+      },
+      "latency": {
+        "count": 632,
+        "min_ms": 0.952,
+        "p50_ms": 6.868,
+        "p95_ms": 12.508,
+        "p99_ms": 13.997,
+        "max_ms": 16.181,
+        "mean_ms": 7.147
+      },
+      "latency_queue_only": {
+        "count": 625,
+        "min_ms": 0.952,
+        "p50_ms": 6.886,
+        "p95_ms": 12.511,
+        "p99_ms": 14.003,
+        "max_ms": 16.181,
+        "mean_ms": 7.169
+      },
+      "recovery_latency": {
+        "count": 2,
+        "min_ms": 116.222,
+        "p50_ms": 118.264,
+        "p95_ms": 120.101,
+        "p99_ms": 120.265,
+        "max_ms": 120.306,
+        "mean_ms": 118.264
+      }
+    }
+  },
+  "topology": {
+    "broker_pid": 10,
+    "consumer_pid": 12,
+    "writer_pid_before_reload": 14,
+    "ports": {
+      "broker": 18081,
+      "writer": 18082
+    },
+    "writer_pid_after_reload": 2019
+  },
+  "core_probe": [
+    {
+      "alias": "old",
+      "fired": [
+        "outer"
+      ]
+    },
+    {
+      "alias": "new",
+      "fired": [
+        "outer"
+      ]
+    }
+  ],
+  "naive_reproduction": {
+    "false_notification_count": 6
+  },
+  "reconciliation": {
+    "pass": true,
+    "checks": [
+      {
+        "name": "rolled_back_savepoints_have_no_row_and_no_notification",
+        "ok": true,
+        "detail": "rolled_credentials=305 violations=[]"
+      },
+      {
+        "name": "every_confirmed_commit_has_exactly_one_matching_notification",
+        "ok": true,
+        "detail": "committed_credentials=1174 matched=1174 violations=[]"
+      },
+      {
+        "name": "no_notification_without_persisted_row",
+        "ok": true,
+        "detail": "ledger_credentials=1174 db_credentials=1174 phantom=[]"
+      },
+      {
+        "name": "notification_ledger_has_one_row_per_event_id",
+        "ok": true,
+        "detail": "duplicate_credentials=[]"
+      },
+      {
+        "name": "db_and_notification_credential_sets_match",
+        "ok": true,
+        "detail": "db=1174 notified=1174 db_only=[] note_only=[]"
+      },
+      {
+        "name": "p99_latency_cutover_within_120ms_of_baseline",
+        "ok": true,
+        "detail": "baseline_p99=13.217ms cutover_p99=14.003ms delta=0.786ms limit=+120.0ms"
+      }
+    ],
+    "counts": {
+      "db_rows_old": 857,
+      "db_rows_new": 317,
+      "db_credentials": 1174,
+      "expected_committed": 1174,
+      "expected_rolled_back": 305,
+      "ledger_credentials": 1174,
+      "matched_committed": 1174
+    },
+    "latency": {
+      "baseline": {
+        "count": 537,
+        "min_ms": 0.744,
+        "p50_ms": 6.93,
+        "p95_ms": 11.992,
+        "p99_ms": 13.217,
+        "max_ms": 15.28,
+        "mean_ms": 6.821
+      },
+      "cutover": {
+        "count": 625,
+        "min_ms": 0.952,
+        "p50_ms": 6.886,
+        "p95_ms": 12.511,
+        "p99_ms": 14.003,
+        "max_ms": 16.181,
+        "mean_ms": 7.169
+      }
+    },
+    "latency_delta_p99_ms": 0.786
+  },
+  "workload": {
+    "logical_requests": 1170,
+    "http_attempts": 1562,
+    "transport_retries": 0,
+    "business_failures": 0,
+    "replay_responses": 392,
+    "writer_final_stats": {
+      "total_requests": 431,
+      "created": 236,
+      "replayed": 113,
+      "rollback_scenarios": 80,
+      "orphan_seeded": 2,
+      "errors": 0,
+      "last_error": null,
+      "uptime_s": 8.55
+    },
+    "topology_alive": {
+      "broker": true,
+      "consumer": true,
+      "writer": true
+    }
+  },
+  "expectations": {
+    "committed": 1174,
+    "rolled_back": 305
+  },
+  "hard_failures": [],
+  "result": "PASS"
+}

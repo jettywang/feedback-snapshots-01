@@ -1,0 +1,34 @@
+[T14] broker healthy
+[T14] consumer ready (queue tail + cross-DB outbox scan)
+[T14] writer healthy authority=old
+[T14] core on_commit savepoint isolation probe: [{'alias': 'old', 'fired': ['outer']}, {'alias': 'new', 'fired': ['outer']}]
+[T14] naive buggy-wiring reproduction: 6 false notifications for rolled-back segments (rows absent)
+[T14] BASELINE phase: 10.0s mixed load on old-only
+[T14] baseline requests=2853 attempts=3783 failures=0 replays=930 latency={'count': 2853, 'min_ms': 16.315, 'p50_ms': 4272.123, 'p95_ms': 4631.666, 'p99_ms': 4649.464, 'max_ms': 4664.61, 'mean_ms': 3370.797}
+[T14] CUTOVER phase: old-side load, then reload+switch to new
+[T14] reload-before persisted: 20261208-172926-ab535216-reload-before @ old
+[T14] cutover/old window requests=1787 failures=0
+[T14] writer reloaded pid=10804 authority=new (broker/consumer still running)
+[T14] reload-after persisted: 20261208-172926-ab535216-reload-after @ new duplicate submit outcome=replayed
+[T14] cutover/new window requests=1794 failures=0
+[T14] orphan committed row seeded on old: 20261208-172926-ab535216-orphan-old
+[T14] orphan committed row seeded on new: 20261208-172926-ab535216-orphan-new
+[T14] cutover latency={'count': 3583, 'min_ms': 6.932, 'p50_ms': 2874.123, 'p95_ms': 7011.005, 'p99_ms': 7199.392, 'max_ms': 7214.047, 'mean_ms': 3348.75} queue_only={'count': 1681, 'min_ms': 6.932, 'p50_ms': 4584.91, 'p95_ms': 7170.305, 'p99_ms': 7207.619, 'max_ms': 7214.047, 'mean_ms': 4008.91} recovery_scan={'count': 2, 'min_ms': 3163.662, 'p50_ms': 3808.513, 'p95_ms': 4388.879, 'p99_ms': 4440.468, 'max_ms': 4453.365, 'mean_ms': 3808.513}
+[T14] workload totals: logical_requests=6434 http_attempts=8492 transport_retries=0 business_failures=0 replay_responses=2058
+[T14] final writer stats: {'total_requests': 2364, 'created': 1332, 'replayed': 567, 'rollback_scenarios': 463, 'orphan_seeded': 2, 'errors': 0, 'last_error': None, 'uptime_s': 11.9}
+[T14] process alive at reconciliation: {'broker': True, 'consumer': True, 'writer': True}
+  [PASS] rolled_back_savepoints_have_no_row_and_no_notification :: rolled_credentials=1620 violations=[]
+  [PASS] every_confirmed_commit_has_exactly_one_matching_notification :: committed_credentials=6438 matched=6438 violations=[]
+  [PASS] no_notification_without_persisted_row :: ledger_credentials=6438 db_credentials=6438 phantom=[]
+  [PASS] notification_ledger_has_one_row_per_event_id :: duplicate_credentials=[]
+  [PASS] db_and_notification_credential_sets_match :: db=6438 notified=6438 db_only=[] note_only=[]
+  [FAIL] p99_latency_cutover_within_120ms_of_baseline :: baseline_p99=4630.511ms cutover_p99=7207.619ms delta=2577.108ms limit=+120.0ms
+{
+  "db_rows_old": 4642,
+  "db_rows_new": 1796,
+  "db_credentials": 6438,
+  "expected_committed": 6438,
+  "expected_rolled_back": 1620,
+  "ledger_credentials": 6438,
+  "matched_committed": 6438
+}

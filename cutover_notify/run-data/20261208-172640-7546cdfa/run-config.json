@@ -1,0 +1,23 @@
+{
+  "run_id": "20261208-172640-7546cdfa",
+  "args": {
+    "run_root": null,
+    "base_seconds": 3.0,
+    "cut_window_seconds": 2.0,
+    "concurrency": 4,
+    "quick": true
+  },
+  "env": {
+    "LAB_PEER": "0",
+    "LAB_OLD_HOST": "10.4.1.2",
+    "LAB_OLD_PORT": "5432",
+    "LAB_NEW_HOST": "10.4.1.3",
+    "LAB_NEW_PORT": "5432",
+    "LAB_USER": "lab",
+    "LAB_PASSWORD": "lab",
+    "LAB_DB": "lab",
+    "LAB_PEERS": "1",
+    "LAB_EXPERIMENT": "fs184b0d6f8b284e0d",
+    "LAB_SOURCE": "django--django"
+  }
+}

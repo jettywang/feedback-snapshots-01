@@ -1,0 +1,23 @@
+{
+  "run_id": "20261208-172640-7546cdfa",
+  "env": {
+    "python": "3.13.5",
+    "platform": "Linux-6.12.115+deb13.1-cloud-arm64-aarch64-with-glibc2.41",
+    "django": "6.2",
+    "django_file": "/work/django/__init__.py",
+    "psycopg": "3.3.10",
+    "lab_old_host": "10.4.1.2",
+    "lab_new_host": "10.4.1.3",
+    "lab_old_port": "5432",
+    "lab_new_port": "5432",
+    "lab_db": "lab",
+    "lab_experiment": "fs184b0d6f8b284e0d",
+    "pid": 1
+  },
+  "phases": {},
+  "fatal": "Traceback (most recent call last):\n  File \"/work/cutover_notify/notifycut/drill.py\", line 203, in run\n    supervisor.start(\"broker\")\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^\n  File \"/work/cutover_notify/notifycut/drill.py\", line 53, in start\n    handle = log_path.open(mode, encoding=\"utf-8\")\n  File \"/usr/lib/python3.13/pathlib/_local.py\", line 539, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: binary mode doesn't take an encoding argument\n",
+  "hard_failures": [
+    "drill exception: ValueError: binary mode doesn't take an encoding argument"
+  ],
+  "result": "FAIL"
+}

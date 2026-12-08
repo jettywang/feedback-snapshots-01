@@ -1,0 +1,15 @@
+[consumer] ready ledger=/work/cutover_notify/run-data/20261208-173910-602d78b9/notifications.sqlite3 known=0 offset=0
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] progress delivered=500 queue=497 scan=3
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] progress delivered=1000 queue=992 scan=8
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 1 committed event(s)
+[consumer] outbox scan recovered 2 committed event(s)
+[consumer] stopping total_ledger=1174 queue_new=1162 scan_new=12

@@ -1,0 +1,247 @@
+{
+  "run_id": "20261208-172926-ab535216",
+  "env": {
+    "python": "3.13.5",
+    "platform": "Linux-6.12.115+deb13.1-cloud-arm64-aarch64-with-glibc2.41",
+    "django": "6.2",
+    "django_file": "/work/django/__init__.py",
+    "psycopg": "3.3.10",
+    "lab_old_host": "10.4.1.2",
+    "lab_new_host": "10.4.1.3",
+    "lab_old_port": "5432",
+    "lab_new_port": "5432",
+    "lab_db": "lab",
+    "lab_experiment": "fs85fe59f134b142f9",
+    "pid": 1
+  },
+  "phases": {
+    "baseline": {
+      "stats": {
+        "name": "baseline",
+        "tag": "baseline",
+        "logical_requests": 2853,
+        "http_attempts": 3783,
+        "transport_retries": 0,
+        "business_failures": 0,
+        "failure_samples": [],
+        "replay_responses": 930,
+        "client_latency": {
+          "count": 3783,
+          "min_ms": 7.432,
+          "p50_ms": 15.4,
+          "p95_ms": 21.966,
+          "p99_ms": 25.126,
+          "max_ms": 97.205,
+          "mean_ms": 15.877
+        }
+      },
+      "latency": {
+        "count": 2853,
+        "min_ms": 16.315,
+        "p50_ms": 4272.123,
+        "p95_ms": 4631.666,
+        "p99_ms": 4649.464,
+        "max_ms": 4664.61,
+        "mean_ms": 3370.797
+      },
+      "latency_queue_only": {
+        "count": 1397,
+        "min_ms": 16.315,
+        "p50_ms": 3497.553,
+        "p95_ms": 4620.588,
+        "p99_ms": 4630.511,
+        "max_ms": 4635.467,
+        "mean_ms": 3244.362
+      }
+    },
+    "cutover": {
+      "old_window": {
+        "name": "cutover_old",
+        "tag": "cutover",
+        "logical_requests": 1787,
+        "http_attempts": 2349,
+        "transport_retries": 0,
+        "business_failures": 0,
+        "failure_samples": [],
+        "replay_responses": 562,
+        "client_latency": {
+          "count": 2349,
+          "min_ms": 6.788,
+          "p50_ms": 15.085,
+          "p95_ms": 21.006,
+          "p99_ms": 23.94,
+          "max_ms": 27.107,
+          "mean_ms": 15.334
+        }
+      },
+      "new_window": {
+        "name": "cutover_new",
+        "tag": "cutover",
+        "logical_requests": 1794,
+        "http_attempts": 2360,
+        "transport_retries": 0,
+        "business_failures": 0,
+        "failure_samples": [],
+        "replay_responses": 566,
+        "client_latency": {
+          "count": 2360,
+          "min_ms": 6.877,
+          "p50_ms": 14.931,
+          "p95_ms": 21.301,
+          "p99_ms": 25.064,
+          "max_ms": 38.488,
+          "mean_ms": 15.27
+        }
+      },
+      "latency": {
+        "count": 3583,
+        "min_ms": 6.932,
+        "p50_ms": 2874.123,
+        "p95_ms": 7011.005,
+        "p99_ms": 7199.392,
+        "max_ms": 7214.047,
+        "mean_ms": 3348.75
+      },
+      "latency_queue_only": {
+        "count": 1681,
+        "min_ms": 6.932,
+        "p50_ms": 4584.91,
+        "p95_ms": 7170.305,
+        "p99_ms": 7207.619,
+        "max_ms": 7214.047,
+        "mean_ms": 4008.91
+      },
+      "recovery_latency": {
+        "count": 2,
+        "min_ms": 3163.662,
+        "p50_ms": 3808.513,
+        "p95_ms": 4388.879,
+        "p99_ms": 4440.468,
+        "max_ms": 4453.365,
+        "mean_ms": 3808.513
+      }
+    }
+  },
+  "topology": {
+    "broker_pid": 9,
+    "consumer_pid": 11,
+    "writer_pid_before_reload": 13,
+    "ports": {
+      "broker": 18081,
+      "writer": 18082
+    },
+    "writer_pid_after_reload": 10804
+  },
+  "core_probe": [
+    {
+      "alias": "old",
+      "fired": [
+        "outer"
+      ]
+    },
+    {
+      "alias": "new",
+      "fired": [
+        "outer"
+      ]
+    }
+  ],
+  "naive_reproduction": {
+    "false_notification_count": 6
+  },
+  "reconciliation": {
+    "pass": false,
+    "checks": [
+      {
+        "name": "rolled_back_savepoints_have_no_row_and_no_notification",
+        "ok": true,
+        "detail": "rolled_credentials=1620 violations=[]"
+      },
+      {
+        "name": "every_confirmed_commit_has_exactly_one_matching_notification",
+        "ok": true,
+        "detail": "committed_credentials=6438 matched=6438 violations=[]"
+      },
+      {
+        "name": "no_notification_without_persisted_row",
+        "ok": true,
+        "detail": "ledger_credentials=6438 db_credentials=6438 phantom=[]"
+      },
+      {
+        "name": "notification_ledger_has_one_row_per_event_id",
+        "ok": true,
+        "detail": "duplicate_credentials=[]"
+      },
+      {
+        "name": "db_and_notification_credential_sets_match",
+        "ok": true,
+        "detail": "db=6438 notified=6438 db_only=[] note_only=[]"
+      },
+      {
+        "name": "p99_latency_cutover_within_120ms_of_baseline",
+        "ok": false,
+        "detail": "baseline_p99=4630.511ms cutover_p99=7207.619ms delta=2577.108ms limit=+120.0ms"
+      }
+    ],
+    "counts": {
+      "db_rows_old": 4642,
+      "db_rows_new": 1796,
+      "db_credentials": 6438,
+      "expected_committed": 6438,
+      "expected_rolled_back": 1620,
+      "ledger_credentials": 6438,
+      "matched_committed": 6438
+    },
+    "latency": {
+      "baseline": {
+        "count": 1397,
+        "min_ms": 16.315,
+        "p50_ms": 3497.553,
+        "p95_ms": 4620.588,
+        "p99_ms": 4630.511,
+        "max_ms": 4635.467,
+        "mean_ms": 3244.362
+      },
+      "cutover": {
+        "count": 1681,
+        "min_ms": 6.932,
+        "p50_ms": 4584.91,
+        "p95_ms": 7170.305,
+        "p99_ms": 7207.619,
+        "max_ms": 7214.047,
+        "mean_ms": 4008.91
+      }
+    },
+    "latency_delta_p99_ms": 2577.108
+  },
+  "workload": {
+    "logical_requests": 6434,
+    "http_attempts": 8492,
+    "transport_retries": 0,
+    "business_failures": 0,
+    "replay_responses": 2058,
+    "writer_final_stats": {
+      "total_requests": 2364,
+      "created": 1332,
+      "replayed": 567,
+      "rollback_scenarios": 463,
+      "orphan_seeded": 2,
+      "errors": 0,
+      "last_error": null,
+      "uptime_s": 11.9
+    },
+    "topology_alive": {
+      "broker": true,
+      "consumer": true,
+      "writer": true
+    }
+  },
+  "expectations": {
+    "committed": 6438,
+    "rolled_back": 1620
+  },
+  "hard_failures": [
+    "reconciliation criteria failed"
+  ],
+  "result": "FAIL"
+}
