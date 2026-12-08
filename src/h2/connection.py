@@ -1893,7 +1893,25 @@ class H2Connection:
     def _receive_goaway_frame(self, frame: GoAwayFrame) -> tuple[list[Frame], list[Event]]:
         """
         Receive a GOAWAY frame on the connection.
+
+        A GOAWAY is only a trustworthy connection-close signal when it is a
+        complete frame carried on stream 0. The frame buffer only hands a fully
+        received, length-consistent frame here, and the fixed eight-byte
+        payload (last stream id plus error code) has already been parsed, so
+        the last stream id and the optional debug data describe the exact
+        boundaries the sender advertised.
         """
+        # RFC 7540 Section 6.8 mandates that GOAWAY frames are sent on
+        # stream 0. A GOAWAY on any other stream id cannot be used to close
+        # the connection or to select retryable streams: reject it as a
+        # connection protocol error instead of emitting a close event.
+        if frame.stream_id != 0:
+            msg = (
+                f"GOAWAY frame must be received on stream 0, "
+                f"got stream {frame.stream_id}"
+            )
+            raise ProtocolError(msg)
+
         events = self.state_machine.process_input(
             ConnectionInputs.RECV_GOAWAY,
         )
@@ -1901,10 +1919,17 @@ class H2Connection:
         # Clear the outbound data buffer: we cannot send further data now.
         self.clear_outbound_data_buffer()
 
+        # The Last Stream ID field's most significant bit is the reserved R
+        # bit. RFC 7540 Section 4.1 requires recipients to ignore it, so mask
+        # it off before the value reaches ConnectionTerminated: retry
+        # selection must never see a stream id with the reserved bit set.
+        last_stream_id = frame.last_stream_id & self.HIGHEST_ALLOWED_STREAM_ID
+        frame.last_stream_id = last_stream_id
+
         # Fire an appropriate ConnectionTerminated event.
         new_event = ConnectionTerminated()
         new_event.error_code = _error_code_from_int(frame.error_code)
-        new_event.last_stream_id = frame.last_stream_id
+        new_event.last_stream_id = last_stream_id
         new_event.additional_data = frame.additional_data or None
         events.append(new_event)
 

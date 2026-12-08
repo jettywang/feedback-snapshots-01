@@ -14,6 +14,7 @@ dev
 
 **Bugfixes**
 
+- GOAWAY frames now normalise the reserved R bit of the Last Stream ID field (RFC 7540 Section 4.1), so ``ConnectionTerminated.last_stream_id`` always reports the canonical stream id used for retry selection. A GOAWAY dispatched on a non-zero stream id is rejected with ``ProtocolError`` instead of emitting a close event; truncated GOAWAY records continue to be buffered until the full declared frame arrives and only then produce ``ConnectionTerminated``.
 - An empty header name on the outbound path now raises ``ProtocolError`` instead of ``IndexError``.
 - Header names on the outbound path are now checked for illegal characters (RFC 9113 section 8.2.1) and raise ``ProtocolError``, as on the inbound path.
 
