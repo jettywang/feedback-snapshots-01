@@ -156,6 +156,11 @@ class CipherError(ConstructError):
     Two parsing classes can raise this exception: EncryptedSym EncryptedSymAead. It can mean none or invalid cipher object was provided.
     """
     pass
+class LazyBoundaryError(ConstructError):
+    """
+    Only LazyStruct LazyArray and their containers can raise this exception. It means a lazy field was scanned beyond the boundary of the substream that its parent was parsed from, which happens when a length field inside the record is invalid. Accessing such a field raises this exception instead of reading a neighboring record.
+    """
+    pass
 
 
 
@@ -246,6 +251,7 @@ class BytesIOWithOffsets(io.BytesIO):
         super().__init__(contents)
         self.parent_stream = parent_stream
         self.parent_stream_offset = offset
+        self.parent_stream_length = len(contents)
 
     def tell(self) -> int:
         return super().tell() + self.parent_stream_offset
@@ -256,6 +262,171 @@ class BytesIOWithOffsets(io.BytesIO):
         else:
             super().seek(offset - self.parent_stream_offset)
         return self.tell()
+
+
+def stream_boundary(stream):
+    """
+    Returns the absolute half-open interval of a substream, or None when the stream does not expose one. Used by lazy parsing to keep a delayed field from being read outside the record that declared it.
+    """
+    if isinstance(stream, BytesIOWithOffsets):
+        return (stream.parent_stream_offset, stream.parent_stream_offset + stream.parent_stream_length)
+    return None
+
+
+def lazy_scan(stream, subcons, context, path):
+    """
+    Scans the offsets of consecutive struct fields without parsing fixed-size ones. A successful size probe is rolled back to where the field starts, so offsets are computed from sizes alone. When a probe fails, that field and the following ones are parsed eagerly from where the field begins. Stops and marks the rest as invalid when a declared size leaves the substream window. Returns (offsets, index of first field not scanned, invalid mapping).
+    """
+    start = stream_tell(stream, path)
+    window = stream_boundary(stream)
+    offset = start
+    offsets = {0: start}
+    invalid = {}
+    for i, sc in enumerate(subcons):
+        fallback = stream_tell(stream, path)
+        try:
+            size = sc._actualsize(stream, context, path)
+        except SizeofError:
+            # The field must be parsed eagerly, starting where it begins.
+            stream_seek(stream, offset, 0, path)
+            return offsets, i, invalid
+        except (StreamError, LazyBoundaryError):
+            stream_seek(stream, fallback, 0, path)
+            invalid[i] = True
+            for j in range(i+1, len(subcons)):
+                invalid[j] = True
+            if window is not None:
+                stream_seek(stream, window[1], 0, path)
+            return offsets, i, invalid
+        stream_seek(stream, fallback, 0, path)
+        if not 0 <= size:
+            invalid[i] = True
+            for j in range(i+1, len(subcons)):
+                invalid[j] = True
+            if window is not None:
+                stream_seek(stream, window[1], 0, path)
+            return offsets, i, invalid
+        newoffset = offset + size
+        if window is not None and (offset < window[0] or newoffset > window[1]):
+            invalid[i] = True
+            for j in range(i+1, len(subcons)):
+                invalid[j] = True
+            stream_seek(stream, window[1], 0, path)
+            return offsets, i, invalid
+        offset = newoffset
+        offsets[i+1] = offset
+    stream_seek(stream, offset, 0, path)
+    return offsets, len(subcons), invalid
+
+
+def lazy_scanarray(stream, subcon, count, context, path):
+    """
+    Scans a homogeneous array, parsing only values whose size cannot be measured. Offsets stay sparse while every measured value has the same stride, so a large array of identical items does not cost one dict entry per item. The cursor is placed at each item before measuring. If the measured extent leaves the substream window, the item is parsed once to uncover the genuine short read, and the cursor left after the failure becomes the boundary for the next sibling. Returns (start, stride or 0, offsets, values, invalid, end).
+    """
+    start = stream_tell(stream, path)
+    window = stream_boundary(stream)
+    offset = start
+    offsets = {}
+    values = {}
+    invalid = {}
+    stride = None
+    uniform = True
+    end = start
+    for i in range(count):
+        stream_seek(stream, offset, 0, path)
+        try:
+            size = subcon._actualsize(stream, context, path)
+        except SizeofError:
+            size = None
+        except (StreamError, LazyBoundaryError):
+            invalid[i] = True
+            for j in range(i+1, count):
+                invalid[j] = True
+            break
+        if size is not None:
+            newoffset = offset + size
+            outofwindow = window is not None and (offset < window[0] or newoffset > window[1])
+            if not 0 <= size or outofwindow:
+                invalid[i] = True
+                for j in range(i+1, count):
+                    invalid[j] = True
+                # Let the value's own header, not its corrupt declared
+                # length, decide where the next sibling starts.
+                headsize = getattr(subcon, "_lazy_headsize", None)
+                if headsize is not None:
+                    try:
+                        end = offset + headsize(context, path)
+                    except (SizeofError, KeyError, AttributeError):
+                        end = offset
+                else:
+                    stream_seek(stream, offset, 0, path)
+                    oldindex = context.get("_index", None)
+                    context._index = i
+                    try:
+                        subcon._parsereport(stream, context, path)
+                    except (StreamError, LazyBoundaryError):
+                        pass
+                    finally:
+                        if oldindex is None:
+                            context.pop("_index", None)
+                        else:
+                            context._index = oldindex
+                    end = stream_tell(stream, path)
+                end = min(end, window[1]) if window is not None else end
+                offset = end
+                break
+            if uniform:
+                if stride is None:
+                    stride = size
+                elif size != stride:
+                    uniform = False
+                    offsets = {j: start + j * stride for j in range(i+1)}
+                    stride = 0
+            else:
+                offsets[i] = offset
+            offset = newoffset
+        else:
+            # Size is data-dependent, so the value has to be parsed now.
+            stream_seek(stream, offset, 0, path)
+            if uniform:
+                uniform = False
+                if stride is not None:
+                    offsets = {j: start + j * stride for j in range(i)}
+                stride = 0
+            oldindex = context.get("_index", None)
+            context._index = i
+            try:
+                parseret = subcon._parsereport(stream, context, path)
+            except (StreamError, LazyBoundaryError):
+                invalid[i] = True
+                for j in range(i+1, count):
+                    invalid[j] = True
+                end = stream_tell(stream, path)
+                offset = end
+                break
+            finally:
+                if oldindex is None:
+                    context.pop("_index", None)
+                else:
+                    context._index = oldindex
+            newoffset = stream_tell(stream, path)
+            if window is not None and not (window[0] <= newoffset <= window[1]):
+                invalid[i] = True
+                for j in range(i+1, count):
+                    invalid[j] = True
+                end = newoffset
+                offset = newoffset
+                break
+            offsets[i] = offset
+            values[i] = parseret
+            offset = newoffset
+        end = offset
+    if end == start:
+        end = offset
+    stream_seek(stream, end, 0, path)
+    if not uniform:
+        stride = 0
+    return start, stride, offsets, values, invalid, end
 
 
 class CodeGen:
@@ -4914,11 +5085,18 @@ class Prefixed(Subconstruct):
 
     def _actualsize(self, stream, context, path):
         position1 = stream_tell(stream, path)
-        length = self.lengthfield._parse(stream, context, path)
-        if self.includelength:
-            length -= self.lengthfield._sizeof(context, path)
-        position2 = stream_tell(stream, path)
-        return (position2-position1) + length
+        try:
+            length = self.lengthfield._parse(stream, context, path)
+            if self.includelength:
+                length -= self.lengthfield._sizeof(context, path)
+            position2 = stream_tell(stream, path)
+            return (position2-position1) + length
+        finally:
+            stream_seek(stream, position1, 0, path)
+
+    def _lazy_headsize(self, context, path):
+        # header consumption that survives a corrupt payload length
+        return self.lengthfield._sizeof(context, path)
 
     def _emitparse(self, code):
         sub = self.lengthfield.sizeof() if self.includelength else 0
@@ -4966,11 +5144,14 @@ def PrefixedArray(countfield, subcon):
         return f"(reuse(len(obj), lambda obj: {countfield._compilebuild(code)}), list({subcon._compilebuild(code)} for obj in obj), obj)[2]"
     macro._emitbuild = _emitbuild
 
-    def _actualsize(self, stream, context, path):
+    def _actualsize(stream, context, path):
         position1 = stream_tell(stream, path)
-        count = countfield._parse(stream, context, path)
-        position2 = stream_tell(stream, path)
-        return (position2-position1) + count * subcon._sizeof(context, path)
+        try:
+            count = countfield._parse(stream, context, path)
+            position2 = stream_tell(stream, path)
+            return (position2-position1) + count * subcon._sizeof(context, path)
+        finally:
+            stream_seek(stream, position1, 0, path)
     macro._actualsize = _actualsize
 
     def _emitseq(ksy, bitwise):
@@ -5943,13 +6124,23 @@ class Lazy(Subconstruct):
 class LazyContainer(dict):
     """Used internally."""
 
-    def __init__(self, struct, stream, offsets, values, context, path):
+    def __init__(self, struct, stream, offsets, values, context, path, boundary=None, invalid=None):
         self._struct = struct
         self._stream = stream
         self._offsets = offsets
         self._values = values
         self._context = context
         self._path = path
+        self._boundary = boundary
+        self._invalid = invalid if invalid is not None else {}
+
+    def _checkbounds(self, index, offset):
+        # A field can only start inside the substream window that its parent
+        # parsed it from; a genuine short read gets mapped to a boundary error.
+        if self._boundary is not None:
+            start, stop = self._boundary
+            if offset < start or offset > stop:
+                raise LazyBoundaryError("lazy field %r starts outside its record boundary [%s,%s], at %s" % (index, start, stop, offset), path=self._path)
 
     def __getattr__(self, name):
         if name in self._struct._subconsindexes:
@@ -5959,10 +6150,28 @@ class LazyContainer(dict):
     def __getitem__(self, index):
         if isinstance(index, str):
             index = self._struct._subconsindexes[index] # KeyError
+        if not 0 <= index < len(self._struct.subcons):
+            raise IndexError("lazy field index out of range")
         if index in self._values:
             return self._values[index]
-        stream_seek(self._stream, self._offsets[index], 0, self._path) # KeyError
-        parseret = self._struct.subcons[index]._parsereport(self._stream, self._context, self._path)
+        if index in self._invalid:
+            raise LazyBoundaryError("lazy field %r was scanned outside its record boundary" % (index,), path=self._path)
+        # The stream is shared with subsequent fields (and possibly with
+        # neighboring constructs). The offset is absolute, so restore the
+        # cursor after parsing to keep out-of-order access from disturbing
+        # either this container or a healthy neighboring record.
+        fallback = stream_tell(self._stream, self._path)
+        try:
+            offset = self._offsets[index] # KeyError
+            self._checkbounds(index, offset)
+            stream_seek(self._stream, offset, 0, self._path)
+            parseret = self._struct.subcons[index]._parsereport(self._stream, self._context, self._path)
+        except LazyBoundaryError:
+            raise
+        except StreamError as e:
+            raise LazyBoundaryError("lazy field %r cannot be read within its record boundary" % (index,), path=self._path) from e
+        finally:
+            stream_seek(self._stream, fallback, 0, self._path)
         self._values[index] = parseret
         return parseret
 
@@ -6025,21 +6234,21 @@ class LazyStruct(Construct):
     def _parse(self, stream, context, path):
         context = Container(_ = context, _params = context._params, _root = None, _parsing = context._parsing, _building = context._building, _sizing = context._sizing, _subcons = self._subcons, _io = stream, _index = context.get("_index", None))
         context._root = context._.get("_root", context)
-        offset = stream_tell(stream, path)
-        offsets = {0: offset}
+        boundary = stream_boundary(stream)
+        offsets, first, invalid = lazy_scan(stream, self.subcons, context, path)
         values = {}
-        for i,sc in enumerate(self.subcons):
+        for i in range(first, len(self.subcons)):
+            if i in invalid:
+                continue
             try:
-                offset += sc._actualsize(stream, context, path)
-                stream_seek(stream, offset, 0, path)
-            except SizeofError:
-                parseret = sc._parsereport(stream, context, path)
-                values[i] = parseret
-                if sc.name:
-                    context[sc.name] = parseret
-                offset = stream_tell(stream, path)
-            offsets[i+1] = offset
-        return LazyContainer(self, stream, offsets, values, context, path)
+                parseret = self.subcons[i]._parsereport(stream, context, path)
+            except (StreamError, LazyBoundaryError):
+                invalid[i] = True
+                continue
+            values[i] = parseret
+            if self.subcons[i].name:
+                context[self.subcons[i].name] = parseret
+        return LazyContainer(self, stream, offsets, values, context, path, boundary, invalid)
 
     def _build(self, obj, stream, context, path):
         # exact copy from Struct class
@@ -6078,7 +6287,7 @@ class LazyStruct(Construct):
 class LazyListContainer(list):
     """Used internally."""
 
-    def __init__(self, subcon, stream, count, offsets, values, context, path):
+    def __init__(self, subcon, stream, count, offsets, values, context, path, boundary=None, invalid=None, start=None, stride=0):
         self._subcon = subcon
         self._stream = stream
         self._count = count
@@ -6086,14 +6295,49 @@ class LazyListContainer(list):
         self._values = values
         self._context = context
         self._path = path
+        self._boundary = boundary
+        self._invalid = invalid if invalid is not None else {}
+        self._start = start
+        self._stride = stride
+
+    def _offsetof(self, index):
+        if index in self._offsets:
+            return self._offsets[index]
+        if self._stride:
+            return self._start + index * self._stride
+        raise LazyBoundaryError("lazy item %d cannot be located within its record boundary" % (index,), path=self._path)
+
+    def _checkbounds(self, index, offset, length):
+        if not 0 <= index < self._count:
+            raise IndexError("lazy array index out of range")
+        if self._boundary is not None:
+            start, stop = self._boundary
+            if offset < start or offset > stop or offset + length > stop:
+                raise LazyBoundaryError("lazy item %d extends beyond its record boundary [%s,%s], at %s length %s" % (index, start, stop, offset, length), path=self._path)
 
     def __getitem__(self, index):
         if isinstance(index, slice):
             return [self[i] for i in range(*index.indices(self._count))]
+        if index < 0:
+            index += self._count
+        if not 0 <= index < self._count:
+            raise IndexError("lazy array index out of range")
         if index in self._values:
             return self._values[index]
-        stream_seek(self._stream, self._offsets[index], 0, self._path) # KeyError
-        parseret = self._subcon._parsereport(self._stream, self._context, self._path)
+        if index in self._invalid:
+            raise LazyBoundaryError("lazy item %d was scanned outside its record boundary" % (index,), path=self._path)
+        fallback = stream_tell(self._stream, self._path)
+        try:
+            offset = self._offsetof(index)
+            self._checkbounds(index, offset, self._stride)
+            stream_seek(self._stream, offset, 0, self._path)
+            parseret = self._subcon._parsereport(self._stream, self._context, self._path)
+        except LazyBoundaryError:
+            raise
+        except StreamError as e:
+            raise LazyBoundaryError("lazy item %d cannot be read within its record boundary" % (index,), path=self._path) from e
+        finally:
+            stream_seek(self._stream, fallback, 0, self._path)
         self._values[index] = parseret
         return parseret
 
@@ -6149,18 +6393,9 @@ class LazyArray(Subconstruct):
         if not 0 <= count:
             raise RangeError("invalid count %s" % (count,), path=path)
         offset = stream_tell(stream, path)
-        offsets = {0: offset}
-        values = {}
-        for i in range(count):
-            try:
-                offset += sc._actualsize(stream, context, path)
-                stream_seek(stream, offset, 0, path)
-            except SizeofError:
-                parseret = sc._parsereport(stream, context, path)
-                values[i] = parseret
-                offset = stream_tell(stream, path)
-            offsets[i+1] = offset
-        return LazyListContainer(sc, stream, count, offsets, values, context, path)
+        boundary = stream_boundary(stream)
+        start, stride, offsets, values, invalid, end = lazy_scanarray(stream, sc, count, context, path)
+        return LazyListContainer(sc, stream, count, offsets, values, context, path, boundary, invalid, start, stride)
 
     def _build(self, obj, stream, context, path):
         # exact copy from Array class

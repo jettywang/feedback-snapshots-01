@@ -1568,6 +1568,81 @@ def test_lazyarray():
     assert d.build(obj[:]) == b"\x00\x01\x02\x03\x04"
     assert raises(d.sizeof) == SizeofError
 
+def test_lazy_boundary_ordered_access():
+    # Two adjacent arrays inside one length-prefixed record. The first array's
+    # last item declares a payload larger than the record allows.
+    first = b"\x01\xaa\x01\xbb\x14\xcc"
+    second = b"\x01\xdd\x01\xee\x01\xff"
+    header = (len(first) + len(second)).to_bytes(2, "big")
+    d = Prefixed(Int16ub, LazyStruct(
+        "a" / LazyArray(3, Prefixed(Byte, Byte)),
+        "b" / LazyArray(3, Prefixed(Byte, Byte)),
+    ))
+    data = header + first + second
+
+    # b must stay healthy no matter whether it is reached before or after a's
+    # bad item, and repeated access must not change cached values.
+    for order in ([("b",0),("b",1),("b",2),("a",0),("a",1),("a",2)],
+                  [("a",0),("a",1),("a",2),("b",0),("b",1),("b",2)],
+                  [("b",2),("b",2),("a",2),("b",0),("a",0)]):
+        obj = d.parse(data)
+        seen = []
+        for name, index in order:
+            try:
+                seen.append((name, index, obj[name][index]))
+            except Exception as e:
+                seen.append((name, index, type(e).__name__))
+        expected_b = {0: 0xdd, 1: 0xee, 2: 0xff}
+        assert all(v == expected_b[i] for k, i, v in seen if k == "b")
+        # The bad last item must fail, while the two healthy items stay readable.
+        bad = [v for k, i, v in seen if k == "a" and i == 2]
+        assert all(v == "LazyBoundaryError" for v in bad)
+
+def test_lazy_boundary_random_access_matches_sequential():
+    import random
+    n = 50
+    payload = b"".join(bytes([1, (0x40 + i) % 256]) for i in range(n))
+    d = Prefixed(Int16ub, LazyStruct("a" / LazyArray(n, Prefixed(Byte, Byte))))
+    obj = d.parse(len(payload).to_bytes(2, "big") + payload)
+    expected = [(0x40 + i) % 256 for i in range(n)]
+
+    assert [obj.a[i] for i in range(n)] == expected
+    random.seed(0)
+    for _ in range(10):
+        indexes = [random.randrange(n) for _ in range(n)]
+        assert [obj.a[i] for i in indexes] == [expected[i] for i in indexes]
+    assert [obj.a[i] for i in reversed(range(n))] == expected[::-1]
+    assert obj.a[5] == obj.a[5] == expected[5]
+
+def test_lazy_array_memory_when_partially_read():
+    import tracemalloc, gc
+    n = 8000
+    data = bytes(i % 256 for i in range(n))
+
+    def measure(func):
+        gc.collect()
+        tracemalloc.start()
+        ret = func()
+        current, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        return ret, current, peak
+
+    full, full_current, full_peak = measure(lambda: Array(n, Int8ub).parse(data))
+
+    def partial():
+        obj = LazyArray(n, Int8ub).parse(data)
+        for i in (0, 123, n // 2, n - 1):
+            assert obj[i] == data[i]
+        return obj
+
+    obj, current, peak = measure(partial)
+    # Only the four visited items are materialized, and a uniform array
+    # keeps no per-item offset table.
+    assert len(obj._values) == 4
+    assert len(obj._offsets) == 0
+    assert current <= full_current
+    assert peak <= full_peak
+
 def test_lazybound():
     d = LazyBound(lambda: Byte)
     common(d, b"\x01", 1)

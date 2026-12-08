@@ -110,6 +110,7 @@ __all__ = [
     'Lazy',
     'LazyArray',
     'LazyBound',
+    'LazyBoundaryError',
     'LazyContainer',
     'LazyListContainer',
     'LazyStruct',
