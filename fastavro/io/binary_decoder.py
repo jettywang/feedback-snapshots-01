@@ -1,5 +1,7 @@
 from struct import unpack
 
+from .._read_common import SKIP_CHUNK_SIZE
+
 
 class BinaryDecoder:
     """Decoder for the avro binary format.
@@ -102,6 +104,24 @@ class BinaryDecoder:
             raise EOFError(f"Expected {size} bytes, read {len(out)}")
         return out
 
+    def skip_block_data(self, size):
+        """Consume exactly ``size`` bytes of an array/map block that was
+        written with a negative item count.
+
+        The block size is structural metadata, so a short read means the
+        stream is truncated or otherwise corrupt. Reading in chunks no larger
+        than :data:`~fastavro._read_common.SKIP_CHUNK_SIZE` also keeps a large
+        block from being materialized in memory while it is being skipped.
+        """
+        remaining = size
+        while remaining > 0:
+            chunk = self.fo.read(min(remaining, SKIP_CHUNK_SIZE))
+            if not chunk:
+                raise EOFError(
+                    f"Expected {size} block bytes, read {size - remaining}"
+                )
+            remaining -= len(chunk)
+
     def read_enum(self):
         """An enum is encoded by a int, representing the zero-based position of the
         symbol in the schema.
@@ -111,6 +131,7 @@ class BinaryDecoder:
     def read_array_start(self):
         """Arrays are encoded as a series of blocks."""
         self._block_count = self.read_long()
+        self._block_size = None
 
     def read_array_end(self):
         pass
@@ -128,8 +149,11 @@ class BinaryDecoder:
         while self._block_count != 0:
             if self._block_count < 0:
                 self._block_count = -self._block_count
-                # Read block size, unused
-                self.read_long()
+                # Read block size, unused by the item iterator but exposed for
+                # the skip functions so a whole block can be bypassed at once
+                self._block_size = self.read_long()
+            else:
+                self._block_size = None
 
             for i in range(self._block_count):
                 yield
@@ -141,6 +165,7 @@ class BinaryDecoder:
     def read_map_start(self):
         """Maps are encoded as a series of blocks."""
         self._block_count = self.read_long()
+        self._block_size = None
 
     def read_map_end(self):
         pass

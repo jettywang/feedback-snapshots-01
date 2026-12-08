@@ -1,3 +1,10 @@
+Unreleased
+* Reject truncated/corrupt projected-out arrays and maps: a schema projection
+  that omits a column now raises instead of silently losing a truncated nested
+  collection and returning a value from the following record. Sized (negative
+  item count) blocks are validated by their declared byte length and skipped in
+  bounded reads, while positive blocks validate their declared item count.
+
 2026-12-02 version 1.14.0
 * Trailing byes in deflate (zlib) encoded blocks (@pgold)
 * Count scale digits in the decimal precision check (@Shaisolaris)

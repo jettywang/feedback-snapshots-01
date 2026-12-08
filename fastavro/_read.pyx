@@ -32,6 +32,12 @@ from ._read_common import (
     SYNC_SIZE,
     HEADER_SCHEMA,
     missing_codec_lib,
+    begin_skip,
+    end_skip,
+    expect_skip_items,
+    note_skipped_item,
+    note_skip_eof,
+    skip_block_bytes,
 )
 from .const import NAMED_TYPES, AVRO_TYPES
 
@@ -448,16 +454,26 @@ cpdef skip_array(fo, writer_schema, named_schemas):
     count in this case is the absolute value of the count written.
     """
     cdef long64 block_count
+    cdef long64 block_size
     cdef long64 i
 
     block_count = read_long(fo)
 
     while block_count != 0:
         if block_count < 0:
+            # A negative count is followed by the block's byte length. Bounded
+            # reads skip the whole block and that length fully validates the
+            # framing, so a short read raises instead of drifting out of sync.
             block_size = read_long(fo)
-            fo.read(block_size)
+            skip_block_bytes(fo, block_size)
         else:
+            # Positive blocks carry no byte length, so count the items
+            # actually consumed and compare against the declared count when the
+            # enclosing skip ends. A bogus in-band block terminator would end
+            # the array early and leave the count short.
+            expect_skip_items(fo, block_count)
             for i in range(block_count):
+                note_skipped_item(fo)
                 _skip_data(fo, writer_schema["items"], named_schemas)
 
         block_count = read_long(fo)
@@ -530,15 +546,22 @@ cpdef skip_map(fo, writer_schema, named_schemas):
     count in this case is the absolute value of the count written.
     """
     cdef long64 block_count
+    cdef long64 block_size
     cdef long64 i
 
     block_count = read_long(fo)
     while block_count != 0:
         if block_count < 0:
+            # Negative count followed by the block's byte length; bounded reads
+            # skip it and a short read raises instead of drifting out of sync.
             block_size = read_long(fo)
-            fo.read(block_size)
+            skip_block_bytes(fo, block_size)
         else:
+            # Positive blocks have no byte length, so validate the declared
+            # entry count against the entries actually consumed.
+            expect_skip_items(fo, block_count)
             for i in range(block_count):
+                note_skipped_item(fo)
                 skip_utf8(fo)
                 _skip_data(fo, writer_schema["values"], named_schemas)
 
@@ -755,7 +778,20 @@ cpdef read_record(
                 )
                 del readers_field_dict[readers_field_name]
             else:
-                _skip_data(fo, field["type"], named_schemas)
+                # The field is projected out, so it is skipped rather than
+                # decoded. Bracket the skip so that a truncated or corrupt
+                # encoding (one that consumes the rest of the stream or ends a
+                # collection on a bogus in-band terminator) raises instead of
+                # silently dropping the field and letting the reader resume on
+                # the following record with a value that merely looks valid.
+                begin_skip(fo)
+                try:
+                    _skip_data(fo, field["type"], named_schemas)
+                except EOFError:
+                    note_skip_eof(fo)
+                    raise
+                finally:
+                    end_skip(fo)
 
         # fill in default values
         for f_name, field in readers_field_dict.items():

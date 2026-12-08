@@ -33,6 +33,11 @@ from ._read_common import (
     SYNC_SIZE,
     HEADER_SCHEMA,
     missing_codec_lib,
+    begin_skip,
+    end_skip,
+    expect_skip_items,
+    note_skipped_item,
+    note_skip_eof,
 )
 from .const import NAMED_TYPES, AVRO_TYPES
 
@@ -259,7 +264,12 @@ def read_utf8(
 
 
 def skip_utf8(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_utf8()
+    # Skip the raw bytes rather than decoding them. A projected-out string does
+    # not need to be valid UTF-8 for the value to be discarded, and decoding it
+    # would make corruption handling depend on codec-specific errors instead of
+    # the structural framing checks (block item count and short reads) shared
+    # with the compiled reader.
+    decoder.read_bytes()
 
 
 def read_fixed(
@@ -350,12 +360,31 @@ def read_array(
 
 
 def skip_array(decoder, writer_schema, named_schemas):
-    decoder.read_array_start()
+    # Driven directly rather than through ``iter_array`` so the block header
+    # (count and, for negative counts, byte length) is handled in one place and
+    # the item-count accounting below cannot be disturbed by the iterator's own
+    # mutation of the decoder state.
+    stream = decoder.fo
+    block_count = decoder.read_long()
 
-    for item in decoder.iter_array():
-        skip_data(decoder, writer_schema["items"], named_schemas)
+    while block_count != 0:
+        if block_count < 0:
+            # A negative count is followed by the block's byte length. Bounded
+            # reads skip the whole block and that length fully validates the
+            # framing, so a short read raises instead of drifting out of sync.
+            block_size = decoder.read_long()
+            decoder.skip_block_data(block_size)
+        else:
+            # Positive blocks carry no byte length, so count the items
+            # actually consumed and compare against the declared count when the
+            # enclosing skip ends. A bogus in-band block terminator would end
+            # the array early and leave the count short.
+            expect_skip_items(stream, block_count)
+            for _ in range(block_count):
+                note_skipped_item(stream)
+                skip_data(decoder, writer_schema["items"], named_schemas)
 
-    decoder.read_array_end()
+        block_count = decoder.read_long()
 
 
 def read_map(
@@ -401,13 +430,24 @@ def read_map(
 
 
 def skip_map(decoder, writer_schema, named_schemas):
-    decoder.read_map_start()
+    # Self-contained block framing for the same reasons as skip_array.
+    stream = decoder.fo
+    block_count = decoder.read_long()
 
-    for item in decoder.iter_map():
-        decoder.read_utf8()
-        skip_data(decoder, writer_schema["values"], named_schemas)
+    while block_count != 0:
+        if block_count < 0:
+            block_size = decoder.read_long()
+            decoder.skip_block_data(block_size)
+        else:
+            # Positive blocks have no byte length, so validate the declared
+            # entry count against the entries actually consumed.
+            expect_skip_items(stream, block_count)
+            for _ in range(block_count):
+                note_skipped_item(stream)
+                decoder.read_utf8()
+                skip_data(decoder, writer_schema["values"], named_schemas)
 
-    decoder.read_map_end()
+        block_count = decoder.read_long()
 
 
 def read_union(
@@ -610,7 +650,21 @@ def read_record(
                 )
                 del readers_field_dict[readers_field_name]
             else:
-                skip_data(decoder, field["type"], named_schemas)
+                # The field is projected out, so it is skipped rather than
+                # decoded. Bracket the skip so that a truncated or corrupt
+                # encoding (one that consumes the rest of the stream or ends a
+                # collection on a bogus in-band terminator) raises instead of
+                # silently dropping the field and letting the reader resume on
+                # the following record with a value that merely looks valid.
+                stream = decoder.fo
+                begin_skip(stream)
+                try:
+                    skip_data(decoder, field["type"], named_schemas)
+                except EOFError:
+                    note_skip_eof(stream)
+                    raise
+                finally:
+                    end_skip(stream)
 
         # fill in default values
         for f_name, field in readers_field_dict.items():
