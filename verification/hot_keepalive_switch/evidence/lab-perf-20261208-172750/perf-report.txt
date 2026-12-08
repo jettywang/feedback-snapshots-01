@@ -1,0 +1,45 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'task-clock:uH'
+# Event count (approx.): 304500000
+#
+# Overhead  Command  Shared Object                                  Symbol                              
+# ........  .......  .............................................  ....................................
+#
+    24.55%  python   python3.13                                     [.] _PyEval_EvalFrameDefault
+     1.97%  python   python3.13                                     [.] _PyObject_GenericGetAttrWithDict
+     1.64%  python   python3.13                                     [.] _PyEval_FrameClearAndPop
+     1.40%  python   python3.13                                     [.] 0x00000000000d795c
+     1.31%  python   python3.13                                     [.] PyObject_GC_Del
+     0.90%  python   python3.13                                     [.] 0x00000000000d7974
+     0.82%  python   python3.13                                     [.] _PyObject_GC_NewVar
+     0.74%  python   python3.13                                     [.] _PyObject_GC_New
+     0.66%  python   libc.so.6                                      [.] 0x00000000000828bc
+     0.57%  python   python3.13                                     [.] PyMem_Free
+     0.49%  python   python3.13                                     [.] PyObject_GetAttr
+     0.41%  python   libc.so.6                                      [.] 0x00000000000a4250
+     0.41%  python   python3.13                                     [.] PyObject_Str
+     0.41%  python   python3.13                                     [.] PyObject_Vectorcall
+     0.41%  python   python3.13                                     [.] PyUnicode_FromFormatV
+     0.41%  python   python3.13                                     [.] 0x00000000000d7a54
+     0.33%  python   libc.so.6                                      [.] memcmp
+     0.33%  python   python3.13                                     [.] PyUnicode_New
+     0.33%  python   python3.13                                     [.] _PyObject_GetMethod
+     0.33%  python   python3.13                                     [.] _PyObject_LookupSpecial
+     0.33%  python   python3.13                                     [.] 0x000000000008d3a8
+     0.33%  python   python3.13                                     [.] 0x000000000008d4d8
+     0.33%  python   python3.13                                     [.] 0x000000000008d5a4
+     0.33%  python   python3.13                                     [.] 0x00000000000acdb0
+     0.33%  python   python3.13                                     [.] 0x0000000000201b80
+     0.25%  python   [vdso]                                         [.] __kernel_clock_gettime
+     0.25%  python   _asyncio.cpython-313-aarch64-linux-gnu.so      [.] 0x00000000000094d0
+     0.25%  python   _contextvars.cpython-313-aarch64-linux-gnu.so  [.] 0x0000000000000820
+     0.25%  python   libc.so.6                                      [.] 0x00000000000a3338
+     0.25%  python   libc.so.6                                      [.] 0x00000000000a425c
+     0.25%  python   python3.13                                     [.] PyBytes_FromStringAndSize
+     0.25%  python   python3.13                                     [.] PyFunction_NewWithQualName
+     0.25%  python   python3.13                                     [.] PyTime_AsSecondsDouble
+     0.25%  python   python3.13                                     [.] _PyObject_GenericSetAttrWithDict

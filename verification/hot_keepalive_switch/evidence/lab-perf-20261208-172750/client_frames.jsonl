@@ -1,0 +1,530 @@
+{"t": 20391.785867706, "wall": 1796750870.8935878, "name": "H0", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 44750}}
+{"t": 20391.78589538, "wall": 1796750870.8936152, "name": "H0", "kind": "business_sent", "detail": {"seq": 0}}
+{"t": 20391.934342317, "wall": 1796750871.042062, "name": "D0", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 44758}}
+{"t": 20391.990442806, "wall": 1796750871.098163, "name": "H0", "kind": "business_sent", "detail": {"seq": 1}}
+{"t": 20392.185083124, "wall": 1796750871.292803, "name": "H1", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 44770}}
+{"t": 20392.185106755, "wall": 1796750871.2928267, "name": "H1", "kind": "business_sent", "detail": {"seq": 0}}
+{"t": 20392.192180719, "wall": 1796750871.2999008, "name": "H0", "kind": "business_sent", "detail": {"seq": 2}}
+{"t": 20392.335710642, "wall": 1796750871.4434304, "name": "D1", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 44776}}
+{"t": 20392.387297878, "wall": 1796750871.495018, "name": "H1", "kind": "business_sent", "detail": {"seq": 1}}
+{"t": 20392.39372983, "wall": 1796750871.5014498, "name": "H0", "kind": "business_sent", "detail": {"seq": 3}}
+{"t": 20392.58864214, "wall": 1796750871.6963625, "name": "H1", "kind": "business_sent", "detail": {"seq": 2}}
+{"t": 20392.589364132, "wall": 1796750871.697084, "name": "H2", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 44782}}
+{"t": 20392.589384221, "wall": 1796750871.697104, "name": "H2", "kind": "business_sent", "detail": {"seq": 0}}
+{"t": 20392.594977982, "wall": 1796750871.7026978, "name": "H0", "kind": "business_sent", "detail": {"seq": 4}}
+{"t": 20392.793768202, "wall": 1796750871.901488, "name": "H1", "kind": "business_sent", "detail": {"seq": 3}}
+{"t": 20392.793780663, "wall": 1796750871.9015005, "name": "H2", "kind": "business_sent", "detail": {"seq": 1}}
+{"t": 20392.793809171, "wall": 1796750871.9015288, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20392.793807796, "payload": "a83817d5"}}
+{"t": 20392.79537123, "wall": 1796750871.9030912, "name": "H0", "kind": "business_sent", "detail": {"seq": 5}}
+{"t": 20392.938915538, "wall": 1796750872.0466356, "name": "D0", "kind": "client_ping_recv", "detail": {"t": 20392.938912954, "payload": "dc74b18d"}}
+{"t": 20392.986663715, "wall": 1796750872.0943837, "name": "H3", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 44790}}
+{"t": 20392.986685888, "wall": 1796750872.0944057, "name": "H3", "kind": "business_sent", "detail": {"seq": 0}}
+{"t": 20392.995660756, "wall": 1796750872.103381, "name": "H1", "kind": "business_sent", "detail": {"seq": 4}}
+{"t": 20392.995680219, "wall": 1796750872.1034, "name": "H2", "kind": "business_sent", "detail": {"seq": 2}}
+{"t": 20392.99569043, "wall": 1796750872.1034102, "name": "H0", "kind": "business_sent", "detail": {"seq": 6}}
+{"t": 20393.190004645, "wall": 1796750872.2977245, "name": "H3", "kind": "business_sent", "detail": {"seq": 1}}
+{"t": 20393.190044865, "wall": 1796750872.2977645, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20393.190044031, "payload": "6b58248c"}}
+{"t": 20393.197224108, "wall": 1796750872.304944, "name": "H1", "kind": "business_sent", "detail": {"seq": 5}}
+{"t": 20393.19724203, "wall": 1796750872.3049617, "name": "H2", "kind": "business_sent", "detail": {"seq": 3}}
+{"t": 20393.197252533, "wall": 1796750872.3049722, "name": "H0", "kind": "business_sent", "detail": {"seq": 7}}
+{"t": 20393.346438381, "wall": 1796750872.4541583, "name": "D1", "kind": "client_ping_recv", "detail": {"t": 20393.346436798, "payload": "4c9edaed"}}
+{"t": 20393.390730891, "wall": 1796750872.498451, "name": "H3", "kind": "business_sent", "detail": {"seq": 2}}
+{"t": 20393.398070887, "wall": 1796750872.5057907, "name": "H1", "kind": "business_sent", "detail": {"seq": 6}}
+{"t": 20393.398087475, "wall": 1796750872.5058074, "name": "H2", "kind": "business_sent", "detail": {"seq": 4}}
+{"t": 20393.398098853, "wall": 1796750872.5058186, "name": "H0", "kind": "business_sent", "detail": {"seq": 8}}
+{"t": 20393.596128683, "wall": 1796750872.7038486, "name": "H3", "kind": "business_sent", "detail": {"seq": 3}}
+{"t": 20393.599446646, "wall": 1796750872.7071664, "name": "H1", "kind": "business_sent", "detail": {"seq": 7}}
+{"t": 20393.599479072, "wall": 1796750872.7071989, "name": "H2", "kind": "business_sent", "detail": {"seq": 5}}
+{"t": 20393.599508039, "wall": 1796750872.707228, "name": "H0", "kind": "business_sent", "detail": {"seq": 9}}
+{"t": 20393.797429963, "wall": 1796750872.9051504, "name": "H3", "kind": "business_sent", "detail": {"seq": 4}}
+{"t": 20393.800755054, "wall": 1796750872.908475, "name": "H1", "kind": "business_sent", "detail": {"seq": 8}}
+{"t": 20393.800773642, "wall": 1796750872.9084935, "name": "H2", "kind": "business_sent", "detail": {"seq": 6}}
+{"t": 20393.800790605, "wall": 1796750872.9085104, "name": "H0", "kind": "business_sent", "detail": {"seq": 10}}
+{"t": 20394.007039525, "wall": 1796750873.1147609, "name": "H3", "kind": "business_sent", "detail": {"seq": 5}}
+{"t": 20394.007077577, "wall": 1796750873.1147976, "name": "H1", "kind": "business_sent", "detail": {"seq": 9}}
+{"t": 20394.007102834, "wall": 1796750873.1148226, "name": "H2", "kind": "business_sent", "detail": {"seq": 7}}
+{"t": 20394.007128467, "wall": 1796750873.1148486, "name": "H0", "kind": "business_sent", "detail": {"seq": 11}}
+{"t": 20394.218365495, "wall": 1796750873.3260872, "name": "H3", "kind": "business_sent", "detail": {"seq": 6}}
+{"t": 20394.218423303, "wall": 1796750873.3261433, "name": "H1", "kind": "business_sent", "detail": {"seq": 10}}
+{"t": 20394.218450393, "wall": 1796750873.3261704, "name": "H2", "kind": "business_sent", "detail": {"seq": 8}}
+{"t": 20394.218476151, "wall": 1796750873.326196, "name": "H0", "kind": "business_sent", "detail": {"seq": 12}}
+{"t": 20394.421504065, "wall": 1796750873.5292246, "name": "H3", "kind": "business_sent", "detail": {"seq": 7}}
+{"t": 20394.421538866, "wall": 1796750873.5292587, "name": "H1", "kind": "business_sent", "detail": {"seq": 11}}
+{"t": 20394.42155487, "wall": 1796750873.5292747, "name": "H2", "kind": "business_sent", "detail": {"seq": 9}}
+{"t": 20394.42157125, "wall": 1796750873.529291, "name": "H0", "kind": "business_sent", "detail": {"seq": 13}}
+{"t": 20394.625857388, "wall": 1796750873.7335775, "name": "H3", "kind": "business_sent", "detail": {"seq": 8}}
+{"t": 20394.625880562, "wall": 1796750873.7336001, "name": "H1", "kind": "business_sent", "detail": {"seq": 12}}
+{"t": 20394.625890773, "wall": 1796750873.7336104, "name": "H2", "kind": "business_sent", "detail": {"seq": 10}}
+{"t": 20394.62589915, "wall": 1796750873.733619, "name": "H0", "kind": "business_sent", "detail": {"seq": 14}}
+{"t": 20394.832899126, "wall": 1796750873.9406195, "name": "H3", "kind": "business_sent", "detail": {"seq": 9}}
+{"t": 20394.832924008, "wall": 1796750873.9406438, "name": "H1", "kind": "business_sent", "detail": {"seq": 13}}
+{"t": 20394.832939387, "wall": 1796750873.9406593, "name": "H2", "kind": "business_sent", "detail": {"seq": 11}}
+{"t": 20394.832953183, "wall": 1796750873.940673, "name": "H0", "kind": "business_sent", "detail": {"seq": 15}}
+{"t": 20395.034189116, "wall": 1796750874.1419096, "name": "H3", "kind": "business_sent", "detail": {"seq": 10}}
+{"t": 20395.034209872, "wall": 1796750874.1419296, "name": "H1", "kind": "business_sent", "detail": {"seq": 14}}
+{"t": 20395.034220208, "wall": 1796750874.1419399, "name": "H2", "kind": "business_sent", "detail": {"seq": 12}}
+{"t": 20395.034243506, "wall": 1796750874.1419632, "name": "H0", "kind": "business_sent", "detail": {"seq": 16}}
+{"t": 20395.235548011, "wall": 1796750874.3432682, "name": "H3", "kind": "business_sent", "detail": {"seq": 11}}
+{"t": 20395.235583437, "wall": 1796750874.3433032, "name": "H1", "kind": "business_sent", "detail": {"seq": 15}}
+{"t": 20395.235594357, "wall": 1796750874.3433142, "name": "H2", "kind": "business_sent", "detail": {"seq": 13}}
+{"t": 20395.235603526, "wall": 1796750874.3433232, "name": "H0", "kind": "business_sent", "detail": {"seq": 17}}
+{"t": 20395.437859253, "wall": 1796750874.5455792, "name": "H3", "kind": "business_sent", "detail": {"seq": 12}}
+{"t": 20395.437874508, "wall": 1796750874.5455945, "name": "H1", "kind": "business_sent", "detail": {"seq": 16}}
+{"t": 20395.437885719, "wall": 1796750874.5456054, "name": "H2", "kind": "business_sent", "detail": {"seq": 14}}
+{"t": 20395.437894221, "wall": 1796750874.545614, "name": "H0", "kind": "business_sent", "detail": {"seq": 18}}
+{"t": 20395.638724178, "wall": 1796750874.7464445, "name": "H3", "kind": "business_sent", "detail": {"seq": 13}}
+{"t": 20395.638754394, "wall": 1796750874.7464743, "name": "H1", "kind": "business_sent", "detail": {"seq": 17}}
+{"t": 20395.638769857, "wall": 1796750874.7464895, "name": "H2", "kind": "business_sent", "detail": {"seq": 15}}
+{"t": 20395.638784403, "wall": 1796750874.7465043, "name": "H0", "kind": "business_sent", "detail": {"seq": 19}}
+{"t": 20395.797204735, "wall": 1796750874.904925, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "a83817d5", "delay": 3.0}}
+{"t": 20395.839220791, "wall": 1796750874.9469414, "name": "H3", "kind": "business_sent", "detail": {"seq": 14}}
+{"t": 20395.83925926, "wall": 1796750874.946979, "name": "H1", "kind": "business_sent", "detail": {"seq": 18}}
+{"t": 20395.839277098, "wall": 1796750874.946997, "name": "H2", "kind": "business_sent", "detail": {"seq": 16}}
+{"t": 20395.839301188, "wall": 1796750874.947021, "name": "H0", "kind": "business_sent", "detail": {"seq": 20}}
+{"t": 20396.043280998, "wall": 1796750875.1510024, "name": "H3", "kind": "business_sent", "detail": {"seq": 15}}
+{"t": 20396.043371482, "wall": 1796750875.1510913, "name": "H1", "kind": "business_sent", "detail": {"seq": 19}}
+{"t": 20396.043428664, "wall": 1796750875.1511488, "name": "H2", "kind": "business_sent", "detail": {"seq": 17}}
+{"t": 20396.043486055, "wall": 1796750875.1512063, "name": "H0", "kind": "business_sent", "detail": {"seq": 21}}
+{"t": 20396.084102602, "wall": 1796750875.1918228, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20396.084097601, "payload": "48f44002"}}
+{"t": 20396.084167871, "wall": 1796750875.1918876, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20396.084166829, "payload": "10e14728"}}
+{"t": 20396.191196556, "wall": 1796750875.2989175, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "6b58248c", "delay": 3.0}}
+{"t": 20396.245568554, "wall": 1796750875.353294, "name": "H3", "kind": "business_sent", "detail": {"seq": 16}}
+{"t": 20396.245793325, "wall": 1796750875.3535137, "name": "H1", "kind": "business_sent", "detail": {"seq": 20}}
+{"t": 20396.24588435, "wall": 1796750875.3536043, "name": "H2", "kind": "business_sent", "detail": {"seq": 18}}
+{"t": 20396.245975042, "wall": 1796750875.3536952, "name": "H0", "kind": "business_sent", "detail": {"seq": 22}}
+{"t": 20396.453271991, "wall": 1796750875.5609934, "name": "H3", "kind": "business_sent", "detail": {"seq": 17}}
+{"t": 20396.453316878, "wall": 1796750875.5610368, "name": "H1", "kind": "business_sent", "detail": {"seq": 21}}
+{"t": 20396.453335925, "wall": 1796750875.5610557, "name": "H2", "kind": "business_sent", "detail": {"seq": 19}}
+{"t": 20396.453355222, "wall": 1796750875.561075, "name": "H0", "kind": "business_sent", "detail": {"seq": 23}}
+{"t": 20396.654182246, "wall": 1796750875.7619026, "name": "H3", "kind": "business_sent", "detail": {"seq": 18}}
+{"t": 20396.654201877, "wall": 1796750875.761922, "name": "H1", "kind": "business_sent", "detail": {"seq": 22}}
+{"t": 20396.654211671, "wall": 1796750875.7619314, "name": "H2", "kind": "business_sent", "detail": {"seq": 20}}
+{"t": 20396.654220465, "wall": 1796750875.7619402, "name": "H0", "kind": "business_sent", "detail": {"seq": 24}}
+{"t": 20396.861993796, "wall": 1796750875.9697142, "name": "H3", "kind": "business_sent", "detail": {"seq": 19}}
+{"t": 20396.862017845, "wall": 1796750875.9697378, "name": "H1", "kind": "business_sent", "detail": {"seq": 23}}
+{"t": 20396.862026722, "wall": 1796750875.9697464, "name": "H2", "kind": "business_sent", "detail": {"seq": 21}}
+{"t": 20396.862037142, "wall": 1796750875.9697568, "name": "H0", "kind": "business_sent", "detail": {"seq": 25}}
+{"t": 20397.063396503, "wall": 1796750876.1711168, "name": "H3", "kind": "business_sent", "detail": {"seq": 20}}
+{"t": 20397.063414257, "wall": 1796750876.171134, "name": "H1", "kind": "business_sent", "detail": {"seq": 24}}
+{"t": 20397.063424094, "wall": 1796750876.171144, "name": "H2", "kind": "business_sent", "detail": {"seq": 22}}
+{"t": 20397.06344189, "wall": 1796750876.1711617, "name": "H0", "kind": "business_sent", "detail": {"seq": 26}}
+{"t": 20397.264456493, "wall": 1796750876.3721766, "name": "H3", "kind": "business_sent", "detail": {"seq": 21}}
+{"t": 20397.264480041, "wall": 1796750876.3722, "name": "H1", "kind": "business_sent", "detail": {"seq": 25}}
+{"t": 20397.264490919, "wall": 1796750876.3722107, "name": "H2", "kind": "business_sent", "detail": {"seq": 23}}
+{"t": 20397.264500922, "wall": 1796750876.3722208, "name": "H0", "kind": "business_sent", "detail": {"seq": 27}}
+{"t": 20397.465403076, "wall": 1796750876.5731232, "name": "H3", "kind": "business_sent", "detail": {"seq": 22}}
+{"t": 20397.465419581, "wall": 1796750876.5731394, "name": "H1", "kind": "business_sent", "detail": {"seq": 26}}
+{"t": 20397.465430209, "wall": 1796750876.57315, "name": "H2", "kind": "business_sent", "detail": {"seq": 24}}
+{"t": 20397.465439378, "wall": 1796750876.5731592, "name": "H0", "kind": "business_sent", "detail": {"seq": 28}}
+{"t": 20397.666802202, "wall": 1796750876.7745223, "name": "H3", "kind": "business_sent", "detail": {"seq": 23}}
+{"t": 20397.666819999, "wall": 1796750876.7745397, "name": "H1", "kind": "business_sent", "detail": {"seq": 27}}
+{"t": 20397.666833545, "wall": 1796750876.7745533, "name": "H2", "kind": "business_sent", "detail": {"seq": 25}}
+{"t": 20397.666842797, "wall": 1796750876.7745626, "name": "H0", "kind": "business_sent", "detail": {"seq": 29}}
+{"t": 20397.875487898, "wall": 1796750876.983208, "name": "H3", "kind": "business_sent", "detail": {"seq": 24}}
+{"t": 20397.87550757, "wall": 1796750876.9832275, "name": "H1", "kind": "business_sent", "detail": {"seq": 28}}
+{"t": 20397.875517448, "wall": 1796750876.983237, "name": "H2", "kind": "business_sent", "detail": {"seq": 26}}
+{"t": 20397.875527534, "wall": 1796750876.9832473, "name": "H0", "kind": "business_sent", "detail": {"seq": 30}}
+{"t": 20398.076449467, "wall": 1796750877.1841698, "name": "H3", "kind": "business_sent", "detail": {"seq": 25}}
+{"t": 20398.07646768, "wall": 1796750877.1841943, "name": "H1", "kind": "business_sent", "detail": {"seq": 29}}
+{"t": 20398.076484435, "wall": 1796750877.1842043, "name": "H2", "kind": "business_sent", "detail": {"seq": 27}}
+{"t": 20398.07649448, "wall": 1796750877.1842144, "name": "H0", "kind": "business_sent", "detail": {"seq": 31}}
+{"t": 20398.277659358, "wall": 1796750877.3853798, "name": "H3", "kind": "business_sent", "detail": {"seq": 26}}
+{"t": 20398.277676863, "wall": 1796750877.3853967, "name": "H1", "kind": "business_sent", "detail": {"seq": 30}}
+{"t": 20398.277687157, "wall": 1796750877.385407, "name": "H2", "kind": "business_sent", "detail": {"seq": 28}}
+{"t": 20398.277696285, "wall": 1796750877.385416, "name": "H0", "kind": "business_sent", "detail": {"seq": 32}}
+{"t": 20398.301043826, "wall": 1796750877.4087636, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20398.301042868, "payload": "2075c4c2"}}
+{"t": 20398.480741562, "wall": 1796750877.5884619, "name": "H3", "kind": "business_sent", "detail": {"seq": 27}}
+{"t": 20398.480756649, "wall": 1796750877.5884764, "name": "H1", "kind": "business_sent", "detail": {"seq": 31}}
+{"t": 20398.480767569, "wall": 1796750877.5884874, "name": "H2", "kind": "business_sent", "detail": {"seq": 29}}
+{"t": 20398.480776405, "wall": 1796750877.5884962, "name": "H0", "kind": "business_sent", "detail": {"seq": 33}}
+{"t": 20398.681863803, "wall": 1796750877.7895842, "name": "H3", "kind": "business_sent", "detail": {"seq": 28}}
+{"t": 20398.681880016, "wall": 1796750877.7895997, "name": "H1", "kind": "business_sent", "detail": {"seq": 32}}
+{"t": 20398.681888768, "wall": 1796750877.7896085, "name": "H2", "kind": "business_sent", "detail": {"seq": 30}}
+{"t": 20398.681897896, "wall": 1796750877.7896178, "name": "H0", "kind": "business_sent", "detail": {"seq": 34}}
+{"t": 20398.692301959, "wall": 1796750877.8000216, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20398.692301292, "payload": "4c1af8b4"}}
+{"t": 20398.885349119, "wall": 1796750877.9930696, "name": "H3", "kind": "business_sent", "detail": {"seq": 29}}
+{"t": 20398.885366624, "wall": 1796750877.9930866, "name": "H1", "kind": "business_sent", "detail": {"seq": 33}}
+{"t": 20398.885375501, "wall": 1796750877.9930952, "name": "H2", "kind": "business_sent", "detail": {"seq": 31}}
+{"t": 20398.885384462, "wall": 1796750877.9931042, "name": "H0", "kind": "business_sent", "detail": {"seq": 35}}
+{"t": 20398.94110944, "wall": 1796750878.048829, "name": "D0", "kind": "client_close_recv", "detail": {"code": 1011, "reason": "keepalive ping timeout", "t": 20398.941105772}}
+{"t": 20399.088089876, "wall": 1796750878.19581, "name": "H2", "kind": "client_pong_sent", "detail": {"payload": "48f44002", "delay": 3.0}}
+{"t": 20399.088104172, "wall": 1796750878.195824, "name": "H3", "kind": "client_pong_sent", "detail": {"payload": "10e14728", "delay": 3.0}}
+{"t": 20399.088114341, "wall": 1796750878.1958342, "name": "H3", "kind": "business_sent", "detail": {"seq": 30}}
+{"t": 20399.088127428, "wall": 1796750878.1958473, "name": "H1", "kind": "business_sent", "detail": {"seq": 34}}
+{"t": 20399.088135472, "wall": 1796750878.1958554, "name": "H2", "kind": "business_sent", "detail": {"seq": 32}}
+{"t": 20399.088143683, "wall": 1796750878.1958632, "name": "H0", "kind": "business_sent", "detail": {"seq": 36}}
+{"t": 20399.288766685, "wall": 1796750878.396487, "name": "H3", "kind": "business_sent", "detail": {"seq": 31}}
+{"t": 20399.288783356, "wall": 1796750878.3965032, "name": "H1", "kind": "business_sent", "detail": {"seq": 35}}
+{"t": 20399.288793151, "wall": 1796750878.396513, "name": "H2", "kind": "business_sent", "detail": {"seq": 33}}
+{"t": 20399.288803445, "wall": 1796750878.3965232, "name": "H0", "kind": "business_sent", "detail": {"seq": 37}}
+{"t": 20399.347418854, "wall": 1796750878.455139, "name": "D1", "kind": "client_close_recv", "detail": {"code": 1011, "reason": "keepalive ping timeout", "t": 20399.347414103}}
+{"t": 20399.49079487, "wall": 1796750878.5985148, "name": "H3", "kind": "business_sent", "detail": {"seq": 32}}
+{"t": 20399.490808624, "wall": 1796750878.5985286, "name": "H1", "kind": "business_sent", "detail": {"seq": 36}}
+{"t": 20399.490817126, "wall": 1796750878.598537, "name": "H2", "kind": "business_sent", "detail": {"seq": 34}}
+{"t": 20399.490824837, "wall": 1796750878.5985446, "name": "H0", "kind": "business_sent", "detail": {"seq": 38}}
+{"t": 20399.692523388, "wall": 1796750878.8002434, "name": "H3", "kind": "business_sent", "detail": {"seq": 33}}
+{"t": 20399.692549937, "wall": 1796750878.8002698, "name": "H1", "kind": "business_sent", "detail": {"seq": 37}}
+{"t": 20399.692560149, "wall": 1796750878.8002799, "name": "H2", "kind": "business_sent", "detail": {"seq": 35}}
+{"t": 20399.69257161, "wall": 1796750878.8002913, "name": "H0", "kind": "business_sent", "detail": {"seq": 39}}
+{"t": 20399.892969591, "wall": 1796750879.0006897, "name": "H3", "kind": "business_sent", "detail": {"seq": 34}}
+{"t": 20399.892985887, "wall": 1796750879.0007057, "name": "H1", "kind": "business_sent", "detail": {"seq": 38}}
+{"t": 20399.892995057, "wall": 1796750879.0007148, "name": "H2", "kind": "business_sent", "detail": {"seq": 36}}
+{"t": 20399.893004601, "wall": 1796750879.0007243, "name": "H0", "kind": "business_sent", "detail": {"seq": 40}}
+{"t": 20400.094008983, "wall": 1796750879.201729, "name": "H3", "kind": "business_sent", "detail": {"seq": 35}}
+{"t": 20400.094026779, "wall": 1796750879.2017467, "name": "H1", "kind": "business_sent", "detail": {"seq": 39}}
+{"t": 20400.094036615, "wall": 1796750879.2017565, "name": "H2", "kind": "business_sent", "detail": {"seq": 37}}
+{"t": 20400.094045951, "wall": 1796750879.2017655, "name": "H0", "kind": "business_sent", "detail": {"seq": 41}}
+{"t": 20400.29787708, "wall": 1796750879.4055972, "name": "H3", "kind": "business_sent", "detail": {"seq": 36}}
+{"t": 20400.297894084, "wall": 1796750879.405614, "name": "H1", "kind": "business_sent", "detail": {"seq": 40}}
+{"t": 20400.297904754, "wall": 1796750879.4056246, "name": "H2", "kind": "business_sent", "detail": {"seq": 38}}
+{"t": 20400.297914924, "wall": 1796750879.4056349, "name": "H0", "kind": "business_sent", "detail": {"seq": 42}}
+{"t": 20400.502084521, "wall": 1796750879.6098046, "name": "H3", "kind": "business_sent", "detail": {"seq": 37}}
+{"t": 20400.502098775, "wall": 1796750879.6098187, "name": "H1", "kind": "business_sent", "detail": {"seq": 41}}
+{"t": 20400.502107361, "wall": 1796750879.609827, "name": "H2", "kind": "business_sent", "detail": {"seq": 39}}
+{"t": 20400.502115488, "wall": 1796750879.6098351, "name": "H0", "kind": "business_sent", "detail": {"seq": 43}}
+{"t": 20400.703049809, "wall": 1796750879.81077, "name": "H3", "kind": "business_sent", "detail": {"seq": 38}}
+{"t": 20400.703066898, "wall": 1796750879.8107867, "name": "H1", "kind": "business_sent", "detail": {"seq": 42}}
+{"t": 20400.7030764, "wall": 1796750879.810796, "name": "H2", "kind": "business_sent", "detail": {"seq": 40}}
+{"t": 20400.703086153, "wall": 1796750879.810806, "name": "H0", "kind": "business_sent", "detail": {"seq": 44}}
+{"t": 20400.903906735, "wall": 1796750880.0116267, "name": "H3", "kind": "business_sent", "detail": {"seq": 39}}
+{"t": 20400.903922239, "wall": 1796750880.0116422, "name": "H1", "kind": "business_sent", "detail": {"seq": 43}}
+{"t": 20400.903931284, "wall": 1796750880.011651, "name": "H2", "kind": "business_sent", "detail": {"seq": 41}}
+{"t": 20400.903939786, "wall": 1796750880.0116596, "name": "H0", "kind": "business_sent", "detail": {"seq": 45}}
+{"t": 20401.108079232, "wall": 1796750880.2157993, "name": "H3", "kind": "business_sent", "detail": {"seq": 40}}
+{"t": 20401.108096528, "wall": 1796750880.2158165, "name": "H1", "kind": "business_sent", "detail": {"seq": 44}}
+{"t": 20401.108108448, "wall": 1796750880.2158282, "name": "H2", "kind": "business_sent", "detail": {"seq": 42}}
+{"t": 20401.108119493, "wall": 1796750880.2158391, "name": "H0", "kind": "business_sent", "detail": {"seq": 46}}
+{"t": 20401.303883313, "wall": 1796750880.4116035, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "2075c4c2", "delay": 3.0}}
+{"t": 20401.311576124, "wall": 1796750880.419296, "name": "H3", "kind": "business_sent", "detail": {"seq": 41}}
+{"t": 20401.311590795, "wall": 1796750880.4193106, "name": "H1", "kind": "business_sent", "detail": {"seq": 45}}
+{"t": 20401.311600589, "wall": 1796750880.4193203, "name": "H2", "kind": "business_sent", "detail": {"seq": 43}}
+{"t": 20401.311608466, "wall": 1796750880.4193282, "name": "H0", "kind": "business_sent", "detail": {"seq": 47}}
+{"t": 20401.516686799, "wall": 1796750880.6244068, "name": "H3", "kind": "business_sent", "detail": {"seq": 42}}
+{"t": 20401.516709597, "wall": 1796750880.6244292, "name": "H1", "kind": "business_sent", "detail": {"seq": 46}}
+{"t": 20401.516723351, "wall": 1796750880.624443, "name": "H2", "kind": "business_sent", "detail": {"seq": 44}}
+{"t": 20401.516733979, "wall": 1796750880.6244535, "name": "H0", "kind": "business_sent", "detail": {"seq": 48}}
+{"t": 20401.692712742, "wall": 1796750880.800433, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "4c1af8b4", "delay": 3.0}}
+{"t": 20401.719545096, "wall": 1796750880.8272653, "name": "H3", "kind": "business_sent", "detail": {"seq": 43}}
+{"t": 20401.719561517, "wall": 1796750880.8272815, "name": "H1", "kind": "business_sent", "detail": {"seq": 47}}
+{"t": 20401.719571228, "wall": 1796750880.8272908, "name": "H2", "kind": "business_sent", "detail": {"seq": 45}}
+{"t": 20401.719579606, "wall": 1796750880.8272994, "name": "H0", "kind": "business_sent", "detail": {"seq": 49}}
+{"t": 20401.770701564, "wall": 1796750880.8784215, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20401.770700689, "payload": "a8a20abe"}}
+{"t": 20401.770712109, "wall": 1796750880.878432, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20401.770711776, "payload": "485c1536"}}
+{"t": 20401.920808618, "wall": 1796750881.0285287, "name": "H3", "kind": "business_sent", "detail": {"seq": 44}}
+{"t": 20401.920826332, "wall": 1796750881.028546, "name": "H1", "kind": "business_sent", "detail": {"seq": 48}}
+{"t": 20401.920835834, "wall": 1796750881.0285556, "name": "H2", "kind": "business_sent", "detail": {"seq": 46}}
+{"t": 20401.920846087, "wall": 1796750881.0285656, "name": "H0", "kind": "business_sent", "detail": {"seq": 50}}
+{"t": 20402.124091515, "wall": 1796750881.2318118, "name": "H3", "kind": "business_sent", "detail": {"seq": 45}}
+{"t": 20402.124114146, "wall": 1796750881.231834, "name": "H1", "kind": "business_sent", "detail": {"seq": 49}}
+{"t": 20402.124136069, "wall": 1796750881.2318559, "name": "H2", "kind": "business_sent", "detail": {"seq": 47}}
+{"t": 20402.124146947, "wall": 1796750881.2318666, "name": "H0", "kind": "business_sent", "detail": {"seq": 51}}
+{"t": 20402.329561646, "wall": 1796750881.4372818, "name": "H3", "kind": "business_sent", "detail": {"seq": 46}}
+{"t": 20402.329582235, "wall": 1796750881.437302, "name": "H1", "kind": "business_sent", "detail": {"seq": 50}}
+{"t": 20402.329596823, "wall": 1796750881.4373167, "name": "H2", "kind": "business_sent", "detail": {"seq": 48}}
+{"t": 20402.329606784, "wall": 1796750881.4373267, "name": "H0", "kind": "business_sent", "detail": {"seq": 52}}
+{"t": 20402.50489775, "wall": 1796750881.6126175, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20402.504896666, "payload": "69cd50ba"}}
+{"t": 20402.536243532, "wall": 1796750881.6439633, "name": "H3", "kind": "business_sent", "detail": {"seq": 47}}
+{"t": 20402.536258203, "wall": 1796750881.6439779, "name": "H1", "kind": "business_sent", "detail": {"seq": 51}}
+{"t": 20402.536267873, "wall": 1796750881.6439877, "name": "H2", "kind": "business_sent", "detail": {"seq": 49}}
+{"t": 20402.536276667, "wall": 1796750881.6439965, "name": "H0", "kind": "business_sent", "detail": {"seq": 53}}
+{"t": 20402.73705028, "wall": 1796750881.8447707, "name": "H3", "kind": "business_sent", "detail": {"seq": 48}}
+{"t": 20402.737072161, "wall": 1796750881.8447921, "name": "H1", "kind": "business_sent", "detail": {"seq": 52}}
+{"t": 20402.737082122, "wall": 1796750881.844802, "name": "H2", "kind": "business_sent", "detail": {"seq": 50}}
+{"t": 20402.737090792, "wall": 1796750881.8448105, "name": "H0", "kind": "business_sent", "detail": {"seq": 54}}
+{"t": 20402.893123595, "wall": 1796750882.0008435, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20402.893122386, "payload": "c2bd4f21"}}
+{"t": 20402.937576746, "wall": 1796750882.045297, "name": "H3", "kind": "business_sent", "detail": {"seq": 49}}
+{"t": 20402.937601211, "wall": 1796750882.045321, "name": "H1", "kind": "business_sent", "detail": {"seq": 53}}
+{"t": 20402.937611839, "wall": 1796750882.0453317, "name": "H2", "kind": "business_sent", "detail": {"seq": 51}}
+{"t": 20402.937620633, "wall": 1796750882.0453403, "name": "H0", "kind": "business_sent", "detail": {"seq": 55}}
+{"t": 20403.138565691, "wall": 1796750882.246286, "name": "H3", "kind": "business_sent", "detail": {"seq": 50}}
+{"t": 20403.138585864, "wall": 1796750882.2463057, "name": "H1", "kind": "business_sent", "detail": {"seq": 54}}
+{"t": 20403.138598034, "wall": 1796750882.2463179, "name": "H2", "kind": "business_sent", "detail": {"seq": 52}}
+{"t": 20403.138617831, "wall": 1796750882.2463377, "name": "H0", "kind": "business_sent", "detail": {"seq": 56}}
+{"t": 20403.340073198, "wall": 1796750882.4477935, "name": "H3", "kind": "business_sent", "detail": {"seq": 51}}
+{"t": 20403.340096496, "wall": 1796750882.4478161, "name": "H1", "kind": "business_sent", "detail": {"seq": 55}}
+{"t": 20403.340105999, "wall": 1796750882.4478257, "name": "H2", "kind": "business_sent", "detail": {"seq": 53}}
+{"t": 20403.340114626, "wall": 1796750882.4478343, "name": "H0", "kind": "business_sent", "detail": {"seq": 57}}
+{"t": 20403.542051419, "wall": 1796750882.6497715, "name": "H3", "kind": "business_sent", "detail": {"seq": 52}}
+{"t": 20403.542069091, "wall": 1796750882.6497889, "name": "H1", "kind": "business_sent", "detail": {"seq": 56}}
+{"t": 20403.542078719, "wall": 1796750882.6497984, "name": "H2", "kind": "business_sent", "detail": {"seq": 54}}
+{"t": 20403.542087596, "wall": 1796750882.6498075, "name": "H0", "kind": "business_sent", "detail": {"seq": 58}}
+{"t": 20403.744075737, "wall": 1796750882.851796, "name": "H3", "kind": "business_sent", "detail": {"seq": 53}}
+{"t": 20403.744092367, "wall": 1796750882.8518121, "name": "H1", "kind": "business_sent", "detail": {"seq": 57}}
+{"t": 20403.744101828, "wall": 1796750882.8518217, "name": "H2", "kind": "business_sent", "detail": {"seq": 55}}
+{"t": 20403.744110663, "wall": 1796750882.8518305, "name": "H0", "kind": "business_sent", "detail": {"seq": 59}}
+{"t": 20403.946217259, "wall": 1796750883.0539374, "name": "H3", "kind": "business_sent", "detail": {"seq": 54}}
+{"t": 20403.946236431, "wall": 1796750883.0539563, "name": "H1", "kind": "business_sent", "detail": {"seq": 58}}
+{"t": 20403.946246726, "wall": 1796750883.0539665, "name": "H2", "kind": "business_sent", "detail": {"seq": 56}}
+{"t": 20403.946256729, "wall": 1796750883.0539765, "name": "H0", "kind": "business_sent", "detail": {"seq": 60}}
+{"t": 20404.147928802, "wall": 1796750883.255649, "name": "H3", "kind": "business_sent", "detail": {"seq": 55}}
+{"t": 20404.147949891, "wall": 1796750883.2556698, "name": "H1", "kind": "business_sent", "detail": {"seq": 59}}
+{"t": 20404.147961811, "wall": 1796750883.2556815, "name": "H2", "kind": "business_sent", "detail": {"seq": 57}}
+{"t": 20404.147971356, "wall": 1796750883.255691, "name": "H0", "kind": "business_sent", "detail": {"seq": 61}}
+{"t": 20404.349470715, "wall": 1796750883.4571908, "name": "H3", "kind": "business_sent", "detail": {"seq": 56}}
+{"t": 20404.349485677, "wall": 1796750883.4572055, "name": "H1", "kind": "business_sent", "detail": {"seq": 60}}
+{"t": 20404.349494346, "wall": 1796750883.457214, "name": "H2", "kind": "business_sent", "detail": {"seq": 58}}
+{"t": 20404.34950239, "wall": 1796750883.4572222, "name": "H0", "kind": "business_sent", "detail": {"seq": 62}}
+{"t": 20404.550063945, "wall": 1796750883.657784, "name": "H3", "kind": "business_sent", "detail": {"seq": 57}}
+{"t": 20404.550084118, "wall": 1796750883.657804, "name": "H1", "kind": "business_sent", "detail": {"seq": 61}}
+{"t": 20404.55010279, "wall": 1796750883.6578226, "name": "H2", "kind": "business_sent", "detail": {"seq": 59}}
+{"t": 20404.550113168, "wall": 1796750883.6578329, "name": "H0", "kind": "business_sent", "detail": {"seq": 63}}
+{"t": 20404.750579405, "wall": 1796750883.8582995, "name": "H3", "kind": "business_sent", "detail": {"seq": 58}}
+{"t": 20404.750597535, "wall": 1796750883.8583174, "name": "H1", "kind": "business_sent", "detail": {"seq": 62}}
+{"t": 20404.750608871, "wall": 1796750883.8583286, "name": "H2", "kind": "business_sent", "detail": {"seq": 60}}
+{"t": 20404.750618666, "wall": 1796750883.8583384, "name": "H0", "kind": "business_sent", "detail": {"seq": 64}}
+{"t": 20404.771441227, "wall": 1796750883.8791611, "name": "H2", "kind": "client_pong_sent", "detail": {"payload": "a8a20abe", "delay": 3.0}}
+{"t": 20404.77145273, "wall": 1796750883.8791726, "name": "H3", "kind": "client_pong_sent", "detail": {"payload": "485c1536", "delay": 3.0}}
+{"t": 20404.95138716, "wall": 1796750884.059107, "name": "H3", "kind": "business_sent", "detail": {"seq": 59}}
+{"t": 20404.951404748, "wall": 1796750884.0591245, "name": "H1", "kind": "business_sent", "detail": {"seq": 63}}
+{"t": 20404.951415959, "wall": 1796750884.0591357, "name": "H2", "kind": "business_sent", "detail": {"seq": 61}}
+{"t": 20404.951424837, "wall": 1796750884.0591447, "name": "H0", "kind": "business_sent", "detail": {"seq": 65}}
+{"t": 20405.152312295, "wall": 1796750884.2600324, "name": "H3", "kind": "business_sent", "detail": {"seq": 60}}
+{"t": 20405.152341804, "wall": 1796750884.2600617, "name": "H1", "kind": "business_sent", "detail": {"seq": 64}}
+{"t": 20405.152352515, "wall": 1796750884.2600725, "name": "H2", "kind": "business_sent", "detail": {"seq": 62}}
+{"t": 20405.152362101, "wall": 1796750884.260082, "name": "H0", "kind": "business_sent", "detail": {"seq": 66}}
+{"t": 20405.353008659, "wall": 1796750884.460729, "name": "H3", "kind": "business_sent", "detail": {"seq": 61}}
+{"t": 20405.353026664, "wall": 1796750884.4607465, "name": "H1", "kind": "business_sent", "detail": {"seq": 65}}
+{"t": 20405.353038042, "wall": 1796750884.4607577, "name": "H2", "kind": "business_sent", "detail": {"seq": 63}}
+{"t": 20405.353048003, "wall": 1796750884.4607677, "name": "H0", "kind": "business_sent", "detail": {"seq": 67}}
+{"t": 20405.505151843, "wall": 1796750884.6128716, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "69cd50ba", "delay": 3.0}}
+{"t": 20405.553498549, "wall": 1796750884.6612184, "name": "H3", "kind": "business_sent", "detail": {"seq": 62}}
+{"t": 20405.553514178, "wall": 1796750884.661234, "name": "H1", "kind": "business_sent", "detail": {"seq": 66}}
+{"t": 20405.553525056, "wall": 1796750884.6612449, "name": "H2", "kind": "business_sent", "detail": {"seq": 64}}
+{"t": 20405.55353335, "wall": 1796750884.6612532, "name": "H0", "kind": "business_sent", "detail": {"seq": 68}}
+{"t": 20405.755216072, "wall": 1796750884.8629363, "name": "H3", "kind": "business_sent", "detail": {"seq": 63}}
+{"t": 20405.755235036, "wall": 1796750884.8629549, "name": "H1", "kind": "business_sent", "detail": {"seq": 67}}
+{"t": 20405.755244997, "wall": 1796750884.8629646, "name": "H2", "kind": "business_sent", "detail": {"seq": 65}}
+{"t": 20405.755254375, "wall": 1796750884.8629742, "name": "H0", "kind": "business_sent", "detail": {"seq": 69}}
+{"t": 20405.894459863, "wall": 1796750885.0021796, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "c2bd4f21", "delay": 3.0}}
+{"t": 20405.956477933, "wall": 1796750885.0641983, "name": "H3", "kind": "business_sent", "detail": {"seq": 64}}
+{"t": 20405.956494479, "wall": 1796750885.0642142, "name": "H1", "kind": "business_sent", "detail": {"seq": 68}}
+{"t": 20405.956505066, "wall": 1796750885.0642247, "name": "H2", "kind": "business_sent", "detail": {"seq": 66}}
+{"t": 20405.956517069, "wall": 1796750885.0642369, "name": "H0", "kind": "business_sent", "detail": {"seq": 70}}
+{"t": 20405.971954005, "wall": 1796750885.0796738, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20405.971953172, "payload": "85e2c654"}}
+{"t": 20405.971967676, "wall": 1796750885.0796874, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20405.971967384, "payload": "1262e78a"}}
+{"t": 20406.160421056, "wall": 1796750885.268141, "name": "H3", "kind": "business_sent", "detail": {"seq": 65}}
+{"t": 20406.160433768, "wall": 1796750885.2681537, "name": "H1", "kind": "business_sent", "detail": {"seq": 69}}
+{"t": 20406.160442396, "wall": 1796750885.268162, "name": "H2", "kind": "business_sent", "detail": {"seq": 67}}
+{"t": 20406.160450981, "wall": 1796750885.2681708, "name": "H0", "kind": "business_sent", "detail": {"seq": 71}}
+{"t": 20406.36590511, "wall": 1796750885.4736254, "name": "H3", "kind": "business_sent", "detail": {"seq": 66}}
+{"t": 20406.365930284, "wall": 1796750885.4736502, "name": "H1", "kind": "business_sent", "detail": {"seq": 70}}
+{"t": 20406.365940828, "wall": 1796750885.4736607, "name": "H2", "kind": "business_sent", "detail": {"seq": 68}}
+{"t": 20406.365957833, "wall": 1796750885.4736776, "name": "H0", "kind": "business_sent", "detail": {"seq": 72}}
+{"t": 20406.571393957, "wall": 1796750885.6791143, "name": "H3", "kind": "business_sent", "detail": {"seq": 67}}
+{"t": 20406.571418047, "wall": 1796750885.6791377, "name": "H1", "kind": "business_sent", "detail": {"seq": 71}}
+{"t": 20406.571428841, "wall": 1796750885.6791484, "name": "H2", "kind": "business_sent", "detail": {"seq": 69}}
+{"t": 20406.571441637, "wall": 1796750885.6791613, "name": "H0", "kind": "business_sent", "detail": {"seq": 73}}
+{"t": 20406.709395247, "wall": 1796750885.817115, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20406.709393955, "payload": "6be60e9b"}}
+{"t": 20406.776257921, "wall": 1796750885.8839781, "name": "H3", "kind": "business_sent", "detail": {"seq": 68}}
+{"t": 20406.77627976, "wall": 1796750885.8839996, "name": "H1", "kind": "business_sent", "detail": {"seq": 72}}
+{"t": 20406.776295223, "wall": 1796750885.884015, "name": "H2", "kind": "business_sent", "detail": {"seq": 70}}
+{"t": 20406.77630485, "wall": 1796750885.8840246, "name": "H0", "kind": "business_sent", "detail": {"seq": 74}}
+{"t": 20406.978159106, "wall": 1796750886.085879, "name": "H3", "kind": "business_sent", "detail": {"seq": 69}}
+{"t": 20406.978176486, "wall": 1796750886.0858965, "name": "H1", "kind": "business_sent", "detail": {"seq": 73}}
+{"t": 20406.978185822, "wall": 1796750886.0859056, "name": "H2", "kind": "business_sent", "detail": {"seq": 71}}
+{"t": 20406.978194033, "wall": 1796750886.085914, "name": "H0", "kind": "business_sent", "detail": {"seq": 75}}
+{"t": 20407.09650096, "wall": 1796750886.204221, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20407.096499834, "payload": "520eee48"}}
+{"t": 20407.180142785, "wall": 1796750886.287863, "name": "H3", "kind": "business_sent", "detail": {"seq": 70}}
+{"t": 20407.180161749, "wall": 1796750886.2878814, "name": "H1", "kind": "business_sent", "detail": {"seq": 74}}
+{"t": 20407.18017321, "wall": 1796750886.287893, "name": "H2", "kind": "business_sent", "detail": {"seq": 72}}
+{"t": 20407.180181546, "wall": 1796750886.2879014, "name": "H0", "kind": "business_sent", "detail": {"seq": 76}}
+{"t": 20407.38879862, "wall": 1796750886.4965189, "name": "H3", "kind": "business_sent", "detail": {"seq": 71}}
+{"t": 20407.388822085, "wall": 1796750886.496542, "name": "H1", "kind": "business_sent", "detail": {"seq": 75}}
+{"t": 20407.388831962, "wall": 1796750886.4965518, "name": "H2", "kind": "business_sent", "detail": {"seq": 73}}
+{"t": 20407.38884084, "wall": 1796750886.4965606, "name": "H0", "kind": "business_sent", "detail": {"seq": 77}}
+{"t": 20407.589185561, "wall": 1796750886.6969056, "name": "H3", "kind": "business_sent", "detail": {"seq": 72}}
+{"t": 20407.589202649, "wall": 1796750886.6969223, "name": "H1", "kind": "business_sent", "detail": {"seq": 76}}
+{"t": 20407.589211776, "wall": 1796750886.6969316, "name": "H2", "kind": "business_sent", "detail": {"seq": 74}}
+{"t": 20407.589220404, "wall": 1796750886.6969402, "name": "H0", "kind": "business_sent", "detail": {"seq": 78}}
+{"t": 20407.794639167, "wall": 1796750886.9023602, "name": "H3", "kind": "business_sent", "detail": {"seq": 73}}
+{"t": 20407.794673635, "wall": 1796750886.9023936, "name": "H1", "kind": "business_sent", "detail": {"seq": 77}}
+{"t": 20407.794691974, "wall": 1796750886.9024117, "name": "H2", "kind": "business_sent", "detail": {"seq": 75}}
+{"t": 20407.794708186, "wall": 1796750886.902428, "name": "H0", "kind": "business_sent", "detail": {"seq": 79}}
+{"t": 20408.005376343, "wall": 1796750887.1130965, "name": "H3", "kind": "business_sent", "detail": {"seq": 74}}
+{"t": 20408.005399683, "wall": 1796750887.1131196, "name": "H1", "kind": "business_sent", "detail": {"seq": 78}}
+{"t": 20408.005411603, "wall": 1796750887.1131313, "name": "H2", "kind": "business_sent", "detail": {"seq": 76}}
+{"t": 20408.005422106, "wall": 1796750887.1131418, "name": "H0", "kind": "business_sent", "detail": {"seq": 80}}
+{"t": 20408.212167259, "wall": 1796750887.3198876, "name": "H3", "kind": "business_sent", "detail": {"seq": 75}}
+{"t": 20408.212195934, "wall": 1796750887.3199158, "name": "H1", "kind": "business_sent", "detail": {"seq": 79}}
+{"t": 20408.212221524, "wall": 1796750887.3199413, "name": "H2", "kind": "business_sent", "detail": {"seq": 77}}
+{"t": 20408.212238779, "wall": 1796750887.3199584, "name": "H0", "kind": "business_sent", "detail": {"seq": 81}}
+{"t": 20408.422949582, "wall": 1796750887.5306706, "name": "H3", "kind": "business_sent", "detail": {"seq": 76}}
+{"t": 20408.422980508, "wall": 1796750887.5307004, "name": "H1", "kind": "business_sent", "detail": {"seq": 80}}
+{"t": 20408.422999179, "wall": 1796750887.530719, "name": "H2", "kind": "business_sent", "detail": {"seq": 78}}
+{"t": 20408.423032897, "wall": 1796750887.5307527, "name": "H0", "kind": "business_sent", "detail": {"seq": 82}}
+{"t": 20408.633279529, "wall": 1796750887.741001, "name": "H3", "kind": "business_sent", "detail": {"seq": 77}}
+{"t": 20408.633315914, "wall": 1796750887.7410357, "name": "H1", "kind": "business_sent", "detail": {"seq": 81}}
+{"t": 20408.633338004, "wall": 1796750887.7410579, "name": "H2", "kind": "business_sent", "detail": {"seq": 79}}
+{"t": 20408.633382266, "wall": 1796750887.741102, "name": "H0", "kind": "business_sent", "detail": {"seq": 83}}
+{"t": 20408.834095067, "wall": 1796750887.941816, "name": "H3", "kind": "business_sent", "detail": {"seq": 78}}
+{"t": 20408.834168295, "wall": 1796750887.9418883, "name": "H1", "kind": "business_sent", "detail": {"seq": 82}}
+{"t": 20408.834201972, "wall": 1796750887.9419217, "name": "H2", "kind": "business_sent", "detail": {"seq": 80}}
+{"t": 20408.834222227, "wall": 1796750887.941942, "name": "H0", "kind": "business_sent", "detail": {"seq": 84}}
+{"t": 20408.980312145, "wall": 1796750888.0880327, "name": "H2", "kind": "client_pong_sent", "detail": {"payload": "85e2c654", "delay": 3.0}}
+{"t": 20408.980331275, "wall": 1796750888.0880513, "name": "H3", "kind": "client_pong_sent", "detail": {"payload": "1262e78a", "delay": 3.0}}
+{"t": 20409.038001939, "wall": 1796750888.145722, "name": "H3", "kind": "business_sent", "detail": {"seq": 79}}
+{"t": 20409.038026237, "wall": 1796750888.1457462, "name": "H1", "kind": "business_sent", "detail": {"seq": 83}}
+{"t": 20409.038038533, "wall": 1796750888.1457582, "name": "H2", "kind": "business_sent", "detail": {"seq": 81}}
+{"t": 20409.038048494, "wall": 1796750888.1457682, "name": "H0", "kind": "business_sent", "detail": {"seq": 85}}
+{"t": 20409.247286904, "wall": 1796750888.3550076, "name": "H3", "kind": "business_sent", "detail": {"seq": 80}}
+{"t": 20409.247316329, "wall": 1796750888.3550363, "name": "H1", "kind": "business_sent", "detail": {"seq": 84}}
+{"t": 20409.247330833, "wall": 1796750888.3550508, "name": "H2", "kind": "business_sent", "detail": {"seq": 82}}
+{"t": 20409.247347462, "wall": 1796750888.3550673, "name": "H0", "kind": "business_sent", "detail": {"seq": 86}}
+{"t": 20409.452043603, "wall": 1796750888.5597653, "name": "H3", "kind": "business_sent", "detail": {"seq": 81}}
+{"t": 20409.452094242, "wall": 1796750888.5598142, "name": "H1", "kind": "business_sent", "detail": {"seq": 85}}
+{"t": 20409.452110622, "wall": 1796750888.5598304, "name": "H2", "kind": "business_sent", "detail": {"seq": 83}}
+{"t": 20409.452137629, "wall": 1796750888.5598574, "name": "H0", "kind": "business_sent", "detail": {"seq": 87}}
+{"t": 20409.653253477, "wall": 1796750888.760974, "name": "H3", "kind": "business_sent", "detail": {"seq": 82}}
+{"t": 20409.653276442, "wall": 1796750888.760996, "name": "H1", "kind": "business_sent", "detail": {"seq": 86}}
+{"t": 20409.653286361, "wall": 1796750888.761006, "name": "H2", "kind": "business_sent", "detail": {"seq": 84}}
+{"t": 20409.653295072, "wall": 1796750888.7610147, "name": "H0", "kind": "business_sent", "detail": {"seq": 88}}
+{"t": 20409.710948939, "wall": 1796750888.8186693, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "6be60e9b", "delay": 3.0}}
+{"t": 20409.855769091, "wall": 1796750888.96349, "name": "H3", "kind": "business_sent", "detail": {"seq": 83}}
+{"t": 20409.855799141, "wall": 1796750888.9635189, "name": "H1", "kind": "business_sent", "detail": {"seq": 87}}
+{"t": 20409.855814729, "wall": 1796750888.9635346, "name": "H2", "kind": "business_sent", "detail": {"seq": 85}}
+{"t": 20409.855833817, "wall": 1796750888.9635534, "name": "H0", "kind": "business_sent", "detail": {"seq": 89}}
+{"t": 20409.984236471, "wall": 1796750889.0919564, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20409.984235137, "payload": "e879c47a"}}
+{"t": 20409.984260185, "wall": 1796750889.09198, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20409.984259644, "payload": "a4f95772"}}
+{"t": 20410.056115529, "wall": 1796750889.1638353, "name": "H3", "kind": "business_sent", "detail": {"seq": 84}}
+{"t": 20410.056143537, "wall": 1796750889.1638637, "name": "H1", "kind": "business_sent", "detail": {"seq": 88}}
+{"t": 20410.056159, "wall": 1796750889.163879, "name": "H2", "kind": "business_sent", "detail": {"seq": 86}}
+{"t": 20410.056174421, "wall": 1796750889.1638942, "name": "H0", "kind": "business_sent", "detail": {"seq": 90}}
+{"t": 20410.103557838, "wall": 1796750889.2112777, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "520eee48", "delay": 3.0}}
+{"t": 20410.257734827, "wall": 1796750889.3654552, "name": "H3", "kind": "business_sent", "detail": {"seq": 85}}
+{"t": 20410.257755291, "wall": 1796750889.3654752, "name": "H1", "kind": "business_sent", "detail": {"seq": 89}}
+{"t": 20410.257765419, "wall": 1796750889.3654854, "name": "H2", "kind": "business_sent", "detail": {"seq": 87}}
+{"t": 20410.257775297, "wall": 1796750889.365495, "name": "H0", "kind": "business_sent", "detail": {"seq": 91}}
+{"t": 20410.468767716, "wall": 1796750889.5764885, "name": "H3", "kind": "business_sent", "detail": {"seq": 86}}
+{"t": 20410.468806518, "wall": 1796750889.5765264, "name": "H1", "kind": "business_sent", "detail": {"seq": 90}}
+{"t": 20410.468823523, "wall": 1796750889.5765433, "name": "H2", "kind": "business_sent", "detail": {"seq": 88}}
+{"t": 20410.468837568, "wall": 1796750889.5765574, "name": "H0", "kind": "business_sent", "detail": {"seq": 92}}
+{"t": 20410.579090025, "wall": 1796750889.68681, "name": "L0", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 36702}}
+{"t": 20410.633055824, "wall": 1796750889.7407758, "name": "L1", "kind": "connected", "detail": {"status": "HTTP/1.1 101 Switching Protocols", "client_port": 36714}}
+{"t": 20410.674357415, "wall": 1796750889.7820802, "name": "H3", "kind": "business_sent", "detail": {"seq": 87}}
+{"t": 20410.674556054, "wall": 1796750889.7822764, "name": "H1", "kind": "business_sent", "detail": {"seq": 91}}
+{"t": 20410.67463441, "wall": 1796750889.7823544, "name": "H2", "kind": "business_sent", "detail": {"seq": 89}}
+{"t": 20410.67480229, "wall": 1796750889.7825224, "name": "H0", "kind": "business_sent", "detail": {"seq": 93}}
+{"t": 20410.717854329, "wall": 1796750889.8255746, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20410.717848869, "payload": "a5611de1"}}
+{"t": 20410.886096418, "wall": 1796750889.9938178, "name": "H3", "kind": "business_sent", "detail": {"seq": 88}}
+{"t": 20410.886157352, "wall": 1796750889.9938772, "name": "H1", "kind": "business_sent", "detail": {"seq": 92}}
+{"t": 20410.886177732, "wall": 1796750889.9938974, "name": "H2", "kind": "business_sent", "detail": {"seq": 90}}
+{"t": 20410.886195279, "wall": 1796750889.993915, "name": "H0", "kind": "business_sent", "detail": {"seq": 94}}
+{"t": 20411.096645772, "wall": 1796750890.2043664, "name": "H3", "kind": "business_sent", "detail": {"seq": 89}}
+{"t": 20411.096704205, "wall": 1796750890.2044241, "name": "H1", "kind": "business_sent", "detail": {"seq": 93}}
+{"t": 20411.09672792, "wall": 1796750890.2044477, "name": "H2", "kind": "business_sent", "detail": {"seq": 91}}
+{"t": 20411.096749342, "wall": 1796750890.2044692, "name": "H0", "kind": "business_sent", "detail": {"seq": 95}}
+{"t": 20411.106700501, "wall": 1796750890.2144208, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20411.106695916, "payload": "474a628c"}}
+{"t": 20411.297826464, "wall": 1796750890.4055474, "name": "H3", "kind": "business_sent", "detail": {"seq": 90}}
+{"t": 20411.297860473, "wall": 1796750890.4055803, "name": "H1", "kind": "business_sent", "detail": {"seq": 94}}
+{"t": 20411.297881312, "wall": 1796750890.4056013, "name": "H2", "kind": "business_sent", "detail": {"seq": 92}}
+{"t": 20411.29790982, "wall": 1796750890.4056296, "name": "H0", "kind": "business_sent", "detail": {"seq": 96}}
+{"t": 20411.499131441, "wall": 1796750890.6068528, "name": "H3", "kind": "business_sent", "detail": {"seq": 91}}
+{"t": 20411.49917537, "wall": 1796750890.6068952, "name": "H1", "kind": "business_sent", "detail": {"seq": 95}}
+{"t": 20411.499221257, "wall": 1796750890.6069412, "name": "H2", "kind": "business_sent", "detail": {"seq": 93}}
+{"t": 20411.49924143, "wall": 1796750890.6069613, "name": "H0", "kind": "business_sent", "detail": {"seq": 97}}
+{"t": 20411.585064645, "wall": 1796750890.6927845, "name": "L0", "kind": "client_ping_recv", "detail": {"t": 20411.585062895, "payload": "6fc4447a"}}
+{"t": 20411.639852887, "wall": 1796750890.747573, "name": "L1", "kind": "client_ping_recv", "detail": {"t": 20411.639851429, "payload": "b6e3561e"}}
+{"t": 20411.700176303, "wall": 1796750890.8078969, "name": "H3", "kind": "business_sent", "detail": {"seq": 92}}
+{"t": 20411.700222608, "wall": 1796750890.8079426, "name": "H1", "kind": "business_sent", "detail": {"seq": 96}}
+{"t": 20411.700249324, "wall": 1796750890.8079693, "name": "H2", "kind": "business_sent", "detail": {"seq": 94}}
+{"t": 20411.700274497, "wall": 1796750890.8079944, "name": "H0", "kind": "business_sent", "detail": {"seq": 98}}
+{"t": 20411.903559986, "wall": 1796750891.011281, "name": "H3", "kind": "business_sent", "detail": {"seq": 93}}
+{"t": 20411.903593079, "wall": 1796750891.011313, "name": "H1", "kind": "business_sent", "detail": {"seq": 97}}
+{"t": 20411.903605874, "wall": 1796750891.0113256, "name": "H2", "kind": "business_sent", "detail": {"seq": 95}}
+{"t": 20411.903621129, "wall": 1796750891.0113409, "name": "H0", "kind": "business_sent", "detail": {"seq": 99}}
+{"t": 20412.108219043, "wall": 1796750891.2159395, "name": "H3", "kind": "business_sent", "detail": {"seq": 94}}
+{"t": 20412.108254595, "wall": 1796750891.2159743, "name": "H1", "kind": "business_sent", "detail": {"seq": 98}}
+{"t": 20412.108272475, "wall": 1796750891.2159922, "name": "H2", "kind": "business_sent", "detail": {"seq": 96}}
+{"t": 20412.108290021, "wall": 1796750891.2160096, "name": "H0", "kind": "business_sent", "detail": {"seq": 100}}
+{"t": 20412.315066462, "wall": 1796750891.4227872, "name": "H3", "kind": "business_sent", "detail": {"seq": 95}}
+{"t": 20412.315099388, "wall": 1796750891.4228194, "name": "H1", "kind": "business_sent", "detail": {"seq": 99}}
+{"t": 20412.315117727, "wall": 1796750891.4228375, "name": "H2", "kind": "business_sent", "detail": {"seq": 97}}
+{"t": 20412.315134857, "wall": 1796750891.4228547, "name": "H0", "kind": "business_sent", "detail": {"seq": 101}}
+{"t": 20412.520167893, "wall": 1796750891.6278882, "name": "H3", "kind": "business_sent", "detail": {"seq": 96}}
+{"t": 20412.520191275, "wall": 1796750891.627911, "name": "H1", "kind": "business_sent", "detail": {"seq": 100}}
+{"t": 20412.520203111, "wall": 1796750891.627923, "name": "H2", "kind": "business_sent", "detail": {"seq": 98}}
+{"t": 20412.520213697, "wall": 1796750891.6279335, "name": "H0", "kind": "business_sent", "detail": {"seq": 102}}
+{"t": 20412.720932027, "wall": 1796750891.8286526, "name": "H3", "kind": "business_sent", "detail": {"seq": 97}}
+{"t": 20412.720952907, "wall": 1796750891.828673, "name": "H1", "kind": "business_sent", "detail": {"seq": 101}}
+{"t": 20412.720963119, "wall": 1796750891.8286827, "name": "H2", "kind": "business_sent", "detail": {"seq": 99}}
+{"t": 20412.720971996, "wall": 1796750891.8286917, "name": "H0", "kind": "business_sent", "detail": {"seq": 103}}
+{"t": 20412.922268823, "wall": 1796750892.029989, "name": "H3", "kind": "business_sent", "detail": {"seq": 98}}
+{"t": 20412.922287453, "wall": 1796750892.0300074, "name": "H1", "kind": "business_sent", "detail": {"seq": 102}}
+{"t": 20412.922299623, "wall": 1796750892.0300193, "name": "H2", "kind": "business_sent", "detail": {"seq": 100}}
+{"t": 20412.92231171, "wall": 1796750892.0300314, "name": "H0", "kind": "business_sent", "detail": {"seq": 104}}
+{"t": 20412.988570838, "wall": 1796750892.0962908, "name": "H2", "kind": "client_pong_sent", "detail": {"payload": "e879c47a", "delay": 3.0}}
+{"t": 20412.988590802, "wall": 1796750892.0963109, "name": "H3", "kind": "client_pong_sent", "detail": {"payload": "a4f95772", "delay": 3.0}}
+{"t": 20413.12406226, "wall": 1796750892.231783, "name": "H3", "kind": "business_sent", "detail": {"seq": 99}}
+{"t": 20413.124099604, "wall": 1796750892.2318196, "name": "H1", "kind": "business_sent", "detail": {"seq": 103}}
+{"t": 20413.124131779, "wall": 1796750892.2318518, "name": "H2", "kind": "business_sent", "detail": {"seq": 101}}
+{"t": 20413.124150826, "wall": 1796750892.2318707, "name": "H0", "kind": "business_sent", "detail": {"seq": 105}}
+{"t": 20413.325981608, "wall": 1796750892.4337022, "name": "H3", "kind": "business_sent", "detail": {"seq": 100}}
+{"t": 20413.326002989, "wall": 1796750892.433723, "name": "H1", "kind": "business_sent", "detail": {"seq": 104}}
+{"t": 20413.32601395, "wall": 1796750892.4337337, "name": "H2", "kind": "business_sent", "detail": {"seq": 102}}
+{"t": 20413.326022911, "wall": 1796750892.4337425, "name": "H0", "kind": "business_sent", "detail": {"seq": 106}}
+{"t": 20413.527957638, "wall": 1796750892.635678, "name": "H3", "kind": "business_sent", "detail": {"seq": 101}}
+{"t": 20413.527990231, "wall": 1796750892.6357102, "name": "H1", "kind": "business_sent", "detail": {"seq": 105}}
+{"t": 20413.528029033, "wall": 1796750892.6357489, "name": "H2", "kind": "business_sent", "detail": {"seq": 103}}
+{"t": 20413.528045996, "wall": 1796750892.6357658, "name": "H0", "kind": "business_sent", "detail": {"seq": 107}}
+{"t": 20413.720190608, "wall": 1796750892.8279111, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "a5611de1", "delay": 3.0}}
+{"t": 20413.729767664, "wall": 1796750892.8374877, "name": "H3", "kind": "business_sent", "detail": {"seq": 102}}
+{"t": 20413.729801631, "wall": 1796750892.8375216, "name": "H1", "kind": "business_sent", "detail": {"seq": 106}}
+{"t": 20413.729820178, "wall": 1796750892.8375401, "name": "H2", "kind": "business_sent", "detail": {"seq": 104}}
+{"t": 20413.729834391, "wall": 1796750892.8375542, "name": "H0", "kind": "business_sent", "detail": {"seq": 108}}
+{"t": 20413.934818224, "wall": 1796750893.0425386, "name": "H3", "kind": "business_sent", "detail": {"seq": 103}}
+{"t": 20413.934867071, "wall": 1796750893.042587, "name": "H1", "kind": "business_sent", "detail": {"seq": 107}}
+{"t": 20413.934885284, "wall": 1796750893.0426052, "name": "H2", "kind": "business_sent", "detail": {"seq": 105}}
+{"t": 20413.934902706, "wall": 1796750893.0426226, "name": "H0", "kind": "business_sent", "detail": {"seq": 109}}
+{"t": 20413.989306187, "wall": 1796750893.097026, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20413.989304395, "payload": "a6ee3a90"}}
+{"t": 20413.989332486, "wall": 1796750893.0970523, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20413.989331694, "payload": "e046b788"}}
+{"t": 20414.112685478, "wall": 1796750893.220406, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "474a628c", "delay": 3.0}}
+{"t": 20414.136812149, "wall": 1796750893.2445326, "name": "H3", "kind": "business_sent", "detail": {"seq": 104}}
+{"t": 20414.136846117, "wall": 1796750893.2445662, "name": "H1", "kind": "business_sent", "detail": {"seq": 108}}
+{"t": 20414.136867332, "wall": 1796750893.2445872, "name": "H2", "kind": "business_sent", "detail": {"seq": 106}}
+{"t": 20414.13689038, "wall": 1796750893.2446103, "name": "H0", "kind": "business_sent", "detail": {"seq": 110}}
+{"t": 20414.345955243, "wall": 1796750893.4536812, "name": "H3", "kind": "business_sent", "detail": {"seq": 105}}
+{"t": 20414.346020637, "wall": 1796750893.4537406, "name": "H1", "kind": "business_sent", "detail": {"seq": 109}}
+{"t": 20414.346053604, "wall": 1796750893.4537735, "name": "H2", "kind": "business_sent", "detail": {"seq": 107}}
+{"t": 20414.346155174, "wall": 1796750893.4538753, "name": "H0", "kind": "business_sent", "detail": {"seq": 111}}
+{"t": 20414.557089978, "wall": 1796750893.6648123, "name": "H3", "kind": "business_sent", "detail": {"seq": 106}}
+{"t": 20414.557197008, "wall": 1796750893.664917, "name": "H1", "kind": "business_sent", "detail": {"seq": 110}}
+{"t": 20414.557240103, "wall": 1796750893.66496, "name": "H2", "kind": "business_sent", "detail": {"seq": 108}}
+{"t": 20414.557279614, "wall": 1796750893.6649995, "name": "H0", "kind": "business_sent", "detail": {"seq": 112}}
+{"t": 20414.720977777, "wall": 1796750893.8286977, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20414.72097661, "payload": "af22db5c"}}
+{"t": 20414.762532577, "wall": 1796750893.8702528, "name": "H3", "kind": "business_sent", "detail": {"seq": 107}}
+{"t": 20414.762552124, "wall": 1796750893.870272, "name": "H1", "kind": "business_sent", "detail": {"seq": 111}}
+{"t": 20414.762563878, "wall": 1796750893.8702836, "name": "H2", "kind": "business_sent", "detail": {"seq": 109}}
+{"t": 20414.762573839, "wall": 1796750893.8702936, "name": "H0", "kind": "business_sent", "detail": {"seq": 113}}
+{"t": 20414.963501011, "wall": 1796750894.0712216, "name": "H3", "kind": "business_sent", "detail": {"seq": 108}}
+{"t": 20414.963524935, "wall": 1796750894.0712447, "name": "H1", "kind": "business_sent", "detail": {"seq": 112}}
+{"t": 20414.963535938, "wall": 1796750894.0712554, "name": "H2", "kind": "business_sent", "detail": {"seq": 110}}
+{"t": 20414.963545857, "wall": 1796750894.0712655, "name": "H0", "kind": "business_sent", "detail": {"seq": 114}}
+{"t": 20415.116475517, "wall": 1796750894.2241952, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20415.116474183, "payload": "bc75a695"}}
+{"t": 20415.16609337, "wall": 1796750894.2738132, "name": "H3", "kind": "business_sent", "detail": {"seq": 109}}
+{"t": 20415.166110916, "wall": 1796750894.2738307, "name": "H1", "kind": "business_sent", "detail": {"seq": 113}}
+{"t": 20415.166121419, "wall": 1796750894.2738411, "name": "H2", "kind": "business_sent", "detail": {"seq": 111}}
+{"t": 20415.166142842, "wall": 1796750894.2738626, "name": "H0", "kind": "business_sent", "detail": {"seq": 115}}
+{"t": 20415.374220861, "wall": 1796750894.4819412, "name": "H3", "kind": "business_sent", "detail": {"seq": 110}}
+{"t": 20415.374242617, "wall": 1796750894.4819624, "name": "H1", "kind": "business_sent", "detail": {"seq": 114}}
+{"t": 20415.374253329, "wall": 1796750894.481973, "name": "H2", "kind": "business_sent", "detail": {"seq": 112}}
+{"t": 20415.374262956, "wall": 1796750894.4819827, "name": "H0", "kind": "business_sent", "detail": {"seq": 116}}
+{"t": 20416.085054059, "wall": 1796750895.192774, "name": "L0", "kind": "client_close_recv", "detail": {"code": 1011, "reason": "keepalive ping timeout", "t": 20416.085047015}}
+{"t": 20416.142204775, "wall": 1796750895.2499247, "name": "L1", "kind": "client_close_recv", "detail": {"code": 1011, "reason": "keepalive ping timeout", "t": 20416.142200066}}
+{"t": 20416.991806136, "wall": 1796750896.0995264, "name": "H2", "kind": "client_pong_sent", "detail": {"payload": "a6ee3a90", "delay": 3.0}}
+{"t": 20416.991826058, "wall": 1796750896.099546, "name": "H3", "kind": "client_pong_sent", "detail": {"payload": "e046b788", "delay": 3.0}}
+{"t": 20417.722907419, "wall": 1796750896.7280192, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "af22db5c", "delay": 3.0}}
+{"t": 20417.993575894, "wall": 1796750896.998687, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20417.993573768, "payload": "2a1f83c8"}}
+{"t": 20417.993614038, "wall": 1796750896.998725, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20417.993613329, "payload": "cebd9105"}}
+{"t": 20418.119703833, "wall": 1796750897.1248164, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "bc75a695", "delay": 3.0}}
+{"t": 20418.724623601, "wall": 1796750897.7297347, "name": "H0", "kind": "client_ping_recv", "detail": {"t": 20418.724608955, "payload": "8706db2f"}}
+{"t": 20419.128519546, "wall": 1796750898.1336305, "name": "H1", "kind": "client_ping_recv", "detail": {"t": 20419.128517365, "payload": "41f12bd0"}}
+{"t": 20420.995764438, "wall": 1796750900.000876, "name": "H2", "kind": "client_pong_sent", "detail": {"payload": "2a1f83c8", "delay": 3.0}}
+{"t": 20420.995804496, "wall": 1796750900.0009155, "name": "H3", "kind": "client_pong_sent", "detail": {"payload": "cebd9105", "delay": 3.0}}
+{"t": 20421.725804896, "wall": 1796750900.7309163, "name": "H0", "kind": "client_pong_sent", "detail": {"payload": "8706db2f", "delay": 3.0}}
+{"t": 20422.002094948, "wall": 1796750901.0072062, "name": "H2", "kind": "client_ping_recv", "detail": {"t": 20422.00209252, "payload": "9ea6c8a1"}}
+{"t": 20422.002143956, "wall": 1796750901.007255, "name": "H3", "kind": "client_ping_recv", "detail": {"t": 20422.002143035, "payload": "0848bb1d"}}
+{"t": 20422.129289946, "wall": 1796750901.1344013, "name": "H1", "kind": "client_pong_sent", "detail": {"payload": "41f12bd0", "delay": 3.0}}
+{"t": 20422.618544126, "wall": 1796750901.6236553, "name": "H2", "kind": "client_close_recv", "detail": {"code": 1012, "reason": "", "t": 20422.618531863}}
+{"t": 20422.618707055, "wall": 1796750901.623818, "name": "H3", "kind": "client_close_recv", "detail": {"code": 1012, "reason": "", "t": 20422.618704502}}
+{"t": 20422.618784355, "wall": 1796750901.6238954, "name": "H0", "kind": "client_close_recv", "detail": {"code": 1012, "reason": "", "t": 20422.618781928}}
+{"t": 20422.6189508, "wall": 1796750901.6240964, "name": "H1", "kind": "client_close_recv", "detail": {"code": 1012, "reason": "", "t": 20422.618928618}}

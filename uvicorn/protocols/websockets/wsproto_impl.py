@@ -32,6 +32,11 @@ from uvicorn.protocols.utils import (
     get_remote_addr,
     is_ssl,
 )
+from uvicorn.protocols.websockets.keepalive import (
+    KEEPALIVE_UNSET,
+    KeepaliveConnectionStatus,
+    validate_keepalive_delay,
+)
 from uvicorn.server import ServerState
 
 
@@ -88,6 +93,7 @@ class WSProtocol(asyncio.Protocol):
         self.connections = server_state.connections
         self.tasks = server_state.tasks
         self.default_headers = server_state.default_headers
+        self.keepalive_recorder = server_state.keepalive_recorder
 
         # Connection state
         self.transport: asyncio.Transport = None  # type: ignore[assignment]
@@ -154,6 +160,7 @@ class WSProtocol(asyncio.Protocol):
         if self.close_timer is not None:
             self.close_timer.cancel()
             self.close_timer = None
+        self._record_keepalive("closed", phase="closed", detail=repr(exc) if exc is not None else None)
         if exc is None:
             self.transport.close()
 
@@ -291,8 +298,15 @@ class WSProtocol(asyncio.Protocol):
         if self.pending_ping_payload is None or bytes(event.payload) != self.pending_ping_payload:
             return  # pragma: no cover
 
+        payload = self.pending_ping_payload
         self.last_ping_rtt = self.loop.time() - self.ping_sent_at
         self.pending_ping_payload = None
+        self._record_keepalive(
+            "pong_received",
+            rtt=self.last_ping_rtt,
+            phase="pong_wait",
+            payload=payload.hex(),
+        )
         # The peer answered in time; cancel the pong deadline and chain the next ping. This `schedule_ping()` call is
         # what keeps the keepalive loop running when ping_timeout is set. When ping_timeout is None the next ping is
         # already scheduled by `send_keepalive_ping`, so we must not schedule a duplicate here.
@@ -327,12 +341,20 @@ class WSProtocol(asyncio.Protocol):
         self.pending_ping_payload = struct.pack("!I", random.getrandbits(32))
         self.ping_sent_at = self.loop.time()
         self.transport.write(self.conn.send(wsproto.events.Ping(payload=self.pending_ping_payload)))
+        self._record_keepalive(
+            "ping_sent",
+            phase="pong_wait" if self.ping_timeout is not None else "interval_wait",
+            payload=self.pending_ping_payload.hex(),
+            ping_interval=self.ping_interval,
+            ping_timeout=self.ping_timeout,
+        )
         if self.ping_timeout is not None:
             self.pong_timer = self.loop.call_later(self.ping_timeout, self.keepalive_timeout)
         else:  # pragma: no cover
             self.schedule_ping()
 
     def keepalive_timeout(self) -> None:
+        payload = self.pending_ping_payload
         self.pong_timer = None
         self.pending_ping_payload = None
         if self.close_sent or self.transport.is_closing():  # pragma: no cover
@@ -340,10 +362,99 @@ class WSProtocol(asyncio.Protocol):
         if self.logger.level <= TRACE_LOG_LEVEL:
             prefix = "%s:%d - " % self.client if self.client else ""
             self.logger.log(TRACE_LOG_LEVEL, "%sWebSocket keepalive ping timeout", prefix)
+        self._record_keepalive(
+            "pong_timeout",
+            phase="pong_wait",
+            payload=payload.hex() if payload else None,
+            ping_timeout=self.ping_timeout,
+        )
         reason = "keepalive ping timeout"
         self.transport.write(self.conn.send(wsproto.events.CloseConnection(code=1011, reason=reason)))
         self.close_sent = True
         self.transport.close()
+
+    def _keepalive_label(self) -> str:
+        if self.client is not None:
+            return f"{self.client[0]}:{self.client[1]}"
+        return f"proto-{id(self):x}"
+
+    def _record_keepalive(self, kind: str, **fields: Any) -> None:
+        if self.keepalive_recorder is None:
+            return
+        self.keepalive_recorder.record(
+            kind=kind,
+            connection=self._keepalive_label(),
+            loop_time=self.loop.time(),
+            **fields,
+        )
+
+    def update_keepalive(
+        self,
+        *,
+        ping_interval: float | None | Any = KEEPALIVE_UNSET,
+        ping_timeout: float | None | Any = KEEPALIVE_UNSET,
+    ) -> KeepaliveConnectionStatus:
+        """Reconfigure this live connection's timer-chain keepalive in place."""
+        new_interval = (
+            self.ping_interval
+            if ping_interval is KEEPALIVE_UNSET
+            else validate_keepalive_delay(ping_interval, "ws_ping_interval")
+        )
+        new_timeout = (
+            self.ping_timeout
+            if ping_timeout is KEEPALIVE_UNSET
+            else validate_keepalive_delay(ping_timeout, "ws_ping_timeout")
+        )
+        self.ping_interval = new_interval
+        self.ping_timeout = new_timeout
+
+        if self.pong_timer is not None:
+            self.pong_timer.cancel()
+            self.pong_timer = None
+            if new_timeout is not None:
+                delay = max(0.0, self.ping_sent_at + new_timeout - self.loop.time())
+                self.pong_timer = self.loop.call_later(delay, self.keepalive_timeout)
+            else:
+                self.schedule_ping()
+        elif self.ping_timer is not None:
+            self.ping_timer.cancel()
+            self.ping_timer = None
+            if new_interval is not None and new_interval > 0:
+                self.ping_timer = self.loop.call_later(new_interval, self.send_keepalive_ping)
+
+        self._record_keepalive(
+            "policy_updated",
+            ping_interval=new_interval,
+            ping_timeout=new_timeout,
+            phase=self.keepalive_status().phase,
+            detail=(
+                f"interval_changed={ping_interval is not KEEPALIVE_UNSET} "
+                f"timeout_changed={ping_timeout is not KEEPALIVE_UNSET}"
+            ),
+        )
+        return self.keepalive_status()
+
+    def keepalive_status(self) -> KeepaliveConnectionStatus:
+        if self.pong_timer is not None:
+            phase = "pong_wait"
+        elif self.ping_timer is not None:
+            phase = "interval_wait"
+        else:
+            phase = "idle"
+        deadline: float | None = None
+        if phase == "pong_wait" and self.ping_timeout is not None:
+            deadline = self.ping_sent_at + self.ping_timeout
+        return KeepaliveConnectionStatus(
+            connection=self._keepalive_label(),
+            implementation=type(self).__name__,
+            phase=phase,
+            ping_interval=self.ping_interval,
+            ping_timeout=self.ping_timeout,
+            scheduler_resources=1 if (self.ping_timer is not None or self.pong_timer is not None) else 0,
+            ping_sent_at=self.ping_sent_at or None,
+            deadline=deadline,
+            rtt=self.last_ping_rtt or None,
+        )
 
     def send_500_response(self) -> None:
         if self.response_started or self.handshake_complete:

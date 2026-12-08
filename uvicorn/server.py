@@ -15,11 +15,17 @@ import time
 from collections.abc import Generator, Sequence
 from email.utils import formatdate
 from types import FrameType
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 from uvicorn._ansi import style
 from uvicorn._compat import asyncio_run
 from uvicorn.config import STARTUP_FAILURE, Config
+from uvicorn.protocols.websockets.keepalive import (
+    KEEPALIVE_UNSET,
+    KeepaliveConnectionStatus,
+    KeepalivePolicyUpdate,
+    KeepaliveRecorder,
+)
 
 if TYPE_CHECKING:
     from uvicorn.protocols.http.auto_zttp_impl import AutoZttpProtocol
@@ -62,6 +68,10 @@ class ServerState:
         self.connections: set[Protocols] = set()
         self.tasks: set[asyncio.Task[None]] = set()
         self.default_headers: list[tuple[bytes, bytes]] = []
+        # Bounded journal of per-connection WebSocket keepalive events, used by
+        # live reconfiguration tooling to correlate timer behavior with
+        # PING/PONG/close records.
+        self.keepalive_recorder = KeepaliveRecorder()
 
 
 class Server:
@@ -81,6 +91,66 @@ class Server:
         if self.config.limit_max_requests is None:
             return None
         return self.config.limit_max_requests + random.randint(0, self.config.limit_max_requests_jitter)
+
+    def update_websocket_keepalive(
+        self,
+        *,
+        ping_interval: float | None | Any = KEEPALIVE_UNSET,
+        ping_timeout: float | None | Any = KEEPALIVE_UNSET,
+    ) -> KeepalivePolicyUpdate:
+        """Reconfigure the WebSocket keepalive policy of the live process.
+
+        The new values are stored on :attr:`config` so connections accepted
+        afterwards use them too, and applied in place to every currently open
+        WebSocket connection. Each connection keeps its single keepalive
+        scheduler: an in-flight PING's PONG deadline is recomputed against the
+        new timeout (anchored at the PING's send time), while a connection
+        still waiting for its next PING re-arms its interval wait. No
+        connection is closed or recreated and no extra scheduler task/timer
+        chain is accumulated.
+
+        Returns a :class:`KeepalivePolicyUpdate` with the effective policy and
+        a status snapshot of every updated connection.
+        """
+        interval, timeout = self.config.update_ws_keepalive(
+            ws_ping_interval=ping_interval, ws_ping_timeout=ping_timeout
+        )
+        statuses: list[KeepaliveConnectionStatus] = []
+        for connection in list(self.server_state.connections):
+            update_keepalive = getattr(connection, "update_keepalive", None)
+            if not callable(update_keepalive):
+                continue
+            status = update_keepalive(ping_interval=ping_interval, ping_timeout=ping_timeout)
+            if isinstance(status, KeepaliveConnectionStatus):
+                statuses.append(status)
+            elif isinstance(status, dict):
+                statuses.append(KeepaliveConnectionStatus(**status))
+        self.server_state.keepalive_recorder.record(
+            kind="fleet_policy_updated",
+            connection="<server>",
+            ping_interval=interval,
+            ping_timeout=timeout,
+            detail=f"connections={len(statuses)}",
+        )
+        return KeepalivePolicyUpdate(ping_interval=interval, ping_timeout=timeout, connections=statuses)
+
+    def keepalive_snapshot(self) -> KeepalivePolicyUpdate:
+        """Return the current keepalive policy and per-connection scheduler state."""
+        statuses: list[KeepaliveConnectionStatus] = []
+        for connection in list(self.server_state.connections):
+            keepalive_status = getattr(connection, "keepalive_status", None)
+            if not callable(keepalive_status):
+                continue
+            status = keepalive_status()
+            if isinstance(status, KeepaliveConnectionStatus):
+                statuses.append(status)
+            elif isinstance(status, dict):
+                statuses.append(KeepaliveConnectionStatus(**status))
+        return KeepalivePolicyUpdate(
+            ping_interval=self.config.ws_ping_interval,
+            ping_timeout=self.config.ws_ping_timeout,
+            connections=statuses,
+        )
 
     def run(self, sockets: list[socket.socket] | None = None) -> None:
         return asyncio_run(self.serve(sockets=sockets), loop_factory=self.config.get_loop_factory())

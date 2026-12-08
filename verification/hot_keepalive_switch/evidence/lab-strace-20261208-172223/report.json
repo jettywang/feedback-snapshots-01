@@ -1,0 +1,1961 @@
+{
+  "ok": true,
+  "scale": 1.0,
+  "started_wall": 1796750543.4530108,
+  "duration_s": 31.049,
+  "port": 33901,
+  "checks": [
+    {
+      "name": "healthy_zero_disconnect_before_switch_window_end",
+      "ok": true,
+      "detail": "4 healthy clients stayed online until server shutdown at t=31.05s"
+    },
+    {
+      "name": "business_sequence_no_gap",
+      "ok": true,
+      "detail": "[{\"name\": \"H0\", \"sent\": 117, \"acked\": 117, \"in_order_complete\": true}, {\"name\": \"H1\", \"sent\": 115, \"acked\": 115, \"in_order_complete\": true}, {\"name\": \"H2\", \"sent\": 113, \"acked\": 113, \"in_order_complete\": true}, {\"name\": \"H3\", \"sent\": 111, \"acked\": 111, \"in_order_complete\": true}]"
+    },
+    {
+      "name": "healthy_connections_no_pong_timeout",
+      "ok": true,
+      "detail": "healthy pong_timeout events=0"
+    },
+    {
+      "name": "inflight_pong_applies_new_limit",
+      "ok": true,
+      "detail": "in-flight PINGs rescued by the relaxed timeout: 2"
+    },
+    {
+      "name": "dead_connections_reclaimed_within_timeout",
+      "ok": true,
+      "detail": "[{\"name\": \"D0\", \"label\": \"127.0.0.1:42268\", \"server_timeout\": true, \"server_closed\": true, \"client_close_code\": 1011, \"ping_t\": 1.453, \"timeout_event_t\": 7.454, \"reap_delay\": 6.002, \"effective_timeout\": 6.0, \"timing_ok\": true, \"reclaimed\": true}, {\"name\": \"D1\", \"label\": \"127.0.0.1:42294\", \"server_timeout\": true, \"server_closed\": true, \"client_close_code\": 1011, \"ping_t\": 1.855, \"timeout_event_t\": 7.857, \"reap_delay\": 6.001, \"effective_timeout\": 6.0, \"timing_ok\": true, \"reclaimed\": true}, {\"name\": \"L0\", \"label\": \"127.0.0.1:55054\", \"server_timeout\": true, \"server_closed\": true, \"client_close_code\": 1011, \"ping_t\": 20.035, \"timeout_event_t\": 24.537, \"reap_delay\": 4.502, \"effective_timeout\": 4.5, \"timing_ok\": true, \"reclaimed\": true}, {\"name\": \"L1\", \"label\": \"127.0.0.1:55070\", \"server_timeout\": true, \"server_closed\": true, \"client_close_code\": 1011, \"ping_t\": 20.088, \"timeout_event_t\": 24.589, \"reap_delay\": 4.501, \"effective_timeout\": 4.5, \"timing_ok\": true, \"reclaimed\": true}]"
+    },
+    {
+      "name": "three_adjustments_single_scheduler_each",
+      "ok": true,
+      "detail": "[{\"stage\": \"after-relax-1\", \"t\": 2.0, \"protocol_tasks\": 6, \"loop_ka_tasks\": 6, \"bad\": []}, {\"stage\": \"after-adjust-2\", \"t\": 9.03, \"protocol_tasks\": 4, \"loop_ka_tasks\": 4, \"bad\": []}, {\"stage\": \"after-restore-3\", \"t\": 16.05, \"protocol_tasks\": 4, \"loop_ka_tasks\": 4, \"bad\": []}, {\"stage\": \"final\", \"t\": 31.05, \"protocol_tasks\": 4, \"loop_ka_tasks\": 4, \"bad\": []}]"
+    },
+    {
+      "name": "policy_propagated_in_process",
+      "ok": true,
+      "detail": "adjustments=3 phases_at_first={'interval_wait', 'pong_wait'} final={'ping_interval': 1.0, 'ping_timeout': 4.5}"
+    },
+    {
+      "name": "timer_samples_correlated",
+      "ok": true,
+      "detail": "samples=573 timer_observations=7078 ka_task_sample_points=2694"
+    },
+    {
+      "name": "client_harness_tasks_clean",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "adjustments": [
+    {
+      "label": "relax-1",
+      "at_base": 2.0,
+      "t": 2.00000252099926,
+      "policy": {
+        "ping_interval": 2.5,
+        "ping_timeout": 6.0
+      },
+      "connections": [
+        {
+          "connection": "127.0.0.1:42304",
+          "implementation": "WebSocketProtocol",
+          "phase": "interval_wait",
+          "ping_interval": 2.5,
+          "ping_timeout": 6.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": null,
+          "deadline": null,
+          "rtt": null
+        },
+        {
+          "connection": "127.0.0.1:42294",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 2.5,
+          "ping_timeout": 6.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20066.099833328,
+          "deadline": 20072.099833328,
+          "rtt": null
+        },
+        {
+          "connection": "127.0.0.1:42266",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 2.5,
+          "ping_timeout": 6.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20065.543566205,
+          "deadline": 20071.543566205,
+          "rtt": null
+        },
+        {
+          "connection": "127.0.0.1:42268",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 2.5,
+          "ping_timeout": 6.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20065.697143455,
+          "deadline": 20071.697143455,
+          "rtt": null
+        },
+        {
+          "connection": "127.0.0.1:42320",
+          "implementation": "WebSocketProtocol",
+          "phase": "interval_wait",
+          "ping_interval": 2.5,
+          "ping_timeout": 6.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": null,
+          "deadline": null,
+          "rtt": null
+        },
+        {
+          "connection": "127.0.0.1:42284",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 2.5,
+          "ping_timeout": 6.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20065.940180553,
+          "deadline": 20071.940180553,
+          "rtt": null
+        }
+      ],
+      "resource_audit": {
+        "alive_keepalive_tasks_on_protocols": 6,
+        "keepalive_tasks_in_event_loop": 6
+      }
+    },
+    {
+      "label": "adjust-2",
+      "at_base": 9.0,
+      "t": 9.02872784200008,
+      "policy": {
+        "ping_interval": 1.2,
+        "ping_timeout": 4.0
+      },
+      "connections": [
+        {
+          "connection": "127.0.0.1:42304",
+          "implementation": "WebSocketProtocol",
+          "phase": "interval_wait",
+          "ping_interval": 1.2,
+          "ping_timeout": 4.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20068.748636279,
+          "deadline": null,
+          "rtt": 3.0056832429982023
+        },
+        {
+          "connection": "127.0.0.1:42266",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 1.2,
+          "ping_timeout": 4.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20071.059326201,
+          "deadline": 20075.059326201,
+          "rtt": 3.011995870001556
+        },
+        {
+          "connection": "127.0.0.1:42320",
+          "implementation": "WebSocketProtocol",
+          "phase": "interval_wait",
+          "ping_interval": 1.2,
+          "ping_timeout": 4.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20068.749047928,
+          "deadline": null,
+          "rtt": 3.0053015560006315
+        },
+        {
+          "connection": "127.0.0.1:42284",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 1.2,
+          "ping_timeout": 4.0,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20071.461688967,
+          "deadline": 20075.461688967,
+          "rtt": 3.0155719869981112
+        }
+      ],
+      "resource_audit": {
+        "alive_keepalive_tasks_on_protocols": 4,
+        "keepalive_tasks_in_event_loop": 4
+      }
+    },
+    {
+      "label": "restore-3",
+      "at_base": 16.0,
+      "t": 16.050002405001578,
+      "policy": {
+        "ping_interval": 1.0,
+        "ping_timeout": 4.5
+      },
+      "connections": [
+        {
+          "connection": "127.0.0.1:42304",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 1.0,
+          "ping_timeout": 4.5,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20078.68626043,
+          "deadline": 20083.18626043,
+          "rtt": 3.0081432050028525
+        },
+        {
+          "connection": "127.0.0.1:42266",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 1.0,
+          "ping_timeout": 4.5,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20079.485574489,
+          "deadline": 20083.985574489,
+          "rtt": 3.0126101120004023
+        },
+        {
+          "connection": "127.0.0.1:42320",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 1.0,
+          "ping_timeout": 4.5,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20078.686399912,
+          "deadline": 20083.186399912,
+          "rtt": 3.0079986399978225
+        },
+        {
+          "connection": "127.0.0.1:42284",
+          "implementation": "WebSocketProtocol",
+          "phase": "pong_wait",
+          "ping_interval": 1.0,
+          "ping_timeout": 4.5,
+          "scheduler_resources": 1,
+          "ping_sent_at": 20079.890437344,
+          "deadline": 20084.390437344,
+          "rtt": 3.007930864998343
+        }
+      ],
+      "resource_audit": {
+        "alive_keepalive_tasks_on_protocols": 4,
+        "keepalive_tasks_in_event_loop": 4
+      }
+    }
+  ],
+  "healthy": [
+    {
+      "name": "H0",
+      "client_port": 42266,
+      "connected": true,
+      "pings_recv": 7,
+      "pongs_sent": 7,
+      "acks": 117,
+      "sent": 117,
+      "early_close_events": []
+    },
+    {
+      "name": "H1",
+      "client_port": 42284,
+      "connected": true,
+      "pings_recv": 7,
+      "pongs_sent": 7,
+      "acks": 115,
+      "sent": 115,
+      "early_close_events": []
+    },
+    {
+      "name": "H2",
+      "client_port": 42304,
+      "connected": true,
+      "pings_recv": 7,
+      "pongs_sent": 6,
+      "acks": 113,
+      "sent": 113,
+      "early_close_events": []
+    },
+    {
+      "name": "H3",
+      "client_port": 42320,
+      "connected": true,
+      "pings_recv": 7,
+      "pongs_sent": 6,
+      "acks": 111,
+      "sent": 111,
+      "early_close_events": []
+    }
+  ],
+  "seq_details": [
+    {
+      "name": "H0",
+      "sent": 117,
+      "acked": 117,
+      "in_order_complete": true
+    },
+    {
+      "name": "H1",
+      "sent": 115,
+      "acked": 115,
+      "in_order_complete": true
+    },
+    {
+      "name": "H2",
+      "sent": 113,
+      "acked": 113,
+      "in_order_complete": true
+    },
+    {
+      "name": "H3",
+      "sent": 111,
+      "acked": 111,
+      "in_order_complete": true
+    }
+  ],
+  "saved_in_flight": [
+    {
+      "name": "H0",
+      "label": "127.0.0.1:42266",
+      "ping_t": 1.299,
+      "switch_t": 2.0,
+      "old_deadline_t": 3.299,
+      "new_deadline_t": 7.299,
+      "pong_t": 4.312,
+      "saved_by_new_limit": true
+    },
+    {
+      "name": "H1",
+      "label": "127.0.0.1:42284",
+      "ping_t": 1.696,
+      "switch_t": 2.0,
+      "old_deadline_t": 3.696,
+      "new_deadline_t": 7.696,
+      "pong_t": 4.715,
+      "saved_by_new_limit": true
+    }
+  ],
+  "dead": [
+    {
+      "name": "D0",
+      "label": "127.0.0.1:42268",
+      "server_timeout": true,
+      "server_closed": true,
+      "client_close_code": 1011,
+      "ping_t": 1.453,
+      "timeout_event_t": 7.454,
+      "reap_delay": 6.002,
+      "effective_timeout": 6.0,
+      "timing_ok": true,
+      "reclaimed": true
+    },
+    {
+      "name": "D1",
+      "label": "127.0.0.1:42294",
+      "server_timeout": true,
+      "server_closed": true,
+      "client_close_code": 1011,
+      "ping_t": 1.855,
+      "timeout_event_t": 7.857,
+      "reap_delay": 6.001,
+      "effective_timeout": 6.0,
+      "timing_ok": true,
+      "reclaimed": true
+    },
+    {
+      "name": "L0",
+      "label": "127.0.0.1:55054",
+      "server_timeout": true,
+      "server_closed": true,
+      "client_close_code": 1011,
+      "ping_t": 20.035,
+      "timeout_event_t": 24.537,
+      "reap_delay": 4.502,
+      "effective_timeout": 4.5,
+      "timing_ok": true,
+      "reclaimed": true
+    },
+    {
+      "name": "L1",
+      "label": "127.0.0.1:55070",
+      "server_timeout": true,
+      "server_closed": true,
+      "client_close_code": 1011,
+      "ping_t": 20.088,
+      "timeout_event_t": 24.589,
+      "reap_delay": 4.501,
+      "effective_timeout": 4.5,
+      "timing_ok": true,
+      "reclaimed": true
+    }
+  ],
+  "resource_audits": [
+    {
+      "stage": "after-relax-1",
+      "t": 2.0,
+      "protocol_tasks": 6,
+      "loop_ka_tasks": 6,
+      "bad": []
+    },
+    {
+      "stage": "after-adjust-2",
+      "t": 9.03,
+      "protocol_tasks": 4,
+      "loop_ka_tasks": 4,
+      "bad": []
+    },
+    {
+      "stage": "after-restore-3",
+      "t": 16.05,
+      "protocol_tasks": 4,
+      "loop_ka_tasks": 4,
+      "bad": []
+    },
+    {
+      "stage": "final",
+      "t": 31.05,
+      "protocol_tasks": 4,
+      "loop_ka_tasks": 4,
+      "bad": []
+    }
+  ],
+  "timer_sampling": {
+    "samples": 573,
+    "timer_observations": 7078,
+    "keepalive_task_sample_points": 2694,
+    "sample_interval": 0.05
+  },
+  "event_counts": {
+    "server": {
+      "ping_sent": 32,
+      "policy_updated": 14,
+      "fleet_policy_updated": 3,
+      "pong_received": 26,
+      "pong_timeout": 4,
+      "closed": 8
+    },
+    "client": {
+      "connected": 8,
+      "business_sent": 456,
+      "client_ping_recv": 32,
+      "client_pong_sent": 26,
+      "client_close_recv": 8
+    }
+  },
+  "client_task_errors": [],
+  "correlation": [
+    {
+      "t": 0.292,
+      "source": "client",
+      "connection": "H0",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 0.451,
+      "source": "client",
+      "connection": "D0",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 0.691,
+      "source": "client",
+      "connection": "H1",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 0.852,
+      "source": "client",
+      "connection": "D1",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 1.11,
+      "source": "client",
+      "connection": "H2",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 1.299,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "165ead38",
+      "rtt": null,
+      "timeout": 2.0,
+      "detail": null
+    },
+    {
+      "t": 1.301,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "165ead38",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 1.453,
+      "source": "server",
+      "connection": "D0",
+      "event": "ping_sent",
+      "payload": "22b53c9d",
+      "rtt": null,
+      "timeout": 2.0,
+      "detail": null
+    },
+    {
+      "t": 1.455,
+      "source": "client",
+      "connection": "D0",
+      "event": "client_ping_recv",
+      "payload": "22b53c9d",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 1.5,
+      "source": "client",
+      "connection": "H3",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 1.696,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "490c7770",
+      "rtt": null,
+      "timeout": 2.0,
+      "detail": null
+    },
+    {
+      "t": 1.698,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "490c7770",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 1.855,
+      "source": "server",
+      "connection": "D1",
+      "event": "ping_sent",
+      "payload": "8c22a380",
+      "rtt": null,
+      "timeout": 2.0,
+      "detail": null
+    },
+    {
+      "t": 1.856,
+      "source": "client",
+      "connection": "D1",
+      "event": "client_ping_recv",
+      "payload": "8c22a380",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 2.0,
+      "source": "server",
+      "connection": "H2",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 2.0,
+      "source": "server",
+      "connection": "D1",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 2.0,
+      "source": "server",
+      "connection": "H0",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 2.0,
+      "source": "server",
+      "connection": "D0",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 2.0,
+      "source": "server",
+      "connection": "H3",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 2.0,
+      "source": "server",
+      "connection": "H1",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 4.309,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "165ead38",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 4.312,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.012,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 4.504,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "df4be111",
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": null
+    },
+    {
+      "t": 4.504,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "a7a62ff3",
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": null
+    },
+    {
+      "t": 4.507,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "df4be111",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 4.507,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "a7a62ff3",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 4.709,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "490c7770",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 4.715,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.016,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 6.815,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "fd3bf117",
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": null
+    },
+    {
+      "t": 6.815,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "fd3bf117",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 7.217,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "e0d40c28",
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": null
+    },
+    {
+      "t": 7.218,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "e0d40c28",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 7.454,
+      "source": "server",
+      "connection": "D0",
+      "event": "pong_timeout",
+      "payload": "22b53c9d",
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "deadline=20071.697143"
+    },
+    {
+      "t": 7.456,
+      "source": "client",
+      "connection": "D0",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1011,
+      "delay": null
+    },
+    {
+      "t": 7.457,
+      "source": "server",
+      "connection": "D0",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 7.509,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_pong_sent",
+      "payload": "df4be111",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 7.509,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_pong_sent",
+      "payload": "a7a62ff3",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 7.51,
+      "source": "server",
+      "connection": "H2",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.006,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 7.51,
+      "source": "server",
+      "connection": "H3",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.005,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 7.857,
+      "source": "server",
+      "connection": "D1",
+      "event": "pong_timeout",
+      "payload": "8c22a380",
+      "rtt": null,
+      "timeout": 6.0,
+      "detail": "deadline=20072.099833"
+    },
+    {
+      "t": 7.858,
+      "source": "client",
+      "connection": "D1",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1011,
+      "delay": null
+    },
+    {
+      "t": 7.859,
+      "source": "server",
+      "connection": "D1",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 9.029,
+      "source": "server",
+      "connection": "H2",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 9.029,
+      "source": "server",
+      "connection": "H0",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 9.029,
+      "source": "server",
+      "connection": "H3",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 9.029,
+      "source": "server",
+      "connection": "H1",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 9.823,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "fd3bf117",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 9.824,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.009,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 10.23,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "eb005d62",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 10.23,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "e0d40c28",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 10.231,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "49868c9e",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 10.231,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "eb005d62",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 10.231,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "49868c9e",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 10.232,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.014,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 11.026,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "051fd812",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 11.027,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "051fd812",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 11.434,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "bc0b3519",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 11.435,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "bc0b3519",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 13.238,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_pong_sent",
+      "payload": "eb005d62",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 13.238,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_pong_sent",
+      "payload": "49868c9e",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 13.239,
+      "source": "server",
+      "connection": "H2",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.008,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 13.239,
+      "source": "server",
+      "connection": "H3",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.008,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 14.038,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "051fd812",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 14.039,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.013,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 14.441,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "bc0b3519",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 14.442,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "f8aeccf0",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 14.442,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "ddb5637b",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 14.442,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "f8aeccf0",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 14.442,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "ddb5637b",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 14.443,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.008,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 15.241,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "4230876d",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 15.241,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "4230876d",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 15.646,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "c0b43730",
+      "rtt": null,
+      "timeout": 4.0,
+      "detail": null
+    },
+    {
+      "t": 15.646,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "c0b43730",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 16.05,
+      "source": "server",
+      "connection": "H2",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 16.05,
+      "source": "server",
+      "connection": "H0",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 16.05,
+      "source": "server",
+      "connection": "H3",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 16.05,
+      "source": "server",
+      "connection": "H1",
+      "event": "policy_updated",
+      "payload": null,
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": "interval_changed=True timeout_changed=True"
+    },
+    {
+      "t": 17.452,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_pong_sent",
+      "payload": "f8aeccf0",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 17.452,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_pong_sent",
+      "payload": "ddb5637b",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 17.454,
+      "source": "server",
+      "connection": "H2",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.011,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 17.454,
+      "source": "server",
+      "connection": "H3",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.011,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 18.247,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "4230876d",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 18.249,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.007,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 18.456,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "67323f77",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 18.457,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "57bef1cd",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 18.457,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "67323f77",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 18.457,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "57bef1cd",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 18.648,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "c0b43730",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 18.649,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.003,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 19.034,
+      "source": "client",
+      "connection": "L0",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 19.086,
+      "source": "client",
+      "connection": "L1",
+      "event": "connected",
+      "payload": null,
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 19.251,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "253f9aa4",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 19.251,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "253f9aa4",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 19.651,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "ae783d43",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 19.651,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "ae783d43",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 20.035,
+      "source": "server",
+      "connection": "L0",
+      "event": "ping_sent",
+      "payload": "4260990e",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 20.036,
+      "source": "client",
+      "connection": "L0",
+      "event": "client_ping_recv",
+      "payload": "4260990e",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 20.088,
+      "source": "server",
+      "connection": "L1",
+      "event": "ping_sent",
+      "payload": "a01eb9ce",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 20.088,
+      "source": "client",
+      "connection": "L1",
+      "event": "client_ping_recv",
+      "payload": "a01eb9ce",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 21.459,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_pong_sent",
+      "payload": "67323f77",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 21.46,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_pong_sent",
+      "payload": "57bef1cd",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 21.461,
+      "source": "server",
+      "connection": "H2",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.004,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 21.461,
+      "source": "server",
+      "connection": "H3",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.004,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 22.253,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "253f9aa4",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 22.254,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.003,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 22.462,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "738473af",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 22.462,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "a398d182",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 22.462,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "738473af",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 22.462,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "a398d182",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 22.656,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "ae783d43",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 22.657,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.006,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 23.259,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "0dcd199f",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 23.259,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "0dcd199f",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 23.659,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "fb1d4efa",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 23.659,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "fb1d4efa",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 24.537,
+      "source": "server",
+      "connection": "L0",
+      "event": "pong_timeout",
+      "payload": "4260990e",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": "deadline=20088.779851"
+    },
+    {
+      "t": 24.538,
+      "source": "client",
+      "connection": "L0",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1011,
+      "delay": null
+    },
+    {
+      "t": 24.539,
+      "source": "server",
+      "connection": "L0",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 24.589,
+      "source": "server",
+      "connection": "L1",
+      "event": "pong_timeout",
+      "payload": "a01eb9ce",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": "deadline=20088.832348"
+    },
+    {
+      "t": 24.589,
+      "source": "client",
+      "connection": "L1",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1011,
+      "delay": null
+    },
+    {
+      "t": 24.591,
+      "source": "server",
+      "connection": "L1",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 25.463,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_pong_sent",
+      "payload": "738473af",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 25.463,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_pong_sent",
+      "payload": "a398d182",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 25.465,
+      "source": "server",
+      "connection": "H2",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.003,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 25.465,
+      "source": "server",
+      "connection": "H3",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.002,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 26.264,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "0dcd199f",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 26.265,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.006,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 26.467,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "60a96ff4",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 26.467,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "50bd82f0",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 26.467,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "60a96ff4",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 26.467,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "50bd82f0",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 26.666,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "fb1d4efa",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 26.667,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.008,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 27.268,
+      "source": "server",
+      "connection": "H0",
+      "event": "ping_sent",
+      "payload": "7699bc8c",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 27.268,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_ping_recv",
+      "payload": "7699bc8c",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 27.677,
+      "source": "server",
+      "connection": "H1",
+      "event": "ping_sent",
+      "payload": "bc056ed7",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 27.677,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_ping_recv",
+      "payload": "bc056ed7",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 29.471,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_pong_sent",
+      "payload": "60a96ff4",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 29.471,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_pong_sent",
+      "payload": "50bd82f0",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 29.472,
+      "source": "server",
+      "connection": "H2",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.005,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 29.473,
+      "source": "server",
+      "connection": "H3",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.005,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 30.272,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_pong_sent",
+      "payload": "7699bc8c",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 30.273,
+      "source": "server",
+      "connection": "H0",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.005,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 30.474,
+      "source": "server",
+      "connection": "H2",
+      "event": "ping_sent",
+      "payload": "7c5699f1",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 30.474,
+      "source": "server",
+      "connection": "H3",
+      "event": "ping_sent",
+      "payload": "a4aab5b6",
+      "rtt": null,
+      "timeout": 4.5,
+      "detail": null
+    },
+    {
+      "t": 30.475,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_ping_recv",
+      "payload": "7c5699f1",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 30.475,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_ping_recv",
+      "payload": "a4aab5b6",
+      "code": null,
+      "delay": null
+    },
+    {
+      "t": 30.689,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_pong_sent",
+      "payload": "bc056ed7",
+      "code": null,
+      "delay": 3.0
+    },
+    {
+      "t": 30.69,
+      "source": "server",
+      "connection": "H1",
+      "event": "pong_received",
+      "payload": null,
+      "rtt": 3.012,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 31.05,
+      "source": "server",
+      "connection": "H2",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 31.05,
+      "source": "server",
+      "connection": "H3",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 31.05,
+      "source": "server",
+      "connection": "H0",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 31.05,
+      "source": "server",
+      "connection": "H1",
+      "event": "closed",
+      "payload": null,
+      "rtt": null,
+      "timeout": null,
+      "detail": null
+    },
+    {
+      "t": 31.051,
+      "source": "client",
+      "connection": "H2",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1012,
+      "delay": null
+    },
+    {
+      "t": 31.051,
+      "source": "client",
+      "connection": "H3",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1012,
+      "delay": null
+    },
+    {
+      "t": 31.051,
+      "source": "client",
+      "connection": "H0",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1012,
+      "delay": null
+    },
+    {
+      "t": 31.051,
+      "source": "client",
+      "connection": "H1",
+      "event": "client_close_recv",
+      "payload": null,
+      "code": 1012,
+      "delay": null
+    }
+  ]
+}

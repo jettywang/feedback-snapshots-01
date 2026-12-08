@@ -105,3 +105,52 @@ You can choose this protocol by setting the `--ws` option to `websockets-sansio`
 
 !!! note
     The SansIO implementation was released in Uvicorn version 0.35.0 in June 2025.
+
+## Keepalive and Runtime Reconfiguration
+
+Uvicorn sends WebSocket `PING` frames at `ws_ping_interval` seconds and closes a
+connection that does not return a matching `PONG` within `ws_ping_timeout`
+seconds. Both values are configured with `--ws-ping-interval` /
+`--ws-ping-timeout` (or the `ws_ping_interval` / `ws_ping_timeout` `Config`
+arguments) and apply to connections accepted after the configuration is loaded.
+
+Each open connection runs its own keepalive scheduler. Changing
+`config.ws_ping_interval` or `config.ws_ping_timeout` directly does **not**
+affect connections that are already open, and cancelling or recreating the
+scheduler would incorrectly drop connections whose `PING` is already waiting
+for a `PONG`.
+
+To change the keepalive policy of a running process in place, call
+`Server.update_websocket_keepalive()`:
+
+```python
+server = uvicorn.Server(config)
+task = asyncio.create_task(server.serve())
+while not server.started:
+    await asyncio.sleep(0.01)
+
+# Temporarily relax the PONG wait for every live connection.
+update = server.update_websocket_keepalive(ping_timeout=10.0)
+
+# A PING already on the wire is judged against the new timeout, anchored at the
+# PING send time; a connection still waiting for its next PING re-arms the
+# interval with the new value. The same scheduler task/timer chain is reused,
+# so repeated adjustments never accumulate keepalive resources.
+for status in update.connections:
+    print(status.connection, status.phase, status.scheduler_resources)
+
+# Inspect the current state without changing the policy.
+snapshot = server.keepalive_snapshot()
+
+# Leave a parameter unset (``KEEPALIVE_UNSET``) to keep its current value;
+# pass ``None`` to disable the interval or the PONG timeout.
+server.update_websocket_keepalive(ping_interval=5.0)
+```
+
+The new values are also stored on the `Config`, so connections accepted after
+the update inherit them. Per-connection state is available through
+`WebSocketProtocol.keepalive_status()` (and the equivalent method on the
+`sansio` and `wsproto` implementations), and structured `PING` / `PONG` /
+timeout / close events are recorded on
+`server.server_state.keepalive_recorder`, which accepts additional listeners
+for live observability and cross-checking with timer samples.

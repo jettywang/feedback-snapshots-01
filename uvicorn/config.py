@@ -23,6 +23,7 @@ from uvicorn.middleware.asgi2 import ASGI2Middleware
 from uvicorn.middleware.message_logger import MessageLoggerMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from uvicorn.middleware.wsgi import WSGIMiddleware
+from uvicorn.protocols.websockets.keepalive import KEEPALIVE_UNSET, validate_keepalive_delay
 
 
 class UvicornDeprecationWarning(UserWarning):
@@ -367,6 +368,30 @@ class Config:
 
         if self.reload and self.workers > 1:
             logger.warning('"workers" flag is ignored when reloading is enabled.')
+
+    def update_ws_keepalive(
+        self,
+        *,
+        ws_ping_interval: float | None | Any = KEEPALIVE_UNSET,
+        ws_ping_timeout: float | None | Any = KEEPALIVE_UNSET,
+    ) -> tuple[float | None, float | None]:
+        """Update the WebSocket keepalive policy for connections opened later.
+
+        This only changes the configuration defaults. Connections that are
+        already open own their own keepalive scheduler and must be reconfigured
+        through :meth:`uvicorn.server.Server.update_websocket_keepalive`, which
+        propagates the new values to every live connection without restarting
+        it.
+
+        Pass ``None`` to disable the interval or the PONG timeout; leave a
+        parameter at :data:`~uvicorn.protocols.websockets.keepalive.KEEPALIVE_UNSET`
+        to keep its current value.
+        """
+        if ws_ping_interval is not KEEPALIVE_UNSET:
+            self.ws_ping_interval = validate_keepalive_delay(ws_ping_interval, "ws_ping_interval")
+        if ws_ping_timeout is not KEEPALIVE_UNSET:
+            self.ws_ping_timeout = validate_keepalive_delay(ws_ping_timeout, "ws_ping_timeout")
+        return self.ws_ping_interval, self.ws_ping_timeout
 
     @property
     def asgi_version(self) -> Literal["2.0", "3.0"]:
