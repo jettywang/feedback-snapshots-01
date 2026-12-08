@@ -53,6 +53,7 @@ void msgpack_buffer_init(msgpack_buffer_t* b)
     b->io_buffer_size = MSGPACK_BUFFER_IO_BUFFER_SIZE_DEFAULT;
     b->io = Qnil;
     b->io_buffer = Qnil;
+    b->read_limit = MSGPACK_BUFFER_READ_UNLIMITED;
 }
 
 static void _msgpack_buffer_chunk_destroy(msgpack_buffer_chunk_t* c)
@@ -165,6 +166,9 @@ void msgpack_buffer_clear(msgpack_buffer_t* b)
     while(_msgpack_buffer_shift_chunk(b)) {
         ;
     }
+
+    b->read_offset = 0;
+    b->read_limit = MSGPACK_BUFFER_READ_UNLIMITED;
 }
 
 size_t msgpack_buffer_read_to_string_nonblock(msgpack_buffer_t* b, VALUE string, size_t length)
@@ -193,6 +197,10 @@ size_t msgpack_buffer_read_to_string_nonblock(msgpack_buffer_t* b, VALUE string,
         }
 
         rb_str_buf_cat(string, b->read_buffer, avail);
+        /* The chunk is advanced/shifted directly below; account for the
+         * consumed bytes here so reader offset (extension boundary math)
+         * stays exact across chunk boundaries. */
+        b->read_offset += avail;
         length -= avail;
 
         if(!_msgpack_buffer_shift_chunk(b)) {
@@ -223,6 +231,8 @@ size_t msgpack_buffer_read_nonblock(msgpack_buffer_t* b, char* buffer, size_t le
             memcpy(buffer, b->read_buffer, avail);
             buffer += avail;
         }
+        /* Account for bytes consumed across this chunk before shifting. */
+        b->read_offset += avail;
         length -= avail;
 
         if(!_msgpack_buffer_shift_chunk(b)) {

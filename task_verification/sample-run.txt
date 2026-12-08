@@ -1,0 +1,148 @@
+== Recursive extension boundary samples ==
+msgpack 1.8.7 on ruby 3.3.12 (arm64-darwin25)
+
+-- H1-depth1-array+int-tail  (7 bytes: d640930102032a)
+  [one_shot] callbacks=1 ok value={"Box"=>[1, 2, 3]} error= range={:consumed=>6, :remaining=>0}
+  [stream_read] callbacks=1 first=ok({"Box"=>[1, 2, 3]}) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [stream_each] callbacks=1 yielded=[{"Box"=>[1, 2, 3]}, 42] error= range={:consumed=>7, :remaining=>0}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=ok({"Box"=>[1, 2, 3]}) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(byte,7 chunks)] callbacks=1 first=ok({"Box"=>[1, 2, 3]}) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(fixed3,3 chunks)] callbacks=1 first=ok({"Box"=>[1, 2, 3]}) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(fixed7,1 chunks)] callbacks=1 first=ok({"Box"=>[1, 2, 3]}) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(header_cuts,2 chunks)] callbacks=1 first=ok({"Box"=>[1, 2, 3]}) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=7 buf=0 first=ok({"Box"=>[1, 2, 3]}) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=7 buf=0 first=ok({"Box"=>[1, 2, 3]}) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=7 buf=0 first=ok({"Box"=>[1, 2, 3]}) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+
+-- H2-depth2-nested+map-tail  (14 bytes: c70640c7034092070881a26f6bc3)
+  [one_shot] callbacks=2 ok value={"Box"=>{"Box"=>[7, 8]}} error= range={:consumed=>9, :remaining=>0}
+  [stream_read] callbacks=2 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=9/rem=5 recovery=ok({"ok"=>true}) rec_consumed=14/rem=0
+  [stream_each] callbacks=2 yielded=[{"Box"=>{"Box"=>[7, 8]}}, {"ok"=>true}] error= range={:consumed=>14, :remaining=>0}
+  [segmented_read(whole,1 chunks)] callbacks=2 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=9/rem=5 recovery=ok({"ok"=>true}) rec_consumed=14/rem=0
+  [segmented_read(byte,14 chunks)] callbacks=2 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=9/rem=5 recovery=ok({"ok"=>true}) rec_consumed=14/rem=0
+  [segmented_read(fixed3,5 chunks)] callbacks=2 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=9/rem=5 recovery=ok({"ok"=>true}) rec_consumed=14/rem=0
+  [segmented_read(fixed7,2 chunks)] callbacks=2 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=9/rem=5 recovery=ok({"ok"=>true}) rec_consumed=14/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=2 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=9/rem=5 recovery=ok({"ok"=>true}) rec_consumed=14/rem=0
+  [chunked_io(1B)] callbacks=2 pulled=14 buf=0 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=/rem= recovery=ok({"ok"=>true}) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=2 pulled=14 buf=0 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=/rem= recovery=ok({"ok"=>true}) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=2 pulled=14 buf=0 first=ok({"Box"=>{"Box"=>[7, 8]}}) consumed=/rem= recovery=ok({"ok"=>true}) rec_consumed=/rem=
+
+-- H3-depth3-string+array-tail  (16 bytes: c70a40d740c70540a464656570920909)
+  [one_shot] callbacks=3 ok value={"Box"=>{"Box"=>{"Box"=>"deep"}}} error= range={:consumed=>13, :remaining=>0}
+  [stream_read] callbacks=3 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=13/rem=3 recovery=ok([9, 9]) rec_consumed=16/rem=0
+  [stream_each] callbacks=3 yielded=[{"Box"=>{"Box"=>{"Box"=>"deep"}}}, [9, 9]] error= range={:consumed=>16, :remaining=>0}
+  [segmented_read(whole,1 chunks)] callbacks=3 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=13/rem=3 recovery=ok([9, 9]) rec_consumed=16/rem=0
+  [segmented_read(byte,16 chunks)] callbacks=3 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=13/rem=3 recovery=ok([9, 9]) rec_consumed=16/rem=0
+  [segmented_read(fixed3,6 chunks)] callbacks=3 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=13/rem=3 recovery=ok([9, 9]) rec_consumed=16/rem=0
+  [segmented_read(fixed7,3 chunks)] callbacks=3 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=13/rem=3 recovery=ok([9, 9]) rec_consumed=16/rem=0
+  [segmented_read(header_cuts,4 chunks)] callbacks=3 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=13/rem=3 recovery=ok([9, 9]) rec_consumed=16/rem=0
+  [chunked_io(1B)] callbacks=3 pulled=16 buf=0 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=/rem= recovery=ok([9, 9]) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=3 pulled=16 buf=0 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=/rem= recovery=ok([9, 9]) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=3 pulled=16 buf=0 first=ok({"Box"=>{"Box"=>{"Box"=>"deep"}}}) consumed=/rem= recovery=ok([9, 9]) rec_consumed=/rem=
+
+-- H4-point-two-reads+string-tail  (6 bytes: d5410c22a15a)
+  [one_shot] callbacks=1 ok value={"Point"=>[12, 34]} error= range={:consumed=>4, :remaining=>0}
+  [stream_read] callbacks=1 first=ok({"Point"=>[12, 34]}) consumed=4/rem=2 recovery=ok("Z") rec_consumed=6/rem=0
+  [stream_each] callbacks=1 yielded=[{"Point"=>[12, 34]}, "Z"] error= range={:consumed=>6, :remaining=>0}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=ok({"Point"=>[12, 34]}) consumed=4/rem=2 recovery=ok("Z") rec_consumed=6/rem=0
+  [segmented_read(byte,6 chunks)] callbacks=1 first=ok({"Point"=>[12, 34]}) consumed=4/rem=2 recovery=ok("Z") rec_consumed=6/rem=0
+  [segmented_read(fixed3,2 chunks)] callbacks=1 first=ok({"Point"=>[12, 34]}) consumed=4/rem=2 recovery=ok("Z") rec_consumed=6/rem=0
+  [segmented_read(fixed7,1 chunks)] callbacks=1 first=ok({"Point"=>[12, 34]}) consumed=4/rem=2 recovery=ok("Z") rec_consumed=6/rem=0
+  [segmented_read(header_cuts,2 chunks)] callbacks=1 first=ok({"Point"=>[12, 34]}) consumed=4/rem=2 recovery=ok("Z") rec_consumed=6/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=6 buf=0 first=ok({"Point"=>[12, 34]}) consumed=/rem= recovery=ok("Z") rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=6 buf=0 first=ok({"Point"=>[12, 34]}) consumed=/rem= recovery=ok("Z") rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=6 buf=0 first=ok({"Point"=>[12, 34]}) consumed=/rem= recovery=ok("Z") rec_consumed=/rem=
+
+-- B1-truncated-array3-spills-int  (7 bytes: c703409301022a)
+  [one_shot] callbacks=1 error value=nil error=EOFError range={:consumed=>6, :remaining=>1}
+  [stream_read] callbacks=1 first=error(EOFError) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [stream_each] callbacks=1 yielded=[] error=EOFError range={:consumed=>6, :remaining=>1}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(byte,7 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(fixed3,3 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(fixed7,1 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=1 recovery=ok(42) rec_consumed=7/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=7 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=7 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=7 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+
+-- B2-truncated-array3-spills-string  (8 bytes: c70340930102a15a)
+  [one_shot] callbacks=1 error value=nil error=EOFError range={:consumed=>6, :remaining=>2}
+  [stream_read] callbacks=1 first=error(EOFError) consumed=6/rem=2 recovery=ok("Z") rec_consumed=8/rem=0
+  [stream_each] callbacks=1 yielded=[] error=EOFError range={:consumed=>6, :remaining=>2}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=2 recovery=ok("Z") rec_consumed=8/rem=0
+  [segmented_read(byte,8 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=2 recovery=ok("Z") rec_consumed=8/rem=0
+  [segmented_read(fixed3,3 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=2 recovery=ok("Z") rec_consumed=8/rem=0
+  [segmented_read(fixed7,2 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=2 recovery=ok("Z") rec_consumed=8/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=1 first=error(EOFError) consumed=6/rem=2 recovery=ok("Z") rec_consumed=8/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=8 buf=0 first=error(EOFError) consumed=/rem= recovery=ok("Z") rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=8 buf=0 first=error(EOFError) consumed=/rem= recovery=ok("Z") rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=8 buf=0 first=error(EOFError) consumed=/rem= recovery=ok("Z") rec_consumed=/rem=
+
+-- B3-partial-array16-header  (5 bytes: d540dc002a)
+  [one_shot] callbacks=1 error value=nil error=EOFError range={:consumed=>4, :remaining=>1}
+  [stream_read] callbacks=1 first=error(EOFError) consumed=4/rem=1 recovery=ok(42) rec_consumed=5/rem=0
+  [stream_each] callbacks=1 yielded=[] error=EOFError range={:consumed=>4, :remaining=>1}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=error(EOFError) consumed=4/rem=1 recovery=ok(42) rec_consumed=5/rem=0
+  [segmented_read(byte,5 chunks)] callbacks=1 first=error(EOFError) consumed=4/rem=1 recovery=ok(42) rec_consumed=5/rem=0
+  [segmented_read(fixed3,2 chunks)] callbacks=1 first=error(EOFError) consumed=4/rem=1 recovery=ok(42) rec_consumed=5/rem=0
+  [segmented_read(fixed7,1 chunks)] callbacks=1 first=error(EOFError) consumed=4/rem=1 recovery=ok(42) rec_consumed=5/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=1 first=error(EOFError) consumed=4/rem=1 recovery=ok(42) rec_consumed=5/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=5 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=5 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=5 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+
+-- B4-invalid-byte-in-payload  (4 bytes: d440c12a)
+  [one_shot] callbacks=1 error value=nil error=MessagePack::MalformedFormatError range={:consumed=>3, :remaining=>1}
+  [stream_read] callbacks=1 first=error(MessagePack::MalformedFormatError) consumed=3/rem=1 recovery=ok(42) rec_consumed=4/rem=0
+  [stream_each] callbacks=1 yielded=[] error=MessagePack::MalformedFormatError range={:consumed=>3, :remaining=>1}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=error(MessagePack::MalformedFormatError) consumed=3/rem=1 recovery=ok(42) rec_consumed=4/rem=0
+  [segmented_read(byte,4 chunks)] callbacks=1 first=error(MessagePack::MalformedFormatError) consumed=3/rem=1 recovery=ok(42) rec_consumed=4/rem=0
+  [segmented_read(fixed3,2 chunks)] callbacks=1 first=error(MessagePack::MalformedFormatError) consumed=3/rem=1 recovery=ok(42) rec_consumed=4/rem=0
+  [segmented_read(fixed7,1 chunks)] callbacks=1 first=error(MessagePack::MalformedFormatError) consumed=3/rem=1 recovery=ok(42) rec_consumed=4/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=1 first=error(MessagePack::MalformedFormatError) consumed=3/rem=1 recovery=ok(42) rec_consumed=4/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=4 buf=0 first=error(MessagePack::MalformedFormatError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=4 buf=0 first=error(MessagePack::MalformedFormatError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=4 buf=0 first=error(MessagePack::MalformedFormatError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+
+-- B5-depth2-truncated-inner  (10 bytes: c70640c703409301022a)
+  [one_shot] callbacks=2 error value=nil error=EOFError range={:consumed=>9, :remaining=>1}
+  [stream_read] callbacks=2 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [stream_each] callbacks=2 yielded=[] error=EOFError range={:consumed=>9, :remaining=>1}
+  [segmented_read(whole,1 chunks)] callbacks=2 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(byte,10 chunks)] callbacks=2 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(fixed3,4 chunks)] callbacks=2 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(fixed7,2 chunks)] callbacks=2 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=2 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [chunked_io(1B)] callbacks=2 pulled=10 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=2 pulled=10 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=2 pulled=10 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+
+-- B6-depth3-truncated-inner  (10 bytes: c70640d640d54093012a)
+  [one_shot] callbacks=3 error value=nil error=EOFError range={:consumed=>9, :remaining=>1}
+  [stream_read] callbacks=3 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [stream_each] callbacks=3 yielded=[] error=EOFError range={:consumed=>9, :remaining=>1}
+  [segmented_read(whole,1 chunks)] callbacks=3 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(byte,10 chunks)] callbacks=3 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(fixed3,4 chunks)] callbacks=3 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(fixed7,2 chunks)] callbacks=3 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [segmented_read(header_cuts,3 chunks)] callbacks=3 first=error(EOFError) consumed=9/rem=1 recovery=ok(42) rec_consumed=10/rem=0
+  [chunked_io(1B)] callbacks=3 pulled=10 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=3 pulled=10 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=3 pulled=10 buf=0 first=error(EOFError) consumed=/rem= recovery=ok(42) rec_consumed=/rem=
+
+-- B7-missing-payload-byte  (2 bytes: d440)
+  [one_shot] callbacks=1 error value=nil error=EOFError range={:consumed=>2, :remaining=>0}
+  [stream_read] callbacks=1 first=error(EOFError) consumed=2/rem=0 recovery=error(EOFError) rec_consumed=2/rem=0
+  [stream_each] callbacks=1 yielded=[] error=EOFError range={:consumed=>2, :remaining=>0}
+  [segmented_read(whole,1 chunks)] callbacks=1 first=error(EOFError) consumed=2/rem=0 recovery=error(EOFError) rec_consumed=2/rem=0
+  [segmented_read(byte,2 chunks)] callbacks=1 first=error(EOFError) consumed=2/rem=0 recovery=error(EOFError) rec_consumed=2/rem=0
+  [segmented_read(fixed3,1 chunks)] callbacks=1 first=error(EOFError) consumed=2/rem=0 recovery=error(EOFError) rec_consumed=2/rem=0
+  [segmented_read(fixed7,1 chunks)] callbacks=1 first=error(EOFError) consumed=2/rem=0 recovery=error(EOFError) rec_consumed=2/rem=0
+  [segmented_read(header_cuts,1 chunks)] callbacks=1 first=error(EOFError) consumed=2/rem=0 recovery=error(EOFError) rec_consumed=2/rem=0
+  [chunked_io(1B)] callbacks=1 pulled=2 buf=0 first=error(EOFError) consumed=/rem= recovery=error(EOFError) rec_consumed=/rem=
+  [chunked_io(4B)] callbacks=1 pulled=2 buf=0 first=error(EOFError) consumed=/rem= recovery=error(EOFError) rec_consumed=/rem=
+  [chunked_io(16B)] callbacks=1 pulled=2 buf=0 first=error(EOFError) consumed=/rem= recovery=error(EOFError) rec_consumed=/rem=
+
+Wrote /Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74824/workspace/task_verification/results.json
+ALL SAMPLE INVARIANTS PASSED (11 samples x 5 segmentations + drivers)

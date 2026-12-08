@@ -1,0 +1,18 @@
+[
+  {
+    "tail_mb": 1,
+    "max_rss_mib": 17.25
+  },
+  {
+    "tail_mb": 8,
+    "max_rss_mib": 16.84
+  },
+  {
+    "tail_mb": 32,
+    "max_rss_mib": 17.38
+  },
+  {
+    "tail_mb": 64,
+    "max_rss_mib": 17.08
+  }
+]

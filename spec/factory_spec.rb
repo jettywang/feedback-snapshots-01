@@ -710,7 +710,9 @@ describe MessagePack::Factory do
       # A recursive proc that rescued an inner read error, or that called #skip,
       # used to make read_raw_body_begin underflow stack.depth to SIZE_MAX when
       # it popped its barrier (SIGSEGV). The payloads leave no trailing bytes,
-      # so a fixed unpacker returns without raising.
+      # so a fixed unpacker returns without raising. The recursive extension
+      # boundary is enforced against the declared payload length, so the
+      # #skip sample uses fixext2 whose two payload bytes are the skipped array.
       skip if IS_JRUBY
 
       rescuing = MessagePack::Factory.new
@@ -734,9 +736,9 @@ describe MessagePack::Factory do
       )
 
       payloads = [
-        [rescuing, "\xd4\x01\xc1".b],     # fixext1 type=1, then an invalid byte
+        [rescuing, "\xd4\x01\xc1".b],     # fixext1 type=1, then an invalid byte inside the payload
         [rescuing, "\xd4\x01".b],         # fixext1 type=1, then truncated (EOF)
-        [skipping, "\xd4\x02\x91\x2a".b], # fixext1 type=2, fixarray(1), 42
+        [skipping, "\xd5\x02\x91\x2a".b], # fixext2 type=2, fixarray(1), 42 (exactly the 2 payload bytes)
       ]
       payloads.each do |factory, bytes|
         100.times { factory.unpack(bytes) }

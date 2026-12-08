@@ -1,0 +1,2847 @@
+{
+  "generated_at": "2026-12-08T19:35:51Z",
+  "ruby": "3.3.12",
+  "msgpack_version": "1.8.7",
+  "samples": [
+    {
+      "id": "H1-depth1-array+int-tail",
+      "depth": 1,
+      "kind": "healthy",
+      "bytes": 7,
+      "hex": "d640930102032a",
+      "runs": [
+        {
+          "outcome": "ok",
+          "value": {
+            "Box": [
+              1,
+              2,
+              3
+            ]
+          },
+          "range_after_settle": {
+            "consumed": 6,
+            "remaining": 0
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+            {
+              "before_readable": 5,
+              "after_readable": 1,
+              "consumed_by_callback": 4
+            }
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+            {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            42
+          ],
+          "error": null,
+          "range_after_settle": {
+            "consumed": 7,
+            "remaining": 0
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,7 chunks)",
+          "chunks": 7,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 7,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 7,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 7,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "H2-depth2-nested+map-tail",
+      "depth": 2,
+      "kind": "healthy",
+      "bytes": 14,
+      "hex": "c70640c7034092070881a26f6bc3",
+      "runs": [
+        {
+          "outcome": "ok",
+          "value": {
+            "Box": {
+              "Box": [
+                7,
+                8
+              ]
+            }
+          },
+          "range_after_settle": {
+            "consumed": 9,
+            "remaining": 0
+          },
+          "callback_calls": 2,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 5
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            },
+            "range": {
+              "consumed": 14,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2,
+          "callback_events": [
+            {
+              "before_readable": 8,
+              "after_readable": 5,
+              "consumed_by_callback": 3
+            },
+            {
+              "before_readable": 11,
+              "after_readable": 5,
+              "consumed_by_callback": 6
+            }
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+            {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "ok": true
+            }
+          ],
+          "error": null,
+          "range_after_settle": {
+            "consumed": 14,
+            "remaining": 0
+          },
+          "callback_calls": 2,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 5
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            },
+            "range": {
+              "consumed": 14,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(byte,14 chunks)",
+          "chunks": 14,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 5
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            },
+            "range": {
+              "consumed": 14,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(fixed3,5 chunks)",
+          "chunks": 5,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 5
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            },
+            "range": {
+              "consumed": 14,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(fixed7,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 5
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            },
+            "range": {
+              "consumed": 14,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 5
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            },
+            "range": {
+              "consumed": 14,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            }
+          },
+          "io_pulled": 14,
+          "buffer_remaining": 0,
+          "callback_calls": 2
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            }
+          },
+          "io_pulled": 14,
+          "buffer_remaining": 0,
+          "callback_calls": 2
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": [
+                  7,
+                  8
+                ]
+              }
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": {
+              "ok": true
+            }
+          },
+          "io_pulled": 14,
+          "buffer_remaining": 0,
+          "callback_calls": 2
+        }
+      ]
+    },
+    {
+      "id": "H3-depth3-string+array-tail",
+      "depth": 3,
+      "kind": "healthy",
+      "bytes": 16,
+      "hex": "c70a40d740c70540a464656570920909",
+      "runs": [
+        {
+          "outcome": "ok",
+          "value": {
+            "Box": {
+              "Box": {
+                "Box": "deep"
+              }
+            }
+          },
+          "range_after_settle": {
+            "consumed": 13,
+            "remaining": 0
+          },
+          "callback_calls": 3,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            "range": {
+              "consumed": 13,
+              "remaining": 3
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ],
+            "range": {
+              "consumed": 16,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3,
+          "callback_events": [
+            {
+              "before_readable": 8,
+              "after_readable": 3,
+              "consumed_by_callback": 5
+            },
+            {
+              "before_readable": 11,
+              "after_readable": 3,
+              "consumed_by_callback": 8
+            },
+            {
+              "before_readable": 13,
+              "after_readable": 3,
+              "consumed_by_callback": 10
+            }
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+            {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            [
+              9,
+              9
+            ]
+          ],
+          "error": null,
+          "range_after_settle": {
+            "consumed": 16,
+            "remaining": 0
+          },
+          "callback_calls": 3,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            "range": {
+              "consumed": 13,
+              "remaining": 3
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ],
+            "range": {
+              "consumed": 16,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(byte,16 chunks)",
+          "chunks": 16,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            "range": {
+              "consumed": 13,
+              "remaining": 3
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ],
+            "range": {
+              "consumed": 16,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(fixed3,6 chunks)",
+          "chunks": 6,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            "range": {
+              "consumed": 13,
+              "remaining": 3
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ],
+            "range": {
+              "consumed": 16,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(fixed7,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            "range": {
+              "consumed": 13,
+              "remaining": 3
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ],
+            "range": {
+              "consumed": 16,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(header_cuts,4 chunks)",
+          "chunks": 4,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            },
+            "range": {
+              "consumed": 13,
+              "remaining": 3
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ],
+            "range": {
+              "consumed": 16,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ]
+          },
+          "io_pulled": 16,
+          "buffer_remaining": 0,
+          "callback_calls": 3
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ]
+          },
+          "io_pulled": 16,
+          "buffer_remaining": 0,
+          "callback_calls": 3
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Box": {
+                "Box": {
+                  "Box": "deep"
+                }
+              }
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": [
+              9,
+              9
+            ]
+          },
+          "io_pulled": 16,
+          "buffer_remaining": 0,
+          "callback_calls": 3
+        }
+      ]
+    },
+    {
+      "id": "H4-point-two-reads+string-tail",
+      "depth": 1,
+      "kind": "healthy",
+      "bytes": 6,
+      "hex": "d5410c22a15a",
+      "runs": [
+        {
+          "outcome": "ok",
+          "value": {
+            "Point": [
+              12,
+              34
+            ]
+          },
+          "range_after_settle": {
+            "consumed": 4,
+            "remaining": 0
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 6,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+            {
+              "before_readable": 4,
+              "after_readable": 2,
+              "consumed_by_callback": 2
+            }
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+            {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "Z"
+          ],
+          "error": null,
+          "range_after_settle": {
+            "consumed": 6,
+            "remaining": 0
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 6,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,6 chunks)",
+          "chunks": 6,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 6,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 6,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 6,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 6,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z"
+          },
+          "io_pulled": 6,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z"
+          },
+          "io_pulled": 6,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "ok",
+            "value": {
+              "Point": [
+                12,
+                34
+              ]
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z"
+          },
+          "io_pulled": 6,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "B1-truncated-array3-spills-int",
+      "depth": 1,
+      "kind": "bad",
+      "bytes": 7,
+      "hex": "c703409301022a",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 6,
+            "remaining": 1
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 6,
+            "remaining": 1
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,7 chunks)",
+          "chunks": 7,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 7,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 7,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 7,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 7,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "B2-truncated-array3-spills-string",
+      "depth": 1,
+      "kind": "bad",
+      "bytes": 8,
+      "hex": "c70340930102a15a",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 6,
+            "remaining": 2
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 8,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 6,
+            "remaining": 2
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 8,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,8 chunks)",
+          "chunks": 8,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 8,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 8,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 8,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 6,
+              "remaining": 2
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z",
+            "range": {
+              "consumed": 8,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z"
+          },
+          "io_pulled": 8,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z"
+          },
+          "io_pulled": 8,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": "Z"
+          },
+          "io_pulled": 8,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "B3-partial-array16-header",
+      "depth": 1,
+      "kind": "bad",
+      "bytes": 5,
+      "hex": "d540dc002a",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 4,
+            "remaining": 1
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 5,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 4,
+            "remaining": 1
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 5,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,5 chunks)",
+          "chunks": 5,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 5,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 5,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 5,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 4,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 5,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 5,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 5,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 5,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "B4-invalid-byte-in-payload",
+      "depth": 1,
+      "kind": "bad",
+      "bytes": 4,
+      "hex": "d440c12a",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "MessagePack::MalformedFormatError",
+            "message": "invalid byte"
+          },
+          "range_after_settle": {
+            "consumed": 3,
+            "remaining": 1
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            },
+            "range": {
+              "consumed": 3,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 4,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "MessagePack::MalformedFormatError",
+            "message": "invalid byte"
+          },
+          "range_after_settle": {
+            "consumed": 3,
+            "remaining": 1
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            },
+            "range": {
+              "consumed": 3,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 4,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,4 chunks)",
+          "chunks": 4,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            },
+            "range": {
+              "consumed": 3,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 4,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            },
+            "range": {
+              "consumed": 3,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 4,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            },
+            "range": {
+              "consumed": 3,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 4,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            },
+            "range": {
+              "consumed": 3,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 4,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 4,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 4,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "MessagePack::MalformedFormatError",
+              "message": "invalid byte"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 4,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "B5-depth2-truncated-inner",
+      "depth": 2,
+      "kind": "bad",
+      "bytes": 10,
+      "hex": "c70640c703409301022a",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 9,
+            "remaining": 1
+          },
+          "callback_calls": 2,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 9,
+            "remaining": 1
+          },
+          "callback_calls": 2,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(byte,10 chunks)",
+          "chunks": 10,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(fixed3,4 chunks)",
+          "chunks": 4,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(fixed7,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 2
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 10,
+          "buffer_remaining": 0,
+          "callback_calls": 2
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 10,
+          "buffer_remaining": 0,
+          "callback_calls": 2
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 10,
+          "buffer_remaining": 0,
+          "callback_calls": 2
+        }
+      ]
+    },
+    {
+      "id": "B6-depth3-truncated-inner",
+      "depth": 3,
+      "kind": "bad",
+      "bytes": 10,
+      "hex": "c70640d640d54093012a",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 9,
+            "remaining": 1
+          },
+          "callback_calls": 3,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 9,
+            "remaining": 1
+          },
+          "callback_calls": 3,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(byte,10 chunks)",
+          "chunks": 10,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(fixed3,4 chunks)",
+          "chunks": 4,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(fixed7,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "segmented_read(header_cuts,3 chunks)",
+          "chunks": 3,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 9,
+              "remaining": 1
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42,
+            "range": {
+              "consumed": 10,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 3
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 10,
+          "buffer_remaining": 0,
+          "callback_calls": 3
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 10,
+          "buffer_remaining": 0,
+          "callback_calls": 3
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            }
+          },
+          "recovery_read": {
+            "outcome": "ok",
+            "value": 42
+          },
+          "io_pulled": 10,
+          "buffer_remaining": 0,
+          "callback_calls": 3
+        }
+      ]
+    },
+    {
+      "id": "B7-missing-payload-byte",
+      "depth": 1,
+      "kind": "bad",
+      "bytes": 2,
+      "hex": "d440",
+      "runs": [
+        {
+          "outcome": "error",
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 2,
+            "remaining": 0
+          },
+          "callback_calls": 1,
+          "driver": "one_shot"
+        },
+        {
+          "entry": "stream_read",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1,
+          "callback_events": [
+
+          ],
+          "driver": "stream_read"
+        },
+        {
+          "entry": "stream_each",
+          "yielded": [
+
+          ],
+          "error": {
+            "class": "EOFError",
+            "message": "end of buffer reached"
+          },
+          "range_after_settle": {
+            "consumed": 2,
+            "remaining": 0
+          },
+          "callback_calls": 1,
+          "driver": "stream_each"
+        },
+        {
+          "entry": "segmented_read(whole,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(byte,2 chunks)",
+          "chunks": 2,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed3,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(fixed7,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "segmented_read(header_cuts,1 chunks)",
+          "chunks": 1,
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "end of buffer reached"
+            },
+            "range": {
+              "consumed": 2,
+              "remaining": 0
+            }
+          },
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(1B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "IO reached end of file"
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "IO reached end of file"
+            }
+          },
+          "io_pulled": 2,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(4B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "IO reached end of file"
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "IO reached end of file"
+            }
+          },
+          "io_pulled": 2,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        },
+        {
+          "entry": "chunked_io(16B)",
+          "first": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "IO reached end of file"
+            }
+          },
+          "recovery_read": {
+            "outcome": "error",
+            "error": {
+              "class": "EOFError",
+              "message": "IO reached end of file"
+            }
+          },
+          "io_pulled": 2,
+          "buffer_remaining": 0,
+          "callback_calls": 1
+        }
+      ]
+    }
+  ]
+}

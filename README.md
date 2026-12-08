@@ -220,6 +220,14 @@ factory.register_type(
 factory.load(factory.dump(Point.new(12, 34))) # => #<struct Point x=12, y=34>
 ```
 
+With `recursive: true`, the unpacker callback reads the inner MessagePack from the
+same `Unpacker`, but those reads are confined to the extension's declared payload
+boundary: a truncated inner value raises `EOFError` (or
+`MessagePack::MalformedFormatError` for an invalid byte) instead of reading bytes
+from the following outer message, and after the callback returns the unpacker is
+positioned exactly at the end of the extension frame. Streaming (`feed`/`each`/`read`)
+and one-shot (`MessagePack.unpack`/`Factory#load`) entries share this behavior.
+
 ## Pooling
 
 Creating `Packer` and `Unpacker` objects is expensive. For best performance it is preferable to re-use these objects.

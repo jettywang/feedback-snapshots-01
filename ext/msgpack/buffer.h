@@ -49,6 +49,10 @@
 
 #define NO_MAPPED_STRING ((VALUE)0)
 
+/* Sentinel for msgpack_buffer_t::read_limit meaning that no recursive
+ * extension payload boundary is active. */
+#define MSGPACK_BUFFER_READ_UNLIMITED ((size_t)-1)
+
 #ifndef RB_ENC_INTERNED_STR_NULL_CHECK
 #define RB_ENC_INTERNED_STR_NULL_CHECK 0
 #endif
@@ -101,6 +105,16 @@ struct msgpack_buffer_t {
     size_t write_reference_threshold;
     size_t read_reference_threshold;
     size_t io_buffer_size;
+
+    /* Reader accounting for recursive extension boundaries.
+     * read_offset is the number of bytes consumed through the reader since
+     * init/clear. When a recursive extension callback reads the inner
+     * MessagePack from the shared stream, read_limit is the absolute offset
+     * of the end of that extension's declared payload; reads past it are
+     * reported as EOF so a truncated inner value cannot spill into the
+     * following outer message. MSGPACK_BUFFER_READ_UNLIMITED disables it. */
+    size_t read_offset;
+    size_t read_limit;
 };
 
 /*
@@ -299,9 +313,26 @@ bool _msgpack_buffer_shift_chunk(msgpack_buffer_t* b);
 static inline void _msgpack_buffer_consumed(msgpack_buffer_t* b, size_t length)
 {
     b->read_buffer += length;
+    b->read_offset += length;
     if(b->read_buffer >= b->head->last) {
         _msgpack_buffer_shift_chunk(b);
     }
+}
+
+/* Bytes of the active recursive-extension payload scope still readable.
+ * Returns MSGPACK_BUFFER_READ_UNLIMITED when no boundary is installed. */
+static inline size_t msgpack_buffer_read_boundary_remaining(const msgpack_buffer_t* b)
+{
+    if(b->read_limit == MSGPACK_BUFFER_READ_UNLIMITED) {
+        return MSGPACK_BUFFER_READ_UNLIMITED;
+    }
+    return b->read_limit - b->read_offset;
+}
+
+/* True when consuming `length` more bytes stays inside the active scope. */
+static inline bool msgpack_buffer_read_within_boundary(const msgpack_buffer_t* b, size_t length)
+{
+    return length <= msgpack_buffer_read_boundary_remaining(b);
 }
 
 static inline int msgpack_buffer_peek_top_1(msgpack_buffer_t* b)
@@ -325,6 +356,10 @@ static inline int msgpack_buffer_read_1(msgpack_buffer_t* b)
             return -1;
         }
         _msgpack_buffer_feed_from_io(b);
+    }
+
+    if(b->read_offset >= b->read_limit) {
+        return -1;
     }
 
     int r = (int) (unsigned char) b->read_buffer[0];
@@ -361,6 +396,10 @@ bool _msgpack_buffer_read_all2(msgpack_buffer_t* b, char* buffer, size_t length)
 
 static inline bool msgpack_buffer_read_all(msgpack_buffer_t* b, char* buffer, size_t length)
 {
+    if(!msgpack_buffer_read_within_boundary(b, length)) {
+        return false;
+    }
+
     size_t avail = msgpack_buffer_top_readable_size(b);
     if(avail < length) {
         return _msgpack_buffer_read_all2(b, buffer, length);
@@ -389,11 +428,22 @@ static inline size_t msgpack_buffer_read_to_string(msgpack_buffer_t* b, VALUE st
         return 0;
     }
 
+    /* Never read past the active recursive extension payload boundary. */
+    size_t boundary_remaining = msgpack_buffer_read_boundary_remaining(b);
+    if(length > boundary_remaining) {
+        length = boundary_remaining;
+        if(length == 0) {
+            return 0;
+        }
+    }
+
     size_t avail = msgpack_buffer_top_readable_size(b);
     if(avail > 0) {
         return msgpack_buffer_read_to_string_nonblock(b, string, length);
     } else if(b->io != Qnil) {
-        return _msgpack_buffer_read_from_io_to_string(b, string, length);
+        size_t read = _msgpack_buffer_read_from_io_to_string(b, string, length);
+        b->read_offset += read;
+        return read;
     } else {
         return 0;
     }
@@ -405,11 +455,22 @@ static inline size_t msgpack_buffer_skip(msgpack_buffer_t* b, size_t length)
         return 0;
     }
 
+    /* Never skip past the active recursive extension payload boundary. */
+    size_t boundary_remaining = msgpack_buffer_read_boundary_remaining(b);
+    if(length > boundary_remaining) {
+        length = boundary_remaining;
+        if(length == 0) {
+            return 0;
+        }
+    }
+
     size_t avail = msgpack_buffer_top_readable_size(b);
     if(avail > 0) {
         return msgpack_buffer_skip_nonblock(b, length);
     } else if(b->io != Qnil) {
-        return _msgpack_buffer_skip_from_io(b, length);
+        size_t skipped = _msgpack_buffer_skip_from_io(b, length);
+        b->read_offset += skipped;
+        return skipped;
     } else {
         return 0;
     }

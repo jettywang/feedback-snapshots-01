@@ -1,0 +1,17 @@
+Before/after evidence for B1 sample: c7 03 40 | 93 01 02 | 2a
+(ext8 type 0x40, declared payload len 3 = truncated fixarray3 with 2
+elements; following outer message is fixint 42 = 0x2a).
+
+=== BEFORE: bundle built from task baseline bbac2e4/e4e6389 sources ===
+bundle: 1.8.7 (/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74824/workspace/lib/msgpack/msgpack.bundle)
+sample hex: c703409301022a
+one-shot result: [1, 2, 42]  callbacks=1  -> SPILL/NO ERROR
+stream read#1: [1, 2, 42] callbacks=1 consumed=7 remaining=0
+stream read#2 raised: EOFError: end of buffer reached
+
+=== AFTER: patched bundle (this fix) ===
+bundle: 1.8.7 (/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74824/workspace/lib/msgpack/msgpack.bundle)
+sample hex: c703409301022a
+one-shot raised: EOFError: end of buffer reached  callbacks=1
+stream read#1 raised: EOFError: end of buffer reached callbacks=1 consumed=6 remaining=1
+stream recovery read: 42

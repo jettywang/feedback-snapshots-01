@@ -63,6 +63,12 @@ struct msgpack_unpacker_t {
 
     msgpack_unpacker_ext_registry_t *ext_registry;
 
+    /* Saved buffer.read_limit values for nested recursive extension scopes.
+     * The active scope end lives in buffer.read_limit; this stack restores
+     * the enclosing scope when a recursive unpacker proc returns. */
+    size_t ext_boundary_saved[MSGPACK_UNPACKER_STACK_CAPACITY];
+    size_t ext_boundary_depth;
+
     int reading_raw_type;
     unsigned int head_byte;
     int raised;

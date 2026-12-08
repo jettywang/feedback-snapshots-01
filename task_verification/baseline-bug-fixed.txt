@@ -1,0 +1,5 @@
+bundle: 1.8.7 (/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/jobs/74824/workspace/lib/msgpack/msgpack.bundle)
+sample hex: c703409301022a
+one-shot raised: EOFError: end of buffer reached  callbacks=1
+stream read#1 raised: EOFError: end of buffer reached callbacks=1 consumed=6 remaining=1
+stream recovery read: 42

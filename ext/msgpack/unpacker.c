@@ -130,6 +130,8 @@ void _msgpack_unpacker_init(msgpack_unpacker_t* uk)
 
     uk->last_object = Qnil;
     uk->reading_raw = Qnil;
+
+    uk->ext_boundary_depth = 0;
 }
 
 void _msgpack_unpacker_destroy(msgpack_unpacker_t* uk)
@@ -179,6 +181,8 @@ void _msgpack_unpacker_reset(msgpack_unpacker_t* uk)
     uk->last_object = Qnil;
     uk->reading_raw = Qnil;
     uk->reading_raw_remaining = 0;
+    uk->ext_boundary_depth = 0;
+    uk->raised = 0;
 }
 
 
@@ -381,6 +385,13 @@ static inline int read_raw_body_begin(msgpack_unpacker_t* uk, int raw_type)
         proc = msgpack_unpacker_ext_registry_lookup(uk->ext_registry, raw_type, &ext_flags);
         if(proc != Qnil && ext_flags & MSGPACK_EXT_RECURSIVE) {
             VALUE obj;
+            /* The ext header declared exactly payload_length payload bytes.
+             * The recursive callback re-enters the same unpacker to read the
+             * inner MessagePack; install a read boundary so those reads can
+             * never consume bytes belonging to the following outer message. */
+            size_t payload_length = uk->reading_raw_remaining;
+            msgpack_buffer_t* boundary_buffer = UNPACKER_BUFFER_(uk);
+
             uk->last_object = Qnil;
             reset_head_byte(uk);
             uk->reading_raw_remaining = 0;
@@ -393,6 +404,15 @@ static inline int read_raw_body_begin(msgpack_unpacker_t* uk, int raw_type)
                  * instead of raising StackError like every other container type. */
                 return PRIMITIVE_STACK_TOO_DEEP;
             }
+
+            if(uk->ext_boundary_depth >= MSGPACK_UNPACKER_STACK_CAPACITY) {
+                return PRIMITIVE_STACK_TOO_DEEP;
+            }
+
+            uk->ext_boundary_saved[uk->ext_boundary_depth] = boundary_buffer->read_limit;
+            uk->ext_boundary_depth++;
+            boundary_buffer->read_limit = boundary_buffer->read_offset + payload_length;
+
             size_t barrier_depth = uk->stack.depth;
             size_t saved_floor = uk->stack.floor;
             int raised;
@@ -404,7 +424,33 @@ static inline int read_raw_body_begin(msgpack_unpacker_t* uk, int raw_type)
             /* Not --depth: the proc may return with entries left above the barrier. */
             uk->stack.depth = barrier_depth - 1;
 
+            /* Close the extension scope: position the shared stream exactly at
+             * the end of the declared payload (skipping bytes the callback did
+             * not read itself, including after a failure) and restore the
+             * enclosing boundary. This keeps the next outer message's bytes
+             * untouched and makes streaming and one-shot reads identical. */
+            if(uk->ext_boundary_depth > 0) {
+                size_t saved_limit = uk->ext_boundary_saved[--uk->ext_boundary_depth];
+                if(boundary_buffer->read_limit != MSGPACK_BUFFER_READ_UNLIMITED) {
+                    while(boundary_buffer->read_offset < boundary_buffer->read_limit) {
+                        size_t remaining = boundary_buffer->read_limit - boundary_buffer->read_offset;
+                        /* msgpack_buffer_skip covers buffered chunks and one
+                         * IO read; loop until the frame end is reached or the
+                         * input is exhausted (a genuinely truncated frame). */
+                        if(msgpack_buffer_skip(boundary_buffer, remaining) == 0) {
+                            break;
+                        }
+                    }
+                }
+                boundary_buffer->read_limit = saved_limit;
+            }
+
             if (raised) {
+                /* The aborted inner parse may have cached a header byte that
+                 * was already consumed from the buffer (e.g. a truncated
+                 * array/map header block). Drop it so a later read on this
+                 * unpacker starts at the aligned end of the ext frame. */
+                reset_head_byte(uk);
                 uk->raised = raised;
                 uk->last_object = Qnil;
                 return PRIMITIVE_RECURSIVE_RAISED;
@@ -416,7 +462,8 @@ static inline int read_raw_body_begin(msgpack_unpacker_t* uk, int raw_type)
 
     /* try optimized read */
     size_t length = uk->reading_raw_remaining;
-    if(length <= msgpack_buffer_top_readable_size(UNPACKER_BUFFER_(uk))) {
+    size_t boundary_remaining = msgpack_buffer_read_boundary_remaining(UNPACKER_BUFFER_(uk));
+    if(length <= msgpack_buffer_top_readable_size(UNPACKER_BUFFER_(uk)) && length <= boundary_remaining) {
         int ret;
         if ((uk->optimized_symbol_ext_type && uk->symbol_ext_type == raw_type)) {
             VALUE symbol = msgpack_buffer_read_top_as_symbol(UNPACKER_BUFFER_(uk), length, raw_type != RAW_TYPE_BINARY);

@@ -1,0 +1,22 @@
+{"tail_mb":1,"chunk_bytes":4096,"error":"EOFError","heap_allocated_pages":32,"heap_peak_pages":null,"total_allocated_objects":70981}
+{"tail_mb":8,"chunk_bytes":4096,"error":"EOFError","heap_allocated_pages":32,"heap_peak_pages":null,"total_allocated_objects":70983}
+{"tail_mb":32,"chunk_bytes":4096,"error":"EOFError","heap_allocated_pages":32,"heap_peak_pages":null,"total_allocated_objects":70982}
+{"tail_mb":64,"chunk_bytes":4096,"error":"EOFError","heap_allocated_pages":32,"heap_peak_pages":null,"total_allocated_objects":70982}
+[
+  {
+    "tail_mb": 1,
+    "max_rss_mib": 17.25
+  },
+  {
+    "tail_mb": 8,
+    "max_rss_mib": 16.84
+  },
+  {
+    "tail_mb": 32,
+    "max_rss_mib": 17.38
+  },
+  {
+    "tail_mb": 64,
+    "max_rss_mib": 17.08
+  }
+]
