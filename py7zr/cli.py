@@ -38,6 +38,7 @@ import py7zr
 from py7zr.callbacks import ExtractCallback
 from py7zr.compressor import SupportedMethods
 from py7zr.helpers import Local
+from py7zr.multivolume import MultiVolumeReader
 from py7zr.properties import COMMAND_HELP_STRING
 
 
@@ -202,10 +203,9 @@ class Cli:
         if re.fullmatch(r"[.]0+1?", target.suffix):
             mv_target = pathlib.Path(target.parent, target.stem)
             ext_start = int(target.suffix[-1])
-            with multivolumefile.MultiVolume(
-                mv_target, mode="rb", ext_digits=len(target.suffix) - 1, ext_start=ext_start
+            with MultiVolumeReader(
+                mv_target, ext_digits=len(target.suffix) - 1, ext_start=ext_start
             ) as mvf:
-                setattr(mvf, "name", str(mv_target))
                 return self._run_list(mvf, verbose)
         else:
             return self._run_list(target, verbose)
@@ -219,7 +219,7 @@ class Cli:
             archive_info = a.archiveinfo()
             archive_list = a.list()
             if verbose:
-                if isinstance(target, io.FileIO) or isinstance(target, multivolumefile.MultiVolume):
+                if isinstance(target, (io.FileIO, multivolumefile.MultiVolume, MultiVolumeReader)):
                     file_name: str = target.name  # type: ignore
                 else:
                     file_name = str(target)

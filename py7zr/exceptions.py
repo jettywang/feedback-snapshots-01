@@ -72,6 +72,54 @@ class DecompressionError(ArchiveError):
     """Raised when extraction fails, for example when a directory cannot be created."""
 
 
+class MissingVolumeError(Bad7zFile):
+    """Raised when a numbered volume of a split (multi-volume) 7z archive is absent.
+
+    Attributes:
+      path -- base path of the split archive, without the numbered suffix
+      volume_index -- zero-based index of the first volume that could not be found
+    """
+
+    def __init__(self, path: Any, volume_index: int) -> None:
+        self.path = path
+        self.volume_index = volume_index
+        super().__init__(f"Missing volume {volume_index + 1} of split archive: {path}")
+
+
+class VolumeShortReadError(Bad7zFile):
+    """Raised when a non-final volume ends before its declared size.
+
+    This distinguishes a truncated volume inside the archive from a normal
+    end-of-archive condition: the last volume is allowed to be shorter, every
+    other volume must hold exactly the split size.
+
+    Attributes:
+      path -- path of the truncated volume file
+      volume_index -- zero-based index of the truncated volume
+      expected_size -- size the volume should have, derived from the full volumes
+      actual_size -- size the volume actually has on disk
+      logical_offset -- logical archive offset where the volume was expected to end
+    """
+
+    def __init__(
+        self,
+        path: Any,
+        volume_index: int,
+        expected_size: int,
+        actual_size: int,
+        logical_offset: int,
+    ) -> None:
+        self.path = path
+        self.volume_index = volume_index
+        self.expected_size = expected_size
+        self.actual_size = actual_size
+        self.logical_offset = logical_offset
+        super().__init__(
+            f"Volume {volume_index + 1} ({path}) is truncated: "
+            f"expected {expected_size} bytes, got {actual_size} bytes"
+        )
+
+
 class InternalError(ArchiveError):
     """Raised on an unexpected internal state; indicates a bug in py7zr."""
 

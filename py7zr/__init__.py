@@ -21,10 +21,13 @@ from py7zr.exceptions import (
     Bad7zFile,
     DecompressionBombError,
     DecompressionError,
+    MissingVolumeError,
     PasswordRequired,
     UnsupportedCompressionMethodError,
+    VolumeShortReadError,
 )
 from py7zr.io import Py7zIO, WriterFactory
+from py7zr.multivolume import MultiVolumeReader, VolumePosition
 from py7zr.properties import (
     CHECK_CRC32,
     CHECK_CRC64,
@@ -68,6 +71,10 @@ __all__ = [
     "Bad7zFile",
     "DecompressionBombError",
     "DecompressionError",
+    "MissingVolumeError",
+    "VolumeShortReadError",
+    "MultiVolumeReader",
+    "VolumePosition",
     "Py7zIO",
     "WriterFactory",
     "FILTER_LZMA",

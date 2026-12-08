@@ -9,6 +9,17 @@ All notable changes to this project will be documented in this file.
 `Unreleased`_
 =============
 
+Added
+-----
+- ``MultiVolumeReader``: validating, seekable reader for split (multi-volume)
+  7z archives. It distinguishes a missing volume
+  (``MissingVolumeError``), a truncated non-final volume
+  (``VolumeShortReadError``) and the normal end of the archive (an empty
+  read). Reads spanning a volume boundary are reassembled intact, and a
+  damaged archive fails before any data that depends on the broken volume is
+  delivered. A ``multivolumefile.MultiVolume`` handle passed to
+  ``SevenZipFile`` is adapted to the validating reader automatically.
+
 Fixed
 -----
 - Recursive extraction selects only the requested paths and their descendants,

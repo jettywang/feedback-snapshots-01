@@ -73,6 +73,7 @@ from py7zr.helpers import (
 )
 from py7zr.io import MemIO, NullIO, WriterFactory
 from py7zr.member import FILE_ATTRIBUTE_UNIX_EXTENSION, MemberType
+from py7zr.multivolume import MultiVolumeReader
 from py7zr.properties import DEFAULT_FILTERS, FILTER_DEFLATE64, MAGIC_7Z, get_default_blocksize, get_memory_limit
 
 if TYPE_CHECKING:
@@ -505,6 +506,8 @@ class SevenZipFile(contextlib.AbstractContextManager):
         # Check if we were passed a file-like object or not
         if isinstance(file, os.PathLike):
             file = os.fspath(file)
+        # Whether py7zr itself opened (and therefore must close) self.fp.
+        self._fp_owned = False
         if isinstance(file, str):
             # No, it's a filename
             self._filePassed = False
@@ -529,10 +532,22 @@ class SevenZipFile(contextlib.AbstractContextManager):
                         continue
                     raise
                 break
+            self._fp_owned = True
             self.mode = mode
-        elif isinstance(file, multivolumefile.MultiVolume):
+        elif isinstance(file, MultiVolumeReader):
             self._filePassed = True
+            self._fp_owned = False
             self.fp = file
+            self.filename = None
+            self.mode = mode  # noqa
+        elif isinstance(file, multivolumefile.MultiVolume) and mode == "r":
+            # Adapt the lenient third-party reader to the validating one so
+            # missing and truncated volumes are reported instead of being
+            # silently spliced together.  The original handle stays owned by
+            # the caller; py7zr owns only the adapter it created.
+            self._filePassed = True
+            self._fp_owned = True
+            self.fp = MultiVolumeReader.from_multivolume(file)
             self.filename = None
             self.mode = mode  # noqa
         elif isinstance(file, io.IOBase):
@@ -577,7 +592,7 @@ class SevenZipFile(contextlib.AbstractContextManager):
         self.close()
 
     def _fpclose(self) -> None:
-        if not self._filePassed:
+        if not self._filePassed or self._fp_owned:
             self.fp.close()
 
     def _real_get_contents(self, password) -> None:
@@ -1165,7 +1180,7 @@ class SevenZipFile(contextlib.AbstractContextManager):
         """
         uncompressed_list = [f.uncompressed for f in self.files]
         total_uncompressed = functools.reduce(lambda x, y: x + y, uncompressed_list, 0)
-        if isinstance(self.fp, multivolumefile.MultiVolume):
+        if isinstance(self.fp, (MultiVolumeReader, multivolumefile.MultiVolume)):
             fname = self.fp.name
             fstat = self.fp.stat()
         else:

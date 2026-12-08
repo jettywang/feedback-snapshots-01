@@ -254,6 +254,36 @@ following code will extract multi-volume archive.
         with SevenZipFile(target_archive, 'r') as archive:
             archive.extractall()
 
+py7zr also ships :class:`py7zr.MultiVolumeReader`, a validating reader for
+split archives that presents the numbered volumes as one seekable binary
+stream.  Unlike a loose concatenation it makes the three read outcomes
+distinguishable:
+
+* a missing numbered volume raises :class:`py7zr.MissingVolumeError`;
+* a non-final volume that ends before its declared split size raises
+  :class:`py7zr.VolumeShortReadError`;
+* the genuine end of the archive reads as empty bytes, like an ordinary file.
+
+Reads that cross a volume boundary are continued into the next volume, so a
+member whose packed data spans a boundary is reassembled intact, and a
+damaged archive fails before any data that depends on the broken volume is
+delivered.
+
+.. code-block:: python
+
+    import py7zr
+
+    with py7zr.MultiVolumeReader('example.7z') as target_archive:
+        with py7zr.SevenZipFile(target_archive, 'r') as archive:
+            archive.extractall()
+
+A :class:`multivolumefile.MultiVolume` handle passed directly to
+:class:`~py7zr.SevenZipFile` is adapted to the validating reader
+automatically, so existing call sites keep working while gaining the
+stricter checks.  Use :meth:`py7zr.MultiVolumeReader.position_info` to
+inspect the current volume index, the offset inside that volume and the
+logical offset across the whole archive.
+
 
 
 Creation of multi-volume archive
