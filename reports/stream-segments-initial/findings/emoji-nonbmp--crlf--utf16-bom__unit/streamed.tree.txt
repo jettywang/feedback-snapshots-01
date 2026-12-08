@@ -1,0 +1,3 @@
+<{http://www.w3.org/1999/xhtml}html> [] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text=None
+  <{http://www.w3.org/1999/xhtml}body> [] text='ÿþ<!DOCTYPE html>\n\n<html lang="zh-CN">\n\n<head>\n\n<meta charset="utf-8">\n\n<title>^— BMP 7h‹O</title>\n\n</head>\n\n<body>\n\n<p>^— ASCII \x0eN^— BMP W[&{\x1aÿ\x11{8� =ØÞ\x010-N‡e\x0eN café Å_{˜è�µkŒ[te\x020</p>\n\n<figure><figcaption>þV =ØÞ\x1aÿemoji \x07h˜˜</figcaption><img src="emoji.png" alt="=ØÞ"></figure>\n\n</body>\n\n</html>\n\n'

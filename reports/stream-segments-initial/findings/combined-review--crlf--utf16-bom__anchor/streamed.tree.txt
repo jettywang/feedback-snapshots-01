@@ -1,0 +1,5 @@
+<{http://www.w3.org/1999/xhtml}html> [] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text=None
+  <{http://www.w3.org/1999/xhtml}body> [] text='ÿþ<!DOCTYPE html>\n\n<html lang="zh-CN">\n\n<head>\n\n<meta charset="utf-8">\n\n<title>ü~\x08T¡[\x05–7h‹O</title>\n\n</head>\n\n<body>\n\n<h1>ü~\x08T‡ech</h1>\n\n<p>ü[í‹\x1aÿ\x0cTNyb7h‹O9eØS\x06RµkMOn\x7f\x0cÿµk=„\x010þV˜˜\x010hˆ'
+    <{http://www.w3.org/1999/xhtml}hgw> [n—_Øss0<�='',�p�=''] text='\n\n<figure>\n\n<figcaption>þV 1\x1aÿü~\x08T:y\x0faþV„v\x07h˜˜</figcaption>\n\n<img src="combined.png" alt="ü~\x08T:y\x0faþV">\n\n</figure>\n\n<table>\n\n<caption>hˆ 1\x1aÿü~\x08Tpenchˆ</caption>\n\n<thead><tr><th>y˜îv</th><th>'
+      <{http://www.w3.org/1999/xhtml}p<�> [�t�h�=''] text='</tr></thead>\n\n<tbody><tr><td>-N‡ey˜</td><td>7</td></tr></tbody>\n\n</table>\n\n<p>Ó~>\\µk\x1aÿcafé\x010-N‡e\x07h¹p\x1c \x15_÷S\x1d \x0eN4x˜b÷S\x14 \x14 Œ[te\x020</p>\n\n</body>\n\n</html>\n\n'

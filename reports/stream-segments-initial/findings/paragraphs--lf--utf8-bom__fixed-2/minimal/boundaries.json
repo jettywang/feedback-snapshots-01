@@ -1,0 +1,8 @@
+{
+  "schedule_id": "fixed-2",
+  "cuts": [
+    2,
+    3
+  ],
+  "payload_repr": "b'\\xef\\xbb\\xbf'"
+}

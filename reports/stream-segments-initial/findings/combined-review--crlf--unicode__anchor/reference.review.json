@@ -1,0 +1,59 @@
+{
+  "title": "综合审阅样例",
+  "headings": {
+    "h1": [
+      "综合文档"
+    ]
+  },
+  "paragraphs": [
+    "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+    "结尾段：café、中文标点“引号”与破折号——完整。"
+  ],
+  "figure_captions": [
+    "图 1：综合示意图的标题"
+  ],
+  "figures": [
+    {
+      "caption": "图 1：综合示意图的标题",
+      "direct_children": [
+        "figcaption",
+        "img"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "caption": "表 1：综合数据表",
+      "rows": [
+        [
+          {
+            "tag": "th",
+            "text": "项目",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "th",
+            "text": "值",
+            "colspan": null,
+            "rowspan": null
+          }
+        ],
+        [
+          {
+            "tag": "td",
+            "text": "中文项",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "td",
+            "text": "7",
+            "colspan": null,
+            "rowspan": null
+          }
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "title": "非 BMP 样例",
+  "headings": {},
+  "paragraphs": [
+    "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+  ],
+  "figure_captions": [
+    "图 😀：emoji 标题"
+  ],
+  "figures": [
+    {
+      "caption": "图 😀：emoji 标题",
+      "direct_children": [
+        "figcaption",
+        "img"
+      ]
+    }
+  ],
+  "tables": []
+}

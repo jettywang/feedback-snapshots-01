@@ -1,0 +1,5 @@
+<{http://www.w3.org/1999/xhtml}html> [] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text=None
+    <{http://www.w3.org/1999/xhtml}meta> [charset='gbk'] text=None
+    tail='\n\n'
+  <{http://www.w3.org/1999/xhtml}body> [] text=None

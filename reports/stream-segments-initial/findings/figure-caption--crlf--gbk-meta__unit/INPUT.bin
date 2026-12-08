@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gbk">
+<title>图形标题样例</title>
+</head>
+<body>
+<h1>图形审阅</h1>
+<figure>
+<figcaption>图 1：流分段位置不影响标题（中文 caption）</figcaption>
+<img src="figure-1.png" alt="示意图一">
+</figure>
+<figure>
+<figcaption>图 2：第二个图形标题，含 café 与括号（注）</figcaption>
+<img src="figure-2.png" alt="示意图二">
+</figure>
+</body>
+</html>

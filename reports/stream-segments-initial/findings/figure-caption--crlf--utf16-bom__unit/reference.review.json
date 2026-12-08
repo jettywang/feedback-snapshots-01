@@ -1,0 +1,30 @@
+{
+  "title": "图形标题样例",
+  "headings": {
+    "h1": [
+      "图形审阅"
+    ]
+  },
+  "paragraphs": [],
+  "figure_captions": [
+    "图 1：流分段位置不影响标题（中文 caption）",
+    "图 2：第二个图形标题，含 café 与括号（注）"
+  ],
+  "figures": [
+    {
+      "caption": "图 1：流分段位置不影响标题（中文 caption）",
+      "direct_children": [
+        "figcaption",
+        "img"
+      ]
+    },
+    {
+      "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+      "direct_children": [
+        "figcaption",
+        "img"
+      ]
+    }
+  ],
+  "tables": []
+}

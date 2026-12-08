@@ -1,0 +1,21 @@
+<{http://www.w3.org/1999/xhtml}html> [lang='zh-CN'] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text=None
+  <{http://www.w3.org/1999/xhtml}body> [] text='\ufeff\n\n\n'
+    <{http://www.w3.org/1999/xhtml}meta> [charset='utf-8'] text=None
+    tail='\n'
+    <{http://www.w3.org/1999/xhtml}title> [] text='图形标题样例'
+    tail='\n\n\n'
+    <{http://www.w3.org/1999/xhtml}h1> [] text='图形审阅'
+    tail='\n'
+    <{http://www.w3.org/1999/xhtml}figure> [] text='\n'
+      <{http://www.w3.org/1999/xhtml}figcaption> [] text='图 1：流分段位置不影响标题（中文 caption）'
+      tail='\n'
+      <{http://www.w3.org/1999/xhtml}img> [alt='示意图一',src='figure-1.png'] text=None
+      tail='\n'
+    tail='\n'
+    <{http://www.w3.org/1999/xhtml}figure> [] text='\n'
+      <{http://www.w3.org/1999/xhtml}figcaption> [] text='图 2：第二个图形标题，含 café 与括号（注）'
+      tail='\n'
+      <{http://www.w3.org/1999/xhtml}img> [alt='示意图二',src='figure-2.png'] text=None
+      tail='\n'
+    tail='\n\n\n'

@@ -1,0 +1,2526 @@
+{
+  "paragraphs--lf--unicode": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--lf--utf8-meta": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--lf--utf8-bom": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--lf--gbk-meta": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--lf--gbk-transport": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--lf--utf16-bom": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--crlf--unicode": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--crlf--utf8-meta": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--crlf--utf8-bom": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--crlf--gbk-meta": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--crlf--gbk-transport": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "paragraphs--crlf--utf16-bom": {
+    "title": "段落样例",
+    "headings": {
+      "h1": [
+        "段落审阅"
+      ]
+    },
+    "paragraphs": [
+      "第一段：安全预览按段接收文件流，中文与 café 混排，段落值必须逐字一致。",
+      "第二段包含 加粗文本 与 示例链接。",
+      "第三段含标点与数字：价格 12.50 元，比例 80%，破折号——结束。"
+    ],
+    "figure_captions": [],
+    "figures": [],
+    "tables": []
+  },
+  "figure-caption--lf--unicode": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--lf--utf8-meta": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--lf--utf8-bom": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--lf--gbk-meta": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--lf--gbk-transport": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--lf--utf16-bom": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--crlf--unicode": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--crlf--utf8-meta": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--crlf--utf8-bom": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--crlf--gbk-meta": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--crlf--gbk-transport": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "figure-caption--crlf--utf16-bom": {
+    "title": "图形标题样例",
+    "headings": {
+      "h1": [
+        "图形审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [
+      "图 1：流分段位置不影响标题（中文 caption）",
+      "图 2：第二个图形标题，含 café 与括号（注）"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：流分段位置不影响标题（中文 caption）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      },
+      {
+        "caption": "图 2：第二个图形标题，含 café 与括号（注）",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "table-grid--lf--unicode": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--lf--utf8-meta": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--lf--utf8-bom": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--lf--gbk-meta": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--lf--gbk-transport": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--lf--utf16-bom": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--crlf--unicode": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--crlf--utf8-meta": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--crlf--utf8-bom": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--crlf--gbk-meta": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--crlf--gbk-transport": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "table-grid--crlf--utf16-bom": {
+    "title": "表格结构样例",
+    "headings": {
+      "h1": [
+        "表格审阅"
+      ]
+    },
+    "paragraphs": [],
+    "figure_captions": [],
+    "figures": [],
+    "tables": [
+      {
+        "caption": "表 1：季度上报数据",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "地区",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "数值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "一季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华东",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "12",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "二季度",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "华南",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "34",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "合计",
+              "colspan": "2",
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "46",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--lf--unicode": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--lf--utf8-meta": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--lf--utf8-bom": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--lf--gbk-meta": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--lf--gbk-transport": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--lf--utf16-bom": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--crlf--unicode": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--crlf--utf8-meta": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--crlf--utf8-bom": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--crlf--gbk-meta": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--crlf--gbk-transport": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "combined-review--crlf--utf16-bom": {
+    "title": "综合审阅样例",
+    "headings": {
+      "h1": [
+        "综合文档"
+      ]
+    },
+    "paragraphs": [
+      "导语：同一批样例改变分段位置，段落、图题、表格均不得变化。",
+      "结尾段：café、中文标点“引号”与破折号——完整。"
+    ],
+    "figure_captions": [
+      "图 1：综合示意图的标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 1：综合示意图的标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "caption": "表 1：综合数据表",
+        "rows": [
+          [
+            {
+              "tag": "th",
+              "text": "项目",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "th",
+              "text": "值",
+              "colspan": null,
+              "rowspan": null
+            }
+          ],
+          [
+            {
+              "tag": "td",
+              "text": "中文项",
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "tag": "td",
+              "text": "7",
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "emoji-nonbmp--lf--unicode": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--lf--utf8-meta": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--lf--utf8-bom": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--lf--utf16-bom": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--crlf--unicode": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--crlf--utf8-meta": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--crlf--utf8-bom": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  },
+  "emoji-nonbmp--crlf--utf16-bom": {
+    "title": "非 BMP 样例",
+    "headings": {},
+    "paragraphs": [
+      "非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。"
+    ],
+    "figure_captions": [
+      "图 😀：emoji 标题"
+    ],
+    "figures": [
+      {
+        "caption": "图 😀：emoji 标题",
+        "direct_children": [
+          "figcaption",
+          "img"
+        ]
+      }
+    ],
+    "tables": []
+  }
+}

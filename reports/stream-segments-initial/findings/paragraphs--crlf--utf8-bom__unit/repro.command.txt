@@ -1,0 +1,1 @@
+./.venv/bin/python scripts/check_stream_segments.py --only paragraphs--crlf--utf8-bom --schedule unit

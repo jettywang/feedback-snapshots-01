@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gbk">
+<title>表格结构样例</title>
+</head>
+<body>
+<h1>表格审阅</h1>
+<table>
+<caption>表 1：季度上报数据</caption>
+<thead>
+<tr><th scope="col">季度</th><th scope="col">地区</th><th scope="col">数值</th></tr>
+</thead>
+<tbody>
+<tr><td>一季度</td><td>华东</td><td>12</td></tr>
+<tr><td>二季度</td><td>华南</td><td>34</td></tr>
+<tr><td colspan="2">合计</td><td>46</td></tr>
+</tbody>
+</table>
+</body>
+</html>

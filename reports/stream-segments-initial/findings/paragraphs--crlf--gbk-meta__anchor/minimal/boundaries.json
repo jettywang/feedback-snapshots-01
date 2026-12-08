@@ -1,0 +1,10 @@
+{
+  "schedule_id": "anchor",
+  "cuts": [
+    1,
+    20,
+    21,
+    22
+  ],
+  "payload_repr": "b'<meta charset=\"gbk\">\\r\\n'"
+}

@@ -1,0 +1,1 @@
+./.venv/bin/python scripts/check_stream_segments.py --only figure-caption--crlf--gbk-transport --schedule unit

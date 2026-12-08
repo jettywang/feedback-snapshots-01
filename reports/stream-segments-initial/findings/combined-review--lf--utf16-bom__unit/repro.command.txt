@@ -1,0 +1,1 @@
+./.venv/bin/python scripts/check_stream_segments.py --only combined-review--lf--utf16-bom --schedule unit

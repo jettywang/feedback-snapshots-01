@@ -35,6 +35,25 @@ ascii_punctuation_re = re.compile(
 characters_until_regex = {}
 
 
+def read_exactly(stream, size):
+    """Read up to ``size`` bytes, looping over short segment reads.
+
+    The BOM and encoding-meta prescans depend on the leading bytes even when
+    the source is a segmented file-like that returns smaller pieces than the
+    requested size (as a streamed file input does).  Returns the bytes
+    accumulated so far, which can be shorter than ``size`` only at EOF.
+    """
+    chunks = []
+    remaining = size
+    while remaining > 0:
+        chunk = stream.read(remaining)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
 def HTMLInputStream(source, **kwargs):  # noqa: N802
     if isinstance(source, str) and len(source) < 200 and Path(source).is_file():
         return HTMLUnicodeInputStream(Path(source).read_text(), **kwargs)
@@ -133,21 +152,33 @@ class HTMLUnicodeInputStream:
         self.chunk_size = 0
         self.chunk_offset = 0
 
-        data = self.stream.read(10240)
+        # A segment can end on a CR or on a high surrogate that the next
+        # segment completes (CR LF pairs and surrogate pairs split across
+        # stream returns).  A segment made of that single boundary character
+        # must be buffered as well: otherwise the CR is normalized to a LF on
+        # its own and the following LF produces a duplicate newline.  Loop
+        # until a usable chunk is available or EOF so callers never index an
+        # empty chunk.
+        while True:
+            data = self.stream.read(10240)
+            at_eof = not data
 
-        # Deal with CR LF and surrogates broken across chunks.
-        if self._buffered_character:
-            data = self._buffered_character + data
-            self._buffered_character = None
-        elif not data:
-            # We have no more data, bye-bye stream.
-            return False
+            # Deal with CR LF and surrogates broken across chunks.
+            if self._buffered_character:
+                data = self._buffered_character + data
+                self._buffered_character = None
+            elif at_eof:
+                # We have no more data, bye-bye stream.
+                return False
 
-        if len(data) > 1:
-            last = ord(data[-1])
-            if last == 0x0D or 0xD800 <= last <= 0xDBFF:
-                self._buffered_character = data[-1]
-                data = data[:-1]
+            if data and not at_eof:
+                last = ord(data[-1])
+                if last == 0x0D or 0xD800 <= last <= 0xDBFF:
+                    self._buffered_character = data[-1]
+                    data = data[:-1]
+
+            if data:
+                break
 
         # Report character errors.
         for _ in range(len(invalid_unicode_re.findall(data))):
@@ -341,7 +372,7 @@ class HTMLBinaryInputStream(HTMLUnicodeInputStream):
         }
 
         # Go to beginning of file and read in 4 bytes.
-        string = self.raw_stream.read(4)
+        string = read_exactly(self.raw_stream, 4)
         assert isinstance(string, bytes)
 
         # Try detecting the BOM using bytes from the string.
@@ -356,7 +387,7 @@ class HTMLBinaryInputStream(HTMLUnicodeInputStream):
 
     def detect_encoding_meta(self):
         """Report the encoding declared by the meta element."""
-        buffer = self.raw_stream.read(self.number_bytes_meta)
+        buffer = read_exactly(self.raw_stream, self.number_bytes_meta)
         assert isinstance(buffer, bytes)
         parser = EncodingParser(buffer)
         self.raw_stream.seek(0)

@@ -1,0 +1,9 @@
+{
+  "schedule_id": "unit",
+  "cuts": [
+    1,
+    2,
+    3
+  ],
+  "payload_repr": "b'\\xef\\xbb\\xbf'"
+}

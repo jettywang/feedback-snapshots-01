@@ -1,0 +1,14 @@
+<{http://www.w3.org/1999/xhtml}html> [lang='zh-CN'] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text='\n\n'
+    <{http://www.w3.org/1999/xhtml}meta> [charset='utf-8'] text=None
+    tail='\n\n'
+    <{http://www.w3.org/1999/xhtml}title> [] text='非 BMP 样例'
+    tail='\n\n'
+  tail='\n\n'
+  <{http://www.w3.org/1999/xhtml}body> [] text='\n\n'
+    <{http://www.w3.org/1999/xhtml}p> [] text='非 ASCII 与非 BMP 字符：笑脸 😀、中文与 café 必须跨段完整。'
+    tail='\n\n'
+    <{http://www.w3.org/1999/xhtml}figure> [] text=None
+      <{http://www.w3.org/1999/xhtml}figcaption> [] text='图 😀：emoji 标题'
+      <{http://www.w3.org/1999/xhtml}img> [alt='😀',src='emoji.png'] text=None
+    tail='\n\n\n\n\n\n'

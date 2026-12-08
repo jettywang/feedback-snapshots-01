@@ -1,0 +1,92 @@
+{
+  "title": "表格结构样例",
+  "headings": {
+    "h1": [
+      "表格审阅"
+    ]
+  },
+  "paragraphs": [],
+  "figure_captions": [],
+  "figures": [],
+  "tables": [
+    {
+      "caption": "表 1：季度上报数据",
+      "rows": [
+        [
+          {
+            "tag": "th",
+            "text": "季度",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "th",
+            "text": "地区",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "th",
+            "text": "数值",
+            "colspan": null,
+            "rowspan": null
+          }
+        ],
+        [
+          {
+            "tag": "td",
+            "text": "一季度",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "td",
+            "text": "华东",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "td",
+            "text": "12",
+            "colspan": null,
+            "rowspan": null
+          }
+        ],
+        [
+          {
+            "tag": "td",
+            "text": "二季度",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "td",
+            "text": "华南",
+            "colspan": null,
+            "rowspan": null
+          },
+          {
+            "tag": "td",
+            "text": "34",
+            "colspan": null,
+            "rowspan": null
+          }
+        ],
+        [
+          {
+            "tag": "td",
+            "text": "合计",
+            "colspan": "2",
+            "rowspan": null
+          },
+          {
+            "tag": "td",
+            "text": "46",
+            "colspan": null,
+            "rowspan": null
+          }
+        ]
+      ]
+    }
+  ]
+}

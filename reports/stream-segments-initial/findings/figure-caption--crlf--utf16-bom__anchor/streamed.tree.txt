@@ -1,0 +1,3 @@
+<{http://www.w3.org/1999/xhtml}html> [] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text=None
+  <{http://www.w3.org/1999/xhtml}body> [] text='ÿþ<!DOCTYPE html>\n\n<html lang="zh-CN">\n\n<head>\n\n<meta charset="utf-8">\n\n<title>þVb_\x07h˜˜7h‹O</title>\n\n</head>\n\n<body>\n\n<h1>þVb_¡[\x05–</h1>\n\n<figure>\n\n<figcaption>þV 1\x1aÿAm\x06RµkMOn\x7f\nNq_ÍT\x07h˜˜\x08ÿ-N‡e caption\tÿ</figcaption>\n\n<img src="figure-1.png" alt=":y\x0faþVN">\n\n</figure>\n\n<figure>\n\n<figcaption>þV 2\x1aÿ,{ŒN*NþVb_\x07h˜˜\x0cÿ+T café \x0eNìb÷S\x08ÿèl\tÿ</figcaption>\n\n<img src="figure-2.png" alt=":y\x0faþVŒN">\n\n</figure>\n\n</body>\n\n</html>\n\n'

@@ -1,0 +1,77 @@
+[
+  {
+    "repro_id": "crlf-lone-cr-segment",
+    "description": "CRLF 中 CR 被单独切成一段时，换行被重复计入段落/文本值",
+    "payload_repr": "'<p>\\r\\n</p>'",
+    "boundaries": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "reference_encoding": "utf-8",
+    "streamed_encoding": "utf-8",
+    "tree_equal": true,
+    "reference_tree": "<{http://www.w3.org/1999/xhtml}html> [] text=None\n  <{http://www.w3.org/1999/xhtml}head> [] text=None\n  <{http://www.w3.org/1999/xhtml}body> [] text=None\n    <{http://www.w3.org/1999/xhtml}p> [] text='\\n'",
+    "streamed_tree": "<{http://www.w3.org/1999/xhtml}html> [] text=None\n  <{http://www.w3.org/1999/xhtml}head> [] text=None\n  <{http://www.w3.org/1999/xhtml}body> [] text=None\n    <{http://www.w3.org/1999/xhtml}p> [] text='\\n'"
+  },
+  {
+    "repro_id": "utf8-bom-tiny-byte-segments",
+    "description": "UTF-8 BOM 被 1 字节分段打散，预扫描短读导致 BOM 未消费、编码判定偏移",
+    "payload_repr": "b'\\xef\\xbb\\xbf<p></p>'",
+    "boundaries": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "reference_encoding": "utf-8",
+    "streamed_encoding": "utf-8",
+    "tree_equal": true,
+    "reference_tree": "<{http://www.w3.org/1999/xhtml}html> [] text=None\n  <{http://www.w3.org/1999/xhtml}head> [] text=None\n  <{http://www.w3.org/1999/xhtml}body> [] text=None\n    <{http://www.w3.org/1999/xhtml}p> [] text=None",
+    "streamed_tree": "<{http://www.w3.org/1999/xhtml}html> [] text=None\n  <{http://www.w3.org/1999/xhtml}head> [] text=None\n  <{http://www.w3.org/1999/xhtml}body> [] text=None\n    <{http://www.w3.org/1999/xhtml}p> [] text=None"
+  },
+  {
+    "repro_id": "utf16-bom-tiny-byte-segments",
+    "description": "UTF-16LE BOM 被 1 字节分段打散时 BOM 检测失败",
+    "payload_repr": "b'\\xff\\xfe<\\x00p\\x00>\\x00-N\\x87e<\\x00/\\x00p\\x00>\\x00'",
+    "boundaries": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "reference_encoding": "utf-16le",
+    "streamed_encoding": "utf-16le",
+    "tree_equal": true,
+    "reference_tree": "<{http://www.w3.org/1999/xhtml}html> [] text=None\n  <{http://www.w3.org/1999/xhtml}head> [] text=None\n  <{http://www.w3.org/1999/xhtml}body> [] text=None\n    <{http://www.w3.org/1999/xhtml}p> [] text='中文'",
+    "streamed_tree": "<{http://www.w3.org/1999/xhtml}html> [] text=None\n  <{http://www.w3.org/1999/xhtml}head> [] text=None\n  <{http://www.w3.org/1999/xhtml}body> [] text=None\n    <{http://www.w3.org/1999/xhtml}p> [] text='中文'"
+  }
+]

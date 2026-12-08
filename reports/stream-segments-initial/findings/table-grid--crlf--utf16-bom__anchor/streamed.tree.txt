@@ -1,0 +1,6 @@
+<{http://www.w3.org/1999/xhtml}html> [] text=None
+  <{http://www.w3.org/1999/xhtml}head> [] text=None
+  <{http://www.w3.org/1999/xhtml}body> [] text='ÿþ<!DOCTYPE html>\n\n<html lang="zh-CN">\n\n<head>\n\n<meta charset="utf-8">\n\n<title>hˆ'
+    <{http://www.w3.org/1999/xhtml}hÓ~„g7h‹o<�> [�t�i�t�l�e�=''] text='\n\n</head>\n\n<body>\n\n<h1>hˆ'
+      <{http://www.w3.org/1999/xhtml}h¡[–<�> [�h�1�=''] text='\n\n<table>\n\n<caption>hˆ 1\x1aÿc[¦^\nN¥bpenc</caption>\n\n<thead>\n\n<tr><th scope="col">c[¦^</th><th scope="col">0W:S</th><th scope="col">pe'
+        <{http://www.w3.org/1999/xhtml}p<�> [�t�h�=''] text='</tr>\n\n</thead>\n\n<tbody>\n\n<tr><td>Nc[¦^</td><td>NS\x1cN</td><td>12</td></tr>\n\n<tr><td>ŒNc[¦^</td><td>NSWS</td><td>34</td></tr>\n\n<tr><td colspan="2">\x08T¡‹</td><td>46</td></tr>\n\n</tbody>\n\n</table>\n\n</body>\n\n</html>\n\n'
