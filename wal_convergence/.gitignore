@@ -1,0 +1,6 @@
+# runtime artifacts produced by run_wal_check.py
+wal_runs/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
