@@ -1,0 +1,32 @@
+{
+  "info": {
+    "tag": "fs515e2e7828734b0b",
+    "started_utc": "2026-12-08T18:27:57Z",
+    "lab_peer": "0",
+    "old": {
+      "HOST": "10.4.1.2",
+      "PORT": "5432"
+    },
+    "new": {
+      "HOST": "10.4.1.3",
+      "PORT": "5432"
+    },
+    "python": "3.13.5",
+    "psycopg_version": "3.3.10",
+    "pq_impl": "binary",
+    "pq_version": 180007,
+    "psycopg_file": "/work/psycopg/psycopg/__init__.py"
+  },
+  "gates": {
+    "orchestrator_completed": {
+      "pass": false,
+      "detail": "orchestrator raised: ce/run_acceptance.py\", line 391, in run_orchestrator\n    old_w.ensure_schema()\n    ~~~~~~~~~~~~~~~~~~~^^\n  File \"/work/acceptance/bizwriter.py\", line 275, in ensure_schema\n    self.conn.execute(SCHEMA_SQL.format(table=self.table))\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/psycopg/psycopg/connection.py\", line 316, in execute\n    raise ex.with_traceback(None)\npsycopg.errors.SyntaxError: syntax error at or near \"window\"\nLINE 5:     window text NOT NULL,\n            ^\n"
+    }
+  },
+  "metrics": {},
+  "chaos": {},
+  "counts": {},
+  "fatal": "Traceback (most recent call last):\n  File \"/work/acceptance/run_acceptance.py\", line 391, in run_orchestrator\n    old_w.ensure_schema()\n    ~~~~~~~~~~~~~~~~~~~^^\n  File \"/work/acceptance/bizwriter.py\", line 275, in ensure_schema\n    self.conn.execute(SCHEMA_SQL.format(table=self.table))\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/psycopg/psycopg/connection.py\", line 316, in execute\n    raise ex.with_traceback(None)\npsycopg.errors.SyntaxError: syntax error at or near \"window\"\nLINE 5:     window text NOT NULL,\n            ^\n",
+  "elapsed_s": 0.0,
+  "verdict": "FAIL"
+}

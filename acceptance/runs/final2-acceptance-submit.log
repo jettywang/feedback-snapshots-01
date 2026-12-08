@@ -1,0 +1,57 @@
+peer 0
+[accept   25524.1 p0] run_acceptance main peer=0 tag=fs3aaba675bbc04ed7 cwd=/work
+[accept   25524.1 p0] EVENT orchestrator_start {"tag": "fs3aaba675bbc04ed7", "started_utc": "2026-12-08T18:53:02Z", "lab_peer": "0", "old": {"HOST": "10.4.2.2", "PORT": "5432"}, "new": {"HOST": "10.4.2.3", "PORT": "5432"}, "python": "3.13.5", "psycopg_version": "3.3.10", "pq_impl": "binary", "pq_version": 180007, "psycopg_file": "/work/psycopg/psycopg/__init__.py"}
+[accept   25524.1 p0] ORCH start tag=fs3aaba675bbc04ed7 old={'HOST': '10.4.2.2', 'PORT': '5432'} new={'HOST': '10.4.2.3', 'PORT': '5432'} psycopg=3.3.10/binary
+[accept   25524.1 p0] PHASE -> init target=old window=
+[accept   25524.1 p0] EVENT legacy_repro_start {}
+[accept   25524.1 p0] EVENT legacy_repro_done {"bug_reproduced": true, "claimed": 8, "actual": 0, "false_success": 8}
+[accept   25524.1 p0] LEGACY repro bug_reproduced=True naive_claims=8 actual=0 false_success=8
+[accept   25524.1 p0] PHASE -> hold-old target=old window=hold
+[accept   25524.1 p0] holding load line; measuring OLD solo benchmark on dedicated table
+[accept   25540.2 p0] PHASE -> solo-old target=old window=solo-old
+[accept   25550.2 p0] PHASE -> chaos-old target=old window=bg-chaos
+[accept   25550.2 p0] EVENT f1_start {}
+[accept   25550.2 p0] F1 clean segment status_counts={'committed': 3, 'failed': 0, 'not_executed': 0}
+[accept   25550.2 p0] EVENT f1_boundary_snapshot {"counts": {"committed": 0, "failed": 1, "not_executed": 7}, "sync_exc": "CheckViolation"}
+[accept   25550.2 p0] F1 boundary snapshot counts={'committed': 0, 'failed': 1, 'not_executed': 7} exc={'type': 'CheckViolation', 'sqlstate': '23514', 'message': 'new row for relation "biz_records" violates check constraint "biz_records_status_check"\nDETAIL:  Failing row contains (CHAOS-fs3aaba675bbc04ed7-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {"role": "mid-batch-constraint"}, fs3aaba675bbc04ed7, 2026-12-08 18:53:28.350739+00).'}
+[accept   25550.2 p0] PHASE -> drain-old target=old window=drain
+[accept   25550.4 p0] EVENT load_drained {"ok": true, "payload": {"peer": 1, "ts": 1796756008.366147, "windows": {"solo-old": {"window": "solo-old", "target": "old", "batches": 44, "rows": 2200, "committed": 2200, "failed": 0, "not_executed": 0, "first_mono": 25540.340127131, "last_mono": 25550.022315875}}, "totals": {"rows": 2200, "committed": 2200, "failed": 0, "not_executed": 0, "batches": 44}}}
+[accept   25550.4 p0] EVENT cutover_migration {"source_rows": 2203, "copied_statements": 2203, "dst_count": 2203}
+[accept   25550.4 p0] CUTOVER migration={'source_rows': 2203, 'copied_statements': 2203, 'dst_count': 2203}
+[accept   25550.4 p0] PHASE -> hold-new target=new window=hold
+[accept   25550.4 p0] holding load line; measuring NEW solo benchmark on dedicated table
+[accept   25566.5 p0] PHASE -> solo-new target=new window=solo-new
+[accept   25576.5 p0] PHASE -> interrupt-new target=new window=bg-new
+[accept   25576.6 p0] EVENT f2_round {"round": 0, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 48, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 80, "delay_s": 0.02, "terminate_returned": true, "at_monotonic": 25576.538}}
+[accept   25576.7 p0] EVENT f2_round {"round": 1, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 120, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 87, "delay_s": 0.12, "terminate_returned": true, "at_monotonic": 25576.698}}
+[accept   25576.7 p0] PHASE -> hold-final target=new window=hold
+[accept   25596.9 p0] EVENT paired_throughput {"ratio": 1.0, "old_median": 53368.2, "new_median": 53368.1}
+[accept   25596.9 p0] PAIRED throughput old=53368.2 new=53368.1 ratio=1.0
+[accept   25596.9 p0] PHASE -> done target=new window=done
+[accept   25598.1 p0] ===== ACCEPTANCE GATES =====
+[accept   25598.1 p0] GATE PASS orchestrator_completed: scenario timeline completed without orchestrator exception
+[accept   25598.1 p0] GATE PASS two_independent_postgres: OLD={'HOST': '10.4.2.2', 'PORT': '5432'} NEW={'HOST': '10.4.2.3', 'PORT': '5432'} impl=binary pq=180007
+[accept   25598.1 p0] GATE PASS legacy_bug_reproduced: naive ledger claimed 8 committed while 0 rows were durable; false_success=8
+[accept   25598.1 p0] GATE PASS f1_boundary_three_buckets: boundary snapshot counts={'committed': 0, 'failed': 1, 'not_executed': 7} sync_exc={'type': 'CheckViolation', 'sqlstate': '23514', 'message': 'new row for relation "biz_records" violates check constraint "biz_records_status_check"\nDETAIL:  Failing row contains (CHAOS-fs3aaba675bbc04ed7-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {"role": "mid-batch-constraint"}, fs3aaba675bbc04ed7, 2026-12-08 18:53:28.350739+00).'} (expected failed=1 poison p3, not_executed=7, committed=0 in the poison segment; the separate clean segment commits 3)
+[accept   25598.1 p0] GATE PASS f1_clean_segment_committed: clean keys c0-c2 present OLD=True NEW=True
+[accept   25598.1 p0] GATE PASS f1_poison_failed_everywhere: poison fs3aaba675bbc04ed7-p3 absent OLD=True absent NEW=True; receipt classified failed with 23514
+[accept   25598.1 p0] GATE PASS f1_not_executed_recovered_in_new: 7 boundary-not-executed keys replayed to NEW present=True; unexpectedly in OLD=[]
+[accept   25598.1 p0] GATE PASS f2_connection_interrupt_recovered: kill_observed=True connection_lost=True all_receipts_committed=True f2_keys=168 present_new=168 rounds=2
+[accept   25598.1 p0] GATE PASS normal_line_zero_failures: load totals={'rows': 4500, 'committed': 4500, 'failed': 0, 'not_executed': 0, 'batches': 90} receipt_agreement_mismatches=0 receipts=4679
+[accept   25598.1 p0] GATE PASS no_duplicate_records: duplicate biz_no groups OLD=0 NEW=0
+[accept   25598.1 p0] GATE PASS cutover_migration_complete: OLD rows=2203 NEW rows=4678; OLD keys missing in NEW=0 sample=[]
+[accept   25598.1 p0] GATE PASS throughput_at_least_85pct: SOLO dedicated-table median OLD=51044.2 tps NEW=53358.5 tps ratio=1.0453; PAIRED interleaved median OLD=53368.2 NEW=53368.1 ratio=1.0000 (primary, threshold 0.85); load paced solo ratio=1.0227; bench rounds=18 no_fast_error=True
+[accept   25598.1 p0] GATE PASS concurrent_load_kept_writing: normal rows OLD=2200 NEW=4500; load windows=['solo-old', 'solo-new', 'bg-new']
+[accept   25598.1 p0] METRICS {"old_solo_bench_rounds": [{"round": 0, "window": "bench-old-solo-r0", "seconds": 3.003, "rows_sent": 153088, "db_count": 153088, "tps": 50975.9, "fast_error": null}, {"round": 1, "window": "bench-old-solo-r1", "seconds": 3.001, "rows_sent": 143360, "db_count": 143360, "tps": 47776.1, "fast_error": null}, {"round": 2, "window": "bench-old-solo-r2", "seconds": 3.007, "rows_sent": 170752, "db_count": 170752, "tps": 56786.9, "fast_error": null}, {"round": 3, "window": "bench-old-solo-r3", "seconds": 3.001, "rows_sent": 171520, "db_count": 171520, "tps": 57161.1, "fast_error": null}, {"round": 4, "window": "bench-old-solo-r4", "seconds": 3.004, "rows_sent": 153344, "db_count": 153344, "tps": 51044.2, "fast_error": null}], "old_solo_tps_median": 51044.2, "load_solo_old_rows": 2200, "load_solo_old_tps": 219.8, "new_solo_bench_rounds": [{"round": 0, "window": "bench-new-solo-r0", "seconds": 3.018, "rows_sent": 173312, "db_count": 173312, "tps": 57424.4, "fast_error": null}, {"round": 1, "window": "bench-new-solo-r1", "seconds": 3.002, "rows_sent": 104704, "db_count": 104704, "tps": 34883.5, "fast_error": null}, {"round": 2, "window": "bench-new-solo-r2", "seconds": 3.004, "rows_sent": 174
+[accept   25598.1 p0] REPORT /work/acceptance/runs/fs3aaba675bbc04ed7/report.json
+[accept   25598.1 p0] ACCEPTANCE_VERDICT=PASS elapsed=74.0s
+[accept   25598.1 p0] EVENT orchestrator_done {"verdict": "PASS", "elapsed": 74.0}
+peer 1
+[accept   25524.0 p1] run_acceptance main peer=1 tag=fs3aaba675bbc04ed7 cwd=/work
+[accept   25524.2 p1] LOAD peer=1 connected OLD; tag=fs3aaba675bbc04ed7
+[accept   25550.2 p1] LOAD wrote load-drained marker
+[accept   25566.5 p1] LOAD switched target -> new
+[accept   25596.9 p1] LOAD received stop; finishing
+[accept   25596.9 p1] LOAD DONE totals={'rows': 4500, 'committed': 4500, 'failed': 0, 'not_executed': 0, 'batches': 90} windows=['solo-old', 'solo-new', 'bg-new']
+LOAD_ROLE_DONE {"rows": 4500, "committed": 4500, "failed": 0, "not_executed": 0, "batches": 90}
+LAB_EXIT=0

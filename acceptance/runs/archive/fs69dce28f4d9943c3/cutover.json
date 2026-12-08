@@ -1,0 +1,32 @@
+{
+  "migration": {
+    "source_rows": 651775,
+    "copied_statements": 651775,
+    "dst_count": 651775
+  },
+  "load_drained": true,
+  "load_drained_payload": {
+    "peer": 1,
+    "ts": 1796755055.8720202,
+    "windows": {
+      "solo-old": {
+        "window": "solo-old",
+        "target": "old",
+        "batches": 46,
+        "rows": 2300,
+        "committed": 2300,
+        "failed": 0,
+        "not_executed": 0,
+        "first_mono": 24578.745318743,
+        "last_mono": 24588.688110329
+      }
+    },
+    "totals": {
+      "rows": 2300,
+      "committed": 2300,
+      "failed": 0,
+      "not_executed": 0,
+      "batches": 46
+    }
+  }
+}

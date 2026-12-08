@@ -1,0 +1,13 @@
+{
+  "role": "load",
+  "peer": 1,
+  "tag": "fs515e2e7828734b0b",
+  "fatal": "Traceback (most recent call last):\n  File \"/work/acceptance/run_acceptance.py\", line 770, in run_load\n    raise RuntimeError(\"orchestrator schema_ready marker timed out\")\nRuntimeError: orchestrator schema_ready marker timed out\n",
+  "totals": {
+    "rows": 0,
+    "committed": 0,
+    "failed": 1,
+    "not_executed": 0
+  },
+  "windows": {}
+}

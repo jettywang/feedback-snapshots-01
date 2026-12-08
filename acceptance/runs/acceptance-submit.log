@@ -1,0 +1,46 @@
+peer 0
+[accept   24007.1 p0] run_acceptance main peer=0 tag=fs515e2e7828734b0b cwd=/work
+[accept   24007.1 p0] EVENT orchestrator_start {"tag": "fs515e2e7828734b0b", "started_utc": "2026-12-08T18:27:57Z", "lab_peer": "0", "old": {"HOST": "10.4.1.2", "PORT": "5432"}, "new": {"HOST": "10.4.1.3", "PORT": "5432"}, "python": "3.13.5", "psycopg_version": "3.3.10", "pq_impl": "binary", "pq_version": 180007, "psycopg_file": "/work/psycopg/psycopg/__init__.py"}
+[accept   24007.1 p0] ORCH start tag=fs515e2e7828734b0b old={'HOST': '10.4.1.2', 'PORT': '5432'} new={'HOST': '10.4.1.3', 'PORT': '5432'} psycopg=3.3.10/binary
+[accept   24007.1 p0] EVENT orchestrator_fatal {"fatal": "Traceback (most recent call last):\n  File \"/work/acceptance/run_acceptance.py\", line 391, in run_orchestrator\n    old_w.ensure_schema()\n    ~~~~~~~~~~~~~~~~~~~^^\n  File \"/work/acceptance/bizwriter.py\", line 275, in ensure_schema\n    self.conn.execute(SCHEMA_SQL.format(table=self.table))\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/psycopg/psycopg/connection.py\", line 316, in execute\n    raise ex.with_traceback(None)\npsycopg.errors.SyntaxError
+[accept   24007.1 p0] ORCH FATAL
+Traceback (most recent call last):
+  File "/work/acceptance/run_acceptance.py", line 391, in run_orchestrator
+    old_w.ensure_schema()
+    ~~~~~~~~~~~~~~~~~~~^^
+  File "/work/acceptance/bizwriter.py", line 275, in ensure_schema
+    self.conn.execute(SCHEMA_SQL.format(table=self.table))
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/psycopg/psycopg/connection.py", line 316, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.SyntaxError: syntax error at or near "window"
+LINE 5:     window text NOT NULL,
+            ^
+
+[accept   24007.1 p0] ===== ACCEPTANCE GATES =====
+[accept   24007.1 p0] GATE FAIL orchestrator_completed: orchestrator raised: ce/run_acceptance.py", line 391, in run_orchestrator
+    old_w.ensure_schema()
+    ~~~~~~~~~~~~~~~~~~~^^
+  File "/work/acceptance/bizwriter.py", line 275, in ensure_schema
+    self.conn.execute(SCHEMA_SQL.format(table=self.table))
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/psycopg/psycopg/connection.py", line 316, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.SyntaxError: syntax error at or near "window"
+LINE 5:     window text NOT NULL,
+            ^
+
+[accept   24007.1 p0] METRICS {}
+[accept   24007.1 p0] REPORT /work/acceptance/runs/fs515e2e7828734b0b/report.json
+[accept   24007.1 p0] ACCEPTANCE_VERDICT=FAIL elapsed=0.0s
+[accept   24007.1 p0] EVENT orchestrator_done {"verdict": "FAIL", "elapsed": 0.0}
+peer 1
+[accept   24007.1 p1] run_acceptance main peer=1 tag=fs515e2e7828734b0b cwd=/work
+[accept   24097.1 p1] LOAD FATAL
+Traceback (most recent call last):
+  File "/work/acceptance/run_acceptance.py", line 770, in run_load
+    raise RuntimeError("orchestrator schema_ready marker timed out")
+RuntimeError: orchestrator schema_ready marker timed out
+
+LOAD_ROLE_FAILED
+LAB_EXIT=1

@@ -1,0 +1,84 @@
+{
+  "table": "legacy_demo",
+  "keys": [
+    "LEG-fs3aaba675bbc04ed7-i0",
+    "LEG-fs3aaba675bbc04ed7-i1",
+    "LEG-fs3aaba675bbc04ed7-i2",
+    "LEG-fs3aaba675bbc04ed7-i3",
+    "LEG-fs3aaba675bbc04ed7-i4",
+    "LEG-fs3aaba675bbc04ed7-i5",
+    "LEG-fs3aaba675bbc04ed7-i6",
+    "LEG-fs3aaba675bbc04ed7-i7"
+  ],
+  "poison_index": 3,
+  "sync_exc": {
+    "type": "CheckViolation",
+    "sqlstate": "23514",
+    "message": "new row for relation \"legacy_demo\" violates check constraint \"legacy_demo_note_check\"\nDETAIL:  Failing row contains (LEG-fs3aaba675bbc04ed7-i3, 3, POISON)."
+  },
+  "cursor_evidence": [
+    {
+      "i": 0,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i0",
+      "cursor_status": "COMMAND_OK",
+      "rowcount": 1
+    },
+    {
+      "i": 1,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i1",
+      "cursor_status": "COMMAND_OK",
+      "rowcount": 1
+    },
+    {
+      "i": 2,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i2",
+      "cursor_status": "COMMAND_OK",
+      "rowcount": 1
+    },
+    {
+      "i": 3,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i3",
+      "cursor_status": "NO_RESULT_ATTACHED",
+      "rowcount": -1
+    },
+    {
+      "i": 4,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i4",
+      "cursor_status": "NO_RESULT_ATTACHED",
+      "rowcount": -1
+    },
+    {
+      "i": 5,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i5",
+      "cursor_status": "NO_RESULT_ATTACHED",
+      "rowcount": -1
+    },
+    {
+      "i": 6,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i6",
+      "cursor_status": "NO_RESULT_ATTACHED",
+      "rowcount": -1
+    },
+    {
+      "i": 7,
+      "biz_no": "LEG-fs3aaba675bbc04ed7-i7",
+      "cursor_status": "NO_RESULT_ATTACHED",
+      "rowcount": -1
+    }
+  ],
+  "naive_claimed_committed": 8,
+  "actual_rows_after_boundary": [],
+  "actual_count": 0,
+  "false_success_keys": [
+    "LEG-fs3aaba675bbc04ed7-i0",
+    "LEG-fs3aaba675bbc04ed7-i1",
+    "LEG-fs3aaba675bbc04ed7-i2",
+    "LEG-fs3aaba675bbc04ed7-i3",
+    "LEG-fs3aaba675bbc04ed7-i4",
+    "LEG-fs3aaba675bbc04ed7-i5",
+    "LEG-fs3aaba675bbc04ed7-i6",
+    "LEG-fs3aaba675bbc04ed7-i7"
+  ],
+  "bug_reproduced": true,
+  "mechanism": "pipeline segment between Sync points is one implicit transaction; the mid-segment CHECK error aborts/rolls back the segment and the later commands are PIPELINE_ABORTED, so enqueue-time/rowcount receipts overstate commit state"
+}

@@ -1,0 +1,11 @@
+{"ts": 1796755982.543, "mono": 25524.062, "event": "orchestrator_start", "tag": "fs3aaba675bbc04ed7", "started_utc": "2026-12-08T18:53:02Z", "lab_peer": "0", "old": {"HOST": "10.4.2.2", "PORT": "5432"}, "new": {"HOST": "10.4.2.3", "PORT": "5432"}, "python": "3.13.5", "psycopg_version": "3.3.10", "pq_impl": "binary", "pq_version": 180007, "psycopg_file": "/work/psycopg/psycopg/__init__.py"}
+{"ts": 1796755982.573, "mono": 25524.092, "event": "legacy_repro_start"}
+{"ts": 1796755982.577, "mono": 25524.096, "event": "legacy_repro_done", "bug_reproduced": true, "claimed": 8, "actual": 0, "false_success": 8}
+{"ts": 1796756008.347, "mono": 25550.203, "event": "f1_start"}
+{"ts": 1796756008.352, "mono": 25550.209, "event": "f1_boundary_snapshot", "counts": {"committed": 0, "failed": 1, "not_executed": 7}, "sync_exc": "CheckViolation"}
+{"ts": 1796756008.505, "mono": 25550.362, "event": "load_drained", "ok": true, "payload": {"peer": 1, "ts": 1796756008.366147, "windows": {"solo-old": {"window": "solo-old", "target": "old", "batches": 44, "rows": 2200, "committed": 2200, "failed": 0, "not_executed": 0, "first_mono": 25540.340127131, "last_mono": 25550.022315875}}, "totals": {"rows": 2200, "committed": 2200, "failed": 0, "not_executed": 0, "batches": 44}}}
+{"ts": 1796756008.544, "mono": 25550.401, "event": "cutover_migration", "source_rows": 2203, "copied_statements": 2203, "dst_count": 2203}
+{"ts": 1796756034.479, "mono": 25576.561, "event": "f2_round", "round": 0, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 48, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 80, "delay_s": 0.02, "terminate_returned": true, "at_monotonic": 25576.538}}
+{"ts": 1796756034.662, "mono": 25576.745, "event": "f2_round", "round": 1, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 120, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 87, "delay_s": 0.12, "terminate_returned": true, "at_monotonic": 25576.698}}
+{"ts": 1796756054.567, "mono": 25596.876, "event": "paired_throughput", "ratio": 1.0, "old_median": 53368.2, "new_median": 53368.1}
+{"ts": 1796756055.794, "mono": 25598.102, "event": "orchestrator_done", "verdict": "PASS", "elapsed": 74.0}

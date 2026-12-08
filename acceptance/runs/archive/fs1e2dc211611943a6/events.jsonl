@@ -1,0 +1,10 @@
+{"ts": 1796755417.036, "mono": 24952.411, "event": "orchestrator_start", "tag": "fs1e2dc211611943a6", "started_utc": "2026-12-08T18:43:37Z", "lab_peer": "0", "old": {"HOST": "10.4.2.2", "PORT": "5432"}, "new": {"HOST": "10.4.2.3", "PORT": "5432"}, "python": "3.13.5", "psycopg_version": "3.3.10", "pq_impl": "binary", "pq_version": 180007, "psycopg_file": "/work/psycopg/psycopg/__init__.py"}
+{"ts": 1796755417.06, "mono": 24952.435, "event": "legacy_repro_start"}
+{"ts": 1796755417.066, "mono": 24952.44, "event": "legacy_repro_done", "bug_reproduced": true, "claimed": 8, "actual": 0, "false_success": 8}
+{"ts": 1796755438.963, "mono": 24974.554, "event": "f1_start"}
+{"ts": 1796755438.971, "mono": 24974.562, "event": "f1_boundary_snapshot", "counts": {"committed": 0, "failed": 1, "not_executed": 7}, "sync_exc": "CheckViolation"}
+{"ts": 1796755439.129, "mono": 24974.721, "event": "load_drained", "ok": true, "payload": {"peer": 1, "ts": 1796755439.0573945, "windows": {"solo-old": {"window": "solo-old", "target": "old", "batches": 42, "rows": 2100, "committed": 2100, "failed": 0, "not_executed": 0, "first_mono": 24964.653580734, "last_mono": 24974.441991529}}, "totals": {"rows": 2100, "committed": 2100, "failed": 0, "not_executed": 0, "batches": 42}}}
+{"ts": 1796755453.104, "mono": 24988.805, "event": "cutover_migration", "source_rows": 532023, "copied_statements": 532023, "dst_count": 532023}
+{"ts": 1796755475.562, "mono": 25011.478, "event": "f2_round", "round": 0, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 48, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 78, "delay_s": 0.02, "terminate_returned": true, "at_monotonic": 25011.447}}
+{"ts": 1796755475.747, "mono": 25011.663, "event": "f2_round", "round": 1, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 120, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 86, "delay_s": 0.12, "terminate_returned": true, "at_monotonic": 25011.608}}
+{"ts": 1796755477.979, "mono": 25014.002, "event": "orchestrator_done", "verdict": "FAIL", "elapsed": 61.6}

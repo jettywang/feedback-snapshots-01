@@ -1,0 +1,44 @@
+{
+  "role": "load",
+  "peer": 1,
+  "tag": "fs3aaba675bbc04ed7",
+  "batches": 90,
+  "windows": {
+    "solo-old": {
+      "window": "solo-old",
+      "target": "old",
+      "batches": 44,
+      "rows": 2200,
+      "committed": 2200,
+      "failed": 0,
+      "not_executed": 0
+    },
+    "solo-new": {
+      "window": "solo-new",
+      "target": "new",
+      "batches": 45,
+      "rows": 2250,
+      "committed": 2250,
+      "failed": 0,
+      "not_executed": 0
+    },
+    "bg-new": {
+      "window": "bg-new",
+      "target": "new",
+      "batches": 1,
+      "rows": 50,
+      "committed": 50,
+      "failed": 0,
+      "not_executed": 0
+    }
+  },
+  "totals": {
+    "rows": 4500,
+    "committed": 4500,
+    "failed": 0,
+    "not_executed": 0,
+    "batches": 90
+  },
+  "receipt_log": "/work/acceptance/runs/fs3aaba675bbc04ed7/receipts-load-p1.jsonl",
+  "finished_utc": "2026-12-08T18:54:14Z"
+}

@@ -1,0 +1,111 @@
+{
+  "phase": "f1-pre-cutover-sync-boundary",
+  "target": "OLD",
+  "sync_exc": {
+    "type": "CheckViolation",
+    "sqlstate": "23514",
+    "message": "new row for relation \"biz_records\" violates check constraint \"biz_records_status_check\"\nDETAIL:  Failing row contains (CHAOS-fs1e2dc211611943a6-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {\"role\": \"mid-batch-constraint\"}, fs1e2dc211611943a6, 2026-12-08 18:43:58.96803+00)."
+  },
+  "items": [
+    {
+      "i": 0,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p0",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "COMMAND_OK",
+        "sqlstate": null,
+        "rowcount": 1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 1,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p1",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "COMMAND_OK",
+        "sqlstate": null,
+        "rowcount": 1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 2,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p2",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "COMMAND_OK",
+        "sqlstate": null,
+        "rowcount": 1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 3,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p3",
+      "boundary_status": "failed",
+      "cursor_signal": {
+        "cursor_status": "NO_RESULT_ATTACHED",
+        "rowcount": -1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 4,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p4",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "NO_RESULT_ATTACHED",
+        "rowcount": -1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 5,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p5",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "NO_RESULT_ATTACHED",
+        "rowcount": -1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 6,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p6",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "NO_RESULT_ATTACHED",
+        "rowcount": -1
+      },
+      "in_target_db_after_boundary": false
+    },
+    {
+      "i": 7,
+      "biz_no": "CHAOS-fs1e2dc211611943a6-p7",
+      "boundary_status": "not_executed",
+      "cursor_signal": {
+        "cursor_status": "NO_RESULT_ATTACHED",
+        "rowcount": -1
+      },
+      "in_target_db_after_boundary": false
+    }
+  ],
+  "counts": {
+    "committed": 0,
+    "failed": 1,
+    "not_executed": 7
+  },
+  "clean_committed_segment": {
+    "keys": [
+      "CHAOS-fs1e2dc211611943a6-c0",
+      "CHAOS-fs1e2dc211611943a6-c1",
+      "CHAOS-fs1e2dc211611943a6-c2"
+    ],
+    "outcome_counts": {
+      "committed": 3,
+      "failed": 0,
+      "not_executed": 0
+    }
+  }
+}

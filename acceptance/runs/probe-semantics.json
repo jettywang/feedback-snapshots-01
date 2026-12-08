@@ -1,0 +1,110 @@
+{
+  "tag": "fsa5732b2722b14c7b",
+  "checks": [
+    {
+      "name": "mid_batch_constraint",
+      "sync_exc_type": "AttributeError",
+      "sync_exc_sqlstate": null,
+      "sync_exc_msg": "'_GeneratorContextManager' object has no attribute 'sync'",
+      "per_item": [
+        {
+          "i": 0,
+          "key": "fsa5732b2722b14c7b-m0",
+          "cursor_status": "COMMAND_OK",
+          "sqlstate": null
+        },
+        {
+          "i": 1,
+          "key": "fsa5732b2722b14c7b-m1",
+          "cursor_status": "COMMAND_OK",
+          "sqlstate": null
+        },
+        {
+          "i": 2,
+          "key": "fsa5732b2722b14c7b-m2",
+          "cursor_status": "COMMAND_OK",
+          "sqlstate": null
+        },
+        {
+          "i": 3,
+          "key": "fsa5732b2722b14c7b-m3",
+          "cursor_status": "NO_RESULT_ATTACHED",
+          "sqlstate": null
+        },
+        {
+          "i": 4,
+          "key": "fsa5732b2722b14c7b-m4",
+          "cursor_status": "NO_RESULT_ATTACHED",
+          "sqlstate": null
+        },
+        {
+          "i": 5,
+          "key": "fsa5732b2722b14c7b-m5",
+          "cursor_status": "NO_RESULT_ATTACHED",
+          "sqlstate": null
+        },
+        {
+          "i": 6,
+          "key": "fsa5732b2722b14c7b-m6",
+          "cursor_status": "NO_RESULT_ATTACHED",
+          "sqlstate": null
+        },
+        {
+          "i": 7,
+          "key": "fsa5732b2722b14c7b-m7",
+          "cursor_status": "NO_RESULT_ATTACHED",
+          "sqlstate": null
+        }
+      ],
+      "landed_keys": [],
+      "committed_before_failure": [
+        "fsa5732b2722b14c7b-m0",
+        "fsa5732b2722b14c7b-m1",
+        "fsa5732b2722b14c7b-m2"
+      ],
+      "poison_key": "fsa5732b2722b14c7b-m3",
+      "later_keys": [
+        "fsa5732b2722b14c7b-m4",
+        "fsa5732b2722b14c7b-m5",
+        "fsa5732b2722b14c7b-m6",
+        "fsa5732b2722b14c7b-m7"
+      ]
+    },
+    {
+      "name": "abort_recovery",
+      "error_stmt": "UndefinedTable:42P01",
+      "next_stmt": "PipelineAborted:None",
+      "sync": "ok",
+      "after_sync_value": 2,
+      "c1_value": 1
+    },
+    {
+      "name": "connection_kill_reconcile",
+      "writer_pid": 80,
+      "terminate_returned": true,
+      "writer_exc": "psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.",
+      "writer_sqlstate": null,
+      "thread_alive": false,
+      "landed_count": 0,
+      "missing_count": 120,
+      "missing_sample": [
+        "fsa5732b2722b14c7b-k0",
+        "fsa5732b2722b14c7b-k1",
+        "fsa5732b2722b14c7b-k2",
+        "fsa5732b2722b14c7b-k3",
+        "fsa5732b2722b14c7b-k4",
+        "fsa5732b2722b14c7b-k5",
+        "fsa5732b2722b14c7b-k6",
+        "fsa5732b2722b14c7b-k7",
+        "fsa5732b2722b14c7b-k8",
+        "fsa5732b2722b14c7b-k9"
+      ],
+      "after_replay_count": 120,
+      "duplicate_key_groups": 0
+    }
+  ],
+  "psycopg_version": "3.3.10",
+  "impl": "binary",
+  "pq_version": 180007,
+  "psycopg_file": "/work/psycopg/psycopg/__init__.py"
+}

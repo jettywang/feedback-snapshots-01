@@ -1,0 +1,49 @@
+Traceback (most recent call last):
+  File "/work/acceptance/run_acceptance.py", line 886, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/work/acceptance/run_acceptance.py", line 881, in main
+    return run_orchestrator()
+  File "/work/acceptance/run_acceptance.py", line 546, in run_orchestrator
+    verdict = "PASS" if all(g.get("pass") for g in report["gates"].values()) and report["gates"] else "FAIL"
+                        ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/acceptance/run_acceptance.py", line 546, in <genexpr>
+    verdict = "PASS" if all(g.get("pass") for g in report["gates"].values()) and report["gates"] else "FAIL"
+                            ^^^^^
+AttributeError: 'tuple' object has no attribute 'get'
+peer 0
+[accept   24566.6 p0] run_acceptance main peer=0 tag=fs69dce28f4d9943c3 cwd=/work
+[accept   24566.6 p0] EVENT orchestrator_start {"tag": "fs69dce28f4d9943c3", "started_utc": "2026-12-08T18:37:13Z", "lab_peer": "0", "old": {"HOST": "10.4.1.2", "PORT": "5432"}, "new": {"HOST": "10.4.1.3", "PORT": "5432"}, "python": "3.13.5", "psycopg_version": "3.3.10", "pq_impl": "binary", "pq_version": 180007, "psycopg_file": "/work/psycopg/psycopg/__init__.py"}
+[accept   24566.6 p0] ORCH start tag=fs69dce28f4d9943c3 old={'HOST': '10.4.1.2', 'PORT': '5432'} new={'HOST': '10.4.1.3', 'PORT': '5432'} psycopg=3.3.10/binary
+[accept   24566.6 p0] PHASE -> init target=old window=
+[accept   24566.6 p0] EVENT legacy_repro_start {}
+[accept   24566.6 p0] EVENT legacy_repro_done {"bug_reproduced": true, "claimed": 8, "actual": 0, "false_success": 8}
+[accept   24566.6 p0] LEGACY repro bug_reproduced=True naive_claims=8 actual=0 false_success=8
+[accept   24566.6 p0] PHASE -> hold-old target=old window=hold
+[accept   24566.6 p0] holding load line; measuring OLD solo benchmark
+[accept   24578.7 p0] PHASE -> solo-old target=old window=solo-old
+[accept   24588.7 p0] PHASE -> chaos-old target=old window=bg-chaos
+[accept   24588.7 p0] EVENT f1_start {}
+[accept   24588.7 p0] F1 clean segment status_counts={'committed': 3, 'failed': 0, 'not_executed': 0}
+[accept   24588.7 p0] EVENT f1_boundary_snapshot {"counts": {"committed": 0, "failed": 1, "not_executed": 7}, "sync_exc": "CheckViolation"}
+[accept   24588.7 p0] F1 boundary snapshot counts={'committed': 0, 'failed': 1, 'not_executed': 7} exc={'type': 'CheckViolation', 'sqlstate': '23514', 'message': 'new row for relation "biz_records" violates check constraint "biz_records_status_check"\nDETAIL:  Failing row contains (CHAOS-fs69dce28f4d9943c3-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {"role": "mid-batch-constraint"}, fs69dce28f4d9943c3, 2026-12-08 18:37:35.684001+00).'}
+[accept   24588.7 p0] PHASE -> drain-old target=old window=drain
+[accept   24589.0 p0] EVENT load_drained {"ok": true, "payload": {"peer": 1, "ts": 1796755055.8720202, "windows": {"solo-old": {"window": "solo-old", "target": "old", "batches": 46, "rows": 2300, "committed": 2300, "failed": 0, "not_executed": 0, "first_mono": 24578.745318743, "last_mono": 24588.688110329}}, "totals": {"rows": 2300, "committed": 2300, "failed": 0, "not_executed": 0, "batches": 46}}}
+[accept   24604.2 p0] EVENT cutover_migration {"source_rows": 651775, "copied_statements": 651775, "dst_count": 651775}
+[accept   24604.2 p0] CUTOVER migration={'source_rows': 651775, 'copied_statements': 651775, 'dst_count': 651775}
+[accept   24604.2 p0] PHASE -> hold-new target=new window=hold
+[accept   24604.2 p0] holding load line; measuring NEW solo benchmark
+[accept   24616.3 p0] PHASE -> solo-new target=new window=solo-new
+[accept   24626.3 p0] PHASE -> interrupt-new target=new window=bg-new
+[accept   24626.4 p0] EVENT f2_round {"round": 0, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 48, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 80, "delay_s": 0.02, "terminate_returned": true, "at_monotonic": 24626.37}}
+[accept   24626.6 p0] EVENT f2_round {"round": 1, "fast_exc": {}, "connection_bad_after_fast": true, "present_after_fast": 0, "status_counts": {"committed": 120, "failed": 0, "not_executed": 0}, "kill": {"side": "new", "pid": 88, "delay_s": 0.12, "terminate_returned": true, "at_monotonic": 24626.527}}
+[accept   24626.6 p0] PHASE -> done target=new window=done
+peer 1
+[accept   24566.5 p1] run_acceptance main peer=1 tag=fs69dce28f4d9943c3 cwd=/work
+[accept   24566.7 p1] LOAD peer=1 connected OLD; tag=fs69dce28f4d9943c3
+[accept   24588.9 p1] LOAD wrote load-drained marker
+[accept   24616.4 p1] LOAD switched target -> new
+[accept   24626.7 p1] LOAD received stop; finishing
+[accept   24626.7 p1] LOAD DONE totals={'rows': 4650, 'committed': 4650, 'failed': 0, 'not_executed': 0, 'batches': 93} windows=['solo-old', 'solo-new', 'bg-new']
+LOAD_ROLE_DONE {"rows": 4650, "committed": 4650, "failed": 0, "not_executed": 0, "batches": 93}
+LAB_EXIT=1

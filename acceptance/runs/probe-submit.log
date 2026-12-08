@@ -1,0 +1,31 @@
+error ignored terminating <psycopg.Pipeline [IDLE, pipeline=ON] (host=10.4.1.2 database=lab) at 0xffffa8166ba0>: new row for relation "probe_mid_fsa5732b2722b14c7b" violates check constraint "probe_mid_fsa5732b2722b14c7b_note_check"
+DETAIL:  Failing row contains (fsa5732b2722b14c7b-m3, 3, POISON).
+error ignored terminating <psycopg.Pipeline [BAD] at 0xffffa7fe5310>: the connection is lost
+[probe   540.01] psycopg=3.3.10 impl=binary pq_version=180007 file=/work/psycopg/psycopg/__init__.py
+[probe   540.01] OLD=10.4.1.2:5432 NEW=10.4.1.3:5432 peer=0 experiment=fsa5732b2722b14c7b
+[probe   540.01] == probe 1: mid-batch CHECK failure, whole batch queued before sync ==
+[probe   540.02] sync raised AttributeError sqlstate=None: '_GeneratorContextManager' object has no attribute 'sync'
+[probe   540.02]   item 0 fsa5732b2722b14c7b-m0 -> COMMAND_OK sqlstate=None rowcount=1
+[probe   540.02]   item 1 fsa5732b2722b14c7b-m1 -> COMMAND_OK sqlstate=None rowcount=1
+[probe   540.02]   item 2 fsa5732b2722b14c7b-m2 -> COMMAND_OK sqlstate=None rowcount=1
+[probe   540.02]   item 3 fsa5732b2722b14c7b-m3 -> NO_RESULT_ATTACHED sqlstate=None rowcount=-1
+[probe   540.02]   item 4 fsa5732b2722b14c7b-m4 -> NO_RESULT_ATTACHED sqlstate=None rowcount=-1
+[probe   540.02]   item 5 fsa5732b2722b14c7b-m5 -> NO_RESULT_ATTACHED sqlstate=None rowcount=-1
+[probe   540.02]   item 6 fsa5732b2722b14c7b-m6 -> NO_RESULT_ATTACHED sqlstate=None rowcount=-1
+[probe   540.02]   item 7 fsa5732b2722b14c7b-m7 -> NO_RESULT_ATTACHED sqlstate=None rowcount=-1
+[probe   540.03] landed rows: []
+[probe   540.03] CHECK mid_batch_constraint: {"sync_exc_type": "AttributeError", "sync_exc_sqlstate": null, "sync_exc_msg": "'_GeneratorContextManager' object has no attribute 'sync'", "per_item": [{"i": 0, "key": "fsa5732b2722b14c7b-m0", "cursor_status": "COMMAND_OK", "sqlstate": null}, {"i": 1, "key": "fsa5732b2722b14c7b-m1", "cursor_status": "COMMAND_OK", "sqlstate": null}, {"i": 2, "key": "fsa5732b2722b14c7b-m2", "cursor_status": "COMMAND_OK", "sqlstate": null}, {"i": 3, "key": "fsa5732b2722b14c7b-m3", "cursor_status": "NO_RESULT_ATTACHED", "sqlstate": null}, {"i": 4, "key": "fsa5732b2722b14c7b-m4", "cursor_status": "NO_RESULT_ATTACHED", "sqlstate": null}, {"i": 5, "key": "fsa5732b2722b14c7b-m5", "cursor_status": "NO_RESULT_ATTACHED", "sqlstate": null}, {"i": 6, "key": "fsa5732b2722b14c7b-m6", "cursor_status": "NO_RESULT_ATTACHED", "sqlstate": null}, {"i": 7, "key": "fsa5732b2722b14c7b-m7", "cursor_status": "NO_RESULT_ATTACHED", "sqlstate": null}], "landed_keys": [], "committed_before_failure": ["fsa5732b2722b14c7b-m0", "fsa5732b2722b14c7b-m1", "fsa5732b2722b14c7b-m2"], "poison_key": "fsa5732b2722b14c7b-m3", "later_keys": ["fsa5732b2722b14c7b-m4", "fsa5732b2722b14c7b-m5", "fsa5732b2722b14c7b-m6", "fsa5732b2722b14c7b-m7"]}
+[probe   540.03] == probe 2: error then next statement sees PipelineAborted; sync restores ==
+[probe   540.03] error statement raised UndefinedTable:42P01
+[probe   540.03] next statement raised PipelineAborted:None
+[probe   540.03] CHECK abort_recovery: {"error_stmt": "UndefinedTable:42P01", "next_stmt": "PipelineAborted:None", "sync": "ok", "after_sync_value": 2, "c1_value": 1}
+[probe   540.03] == probe 3: terminate writer backend mid-pipeline, reconcile by key ==
+[probe   540.04] writer backend pid=80
+[probe   540.10] pg_terminate_backend -> True
+[probe   540.15] writer thread caught psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+[probe   540.67] CHECK connection_kill_reconcile: {"writer_pid": 80, "terminate_returned": true, "writer_exc": "psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.", "writer_sqlstate": null, "thread_alive": false, "landed_count": 0, "missing_count": 120, "missing_sample": ["fsa5732b2722b14c7b-k0", "fsa5732b2722b14c7b-k1", "fsa5732b2722b14c7b-k2", "fsa5732b2722b14c7b-k3", "fsa5732b2722b14c7b-k4", "fsa5732b2722b14c7b-k5", "fsa5732b2722b14c7b-k6", "fsa5732b2722b14c7b-k7", "fsa5732b2722b14c7b-k8", "fsa5732b2722b14c7b-k9"], "after_replay_count": 120, "duplicate_key_groups": 0}
+[probe   540.68] wrote /work/acceptance/runs/probe-semantics.json
+PROBE_SEMANTICS_DONE
+LAB_EXIT=0

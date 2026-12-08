@@ -1,0 +1,24 @@
+{
+  "peer": 1,
+  "ts": 1796755439.0573945,
+  "windows": {
+    "solo-old": {
+      "window": "solo-old",
+      "target": "old",
+      "batches": 42,
+      "rows": 2100,
+      "committed": 2100,
+      "failed": 0,
+      "not_executed": 0,
+      "first_mono": 24964.653580734,
+      "last_mono": 24974.441991529
+    }
+  },
+  "totals": {
+    "rows": 2100,
+    "committed": 2100,
+    "failed": 0,
+    "not_executed": 0,
+    "batches": 42
+  }
+}

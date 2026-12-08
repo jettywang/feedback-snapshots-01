@@ -1,0 +1,470 @@
+{
+  "info": {
+    "tag": "fs1e2dc211611943a6",
+    "started_utc": "2026-12-08T18:43:37Z",
+    "lab_peer": "0",
+    "old": {
+      "HOST": "10.4.2.2",
+      "PORT": "5432"
+    },
+    "new": {
+      "HOST": "10.4.2.3",
+      "PORT": "5432"
+    },
+    "python": "3.13.5",
+    "psycopg_version": "3.3.10",
+    "pq_impl": "binary",
+    "pq_version": 180007,
+    "psycopg_file": "/work/psycopg/psycopg/__init__.py"
+  },
+  "gates": {
+    "orchestrator_completed": {
+      "name": "orchestrator_completed",
+      "pass": true,
+      "detail": "scenario timeline completed without orchestrator exception"
+    },
+    "two_independent_postgres": {
+      "name": "two_independent_postgres",
+      "pass": true,
+      "detail": "OLD={'HOST': '10.4.2.2', 'PORT': '5432'} NEW={'HOST': '10.4.2.3', 'PORT': '5432'} impl=binary pq=180007"
+    },
+    "legacy_bug_reproduced": {
+      "name": "legacy_bug_reproduced",
+      "pass": true,
+      "detail": "naive ledger claimed 8 committed while 0 rows were durable; false_success=8"
+    },
+    "f1_boundary_three_buckets": {
+      "name": "f1_boundary_three_buckets",
+      "pass": true,
+      "detail": "boundary snapshot counts={'committed': 0, 'failed': 1, 'not_executed': 7} sync_exc={'type': 'CheckViolation', 'sqlstate': '23514', 'message': 'new row for relation \"biz_records\" violates check constraint \"biz_records_status_check\"\\nDETAIL:  Failing row contains (CHAOS-fs1e2dc211611943a6-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {\"role\": \"mid-batch-constraint\"}, fs1e2dc211611943a6, 2026-12-08 18:43:58.96803+00).'} (expected failed=1 poison p3, not_executed=7, committed=0 in the poison segment; the separate clean segment commits 3)"
+    },
+    "f1_clean_segment_committed": {
+      "name": "f1_clean_segment_committed",
+      "pass": true,
+      "detail": "clean keys c0-c2 present OLD=True NEW=True"
+    },
+    "f1_poison_failed_everywhere": {
+      "name": "f1_poison_failed_everywhere",
+      "pass": true,
+      "detail": "poison fs1e2dc211611943a6-p3 absent OLD=True absent NEW=True; receipt classified failed with 23514"
+    },
+    "f1_not_executed_recovered_in_new": {
+      "name": "f1_not_executed_recovered_in_new",
+      "pass": true,
+      "detail": "7 boundary-not-executed keys replayed to NEW present=True; unexpectedly in OLD=[]"
+    },
+    "f2_connection_interrupt_recovered": {
+      "name": "f2_connection_interrupt_recovered",
+      "pass": true,
+      "detail": "kill_observed=True connection_lost=True all_receipts_committed=True f2_keys=168 present_new=168 rounds=2"
+    },
+    "normal_line_zero_failures": {
+      "name": "normal_line_zero_failures",
+      "pass": true,
+      "detail": "load totals={'rows': 4450, 'committed': 4450, 'failed': 0, 'not_executed': 0, 'batches': 89} receipt_agreement_mismatches=0 receipts=4629"
+    },
+    "no_duplicate_records": {
+      "name": "no_duplicate_records",
+      "pass": true,
+      "detail": "duplicate biz_no groups OLD=0 NEW=0"
+    },
+    "cutover_migration_complete": {
+      "name": "cutover_migration_complete",
+      "pass": true,
+      "detail": "OLD rows=532023 NEW rows=926740; OLD keys missing in NEW=0 sample=[]"
+    },
+    "throughput_at_least_85pct": {
+      "name": "throughput_at_least_85pct",
+      "pass": false,
+      "detail": "OLD solo median=44013.0 tps, NEW solo median=34243.8 tps, ratio=0.7780 (threshold 0.85); load solo ratio=1.0952"
+    },
+    "concurrent_load_kept_writing": {
+      "name": "concurrent_load_kept_writing",
+      "pass": true,
+      "detail": "normal rows OLD=2100 NEW=4450; load windows=['solo-old', 'solo-new', 'bg-new']"
+    }
+  },
+  "metrics": {
+    "old_solo_bench_rounds": [
+      {
+        "round": 0,
+        "window": "bench-old-solo-r0",
+        "seconds": 4.007,
+        "rows_sent": 185088,
+        "db_count": 185088,
+        "tps": 46189.5,
+        "fast_error": null
+      },
+      {
+        "round": 1,
+        "window": "bench-old-solo-r1",
+        "seconds": 4.002,
+        "rows_sent": 176128,
+        "db_count": 176128,
+        "tps": 44013.0,
+        "fast_error": null
+      },
+      {
+        "round": 2,
+        "window": "bench-old-solo-r2",
+        "seconds": 4.005,
+        "rows_sent": 168704,
+        "db_count": 168704,
+        "tps": 42123.0,
+        "fast_error": null
+      }
+    ],
+    "old_solo_tps_median": 44013.0,
+    "load_solo_old_rows": 2100,
+    "load_solo_old_tps": 209.4,
+    "new_solo_bench_rounds": [
+      {
+        "round": 0,
+        "window": "bench-new-solo-r0",
+        "seconds": 4.002,
+        "rows_sent": 89856,
+        "db_count": 89856,
+        "tps": 22452.2,
+        "fast_error": null
+      },
+      {
+        "round": 1,
+        "window": "bench-new-solo-r1",
+        "seconds": 4.523,
+        "rows_sent": 154880,
+        "db_count": 154880,
+        "tps": 34243.8,
+        "fast_error": null
+      },
+      {
+        "round": 2,
+        "window": "bench-new-solo-r2",
+        "seconds": 4.004,
+        "rows_sent": 147456,
+        "db_count": 147456,
+        "tps": 36823.0,
+        "fast_error": null
+      }
+    ],
+    "new_solo_tps_median": 34243.8,
+    "throughput_ratio": 0.778,
+    "load_solo_new_rows": 2300,
+    "load_solo_new_tps": 229.6,
+    "load_solo_ratio": 1.0952
+  },
+  "chaos": {
+    "f1_boundary_snapshot": {
+      "phase": "f1-pre-cutover-sync-boundary",
+      "target": "OLD",
+      "sync_exc": {
+        "type": "CheckViolation",
+        "sqlstate": "23514",
+        "message": "new row for relation \"biz_records\" violates check constraint \"biz_records_status_check\"\nDETAIL:  Failing row contains (CHAOS-fs1e2dc211611943a6-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {\"role\": \"mid-batch-constraint\"}, fs1e2dc211611943a6, 2026-12-08 18:43:58.96803+00)."
+      },
+      "items": [
+        {
+          "i": 0,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p0",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "COMMAND_OK",
+            "sqlstate": null,
+            "rowcount": 1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 1,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p1",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "COMMAND_OK",
+            "sqlstate": null,
+            "rowcount": 1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 2,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p2",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "COMMAND_OK",
+            "sqlstate": null,
+            "rowcount": 1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 3,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p3",
+          "boundary_status": "failed",
+          "cursor_signal": {
+            "cursor_status": "NO_RESULT_ATTACHED",
+            "rowcount": -1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 4,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p4",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "NO_RESULT_ATTACHED",
+            "rowcount": -1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 5,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p5",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "NO_RESULT_ATTACHED",
+            "rowcount": -1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 6,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p6",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "NO_RESULT_ATTACHED",
+            "rowcount": -1
+          },
+          "in_target_db_after_boundary": false
+        },
+        {
+          "i": 7,
+          "biz_no": "CHAOS-fs1e2dc211611943a6-p7",
+          "boundary_status": "not_executed",
+          "cursor_signal": {
+            "cursor_status": "NO_RESULT_ATTACHED",
+            "rowcount": -1
+          },
+          "in_target_db_after_boundary": false
+        }
+      ],
+      "counts": {
+        "committed": 0,
+        "failed": 1,
+        "not_executed": 7
+      },
+      "clean_committed_segment": {
+        "keys": [
+          "CHAOS-fs1e2dc211611943a6-c0",
+          "CHAOS-fs1e2dc211611943a6-c1",
+          "CHAOS-fs1e2dc211611943a6-c2"
+        ],
+        "outcome_counts": {
+          "committed": 3,
+          "failed": 0,
+          "not_executed": 0
+        }
+      }
+    },
+    "f1_recovered_replay": {
+      "count": 7,
+      "status_counts": {
+        "committed": 7,
+        "failed": 0,
+        "not_executed": 0
+      },
+      "batch_id": "df91925186464286"
+    },
+    "f1_poison_new": {
+      "status_counts": {
+        "committed": 0,
+        "failed": 1,
+        "not_executed": 0
+      },
+      "receipt": {
+        "biz_no": "CHAOS-fs1e2dc211611943a6-p3",
+        "project": "chaos",
+        "window": "f1-poison",
+        "seq": 2003,
+        "line": "cutover-orch",
+        "run_tag": "fs1e2dc211611943a6",
+        "target": "new",
+        "status": "failed",
+        "batch_id": "3a49548d24254c78",
+        "recovered": false,
+        "verified_in_target": true,
+        "ts": "2026-12-08T18:44:13.%fZ",
+        "cursor_signal": {
+          "cursor_status": "NO_RESULT_ATTACHED",
+          "rowcount": -1
+        },
+        "failure": {
+          "outcome": "constraint_failed",
+          "sqlstate": "23514",
+          "error": "CheckViolation: new row for relation \"biz_records\" violates check constraint \"biz_records_status_check\"\nDETAIL:  Failing row contains (CHAOS-fs1e2dc211611943a6-p3, chaos, f1-poison, 2003, cutover-orch, poison-value, {\"role\": \"mid-batch-constraint\"}, fs1e2dc211611943a6, 2026-12-08 18:44:13.122403+00)."
+        },
+        "note": "definitive constraint rejection; row never written"
+      }
+    },
+    "f2_interrupt": {
+      "rounds": [
+        {
+          "round": 0,
+          "batch_size": 48,
+          "kill_delay": 0.02,
+          "fast_exc": {},
+          "connection_bad_after_fast": true,
+          "present_after_fast": 0,
+          "status_counts": {
+            "committed": 48,
+            "failed": 0,
+            "not_executed": 0
+          },
+          "kill": {
+            "side": "new",
+            "pid": 78,
+            "delay_s": 0.02,
+            "terminate_returned": true,
+            "at_monotonic": 25011.447
+          }
+        },
+        {
+          "round": 1,
+          "batch_size": 120,
+          "kill_delay": 0.12,
+          "fast_exc": {},
+          "connection_bad_after_fast": true,
+          "present_after_fast": 0,
+          "status_counts": {
+            "committed": 120,
+            "failed": 0,
+            "not_executed": 0
+          },
+          "kill": {
+            "side": "new",
+            "pid": 86,
+            "delay_s": 0.12,
+            "terminate_returned": true,
+            "at_monotonic": 25011.608
+          }
+        }
+      ],
+      "kill_evidence": {
+        "kill-7e8ca38fa8924f73": {
+          "side": "new",
+          "pid": 78,
+          "delay_s": 0.02,
+          "terminate_returned": true,
+          "at_monotonic": 25011.447
+        },
+        "kill-95a1819a9e4b4bab": {
+          "side": "new",
+          "pid": 86,
+          "delay_s": 0.12,
+          "terminate_returned": true,
+          "at_monotonic": 25011.608
+        }
+      }
+    }
+  },
+  "counts": {},
+  "legacy_repro": {
+    "table": "legacy_demo",
+    "keys": [
+      "LEG-fs1e2dc211611943a6-i0",
+      "LEG-fs1e2dc211611943a6-i1",
+      "LEG-fs1e2dc211611943a6-i2",
+      "LEG-fs1e2dc211611943a6-i3",
+      "LEG-fs1e2dc211611943a6-i4",
+      "LEG-fs1e2dc211611943a6-i5",
+      "LEG-fs1e2dc211611943a6-i6",
+      "LEG-fs1e2dc211611943a6-i7"
+    ],
+    "poison_index": 3,
+    "sync_exc": {
+      "type": "CheckViolation",
+      "sqlstate": "23514",
+      "message": "new row for relation \"legacy_demo\" violates check constraint \"legacy_demo_note_check\"\nDETAIL:  Failing row contains (LEG-fs1e2dc211611943a6-i3, 3, POISON)."
+    },
+    "naive_claimed_committed": 8,
+    "actual_rows_after_boundary": [],
+    "actual_count": 0,
+    "false_success_keys": [
+      "LEG-fs1e2dc211611943a6-i0",
+      "LEG-fs1e2dc211611943a6-i1",
+      "LEG-fs1e2dc211611943a6-i2",
+      "LEG-fs1e2dc211611943a6-i3",
+      "LEG-fs1e2dc211611943a6-i4",
+      "LEG-fs1e2dc211611943a6-i5",
+      "LEG-fs1e2dc211611943a6-i6",
+      "LEG-fs1e2dc211611943a6-i7"
+    ],
+    "bug_reproduced": true,
+    "mechanism": "pipeline segment between Sync points is one implicit transaction; the mid-segment CHECK error aborts/rolls back the segment and the later commands are PIPELINE_ABORTED, so enqueue-time/rowcount receipts overstate commit state"
+  },
+  "load_report_present": true,
+  "load_report": {
+    "role": "load",
+    "peer": 1,
+    "tag": "fs1e2dc211611943a6",
+    "batches": 89,
+    "windows": {
+      "solo-old": {
+        "window": "solo-old",
+        "target": "old",
+        "batches": 42,
+        "rows": 2100,
+        "committed": 2100,
+        "failed": 0,
+        "not_executed": 0
+      },
+      "solo-new": {
+        "window": "solo-new",
+        "target": "new",
+        "batches": 46,
+        "rows": 2300,
+        "committed": 2300,
+        "failed": 0,
+        "not_executed": 0
+      },
+      "bg-new": {
+        "window": "bg-new",
+        "target": "new",
+        "batches": 1,
+        "rows": 50,
+        "committed": 50,
+        "failed": 0,
+        "not_executed": 0
+      }
+    },
+    "totals": {
+      "rows": 4450,
+      "committed": 4450,
+      "failed": 0,
+      "not_executed": 0,
+      "batches": 89
+    },
+    "receipt_log": "/work/acceptance/runs/fs1e2dc211611943a6/receipts-load-p1.jsonl",
+    "finished_utc": "2026-12-08T18:44:35Z"
+  },
+  "verification": {
+    "old_total_rows": 532023,
+    "new_total_rows": 926740,
+    "old_normal_rows": 2100,
+    "new_normal_rows": 4450,
+    "old_duplicate_key_groups": 0,
+    "new_duplicate_key_groups": 0,
+    "old_keys_missing_in_new": [],
+    "receipt_count": 4629,
+    "receipt_agreement_mismatches": [],
+    "receipt_agreement_mismatch_count": 0,
+    "f2_key_count": 168,
+    "f2_keys_present_in_new": 168,
+    "poison_in_old": false,
+    "poison_in_new": false,
+    "chaos_clean_in_old": true,
+    "chaos_clean_in_new": true,
+    "chaos_recovered_in_new": true,
+    "chaos_recovered_in_old": []
+  },
+  "elapsed_s": 61.6,
+  "verdict": "FAIL"
+}
