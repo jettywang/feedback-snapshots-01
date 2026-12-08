@@ -396,6 +396,45 @@ class FileInfo:
             )
 
 
+@dataclass
+class VerificationReport:
+    """Report which members were integrity-verified by the latest pass.
+
+    Returned by :attr:`SevenZipFile.verification_report` after
+    :meth:`SevenZipFile.extract`, :meth:`SevenZipFile.extractall` or
+    :meth:`SevenZipFile.testzip`.
+
+    A member counts as *verified* only when its data was fully decompressed
+    during the pass and its stored CRC matched. When a subset of members is
+    extracted from a solid archive, the compression group (folder) is left
+    partially consumed: members whose data sits beyond the point where
+    decompression stopped are never read, so their integrity is unknown and
+    they are reported as *unverified* — a damaged member there cannot go
+    unnoticed as a successful delivery. Members with no stored stream (empty
+    files and directories) carry no data that could be corrupted and always
+    count as verified.
+
+    :ivar verified: Names of members whose content was decompressed and
+        CRC-verified during the pass, in archive order.
+    :ivar unverified: Names of members whose content was not (fully)
+        decompressed during the pass, because their compression group was
+        left incomplete or was not entered at all. Their integrity is
+        unknown, in archive order.
+    """
+
+    verified: tuple[str, ...]
+    unverified: tuple[str, ...]
+
+    @property
+    def complete(self) -> bool:
+        """``True`` when every member of the archive was verified."""
+        return len(self.unverified) == 0
+
+    def is_verified(self, name: str) -> bool:
+        """Return ``True`` when the member *name* was verified."""
+        return name in self.verified
+
+
 class SevenZipFile(contextlib.AbstractContextManager):
     """Provide an interface to 7z archives for reading, writing, and extracting.
 
@@ -544,6 +583,7 @@ class SevenZipFile(contextlib.AbstractContextManager):
             raise TypeError(f"invalid file: {type(file)}")
         self.encoded_header_mode = True
         self.header_encryption = header_encryption
+        self._verification_report: VerificationReport | None = None
         try:
             if mode == "r":
                 self._real_get_contents(password)
@@ -820,19 +860,25 @@ class SevenZipFile(contextlib.AbstractContextManager):
                     raise DecompressionError(f"Directory {target_dir} making fails on unknown condition.")
 
         self.worker.max_extract_size = self.max_extract_size
-        if callback is not None:
-            self.worker.extract(
-                self.fp,
-                path,
-                parallel=(not self.password_protected and not self._filePassed),
-                q=self.q,
-            )
-        else:
-            self.worker.extract(
-                self.fp,
-                path,
-                parallel=(not self.password_protected and not self._filePassed),
-            )
+        try:
+            if callback is not None:
+                self.worker.extract(
+                    self.fp,
+                    path,
+                    parallel=(not self.password_protected and not self._filePassed),
+                    q=self.q,
+                )
+            else:
+                self.worker.extract(
+                    self.fp,
+                    path,
+                    parallel=(not self.password_protected and not self._filePassed),
+                )
+        finally:
+            # Record which members were actually CRC-verified, even when the
+            # pass aborts (e.g. CrcError), so a partial delivery can never be
+            # mistaken for a fully verified one.
+            self._update_verification_report()
 
         self.q.put(("post", None, None))
         # early return when dict specified
@@ -1225,7 +1271,8 @@ class SevenZipFile(contextlib.AbstractContextManager):
         Modification times and permissions are restored on extracted files.
         Member names that would escape the target directory are rejected.
         An archive can be extracted only once per open; call :meth:`reset`
-        before extracting again.
+        before extracting again. After the call, :attr:`verification_report`
+        tells which members' content was CRC-verified.
 
         :param path: The directory to extract into. Defaults to the current
             working directory. Created if it does not exist.
@@ -1257,7 +1304,10 @@ class SevenZipFile(contextlib.AbstractContextManager):
 
         Works like :meth:`extractall` but only extracts the members named in
         *targets*. An archive can be extracted only once per open; call
-        :meth:`reset` before extracting again.
+        :meth:`reset` before extracting again. After the call,
+        :attr:`verification_report` tells which members' content was
+        CRC-verified: members of a solid compression group that sits beyond
+        the extracted ones are left unverified.
 
         :param path: The directory to extract into. Defaults to the current
             working directory.
@@ -1274,10 +1324,7 @@ class SevenZipFile(contextlib.AbstractContextManager):
         :raises TypeError: If *targets* is not a collection or ``None``.
         """
         if not self._is_none_or_collection(targets):
-            raise TypeError(
-                "targets must be a list or set of file names, or None; "
-                "for a single file, use ['filename']"
-            )
+            raise TypeError("targets must be a list or set of file names, or None; " "for a single file, use ['filename']")
         # For interoperability with ZipFile, we strip any trailing slashes
         # This also matches the behavior of TarFile
         if targets is not None:
@@ -1285,6 +1332,35 @@ class SevenZipFile(contextlib.AbstractContextManager):
         self._extract(
             path, targets, recursive=recursive, callback=callback, writer_factory=factory, enable_symlink=enable_symlink
         )
+
+    def _update_verification_report(self) -> None:
+        """Rebuild the verification report from the worker's verified set (internal)."""
+        verified_ids = self.worker.verified_ids
+        verified: list[str] = []
+        unverified: list[str] = []
+        for f in self.files:
+            if f.id in verified_ids:
+                verified.append(f.filename)
+            else:
+                unverified.append(f.filename)
+        self._verification_report = VerificationReport(tuple(verified), tuple(unverified))
+
+    @property
+    def verification_report(self) -> VerificationReport | None:
+        """Return the verification report of the most recent pass.
+
+        The report is refreshed by :meth:`extract`, :meth:`extractall` and
+        :meth:`testzip`, and cleared by :meth:`reset`. It tells which
+        members' content was CRC-verified during the pass and which members
+        sit in compression groups that were left incomplete (or not entered
+        at all), so their integrity is unknown. Returns ``None`` when no
+        extraction or check has run yet in this open.
+
+        Note: with ``mp=True`` (multiprocessing) and multiple folders,
+        verification happens in child processes that cannot report back, so
+        the report may under-count verified members.
+        """
+        return self._verification_report
 
     def reporter(self, callback: ExtractCallback, q: queue.Queue[Any] | None = None) -> None:
         """Forward progress events from the worker to *callback* (internal).
@@ -1482,6 +1558,7 @@ class SevenZipFile(contextlib.AbstractContextManager):
         if self.mode == "r":
             self.fp.seek(self.pack_data_start)
             self.worker = Worker(self.files, self.pack_data_start, self.header, self.mp)
+            self._verification_report = None
             if self.header.main_streams is not None and self.header.main_streams.unpackinfo.numfolders > 0:
                 for i, folder in enumerate(self.header.main_streams.unpackinfo.folders):
                     folder.decompressor = None
@@ -1519,7 +1596,9 @@ class SevenZipFile(contextlib.AbstractContextManager):
         Named after :meth:`zipfile.ZipFile.testzip`.
 
         :return: The name of the first member with a bad CRC, or ``None`` if
-            all members are intact.
+            all members are intact. Either way, :attr:`verification_report`
+            records which members were verified before the check finished or
+            stopped.
         """
         self.fp.seek(self.pack_data_start)
         self.worker = Worker(self.files, self.pack_data_start, self.header, self.mp)
@@ -1533,6 +1612,8 @@ class SevenZipFile(contextlib.AbstractContextManager):
             return crce.args[2]
         else:
             return None
+        finally:
+            self._update_verification_report()
 
 
 # --------------------
@@ -1630,6 +1711,7 @@ class Worker:
 
     def __init__(self, files, src_start: int, header, mp=False) -> None:
         self.target_filepath: dict[int, MemIO | pathlib.Path | None] = {}
+        self.verified_ids: set[int] = set()
         self.files = files
         self.src_start = src_start
         self.header = header
@@ -1778,6 +1860,9 @@ class Worker:
             if fileish is None:
                 if not f.emptystream:
                     just_check.append(f)
+                else:
+                    # empty stream: there is no data that could be corrupted.
+                    self.verified_ids.add(f.id)
             else:
                 # delayed execution of crc check.
                 self._check(fp, just_check, src_end)
@@ -1789,7 +1874,9 @@ class Worker:
                 if not f.emptystream:
                     if f.is_junction and not isinstance(fileish, MemIO) and sys.platform == "win32":
                         with io.BytesIO() as ofp:
-                            self.decompress(fp, f.folder, ofp, f.uncompressed, f.compressed, src_end, q)
+                            crc32 = self.decompress(fp, f.folder, ofp, f.uncompressed, f.compressed, src_end, q)
+                            if f.crc32 is not None and crc32 != f.crc32:
+                                raise CrcError(crc32, f.crc32, f.filename)
                             ofp.seek(0)
                             dst: str = ofp.read().decode("utf-8")
                             junction_target = fileish.parent.joinpath(dst)
@@ -1805,7 +1892,9 @@ class Worker:
                                 raise Bad7zFile("Junction point out of target directory.")
                     elif f.is_symlink and not isinstance(fileish, MemIO):
                         with io.BytesIO() as omfp:
-                            self.decompress(fp, f.folder, omfp, f.uncompressed, f.compressed, src_end, q)
+                            crc32 = self.decompress(fp, f.folder, omfp, f.uncompressed, f.compressed, src_end, q)
+                            if f.crc32 is not None and crc32 != f.crc32:
+                                raise CrcError(crc32, f.crc32, f.filename)
                             omfp.seek(0)
                             dst = omfp.read().decode("utf-8")
                             # check sym_target points inside an archive target?
@@ -1822,6 +1911,8 @@ class Worker:
                             crc32 = self.decompress(fp, f.folder, obfp, f.uncompressed, f.compressed, src_end, q)
                             if f.crc32 is not None and crc32 != f.crc32:
                                 raise CrcError(crc32, f.crc32, f.filename)
+                    # the member data was fully decompressed and passed its CRC check.
+                    self.verified_ids.add(f.id)
                 else:
                     # just create empty file
                     if not isinstance(fileish, MemIO):
@@ -1829,6 +1920,8 @@ class Worker:
                     else:
                         with fileish.open() as ofp:
                             pass
+                    # empty stream: there is no data that could be corrupted.
+                    self.verified_ids.add(f.id)
             if q is not None:
                 q.put(("e", str(f.filename), str(f.uncompressed)))
         if not skip_notarget:
@@ -1844,6 +1937,7 @@ class Worker:
                 crc32 = self.decompress(fp, f.folder, ofp, f.uncompressed, f.compressed, src_end)
             if f.crc32 is not None and crc32 != f.crc32:
                 raise CrcError(crc32, f.crc32, f.filename)
+            self.verified_ids.add(f.id)
 
     def decompress(
         self,

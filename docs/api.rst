@@ -46,6 +46,9 @@ Information Objects
 
 .. autoclass:: py7zr.FileInfo
 
+.. autoclass:: py7zr.VerificationReport
+   :members:
+
 
 Functions
 =========
