@@ -588,6 +588,11 @@ class AsyncConnectionPool(Generic[ACT], BasePool):
         for i in range(ngrow):
             self.run_task(AddConnection(self))
 
+        # A shrink must make the pool converge to the new limit even if the
+        # excess connections are idle (the return path only trims connections
+        # as they come back, and the periodic shrink waits for max_idle).
+        await self._reconcile_idle_excess()
+
     async def check(self) -> None:
         """Verify the state of the connections currently in the pool.
 
@@ -927,6 +932,50 @@ class AsyncConnectionPool(Generic[ACT], BasePool):
                 # waiter if the pool is full.
                 if self._pool_full_event and len(self._pool) >= self._min_size:
                     self._pool_full_event.set()
+
+        # A resize may have lowered the limit while this connection was being
+        # prepared (for instance a background refill started before the shrink
+        # and completing after it). Trim the idle surplus so the pool honors
+        # the new max_size without waiting for the next return or max_idle.
+        await self._reconcile_idle_excess()
+
+    async def _reconcile_idle_excess(self) -> None:
+        """Close idle connections exceeding the current `max_size`.
+
+        `resize()` can lower the limit while connections are already idle in
+        the pool. The excess-on-return check in `_add_or_replace_connection`
+        only trims connections when they are returned, and the scheduled
+        `ShrinkPool` task only removes one connection per `max_idle` interval:
+        neither is prompt enough after an online shrink.
+
+        Connections currently checked out (such as one running a long query)
+        are intentionally not touched: when they are returned, the normal
+        return path closes the ones exceeding the new limit. Connections that
+        were created under the previous limit and complete after the resize are
+        trimmed here too if they end up idle.
+        """
+        # Fast path without the lock: in the common case the idle pool is within
+        # the limit. The condition is re-checked under the lock to close the race
+        # with concurrent additions and returns.
+        if self._closed or not self._max_size or len(self._pool) <= self._max_size:
+            return
+
+        to_close: list[ACT] = []
+        async with self._lock:
+            if self._closed or not self._max_size or self._max_size <= 0:
+                return
+
+            while len(self._pool) > self._max_size:
+                to_close.append(self._pool.popleft())
+                self._nconns -= 1
+
+        for conn in to_close:
+            logger.info(
+                "closing idle connection in %r: pool larger than max_size=%s",
+                self.name,
+                self._max_size,
+            )
+            await self._close_connection(conn)
 
     async def _reset_connection(self, conn: ACT) -> None:
         """

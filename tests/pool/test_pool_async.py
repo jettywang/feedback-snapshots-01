@@ -715,7 +715,10 @@ async def test_resize(dsn):
         await asleep(0.6)
 
     await gather(s, c)
-    assert size == [2, 1, 3, 4, 3, 2, 2]
+    # Resize shrinks are now reconciled promptly (idle surplus is closed as
+    # soon as resize() runs), so after the second resize the sampled size is
+    # already back to min_size instead of dripping via the periodic shrink.
+    assert size == [2, 1, 3, 4, 2, 2, 2]
 
 
 async def test_resize_grown_pool(dsn):
@@ -744,6 +747,33 @@ async def test_resize_shrink_max_size_in_use(dsn):
         assert p.get_stats()["pool_size"] == 2
         assert len(p._pool) == 2
         assert [conn.closed for conn in conns] == [True, True, False, False]
+
+
+async def test_resize_shrink_closes_idle_connections(dsn):
+    # A shrink must converge promptly even when the excess connections are
+    # idle in the pool: the return path only trims connections as they come
+    # back and the periodic shrink waits for max_idle.
+    async with pool.AsyncConnectionPool(
+        dsn, min_size=8, max_size=8, max_idle=600.0
+    ) as p:
+        await p.wait()
+
+        idle = list(p._pool)
+        assert len(idle) == 8
+        idle_pids = {conn.info.backend_pid for conn in idle}
+
+        await p.resize(2, 2)
+
+        assert p.min_size == 2
+        assert p.max_size == 2
+        assert p.get_stats()["pool_size"] == 2
+        assert len(p._pool) == 2
+
+        # The six surplus idle connections were closed, the two retained ones
+        # are a subset of the original connections.
+        assert sum(conn.closed for conn in idle) == 6
+        assert {conn.info.backend_pid for conn in p._pool} <= idle_pids
+        assert all(not conn.closed for conn in p._pool)
 
 
 @pytest.mark.parametrize("min_size, max_size", [(0, 0), (-1, None), (4, 2)])
