@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Lab-only shim: the feedback toolbox image runs RQ from /work via PYTHONPATH
+# without installing the console scripts. The real entry point is
+# `rq.cli:worker` (see pyproject [project.scripts]); route through the module CLI.
+exec python -m rq.cli worker "$@"

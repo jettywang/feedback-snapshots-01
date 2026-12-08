@@ -76,6 +76,9 @@ _New in version 1.14.0._
 * `--dequeue-strategy`: The strategy to dequeue jobs from multiple queues (one of `default`, `random` or `round_robin`,  defaults to `default`)
 * `--max-idle-time`: if specified, worker will wait for X seconds for a job to arrive before shutting down.
 * `--maintenance-interval`: defaults to 600 seconds. Runs maintenance tasks every X seconds.
+* `--job-monitoring-interval`: defaults to 30 seconds. How often a busy worker reports progress/heartbeats for the job it is running.
+* `--heartbeat-interval`: unified heartbeat/report cadence in seconds for both idle liveness and busy progress reports. When set, it overrides the `--job-monitoring-interval` pacing and can be changed online with `rq set-heartbeat-interval` (see [Tuning the heartbeat interval online](#tuning-the-heartbeat-interval-online)).
+* `--heartbeat-lease-margin`: extra seconds added to the heartbeat interval when computing Redis lease TTLs (defaults to 60, preserving the historical `interval + 60` lease). The margin keeps a live execution's lease valid across Redis latency jitter and missed reports.
 
 
 ## Inside the Worker
@@ -151,6 +154,53 @@ worker = Worker([queue], connection=redis, name='foo')
 ```
 
 [m]: /docs/monitoring/
+
+
+### Tuning the heartbeat interval online
+
+A worker reports its own liveness and, while a job is running, refreshes the
+job/execution progress records and the `StartedJobRegistry` score. Each report
+renews the Redis lease (TTL on the worker, execution and job keys, and the
+sorted-set expiry score used by `StartedJobRegistry.cleanup()`). If reports
+stop for longer than the lease, the patrol cleanup treats the execution as
+abandoned and moves the job to the failed registry (or retries it).
+
+The reporting cadence can be tuned on a **live, serving worker without
+restarting it**, so the worker PID and all in-flight work are preserved. Send
+the `set-heartbeat-interval` command to the worker by name:
+
+```console
+$ rq set-heartbeat-interval my-worker-name 6
+Sent set-heartbeat-interval=6s to worker 'my-worker-name'; its leases are renewed immediately and its PID is unchanged.
+```
+
+Equivalently, from Python:
+
+```python
+from redis import Redis
+from rq.command import send_set_heartbeat_interval_command
+
+redis = Redis()
+send_set_heartbeat_interval_command(redis, 'my-worker-name', 6)
+```
+
+The worker applies the new cadence to both its idle dequeue cycle and its busy
+horse-monitoring tick, persists the value in its Redis hash
+(`heartbeat_interval`), and **immediately renews every outstanding lease** under
+the new TTL policy. This means a long task that crosses the adjustment point
+keeps a valid lease even when the interval is increased; lowering the frequency
+reduces Redis report volume (for example from one report per second to one per
+six seconds). A worker/execution that truly stops reporting (process killed,
+host lost) is still reclaimed by `StartedJobRegistry.cleanup()` once its lease
+expires.
+
+You can also set the cadence at startup with `rq worker --heartbeat-interval
+<seconds>` (and `--heartbeat-lease-margin` to adjust the lease safety margin),
+or in code with `Worker(..., heartbeat_interval=2, heartbeat_lease_margin=10)`
+and `worker.set_heartbeat_interval(6)` for an in-process change. When
+`heartbeat_interval` is not set, RQ keeps the legacy pacing (`job_monitoring_interval`
+while busy and the `worker_ttl`-derived idle dequeue timeout) and the historical
+`interval + 60` lease.
 
 
 ### Retrieving Worker Information

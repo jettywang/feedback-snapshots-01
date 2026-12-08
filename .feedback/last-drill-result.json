@@ -1,0 +1,324 @@
+{
+  "ok": true,
+  "elapsed_s": 67.6,
+  "checks": [
+    {
+      "name": "main_worker_registered_with_original_pid",
+      "ok": true,
+      "detail": "hash pid=14 proc pid=14"
+    },
+    {
+      "name": "baseline_idle_reports_frequent_enough",
+      "ok": true,
+      "detail": "poll_count=12 monitor_count=12 window=12.0s interval=1.0"
+    },
+    {
+      "name": "cli_set_heartbeat_interval_succeeds",
+      "ok": true,
+      "detail": "Sent set-heartbeat-interval=6s to worker 'drill-main'; its leases are renewed immediately and its PID is unchanged.\n"
+    },
+    {
+      "name": "online_interval_persisted_on_worker_hash",
+      "ok": true,
+      "detail": "field=6.0 expected=6.0"
+    },
+    {
+      "name": "worker_pid_preserved_after_adjustment",
+      "ok": true,
+      "detail": "pid before=14 after=14"
+    },
+    {
+      "name": "worker_process_still_alive",
+      "ok": true,
+      "detail": "poll=None"
+    },
+    {
+      "name": "lease_renewed_immediately_with_new_ttl",
+      "ok": true,
+      "detail": "wip horizon=66.0 expected~66; recon={'composite': 'c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3', 'wip_score_epoch': 1796750879.0, 'wip_score_in_seconds': 66.0, 'execution_pttl': 66, 'execution_exists': True, 'execution_last_heartbeat': b'1796750813.193686', 'in_wip': True}"
+    },
+    {
+      "name": "strace_shows_live_worker_waiting_for_horse",
+      "ok": true,
+      "detail": "status={'State': 'S (sleeping)', 'PPid': '10', 'Threads': '2'} trace_tail=fcc4c2dd0) = ? ERESTARTSYS (To be restarted if SA_RESTART is set)\n--- SIGALRM {si_signo=SIGALRM, si_code=SI_KERNEL} ---\nwait4(63, 0xffffcc4c2dcc, 0, 0xffffcc4c2dd0) = ? ERESTARTSYS (To be restarted if SA_RESTART is set)\n--- SIGALRM {si_signo=SIGALRM, si_code=SI_KERNEL} ---\nwait4(63,  <detached ...>\n"
+    },
+    {
+      "name": "long_task_remains_in_started_through_adjustment",
+      "ok": true,
+      "detail": "premature=None; last_samples=[{'t': 36.0, 'status': <JobStatus.STARTED: 'started'>, 'composite': 'c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3', 'wip_score_epoch': 1796750891.0, 'wip_score_in_seconds': 61.0, 'execution_pttl': 62, 'execution_exists': True, 'execution_last_heartbeat': b'1796750825.94395', 'in_wip': True}, {'t': 38.0, 'status': <JobStatus.STARTED: 'started'>, 'composite': 'c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3', 'wip_score_epoch': 1796750897.0, 'wip_score_in_seconds': 65.0, 'execution_pttl': 66, 'execution_exists': True, 'e"
+    },
+    {
+      "name": "crossing_long_job_completes_successfully",
+      "ok": true,
+      "detail": "status=JobStatus.FINISHED exc=None log_tail=n\n17:26:36 Worker drill-main: drillq: Job OK (ad9922ff-4dd2-4afd-acf1-fbe44622c8f5)\n17:26:36 Worker drill-main: job ad9922ff-4dd2-4afd-acf1-fbe44622c8f5 result is kept for 500 seconds\n17:26:49 Worker drill-main: drillq: drill_jobs.long_crossing_job(24.0) (c217e158-ce58-4ef3-bb05-5874a517d483)\n17:26:53 Received set-heartbeat-interval command: interval=6.0\n17:26:53 Worker drill-main: heartbeat interval changed from 1.0 to 6.0s (PID 14, leases renewed)\n17:26:53 Heartbeat interval now 6.0 seconds (was 1.0)\n17:27:13 Successfully completed drill_jobs.long_"
+    },
+    {
+      "name": "idle_report_count_reduced_by_at_least_half",
+      "ok": true,
+      "detail": "before=12 after=2 windows=12.0s intervals 1.0->6.0"
+    },
+    {
+      "name": "short_job_p99_regression_within_40ms",
+      "ok": true,
+      "detail": "p99_base=25.15ms p99_adjusted=24.25ms delta=-0.90ms"
+    },
+    {
+      "name": "victim_execution_reporting_before_kill",
+      "ok": true,
+      "detail": "recon={'composite': 'bdc31fc1-e095-4344-bfd3-3dee0dc65fe4:a8ee4d1c31d346c3922ff4ea1f4c22c2', 'wip_score_epoch': 1796750857.0, 'wip_score_in_seconds': 3.0, 'execution_pttl': 3, 'execution_exists': True, 'execution_last_heartbeat': b'1796750854.38518', 'in_wip': True}"
+    },
+    {
+      "name": "patrol_does_not_reap_live_victim",
+      "ok": true,
+      "detail": "victim still in Started after patrol boot cleanup"
+    },
+    {
+      "name": "silent_execution_reclaimed_after_lease",
+      "ok": true,
+      "detail": "status=JobStatus.FAILED recon={'composite': 'bdc31fc1-e095-4344-bfd3-3dee0dc65fe4:a8ee4d1c31d346c3922ff4ea1f4c22c2', 'wip_score_epoch': None, 'wip_score_in_seconds': None, 'execution_pttl': -2, 'execution_exists': False, 'execution_last_heartbeat': None, 'in_wip': False} patrol_log_tail=o channel rq:pubsub:drill-patrol\n17:27:34 *** Listening on victimq...\n17:27:34 Worker drill-patrol: cleaning registries for queue: victimq\n17:27:36 Worker drill-patrol: cleaning registries for queue: victimq\n17:27:38 Worker drill-patrol: cleaning registries for queue: victimq\n17:27:40 Worker drill-patrol: clean"
+    },
+    {
+      "name": "reclaim_recorded_abandoned_failure",
+      "ok": true,
+      "detail": "exc=Moved to FailedJobRegistry, due to AbandonedJobError, at 2026-12-08 17:27:40.709650+00:00"
+    },
+    {
+      "name": "main_worker_healthy_at_end",
+      "ok": true,
+      "detail": "poll=None"
+    }
+  ],
+  "metrics": {
+    "main_pid": 14,
+    "p99_baseline_interval_1s": {
+      "n": 41,
+      "p50_ms": 21.76,
+      "p95_ms": 24.41,
+      "p99_ms": 25.15,
+      "max_ms": 25.15,
+      "samples_ms": [
+        20.08,
+        17.37,
+        18.02,
+        22.63,
+        18.19,
+        23.97,
+        19.15,
+        25.15,
+        18.36,
+        22.56,
+        18.55,
+        19.18,
+        23.11,
+        23.62,
+        18.34,
+        22.57,
+        17.75,
+        23.81,
+        23.45,
+        22.97,
+        23.45,
+        18.77,
+        17.19,
+        24.41,
+        17.66,
+        21.48,
+        21.97,
+        21.76,
+        22.68,
+        21.78,
+        22.59,
+        17.11,
+        21.66,
+        22.84,
+        18.15,
+        17.16,
+        22.89,
+        19.04,
+        23.66,
+        17.03,
+        24.72
+      ]
+    },
+    "idle_reports_baseline": {
+      "count_poll": 12,
+      "count_monitor_window": 12,
+      "window_s": 12.0,
+      "rate_per_s": 1.0,
+      "timestamps": [
+        "2026-12-08T17:26:44.069804Z",
+        "2026-12-08T17:26:45.077815Z",
+        "2026-12-08T17:26:46.085244Z",
+        "2026-12-08T17:26:47.099940Z",
+        "2026-12-08T17:26:48.106944Z",
+        "2026-12-08T17:26:49.125629Z"
+      ]
+    },
+    "recon_right_after_adjust": {
+      "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+      "wip_score_epoch": 1796750879.0,
+      "wip_score_in_seconds": 66.0,
+      "execution_pttl": 66,
+      "execution_exists": true,
+      "execution_last_heartbeat": "b'1796750813.193686'",
+      "in_wip": true
+    },
+    "strace_status": {
+      "State": "S (sleeping)",
+      "PPid": "10",
+      "Threads": "2"
+    },
+    "strace_wait4_seen": true,
+    "crossing_samples": [
+      {
+        "t": 28.0,
+        "status": "started",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": 1796750885.0,
+        "wip_score_in_seconds": 63.0,
+        "execution_pttl": 64,
+        "execution_exists": true,
+        "execution_last_heartbeat": "b'1796750819.939907'",
+        "in_wip": true
+      },
+      {
+        "t": 30.0,
+        "status": "started",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": 1796750885.0,
+        "wip_score_in_seconds": 61.0,
+        "execution_pttl": 62,
+        "execution_exists": true,
+        "execution_last_heartbeat": "b'1796750819.939907'",
+        "in_wip": true
+      },
+      {
+        "t": 32.0,
+        "status": "started",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": 1796750891.0,
+        "wip_score_in_seconds": 65.0,
+        "execution_pttl": 66,
+        "execution_exists": true,
+        "execution_last_heartbeat": "b'1796750825.94395'",
+        "in_wip": true
+      },
+      {
+        "t": 34.0,
+        "status": "started",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": 1796750891.0,
+        "wip_score_in_seconds": 63.0,
+        "execution_pttl": 64,
+        "execution_exists": true,
+        "execution_last_heartbeat": "b'1796750825.94395'",
+        "in_wip": true
+      },
+      {
+        "t": 36.0,
+        "status": "started",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": 1796750891.0,
+        "wip_score_in_seconds": 61.0,
+        "execution_pttl": 62,
+        "execution_exists": true,
+        "execution_last_heartbeat": "b'1796750825.94395'",
+        "in_wip": true
+      },
+      {
+        "t": 38.0,
+        "status": "started",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": 1796750897.0,
+        "wip_score_in_seconds": 65.0,
+        "execution_pttl": 66,
+        "execution_exists": true,
+        "execution_last_heartbeat": "b'1796750831.944954'",
+        "in_wip": true
+      },
+      {
+        "t": 40.0,
+        "status": "finished",
+        "composite": "c217e158-ce58-4ef3-bb05-5874a517d483:396e99d7c22140e3b6d11d12eff3ebe3",
+        "wip_score_epoch": null,
+        "wip_score_in_seconds": null,
+        "execution_pttl": -2,
+        "execution_exists": false,
+        "execution_last_heartbeat": null,
+        "in_wip": false
+      }
+    ],
+    "long_job_status": "finished",
+    "idle_reports_after_lowering": {
+      "count_poll": 2,
+      "count_monitor_window": 2,
+      "window_s": 12.0,
+      "rate_per_s": 0.167,
+      "timestamps": [
+        "2026-12-08T17:27:20.057441Z",
+        "2026-12-08T17:27:26.124160Z"
+      ]
+    },
+    "p99_after_interval_6s": {
+      "n": 41,
+      "p50_ms": 21.86,
+      "p95_ms": 23.59,
+      "p99_ms": 24.25,
+      "max_ms": 24.25,
+      "samples_ms": [
+        17.41,
+        17.53,
+        17.21,
+        21.89,
+        17.85,
+        24.25,
+        16.65,
+        22.82,
+        16.93,
+        23.0,
+        16.98,
+        23.59,
+        22.37,
+        22.17,
+        22.92,
+        23.04,
+        17.55,
+        22.6,
+        16.3,
+        17.73,
+        17.21,
+        18.32,
+        21.86,
+        23.78,
+        17.75,
+        18.28,
+        23.51,
+        18.18,
+        22.32,
+        16.9,
+        22.24,
+        23.12,
+        22.24,
+        22.36,
+        23.01,
+        22.49,
+        18.91,
+        22.24,
+        17.12,
+        18.84,
+        17.15
+      ]
+    },
+    "p99_delta_ms": -0.9,
+    "victim_pid": 116,
+    "victim_killed_at_elapsed_s": 62.5,
+    "victim_reclaim": {
+      "in_wip": false,
+      "status": "failed",
+      "exec_hash_exists": false,
+      "elapsed_since_kill_s": 5.0,
+      "exc_info_tail": "Moved to FailedJobRegistry, due to AbandonedJobError, at 2026-12-08 17:27:40.709650+00:00"
+    },
+    "elapsed_s": 67.6
+  }
+}

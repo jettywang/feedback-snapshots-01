@@ -24,6 +24,7 @@ def send_command(connection: 'Redis', worker_name: str, command: str, **kwargs):
         - `kill-horse`: Command for the worker to kill the current working horse
         - `stop-execution`: A command for the worker to stop one execution of a job
         - `stop-job`: A command for the worker to stop the currently running job
+        - `set-heartbeat-interval`: Online-adjust the worker's heartbeat/report interval
 
     The command string will be parsed into a dictionary and send to a PubSub Topic.
     Workers listen to the PubSub, and `handle` the specific command.
@@ -101,6 +102,20 @@ def send_stop_job_command(connection: 'Redis', job_id: str, serializer=None):
     send_command(connection, job.worker_name, 'stop-job', job_id=job_id)
 
 
+def send_set_heartbeat_interval_command(connection: 'Redis', worker_name: str, interval: int | float):
+    """
+    Instruct a live worker to change its heartbeat/reporting interval without restarting.
+
+    The worker keeps its PID and immediately renews its leases under the new cadence.
+
+    Args:
+        connection (Redis): A Redis Connection
+        worker_name (str): Name of the target worker
+        interval (int | float): New reporting interval in seconds (must be positive)
+    """
+    send_command(connection, worker_name, 'set-heartbeat-interval', interval=interval)
+
+
 def handle_command(worker: 'BaseWorker', payload: dict[Any, Any]):
     """Parses payload and routes commands to the worker.
 
@@ -116,6 +131,8 @@ def handle_command(worker: 'BaseWorker', payload: dict[Any, Any]):
         handle_shutdown_command(worker)
     elif payload['command'] == 'kill-horse':
         handle_kill_worker_command(worker, payload)
+    elif payload['command'] == 'set-heartbeat-interval':
+        handle_set_heartbeat_interval_command(worker, payload)
 
 
 def handle_shutdown_command(worker: 'BaseWorker'):
@@ -175,3 +192,24 @@ def handle_stop_job_command(worker: 'BaseWorker', payload: dict[Any, Any]):
         worker.kill_horse()
     else:
         worker.log.warning('Not working on job %s, command ignored.', job_id)
+
+
+def handle_set_heartbeat_interval_command(worker: 'BaseWorker', payload: dict[Any, Any]):
+    """Handles an online heartbeat-interval adjustment command.
+
+    The change is applied to the live worker process (same PID) and immediately renews
+    its leases. Invalid intervals are logged and ignored so a bad command cannot tear
+    down the pub/sub listener.
+
+    Args:
+        worker (Worker): The worker to use
+        payload (Dict[Any, Any]): The payload carrying ``interval`` in seconds.
+    """
+    interval = payload.get('interval', payload.get('heartbeat_interval'))
+    worker.log.info('Received set-heartbeat-interval command: interval=%r', interval)
+    try:
+        result = worker.set_heartbeat_interval(interval)
+    except (TypeError, ValueError) as exc:
+        worker.log.error('Ignoring invalid heartbeat interval %r: %s', interval, exc)
+        return
+    worker.log.info('Heartbeat interval now %s seconds (was %s)', result['interval'], result['previous'])

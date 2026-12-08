@@ -236,6 +236,7 @@ def prepare_execution(worker: BaseWorker, job: Job) -> Execution:
         heartbeat_ttl = worker.get_heartbeat_ttl(job)
         execution = Execution.create(job, heartbeat_ttl, pipeline=pipeline, worker_name=worker.name)
         worker.executions[execution.id] = execution
+        worker._current_job = job
         worker.set_state(WorkerStatus.BUSY, pipeline=pipeline)
         pipeline.execute()
     return execution

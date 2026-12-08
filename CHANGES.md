@@ -1,5 +1,6 @@
 ### RQ 3.0.1 (Unreleased)
 
+* Workers can now adjust their heartbeat/report interval online without restarting (preserving the worker PID) via the new `rq set-heartbeat-interval <worker> <seconds>` command, `rq.command.send_set_heartbeat_interval_command()`, or `Worker.set_heartbeat_interval()`. The unified `heartbeat_interval` paces both idle liveness reports and busy progress heartbeats; the change immediately renews the worker, execution, job and Started-registry leases under the new TTL policy, so long tasks crossing the adjustment point are not falsely reclaimed while a silent execution is still reclaimed after its lease. Added `--heartbeat-interval` and `--heartbeat-lease-margin` worker options.
 * Workers now fall back to `CLIENT LIST` when redis-py cannot parse a `CLIENT INFO` response. Thanks @anish-yen!
 * Execution heartbeats now restore expired execution records, and `Job.delete()` works even when execution records are missing or incomplete. Thanks @swarnakumar!
 * The worker's scheduler now honors the configured `job_class` and `queue_class`. Thanks @ericdelorefice!

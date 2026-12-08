@@ -90,7 +90,7 @@ class Worker(BaseWorker):
         job.started_at = now()
         while True:
             try:
-                with self.death_penalty_class(self.job_monitoring_interval, HorseMonitorTimeoutException):
+                with self.death_penalty_class(self.monitoring_tick_seconds(), HorseMonitorTimeoutException):
                     retpid, ret_val, rusage = self.wait_for_horse()
                 break
             except HorseMonitorTimeoutException:
@@ -99,7 +99,7 @@ class Worker(BaseWorker):
 
                 # Kill the job from this side if something is really wrong (interpreter lock/etc).
                 if job.timeout != -1 and working_time > (job.timeout + 60):  # type: ignore
-                    self.heartbeat(self.job_monitoring_interval + 60)
+                    self.heartbeat(self.heartbeat_lease_ttl())
                     self.kill_horse()
                     self.wait_for_horse()
                     break
@@ -209,6 +209,8 @@ class SpawnWorker(Worker):
                     '_exc_handlers': self._exc_handlers,
                     'default_result_ttl': self.default_result_ttl,
                     'job_monitoring_interval': self.job_monitoring_interval,
+                    'heartbeat_interval': self.heartbeat_interval,
+                    'heartbeat_lease_margin': self.heartbeat_lease_margin,
                     'log_job_description': self.log_job_description,
                     'log_result_lifespan': self.log_result_lifespan,
                     'disable_default_exception_handler': self.disable_default_exception_handler,

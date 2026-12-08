@@ -61,6 +61,19 @@ DEFAULT_JOB_MONITORING_INTERVAL = 30
 """
 
 
+DEFAULT_HEARTBEAT_LEASE_MARGIN = 60
+"""Extra seconds added to a heartbeat interval when computing a Redis lease (TTL/score).
+
+The lease must outlive the reporting cadence so that Redis latency jitter or a
+scheduling stall between reports cannot make a live execution look abandoned.
+The historical ``job_monitoring_interval + 60`` behaviour is preserved by default.
+"""
+
+
+DEFAULT_MIN_HEARTBEAT_INTERVAL = 0.1
+"""Smallest accepted heartbeat/report interval in seconds."""
+
+
 DEFAULT_RESULT_TTL = 500
 """ The Time To Live (TTL) in seconds to keep job results
 Means that the results will be expired from Redis

@@ -32,10 +32,12 @@ from .. import worker_registration
 from ..callbacks import execute_failure_callback, execute_success_callback
 from ..command import PUBSUB_CHANNEL_TEMPLATE, handle_command, parse_payload
 from ..defaults import (
+    DEFAULT_HEARTBEAT_LEASE_MARGIN,
     DEFAULT_JOB_MONITORING_INTERVAL,
     DEFAULT_LOGGING_DATE_FORMAT,
     DEFAULT_LOGGING_FORMAT,
     DEFAULT_MAINTENANCE_TASK_INTERVAL,
+    DEFAULT_MIN_HEARTBEAT_INTERVAL,
     DEFAULT_RESULT_TTL,
     DEFAULT_WORKER_TTL,
     RQ_KEY_PREFIX,
@@ -145,6 +147,8 @@ class BaseWorker:
         queue_class: type[Queue] | str | None = None,
         log_job_description: bool = True,
         job_monitoring_interval=DEFAULT_JOB_MONITORING_INTERVAL,
+        heartbeat_interval: int | float | None = None,
+        heartbeat_lease_margin: int = DEFAULT_HEARTBEAT_LEASE_MARGIN,
         disable_default_exception_handler: bool = False,
         prepare_for_work: bool = True,
         serializer: Serializer | str | None = None,
@@ -162,6 +166,15 @@ class BaseWorker:
 
         self.job_monitoring_interval = job_monitoring_interval
         self.maintenance_interval = maintenance_interval
+
+        # Unified reporting cadence (seconds). ``None`` keeps the legacy split:
+        # busy heartbeats every ``job_monitoring_interval`` and idle cycles paced
+        # by the dequeue timeout derived from ``worker_ttl``. When set (at
+        # construction or online via the ``set-heartbeat-interval`` command), it
+        # drives both the idle report cycle and the busy monitor tick, as well as
+        # the lease TTL math.
+        self.heartbeat_interval: float | None = self._normalize_heartbeat_interval(heartbeat_interval)
+        self.heartbeat_lease_margin = max(0, int(heartbeat_lease_margin))
 
         if not connection:
             connection = get_connection_from_queues(queues)
@@ -217,6 +230,7 @@ class BaseWorker:
         self._horse_pid: int = 0
         self._stop_requested: bool = False
         self._stopped_job_id: str | None = None
+        self._current_job: Job | None = None
 
         self.log = logger
         self.log_job_description = log_job_description
@@ -410,6 +424,11 @@ class BaseWorker:
         self.failed_job_count = int(data['failed_job_count']) if data.get('failed_job_count') else 0
         self.successful_job_count = int(data['successful_job_count']) if data.get('successful_job_count') else 0
         self.total_working_time = float(data['total_working_time']) if data.get('total_working_time') else 0
+        if data.get('heartbeat_interval'):
+            try:
+                self.heartbeat_interval = float(data['heartbeat_interval'])
+            except (TypeError, ValueError):
+                self.heartbeat_interval = None
 
         if data.get('queues'):
             self.queues = [
@@ -475,7 +494,62 @@ class BaseWorker:
 
     @property
     def connection_timeout(self) -> int:
-        return self.dequeue_timeout + 10
+        # Keep the historical ``dequeue_timeout + 10`` socket margin in legacy
+        # mode (idle_dequeue_timeout() returns dequeue_timeout then); only widen
+        # it when a unified heartbeat interval paces a longer blocking cycle.
+        return max(self.dequeue_timeout + 10, self.idle_dequeue_timeout() + 10)
+
+    @staticmethod
+    def _normalize_heartbeat_interval(interval: int | float | None) -> float | None:
+        """Validate and normalize a reporting interval (seconds). ``None`` keeps legacy pacing."""
+        if interval is None:
+            return None
+        try:
+            value = float(interval)
+        except (TypeError, ValueError) as exc:
+            raise ValueError('heartbeat_interval must be a positive number of seconds') from exc
+        if not math.isfinite(value) or value < DEFAULT_MIN_HEARTBEAT_INTERVAL:
+            raise ValueError(
+                f'heartbeat_interval must be >= {DEFAULT_MIN_HEARTBEAT_INTERVAL} seconds, '
+                f'got {interval!r}'
+            )
+        return value
+
+    @property
+    def effective_monitoring_interval(self) -> float:
+        """Cadence (seconds) for busy-horse monitoring and execution progress heartbeats.
+
+        The runtime-adjustable unified ``heartbeat_interval`` takes precedence over the
+        legacy ``job_monitoring_interval`` constructor setting.
+        """
+        if self.heartbeat_interval is not None:
+            return self.heartbeat_interval
+        return float(self.job_monitoring_interval)
+
+    def heartbeat_lease_ttl(self, interval: float | None = None) -> int:
+        """Redis lease (TTL/score horizon, in seconds) for a heartbeat reported every ``interval``.
+
+        The fixed margin keeps the lease valid across one or more missed reports and
+        Redis latency jitter; it preserves the historical ``monitoring_interval + 60``
+        lease when the default margin is in effect.
+        """
+        cadence = self.effective_monitoring_interval if interval is None else float(interval)
+        return max(1, int(math.ceil(cadence)) + self.heartbeat_lease_margin)
+
+    def idle_dequeue_timeout(self, fallback: int | None = None) -> int:
+        """Blocking timeout (seconds) for one idle dequeue cycle.
+
+        In unified heartbeat mode the cycle is paced by the reporting interval, so an
+        online change of report frequency takes effect on the next cycle. In legacy mode
+        the ``worker_ttl``-derived dequeue timeout (or an explicit fallback) is used.
+        """
+        if self.heartbeat_interval is not None:
+            return max(1, int(math.ceil(self.heartbeat_interval)))
+        return max(1, int(fallback if fallback is not None else self.dequeue_timeout))
+
+    def monitoring_tick_seconds(self) -> int:
+        """Integer cadence (seconds) for the busy-horse wait/monitor alarm."""
+        return max(1, int(math.ceil(self.effective_monitoring_interval)))
 
     def clean_registries(self):
         """Runs maintenance jobs on each Queue's registries."""
@@ -954,6 +1028,7 @@ class BaseWorker:
             'ip_address': self.ip_address,
             'version': self.version,
             'python_version': self.python_version,
+            'heartbeat_interval': '' if self.heartbeat_interval is None else str(self.heartbeat_interval),
         }
 
     def register_birth(self):
@@ -1126,9 +1201,10 @@ class BaseWorker:
         """
         if job.timeout and job.timeout > 0:
             remaining_execution_time = job.timeout - working_time
-            return int(min(remaining_execution_time, self.job_monitoring_interval)) + 60
+            interval = self.effective_monitoring_interval
+            return int(min(remaining_execution_time, interval)) + self.heartbeat_lease_margin
         else:
-            return self.job_monitoring_interval + 60
+            return self.heartbeat_lease_ttl()
 
     def prepare_execution(self, job: Job) -> Execution:
         """This method is called by the main `Worker` (not the horse) as it prepares for execution.
@@ -1169,15 +1245,23 @@ class BaseWorker:
                 if self.should_run_maintenance_tasks:
                     self.run_maintenance_tasks()
 
-                if timeout is not None and idle_time_left is not None:
-                    timeout = min(timeout, idle_time_left)
+                # Re-read the reporting cadence on every cycle so an online
+                # ``set-heartbeat-interval`` change paces the next blocking dequeue
+                # without restarting the worker or changing its PID. ``timeout is None``
+                # stays a non-blocking poll (burst mode).
+                cycle_timeout = timeout
+                if cycle_timeout is not None:
+                    cycle_timeout = self.idle_dequeue_timeout(cycle_timeout)
+
+                if cycle_timeout is not None and idle_time_left is not None:
+                    cycle_timeout = min(cycle_timeout, idle_time_left)
 
                 self.log.debug(
-                    'Worker %s: dequeueing jobs on queues %s and timeout %s', self.name, green(qnames), timeout
+                    'Worker %s: dequeueing jobs on queues %s and timeout %s', self.name, green(qnames), cycle_timeout
                 )
                 result = self.queue_class.dequeue_any(
                     self._ordered_queues,
-                    timeout,
+                    cycle_timeout,
                     connection=self.connection,
                     job_class=self.job_class,
                     serializer=self.serializer,
@@ -1245,7 +1329,7 @@ class BaseWorker:
 
     def maintain_heartbeats(self, job: Job, execution: Execution):
         """Updates worker, execution and job's last heartbeat fields."""
-        worker_ttl = self.job_monitoring_interval + 60
+        worker_ttl = self.heartbeat_lease_ttl()
         with self.connection.pipeline() as pipeline:
             self.heartbeat(worker_ttl, pipeline=pipeline)
             working_time = (now() - job.started_at).total_seconds() if job.started_at else 0.0
@@ -1279,6 +1363,87 @@ class BaseWorker:
                 pipeline.expire(self.key, worker_ttl)
 
             pipeline.execute()
+
+    def set_heartbeat_interval(self, interval: int | float | None) -> dict[str, float | None]:
+        """Online-adjust the reporting (heartbeat) cadence of this live worker.
+
+        The worker process and its PID are preserved; only the cadence changes.
+        The new interval is persisted on the worker hash for observability and
+        reconciliation, the Redis socket timeout is widened if needed, and every
+        outstanding lease (worker hash, execution hash, Started-registry score and
+        job hash) is renewed immediately under the new TTL policy. This closes the
+        window in which a long task crossing the adjustment point could have its
+        previous lease expire before the first report at the new cadence.
+
+        Args:
+            interval (int | float | None): New cadence in seconds. Must be positive;
+                ``None`` is rejected for an online change (use the constructor to keep
+                the legacy pacing).
+
+        Returns:
+            dict: ``{'previous': <old interval or None>, 'interval': <new interval>}``.
+        """
+        if interval is None:
+            raise ValueError('heartbeat interval is required')
+        new_interval = self._normalize_heartbeat_interval(interval)
+        previous = self.heartbeat_interval
+        self.heartbeat_interval = new_interval
+
+        # A longer cadence may need a socket timeout that outlasts one blocking cycle.
+        try:
+            pool_kwargs = self.connection.connection_pool.connection_kwargs
+            required_socket_timeout = self.idle_dequeue_timeout() + 30
+            if pool_kwargs.get('socket_timeout') is None or pool_kwargs['socket_timeout'] < required_socket_timeout:
+                pool_kwargs['socket_timeout'] = required_socket_timeout
+        except AttributeError:
+            pass
+
+        try:
+            self.connection.hset(self.key, 'heartbeat_interval', str(new_interval))
+        except redis.exceptions.RedisError:
+            self.log.warning('Worker %s: failed to persist heartbeat_interval to Redis', self.name, exc_info=True)
+
+        self._renew_heartbeat_leases_after_change()
+        self.log.info(
+            'Worker %s: heartbeat interval changed from %s to %ss (PID %s, leases renewed)',
+            self.name,
+            previous if previous is not None else f'legacy({self.job_monitoring_interval}s busy)',
+            new_interval,
+            os.getpid(),
+        )
+        return {'previous': previous, 'interval': new_interval}
+
+    def _renew_heartbeat_leases_after_change(self) -> None:
+        """Renew all current leases right after a cadence change.
+
+        While a job is running this runs the full worker/execution/job heartbeat
+        pipeline with the new TTL; while idle a plain worker heartbeat is enough.
+        Failures are logged: the regular report loop repeats the renewal within one
+        cadence, and lease TTLs already include the safety margin.
+        """
+        active_executions = list(self.executions.values())
+        if not active_executions:
+            try:
+                self.heartbeat()
+            except redis.exceptions.RedisError:
+                self.log.warning(
+                    'Worker %s: immediate heartbeat after interval change failed', self.name, exc_info=True
+                )
+            return
+
+        for execution in active_executions:
+            try:
+                job = self._current_job
+                if job is None or job.id != execution.job_id:
+                    job = Job.fetch(execution.job_id, connection=self.connection)
+                self.maintain_heartbeats(job, execution)
+            except redis.exceptions.RedisError:
+                self.log.warning(
+                    'Worker %s: immediate lease renewal for execution %s failed',
+                    self.name,
+                    execution.id,
+                    exc_info=True,
+                )
 
     def teardown(self):
         if not self.is_horse:

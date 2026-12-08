@@ -20,6 +20,7 @@ from rq.cli.helpers import (
 )
 
 # from rq.cli.pool import pool
+from rq.command import send_set_heartbeat_interval_command
 from rq.exceptions import InvalidJobOperationError
 from rq.job import JobStatus
 from rq.logutils import blue
@@ -166,6 +167,24 @@ def resume(cli_config, **options):
     """Resumes processing of queues, that were suspended with `rq suspend`"""
     connection_resume(cli_config.connection)
     click.echo('Resuming workers.')
+
+
+@main.command('set-heartbeat-interval')
+@click.argument('worker_name')
+@click.argument('interval', type=click.FloatRange(min=0.1))
+@pass_cli_config
+def set_heartbeat_interval(cli_config, worker_name, interval, **options):
+    """Online-adjust the heartbeat/report interval (seconds) of a running worker.
+
+    The target worker keeps its PID and immediately renews its Redis leases under
+    the new cadence. Use `rq info -W` or inspect the worker hash's
+    `heartbeat_interval` field to confirm the change.
+    """
+    send_set_heartbeat_interval_command(cli_config.connection, worker_name, interval)
+    click.echo(
+        f'Sent set-heartbeat-interval={interval:g}s to worker {worker_name!r}; '
+        f'its leases are renewed immediately and its PID is unchanged.'
+    )
 
 
 @main.command()

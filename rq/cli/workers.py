@@ -15,6 +15,7 @@ from rq.cli.helpers import (
     setup_loghandlers_from_args,
 )
 from rq.defaults import (
+    DEFAULT_HEARTBEAT_LEASE_MARGIN,
     DEFAULT_JOB_MONITORING_INTERVAL,
     DEFAULT_LOGGING_DATE_FORMAT,
     DEFAULT_LOGGING_FORMAT,
@@ -47,6 +48,22 @@ from rq.worker_pool import WorkerPool
     default=DEFAULT_JOB_MONITORING_INTERVAL,
     help='Default job monitoring interval to be used',
 )
+@click.option(
+    '--heartbeat-interval',
+    type=float,
+    default=None,
+    help=(
+        'Unified heartbeat/report interval in seconds for idle liveness and busy '
+        'progress reports. When set, it overrides --job-monitoring-interval pacing; '
+        'it can also be changed online with `rq set-heartbeat-interval`.'
+    ),
+)
+@click.option(
+    '--heartbeat-lease-margin',
+    type=int,
+    default=DEFAULT_HEARTBEAT_LEASE_MARGIN,
+    help='Extra seconds added to the heartbeat interval when computing Redis lease TTLs',
+)
 @click.option('--disable-job-desc-logging', is_flag=True, help='Turn off description logging.')
 @click.option('--verbose', '-v', is_flag=True, help='Show more output')
 @click.option('--quiet', '-q', is_flag=True, help='Show less output')
@@ -70,6 +87,8 @@ def worker(
     worker_ttl,
     maintenance_interval,
     job_monitoring_interval,
+    heartbeat_interval,
+    heartbeat_lease_margin,
     disable_job_desc_logging,
     verbose,
     quiet,
@@ -139,6 +158,8 @@ def worker(
             default_result_ttl=results_ttl,
             maintenance_interval=maintenance_interval,
             job_monitoring_interval=job_monitoring_interval,
+            heartbeat_interval=heartbeat_interval,
+            heartbeat_lease_margin=heartbeat_lease_margin,
             job_class=cli_config.job_class,
             queue_class=cli_config.queue_class,
             exception_handlers=exception_handlers or None,
