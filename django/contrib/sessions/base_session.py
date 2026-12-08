@@ -28,6 +28,17 @@ class AbstractBaseSession(models.Model):
     session_key = models.CharField(_("session key"), max_length=40, primary_key=True)
     session_data = models.TextField(_("session data"))
     expire_date = models.DateTimeField(_("expire date"), db_index=True)
+    # Incarnation of the key. Ordinary writes leave it alone; cycle_key()
+    # creates the replacement key at generation + 1 and records the old key as
+    # superseded, so a late write from the old incarnation can't be mistaken
+    # for the live one.
+    generation = models.PositiveIntegerField(_("generation"), default=0)
+    # When the generation stopped being live. Rotation and explicit expiry
+    # move it; ordinary writes clear it. A past value means the generation is
+    # no longer usable even if its retention row is still around.
+    valid_until = models.DateTimeField(
+        _("valid until"), null=True, blank=True, db_index=True
+    )
 
     objects = BaseSessionManager()
 
@@ -41,6 +52,10 @@ class AbstractBaseSession(models.Model):
 
     @classmethod
     def get_session_store_class(cls):
+        raise NotImplementedError
+
+    @classmethod
+    def get_retired_class(cls):
         raise NotImplementedError
 
     def get_decoded(self):

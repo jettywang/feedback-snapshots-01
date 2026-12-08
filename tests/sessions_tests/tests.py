@@ -10,17 +10,22 @@ from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
-from django.contrib.sessions.backends.base import SessionBase, UpdateError
+from django.contrib.sessions.backends.base import (
+    RotationConflict,
+    SessionBase,
+    UpdateError,
+)
 from django.contrib.sessions.backends.cache import SessionStore as CacheSession
 from django.contrib.sessions.backends.cached_db import SessionStore as CacheDBSession
 from django.contrib.sessions.backends.db import SessionStore as DatabaseSession
+from django.contrib.sessions.backends.dual_db import SessionStore as DualDatabaseSession
 from django.contrib.sessions.backends.file import SessionStore as FileSession
 from django.contrib.sessions.backends.signed_cookies import (
     SessionStore as CookieSession,
 )
 from django.contrib.sessions.exceptions import InvalidSessionKey, SessionInterrupted
 from django.contrib.sessions.middleware import SessionMiddleware
-from django.contrib.sessions.models import Session
+from django.contrib.sessions.models import RetiredSession, Session
 from django.contrib.sessions.serializers import JSONSerializer
 from django.core import management
 from django.core.cache import caches
@@ -748,6 +753,99 @@ class DatabaseSessionTests(SessionTestsMixin, TestCase):
         await other_session.aclear_expired()
         self.assertEqual(await self.model.objects.acount(), 1)
 
+    def _save_session(self, data=None, expiry=3600):
+        session = self.backend()
+        for key, value in (data or {"progress": "step-1"}).items():
+            session[key] = value
+        session.set_expiry(expiry)
+        session.save()
+        self.addCleanup(session.delete, session.session_key)
+        return session
+
+    def _lineage_backend(self):
+        probe = self.backend()
+        if not getattr(probe, "supports_lineage", False):
+            probe.delete()
+            self.skipTest("backend has no rotation lineage")
+        probe.delete()
+        return self.backend
+
+    def test_rotation_records_lineage(self):
+        self._lineage_backend()
+        session = self._save_session()
+        old_key = session.session_key
+        session.cycle_key()
+        new_key = session.session_key
+        self.assertNotEqual(old_key, new_key)
+        self.assertEqual(session.get_session_state(old_key), ("rotated", new_key))
+        self.assertEqual(session.get_session_state(new_key), ("active", None))
+
+    def test_rotation_keeps_newer_generation_on_load(self):
+        self._lineage_backend()
+        session = self._save_session()
+        session["progress"] = "step-2"
+        session.save()
+        old_key = session.session_key
+        session.cycle_key()
+        new_generation = self.model.objects.get(
+            session_key=session.session_key
+        ).generation
+        self.assertEqual(new_generation, 1)
+        # Reading the old key follows to the live copy, it doesn't report it
+        # as a new empty session.
+        reloaded = self.backend(old_key)
+        self.assertEqual(reloaded.load(), {"progress": "step-2", "_session_expiry": 3600})
+        self.assertEqual(reloaded.last_state, "rotated")
+        self.assertEqual(reloaded.session_key, session.session_key)
+
+    def test_late_save_from_rotated_incarnation_is_refused(self):
+        self._lineage_backend()
+        slow = self._save_session({"progress": "step-1"})
+        old_key = slow.session_key
+        # Another instance loaded the same state before the rotation.
+        slow["progress"] = "step-late"
+        slow.load()
+        rotation = self.backend(old_key)
+        rotation.load()
+        rotation.cycle_key()
+        new_key = rotation.session_key
+        with self.assertRaises(RotationConflict) as raised:
+            slow.save()
+        self.assertEqual(raised.exception.replacement_key, new_key)
+        # The live copy still holds the state from before the late write.
+        live = self.backend(new_key)
+        self.assertEqual(live["progress"], "step-1")
+        self.assertEqual(
+            self.model.objects.get(session_key=old_key).generation, 0
+        )
+
+    def test_rotated_key_does_not_resurrect_after_replacement_expires(self):
+        self._lineage_backend()
+        session = self._save_session()
+        old_key = session.session_key
+        session.cycle_key()
+        new_key = session.session_key
+        # Let the replacement run out.
+        self.model.objects.filter(session_key=new_key).update(
+            expire_date=timezone.now() - timedelta(seconds=10)
+        )
+        self.assertEqual(session.get_session_state(old_key), ("expired", None))
+        self.assertEqual(self.backend(old_key).load(), {})
+
+    def test_genuine_expiry_is_distinct_from_rotation(self):
+        session = self._save_session(expiry=-10)
+        self.assertEqual(
+            session.get_session_state(session.session_key), ("expired", None)
+        )
+        self.assertEqual(
+            session.get_session_state("someunknownkey"), ("missing", None)
+        )
+
+    def test_clear_expired_drops_past_rows(self):
+        session = self._save_session(expiry=-10)
+        self.session.clear_expired()
+        self.assertEqual(self.model.objects.count(), 0)
+
 
 @override_settings(USE_TZ=True)
 class DatabaseSessionWithTimeZoneTests(DatabaseSessionTests):
@@ -1063,6 +1161,92 @@ class CacheSessionTests(SessionTestsMixin, SimpleTestCase):
         self.assertIsNotNone(caches["default"].get(await self.session.acache_key()))
 
 
+@override_settings(SESSION_PRIMARY_ALIAS="default", SESSION_SECONDARY_ALIAS="other")
+class DualDatabaseSessionTests(TestCase):
+    databases = {"default", "other"}
+    backend = DualDatabaseSession
+
+    def _all(self, model, field="session_key"):
+        return {
+            "default": list(model.objects.using("default").values_list(field, flat=True)),
+            "other": list(model.objects.using("other").values_list(field, flat=True)),
+        }
+
+    def test_writes_reach_both_stores(self):
+        session = self.backend()
+        session["progress"] = "step-1"
+        session.save()
+        key = session.session_key
+        for alias in ("default", "other"):
+            row = Session.objects.using(alias).get(session_key=key)
+            self.assertEqual(row.get_decoded(), {"progress": "step-1"})
+
+    def test_rotation_is_recorded_on_both_stores(self):
+        session = self.backend()
+        session["progress"] = "step-1"
+        session.save()
+        old_key = session.session_key
+        session.cycle_key()
+        new_key = session.session_key
+        self.assertEqual(session.get_session_state(old_key), ("rotated", new_key))
+        for alias in ("default", "other"):
+            retired = RetiredSession.objects.using(alias).get(session_key=old_key)
+            self.assertEqual(retired.replaced_by, new_key)
+            self.assertEqual(
+                Session.objects.using(alias).get(session_key=new_key).generation, 1
+            )
+
+    def test_load_survives_one_side_behind(self):
+        session = self.backend()
+        session["progress"] = "step-2"
+        session.save()
+        key = session.session_key
+        # Simulate a side that missed the latest write.
+        Session.objects.using("other").filter(session_key=key).update(
+            session_data=DatabaseSession().encode({"progress": "step-1"})
+        )
+        reader = self.backend(key)
+        self.assertEqual(reader["progress"], "step-2")
+
+    def test_one_side_catches_up_on_write(self):
+        session = self.backend()
+        session["progress"] = "step-1"
+        session.save()
+        key = session.session_key
+        # The secondary lost the row entirely, as during a rebuild.
+        Session.objects.using("other").filter(session_key=key).delete()
+        session["progress"] = "step-2"
+        session.save()
+        self.assertEqual(
+            Session.objects.using("other").get(session_key=key).get_decoded(),
+            {"progress": "step-2"},
+        )
+
+    def test_late_save_after_rotation_on_one_side(self):
+        session = self.backend()
+        session["progress"] = "step-1"
+        session.save()
+        key = session.session_key
+        slow = self.backend(key)
+        slow.load()
+        slow["progress"] = "step-late"
+        # Rotate only through the dual store: both sides agree.
+        session.cycle_key()
+        with self.assertRaises(RotationConflict):
+            slow.save()
+        self.assertEqual(session["progress"], "step-1")
+
+    def test_rollback_to_single_alias(self):
+        session = self.backend()
+        session["progress"] = "step-1"
+        session.save()
+        key = session.session_key
+        # Roll back by dropping the secondary alias: the primary still serves.
+        with override_settings(SESSION_SECONDARY_ALIAS=None):
+            store = DualDatabaseSession(key)
+            self.assertEqual(store["progress"], "step-1")
+
+
 class SessionMiddlewareTests(TestCase):
     request_factory = RequestFactory()
 
@@ -1139,6 +1323,30 @@ class SessionMiddlewareTests(TestCase):
 
         # The value wasn't saved above.
         self.assertNotIn("hello", request.session.load())
+
+    def test_session_save_recovers_from_rotation(self):
+        # A live session is rotated by another instance while this request
+        # still holds the old key.
+        live = DatabaseSession()
+        live["progress"] = "step-1"
+        live.save()
+        request = self.request_factory.get("/")
+        request.COOKIES[settings.SESSION_COOKIE_NAME] = live.session_key
+        stale = live.session_key
+
+        def rotate_elsewhere(request):
+            other = DatabaseSession(stale)
+            other.load()
+            other.cycle_key()
+            request.session["progress"] = "step-2"
+            return HttpResponse("ok")
+
+        response = SessionMiddleware(rotate_elsewhere)(request)
+        # The request completed, carrying the updated data on the live key.
+        self.assertEqual(response.status_code, 200)
+        new_key = response.cookies[settings.SESSION_COOKIE_NAME].value
+        self.assertNotEqual(new_key, stale)
+        self.assertEqual(DatabaseSession(new_key)["progress"], "step-2")
 
     def test_session_update_error_redirect(self):
         def response_delete_session(request):

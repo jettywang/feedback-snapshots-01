@@ -32,6 +32,41 @@ class UpdateError(Exception):
     pass
 
 
+class RotationConflict(UpdateError):
+    """
+    Occurs when saving a session key that another instance already rotated.
+
+    ``replacement_key`` names the key that superseded this one, when known.
+    """
+
+    def __init__(self, replacement_key=None):
+        self.replacement_key = replacement_key
+        super().__init__(replacement_key or "The session was rotated.")
+
+
+class ExpiredSession(UpdateError):
+    """
+    Occurs when saving a session whose generation already expired.
+    """
+
+    pass
+
+
+# The state a read places a session key in. They're reported together so a
+# caller can tell a live key from one that was rotated away or has run out.
+SESSION_KEY_ACTIVE = "active"
+SESSION_KEY_ROTATED = "rotated"
+SESSION_KEY_EXPIRED = "expired"
+SESSION_KEY_MISSING = "missing"
+
+SESSION_KEY_STATES = (
+    SESSION_KEY_ACTIVE,
+    SESSION_KEY_ROTATED,
+    SESSION_KEY_EXPIRED,
+    SESSION_KEY_MISSING,
+)
+
+
 class SessionBase:
     """
     Base class for all Session classes.

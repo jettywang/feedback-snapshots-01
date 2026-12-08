@@ -47,6 +47,40 @@ If you want to use a database-backed session, you need to add
 Once you have configured your installation, run ``manage.py migrate``
 to install the single database table that stores session data.
 
+.. _dual-database-sessions-backend:
+
+Migrating database-backed sessions between two databases
+---------------------------------------------------------
+
+When moving session storage from one database to another while the site keeps
+serving traffic, use ``"django.contrib.sessions.backends.dual_db"``. It keeps
+a session in two aliases at once, so either side can serve a request on its
+own and you can switch back at any point by configuration alone.
+
+Configure the two aliases and select the backend::
+
+    DATABASES = {...}
+    SESSION_ENGINE = "django.contrib.sessions.backends.dual_db"
+    SESSION_PRIMARY_ALIAS = "old"
+    SESSION_SECONDARY_ALIAS = "new"
+
+Writes are applied to both aliases, so the copies stay interchangeable. Reads
+take the live copy and never serve an older generation. ``cycle_key()`` records
+the same rotation on both sides, so a key that was rotated resolves to its live
+replacement rather than to the state it had before. A save from a request that
+loaded a key before it was rotated is refused instead of restoring the old
+state; the middleware then continues the request on the live key.
+
+To finish the cutover, unset ``SESSION_PRIMARY_ALIAS`` (or
+``SESSION_SECONDARY_ALIAS``) so ``dual_db`` runs on the remaining alias alone;
+to roll back, unset the other one. Because both sides carried the same writes
+and the same rotations, either direction loses nothing.
+
+Sessions distinguish three non-live outcomes on read. Use
+``SessionStore.get_session_state(key)`` to tell a live key (``"active"``) from
+one that was rotated (``"rotated"``, with the replacing key) and one that has
+genuinely expired (``"expired"``). A key never stored is ``"missing"``.
+
 .. _cached-sessions-backend:
 
 Using cached sessions
@@ -402,6 +436,21 @@ You can edit it multiple times.
       Creates a new session key while retaining the current session data.
       :func:`django.contrib.auth.login` calls this method to mitigate against
       session fixation.
+
+    .. method:: get_session_state(session_key=None)
+    .. method:: aget_session_state(session_key=None)
+
+      *Asynchronous version*: ``aget_session_state()``
+
+      Returns a ``(state, replacement_key)`` pair for a session key. ``state``
+      is one of ``"active"``, ``"rotated"``, ``"expired"``, or ``"missing"``.
+      For a rotated key, ``replacement_key`` names the key that replaced it;
+      otherwise it's ``None``.
+
+      This is available on the database-backed stores, including ``dual_db``
+      and ``cached_db``. It lets a caller tell a key that another request
+      rotated away from one that has genuinely expired, which otherwise both
+      read as an empty session.
 
 .. _session_serialization:
 

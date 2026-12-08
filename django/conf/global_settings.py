@@ -508,6 +508,10 @@ SESSION_SAVE_EVERY_REQUEST = False
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 # The module to store session data
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
+# Database aliases used by the dual-database session store while migrating.
+# Leave either unset to run on a single alias.
+SESSION_PRIMARY_ALIAS = None
+SESSION_SECONDARY_ALIAS = None
 # Directory to store session files if using the file session module. If None,
 # the backend will use a sensible default.
 SESSION_FILE_PATH = None

@@ -2,7 +2,7 @@ import time
 from importlib import import_module
 
 from django.conf import settings
-from django.contrib.sessions.backends.base import UpdateError
+from django.contrib.sessions.backends.base import RotationConflict, UpdateError
 from django.contrib.sessions.exceptions import SessionInterrupted
 from django.middleware import MiddlewareMixin
 from django.utils.cache import patch_vary_headers
@@ -20,6 +20,27 @@ class SessionMiddleware(MiddlewareMixin):
     def process_request(self, request):
         session_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME)
         request.session = self.SessionStore(session_key)
+
+    @staticmethod
+    def _save_session(session):
+        """
+        Save the session at the end of a normal request.
+
+        If another instance rotated the key first, the request keeps the data
+        it already has by continuing on the live replacement key rather than
+        failing the request. If the key expired or was deleted, the save
+        genuinely conflicts and the caller maps it to a request error.
+        """
+        try:
+            session.save()
+        except RotationConflict as error:
+            if not error.replacement_key:
+                raise
+            # Continue on the live incarnation; the cookie written below
+            # carries its key.
+            session._session_key = error.replacement_key
+            session._generation = None
+            session.save()
 
     def process_response(self, request, response):
         """
@@ -59,7 +80,9 @@ class SessionMiddleware(MiddlewareMixin):
                 # Skip session save for 5xx responses.
                 if response.status_code < 500:
                     try:
-                        request.session.save()
+                        self._save_session(request.session)
+                    except SessionInterrupted:
+                        raise
                     except UpdateError:
                         raise SessionInterrupted(
                             "The request's session was deleted before the "

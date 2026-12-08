@@ -4,7 +4,13 @@ Cached, database-backed sessions.
 
 import logging
 
+from asgiref.sync import sync_to_async
+
 from django.conf import settings
+from django.contrib.sessions.backends.base import (
+    SESSION_KEY_ACTIVE,
+    SESSION_KEY_ROTATED,
+)
 from django.contrib.sessions.backends.db import SessionStore as DBStore
 from django.core.cache import caches
 
@@ -40,13 +46,17 @@ class SessionStore(DBStore):
             data = None
 
         if data is None:
-            s = self._get_session_from_db()
-            if s:
-                data = self.decode(s.session_data)
+            state, replacement, row = self.classify(self.session_key)
+            if state == SESSION_KEY_ACTIVE:
+                data = self.decode(row.session_data)
                 self._cache.set(
-                    self.cache_key, data, self.get_expiry_age(expiry=s.expire_date)
+                    self.cache_key, data, self.get_expiry_age(expiry=row.expire_date)
                 )
+            elif state == SESSION_KEY_ROTATED:
+                return super().load()
             else:
+                self._session_key = None
+                self.last_state = state
                 data = {}
         return data
 
@@ -59,19 +69,27 @@ class SessionStore(DBStore):
             data = None
 
         if data is None:
-            s = await self._aget_session_from_db()
-            if s:
-                data = self.decode(s.session_data)
+            state, replacement, row = await sync_to_async(self.classify)(
+                self.session_key
+            )
+            if state == SESSION_KEY_ACTIVE:
+                data = self.decode(row.session_data)
                 await self._cache.aset(
                     await self.acache_key(),
                     data,
-                    await self.aget_expiry_age(expiry=s.expire_date),
+                    await self.aget_expiry_age(expiry=row.expire_date),
                 )
+            elif state == SESSION_KEY_ROTATED:
+                data = await super().aload()
             else:
+                self._session_key = None
+                self.last_state = state
                 data = {}
         return data
 
     def exists(self, session_key):
+        # Rotation removes the retired key from the cache, so a cache hit
+        # still means live without a database round trip.
         return (
             session_key
             and (self.cache_key_prefix + session_key) in self._cache
@@ -84,6 +102,42 @@ class SessionStore(DBStore):
             and (self.cache_key_prefix + session_key) in self._cache
             or await super().aexists(session_key)
         )
+
+    def _cache_rotation(self):
+        """Drop both the retired key and its replacement from the cache."""
+        self._drop_cache(self.session_key)
+
+    def _drop_cache(self, session_key):
+        if not session_key:
+            return
+        try:
+            self._cache.delete(self.cache_key_prefix + session_key)
+        except Exception:
+            logger.exception("Error deleting from cache (%s)", self._cache)
+
+    def cycle_key(self):
+        old_key = self.session_key
+        new_key = super().cycle_key()
+        try:
+            if old_key:
+                self._cache.delete(self.cache_key_prefix + old_key)
+            self._cache.set(self.cache_key, self._session, self.get_expiry_age())
+        except Exception:
+            logger.exception("Error saving to cache (%s)", self._cache)
+        return new_key
+
+    async def acycle_key(self):
+        old_key = self.session_key
+        new_key = await super().acycle_key()
+        try:
+            if old_key:
+                await self._cache.adelete(self.cache_key_prefix + old_key)
+            await self._cache.aset(
+                await self.acache_key(), self._session, await self.aget_expiry_age()
+            )
+        except Exception:
+            logger.exception("Error saving to cache (%s)", self._cache)
+        return new_key
 
     def save(self, must_create=False):
         super().save(must_create)

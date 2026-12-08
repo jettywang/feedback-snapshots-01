@@ -3813,6 +3813,31 @@ If you're using file-based session storage, this sets the directory in
 which Django will store session data. When the default value (``None``) is
 used, Django will use the standard temporary directory for the system.
 
+.. setting:: SESSION_PRIMARY_ALIAS
+
+``SESSION_PRIMARY_ALIAS``
+-------------------------
+
+Default: ``None``
+
+The database alias used as the primary store by the
+``"django.contrib.sessions.backends.dual_db"`` backend during a migration.
+Writes go to this alias and, when :setting:`SESSION_SECONDARY_ALIAS` is set,
+to both. Leave it unset to keep the backend running on the secondary alias
+alone, which is how a rollback or a finished cutover is expressed.
+
+.. setting:: SESSION_SECONDARY_ALIAS
+
+``SESSION_SECONDARY_ALIAS``
+---------------------------
+
+Default: ``None``
+
+The second database alias kept in step by the
+``"django.contrib.sessions.backends.dual_db"`` backend. When it's unset, the
+backend behaves as a plain database store on
+:setting:`SESSION_PRIMARY_ALIAS`. Set one of the two aliases to run on a single
+database after the cutover, and unset it to roll back.
 
 .. setting:: SESSION_SAVE_EVERY_REQUEST
 
