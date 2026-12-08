@@ -1,0 +1,166 @@
+injection kill_before_commit: {:kill_point=>"before_commit", :retry_outcome=>:already_settled, :settlement_rows=>1}
+injection kill_after_commit: {:kill_point=>"after_commit", :retry_outcome=>:already_settled, :settlement_rows=>1}
+{
+  "experiment": "fsad7581f5badb4984",
+  "generated_at": "2026-12-08T19:10:50Z",
+  "checks": [
+    {
+      "name": "single_active_holder",
+      "ok": true,
+      "detail": {
+        "active_now": {
+          "old": 0,
+          "new": 0
+        },
+        "within_cluster_overlaps": [],
+        "cross_cluster_overlaps": []
+      }
+    },
+    {
+      "name": "one_settlement_per_lease",
+      "ok": true,
+      "detail": {
+        "settled_leases": 111,
+        "leases_without_exactly_one_settlement": []
+      }
+    },
+    {
+      "name": "no_duplicate_device_attempt",
+      "ok": true,
+      "detail": {
+        "duplicate_rows": []
+      }
+    },
+    {
+      "name": "locks_match_ledger",
+      "ok": true,
+      "detail": {
+        "advisory_lock_snapshots": [
+          {
+            "pid": 84,
+            "classid": 448017252,
+            "objid": 1247535540,
+            "objsubid": 1,
+            "mode": "ExclusiveLock"
+          }
+        ],
+        "long_lease": {
+          "lease_id": "22fa3c58-577f-4abb-a92c-ed00483d06a6",
+          "device_id": "dev-LONG",
+          "fencing_token": 37,
+          "cluster": "old"
+        },
+        "long_settlement": {
+          "settle_id": "22fa3c58-577f-4abb-a92c-ed00483d06a6",
+          "lease_id": "22fa3c58-577f-4abb-a92c-ed00483d06a6",
+          "fencing_token": 37,
+          "cluster": "old"
+        }
+      }
+    },
+    {
+      "name": "long_hold_blocked_new_side",
+      "ok": true,
+      "detail": {
+        "long_device_metrics": [
+          {
+            "phase": "cutover_new",
+            "cluster": "new",
+            "result": "PeerBusy"
+          }
+        ],
+        "new_cluster_long_leases": 0
+      }
+    },
+    {
+      "name": "no_double_settle_after_kill",
+      "ok": true,
+      "detail": {
+        "scenarios": [
+          {
+            "device": "dev-KILL-BC",
+            "result": "kill_before_commit",
+            "settlement_rows": 1,
+            "ok": true
+          },
+          {
+            "device": "dev-KILL-AC",
+            "result": "kill_after_commit",
+            "settlement_rows": 1,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "latency_within_budget",
+      "ok": true,
+      "detail": {
+        "baseline_p99_ms": 20.958,
+        "phase_p99_ms": {
+          "old": 20.958,
+          "cutover_new": 16.89,
+          "rollback_old": 16.526
+        },
+        "sample_size": 108,
+        "budget_ms": 80
+      }
+    },
+    {
+      "name": "phases_present",
+      "ok": true,
+      "detail": {
+        "phases": [
+          "cutover_new",
+          "old",
+          "rollback_old"
+        ]
+      }
+    },
+    {
+      "name": "metric_breakdown",
+      "ok": true,
+      "detail": {
+        "distribution": [
+          {
+            "phase": "cutover_new",
+            "cluster": "new",
+            "result": "PeerBusy",
+            "n": 1
+          },
+          {
+            "phase": "cutover_new",
+            "cluster": "new",
+            "result": "settled",
+            "n": 36
+          },
+          {
+            "phase": "old",
+            "cluster": "old",
+            "result": "settled",
+            "n": 36
+          },
+          {
+            "phase": "rollback_old",
+            "cluster": "old",
+            "result": "kill_after_commit",
+            "n": 1
+          },
+          {
+            "phase": "rollback_old",
+            "cluster": "old",
+            "result": "kill_before_commit",
+            "n": 1
+          },
+          {
+            "phase": "rollback_old",
+            "cluster": "old",
+            "result": "settled",
+            "n": 36
+          }
+        ]
+      }
+    }
+  ],
+  "passed": true
+}
