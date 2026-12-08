@@ -1,0 +1,9 @@
+asgiref==3.13.0
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+psycopg==3.3.10
+pygments==2.21.0
+pytest==9.2.0
+sqlparse==0.6.1
+typing-extensions==4.16.0
