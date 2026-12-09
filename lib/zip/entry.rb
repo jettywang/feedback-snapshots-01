@@ -29,7 +29,8 @@ module Zip
                   :unix_gid, :unix_perms, :unix_uid
 
     attr_accessor :crc, :external_file_attributes, :fstype, :gp_flags,
-                  :internal_file_attributes, :local_header_offset # :nodoc:
+                  :internal_file_attributes, :local_header_offset,
+                  :read_from_central_directory, :central_directory_name # :nodoc:
 
     attr_reader :extra, :compression_level, :filepath # :nodoc:
 
@@ -52,6 +53,7 @@ module Zip
       @ftype           = nil          # unspecified or unknown
       @filepath        = nil
       @gp_flags        = 0
+      @read_from_central_directory = false
       if ::Zip.unicode_names
         @gp_flags |= EFS
         @version = 63
@@ -321,6 +323,12 @@ module Zip
       end
 
       block ||= proc { ::Zip.on_exists_proc }
+
+      # A record loaded from a central directory must resolve to the same
+      # local header before anything is written for it. A damaged or
+      # mis-pointed directory record otherwise creates a directory (or file)
+      # for the wrong member; fail explicitly at the record itself.
+      ensure_local_header_matches!
 
       raise "unknown file type #{inspect}" unless directory? || file? || symlink?
 
@@ -676,10 +684,15 @@ module Zip
     # Returns an IO like object for the given ZipEntry.
     # Optional decrypter can be provided for an encrypted entry
     # Warning: may behave weird with symlinks.
+    #
+    # For an entry read from a central directory, the local header at the
+    # entry's declared offset is checked to be the same record (matching
+    # name). A damaged or mis-pointed local header raises Zip::Error naming
+    # the entry instead of silently returning another member's bytes or an
+    # empty stream. Directory entries yield/return an empty IO.
     def get_input_stream(decrypter: nil, &block)
       if ftype == :directory
-        yield ::Zip::NullInputStream if block
-        ::Zip::NullInputStream
+        get_directory_input_stream(&block)
       elsif @filepath
         case ftype
         when :file
@@ -693,9 +706,7 @@ module Zip
           raise "unknown @file_type #{ftype}"
         end
       else
-        zis = ::Zip::InputStream.new(@zipfile, offset: local_header_offset, decrypter: decrypter)
-        zis.instance_variable_set(:@complete_entry, self)
-        zis.get_next_entry
+        zis = open_archive_input_stream(decrypter)
         if block
           begin
             yield(zis)
@@ -706,6 +717,22 @@ module Zip
           zis
         end
       end
+    end
+
+    # Open the streaming reader at this entry's central-directory offset and
+    # confirm the local header it finds is the same record. Closes the
+    # underlying archive IO if the pairing check fails so no descriptor leaks.
+    def open_archive_input_stream(decrypter) # :nodoc:
+      zis = ::Zip::InputStream.new(@zipfile, offset: local_header_offset, decrypter: decrypter)
+      zis.instance_variable_set(:@complete_entry, self)
+      begin
+        local_entry = zis.get_next_entry
+        verify_local_header_matches!(local_entry)
+      rescue StandardError
+        zis.close
+        raise
+      end
+      zis
     end
 
     def gather_fileinfo_from_srcpath(src_path) # :nodoc:
@@ -762,6 +789,56 @@ module Zip
       else
         ::File.open(@zipfile, 'rb', &block)
       end
+    end
+
+    # Directory members have no body. Return a real, empty IO (rather than
+    # the NullInputStream module) so block-style readers such as
+    # Zip::File#read get '' instead of a NoMethodError. For a record loaded
+    # from a central directory, first confirm its local header is the same
+    # record; a damaged or mis-pointed directory must fail here instead of
+    # being silently presented as an empty (or another member's) entry.
+    def get_directory_input_stream(&block) # :nodoc:
+      ensure_local_header_matches!
+
+      stream = ::StringIO.new('')
+      return stream unless block_given?
+
+      begin
+        yield(stream)
+      ensure
+        stream.close
+      end
+    end
+
+    # Read the local header at this entry's declared offset and make sure it
+    # describes the same record as the central directory entry. The central
+    # directory name index and the physical local-header sequence are not the
+    # same identity; without this check a corrupted offset or magic can pair
+    # one entry's reported type/name with another entry's bytes.
+    def ensure_local_header_matches! # :nodoc:
+      return unless @read_from_central_directory
+
+      get_raw_input_stream do |io|
+        io.seek(local_header_offset, IO::SEEK_SET)
+        verify_local_header_matches!(Zip::Entry.read_local_entry(io))
+      end
+    end
+
+    def verify_local_header_matches!(local_entry) # :nodoc:
+      expected_name = @central_directory_name || @name
+
+      if local_entry.nil?
+        raise Error,
+              "Zip consistency problem: no readable local header for entry " \
+              "'#{expected_name}' at offset #{local_header_offset}"
+      end
+
+      return if local_entry.name == expected_name
+
+      raise Error,
+            "Zip consistency problem: central directory entry '#{expected_name}' " \
+            "at offset #{local_header_offset} does not match local entry " \
+            "'#{local_entry.name}'"
     end
 
     def clean_up # :nodoc:

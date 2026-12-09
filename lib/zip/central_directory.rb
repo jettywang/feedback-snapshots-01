@@ -190,6 +190,12 @@ module Zip
         entry = Entry.read_c_dir_entry(io)
         break unless entry
 
+        entry.read_from_central_directory = true
+        # Capture the record's identity as read. A later in-memory rename
+        # changes Entry#name before commit, but the on-disk local header still
+        # carries this original name until the archive is rewritten.
+        entry.central_directory_name = entry.name
+
         offset = if entry.zip64?
                    entry.extra[:zip64].relative_header_offset
                  else
@@ -229,8 +235,10 @@ module Zip
       buf = io.read(::Zip::LOCAL_ENTRY_STATIC_HEADER_LENGTH) || ''
       return '' unless buf.bytesize == ::Zip::LOCAL_ENTRY_STATIC_HEADER_LENGTH
 
-      head, _, _, _, _, _, _, _, _, _, n_len, e_len = buf.unpack('VCCvvvvVVVvv')
-      return '' unless head == ::Zip::LOCAL_ENTRY_SIGNATURE
+      _signature, _version_needed, _gp_flags, _method, _mod_time, _mod_date,
+        _crc, _compressed_size, _size, n_len, e_len =
+        buf.unpack('VvvvvvVVVvv')
+      return '' unless _signature == ::Zip::LOCAL_ENTRY_SIGNATURE
 
       # Check before reading the extra field, so it is never allocated.
       consume_local_header_budget(::Zip::LOCAL_ENTRY_STATIC_HEADER_LENGTH + n_len + e_len)

@@ -10,6 +10,12 @@ module Zip
     def initialize(an_enumerable = [])
       super()
       @entry_set = {}
+      # Physical insertion (central-directory write) order. The name index
+      # above groups same-name records into buckets, so its hash value order
+      # regroups interleaved duplicates and is not the order a checker that
+      # walks the directory record by record relies on. Keep the sequence of
+      # Entry objects separately and make #entries/#each follow it.
+      @ordered_entries = []
       an_enumerable.each { |o| push(o) }
     end
 
@@ -35,17 +41,32 @@ module Zip
       return unless entry
 
       key = to_key(entry)
+      bucket = @entry_set[key]
+
       if ::Zip.allow_duplicate_entry_names
-        (@entry_set[key] ||= []) << entry
+        (bucket ||= []) << entry
+        @entry_set[key] = bucket
+        @ordered_entries << entry
       else
+        # Off, the new record replaces whatever was stored under this key.
+        # Remove the replaced object from the physical sequence by identity
+        # (Entry#== is content-based, so Array#delete could remove a
+        # different, attribute-identical duplicate).
+        if bucket
+          replaced = bucket.first
+          @ordered_entries.delete_if { |candidate| candidate.equal?(replaced) }
+        end
         @entry_set[key] = [entry]
+        @ordered_entries << entry
       end
+
+      @entry_set[key]
     end
 
     alias push <<
 
     def size
-      @entry_set.each_value.sum(&:size)
+      @ordered_entries.size
     end
 
     alias length size
@@ -72,6 +93,7 @@ module Zip
 
       removed = bucket.delete_at(idx)
       @entry_set.delete(key) if bucket.empty?
+      @ordered_entries.delete_if { |candidate| candidate.equal?(removed) }
       removed
     end
 
@@ -80,16 +102,18 @@ module Zip
     end
 
     def entries
-      sorted_entries.values.flatten(1)
+      return @entry_set.sort.to_h.values.flatten(1) if ::Zip.sort_entries
+
+      # A fresh array, matching the previous flatten-copy behaviour; the
+      # Entry objects themselves are shared with the name index.
+      @ordered_entries.dup
     end
 
     # deep clone
     def dup
-      # Use raw insertion order (@entry_set.values), not the
-      # Zip.sort_entries-dependent #entries, so the copy's internal storage
-      # order doesn't end up depending on the sort flag's value at the
-      # moment of duping.
-      EntrySet.new(@entry_set.values.flatten(1).map(&:dup))
+      # Rebuild through the physical sequence rather than the grouped hash
+      # values, so interleaved duplicates keep their write order in the copy.
+      EntrySet.new(@ordered_entries.map(&:dup))
     end
 
     def ==(other)
@@ -112,12 +136,6 @@ module Zip
         yield(entry) if block_given?
         entry
       end
-    end
-
-    protected
-
-    def sorted_entries
-      ::Zip.sort_entries ? @entry_set.sort.to_h : @entry_set
     end
 
     private
