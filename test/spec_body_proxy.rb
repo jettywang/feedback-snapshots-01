@@ -120,4 +120,87 @@ describe Rack::BodyProxy do
     proxy.close
     closed.must_equal true
   end
+
+  it 'report no terminal state while the response is in progress' do
+    proxy = Rack::BodyProxy.new(['foo']) { }
+    proxy.closed?.must_equal false
+    proxy.terminal_state.must_be_nil
+    proxy.terminal_complete?.must_equal false
+    proxy.terminal_aborted?.must_equal false
+  end
+
+  it 'classify a fully iterated body as complete and pass the state to an outcome-aware callback' do
+    outcomes = []
+    proxy = Rack::BodyProxy.new(['foo', 'bar']) { |outcome| outcomes << outcome }
+    proxy.each { |_chunk| }
+    proxy.close
+    proxy.terminal_state.must_equal Rack::BodyProxy::TERMINAL_COMPLETE
+    proxy.terminal_complete?.must_equal true
+    proxy.terminal_aborted?.must_equal false
+    outcomes.must_equal [:complete]
+  end
+
+  it 'call a zero-argument close callback without an outcome argument' do
+    calls = []
+    proxy = Rack::BodyProxy.new(['foo']) { calls << :closed }
+    proxy.close
+    calls.must_equal [:closed]
+  end
+
+  it 'classify a body closed before iteration as aborted' do
+    outcomes = []
+    proxy = Rack::BodyProxy.new(['foo']) { |outcome| outcomes << outcome }
+    proxy.close
+    proxy.terminal_state.must_equal Rack::BodyProxy::TERMINAL_ABORTED
+    proxy.terminal_aborted?.must_equal true
+    outcomes.must_equal [:aborted]
+  end
+
+  it 'classify a body whose iteration raises as aborted' do
+    outcomes = []
+    proxy = Rack::BodyProxy.new([1, 2, 3]) { |outcome| outcomes << outcome }
+    proc do
+      proxy.each { |_item| raise Errno::EPIPE }
+    end.must_raise Errno::EPIPE
+    proxy.close
+    proxy.terminal_state.must_equal :aborted
+    outcomes.must_equal [:aborted]
+  end
+
+  it 'keep the terminal state and callback unique across repeated closes' do
+    count = 0
+    proxy = Rack::BodyProxy.new(['foo']) { |_outcome| count += 1 }
+    proxy.each { }
+    proxy.close
+    proxy.close
+    count.must_equal 1
+    proxy.terminal_state.must_equal :complete
+  end
+
+  it 'reflect each and call availability from the wrapped body' do
+    enumerable = Rack::BodyProxy.new(['foo']) { }
+    enumerable.respond_to?(:each).must_equal true
+    enumerable.respond_to?(:call).must_equal false
+
+    streaming = Rack::BodyProxy.new(->(stream) { stream.write 'x' }) { }
+    streaming.respond_to?(:each).must_equal false
+    streaming.respond_to?(:call).must_equal true
+  end
+
+  it 'classify a streaming body consumed through call as complete' do
+    stream = StringIO.new
+    proxy = Rack::BodyProxy.new(->(io) { io.write 'payload' }) { }
+    proxy.call(stream)
+    proxy.close
+    stream.string.must_equal 'payload'
+    proxy.terminal_complete?.must_equal true
+  end
+
+  it 'classify to_ary consumption as complete when its close runs' do
+    outcomes = []
+    proxy = Rack::BodyProxy.new([1, 2]) { |outcome| outcomes << outcome }
+    proxy.to_ary.must_equal [1, 2]
+    outcomes.must_equal [:complete]
+    proxy.terminal_complete?.must_equal true
+  end
 end

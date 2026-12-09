@@ -36,6 +36,50 @@ module Rack
       end
     end
 
+    class OutcomeMiddleware
+      attr_reader :events
+
+      def initialize(events)
+        @events = events
+      end
+
+      def on_start(req, res)
+        events << [:on_start]
+      end
+
+      def on_commit(req, res)
+        events << [:on_commit]
+      end
+
+      def on_send(req, res)
+        events << [:on_send]
+      end
+
+      def on_finish(req, res, outcome = nil)
+        events << [:on_finish, outcome, res&.terminal_state]
+      end
+
+      def on_error(req, res, e)
+        events << [:on_error, e.class]
+      end
+    end
+
+    class StateReaderMiddleware
+      attr_reader :states
+
+      def initialize
+        @states = []
+      end
+
+      def on_start(req, res); end
+      def on_commit(req, res); end
+      def on_send(req, res); end
+      def on_finish(req, res)
+        states << res.terminal_state
+      end
+      def on_error(req, res, e); end
+    end
+
     def test_events_fire
       events = []
       ret = [200, {}, []]
@@ -162,6 +206,91 @@ module Rack
       triple = e.call({})
       assert triple[2].respond_to?(:close)
       refute triple[2].respond_to?(:nonexistent_method)
+    end
+
+    def test_finish_reports_complete_outcome_after_body_is_fully_sent
+      events = []
+      app = lambda { |env| [200, {}, %w[alpha beta gamma]] }
+      e = Events.new app, [OutcomeMiddleware.new(events)]
+      triple = e.call({})
+      triple[2].each { |_chunk| }
+      triple[2].close
+      assert_equal [
+        [:on_start],
+        [:on_commit],
+        [:on_send],
+        [:on_finish, Rack::BodyProxy::TERMINAL_COMPLETE, :complete],
+      ], events
+      assert triple[2].terminal_complete?
+    end
+
+    def test_finish_reports_aborted_outcome_when_iteration_fails
+      events = []
+      body = Class.new {
+        def each
+          5.times { |index| yield "chunk#{index}" }
+        end
+
+        def close
+        end
+      }.new
+      app = lambda { |env| [200, {}, body] }
+      e = Events.new app, [OutcomeMiddleware.new(events)]
+      triple = e.call({})
+      assert_raises(RuntimeError) do
+        triple[2].each { |chunk| raise "broken pipe" if chunk == "chunk2" }
+      end
+      triple[2].close
+      triple[2].close
+
+      finishes = events.select { |event| event.first == :on_finish }
+      assert_equal [[:on_finish, Rack::BodyProxy::TERMINAL_ABORTED, :aborted]], finishes
+      assert_equal 1, finishes.size
+      assert triple[2].terminal_aborted?
+    end
+
+    def test_finish_reports_aborted_outcome_when_closed_before_iteration
+      events = []
+      app = lambda { |env| [200, {}, ["never read"]] }
+      e = Events.new app, [OutcomeMiddleware.new(events)]
+      triple = e.call({})
+      triple[2].close
+      assert_equal [:on_finish, :aborted, :aborted], events.last
+    end
+
+    def test_legacy_two_argument_handler_keeps_classic_call
+      handler = EventMiddleware.new([])
+      app = lambda { |env| [200, {}, ["ok"]] }
+      e = Events.new app, [handler]
+      triple = e.call({})
+      triple[2].each { }
+      triple[2].close
+      assert_equal [[handler, :on_start],
+                    [handler, :on_commit],
+                    [handler, :on_send],
+                    [handler, :on_finish]], handler.events
+    end
+
+    def test_two_argument_handler_can_read_terminal_state_from_response
+      reader = StateReaderMiddleware.new
+      app = lambda { |env| [200, {}, ["ok"]] }
+      e = Events.new app, [reader]
+      triple = e.call({})
+      triple[2].each { }
+      triple[2].close
+      assert_equal [:complete], reader.states
+    end
+
+    def test_exception_path_reports_error_outcome_once
+      events = []
+      app = lambda { |env| raise "boom" }
+      e = Events.new app, [OutcomeMiddleware.new(events)]
+      assert_raises(RuntimeError) { e.call({}) }
+      assert_equal [
+        [:on_start],
+        [:on_error, RuntimeError],
+        [:on_finish, :error, nil],
+      ], events
     end
   end
 end

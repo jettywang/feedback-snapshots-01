@@ -37,12 +37,31 @@ module Rack
   #   as the webserver has already started sending data.  Any mutations will
   #   likely result in an exception.
   #
-  # * on_finish(request, response)
+  # * on_finish(request, response, outcome = nil)
   #
-  #   The webserver has closed the response, and all data has been written to
-  #   the response socket.  The request and response object should both be
+  #   The webserver has closed the response, and the request has reached its
+  #   unique terminal state. The request and response object should both be
   #   read-only at this point.  The body MAY NOT be available on the response
   #   object as it may have been flushed to the socket.
+  #
+  #   The optional +outcome+ argument describes how the body transmission
+  #   ended and is one of:
+  #
+  #   * +Rack::BodyProxy::TERMINAL_COMPLETE+ (+:complete+): the response
+  #     body was consumed to its end before the body was closed, i.e. the
+  #     full response was produced and accepted by the server.
+  #   * +Rack::BodyProxy::TERMINAL_ABORTED+ (+:aborted+): the body was closed
+  #     before it was fully consumed, for example because the client
+  #     disconnected early, the server stopped iterating a slow stream, or
+  #     writing the response raised an error.
+  #   * +:error+: the application raised before returning a response body and
+  #     +on_error+ was invoked.
+  #
+  #   Handlers that only declare +on_finish(request, response)+ continue to
+  #   receive the classic two arguments; the outcome is also available as
+  #   +response.terminal_state+ inside the callback. The notification is
+  #   delivered exactly once per request, from the single idempotent body
+  #   close transition.
   #
   # * on_error(request, response, error)
   #
@@ -70,7 +89,7 @@ module Rack
       def on_send(req, res)
       end
 
-      def on_finish(req, res)
+      def on_finish(req, res, outcome = nil)
       end
 
       def on_error(req, res, e)
@@ -109,10 +128,12 @@ module Rack
 
     class BufferedResponse < Rack::Response::Raw # :nodoc:
       attr_reader :body
+      attr_accessor :terminal_state
 
       def initialize(status, headers, body)
         super(status, headers)
         @body = body
+        @terminal_state = nil
       end
 
       def to_a; [status, headers, body]; end
@@ -127,18 +148,20 @@ module Rack
       request = make_request env
       on_start request, nil
 
+      response = nil
       begin
         status, headers, body = @app.call request.env
         response = make_response status, headers, body
         on_commit request, response
       rescue StandardError => e
         on_error request, response, e
-        on_finish request, response
+        finish_handlers request, response, :error
         raise
       end
 
-      body = EventedBodyProxy.new(body, request, response, @handlers) do
-        on_finish request, response
+      body = EventedBodyProxy.new(body, request, response, @handlers) do |outcome|
+        response.terminal_state = outcome
+        finish_handlers request, response, outcome
       end
       [response.status, response.headers, body]
     end
@@ -157,8 +180,26 @@ module Rack
       @handlers.each { |handler| handler.on_start request, nil }
     end
 
-    def on_finish(request, response)
-      @handlers.reverse_each { |handler| handler.on_finish request, response }
+    # Deliver the unique terminal notification to every handler in reverse
+    # order. Handlers written for the classic two-argument
+    # +on_finish(request, response)+ keep that calling convention; the
+    # outcome is only passed to handlers that declare a third positional
+    # parameter (or a splat).
+    def finish_handlers(request, response, outcome)
+      @handlers.reverse_each do |handler|
+        method = handler.method(:on_finish)
+        if handler_accepts_outcome?(method)
+          handler.on_finish(request, response, outcome)
+        else
+          handler.on_finish(request, response)
+        end
+      end
+    end
+
+    def handler_accepts_outcome?(method)
+      parameters = method.parameters
+      return true if parameters.any? { |kind, _| kind == :rest }
+      parameters.count { |kind, _| kind == :req || kind == :opt } >= 3
     end
 
     def make_request(env)
