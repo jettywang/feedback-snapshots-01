@@ -627,6 +627,81 @@ class Hub(WaitOperationsGreenlet):
                     context = repr(context)
             errstream.write('%s failed with %s\n\n' % (context, getattr(t, '__name__', 'exception'), ))
 
+    # Cancelling a socket wait (``close``/``shutdown``) is deferred until the
+    # event loop runs callbacks, because the callback may need to switch to the
+    # waiting greenlet. Readiness of the same socket may already be queued when
+    # the cancellation is requested. In that case the waiting greenlet resumes
+    # on the readiness first and may immediately begin its *next* wait on the
+    # same socket (the same io watcher is re-armed with a fresh ``Waiter``).
+    # The deferred cancellation must not be delivered to that new wait: doing
+    # so terminates a live request a second time and drops the data that just
+    # arrived on the (possibly reused) file descriptor.
+    #
+    # ``WaitOperationsGreenlet.cancel_wait`` (compiled into the C accelerator)
+    # resolves the target from ``watcher.callback`` at the time the deferred
+    # callback runs, which is exactly the wrong waiter in that race. We override
+    # it here, in pure Python (always imported regardless of the accelerator),
+    # and remember the ``Waiter`` that was parked when the cancellation was
+    # requested. Each ``wait()`` allocates a fresh ``Waiter`` and re-arms the
+    # watcher, so the waiter's identity tells us whether the same wait is still
+    # parked.
+
+    def _parked_waiter(self, watcher):
+        # The Waiter a started watcher will switch when it fires. A started
+        # watcher has ``waiter.switch`` as its callback, so the waiter is that
+        # bound method's ``__self__``; ``None`` if it has no callback.
+        return getattr(watcher.callback, '__self__', None)
+
+    def cancel_wait(self, watcher, error, close_watcher=False):
+        if watcher is None:
+            # Presumably already closed.
+            # See https://github.com/gevent/gevent/issues/1089
+            return
+
+        if watcher.callback is not None:
+            self.loop.run_callback(self._cancel_wait_if_same_waiter,
+                                   watcher, error, close_watcher,
+                                   self._parked_waiter(watcher))
+            return
+
+        if close_watcher:
+            watcher.close()
+
+    def _cancel_wait_if_same_waiter(self, watcher, error, close_watcher, waiter):
+        # Deferred. If the watcher no longer carries the waiter we meant to
+        # cancel, that wait already resumed (typically on readiness that raced
+        # with this cancellation) and a newer wait may now be parked. Leave it
+        # alone; only close the watcher when the caller asked us to destroy it.
+        if self._parked_waiter(watcher) is not waiter:
+            if close_watcher:
+                watcher.close()
+            return
+        # The waiter we meant to cancel is still parked; defer to the base
+        # implementation, which throws into it and closes the watcher if asked.
+        WaitOperationsGreenlet._cancel_wait(self, watcher, error, close_watcher)
+
+    def cancel_waits_close_and_then(self, watchers, exc_kind, then, *then_args):
+        # Variant of ``cancel_wait`` for closing several watchers at once
+        # (e.g. socket close). Capture the waiter parked on each watcher now,
+        # and apply the same stale-cancel guard when the deferred callback
+        # runs.
+        deferred = []
+        for watcher in watchers:
+            if watcher is None:
+                continue
+            if watcher.callback is None:
+                watcher.close()
+            else:
+                deferred.append((watcher, self._parked_waiter(watcher)))
+        if deferred:
+            self.loop.run_callback(self._cancel_waits_then, deferred, exc_kind, then, then_args)
+        else:
+            then(*then_args)
+
+    def _cancel_waits_then(self, watchers, exc_kind, then, then_args):
+        for watcher, waiter in watchers:
+            self._cancel_wait_if_same_waiter(watcher, exc_kind, True, waiter)
+        then(*then_args)
 
     def run(self):
         """
