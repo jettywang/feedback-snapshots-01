@@ -1,5 +1,7 @@
 === master
 
+* Add Sequel::Plugins::IdentityCutover, an identity-fenced association cleanup and tombstone store for migrating device groups between independently numbered PostgreSQL databases; delayed numeric cleanups are scoped by business identity and fence epoch, confirmed-deleted groups do not resurrect, and cutover/rollback run under concurrent healthy writes (FB-20261209-SS-T18)
+
 * Add Database#repack on PostgreSQL 19+ (jeremyevans)
 
 * Treat BigDecimal input with too large exponent as invalid when typecasting to integer (jeremyevans)
