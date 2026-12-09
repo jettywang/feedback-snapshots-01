@@ -94,6 +94,24 @@ cdef int raise_for_status(Status st) except -1:
     raise Error(st.ToString())
 
 
+cdef object status_tuple(Status st):
+    """Return a ``(code, message)`` tuple describing a native Status.
+
+    The code is a small stable string so callers can distinguish a clean
+    end of iteration (``'ok'``) from a torn or unreadable segment
+    (``'corruption'`` / ``'io_error'``) without parsing exception text.
+    """
+    if st.ok():
+        return ('ok', u'')
+    if st.IsCorruption():
+        return ('corruption', st.ToString().decode('UTF-8', 'replace'))
+    if st.IsIOError():
+        return ('io_error', st.ToString().decode('UTF-8', 'replace'))
+    if st.IsNotFound():
+        return ('not_found', st.ToString().decode('UTF-8', 'replace'))
+    return ('error', st.ToString().decode('UTF-8', 'replace'))
+
+
 #
 # Utilities
 #
@@ -389,6 +407,17 @@ cdef class DB:
             fill_cache,
             None,  # snapshot
         )
+
+    def diagnostic_scan(self, start=None, stop=None, **kwargs):
+        """Run a diagnostic range scan over this database.
+
+        See :func:`plyvel.scan_range` for the full semantics. The returned
+        object distinguishes a clean end of range, a corruption/I/O gap
+        and an explicit truncation, and reports tombstones as separate
+        deletion events instead of hiding them like a plain iterator.
+        """
+        from .diagnostic import scan_range
+        return scan_range(self, start=start, stop=stop, **kwargs)
 
     def snapshot(self):
         return Snapshot(db=self)
@@ -721,6 +750,54 @@ cdef class BaseIterator:
     def __contains__(self, key):
         contains_is_unsupported()
 
+    def native_status(self):
+        """Return the native LevelDB iterator status.
+
+        Returns a ``(code, message)`` tuple. The code is one of
+        ``'ok'``, ``'corruption'``, ``'io_error'``, ``'not_found'`` or
+        ``'error'``. A clean end of iteration reports ``'ok'`` together
+        with :meth:`valid` being false, whereas a torn or unreadable
+        segment reports a non-ok code so the two cases can be told apart
+        instead of both being swallowed as plain ``StopIteration``.
+        """
+        if self._iter is NULL:
+            raise RuntimeError("Database or iterator is closed")
+
+        cdef Status st
+        with nogil:
+            st = self._iter.status()
+        return status_tuple(st)
+
+    def check_status(self):
+        """Raise if the native iterator recorded an error.
+
+        Does nothing when the iterator merely reached the end of its
+        range, so callers can invoke it after exhaustion to surface
+        corruption or I/O errors that would otherwise be invisible.
+        """
+        if self._iter is NULL:
+            raise RuntimeError("Database or iterator is closed")
+
+        cdef Status st
+        with nogil:
+            st = self._iter.status()
+        raise_for_status(st)
+
+    def failed(self):
+        """Return whether the native iterator recorded a non-ok status.
+
+        An iterator that is simply positioned past the last entry is not
+        considered failed; only corruption, I/O and other native errors
+        make this return true.
+        """
+        if self._iter is NULL:
+            raise RuntimeError("Database or iterator is closed")
+
+        cdef Status st
+        with nogil:
+            st = self._iter.status()
+        return not st.ok()
+
     def __enter__(self):
         return self
 
@@ -875,6 +952,11 @@ cdef class Iterator(BaseIterator):
             with nogil:
                 self._iter.Next()
             if not self._iter.Valid():
+                # An invalid iterator means either a clean end of range
+                # or a failure while reading the next segment. Check the
+                # native status first so corruption/I/O errors are not
+                # misreported as ordinary StopIteration.
+                raise_for_status(self._iter.status())
                 self.state = AFTER_STOP
                 raise StopIteration
         elif self.state == IN_BETWEEN_ALREADY_POSITIONED:
@@ -887,7 +969,9 @@ cdef class Iterator(BaseIterator):
                 with nogil:
                     self._iter.Seek(self.start_slice)
             if not self._iter.Valid():
-                # Iterator is empty
+                # Iterator is empty, or the seek hit a bad segment:
+                # distinguish the two via the native status.
+                raise_for_status(self._iter.status())
                 raise StopIteration
             if self.start is not None and not self.include_start:
                 # Start key is excluded, so skip past it if the db
@@ -897,6 +981,7 @@ cdef class Iterator(BaseIterator):
                     with nogil:
                         self._iter.Next()
                     if not self._iter.Valid():
+                        raise_for_status(self._iter.status())
                         raise StopIteration
             self.state = IN_BETWEEN
         elif self.state == AFTER_STOP:

@@ -654,4 +654,112 @@ raise a few custom exceptions, which are described below.
    Used by :py:class:`RawIterator` to signal invalid iterator state.
 
 
+Diagnostic range scans
+======================
+
+A plain range iterator only yields the *live* entries of a database. When a
+segment cannot be read, the native iterator simply becomes invalid, which is
+indistinguishable from reaching the end of the range; and tombstones left by
+deletes are entirely invisible. The diagnostic scanner keeps those situations
+apart by reading the table and WAL files directly (one block at a time, so the
+memory footprint stays small) and reporting explicit events.
+
+.. py:method:: DB.diagnostic_scan(start=None, stop=None, **kwargs)
+
+   Return a :py:class:`RangeDiagnostic` over the given key range.
+
+   ``start`` and ``stop`` use the same inclusive/exclusive semantics as
+   :py:meth:`DB.iterator`. Keyword arguments:
+
+   * ``include_start`` (default ``True``), ``include_stop`` (default
+     ``False``)
+   * ``include_deleted`` (default ``True``): report tombstones as
+     :py:class:`Deleted` events
+   * ``limit``: cap the number of emitted events, ending the scan in the
+     ``'truncated'`` state
+   * ``verify_checksums`` (default ``True``)
+   * ``snapshot``: an optional :py:class:`Snapshot` that pins the database
+     version while the files are read
+
+.. py:class:: RangeDiagnostic
+
+   Iterable result of a diagnostic scan. Iterating yields :py:class:`Entry`,
+   :py:class:`Deleted` and :py:class:`Gap` events in key order.
+
+   .. py:attribute:: state
+
+      How the scan terminated:
+
+      * ``plyvel.END`` (``'end'``): the whole range was covered.
+      * ``plyvel.GAP`` (``'gap'``): a corrupt or unreadable segment stopped
+        the scan; the events produced before it are still valid and ordered.
+      * ``plyvel.TRUNCATED`` (``'truncated'``): the ``limit`` was reached.
+
+   .. py:attribute:: status_code
+
+      ``'ok'`` for a clean scan, otherwise ``'corruption'`` or
+      ``'io_error'``.
+
+   .. py:attribute:: status_message
+
+      Native status text describing a gap, or an empty string otherwise.
+
+   .. py:attribute:: last_key
+
+      The last key reached before a gap, or the last in-range key otherwise.
+
+   .. py:attribute:: counts
+
+      Dict with the number of ``'entry'``, ``'deleted'`` and ``'gap'``
+      events.
+
+   .. py:method:: to_list()
+
+      Materialize the scan into a list of events.
+
+.. py:class:: Entry
+
+   A live ``(key, value)`` pair. Attributes ``key`` and ``value``.
+
+.. py:class:: Deleted
+
+   A tombstone. Attributes ``key`` and ``sequence`` (the LevelDB sequence
+   number of the deletion). A deleted key is never also an :py:class:`Entry`.
+
+.. py:class:: Gap
+
+   Marks the point past which data could not be read. Attributes ``key``
+   (``None`` when nothing could be read), ``code`` and ``message``.
+
+.. py:function:: scan_range(db, start=None, stop=None, **kwargs)
+
+   Functional equivalent of :py:meth:`DB.diagnostic_scan`.
+
+.. py:function:: scan_range_events(db, start=None, stop=None, **kwargs)
+
+   Return an ``(events, result)`` tuple, where ``events`` is the materialized
+   list and ``result`` the :py:class:`RangeDiagnostic`.
+
+Iterator native status
+======================
+
+.. py:method:: BaseIterator.native_status()
+
+   Return a ``(code, message)`` tuple describing the native LevelDB iterator
+   status. The code is one of ``'ok'``, ``'corruption'``, ``'io_error'``,
+   ``'not_found'`` or ``'error'``. A clean end of iteration reports
+   ``'ok'`` with :py:meth:`RawIterator.valid` being false, whereas a bad
+   segment reports a non-ok code, so the two can be told apart.
+
+.. py:method:: BaseIterator.check_status()
+
+   Raise the corresponding Plyvel exception if the native iterator recorded
+   an error; do nothing when it merely reached the end of its range.
+
+.. py:method:: BaseIterator.failed()
+
+   Return ``True`` when the native iterator recorded a non-ok status. Being
+   positioned past the last entry is not considered a failure.
+
+
 .. vim: set tabstop=3 shiftwidth=3:

@@ -2,6 +2,21 @@
 Version history
 ===============
 
+In development
+==============
+
+* Add diagnostic range scans (``DB.diagnostic_scan()`` and
+  ``plyvel.scan_range()``) that distinguish a clean end of range, a
+  corrupt/unreadable segment and an explicit truncation, and report
+  tombstones as separate deletion events instead of hiding them. The
+  scanner streams table and WAL files one block at a time with CRC32C
+  verification, keeping the extra resident memory small even for large
+  databases.
+
+* Expose the native iterator status through ``native_status()``,
+  ``check_status()`` and ``failed()``, and stop treating a corruption/I/O
+  failure while advancing an iterator as ordinary ``StopIteration``.
+
 Plyvel 1.5.1
 ============
 

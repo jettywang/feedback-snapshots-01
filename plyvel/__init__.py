@@ -14,4 +14,19 @@ from ._plyvel import (  # noqa
     IteratorInvalidError,
 )
 
+from .diagnostic import (  # noqa
+    END,
+    GAP,
+    TRUNCATED,
+    Event,
+    Entry,
+    Deleted,
+    Gap,
+    DiagnosticError,
+    CorruptTableError,
+    RangeDiagnostic,
+    scan_range,
+    scan_range_events,
+)
+
 from ._version import __version__  # noqa
