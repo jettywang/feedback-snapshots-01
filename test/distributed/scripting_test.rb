@@ -204,4 +204,18 @@ class TestDistributedScripting < Minitest::Test
       assert_raises(Redis::CommandError) { r.fcall_ro("myfunc", ["k1"]) }
     end
   end
+
+  def test_script_wrapper_repairs_flushed_cache
+    script = Redis::Script.new("return ARGV[1]")
+
+    r.script(:load, script.source)
+    r.script(:flush)
+
+    result = nil
+    value = nil
+    script.call(r, ["k1"], ["second"]) { |v, outcome| value = v; result = outcome }
+    assert_equal "second", value
+    assert_equal :executed, result.state
+    assert_equal 2, result.attempts, "evalsha + one eval after NOSCRIPT"
+  end
 end

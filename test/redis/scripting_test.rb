@@ -242,3 +242,112 @@ class TestScripting < Minitest::Test
     end
   end
 end
+
+# Redis::Script locates the source for a SHA so a flushed script cache can be repaired,
+# and it keeps the two failure classes apart: NOSCRIPT means "did not run" (safe to
+# reload and retry), a transport failure means "may have run" (never retried blindly).
+class TestScriptWrapper < Minitest::Test
+  include Helper::Client
+
+  def test_sha_matches_server
+    script = Redis::Script.new("return 1")
+    assert_equal r.script(:load, "return 1"), script.sha
+  end
+
+  def test_key_count_is_validated
+    script = Redis::Script.new("return #KEYS", keys: 1)
+    assert_equal 1, script.key_count
+
+    assert_raises(ArgumentError) { Redis::Script.new("return 1", keys: -1) }
+    assert_raises(ArgumentError) { Redis::Script.new("") }
+    assert_raises(ArgumentError) { script.call(r, %w[a b]) }
+  end
+
+  def test_evalsha_is_the_fast_path_and_reports_executed
+    script = Redis::Script.new("return 1")
+    r.script(:load, script.source)
+
+    result = nil
+    value = nil
+    script.call(r) { |v, outcome| value = v; result = outcome }
+    assert_equal 1, value
+    assert_equal :executed, result.state
+    assert_equal 1, result.attempts
+    assert_equal script.sha, result.sha
+  end
+
+  def test_flushed_cache_is_repaired_by_the_exact_version
+    v1 = Redis::Script.new("return 1")
+    v2 = Redis::Script.new("return 2")
+    r.script(:load, v1.source)
+
+    r.script(:flush)
+
+    result = nil
+    value = nil
+    v1.call(r) { |v, outcome| value = v; result = outcome }
+    assert_equal 1, value
+    assert_equal :executed, result.state
+    assert_equal 2, result.attempts, "evalsha + one eval after NOSCRIPT"
+
+    # The missing SHA is repaired from its own body, so v2 runs its own rule version.
+    assert_equal 2, v2.call(r)
+    assert_equal false, r.script(:exists, v1.sha.succ)
+  end
+
+  def test_retry_after_noscript_cannot_double_apply_when_ledger_is_used
+    body = <<~LUA
+      local remaining = redis.call("HINCRBY", KEYS[1], "used", ARGV[2])
+      return remaining
+    LUA
+    script = Redis::Script.with_ledger(body, receipt_prefix: "receipt:", receipt_ttl: 60)
+
+    r.script(:load, script.source)
+    assert_equal 1, script.call(r, ["quota:a"], %w[receipt-1 1])
+
+    r.script(:flush) # simulate the scheduled cache purge between the two attempts
+
+    result = nil
+    script.call(r, ["quota:a"], %w[receipt-1 1]) { |_v, outcome| result = outcome }
+    assert_equal :deduplicated, result.state, "the replayed EVAL must observe the stored receipt"
+
+    assert_equal "1", r.hget("quota:a", "used")
+    assert_equal "1", r.get("receipt:receipt-1")
+  end
+
+  def test_transport_failure_is_ambiguous_and_not_retried
+    script = Redis::Script.new("return 1")
+    r.script(:load, script.source)
+    # The reply is lost after the body already ran (a dropped link / read timeout,
+    # not a NOSCRIPT): the call must surface it, not silently re-run the write.
+    r.enqueue_reply_loss
+
+    error = assert_raises(Redis::Script::AmbiguousError) { script.call(r) }
+    assert error.result.ambiguous?
+    assert_equal 1, error.result.attempts
+    assert_kind_of Redis::ConnectionError, error.cause
+  end
+
+  def test_ledger_charges_once_per_side_while_switching_and_switching_back
+    body = <<~LUA
+      local remaining = redis.call("HINCRBY", KEYS[1], "used", ARGV[2])
+      return remaining
+    LUA
+    ledger = Redis::QuotaLedger.new(old_redis: r, new_redis: r2, receipt_ttl: 60)
+
+    first = ledger.debit(side: :old, receipt: "receipt-2", account: "b", amount: 1)
+    assert_equal :executed, first.state
+    assert_equal 1, first.value
+
+    # The scheduled flush between sides must not re-charge the receipt on the side that
+    # already has it, while the other side still applies it exactly once.
+    r.script(:flush)
+    again = ledger.debit(side: :old, receipt: "receipt-2", account: "b", amount: 1)
+    assert_equal :deduplicated, again.state
+    on_new = ledger.debit(side: :new, receipt: "receipt-2", account: "b", amount: 1)
+    assert_equal :executed, on_new.state
+
+    assert_equal "1", r.hget("quota:b", "used")
+    assert_equal "1", r2.hget("quota:b", "used")
+  end
+end

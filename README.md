@@ -658,6 +658,56 @@ redis.disable_reconnection do
 end
 ```
 
+## Scripts: retrying by version, not by luck
+
+`evalsha` only knows a SHA. When the server's script cache is flushed (by
+`SCRIPT FLUSH`, a restart, or a failover) the SHA is gone and the source can no
+longer be recovered, so a retry has to guess. `Redis::Script` keeps the exact
+body next to the SHA it hashes to, which turns that guess into two safe cases:
+
+```ruby
+debit = Redis::Script.new(<<~LUA, keys: 1)
+  local remaining = redis.call("HINCRBY", KEYS[1], "used", ARGV[2])
+  return remaining
+LUA
+
+debit.call(redis, ["quota:account"], ["receipt-123", 1])
+```
+
+- The SHA is computed locally with `Digest::SHA1`, so it is the same on both
+  servers and every process. `evalsha` stays the fast path.
+- A `NOSCRIPT` reply means the script did **not** run (Redis raises it before
+  the body is entered), so it is repaired by replaying the __exact same body__
+  with `EVAL`. This also pins the *version*: the intended body runs, not
+  whatever happens to hash to the SHA.
+- A lost connection or read timeout is **not** `NOSCRIPT`: the command may have
+  executed and only the reply was lost. `Script#call` raises
+  `Redis::Script::AmbiguousError` (carrying a `:ambiguous` result) instead of
+  retrying the write a second time.
+
+When the body must be safe to submit more than once (a client retry, or the
+same business receipt reaching the other of two independent servers), generate
+a receipt-guarded body with `Script.with_ledger`:
+
+```ruby
+script = Redis::Script.with_ledger(<<~LUA, receipt_prefix: "quota:receipt:", receipt_ttl: 300)
+  local remaining = redis.call("HINCRBY", KEYS[1], "used", ARGV[2])
+  return remaining
+LUA
+
+value, result = script.call(redis, ["quota:account"], ["receipt-123", 1]) do |value, outcome|
+  [value, outcome]
+end
+result.state # => :executed (this call moved the quota)
+             # or :deduplicated (this receipt had already been applied)
+```
+
+The generated body stores the receipt key atomically with the write, so a
+duplicate delivery cannot move the quota twice. `Redis::QuotaLedger` wires two
+independent `Redis` connections (the old and new side of a cutover) to one such
+script and re-checks the receipt after an `AmbiguousError` instead of blindly
+re-running; see `examples/quota_ledger.rb`.
+
 ## SSL/TLS Support
 
 To enable SSL support, pass the `:ssl => true` option when configuring the

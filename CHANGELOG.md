@@ -7,6 +7,16 @@
   50 ms apart, a regression in 6.1.0. Not fixed on the `hiredis-client` driver, which can still
   crash on such a message. (#1417)
 
+## New features
+
+- Add `Redis::Script` and `Redis::QuotaLedger` (experimental). A `Script` keeps its source
+  alongside the locally computed SHA, so a flushed script cache is repaired by replaying the
+  exact same body, while a lost reply raises `Redis::Script::AmbiguousError` instead of silently
+  re-running a write that may already have landed. `Script.with_ledger` and `QuotaLedger` make a
+  receipt round-trippable across an old/new cutover: each receipt moves the quota at most once
+  per authoritative side and the outcome says whether this call executed it or found it already
+  applied. See the README "Scripts: retrying by version, not by luck" section.
+
 # 6.1.0
 
 ## New features
