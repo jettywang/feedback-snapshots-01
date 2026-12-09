@@ -28,6 +28,7 @@ module Rack
   autoload :Directory, "rack/directory"
   autoload :ETag, "rack/etag"
   autoload :Events, "rack/events"
+  autoload :FileMapping, "rack/file_mapping"
   autoload :Files, "rack/files"
   autoload :ForwardRequest, "rack/recursive"
   autoload :Head, "rack/head"
