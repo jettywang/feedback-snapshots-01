@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 
 from . import (
-    exposition, gc_collector, metrics, metrics_core, platform_collector,
+    exposition, gc_collector, guarded, metrics, metrics_core, platform_collector,
     process_collector, registry,
 )
 from .exposition import (
@@ -12,6 +12,7 @@ from .exposition import (
     write_to_textfile,
 )
 from .gc_collector import GC_COLLECTOR, GCCollector
+from .guarded import GuardedCollector, GuardedCollectorGroup
 from .metrics import (
     Counter, disable_created_metrics, enable_created_metrics, Enum, Gauge,
     Histogram, Info, Summary,
@@ -53,6 +54,8 @@ __all__ = (
     'PLATFORM_COLLECTOR',
     'GCCollector',
     'GC_COLLECTOR',
+    'GuardedCollector',
+    'GuardedCollectorGroup',
 )
 
 if __name__ == '__main__':

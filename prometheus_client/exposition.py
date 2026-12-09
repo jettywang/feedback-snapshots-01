@@ -176,6 +176,13 @@ class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
     # prevents a memory leak because ``ThreadingMixIn`` starts to gather all
     # non-daemon threads in a list in order to join on them at server close.
     daemon_threads = True
+    # The socketserver default listen backlog is only 5. A burst of concurrent
+    # scrapers opening new connections at once can overflow the completed
+    # connection queue; on Linux the dropped SYNs are retransmitted after
+    # roughly one second, producing multi-hundred-millisecond to second-long
+    # P99 tails even though every scrape itself is fast. The metrics endpoint
+    # is expected to serve concurrent scrapes, so keep a generous backlog.
+    request_queue_size = 128
 
 
 def _get_best_family(address, port):

@@ -1,0 +1,346 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "healthz_ready",
+      "ok": true,
+      "detail": "http://127.0.0.1:36229"
+    },
+    {
+      "name": "pid_stable_at_start",
+      "ok": true,
+      "detail": "healthz pid=7 popen pid=7"
+    },
+    {
+      "name": "baseline_all_items_up",
+      "ok": true,
+      "detail": "both device items report up with counters"
+    },
+    {
+      "name": "healthy_p99_under_80ms",
+      "ok": true,
+      "detail": "p99=14.71ms p50=8.40ms max=14.73ms samples=100 errors=0"
+    },
+    {
+      "name": "wedge_status_independent_down",
+      "ok": true,
+      "detail": "device_collector_up{device=\"dev0\"} transitioned to 0 while locked"
+    },
+    {
+      "name": "guard_reports_stuck_thread",
+      "ok": true,
+      "detail": "/guard/status marks dev0 attempt past deadline"
+    },
+    {
+      "name": "tcp_probe_connects_while_wedged",
+      "ok": true,
+      "detail": "listening socket accepts connections"
+    },
+    {
+      "name": "health_counters_monotonic_during_wedge",
+      "ok": true,
+      "detail": "health series=[32.0, 38.0, 45.0, 51.0, 57.0, 64.0]"
+    },
+    {
+      "name": "stuck_item_last_good_frozen_and_unique",
+      "ok": true,
+      "detail": "dev0 wedge values=[3.0, 3.0, 3.0, 3.0, 3.0, 3.0] frozen=3.0 early_baseline=2.0 pre_hang=3.0 unique_per_scrape=True"
+    },
+    {
+      "name": "healthy_sibling_keeps_counting",
+      "ok": true,
+      "detail": "dev1 series=[14.0, 17.0, 20.0, 23.0, 26.0, 29.0] baseline=2.0"
+    },
+    {
+      "name": "concurrent_scrapes_during_wedge_all_return",
+      "ok": true,
+      "detail": "p99=9.99ms max=9.99ms errors=0"
+    },
+    {
+      "name": "wedge_recovers_in_place",
+      "ok": true,
+      "detail": "dev0 status back to 1 and counter advanced"
+    },
+    {
+      "name": "thread_budget_after_10_cycles",
+      "ok": true,
+      "detail": "each cycle: 2 supervised collection threads, <=1 stuck while hung, 0 stuck after recovery"
+    },
+    {
+      "name": "server_os_task_count_bounded",
+      "ok": true,
+      "detail": "/proc/7/task count=5"
+    },
+    {
+      "name": "healthy_p99_after_recovery_under_80ms",
+      "ok": true,
+      "detail": "p99=15.22ms max=15.22ms samples=40"
+    },
+    {
+      "name": "exporter_pid_unchanged",
+      "ok": true,
+      "detail": "original pid=7 final healthz pid=7 alive=True"
+    }
+  ],
+  "measurements": {
+    "state_dir": "/tmp/device-isolation-u_oer5ke",
+    "server_pid": 7,
+    "server_info": {
+      "pid": 7,
+      "host": "127.0.0.1",
+      "port": 36229,
+      "devices": [
+        "dev0",
+        "dev1"
+      ],
+      "timeout": 0.5,
+      "started_at": 1796834535.1117866
+    },
+    "baseline": {
+      "dev0_reads": 2.0,
+      "dev1_reads": 2.0,
+      "health_events": 2.0
+    },
+    "healthy_load": {
+      "rounds": [
+        {
+          "round": 0,
+          "concurrency": 20,
+          "p99_ms": 14.709838000271702,
+          "max_ms": 14.709838000271702,
+          "mean_ms": 11.116705649692449,
+          "statuses": [
+            200
+          ]
+        },
+        {
+          "round": 1,
+          "concurrency": 20,
+          "p99_ms": 14.311365001049126,
+          "max_ms": 14.311365001049126,
+          "mean_ms": 8.455556550234178,
+          "statuses": [
+            200
+          ]
+        },
+        {
+          "round": 2,
+          "concurrency": 20,
+          "p99_ms": 14.727542000400717,
+          "max_ms": 14.727542000400717,
+          "mean_ms": 7.629509249909461,
+          "statuses": [
+            200
+          ]
+        },
+        {
+          "round": 3,
+          "concurrency": 20,
+          "p99_ms": 12.022495999190141,
+          "max_ms": 12.022495999190141,
+          "mean_ms": 6.528577300105098,
+          "statuses": [
+            200
+          ]
+        },
+        {
+          "round": 4,
+          "concurrency": 20,
+          "p99_ms": 13.447318000544328,
+          "max_ms": 13.447318000544328,
+          "mean_ms": 7.4103179500525584,
+          "statuses": [
+            200
+          ]
+        }
+      ],
+      "p99_ms": 14.709838000271702,
+      "p50_ms": 8.396279999942635,
+      "max_ms": 14.727542000400717,
+      "samples": 100,
+      "errors": []
+    },
+    "dev0_reads_pre_hang": 3.0,
+    "wedge_load": {
+      "rounds": [
+        {
+          "round": 0,
+          "concurrency": 20,
+          "p99_ms": 9.985717000745353,
+          "max_ms": 9.985717000745353,
+          "mean_ms": 5.903667100301391,
+          "statuses": [
+            200
+          ]
+        }
+      ],
+      "p99_ms": 9.985717000745353,
+      "p50_ms": 6.082664000132354,
+      "max_ms": 9.985717000745353,
+      "samples": 20,
+      "errors": []
+    },
+    "cycles": [
+      {
+        "cycle": 0,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 1,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 2,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 3,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 4,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 5,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 6,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 7,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 8,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      },
+      {
+        "cycle": 9,
+        "stuck_seen": true,
+        "threads_while_hung": 2,
+        "stuck_while_hung": 1,
+        "recovered": true,
+        "threads_after": 2,
+        "stuck_after": 0,
+        "live_thread_names": [
+          "pgdev-dev0",
+          "pgdev-dev1"
+        ]
+      }
+    ],
+    "server_task_count_after_cycles": 5,
+    "final_healthy_load": {
+      "rounds": [
+        {
+          "round": 0,
+          "concurrency": 20,
+          "p99_ms": 10.85219699962181,
+          "max_ms": 10.85219699962181,
+          "mean_ms": 6.124011399970186,
+          "statuses": [
+            200
+          ]
+        },
+        {
+          "round": 1,
+          "concurrency": 20,
+          "p99_ms": 15.218509999613161,
+          "max_ms": 15.218509999613161,
+          "mean_ms": 9.529356700113567,
+          "statuses": [
+            200
+          ]
+        }
+      ],
+      "p99_ms": 15.218509999613161,
+      "p50_ms": 8.406349001234048,
+      "max_ms": 15.218509999613161,
+      "samples": 40,
+      "errors": []
+    }
+  }
+}
