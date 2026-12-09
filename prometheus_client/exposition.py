@@ -471,6 +471,11 @@ class MetricsHandler(BaseHTTPRequestHandler):
         self.send_response(int(status.split(' ')[0]))
         for header in headers:
             self.send_header(*header)
+        # Send the length so the response is self-delimiting. Without it a
+        # keep-alive connection (e.g. protocol_version = "HTTP/1.1") cannot
+        # tell where this body ends, and a following response can be read as
+        # part of this one.
+        self.send_header('Content-Length', str(len(output)))
         self.end_headers()
         self.wfile.write(output)
 

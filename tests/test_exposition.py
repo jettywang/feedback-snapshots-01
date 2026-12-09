@@ -1,5 +1,8 @@
 import gzip
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import http.client
+from http.server import (
+    BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer,
+)
 import os
 import ssl
 import threading
@@ -477,6 +480,39 @@ class TestPushGateway(unittest.TestCase):
         handler = subclass.factory(self.registry)
 
         self.assertTrue(issubclass(handler, (MetricsHandler, subclass)))
+
+    def test_metrics_handler_frames_keep_alive_responses(self):
+        # Over a keep-alive connection (protocol_version = "HTTP/1.1") each
+        # response must carry a Content-Length so that successive scrapes do
+        # not run into one another.
+        registry = CollectorRegistry()
+        Gauge('framing_gauge', 'framing', registry=registry).set(1)
+
+        class Handler(MetricsHandler.factory(registry)):
+            protocol_version = "HTTP/1.1"
+
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection('127.0.0.1', httpd.server_address[1], timeout=10)
+            bodies = []
+            for _ in range(2):
+                conn.request('GET', '/metrics', headers={'Accept-Encoding': 'gzip'})
+                resp = conn.getresponse()
+                length = resp.getheader('Content-Length')
+                self.assertIsNotNone(length, 'response must be self-delimiting')
+                body = resp.read()
+                self.assertEqual(len(body), int(length))
+                bodies.append(gzip.decompress(body).decode('utf-8'))
+            conn.close()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join()
+        for body in bodies:
+            self.assertIn('framing_gauge 1.0', body)
+            self.assertEqual(body.count('# HELP framing_gauge'), 1)
 
 
 @pytest.fixture
