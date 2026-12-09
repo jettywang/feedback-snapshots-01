@@ -169,4 +169,40 @@ def test_unpacker_should_not_crash_after_exception():
         up.unpack()  # ValueError: int is not allowed for map key ...
     except Exception:
         pass
-    up.skip()  # SIGSEGV (resumes from a corrupt parser context)
+    try:
+        up.skip()  # SIGSEGV (resumes from a corrupt parser context)
+    except OutOfData:
+        # The pure-Python unpacker consumes the whole map pair before
+        # reporting the key error, so nothing may be left to skip.
+        pass
+
+
+@mark.parametrize(
+    "data",
+    [
+        b"\xa5ab",  # fixstr: declares 5 bytes, only 2 present
+        b"\xd9\x05ab",  # str 8
+        b"\xda\x00\x05ab",  # str 16
+        b"\xc4\x05ab",  # bin 8
+        b"\xc5\x00\x05ab",  # bin 16
+        b"\xc7\x05\x01ab",  # ext 8
+        b"\xd8\x01" + b"x" * 8,  # fixext 16
+        b"\xde\x00\x01\x01",  # map 16: key present, value missing
+        b"\x81\x01",  # fixmap: key present, value missing
+    ],
+)
+def test_truncated_tail_reports_incomplete(data):
+    # A truncated final object must surface as "incomplete input", not as a
+    # limit or key-type violation, identically in the C and Python backends.
+    with raises(ValueError, match="incomplete input"):
+        unpackb(data)
+
+    unpacker = Unpacker()
+    unpacker.feed(data)
+    with raises(OutOfData):
+        unpacker.unpack()
+
+
+def test_strict_map_key_message():
+    with raises(ValueError, match="int is not allowed for map key when strict_map_key=True"):
+        unpackb(b"\x81\x01\x02")

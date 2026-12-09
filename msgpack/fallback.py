@@ -417,9 +417,9 @@ class Unpacker:
         elif b & 0b11100000 == 0b10100000:
             n = b & 0b00011111
             typ = TYPE_RAW
+            obj = self._read(n)
             if n > self._max_str_len:
                 raise ValueError(f"{n} exceeds max_str_len({self._max_str_len})")
-            obj = self._read(n)
         elif b & 0b11110000 == 0b10010000:
             n = b & 0b00001111
             typ = TYPE_ARRAY
@@ -444,17 +444,19 @@ class Unpacker:
             else:
                 n = self._buffer[self._buff_i]
             self._buff_i += size
+            obj = self._read(n)
             if n > self._max_bin_len:
                 raise ValueError(f"{n} exceeds max_bin_len({self._max_bin_len})")
-            obj = self._read(n)
         elif 0xC7 <= b <= 0xC9:
             size, fmt, typ = _MSGPACK_HEADERS[b]
             self._reserve(size)
             L, n = struct.unpack_from(fmt, self._buffer, self._buff_i)
             self._buff_i += size
-            if L > self._max_ext_len:
-                raise ValueError(f"{L} exceeds max_ext_len({self._max_ext_len})")
+            if L == 2**32 - 1:  # guard for L + 1 wrapping around, as the C unpacker does
+                raise ValueError(f"{L} exceeds max ext length")
             obj = self._read(L)
+            if L > self._max_ext_len:
+                raise ValueError(f"{L + 1} exceeds max_ext_len({self._max_ext_len})")
         elif 0xCA <= b <= 0xD3:
             size, fmt = _MSGPACK_HEADERS[b]
             self._reserve(size)
@@ -465,9 +467,9 @@ class Unpacker:
             self._buff_i += size
         elif 0xD4 <= b <= 0xD8:
             size, fmt, typ = _MSGPACK_HEADERS[b]
-            if self._max_ext_len < size:
-                raise ValueError(f"{size} exceeds max_ext_len({self._max_ext_len})")
             self._reserve(size + 1)
+            if self._max_ext_len < size:
+                raise ValueError(f"{size + 1} exceeds max_ext_len({self._max_ext_len})")
             n, obj = struct.unpack_from(fmt, self._buffer, self._buff_i)
             self._buff_i += size + 1
         elif 0xD9 <= b <= 0xDB:
@@ -478,9 +480,9 @@ class Unpacker:
             else:
                 n = self._buffer[self._buff_i]
             self._buff_i += size
+            obj = self._read(n)
             if n > self._max_str_len:
                 raise ValueError(f"{n} exceeds max_str_len({self._max_str_len})")
-            obj = self._read(n)
         elif 0xDC <= b <= 0xDD:
             size, fmt, typ = _MSGPACK_HEADERS[b]
             self._reserve(size)
@@ -540,19 +542,27 @@ class Unpacker:
                 pairs = []
                 for _ in range(n):
                     key = self._unpack(EX_CONSTRUCT)
+                    value = self._unpack(EX_CONSTRUCT)
                     if self._strict_map_key and type(key) not in (str, bytes):
-                        raise ValueError("%s is not allowed for map key" % str(type(key)))
-                    pairs.append((key, self._unpack(EX_CONSTRUCT)))
+                        raise ValueError(
+                            "%s is not allowed for map key when strict_map_key=True"
+                            % type(key).__name__
+                        )
+                    pairs.append((key, value))
                 ret = self._object_pairs_hook(pairs)
             else:
                 ret = {}
                 for _ in range(n):
                     key = self._unpack(EX_CONSTRUCT)
+                    value = self._unpack(EX_CONSTRUCT)
                     if self._strict_map_key and type(key) not in (str, bytes):
-                        raise ValueError("%s is not allowed for map key" % str(type(key)))
+                        raise ValueError(
+                            "%s is not allowed for map key when strict_map_key=True"
+                            % type(key).__name__
+                        )
                     if isinstance(key, str):
                         key = sys.intern(key)
-                    ret[key] = self._unpack(EX_CONSTRUCT)
+                    ret[key] = value
                 if self._object_hook is not None:
                     ret = self._object_hook(ret)
             return ret

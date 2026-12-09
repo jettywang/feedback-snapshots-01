@@ -284,3 +284,28 @@ def test_auto_max_map_len():
     unpacker.feed(packed)
     with pytest.raises(UnpackValueError):
         unpacker.unpack()
+
+
+@pytest.mark.thread_unsafe(reason="tracemalloc changes process-wide state and measures all threads")
+def test_stream_large_sequence_memory_bounded():
+    # Streaming a 32 MiB sequence record-by-record must stay well under
+    # 10 MiB of extra memory; the input must not be retained whole.
+    record = packb({"key": "x" * 256})
+    chunk = record * ((1024 * 1024) // len(record))
+    unpacker = Unpacker()
+    total = 0
+    already_tracing = tracemalloc.is_tracing()
+    tracemalloc.start()
+    try:
+        before = tracemalloc.get_traced_memory()[0]
+        fed = 0
+        while fed < 32 * 1024 * 1024:
+            unpacker.feed(chunk)
+            fed += len(chunk)
+            for _ in unpacker:
+                total += 1
+        assert tracemalloc.get_traced_memory()[0] - before < 10 * 1024 * 1024
+    finally:
+        if not already_tracing:
+            tracemalloc.stop()
+    assert total > 0
