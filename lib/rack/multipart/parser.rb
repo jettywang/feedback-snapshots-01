@@ -197,9 +197,18 @@ module Rack
         io = BoundedIO.new(io, content_length) if content_length
 
         parser = new(boundary, tmpfile, bufsize, qp)
-        parser.parse(io)
 
-        parser.result
+        begin
+          parser.parse(io)
+          parser.result
+        rescue Exception
+          # Parsing was interrupted (client disconnect, truncated body, part
+          # limit, ...) after some file Tempfiles may already have been spooled.
+          # Release them synchronously; on success the tempfiles are transferred
+          # to MultipartInfo#tmp_files and reaped by Rack::TempfileReaper.
+          parser.close
+          raise
+        end
       end
 
       class Collector
@@ -274,7 +283,37 @@ module Rack
         def on_mime_finish(mime_index)
         end
 
+        # Close and unlink every spooled part owned by this collector. This is
+        # used when parsing aborts after some file parts have already been
+        # created (for example the client cancels the upload); waiting for
+        # garbage collection or the response reaper would leave the temporary
+        # data on disk. Idempotent and tolerant of bodies already closed by a
+        # limit check.
+        def close
+          @mime_parts.each { |part| release_part_body(part.body) }
+          @mime_parts.clear
+          @open_files = 0
+        end
+
         private
+
+        def release_part_body(body)
+          return unless body
+
+          if body.respond_to?(:close!)
+            if body.respond_to?(:closed?) && body.closed?
+              # A limit check may already have closed the underlying file;
+              # ensure the directory entry is removed as well.
+              body.unlink if body.respond_to?(:unlink)
+            else
+              body.close!
+            end
+          elsif body.respond_to?(:close)
+            body.close
+          end
+        rescue IOError, SystemCallError
+          # Cleanup must never replace the original parse/connection error.
+        end
 
         def check_file_part_limit
           file_limit = Utils.multipart_file_limit
@@ -300,6 +339,12 @@ module Rack
       end
 
       attr_reader :state
+
+      # Release any temporary files created while parsing. Used by the parse
+      # entry point when parsing fails partway through a request.
+      def close
+        @collector.close
+      end
 
       def initialize(boundary, tempfile, bufsize, query_parser)
         @query_parser   = query_parser

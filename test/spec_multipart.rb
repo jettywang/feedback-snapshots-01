@@ -2,6 +2,7 @@
 
 require_relative 'helper'
 require 'timeout'
+require 'tmpdir'
 
 separate_testing do
   require_relative '../lib/rack/multipart'
@@ -10,6 +11,33 @@ separate_testing do
   require_relative '../lib/rack/query_parser'
   require_relative '../lib/rack/utils'
   require_relative '../lib/rack/request'
+end
+
+# An IO-like input that serves only the first +cutoff+ bytes of a multipart
+# body and then behaves like a client that closed the connection mid-upload
+# (read returns nil).
+class AbortingMultipartIO
+  def initialize(data, cutoff, chunk_size: 4096)
+    @data = data.b
+    @cutoff = [cutoff, @data.bytesize].min
+    @position = 0
+    @chunk_size = chunk_size
+  end
+
+  def read(size, outbuf = nil)
+    return nil if @position >= @cutoff
+
+    count = [size || @chunk_size, @chunk_size, @cutoff - @position].min
+    chunk = @data.byteslice(@position, count)
+    @position += count
+
+    if outbuf
+      outbuf.replace(chunk)
+      outbuf
+    else
+      chunk
+    end
+  end
 end
 
 describe Rack::Multipart do
@@ -764,6 +792,75 @@ describe Rack::Multipart do
     env['rack.input'] = StringIO.new
     assert_raises(EOFError) do
       Rack::Multipart.parse_multipart(env)
+    end
+  end
+
+  it "closes and unlinks a partial tempfile when parsing is aborted mid-upload" do
+    Dir.mktmpdir("rack-multipart-abort-") do |dir|
+      boundary = "AbortBoundary"
+      content = "A" * 300_000
+      header = "--#{boundary}\r\n" \
+               "Content-Disposition: form-data; name=\"file\"; filename=\"upload.txt\"\r\n" \
+               "Content-Type: text/plain\r\n\r\n".b
+      body = (header + content.b + "\r\n--#{boundary}--\r\n").b
+      cutoff = header.bytesize + 50_000
+
+      created = []
+      paths = []
+      env = Rack::MockRequest.env_for("/")
+      env['CONTENT_TYPE'] = "multipart/form-data; boundary=#{boundary}"
+      env['CONTENT_LENGTH'] = body.bytesize.to_s
+      env['rack.input'] = AbortingMultipartIO.new(body, cutoff)
+      env['rack.multipart.tempfile_factory'] = lambda do |filename, _content_type|
+        tempfile = Tempfile.new(["RackMultipart", File.extname(filename)], dir)
+        created << tempfile
+        paths << tempfile.path
+        tempfile
+      end
+
+      lambda { Rack::Multipart.parse_multipart(env) }.must_raise(EOFError)
+
+      created.size.must_equal 1
+      created.each { |tempfile| tempfile.closed?.must_equal true }
+      paths.each { |path| File.exist?(path).must_equal false }
+      Dir.children(dir).must_equal []
+    end
+  end
+
+  it "releases every partial tempfile when a later part aborts parsing" do
+    Dir.mktmpdir("rack-multipart-abort-multi-") do |dir|
+      boundary = "AbortMultiBoundary"
+      part_body = lambda do |name, filename, content|
+        "--#{boundary}\r\n" \
+        "Content-Disposition: form-data; name=\"#{name}\"; filename=\"#{filename}\"\r\n" \
+        "Content-Type: application/octet-stream\r\n\r\n#{content}\r\n".b
+      end
+      first_content = "B" * 200_000
+      second_content = "C" * 200_000
+      first = part_body.call("first", "first.bin", first_content)
+      second = part_body.call("second", "second.bin", second_content)
+      body = (first + second + "--#{boundary}--\r\n").b
+      cutoff = first.bytesize + second.index(second_content) + 80_000
+
+      created = []
+      paths = []
+      env = Rack::MockRequest.env_for("/")
+      env['CONTENT_TYPE'] = "multipart/form-data; boundary=#{boundary}"
+      env['CONTENT_LENGTH'] = body.bytesize.to_s
+      env['rack.input'] = AbortingMultipartIO.new(body, cutoff)
+      env['rack.multipart.tempfile_factory'] = lambda do |filename, _content_type|
+        tempfile = Tempfile.new(["RackMultipart", File.extname(filename)], dir)
+        created << tempfile
+        paths << tempfile.path
+        tempfile
+      end
+
+      lambda { Rack::Multipart.parse_multipart(env) }.must_raise(EOFError)
+
+      created.size.must_equal 2
+      created.each { |tempfile| tempfile.closed?.must_equal true }
+      paths.each { |path| File.exist?(path).must_equal false }
+      Dir.children(dir).must_equal []
     end
   end
 
