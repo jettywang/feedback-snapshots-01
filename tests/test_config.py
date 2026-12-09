@@ -161,6 +161,51 @@ def test_timeout_repr():
     assert repr(timeout) == "Timeout(connect=None, read=5.0, write=None, pool=None)"
 
 
+def test_timeout_total_is_opt_in():
+    # A scalar/positional default configures only the per-operation timeouts;
+    # the overall budget stays disabled unless explicitly requested.
+    timeout = httpx.Timeout(5.0)
+    assert timeout.total is None
+    assert timeout.as_dict()["total"] is None
+
+    assert httpx.Timeout(None).total is None
+
+
+def test_timeout_total_explicit():
+    timeout = httpx.Timeout(10.0, total=5.0)
+    assert timeout.connect == 10.0
+    assert timeout.read == 10.0
+    assert timeout.write == 10.0
+    assert timeout.pool == 10.0
+    assert timeout.total == 5.0
+    assert timeout.as_dict()["total"] == 5.0
+
+    # Copying a Timeout preserves the overall budget.
+    assert httpx.Timeout(timeout) == timeout
+
+
+def test_timeout_total_from_tuple():
+    timeout = httpx.Timeout(timeout=(1.0, 2.0, 3.0, 4.0, 5.0))
+    assert (timeout.connect, timeout.read, timeout.write, timeout.pool) == (
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+    )
+    assert timeout.total == 5.0
+
+    # A four-element tuple keeps the historical behaviour of no total budget.
+    assert httpx.Timeout(timeout=(5.0, 5.0, 5.0, 5.0)).total is None
+
+
+def test_timeout_total_repr():
+    assert (
+        repr(httpx.Timeout(10.0, total=5.0))
+        == "Timeout(connect=10.0, read=10.0, write=10.0, pool=10.0, total=5.0)"
+    )
+    assert repr(httpx.Timeout(3.0, total=3.0)) == "Timeout(timeout=3.0)"
+
+
 def test_proxy_from_url():
     proxy = httpx.Proxy("https://example.com")
 

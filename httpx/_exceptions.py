@@ -9,6 +9,7 @@ Our exception hierarchy:
         · ReadTimeout
         · WriteTimeout
         · PoolTimeout
+        · TotalTimeout
       - NetworkError
         · ConnectError
         · ReadError
@@ -64,6 +65,7 @@ __all__ = [
     "StreamError",
     "TimeoutException",
     "TooManyRedirects",
+    "TotalTimeout",
     "TransportError",
     "UnsupportedProtocol",
     "WriteError",
@@ -158,6 +160,17 @@ class WriteTimeout(TimeoutException):
 class PoolTimeout(TimeoutException):
     """
     Timed out waiting to acquire a connection from the pool.
+    """
+
+
+class TotalTimeout(TimeoutException):
+    """
+    Timed out because the overall time budget for the request was exhausted.
+
+    Raised when the configured `total` timeout elapses before the request
+    completes. Unlike the per-operation timeouts (`ConnectTimeout`,
+    `ReadTimeout`, `WriteTimeout` and `PoolTimeout`) this covers the combined
+    time spent across every phase of a single request.
     """
 
 

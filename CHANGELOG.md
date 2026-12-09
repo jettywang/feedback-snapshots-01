@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 * Expose `FunctionAuth` from the public API. (#3699)
+* Add an opt-in overall request time budget via `Timeout(total=...)`. The
+  `total` timeout caps the combined time spent across connection acquisition,
+  connecting, sending and reading, and raises the new `TotalTimeout`
+  exception when exhausted. Per-phase `ConnectTimeout`, `ReadTimeout`,
+  `WriteTimeout` and `PoolTimeout` remain distinct.
 
 ## 0.28.1 (6th December, 2024)
 

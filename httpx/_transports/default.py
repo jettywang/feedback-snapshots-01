@@ -36,6 +36,14 @@ if typing.TYPE_CHECKING:
     import httpx  # pragma: no cover
 
 from .._config import DEFAULT_LIMITS, Limits, Proxy, create_ssl_context
+from .._deadline import (
+    async_total_timeout,
+    cap_timeouts,
+    check_total_timeout,
+    coerce_timeout,
+    establish_deadline,
+    sync_total_timeout,
+)
 from .._exceptions import (
     ConnectError,
     ConnectTimeout,
@@ -119,13 +127,27 @@ def map_httpcore_exceptions() -> typing.Iterator[None]:
 
 
 class ResponseStream(SyncByteStream):
-    def __init__(self, httpcore_stream: typing.Iterable[bytes]) -> None:
+    def __init__(
+        self,
+        httpcore_stream: typing.Iterable[bytes],
+        request: Request,
+        pool: typing.Any,
+    ) -> None:
         self._httpcore_stream = httpcore_stream
+        self._request = request
+        self._pool = pool
 
     def __iter__(self) -> typing.Iterator[bytes]:
-        with map_httpcore_exceptions():
-            for part in self._httpcore_stream:
-                yield part
+        check_total_timeout(self._request.extensions)
+        cap_timeouts(self._request.extensions)
+        with sync_total_timeout(self._pool, self._request.extensions):
+            try:
+                with map_httpcore_exceptions():
+                    for part in self._httpcore_stream:
+                        yield part
+                        check_total_timeout(self._request.extensions)
+            except Exception as exc:
+                raise coerce_timeout(exc, self._request.extensions) from None
 
     def close(self) -> None:
         if hasattr(self._httpcore_stream, "close"):
@@ -234,6 +256,10 @@ class HTTPTransport(BaseTransport):
         assert isinstance(request.stream, SyncByteStream)
         import httpcore
 
+        establish_deadline(request.extensions)
+        check_total_timeout(request.extensions)
+        cap_timeouts(request.extensions)
+
         req = httpcore.Request(
             method=request.method,
             url=httpcore.URL(
@@ -246,15 +272,19 @@ class HTTPTransport(BaseTransport):
             content=request.stream,
             extensions=request.extensions,
         )
-        with map_httpcore_exceptions():
-            resp = self._pool.handle_request(req)
+        with sync_total_timeout(self._pool, request.extensions):
+            try:
+                with map_httpcore_exceptions():
+                    resp = self._pool.handle_request(req)
+            except Exception as exc:
+                raise coerce_timeout(exc, request.extensions) from None
 
         assert isinstance(resp.stream, typing.Iterable)
 
         return Response(
             status_code=resp.status,
             headers=resp.headers,
-            stream=ResponseStream(resp.stream),
+            stream=ResponseStream(resp.stream, request, self._pool),
             extensions=resp.extensions,
         )
 
@@ -263,13 +293,23 @@ class HTTPTransport(BaseTransport):
 
 
 class AsyncResponseStream(AsyncByteStream):
-    def __init__(self, httpcore_stream: typing.AsyncIterable[bytes]) -> None:
+    def __init__(
+        self, httpcore_stream: typing.AsyncIterable[bytes], request: Request
+    ) -> None:
         self._httpcore_stream = httpcore_stream
+        self._request = request
 
     async def __aiter__(self) -> typing.AsyncIterator[bytes]:
-        with map_httpcore_exceptions():
-            async for part in self._httpcore_stream:
-                yield part
+        check_total_timeout(self._request.extensions)
+        cap_timeouts(self._request.extensions)
+        async with async_total_timeout(self._request.extensions):
+            try:
+                with map_httpcore_exceptions():
+                    async for part in self._httpcore_stream:
+                        yield part
+                        check_total_timeout(self._request.extensions)
+            except BaseException as exc:
+                raise coerce_timeout(exc, self._request.extensions) from None
 
     async def aclose(self) -> None:
         if hasattr(self._httpcore_stream, "aclose"):
@@ -378,6 +418,10 @@ class AsyncHTTPTransport(AsyncBaseTransport):
         assert isinstance(request.stream, AsyncByteStream)
         import httpcore
 
+        establish_deadline(request.extensions)
+        check_total_timeout(request.extensions)
+        cap_timeouts(request.extensions)
+
         req = httpcore.Request(
             method=request.method,
             url=httpcore.URL(
@@ -390,15 +434,19 @@ class AsyncHTTPTransport(AsyncBaseTransport):
             content=request.stream,
             extensions=request.extensions,
         )
-        with map_httpcore_exceptions():
-            resp = await self._pool.handle_async_request(req)
+        async with async_total_timeout(request.extensions):
+            try:
+                with map_httpcore_exceptions():
+                    resp = await self._pool.handle_async_request(req)
+            except BaseException as exc:
+                raise coerce_timeout(exc, request.extensions) from None
 
         assert isinstance(resp.stream, typing.AsyncIterable)
 
         return Response(
             status_code=resp.status,
             headers=resp.headers,
-            stream=AsyncResponseStream(resp.stream),
+            stream=AsyncResponseStream(resp.stream, request),
             extensions=resp.extensions,
         )
 

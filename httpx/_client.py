@@ -19,6 +19,7 @@ from ._config import (
     Proxy,
     Timeout,
 )
+from ._deadline import establish_deadline
 from ._decoders import SUPPORTED_DECODERS
 from ._exceptions import (
     InvalidURL,
@@ -589,6 +590,7 @@ class BaseClient:
                 else Timeout(self.timeout)
             )
             request.extensions = dict(**request.extensions, timeout=timeout.as_dict())
+        establish_deadline(request.extensions)
 
 
 class Client(BaseClient):
