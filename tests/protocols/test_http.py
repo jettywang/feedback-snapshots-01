@@ -945,8 +945,10 @@ async def test_shutdown_during_idle(http_protocol_cls: type[HTTPProtocol]):
 
 
 async def test_100_continue_sent_when_body_consumed(http_protocol_cls: type[HTTPProtocol]):
+    body = b""
+
     async def app(scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable):
-        body = b""
+        nonlocal body
         more_body = True
         while more_body:
             message = await receive()
@@ -957,6 +959,7 @@ async def test_100_continue_sent_when_body_consumed(http_protocol_cls: type[HTTP
         await response(scope, receive, send)
 
     protocol = get_connected_protocol(app, http_protocol_cls)
+    # A client that holds its body back until the server confirms the upload.
     EXPECT_100_REQUEST = b"\r\n".join(
         [
             b"POST / HTTP/1.1",
@@ -965,14 +968,56 @@ async def test_100_continue_sent_when_body_consumed(http_protocol_cls: type[HTTP
             b"Content-Type: application/json",
             b"Content-Length: 18",
             b"",
-            b'{"hello": "world"}',
+            b"",
         ]
     )
     protocol.data_received(EXPECT_100_REQUEST)
-    await protocol.loop.run_one()
+    run = asyncio.ensure_future(protocol.loop.run_one())
+    for _ in range(100):
+        if b"HTTP/1.1 100 Continue" in protocol.transport.buffer:
+            break
+        await asyncio.sleep(0.005)
     assert b"HTTP/1.1 100 Continue" in protocol.transport.buffer
+    assert b"HTTP/1.1 200 OK" not in protocol.transport.buffer
+    # Only now that it has been confirmed does the upload start, and a slow
+    # client may send it in pieces.
+    protocol.data_received(FINISH_POST_REQUEST)
+    await run
     assert b"HTTP/1.1 200 OK" in protocol.transport.buffer
     assert b'Body: {"hello": "world"}' in protocol.transport.buffer
+
+
+async def test_100_continue_sent_once_when_body_consumed(http_protocol_cls: type[HTTPProtocol]):
+    async def app(scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable):
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect" or not message.get("more_body", False):
+                break
+        await Response(b"", status_code=204)(scope, receive, send)
+
+    protocol = get_connected_protocol(app, http_protocol_cls)
+    protocol.data_received(
+        b"\r\n".join(
+            [
+                b"POST / HTTP/1.1",
+                b"Host: example.org",
+                b"Expect: 100-continue",
+                b"Content-Length: 3",
+                b"",
+                b"",
+            ]
+        )
+    )
+    run = asyncio.ensure_future(protocol.loop.run_one())
+    for _ in range(100):
+        if b"HTTP/1.1 100 Continue" in protocol.transport.buffer:
+            break
+        await asyncio.sleep(0.005)
+    assert protocol.transport.buffer.count(b"HTTP/1.1 100 Continue") == 1
+    assert b"204 No Content" not in protocol.transport.buffer
+    protocol.data_received(b"abc")
+    await run
+    assert protocol.transport.buffer.count(b"HTTP/1.1 100 Continue") == 1
 
 
 async def test_100_continue_not_sent_when_body_not_consumed(
@@ -996,6 +1041,130 @@ async def test_100_continue_not_sent_when_body_not_consumed(
     await protocol.loop.run_one()
     assert b"HTTP/1.1 100 Continue" not in protocol.transport.buffer
     assert b"HTTP/1.1 204 No Content" in protocol.transport.buffer
+
+
+async def test_100_continue_not_sent_when_body_already_sent(
+    http_protocol_cls: type[HTTPProtocol],
+):
+    body = b""
+
+    async def app(scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable):
+        nonlocal body
+        while True:
+            message = await receive()
+            assert message["type"] == "http.request"
+            body += message.get("body", b"")
+            if not message.get("more_body", False):
+                break
+        await Response(b"Body: " + body, media_type="text/plain")(scope, receive, send)
+
+    protocol = get_connected_protocol(app, http_protocol_cls)
+    # A client that ignored the expectation and uploaded straight away must not
+    # be told to continue after the upload has already happened.
+    protocol.data_received(
+        b"\r\n".join(
+            [
+                b"POST / HTTP/1.1",
+                b"Host: example.org",
+                b"Expect: 100-continue",
+                b"Content-Length: 18",
+                b"",
+                b'{"hello": "world"}',
+            ]
+        )
+    )
+    await protocol.loop.run_one()
+    assert b"HTTP/1.1 100 Continue" not in protocol.transport.buffer
+    assert b"HTTP/1.1 200 OK" in protocol.transport.buffer
+    assert body == b'{"hello": "world"}'
+
+
+async def test_100_continue_ignored_for_http10(http_protocol_cls: type[HTTPProtocol]):
+    body = b""
+
+    async def app(scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable):
+        nonlocal body
+        while True:
+            message = await receive()
+            body += message.get("body", b"")
+            if not message.get("more_body", False):
+                break
+        await Response(b"Body: " + body, media_type="text/plain")(scope, receive, send)
+
+    protocol = get_connected_protocol(app, http_protocol_cls)
+    protocol.data_received(
+        b"\r\n".join(
+            [
+                b"POST / HTTP/1.0",
+                b"Host: example.org",
+                b"Expect: 100-continue",
+                b"Content-Length: 18",
+                b"",
+                b'{"hello": "world"}',
+            ]
+        )
+    )
+    await protocol.loop.run_one()
+    assert b"HTTP/1.1 100 Continue" not in protocol.transport.buffer
+    assert b"HTTP/1.1 200 OK" in protocol.transport.buffer
+    assert body == b'{"hello": "world"}'
+
+
+@pytest.mark.parametrize("expect", [b"100-Continue", b"foo, 100-continue", b"100-continue, foo"])
+async def test_100_continue_expect_header_value(http_protocol_cls: type[HTTPProtocol], expect: bytes):
+    async def app(scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable):
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect" or not message.get("more_body", False):
+                break
+        await Response(b"", status_code=204)(scope, receive, send)
+
+    protocol = get_connected_protocol(app, http_protocol_cls)
+    protocol.data_received(
+        b"\r\n".join(
+            [
+                b"POST / HTTP/1.1",
+                b"Host: example.org",
+                b"Expect: " + expect,
+                b"Content-Length: 3",
+                b"",
+                b"",
+            ]
+        )
+    )
+    run = asyncio.ensure_future(protocol.loop.run_one())
+    for _ in range(100):
+        if b"HTTP/1.1 100 Continue" in protocol.transport.buffer:
+            break
+        await asyncio.sleep(0.005)
+    assert b"HTTP/1.1 100 Continue" in protocol.transport.buffer
+    protocol.data_received(b"abc")
+    await run
+
+
+async def test_early_rejection_with_held_body_closes_connection(http_protocol_cls: type[HTTPProtocol]):
+    async def app(scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable):
+        await send({"type": "http.response.start", "status": 403, "headers": [(b"content-length", b"0")]})
+        await send({"type": "http.response.body", "body": b""})
+
+    protocol = get_connected_protocol(app, http_protocol_cls)
+    protocol.data_received(
+        b"\r\n".join(
+            [
+                b"POST /reject HTTP/1.1",
+                b"Host: example.org",
+                b"Expect: 100-continue",
+                b"Content-Length: 10",
+                b"",
+                b"",
+            ]
+        )
+    )
+    await protocol.loop.run_one()
+    assert b"HTTP/1.1 100 Continue" not in protocol.transport.buffer
+    assert b"HTTP/1.1 403 Forbidden" in protocol.transport.buffer
+    assert protocol.transport.buffer.lower().count(b"connection: close") == 1
+    assert protocol.transport.is_closing()
 
 
 async def test_supported_upgrade_request(http_protocol_cls: type[HTTPProtocol]):

@@ -203,7 +203,8 @@ class ZttpProtocol(asyncio.Protocol):
                     access_log=self.access_log,
                     default_headers=self.server_state.default_headers,
                     message_event=asyncio.Event(),
-                    expect_100_continue=event.expect_continue,
+                    # HTTP/1.0 clients' expectations are ignored, as in RFC 9110 section 10.1.1.
+                    expect_100_continue=event.expect_continue and event.http_version == b"1.1",
                     on_response=self.on_response_complete,
                 )
                 self.cycle.keep_alive = time.monotonic() < self.deadline
@@ -219,6 +220,7 @@ class ZttpProtocol(asyncio.Protocol):
 
             elif isinstance(event, zttp.Data):
                 if self.cycle is not None and not self.cycle.response_complete:
+                    self.cycle.body_received = True
                     self.cycle.body += event.data
                     if len(self.cycle.body) > HIGH_WATER_LIMIT:
                         self.flow.pause_reading()
@@ -358,6 +360,9 @@ class RequestResponseCycle:
         # Request state
         self.body = bytearray()
         self.more_body = True
+        self.body_received = False
+        self.continue_sent = False
+        self.expect_100_continue = expect_100_continue
 
         # Response state
         self.response_started = False
@@ -427,6 +432,14 @@ class RequestResponseCycle:
 
             self.response_started = True
             self.waiting_for_100_continue = False
+
+            if self.more_body and self.expect_100_continue and not self.continue_sent and not self.body_received:
+                # The client asked for a confirmation, never got one and never
+                # sent a byte, so it is still holding the body back and will not
+                # send it after this rejection. Reusing the connection would let
+                # the next request be read as this request's body, so close after
+                # this response and say so.
+                self.keep_alive = False
 
             status = message["status"]
             headers = self.default_headers + list(message.get("headers", []))
@@ -533,9 +546,14 @@ class RequestResponseCycle:
 
     async def receive(self) -> ASGIReceiveEvent:
         if self.waiting_for_100_continue and not self.transport.is_closing():
-            self.conn.send_informational(100)
-            self.transport.write(self.conn.data_to_send())
             self.waiting_for_100_continue = False
+            if self.more_body and not self.body_received:
+                # Confirm only before any body byte has arrived. A client that
+                # has started its upload does not wait for this, and a
+                # confirmation then would trail the body it was meant to gate.
+                self.conn.send_informational(100)
+                self.transport.write(self.conn.data_to_send())
+                self.continue_sent = True
 
         if not self.disconnected and not self.response_complete:
             self.flow.resume_reading()

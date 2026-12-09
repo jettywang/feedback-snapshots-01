@@ -266,6 +266,7 @@ class H11Protocol(asyncio.Protocol):
             elif isinstance(event, h11.Data):
                 if self.conn.our_state is h11.DONE:
                     continue
+                self.cycle.body_received = True
                 self.cycle.body += event.data
                 if len(self.cycle.body) > HIGH_WATER_LIMIT:
                     self.flow.pause_reading()
@@ -408,6 +409,9 @@ class RequestResponseCycle:
         # Response state
         self.response_started = False
         self.response_complete = False
+        self.body_received = False
+        self.continue_sent = False
+        self.expect_100_continue = conn.they_are_waiting_for_100_continue
 
     # ASGI exception wrapper
     async def run_asgi(self, app: ASGI3Application) -> None:
@@ -471,6 +475,14 @@ class RequestResponseCycle:
             self.response_started = True
             self.waiting_for_100_continue = False
 
+            if self.more_body and self.expect_100_continue and not self.continue_sent and not self.body_received:
+                # The client asked for a confirmation, never got one and never
+                # sent a byte, so it is still holding the body back and will not
+                # send it after this rejection. Reusing the connection would let
+                # the next request be read as this request's body, so close after
+                # this response and say so.
+                self.keep_alive = False
+
             status = message["status"]
             headers = self.default_headers + list(message.get("headers", []))
 
@@ -528,11 +540,16 @@ class RequestResponseCycle:
 
     async def receive(self) -> ASGIReceiveEvent:
         if self.waiting_for_100_continue and not self.transport.is_closing():
-            headers: list[tuple[str, str]] = []
-            event = h11.InformationalResponse(status_code=100, headers=headers, reason="Continue")
-            output = self.conn.send(event=event)
-            self.transport.write(output)
             self.waiting_for_100_continue = False
+            if self.more_body and not self.body_received:
+                # Confirm only before any body byte has arrived. A client that
+                # has started its upload does not wait for this, and a
+                # confirmation then would trail the body it was meant to gate.
+                headers: list[tuple[str, str]] = []
+                event = h11.InformationalResponse(status_code=100, headers=headers, reason="Continue")
+                output = self.conn.send(event=event)
+                self.transport.write(output)
+                self.continue_sent = True
 
         if not self.disconnected and not self.response_complete:
             self.flow.resume_reading()

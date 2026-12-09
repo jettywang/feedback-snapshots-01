@@ -249,7 +249,7 @@ class HttpToolsProtocol(asyncio.Protocol):
         name = name.lower()
         # llhttp keeps trailing OWS, which https://www.rfc-editor.org/rfc/rfc9110#section-5.5 excludes from the value.
         value = value.rstrip(b" \t")
-        if name == b"expect" and value.lower() == b"100-continue":
+        if name == b"expect" and b"100-continue" in [token.strip() for token in value.lower().split(b",")]:
             self.expect_100_continue = True
         self.headers.append((name, value))
 
@@ -292,7 +292,8 @@ class HttpToolsProtocol(asyncio.Protocol):
             access_log=self.access_log,
             default_headers=self.server_state.default_headers,
             message_event=asyncio.Event(),
-            expect_100_continue=self.expect_100_continue,
+            # HTTP/1.0 clients' expectations are ignored, as in RFC 9110 section 10.1.1.
+            expect_100_continue=self.expect_100_continue and http_version == "1.1",
             keep_alive=http_version != "1.0" and self.parser.should_keep_alive() and time.monotonic() < self.deadline,
             on_response=self.on_response_complete,
         )
@@ -318,6 +319,7 @@ class HttpToolsProtocol(asyncio.Protocol):
     def on_body(self, body: bytes) -> None:
         if (self.parser.should_upgrade() and self._should_upgrade()) or self.cycle.response_complete:
             return
+        self.cycle.body_received = True
         self.cycle.body += body
         if len(self.cycle.body) > HIGH_WATER_LIMIT:
             self.flow.pause_reading()
@@ -414,6 +416,9 @@ class RequestResponseCycle:
         # Request state
         self.body = bytearray()
         self.more_body = True
+        self.body_received = False
+        self.continue_sent = False
+        self.expect_100_continue = expect_100_continue
 
         # Response state
         self.response_started = False
@@ -479,6 +484,14 @@ class RequestResponseCycle:
 
             self.response_started = True
             self.waiting_for_100_continue = False
+
+            if self.more_body and self.expect_100_continue and not self.continue_sent and not self.body_received:
+                # The client asked for a confirmation, never got one and never
+                # sent a byte, so it is still holding the body back and will not
+                # send it after this rejection. Reusing the connection would let
+                # the next request be read as this request's body, so close after
+                # this response and say so.
+                self.keep_alive = False
 
             status_code = message["status"]
             headers = self.default_headers + list(message.get("headers", []))
@@ -571,8 +584,13 @@ class RequestResponseCycle:
 
     async def receive(self) -> ASGIReceiveEvent:
         if self.waiting_for_100_continue and not self.transport.is_closing():
-            self.transport.write(b"HTTP/1.1 100 Continue\r\n\r\n")
             self.waiting_for_100_continue = False
+            if self.more_body and not self.body_received:
+                # Confirm only before any body byte has arrived. A client that
+                # has started its upload does not wait for this, and a
+                # confirmation then would trail the body it was meant to gate.
+                self.transport.write(b"HTTP/1.1 100 Continue\r\n\r\n")
+                self.continue_sent = True
 
         if not self.disconnected and not self.response_complete:
             self.flow.resume_reading()

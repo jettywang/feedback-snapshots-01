@@ -46,6 +46,8 @@ The `Expect: 100-Continue` header may be sent by clients to require a confirmati
 
 Uvicorn ensures that any required `100 Continue` confirmations are only sent if the ASGI application calls `receive` to read the request body.
 
+A confirmation is never sent once the body has already started to arrive: it would only trail the upload it was meant to gate. If the application answers without reading, and the client is still holding its body back waiting for that confirmation, the response carries `Connection: close` and the connection closes once it is sent. Reusing such a connection would otherwise let the next request be read as the withheld body. This applies to HTTP/1.1 only; expectations on HTTP/1.0 requests are ignored.
+
 Note that proxy configurations may not necessarily forward on `Expect: 100-Continue` headers. In particular, Nginx defaults to buffering request bodies, and automatically sends `100 Continues` rather than passing the header on to the upstream server.
 
 ### HEAD requests
