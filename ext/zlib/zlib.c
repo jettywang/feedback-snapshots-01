@@ -1276,6 +1276,19 @@ loop:
 	if (err != Z_OK) {
 	    z->stream.next_in = Z_NULL;
 	    z->stream.avail_in = 0;
+	    if (err != Z_NEED_DICT && err != Z_DATA_ERROR &&
+		z->func == &inflate_funcs && !ZSTREAM_IS_GZFILE(z)) {
+		/* Reset the stream so that a failed segment cannot leak
+		 * its pending input or preset dictionary into the next
+		 * independent one.  Z_NEED_DICT and Z_DATA_ERROR keep
+		 * their state: the former so that the dictionary can be
+		 * supplied and the stream continued, the latter so that
+		 * the remaining input can still be scanned with #sync. */
+		VALUE msg = z->stream.msg ? rb_str_new_cstr(z->stream.msg) : Qnil;
+		zstream_reset(z);
+		z->input = Qnil; /* drop the recycled buffer as well */
+		raise_zlib_error(err, NIL_P(msg) ? NULL : StringValueCStr(msg));
+	    }
 	    raise_zlib_error(err, z->stream.msg);
 	}
     }

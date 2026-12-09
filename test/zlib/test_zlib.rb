@@ -411,6 +411,41 @@ if defined? Zlib
       z.close
     end
 
+    def test_inflate_incomplete_stream_does_not_leak_into_next_stream
+      dict1 = "dictionary-one-" * 4
+      dict2 = "dictionary-two-" * 4
+      data1 = "segment one " * 100
+      data2 = "segment two " * 100
+
+      arc1 = begin
+        d = Zlib::Deflate.new
+        d.set_dictionary(dict1)
+        s = d.deflate(data1, Zlib::FINISH)
+        d.close
+        s
+      end
+      arc2 = begin
+        d = Zlib::Deflate.new
+        d.set_dictionary(dict2)
+        s = d.deflate(data2, Zlib::FINISH)
+        d.close
+        s
+      end
+
+      z = Zlib::Inflate.new
+      z.add_dictionary(dict1)
+      z.add_dictionary(dict2)
+      # an incomplete stream ends in a stable terminal state
+      assert_raise(Zlib::BufError) do
+        z.inflate(arc1[0, arc1.bytesize / 2])
+        z.finish
+      end
+      # the failure must not leak the previous dictionary or any pending
+      # input into the next independent stream
+      assert_equal(data2, z.inflate(arc2) + z.finish)
+      z.close
+    end
+
     def test_finish_chunked
       # zeros = Zlib::Deflate.deflate("0" * 100_000)
       zeros = "x\234\355\3011\001\000\000\000\302\240J\353\237\316\032\036@" \
