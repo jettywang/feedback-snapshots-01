@@ -1,0 +1,1474 @@
+{
+  "question_id": "SS-261208-W20",
+  "generated_at_utc": "2026-12-08T22:34:24Z",
+  "environment": {
+    "python": "3.12.11",
+    "apsw": "3.54.1.0",
+    "sqlite": "3.54.1",
+    "platform": "darwin"
+  },
+  "budgets": {
+    "p99_overhead_ms": 15.0,
+    "incremental_state_bytes": 16777216,
+    "target_database_bytes": 67108864
+  },
+  "setup": {
+    "db_path": "/tmp/claude-501/w20-drill-28275/w20-master.db",
+    "base_ref_path": "/tmp/claude-501/w20-drill-28275/base-only.db",
+    "rec_rows": 600000,
+    "groups": 64,
+    "db_bytes": 68202496,
+    "db_mib": 65.043,
+    "base_ref_bytes": 68173824,
+    "target_bytes": 67108864,
+    "target_mib": 64.0,
+    "size_reached_target": true
+  },
+  "space": {
+    "db_bytes": 68202496,
+    "db_mib": 65.043,
+    "base_ref_bytes": 68173824,
+    "incremental_bytes": 28672,
+    "incremental_mib": 0.0273,
+    "recovery_object_dbstat_bytes": 28672,
+    "recovery_payload_bytes": 3612,
+    "objects": {
+      "sum_pub": {
+        "rows": 64,
+        "payload_bytes": 822
+      },
+      "sum_prop": {
+        "rows": 64,
+        "payload_bytes": 886
+      },
+      "point_log": {
+        "rows": 1,
+        "payload_bytes": 150
+      },
+      "rcv_meta": {
+        "rows": 1,
+        "payload_bytes": 107
+      },
+      "sum_plain": {
+        "rows": 64,
+        "payload_bytes": 822
+      },
+      "leg_shadow": {
+        "rows": 64,
+        "payload_bytes": 822
+      },
+      "leg_counter": {
+        "rows": 1,
+        "payload_bytes": 3
+      }
+    },
+    "dbstat_top": [
+      {
+        "object": "rec",
+        "bytes": 68169728
+      },
+      {
+        "object": "sum_pub",
+        "bytes": 4096
+      },
+      {
+        "object": "sum_prop",
+        "bytes": 4096
+      },
+      {
+        "object": "sum_plain",
+        "bytes": 4096
+      },
+      {
+        "object": "sqlite_schema",
+        "bytes": 4096
+      },
+      {
+        "object": "rcv_meta",
+        "bytes": 4096
+      },
+      {
+        "object": "point_log",
+        "bytes": 4096
+      },
+      {
+        "object": "leg_shadow",
+        "bytes": 4096
+      },
+      {
+        "object": "leg_counter",
+        "bytes": 4096
+      }
+    ],
+    "budget_bytes": 16777216,
+    "budget_mib": 16.0,
+    "measured_incremental_bytes": 28672,
+    "pass": true,
+    "method": "main-file delta vs base-only reference (page_count*page_size + wal)"
+  },
+  "benchmark": {
+    "workload": "point lookups through APSW vtable with BestIndex grp=? pushdown; recovery path reads sum_pub CROSS JOIN rcv_meta and returns point_seq",
+    "rounds": [
+      {
+        "round": 1,
+        "iterations": 2000,
+        "p50_plain_ms": 0.0047,
+        "p50_recovery_ms": 0.008,
+        "p95_plain_ms": 0.0048,
+        "p95_recovery_ms": 0.0081,
+        "p99_plain_ms": 0.005,
+        "p99_recovery_ms": 0.0083,
+        "p99_overhead_ms": 0.0032,
+        "max_plain_ms": 0.0144,
+        "max_recovery_ms": 0.0178
+      },
+      {
+        "round": 2,
+        "iterations": 2000,
+        "p50_plain_ms": 0.0045,
+        "p50_recovery_ms": 0.0079,
+        "p95_plain_ms": 0.0047,
+        "p95_recovery_ms": 0.0081,
+        "p99_plain_ms": 0.005,
+        "p99_recovery_ms": 0.0084,
+        "p99_overhead_ms": 0.0034,
+        "max_plain_ms": 0.0173,
+        "max_recovery_ms": 0.0141
+      },
+      {
+        "round": 3,
+        "iterations": 2000,
+        "p50_plain_ms": 0.0047,
+        "p50_recovery_ms": 0.0079,
+        "p95_plain_ms": 0.0048,
+        "p95_recovery_ms": 0.0081,
+        "p99_plain_ms": 0.0049,
+        "p99_recovery_ms": 0.0082,
+        "p99_overhead_ms": 0.0033,
+        "max_plain_ms": 0.0073,
+        "max_recovery_ms": 0.0176
+      }
+    ],
+    "p99_overhead_max_ms": 0.0034,
+    "p99_overhead_mean_ms": 0.0033,
+    "full_scan_p99_plain_ms": 0.0653,
+    "full_scan_p99_recovery_ms": 0.0772,
+    "budget_ms": 15.0,
+    "pass": true,
+    "note": "Budget is recovery-enabled healthy-read P99 minus feature-off plain vtable P99."
+  },
+  "scenarios": {
+    "s0": {
+      "name": "s0_savepoint_rollback",
+      "writer_returncode": 0,
+      "writer": {
+        "mode": "safe",
+        "fault": "rollback",
+        "seq": 2,
+        "batch_group": 9001,
+        "batch_rows": 500,
+        "batch_sum": 1994,
+        "rolled_back_to_savepoint": true
+      },
+      "recovery": {
+        "mode": "safe",
+        "recovery": {
+          "ok": true,
+          "published_before": 1,
+          "published_after": 1,
+          "confirm_count_before": 1,
+          "confirm_count_after": 1,
+          "actions": [
+            "clean_verified"
+          ],
+          "candidate_seq": null,
+          "candidate_state": null,
+          "truth_digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d",
+          "published_digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d",
+          "parallel_group_present": false,
+          "error": null
+        },
+        "three_way": {
+          "all_three_agree": true,
+          "checks": {
+            "vtable_matches_base_groups": true,
+            "vtable_digest_matches_base": true,
+            "vtable_totals_match_base": true,
+            "vtable_point_seq_is_published": true,
+            "confirmation_log_is_confirmed": true,
+            "confirmation_digest_matches_base": true,
+            "confirmation_totals_match_base": true,
+            "confirm_count_consistent": true
+          },
+          "base": {
+            "groups": 64,
+            "cnt": 600000,
+            "sum": 299322912,
+            "digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d"
+          },
+          "vtable": {
+            "groups": 64,
+            "cnt": 600000,
+            "sum": 299322912,
+            "digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d",
+            "point_seqs": [
+              1
+            ]
+          },
+          "confirmation": {
+            "published_seq": 1,
+            "confirmed_points": 1,
+            "confirmed_log_rows": 1,
+            "log_state": "confirmed",
+            "log_digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d"
+          },
+          "deltas": {
+            "vtable_minus_base_cnt": 0,
+            "vtable_minus_base_sum": 0
+          }
+        }
+      },
+      "verify": {
+        "mode": "verify",
+        "three_way": {
+          "all_three_agree": true,
+          "checks": {
+            "vtable_matches_base_groups": true,
+            "vtable_digest_matches_base": true,
+            "vtable_totals_match_base": true,
+            "vtable_point_seq_is_published": true,
+            "confirmation_log_is_confirmed": true,
+            "confirmation_digest_matches_base": true,
+            "confirmation_totals_match_base": true,
+            "confirm_count_consistent": true
+          },
+          "base": {
+            "groups": 64,
+            "cnt": 600000,
+            "sum": 299322912,
+            "digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d"
+          },
+          "vtable": {
+            "groups": 64,
+            "cnt": 600000,
+            "sum": 299322912,
+            "digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d",
+            "point_seqs": [
+              1
+            ]
+          },
+          "confirmation": {
+            "published_seq": 1,
+            "confirmed_points": 1,
+            "confirmed_log_rows": 1,
+            "log_state": "confirmed",
+            "log_digest": "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d"
+          },
+          "deltas": {
+            "vtable_minus_base_cnt": 0,
+            "vtable_minus_base_sum": 0
+          }
+        }
+      },
+      "pass": true
+    },
+    "s1": {
+      "name": "s1-crash-inside-txn",
+      "fault": "inside_txn",
+      "writer_returncode": 97,
+      "expected_crash_returncode": 97,
+      "parallel_returncode": 0,
+      "parallel": {
+        "ok": true,
+        "group": 9002,
+        "rows": 128,
+        "sum": 255,
+        "attempts": 1,
+        "mode": "race",
+        "ts": 1796769258.367224
+      },
+      "reader_returncode": 0,
+      "reader_summary": {
+        "mode": "safe",
+        "samples": 7,
+        "half_point_samples": 0,
+        "distinct_point_seqs": [
+          1
+        ],
+        "live_inconsistency_samples": 0,
+        "observed_target_inflated": false,
+        "out": "/tmp/claude-501/w20-drill-28275/s1-crash-inside-txn/reader-safe.jsonl"
+      },
+      "reader_kept_confirmed_point": true,
+      "writer": {
+        "mode": "safe",
+        "fault": "inside_txn",
+        "seq": 2,
+        "batch_group": 9001,
+        "batch_rows": 500,
+        "batch_sum": 1994,
+        "phase": "shadow_proposal_written_inside_open_savepoint",
+        "proposal_digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342"
+      },
+      "recovery": {
+        "mode": "safe",
+        "recovery": {
+          "ok": true,
+          "published_before": 1,
+          "published_after": 2,
+          "confirm_count_before": 1,
+          "confirm_count_after": 2,
+          "actions": [
+            "rebuilt_base_ahead"
+          ],
+          "candidate_seq": null,
+          "candidate_state": null,
+          "truth_digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a",
+          "published_digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a",
+          "parallel_group_present": true,
+          "error": null
+        },
+        "three_way": {
+          "all_three_agree": true,
+          "checks": {
+            "vtable_matches_base_groups": true,
+            "vtable_digest_matches_base": true,
+            "vtable_totals_match_base": true,
+            "vtable_point_seq_is_published": true,
+            "confirmation_log_is_confirmed": true,
+            "confirmation_digest_matches_base": true,
+            "confirmation_totals_match_base": true,
+            "confirm_count_consistent": true
+          },
+          "base": {
+            "groups": 65,
+            "cnt": 600128,
+            "sum": 299323167,
+            "digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a"
+          },
+          "vtable": {
+            "groups": 65,
+            "cnt": 600128,
+            "sum": 299323167,
+            "digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a",
+            "point_seqs": [
+              2
+            ]
+          },
+          "confirmation": {
+            "published_seq": 2,
+            "confirmed_points": 2,
+            "confirmed_log_rows": 2,
+            "log_state": "confirmed",
+            "log_digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a"
+          },
+          "deltas": {
+            "vtable_minus_base_cnt": 0,
+            "vtable_minus_base_sum": 0
+          }
+        }
+      },
+      "verify": {
+        "mode": "verify",
+        "three_way": {
+          "all_three_agree": true,
+          "checks": {
+            "vtable_matches_base_groups": true,
+            "vtable_digest_matches_base": true,
+            "vtable_totals_match_base": true,
+            "vtable_point_seq_is_published": true,
+            "confirmation_log_is_confirmed": true,
+            "confirmation_digest_matches_base": true,
+            "confirmation_totals_match_base": true,
+            "confirm_count_consistent": true
+          },
+          "base": {
+            "groups": 65,
+            "cnt": 600128,
+            "sum": 299323167,
+            "digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a"
+          },
+          "vtable": {
+            "groups": 65,
+            "cnt": 600128,
+            "sum": 299323167,
+            "digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a",
+            "point_seqs": [
+              2
+            ]
+          },
+          "confirmation": {
+            "published_seq": 2,
+            "confirmed_points": 2,
+            "confirmed_log_rows": 2,
+            "log_state": "confirmed",
+            "log_digest": "d32d8354476dc8888c8d14094f7e0ae67c6408fbb7cf7a228120cb0b11c8d95a"
+          },
+          "deltas": {
+            "vtable_minus_base_cnt": 0,
+            "vtable_minus_base_sum": 0
+          }
+        }
+      },
+      "pass": true,
+      "artifacts": {
+        "dir": "/tmp/claude-501/w20-drill-28275/s1-crash-inside-txn"
+      }
+    },
+    "s2": {
+      "name": "s2-crash-after-shadow-commit",
+      "fault": "after_apply",
+      "writer_returncode": 98,
+      "expected_crash_returncode": 98,
+      "parallel_returncode": 0,
+      "parallel": {
+        "ok": true,
+        "group": 9002,
+        "rows": 128,
+        "sum": 255,
+        "attempts": 1,
+        "mode": "barrier",
+        "ts": 1796769260.1578088
+      },
+      "reader_returncode": 0,
+      "reader_summary": {
+        "mode": "safe",
+        "samples": 7,
+        "half_point_samples": 0,
+        "distinct_point_seqs": [
+          1
+        ],
+        "live_inconsistency_samples": 0,
+        "observed_target_inflated": false,
+        "out": "/tmp/claude-501/w20-drill-28275/s2-crash-after-shadow-commit/reader-safe.jsonl"
+      },
+      "reader_kept_confirmed_point": true,
+      "writer": {
+        "mode": "safe",
+        "fault": "after_apply",
+        "seq": 2,
+        "batch_group": 9001,
+        "batch_rows": 500,
+        "batch_sum": 1994,
+        "phase": "apply_committed_proposal_unconfirmed",
+        "proposal_digest": "16fa8d8c9a825e71d70e2b0e3cf584ce9fb9a620b3cdcc0bad8c308d82fc2b01"
+      },
+      "recovery": {
+        "mode": "safe",
+        "recovery": {
+          "ok": true,
+          "published_before": 1,
+          "published_after": 3,
+          "confirm_count_before": 1,
+          "confirm_count_after": 2,
+          "actions": [
+            "rebuilt_after_stale_proposal_2"
+          ],
+          "candidate_seq": 2,
+          "candidate_state": "proposed",
+          "truth_digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342",
+          "published_digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342",
+          "parallel_group_present": true,
+          "error": null
+        },
+        "three_way": {
+          "all_three_agree": true,
+          "checks": {
+            "vtable_matches_base_groups": true,
+            "vtable_digest_matches_base": true,
+            "vtable_totals_match_base": true,
+            "vtable_point_seq_is_published": true,
+            "confirmation_log_is_confirmed": true,
+            "confirmation_digest_matches_base": true,
+            "confirmation_totals_match_base": true,
+            "confirm_count_consistent": true
+          },
+          "base": {
+            "groups": 66,
+            "cnt": 600628,
+            "sum": 299325161,
+            "digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342"
+          },
+          "vtable": {
+            "groups": 66,
+            "cnt": 600628,
+            "sum": 299325161,
+            "digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342",
+            "point_seqs": [
+              3
+            ]
+          },
+          "confirmation": {
+            "published_seq": 3,
+            "confirmed_points": 2,
+            "confirmed_log_rows": 2,
+            "log_state": "confirmed",
+            "log_digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342"
+          },
+          "deltas": {
+            "vtable_minus_base_cnt": 0,
+            "vtable_minus_base_sum": 0
+          }
+        }
+      },
+      "verify": {
+        "mode": "verify",
+        "three_way": {
+          "all_three_agree": true,
+          "checks": {
+            "vtable_matches_base_groups": true,
+            "vtable_digest_matches_base": true,
+            "vtable_totals_match_base": true,
+            "vtable_point_seq_is_published": true,
+            "confirmation_log_is_confirmed": true,
+            "confirmation_digest_matches_base": true,
+            "confirmation_totals_match_base": true,
+            "confirm_count_consistent": true
+          },
+          "base": {
+            "groups": 66,
+            "cnt": 600628,
+            "sum": 299325161,
+            "digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342"
+          },
+          "vtable": {
+            "groups": 66,
+            "cnt": 600628,
+            "sum": 299325161,
+            "digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342",
+            "point_seqs": [
+              3
+            ]
+          },
+          "confirmation": {
+            "published_seq": 3,
+            "confirmed_points": 2,
+            "confirmed_log_rows": 2,
+            "log_state": "confirmed",
+            "log_digest": "7122b0550d7e240a845ce9d87c9581ddbfffe876395a769a23ed67f64e40d342"
+          },
+          "deltas": {
+            "vtable_minus_base_cnt": 0,
+            "vtable_minus_base_sum": 0
+          }
+        }
+      },
+      "pass": true,
+      "artifacts": {
+        "dir": "/tmp/claude-501/w20-drill-28275/s2-crash-after-shadow-commit"
+      }
+    },
+    "s3": {
+      "name": "s3_legacy_incident",
+      "writer_returncode": 99,
+      "reader_returncode": 0,
+      "reader_summary": {
+        "mode": "legacy",
+        "samples": 10,
+        "half_point_samples": 0,
+        "distinct_point_seqs": [],
+        "live_inconsistency_samples": 9,
+        "observed_target_inflated": true,
+        "out": "/tmp/claude-501/w20-drill-28275/s3-legacy-incident/reader-legacy.jsonl"
+      },
+      "reopen_verification": {
+        "mode": "legacy",
+        "bug_reproduced": true,
+        "divergence_persists_after_reopen": true,
+        "exact_batch_delta": true,
+        "group": 9101,
+        "base_truth": {
+          "0": [
+            9375,
+            4677121
+          ],
+          "1": [
+            9375,
+            4676720
+          ],
+          "2": [
+            9375,
+            4677122
+          ],
+          "3": [
+            9375,
+            4676527
+          ],
+          "4": [
+            9375,
+            4676929
+          ],
+          "5": [
+            9375,
+            4677331
+          ],
+          "6": [
+            9375,
+            4676736
+          ],
+          "7": [
+            9375,
+            4677138
+          ],
+          "8": [
+            9375,
+            4677540
+          ],
+          "9": [
+            9375,
+            4676945
+          ],
+          "10": [
+            9375,
+            4676350
+          ],
+          "11": [
+            9375,
+            4676752
+          ],
+          "12": [
+            9375,
+            4677154
+          ],
+          "13": [
+            9375,
+            4676559
+          ],
+          "14": [
+            9375,
+            4676961
+          ],
+          "15": [
+            9375,
+            4677363
+          ],
+          "16": [
+            9375,
+            4676768
+          ],
+          "17": [
+            9375,
+            4677170
+          ],
+          "18": [
+            9375,
+            4677572
+          ],
+          "19": [
+            9375,
+            4676977
+          ],
+          "20": [
+            9375,
+            4676382
+          ],
+          "21": [
+            9375,
+            4676784
+          ],
+          "22": [
+            9375,
+            4677186
+          ],
+          "23": [
+            9375,
+            4676591
+          ],
+          "24": [
+            9375,
+            4676993
+          ],
+          "25": [
+            9375,
+            4677395
+          ],
+          "26": [
+            9375,
+            4676800
+          ],
+          "27": [
+            9375,
+            4677202
+          ],
+          "28": [
+            9375,
+            4677604
+          ],
+          "29": [
+            9375,
+            4677009
+          ],
+          "30": [
+            9375,
+            4676414
+          ],
+          "31": [
+            9375,
+            4676816
+          ],
+          "32": [
+            9375,
+            4677218
+          ],
+          "33": [
+            9375,
+            4676623
+          ],
+          "34": [
+            9375,
+            4677025
+          ],
+          "35": [
+            9375,
+            4677427
+          ],
+          "36": [
+            9375,
+            4676832
+          ],
+          "37": [
+            9375,
+            4676237
+          ],
+          "38": [
+            9375,
+            4676639
+          ],
+          "39": [
+            9375,
+            4677041
+          ],
+          "40": [
+            9375,
+            4676446
+          ],
+          "41": [
+            9375,
+            4676848
+          ],
+          "42": [
+            9375,
+            4677250
+          ],
+          "43": [
+            9375,
+            4676655
+          ],
+          "44": [
+            9375,
+            4677057
+          ],
+          "45": [
+            9375,
+            4677459
+          ],
+          "46": [
+            9375,
+            4676864
+          ],
+          "47": [
+            9375,
+            4676269
+          ],
+          "48": [
+            9375,
+            4676671
+          ],
+          "49": [
+            9375,
+            4677073
+          ],
+          "50": [
+            9375,
+            4676478
+          ],
+          "51": [
+            9375,
+            4676880
+          ],
+          "52": [
+            9375,
+            4677282
+          ],
+          "53": [
+            9375,
+            4676687
+          ],
+          "54": [
+            9375,
+            4677089
+          ],
+          "55": [
+            9375,
+            4677491
+          ],
+          "56": [
+            9375,
+            4676896
+          ],
+          "57": [
+            9375,
+            4676301
+          ],
+          "58": [
+            9375,
+            4676703
+          ],
+          "59": [
+            9375,
+            4677105
+          ],
+          "60": [
+            9375,
+            4676510
+          ],
+          "61": [
+            9375,
+            4676912
+          ],
+          "62": [
+            9375,
+            4677314
+          ],
+          "63": [
+            9375,
+            4676719
+          ]
+        },
+        "legacy_shadow": {
+          "0": [
+            9375,
+            4677121
+          ],
+          "1": [
+            9375,
+            4676720
+          ],
+          "2": [
+            9375,
+            4677122
+          ],
+          "3": [
+            9375,
+            4676527
+          ],
+          "4": [
+            9375,
+            4676929
+          ],
+          "5": [
+            9375,
+            4677331
+          ],
+          "6": [
+            9375,
+            4676736
+          ],
+          "7": [
+            9375,
+            4677138
+          ],
+          "8": [
+            9375,
+            4677540
+          ],
+          "9": [
+            9375,
+            4676945
+          ],
+          "10": [
+            9375,
+            4676350
+          ],
+          "11": [
+            9375,
+            4676752
+          ],
+          "12": [
+            9375,
+            4677154
+          ],
+          "13": [
+            9375,
+            4676559
+          ],
+          "14": [
+            9375,
+            4676961
+          ],
+          "15": [
+            9375,
+            4677363
+          ],
+          "16": [
+            9375,
+            4676768
+          ],
+          "17": [
+            9375,
+            4677170
+          ],
+          "18": [
+            9375,
+            4677572
+          ],
+          "19": [
+            9375,
+            4676977
+          ],
+          "20": [
+            9375,
+            4676382
+          ],
+          "21": [
+            9375,
+            4676784
+          ],
+          "22": [
+            9375,
+            4677186
+          ],
+          "23": [
+            9375,
+            4676591
+          ],
+          "24": [
+            9375,
+            4676993
+          ],
+          "25": [
+            9375,
+            4677395
+          ],
+          "26": [
+            9375,
+            4676800
+          ],
+          "27": [
+            9375,
+            4677202
+          ],
+          "28": [
+            9375,
+            4677604
+          ],
+          "29": [
+            9375,
+            4677009
+          ],
+          "30": [
+            9375,
+            4676414
+          ],
+          "31": [
+            9375,
+            4676816
+          ],
+          "32": [
+            9375,
+            4677218
+          ],
+          "33": [
+            9375,
+            4676623
+          ],
+          "34": [
+            9375,
+            4677025
+          ],
+          "35": [
+            9375,
+            4677427
+          ],
+          "36": [
+            9375,
+            4676832
+          ],
+          "37": [
+            9375,
+            4676237
+          ],
+          "38": [
+            9375,
+            4676639
+          ],
+          "39": [
+            9375,
+            4677041
+          ],
+          "40": [
+            9375,
+            4676446
+          ],
+          "41": [
+            9375,
+            4676848
+          ],
+          "42": [
+            9375,
+            4677250
+          ],
+          "43": [
+            9375,
+            4676655
+          ],
+          "44": [
+            9375,
+            4677057
+          ],
+          "45": [
+            9375,
+            4677459
+          ],
+          "46": [
+            9375,
+            4676864
+          ],
+          "47": [
+            9375,
+            4676269
+          ],
+          "48": [
+            9375,
+            4676671
+          ],
+          "49": [
+            9375,
+            4677073
+          ],
+          "50": [
+            9375,
+            4676478
+          ],
+          "51": [
+            9375,
+            4676880
+          ],
+          "52": [
+            9375,
+            4677282
+          ],
+          "53": [
+            9375,
+            4676687
+          ],
+          "54": [
+            9375,
+            4677089
+          ],
+          "55": [
+            9375,
+            4677491
+          ],
+          "56": [
+            9375,
+            4676896
+          ],
+          "57": [
+            9375,
+            4676301
+          ],
+          "58": [
+            9375,
+            4676703
+          ],
+          "59": [
+            9375,
+            4677105
+          ],
+          "60": [
+            9375,
+            4676510
+          ],
+          "61": [
+            9375,
+            4676912
+          ],
+          "62": [
+            9375,
+            4677314
+          ],
+          "63": [
+            9375,
+            4676719
+          ],
+          "9101": [
+            4000,
+            12000
+          ]
+        },
+        "target_group_base": [
+          0,
+          0
+        ],
+        "target_group_shadow": [
+          4000,
+          12000
+        ],
+        "observed_delta": [
+          4000,
+          12000
+        ],
+        "expected_batch_delta": [
+          4000,
+          12000
+        ],
+        "confirmation_counter": {
+          "confirmed_count": 2,
+          "last_seq": 2
+        },
+        "base_totals": [
+          600000,
+          299322912,
+          "486eba435619dfa2f7fc418212fae8bde6af45b3ecd7a876df095ca00b6daf7d"
+        ],
+        "vtable_rows": [
+          [
+            0,
+            9375,
+            4677121
+          ],
+          [
+            1,
+            9375,
+            4676720
+          ],
+          [
+            2,
+            9375,
+            4677122
+          ],
+          [
+            3,
+            9375,
+            4676527
+          ],
+          [
+            4,
+            9375,
+            4676929
+          ],
+          [
+            5,
+            9375,
+            4677331
+          ],
+          [
+            6,
+            9375,
+            4676736
+          ],
+          [
+            7,
+            9375,
+            4677138
+          ],
+          [
+            8,
+            9375,
+            4677540
+          ],
+          [
+            9,
+            9375,
+            4676945
+          ],
+          [
+            10,
+            9375,
+            4676350
+          ],
+          [
+            11,
+            9375,
+            4676752
+          ],
+          [
+            12,
+            9375,
+            4677154
+          ],
+          [
+            13,
+            9375,
+            4676559
+          ],
+          [
+            14,
+            9375,
+            4676961
+          ],
+          [
+            15,
+            9375,
+            4677363
+          ],
+          [
+            16,
+            9375,
+            4676768
+          ],
+          [
+            17,
+            9375,
+            4677170
+          ],
+          [
+            18,
+            9375,
+            4677572
+          ],
+          [
+            19,
+            9375,
+            4676977
+          ],
+          [
+            20,
+            9375,
+            4676382
+          ],
+          [
+            21,
+            9375,
+            4676784
+          ],
+          [
+            22,
+            9375,
+            4677186
+          ],
+          [
+            23,
+            9375,
+            4676591
+          ],
+          [
+            24,
+            9375,
+            4676993
+          ],
+          [
+            25,
+            9375,
+            4677395
+          ],
+          [
+            26,
+            9375,
+            4676800
+          ],
+          [
+            27,
+            9375,
+            4677202
+          ],
+          [
+            28,
+            9375,
+            4677604
+          ],
+          [
+            29,
+            9375,
+            4677009
+          ],
+          [
+            30,
+            9375,
+            4676414
+          ],
+          [
+            31,
+            9375,
+            4676816
+          ],
+          [
+            32,
+            9375,
+            4677218
+          ],
+          [
+            33,
+            9375,
+            4676623
+          ],
+          [
+            34,
+            9375,
+            4677025
+          ],
+          [
+            35,
+            9375,
+            4677427
+          ],
+          [
+            36,
+            9375,
+            4676832
+          ],
+          [
+            37,
+            9375,
+            4676237
+          ],
+          [
+            38,
+            9375,
+            4676639
+          ],
+          [
+            39,
+            9375,
+            4677041
+          ],
+          [
+            40,
+            9375,
+            4676446
+          ],
+          [
+            41,
+            9375,
+            4676848
+          ],
+          [
+            42,
+            9375,
+            4677250
+          ],
+          [
+            43,
+            9375,
+            4676655
+          ],
+          [
+            44,
+            9375,
+            4677057
+          ],
+          [
+            45,
+            9375,
+            4677459
+          ],
+          [
+            46,
+            9375,
+            4676864
+          ],
+          [
+            47,
+            9375,
+            4676269
+          ],
+          [
+            48,
+            9375,
+            4676671
+          ],
+          [
+            49,
+            9375,
+            4677073
+          ],
+          [
+            50,
+            9375,
+            4676478
+          ],
+          [
+            51,
+            9375,
+            4676880
+          ],
+          [
+            52,
+            9375,
+            4677282
+          ],
+          [
+            53,
+            9375,
+            4676687
+          ],
+          [
+            54,
+            9375,
+            4677089
+          ],
+          [
+            55,
+            9375,
+            4677491
+          ],
+          [
+            56,
+            9375,
+            4676896
+          ],
+          [
+            57,
+            9375,
+            4676301
+          ],
+          [
+            58,
+            9375,
+            4676703
+          ],
+          [
+            59,
+            9375,
+            4677105
+          ],
+          [
+            60,
+            9375,
+            4676510
+          ],
+          [
+            61,
+            9375,
+            4676912
+          ],
+          [
+            62,
+            9375,
+            4677314
+          ],
+          [
+            63,
+            9375,
+            4676719
+          ],
+          [
+            9101,
+            4000,
+            12000
+          ]
+        ]
+      },
+      "pass": true,
+      "artifacts": {
+        "dir": "/tmp/claude-501/w20-drill-28275/s3-legacy-incident"
+      }
+    }
+  },
+  "acceptance": {
+    "database_is_64mib_drill": true,
+    "incremental_state_under_16mib": true,
+    "healthy_read_p99_overhead_within_15ms": true,
+    "s0_savepoint_rollback_atomic": true,
+    "s1_crash_txn_three_way_verified": true,
+    "s2_crash_publish_gap_three_way_verified": true,
+    "s3_legacy_incident_reproduced_and_persistent": true,
+    "no_half_point_published_safe_readers": true
+  },
+  "overall_pass": true,
+  "reproduction": {
+    "command": ".venv/bin/python -m w20_drill run-all",
+    "pytest": ".venv/bin/python -m pytest w20_drill -q"
+  }
+}
