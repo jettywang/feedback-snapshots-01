@@ -476,11 +476,12 @@ class Decoder:
     def header_table_size(self, value: int) -> None:
         self.header_table.maxsize = value
 
-    def decode(self, data: bytes, raw: bool = False) -> Iterable[HeaderTuple]:
+    def decode(self, data: bytes | bytearray | memoryview, raw: bool = False) -> Iterable[HeaderTuple]:
         """
         Takes an HPACK-encoded header block and decodes it into a header set.
 
-        :param data: A bytestring representing a complete HPACK-encoded header
+        :param data: A bytestring (``bytes``, ``bytearray`` or ``memoryview``
+                     segment) representing a complete HPACK-encoded header
                      block.
         :param raw: (optional) Whether to return the headers as tuples of raw
                     byte strings or to decode them as UTF-8 before returning
@@ -599,9 +600,6 @@ class Decoder:
         """
         Decodes a header represented with a literal.
         """
-        if isinstance(data, memoryview):
-            data = data.tobytes()  # pragma: no cover
-
         total_consumed = 0
 
         # When should_index is true, if the low six bits of the first byte are
@@ -631,26 +629,30 @@ class Decoder:
             data = data[1:]
 
             length, consumed = decode_integer(data, 7)
-            name = data[consumed:consumed + length]
-            if len(name) != length:
+            name_slice = data[consumed:consumed + length]
+            if len(name_slice) != length:
                 msg = "Truncated header block"
                 raise HPACKDecodingError(msg)
 
             if data[0] & 0x80:
-                name = decode_huffman(name)
+                name = decode_huffman(name_slice)
+            else:
+                name = bytes(name_slice)
             total_consumed = consumed + length + 1  # Since we moved forward 1.
 
         data = data[consumed + length:]
 
         # The header value is definitely length-based.
         length, consumed = decode_integer(data, 7)
-        value = data[consumed:consumed + length]
-        if len(value) != length:
+        value_slice = data[consumed:consumed + length]
+        if len(value_slice) != length:
             msg = "Truncated header block"
             raise HPACKDecodingError(msg)
 
         if data[0] & 0x80:
-            value = decode_huffman(value)
+            value = decode_huffman(value_slice)
+        else:
+            value = bytes(value_slice)
 
         # Updated the total consumed length.
         total_consumed += length + consumed

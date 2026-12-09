@@ -12,6 +12,12 @@ dev
 
 **Bugfixes**
 
+- Avoid copying the remainder of the header block for every literal field
+  decoded from a ``memoryview`` or segmented buffer, and remove an extra
+  copy inside Huffman decoding; ``Decoder.decode`` now documents and accepts
+  ``bytearray`` and ``memoryview`` inputs in addition to ``bytes``, so bulk
+  and segmented presentations share the same bounded-memory decoding path.
+
 
 4.2.0 (2026-06-22)
 ------------------

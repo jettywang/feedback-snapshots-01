@@ -87,11 +87,8 @@ def decode_huffman(huffman_string: bytes | bytearray | memoryview | None) -> byt
     flags = 0
     decoded_bytes = bytearray()
 
-    # Perversely, bytearrays are a lot more convenient across Python 2 and
-    # Python 3 because they behave *the same way* on both platforms. Given that
-    # we really do want numerical bytes when we iterate here, let's use a
-    # bytearray.
-    huffman_string = bytearray(huffman_string)
+    # Iterating bytes, bytearray and memoryview all yields the numeric octets
+    # the nibble state machine needs, so no defensive copy is required here.
 
     # This loop is unrolled somewhat. Because we use a nibble, not a byte, we
     # need to handle each nibble twice. We unroll that: it makes the loop body

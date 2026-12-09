@@ -2,7 +2,7 @@ import itertools
 import pytest
 
 from hypothesis import given
-from hypothesis.strategies import text, binary, sets, one_of
+from hypothesis.strategies import booleans, composite, text, binary, sets
 
 from hpack import (
     Encoder,
@@ -767,6 +767,17 @@ class TestHPACKDecoder:
             d.decode(data)
 
 
+@composite
+def homogeneous_key_sets(draw):
+    # Keep each generated case type-homogeneous: mixing ``str`` and ``bytes``
+    # keys that hash equally makes set/dict construction raise BytesWarning
+    # under ``python -bb``, which the verification harness uses.
+    text_keys = text().filter(lambda k: k and not k.startswith(':'))
+    binary_keys = binary().filter(lambda k: k and not k.startswith(b':'))
+    key_strategy = text_keys if draw(booleans()) else binary_keys
+    return draw(sets(key_strategy)), draw(sets(key_strategy))
+
+
 class TestDictToIterable:
     """
     The dict_to_iterable function has some subtle requirements: validates that
@@ -774,20 +785,15 @@ class TestDictToIterable:
 
     As much as possible this tries to be exhaustive.
     """
-    keys = one_of(
-        text().filter(lambda k: k and not k.startswith(':')),
-        binary().filter(lambda k: k and not k.startswith(b':'))
-    )
 
-    @given(
-        special_keys=sets(keys),
-        boring_keys=sets(keys),
-    )
-    def test_ordering(self, special_keys, boring_keys):
+    @given(key_sets=homogeneous_key_sets())
+    def test_ordering(self, key_sets):
         """
         _dict_to_iterable produces an iterable where all the keys beginning
         with a colon are emitted first.
         """
+        special_keys, boring_keys = key_sets
+
         def _prepend_colon(k):
             if isinstance(k, str):
                 return ':' + k
@@ -816,14 +822,13 @@ class TestDictToIterable:
         assert special_keys == received_special
         assert boring_keys == received_boring
 
-    @given(
-        special_keys=sets(keys),
-        boring_keys=sets(keys),
-    )
-    def test_ordering_applies_to_encoding(self, special_keys, boring_keys):
+    @given(key_sets=homogeneous_key_sets())
+    def test_ordering_applies_to_encoding(self, key_sets):
         """
         When encoding a dictionary the special keys all appear first.
         """
+        special_keys, boring_keys = key_sets
+
         def _prepend_colon(k):
             if isinstance(k, str):
                 return ':' + k
