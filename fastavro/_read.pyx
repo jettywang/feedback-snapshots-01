@@ -455,7 +455,11 @@ cpdef skip_array(fo, writer_schema, named_schemas):
     while block_count != 0:
         if block_count < 0:
             block_size = read_long(fo)
-            fo.read(block_size)
+            skipped = fo.read(block_size)
+            if len(skipped) != block_size:
+                raise EOFError(
+                    f"Expected {block_size} bytes, read {len(skipped)}"
+                )
         else:
             for i in range(block_count):
                 _skip_data(fo, writer_schema["items"], named_schemas)
@@ -536,7 +540,11 @@ cpdef skip_map(fo, writer_schema, named_schemas):
     while block_count != 0:
         if block_count < 0:
             block_size = read_long(fo)
-            fo.read(block_size)
+            skipped = fo.read(block_size)
+            if len(skipped) != block_size:
+                raise EOFError(
+                    f"Expected {block_size} bytes, read {len(skipped)}"
+                )
         else:
             for i in range(block_count):
                 skip_utf8(fo)
@@ -951,6 +959,8 @@ cpdef bzip2_read_block(fo):
 cpdef xz_read_block(fo):
     length = read_long(fo)
     data = fo.read(length)
+    if len(data) != length:
+        raise EOFError(f"Expected {length} bytes, read {len(data)}")
     return BytesIO(lzma.decompress(data))
 
 
@@ -965,7 +975,11 @@ BLOCK_READERS = {
 cpdef snappy_read_block(fo):
     length = read_long(fo)
     data = fo.read(length - 4)
-    fo.read(4)  # CRC
+    if len(data) != length - 4:
+        raise EOFError(f"Expected {length - 4} bytes, read {len(data)}")
+    crc = fo.read(4)  # CRC
+    if len(crc) != 4:
+        raise EOFError(f"Expected 4 bytes, read {len(crc)}")
     return BytesIO(snappy_decompress(data))
 
 
@@ -991,6 +1005,8 @@ else:
 cpdef zstandard_read_block(fo):
     length = read_long(fo)
     data = fo.read(length)
+    if len(data) != length:
+        raise EOFError(f"Expected {length} bytes, read {len(data)}")
     return BytesIO(zstd.decompress(data))
 
 
@@ -1008,6 +1024,8 @@ else:
 cpdef lz4_read_block(fo):
     length = read_long(fo)
     data = fo.read(length)
+    if len(data) != length:
+        raise EOFError(f"Expected {length} bytes, read {len(data)}")
     return BytesIO(lz4.block.decompress(data))
 
 

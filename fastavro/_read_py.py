@@ -259,7 +259,7 @@ def read_utf8(
 
 
 def skip_utf8(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_utf8()
+    decoder.skip_utf8()
 
 
 def read_fixed(
@@ -392,7 +392,9 @@ def read_map(
     decoder.read_map_start()
 
     for item in decoder.iter_map():
-        key = decoder.read_utf8()
+        key = decoder.read_utf8(
+            handle_unicode_errors=options.get("handle_unicode_errors", "strict")
+        )
         read_items[key] = item_reader(decoder, writer_schema, reader_schema)
 
     decoder.read_map_end()
@@ -404,7 +406,7 @@ def skip_map(decoder, writer_schema, named_schemas):
     decoder.read_map_start()
 
     for item in decoder.iter_map():
-        decoder.read_utf8()
+        decoder.skip_utf8()
         skip_data(decoder, writer_schema["values"], named_schemas)
 
     decoder.read_map_end()

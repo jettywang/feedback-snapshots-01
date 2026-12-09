@@ -52,6 +52,134 @@ def test_truncated_integer_continuation(reader, avro_type):
         reader(BytesIO(b"\x80"), avro_type)
 
 
+@pytest.mark.parametrize(
+    "reader", [fastavro.schemaless_reader, _read_py.schemaless_reader]
+)
+@pytest.mark.parametrize("handle_unicode_errors", ["strict", "replace"])
+def test_truncated_record_after_string(reader, handle_unicode_errors):
+    """A record that is missing structure after (or inside) a string field
+    must fail in both the strict and the lenient unicode error modes. The
+    lenient policy only covers genuine text decoding errors, never missing
+    record structure."""
+    schema = {
+        "type": "record",
+        "name": "Message",
+        "fields": [
+            {"name": "text", "type": "string"},
+            {"name": "num", "type": "long"},
+        ],
+    }
+    record = {"text": "café", "num": 7}
+    output = BytesIO()
+    fastavro.schemaless_writer(output, schema, record)
+    data = output.getvalue()
+
+    # Healthy unicode is returned unchanged in both modes
+    assert (
+        reader(BytesIO(data), schema, handle_unicode_errors=handle_unicode_errors)
+        == record
+    )
+
+    # Every truncation point must raise, including the ones that leave the
+    # string itself intact but drop the fields that follow it
+    for cut in range(1, len(data)):
+        with pytest.raises(EOFError):
+            reader(
+                BytesIO(data[:cut]),
+                schema,
+                handle_unicode_errors=handle_unicode_errors,
+            )
+
+
+@pytest.mark.parametrize(
+    "reader", [fastavro.schemaless_reader, _read_py.schemaless_reader]
+)
+@pytest.mark.parametrize("handle_unicode_errors", ["strict", "replace"])
+@pytest.mark.parametrize(
+    "collection_schema",
+    [
+        {"type": "array", "items": "string"},
+        {"type": "map", "values": "long"},
+    ],
+)
+def test_truncated_skipped_collection_block(
+    reader, collection_schema, handle_unicode_errors
+):
+    """A negative-count array/map block whose declared byte size runs past
+    the end of the stream must raise EOFError instead of being silently
+    skipped over."""
+    writer_schema = {
+        "type": "record",
+        "name": "Message",
+        "fields": [
+            {"name": "keep", "type": "int"},
+            {"name": "ignored", "type": collection_schema},
+        ],
+    }
+    reader_schema = {
+        "type": "record",
+        "name": "Message",
+        "fields": [{"name": "keep", "type": "int"}],
+    }
+    # keep = 1, then a negative block: count -1, declared block size 20, but
+    # only two payload bytes are present before the stream ends
+    payload = b"\x02" + b"\x01" + b"\x28" + b"\x02a"
+    with pytest.raises(EOFError):
+        reader(
+            BytesIO(payload),
+            writer_schema,
+            reader_schema,
+            handle_unicode_errors=handle_unicode_errors,
+        )
+
+
+@pytest.mark.parametrize(
+    "reader", [fastavro.schemaless_reader, _read_py.schemaless_reader]
+)
+def test_skipped_string_field_is_not_decoded(reader):
+    """Fields skipped during schema resolution are discarded, so their bytes
+    are not decoded. Invalid UTF-8 in a skipped field must not break either
+    reader implementation."""
+    writer_schema = {
+        "type": "record",
+        "name": "Message",
+        "fields": [
+            {"name": "keep", "type": "int"},
+            {"name": "ignored", "type": "string"},
+        ],
+    }
+    reader_schema = {
+        "type": "record",
+        "name": "Message",
+        "fields": [{"name": "keep", "type": "int"}],
+    }
+    # keep = 1, ignored = 4-byte string with an invalid UTF-8 byte 0xA1
+    payload = b"\x02" + b"\x08" + b"\xa1foo"
+    assert reader(BytesIO(payload), writer_schema, reader_schema) == {"keep": 1}
+    assert reader(
+        BytesIO(payload),
+        writer_schema,
+        reader_schema,
+        handle_unicode_errors="replace",
+    ) == {"keep": 1}
+
+
+@pytest.mark.parametrize(
+    "reader", [fastavro.schemaless_reader, _read_py.schemaless_reader]
+)
+def test_map_key_unicode_errors(reader):
+    """handle_unicode_errors applies to map keys the same way it applies to
+    string values."""
+    schema = {"type": "map", "values": "long"}
+    # one entry: 4-byte key with an invalid UTF-8 byte 0xA1, value 1, then end
+    payload = b"\x02" + b"\x08" + b"\xa1foo" + b"\x02" + b"\x00"
+    with pytest.raises(UnicodeDecodeError):
+        reader(BytesIO(payload), schema)
+    assert reader(BytesIO(payload), schema, handle_unicode_errors="replace") == {
+        "�foo": 1
+    }
+
+
 def roundtrip(schema, record, *, writer_kwargs={}):
     new_file = BytesIO()
     fastavro.schemaless_writer(new_file, schema, record, **writer_kwargs)

@@ -94,6 +94,10 @@ class BinaryDecoder:
         """
         return self.read_bytes().decode(errors=handle_unicode_errors)
 
+    def skip_utf8(self):
+        """Skip a string without decoding it."""
+        self.read_bytes()
+
     def read_fixed(self, size):
         """Fixed instances are encoded using the number of bytes declared in the
         schema."""

@@ -9,6 +9,7 @@ import zlib
 import pytest
 
 import fastavro
+from fastavro import _read_py
 from fastavro.io.binary_decoder import BinaryDecoder
 
 from .conftest import is_testing_cython_modules
@@ -41,6 +42,49 @@ def test_builtin_codecs(codec):
     file.seek(0)
     out_records = list(fastavro.reader(file))
     assert records == out_records
+
+
+@pytest.mark.parametrize("codec", ["null", "deflate", "bzip2", "xz"])
+@pytest.mark.parametrize("handle_unicode_errors", ["strict", "replace"])
+def test_truncated_block(codec, handle_unicode_errors):
+    """A container file truncated inside a block must raise instead of
+    silently returning partial or replaced data, in both the strict and the
+    lenient unicode error modes."""
+    schema = {
+        "doc": "A weather reading.",
+        "name": "Weather",
+        "namespace": "test",
+        "type": "record",
+        "fields": [
+            {"name": "station", "type": "string"},
+            {"name": "time", "type": "long"},
+            {"name": "temp", "type": "int"},
+        ],
+    }
+
+    records = [
+        {"station": "011990-99999", "temp": 0, "time": 1433269388},
+        {"station": "012650-99999", "temp": 111, "time": 1433275478},
+    ]
+
+    file = BytesIO()
+    fastavro.writer(file, schema, records, codec=codec)
+    data = file.getvalue()
+
+    for reader in (fastavro.reader, _read_py.reader):
+        assert list(reader(BytesIO(data))) == records
+        for cut in range(1, len(data)):
+            try:
+                out_records = list(
+                    reader(
+                        BytesIO(data[:cut]),
+                        handle_unicode_errors=handle_unicode_errors,
+                    )
+                )
+            except Exception:
+                continue
+            # the only acceptable silent outcomes are a clean end of file
+            assert out_records in ([], records)
 
 
 @pytest.mark.parametrize("codec", ["snappy", "zstandard", "lz4"])

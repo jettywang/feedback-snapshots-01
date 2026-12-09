@@ -122,6 +122,9 @@ class AvroJSONDecoder:
         else:
             return self.read_value(symbol)
 
+    def skip_utf8(self):
+        self.read_utf8()
+
     def read_bytes(self):
         symbol = self._parser.advance(Bytes())
         return self.read_value(symbol).encode("iso-8859-1")
