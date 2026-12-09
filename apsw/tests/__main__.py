@@ -11195,6 +11195,7 @@ from .jsonb import *
 from .carray import *
 from .aiotest import *
 from .extratest import *
+from .walrecovertest import *
 
 if __name__ == "__main__":
     setup()
