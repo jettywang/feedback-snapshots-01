@@ -15,6 +15,20 @@ other processes, for example:
 ProcessCollector(namespace='mydaemon', pid=lambda: open('/var/run/daemon.pid').read())
 ```
 
+The collector pins every scrape to one process generation. It reads the process
+start marker (`starttime` in `/proc/<pid>/stat`, combined with the boot time)
+with the CPU, memory and start-time fields, reads the file-descriptor and limits
+files, and then reads the start marker a second time. If the marker changed
+between the reads — the PID number was reused by a new process or the
+service-name resolution moved during an online cutover while the old process
+was still running — the scrape would otherwise mix readings from two actual
+processes. In that case the data families are omitted for the scrape and the
+`<prefix>up` gauge is exported with value `0` as an explicit missing/uncertain
+state. When all reads agree on the generation, `<prefix>up` is `1` and every
+sample in the scrape belongs to the same process. The collector keeps no
+per-PID state between scrapes, so a cutover is followed automatically without
+restarting the exporter.
+
 # Platform Collector
 
 The client also automatically exports some metadata about Python. If using Jython,
@@ -62,6 +76,7 @@ Metrics exported:
 | `process_start_time_seconds` | Start time since Unix epoch in seconds. |
 | `process_open_fds` | Number of open file descriptors. |
 | `process_max_fds` | Maximum number of open file descriptors. |
+| `process_up` | `1` when all readings of the scrape were verified to belong to one process generation; `0` is the explicit missing state when the target is absent or its identity drifted during the scrape (the other process metrics are then omitted). |
 
 The module-level `PROCESS_COLLECTOR` is the default instance registered with `REGISTRY`.
 
