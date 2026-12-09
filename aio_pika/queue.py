@@ -512,6 +512,10 @@ class QueueIterator(AbstractQueueIterator):
         return getattr(self, "_consumer_tag", None)
 
     async def close(self) -> None:
+        # Claim the boundary before any await. Deliveries whose callback
+        # reaches on_message while the cleanup below is still running take
+        # the direct return-to-broker path instead of entering the buffer.
+        self._closing = True
         await self._on_close(self._amqp_queue, None)
         if not self._closed.done():
             self._closed.set_result(True)
@@ -544,42 +548,68 @@ class QueueIterator(AbstractQueueIterator):
 
         log.debug("Queue iterator %r closed", self)
 
-        if self._queue.empty():
-            return
+        await self._requeue_buffered_messages()
 
+    async def _requeue_buffered_messages(self) -> None:
+        """Return every message still held in the iterator buffer."""
         exceptions = []
+
         # Reject all messages that have been received and in the buffer/cache.
         while not self._queue.empty():
             msg = self._queue.get_nowait()
-
-            if self._amqp_queue.channel.is_closed:
-                log.warning(
-                    "Message %r lost when queue iterator %r channel closed",
-                    msg,
-                    self,
-                )
-            elif self._consume_kwargs.get("no_ack", False):
-                log.warning(
-                    "Message %r lost for consumer with no_ack %r",
-                    msg,
-                    self,
-                )
-            else:
-                try:
-                    await msg.nack(requeue=True, multiple=False)
-                except Exception as e:
-                    log.warning(
-                        "Failed to nack message %r",
-                        msg,
-                        exc_info=e,
-                    )
-                    exceptions.append(e)
+            error = await self._return_message(msg)
+            if error is not None:
+                exceptions.append(error)
 
         if exceptions:
             raise ExceptionGroup(
                 "Unable to nack all messages",
                 exceptions,
             )
+
+    async def _return_message(
+        self,
+        msg: AbstractIncomingMessage,
+    ) -> Optional[BaseException]:
+        """Return a message never handed to the business consumer.
+
+        A message already yielded by ``__anext__`` owns its terminal state in
+        business code; a message in ``_queue`` is drained by the close path;
+        and a delivery task reaching :meth:`on_message` after the close
+        boundary is returned directly. The latter two kinds are nacked with
+        ``requeue=True`` so a successor reader can take them over and no
+        prefetch message is stranded in a closed iterator. The nack error is
+        returned so the buffer drain can aggregate it; the late path logs it.
+        """
+        if self._amqp_queue.channel.is_closed:
+            log.warning(
+                "Message %r not nacked by queue iterator %r because its "
+                "channel is closed; the broker requeues the unacked delivery",
+                msg,
+                self,
+            )
+            return None
+
+        if self._consume_kwargs.get("no_ack", False):
+            log.warning(
+                "Message %r lost for consumer with no_ack %r",
+                msg,
+                self,
+            )
+            return None
+
+        try:
+            await msg.nack(requeue=True, multiple=False)
+        except Exception as e:
+            log.warning(
+                "Failed to nack message %r for queue iterator %r",
+                msg,
+                self,
+                exc_info=e,
+            )
+            return e
+
+        return None
 
     def __str__(self) -> str:
         return f"queue[{self._amqp_queue}](...)"
@@ -599,6 +629,7 @@ class QueueIterator(AbstractQueueIterator):
         self._message_or_closed = asyncio.Event()
         self._timeout_event = asyncio.Event()
         self._consume_kwargs = kwargs
+        self._closing: bool = False
 
         self.__wakeups: List[Tuple[asyncio.Future, Callable[[Future], None]]]
         self.__wakeups = []
@@ -641,6 +672,16 @@ class QueueIterator(AbstractQueueIterator):
             target.remove_done_callback(callback)
 
     async def on_message(self, message: AbstractIncomingMessage) -> None:
+        if self._closing or self._closed.done():
+            # Close is the handover boundary. The drain in _on_close covers
+            # only messages already inside _queue; aiormq dispatches every
+            # delivery as an independent task and Basic.CancelOk does not wait
+            # for those tasks to reach the iterator. A delivery arriving after
+            # the boundary is returned to the broker directly so a successor
+            # reader can take it over instead of leaving it in a dead buffer.
+            await self._return_message(message)
+            return
+
         await self._queue.put(message)
         self._message_or_closed.set()
 
