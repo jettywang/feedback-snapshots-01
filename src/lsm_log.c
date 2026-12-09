@@ -212,6 +212,14 @@
 /* Do not wrap a log file smaller than this in bytes. */
 #define LSM_MIN_LOGWRAP      (128*1024)
 
+/* Maximum amount of recovered data, in bytes of in-memory tree, that is
+** accumulated before the working tree is flushed to the database file while
+** replaying the log. Capping this bounds the extra memory used during
+** recovery regardless of the size of the log being replayed. Only records
+** that belong to a transaction whose COMMIT has already been verified are
+** ever flushed, so an unfinished or corrupt tail can never be persisted. */
+#define LSM_RECOVER_FLUSH_LIMIT (256*1024)
+
 /*
 ** szSector:
 **   Commit records must be aligned to end on szSector boundaries. If
@@ -969,6 +977,86 @@ static int logRequireCksum(LogReader *p, int nByte){
 }
 
 /*
+** (Re)build pDb->pClient from the checkpoint currently stored in shared
+** memory. Any previous client snapshot and its cursor/page caches are
+** discarded first. Used during recovery after a flush has advanced the
+** on-disk checkpoint.
+*/
+static int logRecoverLoadClient(lsm_db *pDb){
+  int rc;
+  lsmFreeSnapshot(pDb->pEnv, pDb->pClient);
+  pDb->pClient = 0;
+  lsmMCursorFreeCache(pDb);
+  lsmFsPurgeCache(pDb->pFS);
+  rc = lsmCheckpointLoad(pDb, 0);
+  if( rc==LSM_OK ){
+    rc = lsmCheckpointDeserialize(pDb, 0, pDb->aSnapshot, &pDb->pClient);
+  }
+  return rc;
+}
+
+/*
+** Flush the in-memory tree built so far during log recovery out to the
+** database file, then discard it so that the shared-memory chunks it
+** occupied can be reused by records replayed later in the log. This keeps
+** the amount of memory required to recover a large log bounded.
+**
+** Recovery runs on the only connection to the database (the DMS1/DMS2
+** locks are held exclusively), so it is safe to take the WRITER lock and
+** drive the ordinary flush machinery here. Only committed transactions are
+** ever replayed into the tree, so everything flushed is durable, committed
+** data - a torn or checksum-invalid tail is never inserted and never flushed.
+*/
+static int logRecoverFlush(lsm_db *pDb){
+  int rc = LSM_OK;
+  int bReader;
+  int bLocked = 0;
+
+  /* The flush path reads the client snapshot. Create it from the checkpoint
+  ** loaded at the start of recovery if the connection does not have one. */
+  if( pDb->pClient==0 ){
+    rc = lsmCheckpointDeserialize(pDb, 0, pDb->aSnapshot, &pDb->pClient);
+    if( rc!=LSM_OK ) return rc;
+  }
+
+  /* Publish the current tree header to shared memory. lsmTreeMakeOld() and
+  ** the flush code require the in-memory tree state to be visible there. */
+  bReader = pDb->iReader;
+  pDb->iReader = 0;
+  lsmTreeEndTransaction(pDb, 1);
+
+  rc = lsmShmLock(pDb, LSM_LOCK_WRITER, LSM_LOCK_EXCL, 0);
+  if( rc!=LSM_OK ) goto recover_flush_out;
+  bLocked = 1;
+
+  /* Move the working tree to the "old" tree slot, write it to the database
+  ** file, then drop it. After lsmTreeDiscardOld() the chunks backing the old
+  ** tree are eligible for reuse, which is what bounds recovery memory. */
+  lsmTreeMakeOld(pDb);
+  rc = lsmFlushTreeToDisk(pDb);
+  if( rc==LSM_OK ){
+    lsmTreeDiscardOld(pDb);
+    lsmTreeEndTransaction(pDb, 1);
+
+    /* The flush wrote a new top level to the database file and advanced the
+    ** checkpoint in shared memory. Reload the client snapshot so that records
+    ** replayed (and flushed) earlier remain visible to subsequent reads and
+    ** to the next flush, instead of being hidden behind the stale snapshot. */
+    rc = logRecoverLoadClient(pDb);
+  }
+
+  lsmShmLock(pDb, LSM_LOCK_WRITER, LSM_LOCK_UNLOCK, 0);
+  bLocked = 0;
+
+recover_flush_out:
+  if( bLocked ){
+    lsmShmLock(pDb, LSM_LOCK_WRITER, LSM_LOCK_UNLOCK, 0);
+  }
+  pDb->iReader = bReader;
+  return rc;
+}
+
+/*
 ** Recover the contents of the log file.
 */
 int lsmLogRecover(lsm_db *pDb){
@@ -1072,6 +1160,16 @@ int lsmLogRecover(lsm_db *pDb){
               nCommit++;
               assert( nCommit>0 || iPass==1 );
               if( nCommit==0 ) bEof = 1;
+              /* Bound recovery memory: once the replayed, committed data
+              ** exceeds the limit, move it out to the database file before
+              ** continuing through the rest of the log. This is only done for
+              ** a read-write connection; a read-only recovery cannot write and
+              ** simply keeps the data in memory. */
+              if( iPass==1 && rc==LSM_OK && pDb->bRoTrans==0
+               && lsmTreeSize(pDb)>LSM_RECOVER_FLUSH_LIMIT
+              ){
+                rc = logRecoverFlush(pDb);
+              }
             }
             break;
 
