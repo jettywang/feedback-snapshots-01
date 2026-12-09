@@ -1970,7 +1970,14 @@ static int seekInLevel(
         }
       }
 
-      if( aPtr[i].pKey ) bHit = 1;
+      /* A segment-pointer only contributes a seek result while it still
+      ** references a loaded page/cell.  After an LSM_SEEK_LE search backs
+      ** past the first cell of a segment the pointer reaches EOF (pPg is
+      ** cleared) even though the cached pKey/eType fields are left behind;
+      ** using pKey here could make bHit true and skip the LHS fallback
+      ** below, leaving a composite level's delete markers unpositioned for
+      ** the following reverse iteration.  */
+      if( aPtr[i].pPg ) bHit = 1;
     }
 
     if( rc==LSM_OK && eSeek==LSM_SEEK_LE && bHit==0 ){
