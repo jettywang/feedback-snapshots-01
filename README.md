@@ -51,6 +51,36 @@ puts "Uncompressed data is: #{uncompressed_data}"
 #=> Uncompressed data is: The Project Gutenberg EBook of Don Quixote...
 ```
 
+### Reading concatenated gzip members (logs)
+
+`Zlib::GzipLogReader` streams a log made of concatenated gzip members with
+bounded memory. A member is only counted once its gzip footer (CRC32 + ISIZE)
+validates, so legal empty members are counted correctly and an incomplete
+trailing member is reported as a truncated tail instead of being mistaken for
+an extra (empty) member. Already-confirmed members and the summary are
+preserved.
+
+```ruby
+require "zlib/gzip_log_reader"
+
+File.open("application.log.gz", "rb") do |f|
+  reader = Zlib::GzipLogReader.new(f)
+  reader.each do |index, chunk|
+    # process chunk; index identifies the gzip member it came from
+  end
+
+  reader.member_count   # confirmed members, including legal empty members
+  reader.truncated?     # true if the final member is incomplete
+  reader.truncation_reason
+  reader.summary        # { members:, total_in:, total_out:, truncated:, ... }
+end
+```
+
+The reader drives a raw deflate stream with fixed-size buffers and paces
+garbage collection, so resident memory stays roughly flat regardless of the
+archive size; the `chunk_size:` option changes buffering only, never which
+members are confirmed.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake compile test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
