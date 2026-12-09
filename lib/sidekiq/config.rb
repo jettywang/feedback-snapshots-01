@@ -67,6 +67,8 @@ module Sidekiq
       @redis_config = {}
       @redis = nil
       @redis_origin = nil
+      @death_store_config = nil
+      @death_store = nil
       @capsules = {}
     end
 
@@ -162,6 +164,53 @@ module Sidekiq
 
     def reap_idle_redis_connections(timeout = 60)
       self[:redis_idle_timeout] = timeout
+    end
+
+    # Configure a dedicated Redis instance used as the single source of
+    # truth for job death claims and the Dead set. Takes the same options
+    # as `config.redis=`.
+    #
+    # During a Redis cutover, the same job payload can be executed on both
+    # the old and the new Redis (e.g. a copied retry which is still
+    # in-flight on the old side). Without coordination, a job which
+    # exhausts its retries would run its compensation (the
+    # `sidekiq_retries_exhausted` block and any death handlers) once per
+    # Redis. Point every Sidekiq process, on both sides of the cutover, at
+    # the same death store so each job's death handling runs exactly once
+    # and its terminal state remains queryable in one place:
+    #
+    #   config.death_store = {url: "redis://deathstore.example.com:6379/0"}
+    #
+    # By default the capsule's own Redis is used.
+    def death_store=(hash)
+      if @death_store
+        raise <<~MESSAGE
+          An attempt was made to configure the Sidekiq death store with `config.death_store = ...`
+          after the connection pool was already created. This might come from another
+          initializer, or a background process started by a gem.
+        MESSAGE
+      end
+
+      @death_store_config = (@death_store_config || {}).merge(hash)
+    end
+
+    def death_store_pool
+      return nil unless @death_store_config
+      @death_store ||= RedisConnection.create({size: 5, logger: logger, pool_name: "death-store"}
+        .merge(@redis_config).merge(@death_store_config))
+    end
+
+    # Remove a job's death claim, e.g. when a dead job is manually
+    # retried and may legitimately die again in the future.
+    def clear_death_claim(jid)
+      return unless jid
+
+      pool = death_store_pool
+      if pool
+        pool.with { |conn| conn.del("death:#{jid}") }
+      else
+        redis { |conn| conn.del("death:#{jid}") }
+      end
     end
 
     def redis_pool

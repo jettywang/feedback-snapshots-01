@@ -645,6 +645,9 @@ module Sidekiq
       remove_job do |message|
         msg = Sidekiq.load_json(message)
         msg["retry_count"] -= 1 if msg["retry_count"]
+        # a job which is given another chance may legitimately
+        # die again, its previous death must not suppress that
+        Sidekiq.default_configuration.clear_death_claim(msg["jid"])
         Sidekiq::Client.push(msg)
       end
     end
@@ -749,6 +752,7 @@ module Sidekiq
         job = Sidekiq.load_json(msg)
         # Manual retries should not count against the retry limit.
         job["retry_count"] -= 1 if job["retry_count"]
+        Sidekiq.default_configuration.clear_death_claim(job["jid"])
         c.push(job)
       end
     end

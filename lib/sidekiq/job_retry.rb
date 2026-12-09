@@ -96,11 +96,7 @@ module Sidekiq
       if msg["retry"]
         process_retry(nil, msg, queue, e)
       else
-        @config[:death_handlers].each do |handler|
-          handler.call(msg, e)
-        rescue => handler_ex
-          handle_exception(handler_ex, {context: "Error calling death handler", job: msg})
-        end
+        run_death_handlers(msg, e) if claim_death(msg)
       end
 
       raise Handled
@@ -192,7 +188,8 @@ module Sidekiq
       when :discard
         msg["discarded_at"] = now_ms
 
-        return run_death_handlers(msg, exception)
+        run_death_handlers(msg, exception) if claim_death(msg)
+        return
       when :kill
         return retries_exhausted(jobinst, msg, exception)
       end
@@ -248,6 +245,16 @@ module Sidekiq
     end
 
     def retries_exhausted(jobinst, msg, exception)
+      # The same job payload can reach this point on two different Redis
+      # instances during a cutover. Only the process which claims the
+      # death runs the compensation and records the terminal state, so a
+      # late failure on the other side is attributed to its own attempt
+      # but never compensates twice.
+      unless claim_death(msg)
+        logger.info { "Death of #{msg["class"]} job #{msg["jid"]} already claimed, skipping death handling" }
+        return
+      end
+
       rv = begin
         block = jobinst&.sidekiq_retries_exhausted_block
 
@@ -285,13 +292,37 @@ module Sidekiq
       payload = Sidekiq.dump_json(msg)
       now = Time.now.to_f
 
-      redis do |conn|
+      death_store_redis do |conn|
         conn.multi do |xa|
           xa.zadd("dead", now.to_s, payload)
           xa.zremrangebyscore("dead", "-inf", now - @config[:dead_timeout_in_seconds])
           xa.zremrangebyrank("dead", 0, - @config[:dead_max_jobs])
         end
       end
+    end
+
+    # Deaths are claimed atomically, keyed by jid, so a job's compensation
+    # (the `sidekiq_retries_exhausted` block and any death handlers) runs
+    # exactly once even when the same payload fails terminally on two
+    # different Redis instances during a cutover. The claim lives in the
+    # death store (see Sidekiq::Config#death_store=), which defaults to the
+    # capsule's own Redis, and expires with the dead job timeout.
+    def claim_death(msg)
+      jid = msg["jid"]
+      return true unless jid
+
+      marker = Sidekiq.dump_json({"at" => now_ms, "by" => identity})
+      claimed = death_store_redis do |conn|
+        conn.set("death:#{jid}", marker, "NX", "EX", @config[:dead_timeout_in_seconds])
+      end
+      !claimed.nil?
+    end
+
+    def death_store_redis(&block)
+      pool = @config.death_store_pool
+      return redis(&block) unless pool
+
+      pool.with(&block)
     end
 
     def retry_attempts_from(msg_retry, default)
