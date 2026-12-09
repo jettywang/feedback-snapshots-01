@@ -4,6 +4,7 @@ import multiprocessing
 import re
 import sys
 import threading
+import time
 
 import pytest
 
@@ -675,3 +676,156 @@ def test_invalid_coroutine_sink_if_no_loop_with_enqueue():
         ),
     ):
         logger.add(async_writer, enqueue=True, loop=None)
+
+
+def _run_resident_loop(loop):
+    asyncio.set_event_loop(loop)
+    loop.run_forever()
+
+
+def _start_resident_loop(name):
+    loop = asyncio.new_event_loop()
+    thread = threading.Thread(target=_run_resident_loop, args=(loop,), name=name, daemon=True)
+    thread.start()
+    while not loop.is_running():
+        time.sleep(0.001)
+    return loop, thread
+
+
+def _stop_resident_loop(loop, thread):
+    loop.call_soon_threadsafe(loop.stop)
+    thread.join(timeout=5)
+    loop.close()
+
+
+def _channel_filter(channel):
+    def filter_by_channel(record):
+        return record["extra"].get("channel") == channel
+
+    return filter_by_channel
+
+
+@pytest.mark.parametrize("enqueue", [False, True])
+def test_cross_thread_write_to_resident_loop_is_dispatched_promptly(enqueue):
+    delivered = []
+    delivered_event = threading.Event()
+
+    async def sink(message):
+        await asyncio.sleep(0.01)
+        delivered.append(message.record["message"])
+        delivered_event.set()
+
+    loop, thread = _start_resident_loop("resident-async-loop")
+    handler_id = None
+    try:
+        handler_id = logger.add(sink, format="{message}", loop=loop, enqueue=enqueue, catch=False)
+
+        # The logging call happens on the main thread while the resident loop is
+        # idle in its selector. Submitting the task without a thread-safe wakeup
+        # used to leave the record stuck until an unrelated event (or exit).
+        logger.info("prompt-tail")
+
+        assert delivered_event.wait(2.0)
+        assert delivered == ["prompt-tail"]
+        assert loop.is_running()
+    finally:
+        if handler_id is not None:
+            logger.remove(handler_id)
+        _stop_resident_loop(loop, thread)
+
+
+def test_online_cutover_drains_retired_destination_within_one_second(capsys):
+    loops = {}
+    threads = {}
+    for channel in ("A", "B"):
+        loops[channel], threads[channel] = _start_resident_loop("cutover-loop-" + channel)
+
+    def make_destination():
+        records = []
+        records_lock = threading.Lock()
+
+        async def destination(message):
+            await asyncio.sleep(0.005)
+            with records_lock:
+                records.append(message.record["message"])
+
+        destination.records = records
+        return destination
+
+    old_destinations = {channel: make_destination() for channel in ("A", "B")}
+    new_destinations = {channel: make_destination() for channel in ("A", "B")}
+    old_ids = {}
+    old_sinks = {}
+    new_ids = {}
+
+    async def complete_logger():
+        await logger.complete()
+
+    try:
+        logger.remove()
+
+        for channel in ("A", "B"):
+            handler_id = logger.add(
+                old_destinations[channel],
+                format="{message}",
+                filter=_channel_filter(channel),
+                loop=loops[channel],
+                catch=False,
+            )
+            old_ids[channel] = handler_id
+            old_sinks[channel] = logger._core.handlers[handler_id]._sink
+
+        for index in range(25):
+            logger.bind(channel="A").info("old-A-{:03d}", index)
+            logger.bind(channel="B").info("old-B-{:03d}", index)
+
+        # Online replacement: new destinations are live before the old ones are
+        # withdrawn, and both loops keep running throughout.
+        for channel in ("A", "B"):
+            new_ids[channel] = logger.add(
+                new_destinations[channel],
+                format="{message}",
+                filter=_channel_filter(channel),
+                loop=loops[channel],
+                catch=False,
+            )
+
+        cutover_started = time.monotonic()
+        for channel in ("A", "B"):
+            logger.remove(old_ids[channel])
+
+        for channel in ("A", "B"):
+            assert old_sinks[channel].wait_retired(1.0)
+        assert time.monotonic() - cutover_started < 1.0
+
+        for channel in ("A", "B"):
+            expected = ["old-{}-{:03d}".format(channel, index) for index in range(25)]
+            assert sorted(old_destinations[channel].records) == sorted(expected)
+
+        for index in range(10):
+            logger.bind(channel="A").info("new-A-{:03d}", index)
+            logger.bind(channel="B").info("new-B-{:03d}", index)
+
+        for channel in ("A", "B"):
+            future = asyncio.run_coroutine_threadsafe(complete_logger(), loops[channel])
+            future.result(5)
+
+        for channel in ("A", "B"):
+            expected = ["new-{}-{:03d}".format(channel, index) for index in range(10)]
+            assert sorted(new_destinations[channel].records) == sorted(expected)
+
+        assert loops["A"].is_running()
+        assert loops["B"].is_running()
+
+        for channel in ("A", "B"):
+            logger.remove(new_ids[channel])
+
+        captured_out, captured_err = capsys.readouterr()
+        assert captured_out == ""
+        assert "Event loop is closed" not in captured_err
+        assert "Task was destroyed" not in captured_err
+        assert "Logging error in Loguru" not in captured_err
+    finally:
+        logger.remove()
+        for channel in ("A", "B"):
+            _stop_resident_loop(loops[channel], threads[channel])

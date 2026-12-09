@@ -1,3 +1,9 @@
+Unreleased
+==========
+
+- Fix delayed or missing delivery of logs sent to a coroutine sink from a different thread or event loop (for example two resident loops running in two threads, or a coroutine sink combined with ``enqueue=True``): task submission from another thread did not wake the target loop, so trailing records could stay queued until process shutdown, and shutting a loop down while tasks were pending produced spurious ``Event loop is closed`` / ``Task was destroyed but it is pending!`` warnings. Cross-thread task scheduling now wakes the owning loop through ``call_soon_threadsafe()``, tasks are strongly referenced until completion, and removing an asynchronous destination drains the already accepted records on its owning loop before the sink retires (exposed via ``AsyncSink.wait_retired()``) instead of cancelling them.
+
+
 `0.8.0`_ (2026-11-11)
 =====================
 
