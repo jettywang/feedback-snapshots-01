@@ -320,6 +320,9 @@ class Response:
         self.cfg = cfg
         self._omits_body = False
         self._omits_body_warned = False
+        # Set when the bytes actually written for a fixed-length response are
+        # fewer than the declared length. The connection must not be reused.
+        self._body_incomplete = False
 
     def force_close(self):
         self.must_close = True
@@ -487,11 +490,12 @@ class Response:
         arglen = len(arg)
         tosend = arglen
         if self.response_length is not None:
-            if self.sent >= self.response_length:
-                # Never write more than self.response_length bytes
+            remaining = self.response_length - self.sent
+            if remaining <= 0:
+                # Never write more than the length accepted in the headers.
                 return
 
-            tosend = min(self.response_length - self.sent, tosend)
+            tosend = min(remaining, tosend)
             if tosend < arglen:
                 arg = arg[:tosend]
 
@@ -514,6 +518,27 @@ class Response:
     def can_sendfile(self):
         return self.cfg.sendfile is not False
 
+    def _remaining_length(self):
+        """Bytes still allowed on the wire for a fixed-length response.
+
+        Returns ``None`` when the response uses self-framing (chunked or
+        connection-close without Content-Length), in which case the caller
+        derives the transfer length from the file snapshot.
+        """
+        if self.response_length is None:
+            return None
+        return max(0, self.response_length - self.sent)
+
+    def _mark_incomplete(self, delivered, requested):
+        """Record a body that could not satisfy its declared framing."""
+        self._body_incomplete = True
+        self.force_close()
+        log.warning(
+            "response body incomplete: delivered %d of %d declared bytes "
+            "(status=%s, method=%s); closing connection",
+            delivered, requested, self.status_code, self.req.method,
+        )
+
     def sendfile(self, respiter):
         if self.cfg.is_ssl or not self.can_sendfile():
             return False
@@ -524,11 +549,17 @@ class Response:
         fileno = respiter.filelike.fileno()
         try:
             offset = os.lseek(fileno, 0, os.SEEK_CUR)
-            if self.response_length is None:
+            remaining = self._remaining_length()
+            if remaining is None:
+                # No Content-Length: pin the transfer to the file size observed
+                # at this instant. The count handed to sendfile is fixed even
+                # if the file grows while the kernel is sending.
                 filesize = os.fstat(fileno).st_size
                 nbytes = filesize - offset
             else:
-                nbytes = self.response_length
+                # One budget shared with write(): the declared length minus
+                # any bytes already emitted through the write() callable.
+                nbytes = remaining
         except (OSError, io.UnsupportedOperation):
             return False
 
@@ -545,18 +576,46 @@ class Response:
                 self._omits_body_warned = True
             return True
 
+        nbytes = max(0, nbytes)
+
         self.send_headers()
 
-        if self.is_chunked():
+        chunked = self.is_chunked()
+        if chunked:
             chunk_size = "%X\r\n" % nbytes
             self.sock.sendall(chunk_size.encode('utf-8'))
-        if nbytes > 0:
-            self.sock.sendfile(respiter.filelike, offset=offset, count=nbytes)
 
-        if self.is_chunked():
+        delivered = 0
+        if nbytes > 0:
+            # socket.sendfile() loops until the count is sent or the file
+            # ends; its return value is the number of body bytes actually put
+            # on the socket. A peer reset raises OSError and is handled by the
+            # worker's connection teardown, as for write().
+            result = self.sock.sendfile(
+                respiter.filelike, offset=offset, count=nbytes)
+            if isinstance(result, int):
+                delivered = result
+            else:
+                # Test doubles and sockets without a sendfile count report
+                # the requested transfer as completed.
+                delivered = nbytes
+            self.sent += delivered
+
+        if chunked:
             self.sock.sendall(b"\r\n")
 
-        os.lseek(fileno, offset, os.SEEK_SET)
+        try:
+            os.lseek(fileno, offset, os.SEEK_SET)
+        except OSError:
+            pass
+
+        if delivered < nbytes:
+            # The file ended before the pinned interval (or the kernel moved
+            # fewer bytes than requested). The declared framing is no longer
+            # satisfiable on this connection: account the truncation and make
+            # sure the connection is closed instead of reused for the next
+            # request, whose bytes would then be misframed.
+            self._mark_incomplete(delivered, nbytes)
 
         return True
 
@@ -570,3 +629,10 @@ class Response:
             self.send_headers()
         if self.chunked:
             util.write_chunk(self.sock, b"")
+        elif (self.response_length is not None and not self._omits_body
+                and self.sent < self.response_length
+                and not self._body_incomplete):
+            # The application iterator ended before the declared length. The
+            # body is truncated, so keep-alive framing cannot be satisfied;
+            # close the connection and make the terminal state visible.
+            self._mark_incomplete(self.sent, self.response_length)

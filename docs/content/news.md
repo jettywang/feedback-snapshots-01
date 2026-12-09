@@ -1,6 +1,19 @@
 <span id="news"></span>
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+
+- WSGI: the kernel `sendfile` file-wrapper path now transfers exactly the
+  response's declared `Content-Length` budget and shares that accounting with
+  the application block-read (`write`) path, so a byte range served from a
+  file that keeps growing delivers the same interval and length the response
+  headers declare. Delivered bytes are recorded on the response and in access
+  logs, and a transfer that ends short of the declared length is marked
+  incomplete and closes the connection instead of being reused for the next
+  request (RFC 9110 §8.6; PEP 3333 `wsgi.file_wrapper`).
+
 ## 27.0.1 - 2026-11-12
 
 ### Bug Fixes

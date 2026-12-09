@@ -1,0 +1,6 @@
+37    sendfile(12, 13, [0] => [1048576], 1048576) = 1048576
+37    sendfile(12, 13, [0] => [4194304], 4194304) = 4194304
+37    sendfile(12, 13, [0] => [2097152], 2097152) = 2097152
+33    --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=9, si_uid=0} ---
+35    --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=33, si_uid=0} ---
+33    --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=35, si_uid=0, si_status=0, si_utime=1 /* 0.01 s */, si_stime=0} ---

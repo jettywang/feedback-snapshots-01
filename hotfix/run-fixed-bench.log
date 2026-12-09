@@ -1,0 +1,7 @@
+[0.013] grower started pid=62 initial_size=86900736
+[0.520] gunicorn bench-baseline ready port=18081 master_pid=63 src=/work/hotfix/baseline no_sendfile=False
+[0.850] BENCH {"tag": "baseline", "src": "/work/hotfix/baseline", "n": 200, "p50_ms": 0.458, "p99_ms": 13.479, "p999_ms": 14.607, "mean_ms": 1.568}
+[1.632] gunicorn bench-fixed ready port=18082 master_pid=67 src=/work no_sendfile=False
+[2.093] BENCH {"tag": "fixed", "src": "/work", "n": 200, "p50_ms": 0.524, "p99_ms": 16.609, "p999_ms": 16.784, "mean_ms": 2.231}
+ok: P99 overhead <= 20ms
+REPORT {"checks": 1, "failed": 0, "elapsed_s": 2.58, "bench": {"baseline": {"tag": "baseline", "src": "/work/hotfix/baseline", "n": 200, "p50_ms": 0.458, "p99_ms": 13.479, "p999_ms": 14.607, "mean_ms": 1.568}, "fixed": {"tag": "fixed", "src": "/work", "n": 200, "p50_ms": 0.524, "p99_ms": 16.609, "p999_ms": 16.784, "mean_ms": 2.231}, "p99_delta_ms": 3.13}}

@@ -1,0 +1,27 @@
+{
+  "elapsed_s": 1.28,
+  "checks": 1,
+  "failures": [],
+  "bench": {
+    "baseline": {
+      "tag": "baseline",
+      "src": "/work/hotfix/baseline",
+      "n": 300,
+      "p50_ms": 0.317,
+      "p99_ms": 0.449,
+      "p999_ms": 0.555,
+      "mean_ms": 0.321
+    },
+    "fixed": {
+      "tag": "fixed",
+      "src": "/work",
+      "n": 300,
+      "p50_ms": 0.285,
+      "p99_ms": 0.429,
+      "p999_ms": 0.451,
+      "mean_ms": 0.296
+    },
+    "p99_delta_ms": -0.02
+  },
+  "data_size": 142147584
+}

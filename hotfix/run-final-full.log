@@ -1,0 +1,892 @@
+[1.059] grower started pid=10 initial_size=8454144
+[1.314] gunicorn send ready port=18081 master_pid=11 src=/work no_sendfile=False
+[1.566] gunicorn nosend ready port=18082 master_pid=15 src=/work no_sendfile=True
+[1.566] phase: correctness matrix while growing
+ok: matrix open-frontier r1 kernel content-range present
+ok: matrix open-frontier r1 kernel CL==agreed interval
+ok: matrix open-frontier r1 kernel body length==declared
+ok: matrix open-frontier r1 kernel content matches agreed offsets
+ok: matrix open-frontier r1 blocks content-range present
+ok: matrix open-frontier r1 blocks CL==agreed interval
+ok: matrix open-frontier r1 blocks body length==declared
+ok: matrix open-frontier r1 blocks content matches agreed offsets
+ok: matrix open-frontier r1 wrapper content-range present
+ok: matrix open-frontier r1 wrapper CL==agreed interval
+ok: matrix open-frontier r1 wrapper body length==declared
+ok: matrix open-frontier r1 wrapper content matches agreed offsets
+ok: matrix block-window r2 kernel content-range present
+ok: matrix block-window r2 kernel CL==agreed interval
+ok: matrix block-window r2 kernel body length==declared
+ok: matrix block-window r2 kernel content matches agreed offsets
+ok: matrix block-window r2 blocks content-range present
+ok: matrix block-window r2 blocks CL==agreed interval
+ok: matrix block-window r2 blocks body length==declared
+ok: matrix block-window r2 blocks content matches agreed offsets
+ok: matrix block-window r2 wrapper content-range present
+ok: matrix block-window r2 wrapper CL==agreed interval
+ok: matrix block-window r2 wrapper body length==declared
+ok: matrix block-window r2 wrapper content matches agreed offsets
+ok: matrix tail-2m r3 kernel content-range present
+ok: matrix tail-2m r3 kernel CL==agreed interval
+ok: matrix tail-2m r3 kernel body length==declared
+ok: matrix tail-2m r3 kernel content matches agreed offsets
+ok: matrix tail-2m r3 blocks content-range present
+ok: matrix tail-2m r3 blocks CL==agreed interval
+ok: matrix tail-2m r3 blocks body length==declared
+ok: matrix tail-2m r3 blocks content matches agreed offsets
+ok: matrix tail-2m r3 wrapper content-range present
+ok: matrix tail-2m r3 wrapper CL==agreed interval
+ok: matrix tail-2m r3 wrapper body length==declared
+ok: matrix tail-2m r3 wrapper content matches agreed offsets
+ok: matrix fixed r4 kernel content-range present
+ok: matrix fixed r4 kernel CL==agreed interval
+ok: matrix fixed r4 kernel body length==declared
+ok: matrix fixed r4 kernel content matches agreed offsets
+ok: matrix fixed r4 blocks content-range present
+ok: matrix fixed r4 blocks CL==agreed interval
+ok: matrix fixed r4 blocks body length==declared
+ok: matrix fixed r4 blocks content matches agreed offsets
+ok: matrix fixed r4 wrapper content-range present
+ok: matrix fixed r4 wrapper CL==agreed interval
+ok: matrix fixed r4 wrapper body length==declared
+ok: matrix fixed r4 wrapper content matches agreed offsets
+ok: matrix open-frontier r5 kernel content-range present
+ok: matrix open-frontier r5 kernel CL==agreed interval
+ok: matrix open-frontier r5 kernel body length==declared
+ok: matrix open-frontier r5 kernel content matches agreed offsets
+ok: matrix open-frontier r5 blocks content-range present
+ok: matrix open-frontier r5 blocks CL==agreed interval
+ok: matrix open-frontier r5 blocks body length==declared
+ok: matrix open-frontier r5 blocks content matches agreed offsets
+ok: matrix open-frontier r5 wrapper content-range present
+ok: matrix open-frontier r5 wrapper CL==agreed interval
+ok: matrix open-frontier r5 wrapper body length==declared
+ok: matrix open-frontier r5 wrapper content matches agreed offsets
+ok: matrix block-window r6 kernel content-range present
+ok: matrix block-window r6 kernel CL==agreed interval
+ok: matrix block-window r6 kernel body length==declared
+ok: matrix block-window r6 kernel content matches agreed offsets
+ok: matrix block-window r6 blocks content-range present
+ok: matrix block-window r6 blocks CL==agreed interval
+ok: matrix block-window r6 blocks body length==declared
+ok: matrix block-window r6 blocks content matches agreed offsets
+ok: matrix block-window r6 wrapper content-range present
+ok: matrix block-window r6 wrapper CL==agreed interval
+ok: matrix block-window r6 wrapper body length==declared
+ok: matrix block-window r6 wrapper content matches agreed offsets
+ok: matrix tail-2m r7 kernel content-range present
+ok: matrix tail-2m r7 kernel CL==agreed interval
+ok: matrix tail-2m r7 kernel body length==declared
+ok: matrix tail-2m r7 kernel content matches agreed offsets
+ok: matrix tail-2m r7 blocks content-range present
+ok: matrix tail-2m r7 blocks CL==agreed interval
+ok: matrix tail-2m r7 blocks body length==declared
+ok: matrix tail-2m r7 blocks content matches agreed offsets
+ok: matrix tail-2m r7 wrapper content-range present
+ok: matrix tail-2m r7 wrapper CL==agreed interval
+ok: matrix tail-2m r7 wrapper body length==declared
+ok: matrix tail-2m r7 wrapper content matches agreed offsets
+ok: matrix fixed r8 kernel content-range present
+ok: matrix fixed r8 kernel CL==agreed interval
+ok: matrix fixed r8 kernel body length==declared
+ok: matrix fixed r8 kernel content matches agreed offsets
+ok: matrix fixed r8 blocks content-range present
+ok: matrix fixed r8 blocks CL==agreed interval
+ok: matrix fixed r8 blocks body length==declared
+ok: matrix fixed r8 blocks content matches agreed offsets
+ok: matrix fixed r8 wrapper content-range present
+ok: matrix fixed r8 wrapper CL==agreed interval
+ok: matrix fixed r8 wrapper body length==declared
+ok: matrix fixed r8 wrapper content matches agreed offsets
+ok: matrix open-frontier r9 kernel content-range present
+ok: matrix open-frontier r9 kernel CL==agreed interval
+ok: matrix open-frontier r9 kernel body length==declared
+ok: matrix open-frontier r9 kernel content matches agreed offsets
+ok: matrix open-frontier r9 blocks content-range present
+ok: matrix open-frontier r9 blocks CL==agreed interval
+ok: matrix open-frontier r9 blocks body length==declared
+ok: matrix open-frontier r9 blocks content matches agreed offsets
+ok: matrix open-frontier r9 wrapper content-range present
+ok: matrix open-frontier r9 wrapper CL==agreed interval
+ok: matrix open-frontier r9 wrapper body length==declared
+ok: matrix open-frontier r9 wrapper content matches agreed offsets
+ok: matrix block-window r10 kernel content-range present
+ok: matrix block-window r10 kernel CL==agreed interval
+ok: matrix block-window r10 kernel body length==declared
+ok: matrix block-window r10 kernel content matches agreed offsets
+ok: matrix block-window r10 blocks content-range present
+ok: matrix block-window r10 blocks CL==agreed interval
+ok: matrix block-window r10 blocks body length==declared
+ok: matrix block-window r10 blocks content matches agreed offsets
+ok: matrix block-window r10 wrapper content-range present
+ok: matrix block-window r10 wrapper CL==agreed interval
+ok: matrix block-window r10 wrapper body length==declared
+ok: matrix block-window r10 wrapper content matches agreed offsets
+ok: matrix tail-2m r11 kernel content-range present
+ok: matrix tail-2m r11 kernel CL==agreed interval
+ok: matrix tail-2m r11 kernel body length==declared
+ok: matrix tail-2m r11 kernel content matches agreed offsets
+ok: matrix tail-2m r11 blocks content-range present
+ok: matrix tail-2m r11 blocks CL==agreed interval
+ok: matrix tail-2m r11 blocks body length==declared
+ok: matrix tail-2m r11 blocks content matches agreed offsets
+ok: matrix tail-2m r11 wrapper content-range present
+ok: matrix tail-2m r11 wrapper CL==agreed interval
+ok: matrix tail-2m r11 wrapper body length==declared
+ok: matrix tail-2m r11 wrapper content matches agreed offsets
+ok: matrix fixed r12 kernel content-range present
+ok: matrix fixed r12 kernel CL==agreed interval
+ok: matrix fixed r12 kernel body length==declared
+ok: matrix fixed r12 kernel content matches agreed offsets
+ok: matrix fixed r12 blocks content-range present
+ok: matrix fixed r12 blocks CL==agreed interval
+ok: matrix fixed r12 blocks body length==declared
+ok: matrix fixed r12 blocks content matches agreed offsets
+ok: matrix fixed r12 wrapper content-range present
+ok: matrix fixed r12 wrapper CL==agreed interval
+ok: matrix fixed r12 wrapper body length==declared
+ok: matrix fixed r12 wrapper content matches agreed offsets
+ok: matrix open-frontier r13 kernel content-range present
+ok: matrix open-frontier r13 kernel CL==agreed interval
+ok: matrix open-frontier r13 kernel body length==declared
+ok: matrix open-frontier r13 kernel content matches agreed offsets
+ok: matrix open-frontier r13 blocks content-range present
+ok: matrix open-frontier r13 blocks CL==agreed interval
+ok: matrix open-frontier r13 blocks body length==declared
+ok: matrix open-frontier r13 blocks content matches agreed offsets
+ok: matrix open-frontier r13 wrapper content-range present
+ok: matrix open-frontier r13 wrapper CL==agreed interval
+ok: matrix open-frontier r13 wrapper body length==declared
+ok: matrix open-frontier r13 wrapper content matches agreed offsets
+ok: matrix block-window r14 kernel content-range present
+ok: matrix block-window r14 kernel CL==agreed interval
+ok: matrix block-window r14 kernel body length==declared
+ok: matrix block-window r14 kernel content matches agreed offsets
+ok: matrix block-window r14 blocks content-range present
+ok: matrix block-window r14 blocks CL==agreed interval
+ok: matrix block-window r14 blocks body length==declared
+ok: matrix block-window r14 blocks content matches agreed offsets
+ok: matrix block-window r14 wrapper content-range present
+ok: matrix block-window r14 wrapper CL==agreed interval
+ok: matrix block-window r14 wrapper body length==declared
+ok: matrix block-window r14 wrapper content matches agreed offsets
+ok: matrix tail-2m r15 kernel content-range present
+ok: matrix tail-2m r15 kernel CL==agreed interval
+ok: matrix tail-2m r15 kernel body length==declared
+ok: matrix tail-2m r15 kernel content matches agreed offsets
+ok: matrix tail-2m r15 blocks content-range present
+ok: matrix tail-2m r15 blocks CL==agreed interval
+ok: matrix tail-2m r15 blocks body length==declared
+ok: matrix tail-2m r15 blocks content matches agreed offsets
+ok: matrix tail-2m r15 wrapper content-range present
+ok: matrix tail-2m r15 wrapper CL==agreed interval
+ok: matrix tail-2m r15 wrapper body length==declared
+ok: matrix tail-2m r15 wrapper content matches agreed offsets
+ok: matrix fixed r16 kernel content-range present
+ok: matrix fixed r16 kernel CL==agreed interval
+ok: matrix fixed r16 kernel body length==declared
+ok: matrix fixed r16 kernel content matches agreed offsets
+ok: matrix fixed r16 blocks content-range present
+ok: matrix fixed r16 blocks CL==agreed interval
+ok: matrix fixed r16 blocks body length==declared
+ok: matrix fixed r16 blocks content matches agreed offsets
+ok: matrix fixed r16 wrapper content-range present
+ok: matrix fixed r16 wrapper CL==agreed interval
+ok: matrix fixed r16 wrapper body length==declared
+ok: matrix fixed r16 wrapper content matches agreed offsets
+ok: matrix open-frontier r17 kernel content-range present
+ok: matrix open-frontier r17 kernel CL==agreed interval
+ok: matrix open-frontier r17 kernel body length==declared
+ok: matrix open-frontier r17 kernel content matches agreed offsets
+ok: matrix open-frontier r17 blocks content-range present
+ok: matrix open-frontier r17 blocks CL==agreed interval
+ok: matrix open-frontier r17 blocks body length==declared
+ok: matrix open-frontier r17 blocks content matches agreed offsets
+ok: matrix open-frontier r17 wrapper content-range present
+ok: matrix open-frontier r17 wrapper CL==agreed interval
+ok: matrix open-frontier r17 wrapper body length==declared
+ok: matrix open-frontier r17 wrapper content matches agreed offsets
+ok: matrix block-window r18 kernel content-range present
+ok: matrix block-window r18 kernel CL==agreed interval
+ok: matrix block-window r18 kernel body length==declared
+ok: matrix block-window r18 kernel content matches agreed offsets
+ok: matrix block-window r18 blocks content-range present
+ok: matrix block-window r18 blocks CL==agreed interval
+ok: matrix block-window r18 blocks body length==declared
+ok: matrix block-window r18 blocks content matches agreed offsets
+ok: matrix block-window r18 wrapper content-range present
+ok: matrix block-window r18 wrapper CL==agreed interval
+ok: matrix block-window r18 wrapper body length==declared
+ok: matrix block-window r18 wrapper content matches agreed offsets
+ok: matrix tail-2m r19 kernel content-range present
+ok: matrix tail-2m r19 kernel CL==agreed interval
+ok: matrix tail-2m r19 kernel body length==declared
+ok: matrix tail-2m r19 kernel content matches agreed offsets
+ok: matrix tail-2m r19 blocks content-range present
+ok: matrix tail-2m r19 blocks CL==agreed interval
+ok: matrix tail-2m r19 blocks body length==declared
+ok: matrix tail-2m r19 blocks content matches agreed offsets
+ok: matrix tail-2m r19 wrapper content-range present
+ok: matrix tail-2m r19 wrapper CL==agreed interval
+ok: matrix tail-2m r19 wrapper body length==declared
+ok: matrix tail-2m r19 wrapper content matches agreed offsets
+ok: matrix fixed r20 kernel content-range present
+ok: matrix fixed r20 kernel CL==agreed interval
+ok: matrix fixed r20 kernel body length==declared
+ok: matrix fixed r20 kernel content matches agreed offsets
+ok: matrix fixed r20 blocks content-range present
+ok: matrix fixed r20 blocks CL==agreed interval
+ok: matrix fixed r20 blocks body length==declared
+ok: matrix fixed r20 blocks content matches agreed offsets
+ok: matrix fixed r20 wrapper content-range present
+ok: matrix fixed r20 wrapper CL==agreed interval
+ok: matrix fixed r20 wrapper body length==declared
+ok: matrix fixed r20 wrapper content matches agreed offsets
+ok: matrix open-frontier r21 kernel content-range present
+ok: matrix open-frontier r21 kernel CL==agreed interval
+ok: matrix open-frontier r21 kernel body length==declared
+ok: matrix open-frontier r21 kernel content matches agreed offsets
+ok: matrix open-frontier r21 blocks content-range present
+ok: matrix open-frontier r21 blocks CL==agreed interval
+ok: matrix open-frontier r21 blocks body length==declared
+ok: matrix open-frontier r21 blocks content matches agreed offsets
+ok: matrix open-frontier r21 wrapper content-range present
+ok: matrix open-frontier r21 wrapper CL==agreed interval
+ok: matrix open-frontier r21 wrapper body length==declared
+ok: matrix open-frontier r21 wrapper content matches agreed offsets
+ok: matrix block-window r22 kernel content-range present
+ok: matrix block-window r22 kernel CL==agreed interval
+ok: matrix block-window r22 kernel body length==declared
+ok: matrix block-window r22 kernel content matches agreed offsets
+ok: matrix block-window r22 blocks content-range present
+ok: matrix block-window r22 blocks CL==agreed interval
+ok: matrix block-window r22 blocks body length==declared
+ok: matrix block-window r22 blocks content matches agreed offsets
+ok: matrix block-window r22 wrapper content-range present
+ok: matrix block-window r22 wrapper CL==agreed interval
+ok: matrix block-window r22 wrapper body length==declared
+ok: matrix block-window r22 wrapper content matches agreed offsets
+ok: matrix tail-2m r23 kernel content-range present
+ok: matrix tail-2m r23 kernel CL==agreed interval
+ok: matrix tail-2m r23 kernel body length==declared
+ok: matrix tail-2m r23 kernel content matches agreed offsets
+ok: matrix tail-2m r23 blocks content-range present
+ok: matrix tail-2m r23 blocks CL==agreed interval
+ok: matrix tail-2m r23 blocks body length==declared
+ok: matrix tail-2m r23 blocks content matches agreed offsets
+ok: matrix tail-2m r23 wrapper content-range present
+ok: matrix tail-2m r23 wrapper CL==agreed interval
+ok: matrix tail-2m r23 wrapper body length==declared
+ok: matrix tail-2m r23 wrapper content matches agreed offsets
+ok: matrix fixed r24 kernel content-range present
+ok: matrix fixed r24 kernel CL==agreed interval
+ok: matrix fixed r24 kernel body length==declared
+ok: matrix fixed r24 kernel content matches agreed offsets
+ok: matrix fixed r24 blocks content-range present
+ok: matrix fixed r24 blocks CL==agreed interval
+ok: matrix fixed r24 blocks body length==declared
+ok: matrix fixed r24 blocks content matches agreed offsets
+ok: matrix fixed r24 wrapper content-range present
+ok: matrix fixed r24 wrapper CL==agreed interval
+ok: matrix fixed r24 wrapper body length==declared
+ok: matrix fixed r24 wrapper content matches agreed offsets
+ok: matrix open-frontier r25 kernel content-range present
+ok: matrix open-frontier r25 kernel CL==agreed interval
+ok: matrix open-frontier r25 kernel body length==declared
+ok: matrix open-frontier r25 kernel content matches agreed offsets
+ok: matrix open-frontier r25 blocks content-range present
+ok: matrix open-frontier r25 blocks CL==agreed interval
+ok: matrix open-frontier r25 blocks body length==declared
+ok: matrix open-frontier r25 blocks content matches agreed offsets
+ok: matrix open-frontier r25 wrapper content-range present
+ok: matrix open-frontier r25 wrapper CL==agreed interval
+ok: matrix open-frontier r25 wrapper body length==declared
+ok: matrix open-frontier r25 wrapper content matches agreed offsets
+ok: matrix block-window r26 kernel content-range present
+ok: matrix block-window r26 kernel CL==agreed interval
+ok: matrix block-window r26 kernel body length==declared
+ok: matrix block-window r26 kernel content matches agreed offsets
+ok: matrix block-window r26 blocks content-range present
+ok: matrix block-window r26 blocks CL==agreed interval
+ok: matrix block-window r26 blocks body length==declared
+ok: matrix block-window r26 blocks content matches agreed offsets
+ok: matrix block-window r26 wrapper content-range present
+ok: matrix block-window r26 wrapper CL==agreed interval
+ok: matrix block-window r26 wrapper body length==declared
+ok: matrix block-window r26 wrapper content matches agreed offsets
+ok: matrix tail-2m r27 kernel content-range present
+ok: matrix tail-2m r27 kernel CL==agreed interval
+ok: matrix tail-2m r27 kernel body length==declared
+ok: matrix tail-2m r27 kernel content matches agreed offsets
+ok: matrix tail-2m r27 blocks content-range present
+ok: matrix tail-2m r27 blocks CL==agreed interval
+ok: matrix tail-2m r27 blocks body length==declared
+ok: matrix tail-2m r27 blocks content matches agreed offsets
+ok: matrix tail-2m r27 wrapper content-range present
+ok: matrix tail-2m r27 wrapper CL==agreed interval
+ok: matrix tail-2m r27 wrapper body length==declared
+ok: matrix tail-2m r27 wrapper content matches agreed offsets
+ok: matrix fixed r28 kernel content-range present
+ok: matrix fixed r28 kernel CL==agreed interval
+ok: matrix fixed r28 kernel body length==declared
+ok: matrix fixed r28 kernel content matches agreed offsets
+ok: matrix fixed r28 blocks content-range present
+ok: matrix fixed r28 blocks CL==agreed interval
+ok: matrix fixed r28 blocks body length==declared
+ok: matrix fixed r28 blocks content matches agreed offsets
+ok: matrix fixed r28 wrapper content-range present
+ok: matrix fixed r28 wrapper CL==agreed interval
+ok: matrix fixed r28 wrapper body length==declared
+ok: matrix fixed r28 wrapper content matches agreed offsets
+ok: matrix open-frontier r29 kernel content-range present
+ok: matrix open-frontier r29 kernel CL==agreed interval
+ok: matrix open-frontier r29 kernel body length==declared
+ok: matrix open-frontier r29 kernel content matches agreed offsets
+ok: matrix open-frontier r29 blocks content-range present
+ok: matrix open-frontier r29 blocks CL==agreed interval
+ok: matrix open-frontier r29 blocks body length==declared
+ok: matrix open-frontier r29 blocks content matches agreed offsets
+ok: matrix open-frontier r29 wrapper content-range present
+ok: matrix open-frontier r29 wrapper CL==agreed interval
+ok: matrix open-frontier r29 wrapper body length==declared
+ok: matrix open-frontier r29 wrapper content matches agreed offsets
+ok: matrix block-window r30 kernel content-range present
+ok: matrix block-window r30 kernel CL==agreed interval
+ok: matrix block-window r30 kernel body length==declared
+ok: matrix block-window r30 kernel content matches agreed offsets
+ok: matrix block-window r30 blocks content-range present
+ok: matrix block-window r30 blocks CL==agreed interval
+ok: matrix block-window r30 blocks body length==declared
+ok: matrix block-window r30 blocks content matches agreed offsets
+ok: matrix block-window r30 wrapper content-range present
+ok: matrix block-window r30 wrapper CL==agreed interval
+ok: matrix block-window r30 wrapper body length==declared
+ok: matrix block-window r30 wrapper content matches agreed offsets
+ok: matrix tail-2m r31 kernel content-range present
+ok: matrix tail-2m r31 kernel CL==agreed interval
+ok: matrix tail-2m r31 kernel body length==declared
+ok: matrix tail-2m r31 kernel content matches agreed offsets
+ok: matrix tail-2m r31 blocks content-range present
+ok: matrix tail-2m r31 blocks CL==agreed interval
+ok: matrix tail-2m r31 blocks body length==declared
+ok: matrix tail-2m r31 blocks content matches agreed offsets
+ok: matrix tail-2m r31 wrapper content-range present
+ok: matrix tail-2m r31 wrapper CL==agreed interval
+ok: matrix tail-2m r31 wrapper body length==declared
+ok: matrix tail-2m r31 wrapper content matches agreed offsets
+ok: matrix fixed r32 kernel content-range present
+ok: matrix fixed r32 kernel CL==agreed interval
+ok: matrix fixed r32 kernel body length==declared
+ok: matrix fixed r32 kernel content matches agreed offsets
+ok: matrix fixed r32 blocks content-range present
+ok: matrix fixed r32 blocks CL==agreed interval
+ok: matrix fixed r32 blocks body length==declared
+ok: matrix fixed r32 blocks content matches agreed offsets
+ok: matrix fixed r32 wrapper content-range present
+ok: matrix fixed r32 wrapper CL==agreed interval
+ok: matrix fixed r32 wrapper body length==declared
+ok: matrix fixed r32 wrapper content matches agreed offsets
+ok: matrix open-frontier r33 kernel content-range present
+ok: matrix open-frontier r33 kernel CL==agreed interval
+ok: matrix open-frontier r33 kernel body length==declared
+ok: matrix open-frontier r33 kernel content matches agreed offsets
+ok: matrix open-frontier r33 blocks content-range present
+ok: matrix open-frontier r33 blocks CL==agreed interval
+ok: matrix open-frontier r33 blocks body length==declared
+ok: matrix open-frontier r33 blocks content matches agreed offsets
+ok: matrix open-frontier r33 wrapper content-range present
+ok: matrix open-frontier r33 wrapper CL==agreed interval
+ok: matrix open-frontier r33 wrapper body length==declared
+ok: matrix open-frontier r33 wrapper content matches agreed offsets
+ok: matrix block-window r34 kernel content-range present
+ok: matrix block-window r34 kernel CL==agreed interval
+ok: matrix block-window r34 kernel body length==declared
+ok: matrix block-window r34 kernel content matches agreed offsets
+ok: matrix block-window r34 blocks content-range present
+ok: matrix block-window r34 blocks CL==agreed interval
+ok: matrix block-window r34 blocks body length==declared
+ok: matrix block-window r34 blocks content matches agreed offsets
+ok: matrix block-window r34 wrapper content-range present
+ok: matrix block-window r34 wrapper CL==agreed interval
+ok: matrix block-window r34 wrapper body length==declared
+ok: matrix block-window r34 wrapper content matches agreed offsets
+ok: matrix tail-2m r35 kernel content-range present
+ok: matrix tail-2m r35 kernel CL==agreed interval
+ok: matrix tail-2m r35 kernel body length==declared
+ok: matrix tail-2m r35 kernel content matches agreed offsets
+ok: matrix tail-2m r35 blocks content-range present
+ok: matrix tail-2m r35 blocks CL==agreed interval
+ok: matrix tail-2m r35 blocks body length==declared
+ok: matrix tail-2m r35 blocks content matches agreed offsets
+ok: matrix tail-2m r35 wrapper content-range present
+ok: matrix tail-2m r35 wrapper CL==agreed interval
+ok: matrix tail-2m r35 wrapper body length==declared
+ok: matrix tail-2m r35 wrapper content matches agreed offsets
+ok: matrix fixed r36 kernel content-range present
+ok: matrix fixed r36 kernel CL==agreed interval
+ok: matrix fixed r36 kernel body length==declared
+ok: matrix fixed r36 kernel content matches agreed offsets
+ok: matrix fixed r36 blocks content-range present
+ok: matrix fixed r36 blocks CL==agreed interval
+ok: matrix fixed r36 blocks body length==declared
+ok: matrix fixed r36 blocks content matches agreed offsets
+ok: matrix fixed r36 wrapper content-range present
+ok: matrix fixed r36 wrapper CL==agreed interval
+ok: matrix fixed r36 wrapper body length==declared
+ok: matrix fixed r36 wrapper content matches agreed offsets
+ok: matrix open-frontier r37 kernel content-range present
+ok: matrix open-frontier r37 kernel CL==agreed interval
+ok: matrix open-frontier r37 kernel body length==declared
+ok: matrix open-frontier r37 kernel content matches agreed offsets
+ok: matrix open-frontier r37 blocks content-range present
+ok: matrix open-frontier r37 blocks CL==agreed interval
+ok: matrix open-frontier r37 blocks body length==declared
+ok: matrix open-frontier r37 blocks content matches agreed offsets
+ok: matrix open-frontier r37 wrapper content-range present
+ok: matrix open-frontier r37 wrapper CL==agreed interval
+ok: matrix open-frontier r37 wrapper body length==declared
+ok: matrix open-frontier r37 wrapper content matches agreed offsets
+ok: matrix block-window r38 kernel content-range present
+ok: matrix block-window r38 kernel CL==agreed interval
+ok: matrix block-window r38 kernel body length==declared
+ok: matrix block-window r38 kernel content matches agreed offsets
+ok: matrix block-window r38 blocks content-range present
+ok: matrix block-window r38 blocks CL==agreed interval
+ok: matrix block-window r38 blocks body length==declared
+ok: matrix block-window r38 blocks content matches agreed offsets
+ok: matrix block-window r38 wrapper content-range present
+ok: matrix block-window r38 wrapper CL==agreed interval
+ok: matrix block-window r38 wrapper body length==declared
+ok: matrix block-window r38 wrapper content matches agreed offsets
+ok: matrix tail-2m r39 kernel content-range present
+ok: matrix tail-2m r39 kernel CL==agreed interval
+ok: matrix tail-2m r39 kernel body length==declared
+ok: matrix tail-2m r39 kernel content matches agreed offsets
+ok: matrix tail-2m r39 blocks content-range present
+ok: matrix tail-2m r39 blocks CL==agreed interval
+ok: matrix tail-2m r39 blocks body length==declared
+ok: matrix tail-2m r39 blocks content matches agreed offsets
+ok: matrix tail-2m r39 wrapper content-range present
+ok: matrix tail-2m r39 wrapper CL==agreed interval
+ok: matrix tail-2m r39 wrapper body length==declared
+ok: matrix tail-2m r39 wrapper content matches agreed offsets
+ok: matrix fixed r40 kernel content-range present
+ok: matrix fixed r40 kernel CL==agreed interval
+ok: matrix fixed r40 kernel body length==declared
+ok: matrix fixed r40 kernel content matches agreed offsets
+ok: matrix fixed r40 blocks content-range present
+ok: matrix fixed r40 blocks CL==agreed interval
+ok: matrix fixed r40 blocks body length==declared
+ok: matrix fixed r40 blocks content matches agreed offsets
+ok: matrix fixed r40 wrapper content-range present
+ok: matrix fixed r40 wrapper CL==agreed interval
+ok: matrix fixed r40 wrapper body length==declared
+ok: matrix fixed r40 wrapper content matches agreed offsets
+ok: matrix open-frontier r41 kernel content-range present
+ok: matrix open-frontier r41 kernel CL==agreed interval
+ok: matrix open-frontier r41 kernel body length==declared
+ok: matrix open-frontier r41 kernel content matches agreed offsets
+ok: matrix open-frontier r41 blocks content-range present
+ok: matrix open-frontier r41 blocks CL==agreed interval
+ok: matrix open-frontier r41 blocks body length==declared
+ok: matrix open-frontier r41 blocks content matches agreed offsets
+ok: matrix open-frontier r41 wrapper content-range present
+ok: matrix open-frontier r41 wrapper CL==agreed interval
+ok: matrix open-frontier r41 wrapper body length==declared
+ok: matrix open-frontier r41 wrapper content matches agreed offsets
+ok: matrix block-window r42 kernel content-range present
+ok: matrix block-window r42 kernel CL==agreed interval
+ok: matrix block-window r42 kernel body length==declared
+ok: matrix block-window r42 kernel content matches agreed offsets
+ok: matrix block-window r42 blocks content-range present
+ok: matrix block-window r42 blocks CL==agreed interval
+ok: matrix block-window r42 blocks body length==declared
+ok: matrix block-window r42 blocks content matches agreed offsets
+ok: matrix block-window r42 wrapper content-range present
+ok: matrix block-window r42 wrapper CL==agreed interval
+ok: matrix block-window r42 wrapper body length==declared
+ok: matrix block-window r42 wrapper content matches agreed offsets
+ok: matrix tail-2m r43 kernel content-range present
+ok: matrix tail-2m r43 kernel CL==agreed interval
+ok: matrix tail-2m r43 kernel body length==declared
+ok: matrix tail-2m r43 kernel content matches agreed offsets
+ok: matrix tail-2m r43 blocks content-range present
+ok: matrix tail-2m r43 blocks CL==agreed interval
+ok: matrix tail-2m r43 blocks body length==declared
+ok: matrix tail-2m r43 blocks content matches agreed offsets
+ok: matrix tail-2m r43 wrapper content-range present
+ok: matrix tail-2m r43 wrapper CL==agreed interval
+ok: matrix tail-2m r43 wrapper body length==declared
+ok: matrix tail-2m r43 wrapper content matches agreed offsets
+ok: matrix fixed r44 kernel content-range present
+ok: matrix fixed r44 kernel CL==agreed interval
+ok: matrix fixed r44 kernel body length==declared
+ok: matrix fixed r44 kernel content matches agreed offsets
+ok: matrix fixed r44 blocks content-range present
+ok: matrix fixed r44 blocks CL==agreed interval
+ok: matrix fixed r44 blocks body length==declared
+ok: matrix fixed r44 blocks content matches agreed offsets
+ok: matrix fixed r44 wrapper content-range present
+ok: matrix fixed r44 wrapper CL==agreed interval
+ok: matrix fixed r44 wrapper body length==declared
+ok: matrix fixed r44 wrapper content matches agreed offsets
+ok: matrix open-frontier r45 kernel content-range present
+ok: matrix open-frontier r45 kernel CL==agreed interval
+ok: matrix open-frontier r45 kernel body length==declared
+ok: matrix open-frontier r45 kernel content matches agreed offsets
+ok: matrix open-frontier r45 blocks content-range present
+ok: matrix open-frontier r45 blocks CL==agreed interval
+ok: matrix open-frontier r45 blocks body length==declared
+ok: matrix open-frontier r45 blocks content matches agreed offsets
+ok: matrix open-frontier r45 wrapper content-range present
+ok: matrix open-frontier r45 wrapper CL==agreed interval
+ok: matrix open-frontier r45 wrapper body length==declared
+ok: matrix open-frontier r45 wrapper content matches agreed offsets
+ok: matrix block-window r46 kernel content-range present
+ok: matrix block-window r46 kernel CL==agreed interval
+ok: matrix block-window r46 kernel body length==declared
+ok: matrix block-window r46 kernel content matches agreed offsets
+ok: matrix block-window r46 blocks content-range present
+ok: matrix block-window r46 blocks CL==agreed interval
+ok: matrix block-window r46 blocks body length==declared
+ok: matrix block-window r46 blocks content matches agreed offsets
+ok: matrix block-window r46 wrapper content-range present
+ok: matrix block-window r46 wrapper CL==agreed interval
+ok: matrix block-window r46 wrapper body length==declared
+ok: matrix block-window r46 wrapper content matches agreed offsets
+ok: matrix tail-2m r47 kernel content-range present
+ok: matrix tail-2m r47 kernel CL==agreed interval
+ok: matrix tail-2m r47 kernel body length==declared
+ok: matrix tail-2m r47 kernel content matches agreed offsets
+ok: matrix tail-2m r47 blocks content-range present
+ok: matrix tail-2m r47 blocks CL==agreed interval
+ok: matrix tail-2m r47 blocks body length==declared
+ok: matrix tail-2m r47 blocks content matches agreed offsets
+ok: matrix tail-2m r47 wrapper content-range present
+ok: matrix tail-2m r47 wrapper CL==agreed interval
+ok: matrix tail-2m r47 wrapper body length==declared
+ok: matrix tail-2m r47 wrapper content matches agreed offsets
+ok: matrix fixed r48 kernel content-range present
+ok: matrix fixed r48 kernel CL==agreed interval
+ok: matrix fixed r48 kernel body length==declared
+ok: matrix fixed r48 kernel content matches agreed offsets
+ok: matrix fixed r48 blocks content-range present
+ok: matrix fixed r48 blocks CL==agreed interval
+ok: matrix fixed r48 blocks body length==declared
+ok: matrix fixed r48 blocks content matches agreed offsets
+ok: matrix fixed r48 wrapper content-range present
+ok: matrix fixed r48 wrapper CL==agreed interval
+ok: matrix fixed r48 wrapper body length==declared
+ok: matrix fixed r48 wrapper content matches agreed offsets
+ok: matrix open-frontier r49 kernel content-range present
+ok: matrix open-frontier r49 kernel CL==agreed interval
+ok: matrix open-frontier r49 kernel body length==declared
+ok: matrix open-frontier r49 kernel content matches agreed offsets
+ok: matrix open-frontier r49 blocks content-range present
+ok: matrix open-frontier r49 blocks CL==agreed interval
+ok: matrix open-frontier r49 blocks body length==declared
+ok: matrix open-frontier r49 blocks content matches agreed offsets
+ok: matrix open-frontier r49 wrapper content-range present
+ok: matrix open-frontier r49 wrapper CL==agreed interval
+ok: matrix open-frontier r49 wrapper body length==declared
+ok: matrix open-frontier r49 wrapper content matches agreed offsets
+ok: matrix block-window r50 kernel content-range present
+ok: matrix block-window r50 kernel CL==agreed interval
+ok: matrix block-window r50 kernel body length==declared
+ok: matrix block-window r50 kernel content matches agreed offsets
+ok: matrix block-window r50 blocks content-range present
+ok: matrix block-window r50 blocks CL==agreed interval
+ok: matrix block-window r50 blocks body length==declared
+ok: matrix block-window r50 blocks content matches agreed offsets
+ok: matrix block-window r50 wrapper content-range present
+ok: matrix block-window r50 wrapper CL==agreed interval
+ok: matrix block-window r50 wrapper body length==declared
+ok: matrix block-window r50 wrapper content matches agreed offsets
+ok: matrix tail-2m r51 kernel content-range present
+ok: matrix tail-2m r51 kernel CL==agreed interval
+ok: matrix tail-2m r51 kernel body length==declared
+ok: matrix tail-2m r51 kernel content matches agreed offsets
+ok: matrix tail-2m r51 blocks content-range present
+ok: matrix tail-2m r51 blocks CL==agreed interval
+ok: matrix tail-2m r51 blocks body length==declared
+ok: matrix tail-2m r51 blocks content matches agreed offsets
+ok: matrix tail-2m r51 wrapper content-range present
+ok: matrix tail-2m r51 wrapper CL==agreed interval
+ok: matrix tail-2m r51 wrapper body length==declared
+ok: matrix tail-2m r51 wrapper content matches agreed offsets
+ok: matrix fixed r52 kernel content-range present
+ok: matrix fixed r52 kernel CL==agreed interval
+ok: matrix fixed r52 kernel body length==declared
+ok: matrix fixed r52 kernel content matches agreed offsets
+ok: matrix fixed r52 blocks content-range present
+ok: matrix fixed r52 blocks CL==agreed interval
+ok: matrix fixed r52 blocks body length==declared
+ok: matrix fixed r52 blocks content matches agreed offsets
+ok: matrix fixed r52 wrapper content-range present
+ok: matrix fixed r52 wrapper CL==agreed interval
+ok: matrix fixed r52 wrapper body length==declared
+ok: matrix fixed r52 wrapper content matches agreed offsets
+ok: matrix open-frontier r53 kernel content-range present
+ok: matrix open-frontier r53 kernel CL==agreed interval
+ok: matrix open-frontier r53 kernel body length==declared
+ok: matrix open-frontier r53 kernel content matches agreed offsets
+ok: matrix open-frontier r53 blocks content-range present
+ok: matrix open-frontier r53 blocks CL==agreed interval
+ok: matrix open-frontier r53 blocks body length==declared
+ok: matrix open-frontier r53 blocks content matches agreed offsets
+ok: matrix open-frontier r53 wrapper content-range present
+ok: matrix open-frontier r53 wrapper CL==agreed interval
+ok: matrix open-frontier r53 wrapper body length==declared
+ok: matrix open-frontier r53 wrapper content matches agreed offsets
+ok: matrix block-window r54 kernel content-range present
+ok: matrix block-window r54 kernel CL==agreed interval
+ok: matrix block-window r54 kernel body length==declared
+ok: matrix block-window r54 kernel content matches agreed offsets
+ok: matrix block-window r54 blocks content-range present
+ok: matrix block-window r54 blocks CL==agreed interval
+ok: matrix block-window r54 blocks body length==declared
+ok: matrix block-window r54 blocks content matches agreed offsets
+ok: matrix block-window r54 wrapper content-range present
+ok: matrix block-window r54 wrapper CL==agreed interval
+ok: matrix block-window r54 wrapper body length==declared
+ok: matrix block-window r54 wrapper content matches agreed offsets
+ok: matrix tail-2m r55 kernel content-range present
+ok: matrix tail-2m r55 kernel CL==agreed interval
+ok: matrix tail-2m r55 kernel body length==declared
+ok: matrix tail-2m r55 kernel content matches agreed offsets
+ok: matrix tail-2m r55 blocks content-range present
+ok: matrix tail-2m r55 blocks CL==agreed interval
+ok: matrix tail-2m r55 blocks body length==declared
+ok: matrix tail-2m r55 blocks content matches agreed offsets
+ok: matrix tail-2m r55 wrapper content-range present
+ok: matrix tail-2m r55 wrapper CL==agreed interval
+ok: matrix tail-2m r55 wrapper body length==declared
+ok: matrix tail-2m r55 wrapper content matches agreed offsets
+ok: matrix fixed r56 kernel content-range present
+ok: matrix fixed r56 kernel CL==agreed interval
+ok: matrix fixed r56 kernel body length==declared
+ok: matrix fixed r56 kernel content matches agreed offsets
+ok: matrix fixed r56 blocks content-range present
+ok: matrix fixed r56 blocks CL==agreed interval
+ok: matrix fixed r56 blocks body length==declared
+ok: matrix fixed r56 blocks content matches agreed offsets
+ok: matrix fixed r56 wrapper content-range present
+ok: matrix fixed r56 wrapper CL==agreed interval
+ok: matrix fixed r56 wrapper body length==declared
+ok: matrix fixed r56 wrapper content matches agreed offsets
+ok: matrix open-frontier r57 kernel content-range present
+ok: matrix open-frontier r57 kernel CL==agreed interval
+ok: matrix open-frontier r57 kernel body length==declared
+ok: matrix open-frontier r57 kernel content matches agreed offsets
+ok: matrix open-frontier r57 blocks content-range present
+ok: matrix open-frontier r57 blocks CL==agreed interval
+ok: matrix open-frontier r57 blocks body length==declared
+ok: matrix open-frontier r57 blocks content matches agreed offsets
+ok: matrix open-frontier r57 wrapper content-range present
+ok: matrix open-frontier r57 wrapper CL==agreed interval
+ok: matrix open-frontier r57 wrapper body length==declared
+ok: matrix open-frontier r57 wrapper content matches agreed offsets
+ok: matrix block-window r58 kernel content-range present
+ok: matrix block-window r58 kernel CL==agreed interval
+ok: matrix block-window r58 kernel body length==declared
+ok: matrix block-window r58 kernel content matches agreed offsets
+ok: matrix block-window r58 blocks content-range present
+ok: matrix block-window r58 blocks CL==agreed interval
+ok: matrix block-window r58 blocks body length==declared
+ok: matrix block-window r58 blocks content matches agreed offsets
+ok: matrix block-window r58 wrapper content-range present
+ok: matrix block-window r58 wrapper CL==agreed interval
+ok: matrix block-window r58 wrapper body length==declared
+ok: matrix block-window r58 wrapper content matches agreed offsets
+ok: matrix tail-2m r59 kernel content-range present
+ok: matrix tail-2m r59 kernel CL==agreed interval
+ok: matrix tail-2m r59 kernel body length==declared
+ok: matrix tail-2m r59 kernel content matches agreed offsets
+ok: matrix tail-2m r59 blocks content-range present
+ok: matrix tail-2m r59 blocks CL==agreed interval
+ok: matrix tail-2m r59 blocks body length==declared
+ok: matrix tail-2m r59 blocks content matches agreed offsets
+ok: matrix tail-2m r59 wrapper content-range present
+ok: matrix tail-2m r59 wrapper CL==agreed interval
+ok: matrix tail-2m r59 wrapper body length==declared
+ok: matrix tail-2m r59 wrapper content matches agreed offsets
+ok: matrix fixed r60 kernel content-range present
+ok: matrix fixed r60 kernel CL==agreed interval
+ok: matrix fixed r60 kernel body length==declared
+ok: matrix fixed r60 kernel content matches agreed offsets
+ok: matrix fixed r60 blocks content-range present
+ok: matrix fixed r60 blocks CL==agreed interval
+ok: matrix fixed r60 blocks body length==declared
+ok: matrix fixed r60 blocks content matches agreed offsets
+ok: matrix fixed r60 wrapper content-range present
+ok: matrix fixed r60 wrapper CL==agreed interval
+ok: matrix fixed r60 wrapper body length==declared
+ok: matrix fixed r60 wrapper content matches agreed offsets
+ok: matrix open-frontier r61 kernel content-range present
+ok: matrix open-frontier r61 kernel CL==agreed interval
+ok: matrix open-frontier r61 kernel body length==declared
+ok: matrix open-frontier r61 kernel content matches agreed offsets
+ok: matrix open-frontier r61 blocks content-range present
+ok: matrix open-frontier r61 blocks CL==agreed interval
+ok: matrix open-frontier r61 blocks body length==declared
+ok: matrix open-frontier r61 blocks content matches agreed offsets
+ok: matrix open-frontier r61 wrapper content-range present
+ok: matrix open-frontier r61 wrapper CL==agreed interval
+ok: matrix open-frontier r61 wrapper body length==declared
+ok: matrix open-frontier r61 wrapper content matches agreed offsets
+ok: matrix block-window r62 kernel content-range present
+ok: matrix block-window r62 kernel CL==agreed interval
+ok: matrix block-window r62 kernel body length==declared
+ok: matrix block-window r62 kernel content matches agreed offsets
+ok: matrix block-window r62 blocks content-range present
+ok: matrix block-window r62 blocks CL==agreed interval
+ok: matrix block-window r62 blocks body length==declared
+ok: matrix block-window r62 blocks content matches agreed offsets
+ok: matrix block-window r62 wrapper content-range present
+ok: matrix block-window r62 wrapper CL==agreed interval
+ok: matrix block-window r62 wrapper body length==declared
+ok: matrix block-window r62 wrapper content matches agreed offsets
+ok: matrix tail-2m r63 kernel content-range present
+ok: matrix tail-2m r63 kernel CL==agreed interval
+ok: matrix tail-2m r63 kernel body length==declared
+ok: matrix tail-2m r63 kernel content matches agreed offsets
+ok: matrix tail-2m r63 blocks content-range present
+ok: matrix tail-2m r63 blocks CL==agreed interval
+ok: matrix tail-2m r63 blocks body length==declared
+ok: matrix tail-2m r63 blocks content matches agreed offsets
+ok: matrix tail-2m r63 wrapper content-range present
+ok: matrix tail-2m r63 wrapper CL==agreed interval
+ok: matrix tail-2m r63 wrapper body length==declared
+ok: matrix tail-2m r63 wrapper content matches agreed offsets
+ok: matrix fixed r64 kernel content-range present
+ok: matrix fixed r64 kernel CL==agreed interval
+ok: matrix fixed r64 kernel body length==declared
+ok: matrix fixed r64 kernel content matches agreed offsets
+ok: matrix fixed r64 blocks content-range present
+ok: matrix fixed r64 blocks CL==agreed interval
+ok: matrix fixed r64 blocks body length==declared
+ok: matrix fixed r64 blocks content matches agreed offsets
+ok: matrix fixed r64 wrapper content-range present
+ok: matrix fixed r64 wrapper CL==agreed interval
+ok: matrix fixed r64 wrapper body length==declared
+ok: matrix fixed r64 wrapper content matches agreed offsets
+ok: matrix open-frontier r65 kernel content-range present
+ok: matrix open-frontier r65 kernel CL==agreed interval
+ok: matrix open-frontier r65 kernel body length==declared
+ok: matrix open-frontier r65 kernel content matches agreed offsets
+ok: matrix open-frontier r65 blocks content-range present
+ok: matrix open-frontier r65 blocks CL==agreed interval
+ok: matrix open-frontier r65 blocks body length==declared
+ok: matrix open-frontier r65 blocks content matches agreed offsets
+ok: matrix open-frontier r65 wrapper content-range present
+ok: matrix open-frontier r65 wrapper CL==agreed interval
+ok: matrix open-frontier r65 wrapper body length==declared
+ok: matrix open-frontier r65 wrapper content matches agreed offsets
+ok: matrix block-window r66 kernel content-range present
+ok: matrix block-window r66 kernel CL==agreed interval
+ok: matrix block-window r66 kernel body length==declared
+ok: matrix block-window r66 kernel content matches agreed offsets
+ok: matrix block-window r66 blocks content-range present
+ok: matrix block-window r66 blocks CL==agreed interval
+ok: matrix block-window r66 blocks body length==declared
+ok: matrix block-window r66 blocks content matches agreed offsets
+ok: matrix block-window r66 wrapper content-range present
+ok: matrix block-window r66 wrapper CL==agreed interval
+ok: matrix block-window r66 wrapper body length==declared
+ok: matrix block-window r66 wrapper content matches agreed offsets
+ok: matrix tail-2m r67 kernel content-range present
+ok: matrix tail-2m r67 kernel CL==agreed interval
+ok: matrix tail-2m r67 kernel body length==declared
+ok: matrix tail-2m r67 kernel content matches agreed offsets
+ok: matrix tail-2m r67 blocks content-range present
+ok: matrix tail-2m r67 blocks CL==agreed interval
+ok: matrix tail-2m r67 blocks body length==declared
+ok: matrix tail-2m r67 blocks content matches agreed offsets
+ok: matrix tail-2m r67 wrapper content-range present
+ok: matrix tail-2m r67 wrapper CL==agreed interval
+ok: matrix tail-2m r67 wrapper body length==declared
+ok: matrix tail-2m r67 wrapper content matches agreed offsets
+ok: matrix fixed r68 kernel content-range present
+ok: matrix fixed r68 kernel CL==agreed interval
+ok: matrix fixed r68 kernel body length==declared
+ok: matrix fixed r68 kernel content matches agreed offsets
+ok: matrix fixed r68 blocks content-range present
+ok: matrix fixed r68 blocks CL==agreed interval
+ok: matrix fixed r68 blocks body length==declared
+ok: matrix fixed r68 blocks content matches agreed offsets
+ok: matrix fixed r68 wrapper content-range present
+ok: matrix fixed r68 wrapper CL==agreed interval
+ok: matrix fixed r68 wrapper body length==declared
+ok: matrix fixed r68 wrapper content matches agreed offsets
+ok: matrix open-frontier r69 kernel content-range present
+ok: matrix open-frontier r69 kernel CL==agreed interval
+ok: matrix open-frontier r69 kernel body length==declared
+ok: matrix open-frontier r69 kernel content matches agreed offsets
+ok: matrix open-frontier r69 blocks content-range present
+ok: matrix open-frontier r69 blocks CL==agreed interval
+ok: matrix open-frontier r69 blocks body length==declared
+ok: matrix open-frontier r69 blocks content matches agreed offsets
+ok: matrix open-frontier r69 wrapper content-range present
+ok: matrix open-frontier r69 wrapper CL==agreed interval
+ok: matrix open-frontier r69 wrapper body length==declared
+ok: matrix open-frontier r69 wrapper content matches agreed offsets
+ok: matrix block-window r70 kernel content-range present
+ok: matrix block-window r70 kernel CL==agreed interval
+ok: matrix block-window r70 kernel body length==declared
+ok: matrix block-window r70 kernel content matches agreed offsets
+ok: matrix block-window r70 blocks content-range present
+ok: matrix block-window r70 blocks CL==agreed interval
+ok: matrix block-window r70 blocks body length==declared
+ok: matrix block-window r70 blocks content matches agreed offsets
+ok: matrix block-window r70 wrapper content-range present
+ok: matrix block-window r70 wrapper CL==agreed interval
+ok: matrix block-window r70 wrapper body length==declared
+ok: matrix block-window r70 wrapper content matches agreed offsets
+ok: matrix tail-2m r71 kernel content-range present
+ok: matrix tail-2m r71 kernel CL==agreed interval
+ok: matrix tail-2m r71 kernel body length==declared
+ok: matrix tail-2m r71 kernel content matches agreed offsets
+ok: matrix tail-2m r71 blocks content-range present
+ok: matrix tail-2m r71 blocks CL==agreed interval
+ok: matrix tail-2m r71 blocks body length==declared
+ok: matrix tail-2m r71 blocks content matches agreed offsets
+ok: matrix tail-2m r71 wrapper content-range present
+ok: matrix tail-2m r71 wrapper CL==agreed interval
+ok: matrix tail-2m r71 wrapper body length==declared
+ok: matrix tail-2m r71 wrapper content matches agreed offsets
+[47.409] matrix rounds=71 checks=852 failures=0
+[47.410] phase: concurrency burst
+ok: concurrency burst all exact
+[53.177] concurrency done total=192 bad=0
+[53.178] phase: slow-reader pause then resume
+[53.178] pause: kernel-sendfile read 160128 bytes, stopping drain 2.5s
+ok: pause/resume exact delivery kernel-sendfile
+[56.763] pause: blocks-read read 112832 bytes, stopping drain 2.5s
+ok: pause/resume exact delivery blocks-read
+[60.322] pause: wrapper-nosend read 127360 bytes, stopping drain 2.5s
+ok: pause/resume exact delivery wrapper-nosend
+ok: growth-paused kernel content-range present
+ok: growth-paused kernel CL==agreed interval
+ok: growth-paused kernel body length==declared
+ok: growth-paused kernel content matches agreed offsets
+ok: growth-paused transfer completes
+[64.945] phase: early client disconnect
+ok: early disconnect observed kernel#0
+ok: early disconnect observed blocks#1
+ok: early disconnect observed wrapper#2
+ok: early disconnect observed kernel#3
+ok: early disconnect observed blocks#4
+ok: early disconnect observed wrapper#5
+ok: early disconnect observed kernel#6
+ok: early disconnect observed blocks#7
+ok: early disconnect observed wrapper#8
+ok: early disconnect observed kernel#9
+ok: early disconnect observed blocks#10
+ok: early disconnect observed wrapper#11
+ok: server send master PID 11 survives disconnects
+ok: server send still serves after disconnects
+ok: server nosend master PID 15 survives disconnects
+ok: server nosend still serves after disconnects
+ok: master PID send=11 retained for whole scenario
+ok: master PID nosend=15 retained for whole scenario
+REPORT {"checks": 879, "failed": 0, "elapsed_s": 66.71, "bench": {}}

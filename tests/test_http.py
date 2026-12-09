@@ -3,6 +3,7 @@
 # See the NOTICE for more information.
 
 import io
+import os
 import platform
 import t
 import pytest
@@ -549,6 +550,139 @@ def test_no_body_sendfile_non_empty_file_warns_once(caplog, tmp_path):
         1 for r in caplog.records
         if "no-body response" in r.getMessage()
     ) == 1
+
+
+class _RecordingSendSocket:
+    """Socket double that records the wire bytes and emulates sendfile."""
+
+    def __init__(self):
+        self.wire = bytearray()
+        self.sendfile_calls = []
+
+    def sendall(self, data):
+        self.wire.extend(data)
+
+    def sendfile(self, filelike, offset=0, count=None):
+        self.sendfile_calls.append((offset, count))
+        if count is None:
+            count = os.fstat(filelike.fileno()).st_size - offset
+        chunk = os.pread(filelike.fileno(), count, offset)
+        self.wire.extend(chunk)
+        return len(chunk)
+
+
+def _make_response_with_sock(sock, method="GET", version=(1, 1),
+                             sendfile_enabled=True):
+    req = mock.MagicMock()
+    req.method = method
+    req.version = version
+    req.should_close.return_value = False
+    cfg = mock.MagicMock()
+    cfg.is_ssl = False
+    cfg.sendfile = sendfile_enabled
+    cfg.protocol = "http"
+    return Response(req, sock, cfg)
+
+
+def _split_wire(wire):
+    head, _, body = bytes(wire).partition(b"\r\n\r\n")
+    return head, body
+
+
+def test_sendfile_delivers_declared_length_and_accounts_sent(tmp_path):
+    """A kernel sendfile response must account the bytes actually delivered."""
+    payload = bytes((i * 17 + 3) & 0xFF for i in range(4096))
+    path = tmp_path / "growing.bin"
+    path.write_bytes(payload)
+    sock = _RecordingSendSocket()
+    resp = _make_response_with_sock(sock)
+    resp.start_response("206 Partial Content", [
+        ("Content-Type", "application/octet-stream"),
+        ("Content-Range", "bytes 0-4095/4096"),
+        ("Content-Length", "4096"),
+    ])
+    with open(path, "rb") as filelike:
+        resp.write_file(FileWrapper(filelike, 1 << 20))
+
+    head, body = _split_wire(sock.wire)
+    assert b"Content-Length: 4096" in head
+    assert body == payload
+    assert resp.sent == 4096
+    assert sock.sendfile_calls == [(0, 4096)]
+    assert resp.must_close is False
+    assert resp._body_incomplete is False
+
+
+def test_sendfile_uses_remaining_budget_after_write(tmp_path):
+    """write() bytes and file delegation share one Content-Length budget."""
+    path = tmp_path / "file.bin"
+    path.write_bytes(b"F" * 4096)
+    sock = _RecordingSendSocket()
+    resp = _make_response_with_sock(sock)
+    write = resp.start_response("200 OK", [("Content-Length", "100")])
+    write(b"X" * 10)
+    with open(path, "rb") as filelike:
+        resp.write_file(FileWrapper(filelike, 1 << 20))
+
+    _head, body = _split_wire(sock.wire)
+    assert sock.sendfile_calls == [(0, 90)]
+    assert body == b"X" * 10 + b"F" * 90
+    assert len(body) == 100
+    assert resp.sent == 100
+
+
+def test_sendfile_short_transfer_marks_incomplete_and_closes(tmp_path, caplog):
+    """A sendfile that ends before the declared length is a terminal failure."""
+    path = tmp_path / "short.bin"
+    path.write_bytes(b"abcdefgh" * 512)
+    sock = _RecordingSendSocket()
+    resp = _make_response_with_sock(sock)
+    resp.start_response("206 Partial Content", [
+        ("Content-Range", "bytes 0-1048575/1048576"),
+        ("Content-Length", "1048576"),
+    ])
+    with caplog.at_level("WARNING", logger="gunicorn.http.wsgi"):
+        with open(path, "rb") as filelike:
+            resp.write_file(FileWrapper(filelike, 1 << 20))
+
+    assert resp.sent == 4096
+    assert resp._body_incomplete is True
+    assert resp.must_close is True
+    assert any("incomplete" in record.getMessage() for record in caplog.records)
+
+
+def test_close_marks_truncated_content_length(caplog):
+    """An iterator that stops before Content-Length forces connection close."""
+    resp, _sock = _make_response()
+    resp.start_response("200 OK", [("Content-Length", "100")])
+    resp.write(b"partial")
+    resp.write(b" data")
+    with caplog.at_level("WARNING", logger="gunicorn.http.wsgi"):
+        resp.close()
+
+    assert resp.sent == 12
+    assert resp.must_close is True
+    assert any("incomplete" in record.getMessage() for record in caplog.records)
+
+
+def test_sendfile_chunked_pins_snapshot_and_accounts_sent(tmp_path):
+    """Without Content-Length the fstat snapshot pins one chunk's length."""
+    payload = b"Q" * 1000
+    path = tmp_path / "chunked.bin"
+    path.write_bytes(payload)
+    sock = _RecordingSendSocket()
+    resp = _make_response_with_sock(sock)
+    resp.start_response("200 OK", [("Content-Type", "application/octet-stream")])
+    with open(path, "rb") as filelike:
+        resp.write_file(FileWrapper(filelike, 1 << 20))
+    resp.close()
+
+    head, body = _split_wire(sock.wire)
+    assert b"Transfer-Encoding: chunked" in head
+    assert body.startswith(b"3E8\r\n" + payload + b"\r\n")
+    assert body.endswith(b"0\r\n\r\n")
+    assert resp.sent == 1000
+    assert sock.sendfile_calls == [(0, 1000)]
 
 
 def test_normal_response_unaffected():
