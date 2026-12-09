@@ -349,6 +349,71 @@ class DeferToThreadPoolTests(TestCase):
         d = threads.deferToThreadPool(reactor, self.tp, raiseError)
         return self.assertFailure(d, NewError)
 
+    def test_cancelBackloggedWork(self):
+        """
+        Cancelling the L{Deferred} returned by
+        L{threads.deferToThreadPool} errbacks it once with
+        L{defer.CancelledError}, and prevents the queued function from running
+        if a worker never picked it up.
+        """
+        pool = threadpool.ThreadPool(0, 1)
+        pool.start()
+        self.addCleanup(pool.stop)
+        release = threading.Event()
+        started = threading.Event()
+
+        def block():
+            started.set()
+            release.wait(5)
+
+        pool.callInThread(block)
+        started.wait(self.getTimeout())
+
+        ran = []
+        d = threads.deferToThreadPool(reactor, pool, lambda: ran.append(1))
+        failures = []
+        d.addErrback(failures.append)
+        d.cancel()
+        self.assertEqual(len(failures), 1)
+        failures[0].trap(defer.CancelledError)
+        self.assertTrue(d.called)
+
+        release.set()
+        finished = threads.deferToThreadPool(reactor, pool, lambda: None)
+        finished.addCallback(lambda _: self.assertEqual(ran, []))
+        return finished.addCallback(lambda _: self.assertEqual(len(failures), 1))
+
+    def test_cancelRunningWorkDeliversOneResult(self):
+        """
+        Cancelling a L{Deferred} whose work has already started still gives
+        the requester exactly one terminal result; the eventual result of the
+        thread is suppressed rather than delivered a second time.
+        """
+        started = threading.Event()
+        release = threading.Event()
+
+        def slow():
+            started.set()
+            release.wait(5)
+            return 1
+
+        d = threads.deferToThreadPool(reactor, self.tp, slow)
+        started.wait(self.getTimeout())
+        results = []
+        d.addBoth(results.append)
+        d.cancel()
+        d.addErrback(lambda f: f.check(defer.CancelledError))
+
+        release.set()
+
+        def check(_):
+            self.assertEqual(len(results), 1)
+            self.assertIsInstance(results[0], failure.Failure)
+            results[0].trap(defer.CancelledError)
+
+        finished = threads.deferToThreadPool(reactor, self.tp, lambda: None)
+        return finished.addCallback(check)
+
 
 _callBeforeStartupProgram = """
 import time

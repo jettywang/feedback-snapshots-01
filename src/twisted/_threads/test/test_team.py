@@ -7,6 +7,7 @@ Tests for L{twisted._threads._team}.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 
 from twisted.python.components import proxyForInterface
@@ -106,6 +107,119 @@ class TeamTests(SynchronousTestCase):
                 if performer in self.activePerformers:
                     performer()
             continuing = continuing or self.coordinate()
+
+    def test_discardRemovesBackloggedWork(self) -> None:
+        """
+        L{Team.discard} removes a backlogged work item, so that it no longer
+        counts against the backlog and is never run.
+        """
+        self.noMoreWorkers = lambda: True
+        ran: list[int] = []
+
+        def something() -> None:
+            ran.append(1)
+
+        item = self.team.do(something)
+        self.coordinate()
+        self.assertEqual(self.team.statistics().backloggedWorkCount, 1)
+        self.team.discard(item)
+        self.coordinate()
+        self.assertEqual(self.team.statistics().backloggedWorkCount, 0)
+        self.performAllOutstandingWork()
+        self.assertEqual(ran, [])
+
+    def test_discardedWorkIsSkippedWhenWorkerFreesUp(self) -> None:
+        """
+        A work item which is discarded while backlogged is skipped when a
+        worker becomes available, and the work behind it is run instead.
+        """
+        self.noMoreWorkers = lambda: True
+        ran: list[str] = []
+        first = self.team.do(lambda: ran.append("first"))
+        self.team.do(lambda: ran.append("second"))
+        self.coordinate()
+        self.assertEqual(self.team.statistics().backloggedWorkCount, 2)
+        self.team.discard(first)
+        self.coordinate()
+        self.assertEqual(self.team.statistics().backloggedWorkCount, 1)
+        self.noMoreWorkers = lambda: False
+        self.team.grow(1)
+        self.performAllOutstandingWork()
+        self.assertEqual(ran, ["second"])
+
+    def test_discardDispatchedWorkSkipsExecution(self) -> None:
+        """
+        Discarding work which has been handed to a worker but which has not
+        started yet prevents its task from running.
+        """
+        ran: list[int] = []
+
+        def something() -> None:
+            ran.append(1)
+
+        item = self.team.do(something)
+        self.coordinate()
+        self.team.discard(item)
+        self.performAllOutstandingWork()
+        self.assertEqual(ran, [])
+
+    def test_discardRunningWorkLetsItFinish(self) -> None:
+        """
+        Discarding work whose task is already executing does not abort it;
+        the task runs to completion.
+        """
+        ran: list[int] = []
+        started = threading.Event()
+
+        def something() -> None:
+            started.set()
+            ran.append(1)
+
+        item = self.team.do(something)
+        self.coordinate()
+        # Run the task on its worker; at this point it has fully executed.
+        for performer in self.workerPerformers:
+            if performer in self.activePerformers:
+                performer()
+        started.wait(5)
+        self.team.discard(item)
+        self.performAllOutstandingWork()
+        self.assertEqual(ran, [1])
+
+    def test_cancelShrinkRestoresCapacity(self) -> None:
+        """
+        L{Team.cancelShrink} forgets a requested shrink, so that a worker
+        which was marked to quit on becoming idle remains in the pool.
+        """
+        self.team.grow(3)
+        self.performAllOutstandingWork()
+        self.team.do(lambda: None)
+        self.coordinate()
+        self.team.shrink(3)
+        self.coordinate()
+        # Two idle workers retired immediately; the busy one is marked.
+        self.assertEqual(self.team.statistics().busyWorkerCount, 1)
+        self.assertEqual(self.team.statistics().idleWorkerCount, 0)
+        self.team.cancelShrink(10)
+        self.coordinate()
+        self.performAllOutstandingWork()
+        self.assertEqual(self.team.statistics().idleWorkerCount, 1)
+
+    def test_growDrainsBacklog(self) -> None:
+        """
+        L{Team.grow} dispatches backlogged work into the new workers.
+        """
+        self.noMoreWorkers = lambda: True
+        ran: list[int] = []
+        for _ in range(3):
+            self.team.do(lambda: ran.append(1))
+        self.coordinate()
+        self.assertEqual(self.team.statistics().backloggedWorkCount, 3)
+        self.noMoreWorkers = lambda: False
+        self.team.grow(3)
+        self.performAllOutstandingWork()
+        self.assertEqual(ran, [1, 1, 1])
+        self.assertEqual(self.team.statistics().backloggedWorkCount, 0)
 
     def test_doDoesWorkInWorker(self) -> None:
         """

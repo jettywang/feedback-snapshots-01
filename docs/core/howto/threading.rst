@@ -158,5 +158,16 @@ We can do this::
 
 The default size of the thread pool depends on the reactor being used; the default reactor uses a minimum size of 0 and a maximum size of 10.
 
+Lowering the limit while workers are busy makes the excess workers retire as they become idle.
+Raising the limit again before then keeps those workers, and recreates any capacity that has already been retired, up to the previous number of workers, so that a temporary reduction (for example while a backing device is stalled) does not permanently reduce throughput.
+
 The reactor thread pool is implemented by :py:class:`ThreadPool <twisted.python.threadpool.ThreadPool>`.
 To access methods on this object for more advanced tuning and monitoring (see the API documentation for details) you can get the thread pool with :py:meth:`getThreadPool <twisted.internet.interfaces.IReactorThreads.getThreadPool>`.
+
+If you submit work with :py:meth:`ThreadPool.callInThreadWithCallback <twisted.python.threadpool.ThreadPool.callInThreadWithCallback>` (or obtain the result as a ``Deferred`` from :py:func:`deferToThread <twisted.internet.threads.deferToThread>`), cancelling the returned ``Deferred`` propagates to the pool:
+a task that is still queued is removed from the backlog, and one that is already running is allowed to finish, but its result is discarded.
+Either way the cancelled request receives exactly one terminal result, a ``CancelledError``.
+
+.. note::
+    Cancelling a queued task is best-effort.
+    If a worker has already picked the task up, it cannot be stopped (a Python thread cannot be interrupted), but it will not delay other requests any further than any other running task would.

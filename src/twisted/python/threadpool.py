@@ -17,7 +17,7 @@ from typing import Any, Protocol, TypeVar
 
 from typing_extensions import ParamSpec, TypedDict
 
-from twisted._threads import pool as _pool
+from twisted._threads import ThreadPoolWorkItem, pool as _pool
 from twisted.python import context, log
 from twisted.python.deprecate import deprecated
 from twisted.python.failure import Failure
@@ -35,6 +35,41 @@ class _SupportsQsize(Protocol):
 class _State(TypedDict):
     min: int
     max: int
+
+
+class ThreadPoolWork:
+    """
+    A handle to work submitted to a L{ThreadPool}, returned by
+    L{ThreadPool.callInThreadWithCallback}.
+
+    The handle allows a caller to retract work which is still waiting in the
+    pool's backlog, so that a request which has been cancelled does not
+    continue to occupy a worker slot (and eventually run) after the requester
+    has lost interest in it.
+
+    @ivar _item: The underlying team work item, when this work was actually
+        queued; L{None} if the pool was not running when it was submitted.
+
+    @ivar _discard: A callable which removes the work item from the team's
+        backlog, or L{None} if there is nothing to remove.
+    """
+
+    def __init__(
+        self,
+        item: ThreadPoolWorkItem | None,
+        discard: Callable[[ThreadPoolWorkItem], None] | None = None,
+    ) -> None:
+        self._item = item
+        self._discard = discard
+
+    def discard(self) -> None:
+        """
+        Retract this work, if it has not started running yet.
+
+        This is safe to call more than once and from any thread.
+        """
+        if self._item is not None and self._discard is not None:
+            self._discard(self._item)
 
 
 WorkerStop = object()
@@ -93,6 +128,7 @@ class ThreadPool:
         self.max = maxthreads
         self.name = name
         self.threads: list[Thread] = []
+        self._healthyWorkers = 0
 
         def trackingThreadFactory(*a: Any, **kw: Any) -> Thread:
             thread = self.threadFactory(  # type: ignore[misc]
@@ -119,6 +155,30 @@ class ThreadPool:
         """
         stats = self._team.statistics()
         return stats.idleWorkerCount + stats.busyWorkerCount
+
+    def _targetWorkerCount(self) -> int:
+        """
+        The number of workers this pool should keep at the moment.
+
+        This is the larger of the configured minimum and the high-water mark
+        observed while the pool was shrinking, capped by the configured
+        maximum.  Remembering the high-water mark means that restoring a
+        previously lowered limit recreates the capacity which was shed,
+        instead of only honouring the configured minimum.
+
+        @return: the desired worker count.
+        @rtype: L{int}
+        """
+        return min(self.max, max(self.min, self._healthyWorkers))
+
+    def _pendingShrinks(self) -> int:
+        """
+        The number of workers which are scheduled to quit once they are idle.
+
+        @return: the number of pending retirements.
+        @rtype: L{int}
+        """
+        return self._team.pendingShrinkCount()
 
     @property
     def working(self) -> list[None]:
@@ -175,11 +235,9 @@ class ThreadPool:
         """
         self.joined = False
         self.started = True
-        # Start some threads.
+        # Start some threads, and dispatch any work which accumulated before
+        # the pool was running.
         self.adjustPoolsize()
-        backlog = self._team.statistics().backloggedWorkCount
-        if backlog:
-            self._team.grow(backlog)
 
     def startAWorker(self) -> None:
         """
@@ -213,7 +271,7 @@ class ThreadPool:
 
     def callInThread(
         self, func: Callable[_P, object], *args: _P.args, **kw: _P.kwargs
-    ) -> None:
+    ) -> ThreadPoolWork:
         """
         Call a callable object in a separate thread.
 
@@ -222,8 +280,11 @@ class ThreadPool:
         @param args: positional arguments to be passed to C{func}
 
         @param kw: keyword args to be passed to C{func}
+
+        @return: a L{ThreadPoolWork} which may be used to discard this work
+            if it has not started yet.
         """
-        self.callInThreadWithCallback(None, func, *args, **kw)
+        return self.callInThreadWithCallback(None, func, *args, **kw)
 
     def callInThreadWithCallback(
         self,
@@ -231,7 +292,7 @@ class ThreadPool:
         func: Callable[_P, _R],
         *args: _P.args,
         **kw: _P.kwargs,
-    ) -> None:
+    ) -> ThreadPoolWork:
         """
         Call a callable object in a separate thread and call C{onResult} with
         the return value, or a L{twisted.python.failure.Failure} if the
@@ -260,9 +321,12 @@ class ThreadPool:
         @param args: positional arguments to be passed to C{func}
 
         @param kw: keyword arguments to be passed to C{func}
+
+        @return: a L{ThreadPoolWork} which may be used to discard this work
+            if it has not started yet.
         """
         if self.joined:
-            return
+            return ThreadPoolWork(None)
         ctx = context.theContextTracker.currentContext().contexts[-1]
 
         def inContext() -> None:
@@ -288,7 +352,8 @@ class ThreadPool:
         )
         inContext.onResult = onResult  # type: ignore[attr-defined]
 
-        self._team.do(inContext)
+        item = self._team.do(inContext)
+        return ThreadPoolWork(item, self._team.discard)
 
     def stop(self) -> None:
         """
@@ -324,12 +389,33 @@ class ThreadPool:
         if not self.started:
             return
 
-        # Kill of some threads if we have too many.
-        if self.workers > self.max:
-            self._team.shrink(self.workers - self.max)
-        # Start some threads if we have too few.
-        if self.workers < self.min:
-            self._team.grow(self.min - self.workers)
+        # Kill off some threads if we have too many.  Workers which are busy
+        # cannot be stopped immediately, so Team marks them to retire as they
+        # become idle; remember the high-water mark of the worker count so a
+        # later increase of the limit can restore that capacity.
+        survivors = self._team.effectiveWorkerCount()
+        if survivors > self.max:
+            self._healthyWorkers = max(self._healthyWorkers, survivors)
+            self._team.shrink(survivors - self.max)
+        else:
+            # Raise the limit back up.  Cancel any retirements which have
+            # been scheduled but not yet carried out, so that restoring the
+            # limit keeps the workers which were about to be retired instead
+            # of only honouring the configured minimum.
+            pending = self._pendingShrinks()
+            if pending:
+                self._team.cancelShrink(pending)
+            # Start some threads if we have too few, and re-create any
+            # capacity which had been shed while the limit was lower, up to
+            # the previous healthy complement and the new maximum.
+            target = self._targetWorkerCount()
+            if self.workers < target:
+                self._team.grow(target - self.workers)
+            # Restoring capacity must also feed any work that piled up while
+            # the limit was low into the newly available workers.
+            backlog = self._team.statistics().backloggedWorkCount
+            if backlog:
+                self._team.grow(backlog)
 
     def dumpStats(self) -> None:
         """

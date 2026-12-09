@@ -706,3 +706,69 @@ class MemoryBackedTests(unittest.SynchronousTestCase):
         helper.threadpool.start()
         helper.performAllCoordination()
         self.assertEqual(len(helper.workers), helper.threadpool.max)
+
+    def test_discardBackloggedWork(self):
+        """
+        A work handle returned by L{ThreadPool.callInThreadWithCallback} can
+        retract work which is still backlogged, so it neither runs nor
+        occupies a worker slot.
+        """
+        helper = PoolHelper(self, 0, 1)
+        helper.threadpool.start()
+        helper.performAllCoordination()
+        # Occupy the only worker.
+        release = threading.Event()
+        helper.threadpool.callInThread(release.wait, 5)
+        helper.performAllCoordination()
+        ran = []
+        item = helper.threadpool.callInThread(lambda: ran.append(1))
+        helper.performAllCoordination()
+        self.assertEqual(len(helper.threadpool._team._pending), 1)
+        item.discard()
+        helper.performAllCoordination()
+        self.assertEqual(len(helper.threadpool._team._pending), 0)
+        release.set()
+        helper.performAllCoordination()
+        self.assertEqual(ran, [])
+
+    def test_raisingTheLimitRecreatesShedCapacity(self):
+        """
+        If workers have already been retired by a lower limit, raising the
+        limit again recreates that capacity, up to the previous high-water
+        mark.
+        """
+        helper = PoolHelper(self, 0, 8)
+        helper.threadpool.start()
+        helper.performAllCoordination()
+        self.assertEqual(helper.threadpool.workers, 0)
+        for _ in range(8):
+            helper.threadpool.callInThread(lambda: None)
+        helper.performAllCoordination()
+        for worker, perform in helper.workers:
+            perform()
+        self.assertEqual(helper.threadpool.workers, 8)
+        helper.threadpool.adjustPoolsize(maxthreads=2)
+        helper.performAllCoordination()
+        self.assertEqual(helper.threadpool.workers, 2)
+        helper.threadpool.adjustPoolsize(maxthreads=8)
+        helper.performAllCoordination()
+        self.assertEqual(helper.threadpool.workers, 8)
+
+    def test_raisingTheLimitDrainsBacklog(self):
+        """
+        Restoring the limit after work has piled up dispatches that work into
+        the newly created workers.
+        """
+        helper = PoolHelper(self, 0, 2)
+        helper.threadpool.start()
+        helper.performAllCoordination()
+        ran = []
+        for _ in range(6):
+            helper.threadpool.callInThread(lambda: ran.append(1))
+        helper.performAllCoordination()
+        self.assertEqual(helper.threadpool.workers, 2)
+        self.assertEqual(helper.threadpool._team.statistics().backloggedWorkCount, 4)
+        helper.threadpool.adjustPoolsize(maxthreads=6)
+        helper.performAllCoordination()
+        self.assertEqual(helper.threadpool.workers, 6)
+        self.assertEqual(helper.threadpool._team.statistics().backloggedWorkCount, 0)

@@ -1,0 +1,7 @@
+twisted.python.threadpool.ThreadPool now let callers retract queued work, and
+twisted.internet.threads.deferToThreadPool propagates Deferred cancellation to
+the thread pool.  Cancelling a deferred thread call now gives it exactly one
+CancelledError result and removes the still-queued task from the backlog, so
+abandoned work no longer occupies a worker slot.  Raising a previously lowered
+thread pool limit again also recreates the workers that were shed, up to the
+previous healthy count, and immediately dispatches any backlogged work.

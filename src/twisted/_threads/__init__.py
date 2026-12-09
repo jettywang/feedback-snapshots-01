@@ -10,7 +10,7 @@ Twisted integration with operating system threads.
 from ._ithreads import AlreadyQuit, IWorker
 from ._memory import createMemoryWorker
 from ._pool import pool
-from ._team import Team
+from ._team import Team, ThreadPoolWorkItem
 from ._threadworker import LockWorker, ThreadWorker
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "IWorker",
     "AlreadyQuit",
     "Team",
+    "ThreadPoolWorkItem",
     "createMemoryWorker",
     "pool",
 ]
