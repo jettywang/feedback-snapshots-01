@@ -14,6 +14,12 @@ dev
   as per RFC 9113, Sections 4.1, 6.6, 6.8 and 6.9.
 - Support for Python 3.14 has been added.
 - Support for Python 3.15 has been added.
+- Add ``hyperframe.ping_audit``: a session-scoped auditor that pairs HTTP/2 PING
+  requests with ``ACK`` responses by the exact eight opaque bytes, reads recordings
+  at any chunk granularity with identical results, and reports truncated headers,
+  truncated bodies and abnormal PING lengths as explicit issues instead of false
+  matches. It provides ``audit_session``/``audit_recordings``/``FrameStreamReader``
+  and a ``python -m hyperframe.ping_audit`` command line interface.
 
 **API Changes (Backward Incompatible)**
 
@@ -29,6 +35,10 @@ dev
   or generator.
 - Omit configured padding from DATA, HEADERS, and PUSH_PROMISE frames when the
   PADDED flag is unset.
+- ``Frame.parse_frame_header()`` raises ``InvalidFrameError`` with the actual
+  buffer length when the nine-byte header is incomplete or oversized, so
+  truncated recordings surface an identifiable framing error instead of a raw
+  struct error.
 
 6.1.0 (2025-01-22)
 ------------------

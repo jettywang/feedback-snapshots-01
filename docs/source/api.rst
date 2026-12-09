@@ -69,6 +69,19 @@ you need is not present!
 
 .. autodata:: hyperframe.frame.FRAMES
 
+PING recording audit
+--------------------
+
+The :mod:`hyperframe.ping_audit` module walks raw HTTP/2 recordings at any
+read granularity and pairs PING requests with their ``ACK`` responses by the
+exact eight opaque bytes, scoped per session.  Truncated headers/bodies and
+abnormal PING lengths are reported as explicit issues and are never paired as
+success; independent sessions and healthy control frames keep being decoded.
+
+.. automodule:: hyperframe.ping_audit
+   :members:
+   :show-inheritance:
+
 Exceptions
 ----------
 

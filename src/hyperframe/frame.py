@@ -121,7 +121,19 @@ class Frame:
 
         .. versionchanged:: 5.0.0
             Added ``strict`` parameter to accommodate :class:`ExtensionFrame`
+
+        .. versionchanged:: 6.2.0
+            Raise :class:`InvalidFrameError` with the actual buffer length when
+            the header is not exactly nine bytes, so truncated recordings fail
+            with an identifiable framing error instead of a raw struct error.
         """
+        if len(header) != _STRUCT_HBBBL.size:
+            msg = (
+                "Invalid frame header: expected "
+                f"{_STRUCT_HBBBL.size} bytes, got {len(header)}"
+            )
+            raise InvalidFrameError(msg)
+
         try:
             fields = _STRUCT_HBBBL.unpack(header)
         except struct.error as err:
