@@ -86,7 +86,9 @@ module Zip
     end
 
     def from_ntfs_time(ntfs_time)
-      ::Zip::DOSTime.at((ntfs_time / WINDOWS_TICK) - SEC_TO_UNIX_EPOCH)
+      # NTFS timestamps are UTC. Render them in UTC so that readers in
+      # different timezones see the same absolute instant.
+      ::Zip::DOSTime.at((ntfs_time / WINDOWS_TICK) - SEC_TO_UNIX_EPOCH).utc
     end
 
     def to_ntfs_time(time)

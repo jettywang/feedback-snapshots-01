@@ -47,14 +47,22 @@ module Zip
       # Parse the timestamps, in order, based on which flags are set.
       return if times[0].nil?
 
-      @mtime ||= ::Zip::DOSTime.at(times.shift) unless @flag & MTIME_MASK == 0
+      @mtime ||= dos_time_from_unix(times.shift) unless @flag & MTIME_MASK == 0
       return if times[0].nil?
 
-      @atime ||= ::Zip::DOSTime.at(times.shift) unless @flag & ATIME_MASK == 0
+      @atime ||= dos_time_from_unix(times.shift) unless @flag & ATIME_MASK == 0
       return if times[0].nil?
 
-      @ctime ||= ::Zip::DOSTime.at(times.shift) unless @flag & CTIME_MASK == 0
+      @ctime ||= dos_time_from_unix(times.shift) unless @flag & CTIME_MASK == 0
     end
+
+    # The UT field stores Unix timestamps (UTC/GMT). Return them as UTC times
+    # so that reading the same archive in different timezones always produces
+    # the same, unambiguously absolute result.
+    def dos_time_from_unix(timestamp)
+      ::Zip::DOSTime.at(timestamp).utc
+    end
+    private :dos_time_from_unix
 
     def ==(other)
       @mtime == other.mtime &&

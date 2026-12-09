@@ -418,6 +418,14 @@ Some zip files might have an invalid date format, which will raise a warning. Yo
 Zip.warn_invalid_date = false
 ```
 
+An entry's stored time can come from two independent places: the legacy DOS date/time fields in the headers, which are local wall-clock time and may not be a representable calendar date at all, and the UniversalTime ("UT") or NTFS extra fields, which store absolute UTC. `Entry#time` reflects that:
+
+* Times from the UT or NTFS fields are returned as UTC `DOSTime`s, so the same archive reads as the same instant in any process timezone.
+* A local DOS date is returned as a local `DOSTime`; the same digits therefore mean different instants in different timezones, as intended for that kind of field.
+* If the DOS fields are not a valid calendar date and no absolute time is stored, `Entry#time` returns `nil` (and `Entry#absolute_time?` is `false`) rather than inventing a time. `Entry#extract` leaves such a file's mtime alone when restoring times.
+
+Entries that are read from an archive and written back by a body-only edit keep their original DOS fields. Assigning `Entry#time`, or passing a `time:` when replacing an entry by name, writes new, valid DOS fields derived from that value.
+
 ### Validating Declared Number of Entries
 
 When reading a zip file it is potentially dangerous to trust what it tells you about how many entries it contains. A malformed zip file could claim a high number of entries in an attempt to waste internal resources, or crash the processing application.

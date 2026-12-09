@@ -102,6 +102,7 @@ module Zip
                             else
                               ::Zip::DOSTime.now
                             end
+      @time_from_headers  = false
       @extra              =
         extra.kind_of?(ExtraField) ? extra : ExtraField.new(extra.to_s)
 
@@ -124,7 +125,13 @@ module Zip
 
     # Get a timestamp component of this entry.
     #
-    # Returns modification time by default.
+    # Returns modification time by default. Times from the UniversalTime or
+    # NTFS extra fields are absolute, and are returned as UTC `DOSTime`s
+    # whatever the process timezone is, so the same archive reads identically
+    # in every timezone. A `nil` result for `:mtime` means the entry has no
+    # representable time: either the DOS fields are not a valid local
+    # calendar date and nothing absolute was stored, or the requested
+    # component is simply absent from the extra fields.
     def time(component: :mtime)
       time =
         if @extra[:universaltime]
@@ -132,6 +139,8 @@ module Zip
         elsif @extra[:ntfs]
           @extra[:ntfs].send(component)
         end
+
+      return time.utc if time
 
       # Standard time field in central directory has local time
       # under archive creator. Then, we can't get timezone.
@@ -152,7 +161,10 @@ module Zip
 
     # Set a timestamp component of this entry.
     #
-    # Sets modification time by default.
+    # Sets modification time by default. Setting the modification time
+    # replaces the DOS header fields with a valid, representable date derived
+    # from the new value, so any invalid local calendar data that was read
+    # from the original archive no longer applies to the written entry.
     def time=(value, component: :mtime)
       @dirty = true
       unless @extra.member?(:universaltime) || @extra.member?(:ntfs)
@@ -162,7 +174,13 @@ module Zip
       value = DOSTime.from_time(value)
       comp = "#{component}=" unless component.to_s.end_with?('=')
       (@extra[:universaltime] || @extra[:ntfs]).send(comp, value)
-      @time = value if component == :mtime
+      if component == :mtime
+        @time = value
+        # A new modification time supersedes whatever was in the DOS fields,
+        # so write a valid date derived from this value rather than echoing
+        # the (possibly invalid) bytes that were read.
+        @time_from_headers = false
+      end
     end
 
     alias mtime= time=
@@ -180,6 +198,34 @@ module Zip
     # Does this entry return time fields with accurate timezone information?
     def absolute_time?
       @extra.member?(:universaltime) || @extra.member?(:ntfs)
+    end
+
+    # DOS header date/time fields to write for this entry.
+    #
+    # When the entry was read from an archive and its time has not been
+    # replaced, replay the exact 16-bit values that were read, so an archive
+    # that stores a non-calendar DOS date plus a valid absolute time in an
+    # extra field keeps both intact through a rewrite. Otherwise derive valid
+    # fields from the entry's time (clamped to the DOS range).
+    def dos_header_fields # :nodoc:
+      if @time_from_headers && @last_mod_date && @last_mod_time
+        return [@last_mod_time, @last_mod_date]
+      end
+
+      return [DOSTime::DOS_MIN_TIME, DOSTime::DOS_MIN_DATE] if @time.nil?
+
+      [@time.to_binary_dos_time, @time.to_binary_dos_date]
+    end
+
+    # Carry over the timestamp state of an entry being replaced (typically by
+    # a body-only edit) so the DOS header fields keep their original values
+    # instead of being restamped with the current clock.
+    def copy_time_state_from(other) # :nodoc:
+      other = other.__getobj__ if other.kind_of?(::Delegator)
+      @last_mod_date      = other.instance_variable_get(:@last_mod_date)
+      @last_mod_time      = other.instance_variable_get(:@last_mod_time)
+      @time_from_headers = other.instance_variable_get(:@time_from_headers)
+      @time               = other.instance_variable_get(:@time)
     end
 
     # Return the compression method for this entry.
@@ -429,12 +475,13 @@ module Zip
 
     def pack_local_entry # :nodoc:
       zip64 = @extra[:zip64]
+      dos_time, dos_date = dos_header_fields
       [::Zip::LOCAL_ENTRY_SIGNATURE,
        @version_needed_to_extract, # version needed to extract
        @gp_flags, # @gp_flags
        stored_compression_method,
-       @time.to_binary_dos_time, # @last_mod_time
-       @time.to_binary_dos_date, # @last_mod_date
+       dos_time, # @last_mod_time
+       dos_date, # @last_mod_date
        @crc,
        zip64 && zip64.compressed_size ? 0xFFFFFFFF : @compressed_size,
        zip64 && zip64.original_size ? 0xFFFFFFFF : (@size || 0),
@@ -603,11 +650,16 @@ module Zip
       # Restore the timestamp on a file. This will either have come from the
       # original source file that was copied into the archive, or from the
       # creation date of the archive if there was no original source file.
-      ::FileUtils.touch(dest_path, mtime: time) if @restore_times
+      # An entry whose stored local time is not a valid calendar date has no
+      # timestamp to restore; leave the extracted file's own mtime in place
+      # rather than failing the whole extraction.
+      mtime = time
+      ::FileUtils.touch(dest_path, mtime: mtime) if @restore_times && mtime
     end
 
     def pack_c_dir_entry # :nodoc:
       zip64 = @extra[:zip64]
+      dos_time, dos_date = dos_header_fields
       [
         @header_signature,
         @version, # version of encoding software
@@ -615,8 +667,8 @@ module Zip
         @version_needed_to_extract, # @versionNeededToExtract
         @gp_flags, # @gp_flags
         stored_compression_method,
-        @time.to_binary_dos_time, # @last_mod_time
-        @time.to_binary_dos_date, # @last_mod_date
+        dos_time, # @last_mod_time
+        dos_date, # @last_mod_date
         @crc,
         zip64 && zip64.compressed_size ? 0xFFFFFFFF : @compressed_size,
         zip64 && zip64.original_size ? 0xFFFFFFFF : (@size || 0),
@@ -781,9 +833,17 @@ module Zip
     end
 
     def set_time(binary_dos_date, binary_dos_time)
+      @last_mod_date = binary_dos_date
+      @last_mod_time = binary_dos_time
       @time = ::Zip::DOSTime.parse_binary_dos_format(binary_dos_date, binary_dos_time)
+      @time_from_headers = true
     rescue ArgumentError
+      # Keep the raw fields so they can be written back exactly as read. The
+      # entry has no representable local time until something absolute (or a
+      # new value) is supplied.
       warn 'WARNING: invalid date/time in zip entry.' if ::Zip.warn_invalid_date
+      @time = nil
+      @time_from_headers = true
     end
 
     def create_file(dest_path, _continue_on_exists_proc = proc { Zip.continue_on_exists_proc })

@@ -247,8 +247,20 @@ module Zip
 
       # Always replace any existing entry (or entries) with this name, so
       # there's exactly one entry under this name afterwards, regardless of
-      # Zip.allow_duplicate_entry_names.
-      remove(new_entry.name) if @cdir.include?(new_entry.name)
+      # Zip.allow_duplicate_entry_names. When the caller supplies just a name
+      # (a body-only edit), keep the existing entry's timestamp state, unknown
+      # extra data and comment rather than silently restamping the time with
+      # the current clock or dropping data this call does not own.
+      existing = @cdir.find_entry(new_entry.name)
+      existing = existing.first if existing.kind_of?(Array)
+      existing = existing.__getobj__ if existing.kind_of?(::Delegator)
+      if existing
+        # `time:` was already applied by the Entry constructor above.
+        new_entry.copy_time_state_from(existing) if !entry.kind_of?(Entry) && time.nil?
+        carry_over_extra_data(existing, new_entry) if !entry.kind_of?(Entry)
+        new_entry.comment = existing.comment if comment.nil?
+      end
+      remove(new_entry.name) if existing
       new_entry.unix_perms = permissions
       zip_streamable_entry = StreamableStream.new(new_entry)
       @cdir << zip_streamable_entry
@@ -487,6 +499,19 @@ module Zip
     end
 
     private
+
+    # Copies the extra field data of `existing` that a body-only replacement
+    # should keep. Archive-specific fields (Zip64, AES) depend on the original
+    # layout/sizes and are left to the writer; everything else, including
+    # unknown fields, is carried over so it reads back unchanged.
+    def carry_over_extra_data(existing, replacement)
+      existing = existing.__getobj__ if existing.kind_of?(::Delegator)
+      existing.extra.each do |name, field|
+        next if %i[zip64 aes].include?(name)
+
+        replacement.extra[name] = field
+      end
+    end
 
     def apply_restore_options(entry)
       entry.restore_ownership   = @restore_ownership

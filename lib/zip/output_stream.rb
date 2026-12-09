@@ -142,7 +142,14 @@ module Zip
       entry.get_raw_input_stream do |is|
         is.seek(src_pos, IO::SEEK_SET)
         ::Zip::Entry.read_local_entry(is)
-        IOExtras.copy_stream_n(@output_stream, is, entry.compressed_size)
+        # Copy the compressed bytes without decoding them. Where the source
+        # is a real file, let the kernel move the bytes in one call: a Ruby
+        # byte-by-byte loop leaves a large heap behind on multi-megabyte
+        # members, while IO.copy_stream keeps the additional RSS flat.
+        copied = if is.kind_of?(::IO)
+                   ::IO.copy_stream(is, @output_stream, entry.compressed_size)
+                 end
+        ::Zip::IOExtras.copy_stream_n(@output_stream, is, entry.compressed_size) if copied.nil?
       end
       @compressor = NullCompressor.instance
       @current_entry = nil
