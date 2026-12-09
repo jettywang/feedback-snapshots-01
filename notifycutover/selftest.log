@@ -1,0 +1,29 @@
+== pure logic ==
+PASS migration TTL is remaining wait (3800 ms)
+PASS migration does not reset to the full delay
+PASS gate waits ~deadline (0.988s)
+PASS gate releases at deadline (deviation -12.0 ms)
+PASS revocation registry records cancel
+PASS first send commits
+PASS redelivered send is suppressed
+PASS first delivery owns the record
+PASS reconcile catches revoked sent
+PASS reconcile catches 200 ms deviation
+PASS termination accounting is sane
+== in-memory broker end to end (real timing) ==
+selftest verdict:
+  [PASS] all-accepted-terminated: planned=39 sent=34 revoked=5 missing=0 extra=0
+  [PASS] revoked-never-sent: revoked=5 revoked-but-sent=0
+  [PASS] exactly-once-send: duplicate-commits=0
+  [PASS] deadline-slo-150ms: max_abs_deviation_ms=11.84 p99_abs_ms=11.84 limit=150.0 violations=0 early=0
+  [PASS] attribution-matches-acceptance: mismatches=0 attribution={'old->old': 18, 'old->new': 4, 'new->new': 12}
+  [PASS] normal-send-zero-failures: publish_failures=0
+  [PASS] both-brokers-commit-and-consume: activity={'old': {'publish': 25, 'deliver': 25, 'ack': 25, 'nack': 0, 'dead_letter': 25, 'ready': 0, 'delay': 0, 'unacked': 0, 'consumers': 1}, 'new': {'publish': 18, 'deliver': 18, 'ack': 18, 'nack': 0, 'dead_letter': 18, 'ready': 0, 'delay': 0, 'unacked': 0, 'consumers': 1}} inactive={}
+  [PASS] cutover-rollback-consistent: path-attribution checked=34 mismatches=0 authority_events=3 sequence_monotonic=True
+counts={"planned": 39, "sent": 34, "revoked": 5, "missing": 0, "duplicate_commits": 0, "publish_failures": 0}
+timing={"max_abs_deviation_ms": 11.844, "p99_abs_deviation_ms": 11.844, "slo_limit_ms": 150.0, "samples": 34}
+PASS compact sim cutover/rollback timeline passes all checks
+PASS real-thread max deviation 11.844 ms <= 150
+PASS revoked notifications terminally suppressed (5)
+PASS verdict and send log artifacts exist
+SELFTEST OK: timing, attribution, revocation, migration and cutover/rollback consistency all pass

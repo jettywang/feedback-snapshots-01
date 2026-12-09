@@ -1,0 +1,34 @@
+{
+  "authority": "new",
+  "epoch": 3,
+  "history": [
+    {
+      "kind": "authority-switch",
+      "from": "old",
+      "to": "new",
+      "epoch": 1,
+      "reason": "cutover",
+      "ts_mono": 433473.009268125,
+      "ts_wall": 1796842211.234517
+    },
+    {
+      "kind": "authority-switch",
+      "from": "new",
+      "to": "old",
+      "epoch": 2,
+      "reason": "rollback to legacy authority",
+      "ts_mono": 433474.157022333,
+      "ts_wall": 1796842212.382278
+    },
+    {
+      "kind": "authority-switch",
+      "from": "old",
+      "to": "new",
+      "epoch": 3,
+      "reason": "re-cutover after rollback",
+      "ts_mono": 433475.262232083,
+      "ts_wall": 1796842213.487493
+    }
+  ],
+  "updated_wall_ms": 1796842213488
+}

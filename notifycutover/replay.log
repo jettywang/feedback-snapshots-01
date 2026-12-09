@@ -1,0 +1,9 @@
+[replay] run=sim-quick recomputed passed=True counts={'planned': 180, 'sent': 175, 'revoked': 5, 'missing': 0, 'duplicate_commits': 0, 'publish_failures': 0} timing={'max_abs_deviation_ms': 12.426, 'p99_abs_deviation_ms': 12.03, 'slo_limit_ms': 150.0, 'samples': 175}
+  [PASS] all-accepted-terminated: planned=180 sent=175 revoked=5 missing=0 extra=0
+  [PASS] revoked-never-sent: revoked=5 revoked-but-sent=0
+  [PASS] exactly-once-send: duplicate-commits=0
+  [PASS] deadline-slo-150ms: max_abs_deviation_ms=12.43 p99_abs_ms=12.03 limit=150.0 violations=0 early=0
+  [PASS] attribution-matches-acceptance: mismatches=0 attribution={'old->old': 70, 'old->new': 12, 'new->new': 93}
+  [PASS] normal-send-zero-failures: publish_failures=0
+  [PASS] both-brokers-commit-and-consume: activity={'old': {'publish': 85, 'deliver': 85, 'ack': 85, 'nack': 0, 'dead_letter': 85, 'ready': 0, 'delay': 0, 'unacked': 0, 'consumers': 1}, 'new': {'publish': 107, 'deliver': 107, 'ack': 107, 'nack': 0, 'dead_letter': 107, 'ready': 0, 'delay': 0, 'unacked': 0, 'consumers': 1}} inactive={}
+[replay] OK: raw artifacts reproduce the stored passing verdict

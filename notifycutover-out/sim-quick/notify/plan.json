@@ -1,0 +1,2750 @@
+[
+  {
+    "nid": "sim-quick-steady-internal-00001",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215075,
+    "accepted_mono_s": 433476.849502125,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842215875,
+    "deadline_mono_s": 433477.649502125,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00002",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215200,
+    "accepted_mono_s": 433476.975052375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216000,
+    "deadline_mono_s": 433477.775052375,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00003",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215326,
+    "accepted_mono_s": 433477.101146791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216126,
+    "deadline_mono_s": 433477.901146791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-old-late-00",
+    "cohort": "old-late",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154283791,
+    "delay_ms": 2600,
+    "effective_wall_ms": 1796842217980,
+    "deadline_mono_s": 433479.754283791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-late-01",
+    "cohort": "old-late",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154332458,
+    "delay_ms": 2600,
+    "effective_wall_ms": 1796842217980,
+    "deadline_mono_s": 433479.75433245796,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-late-02",
+    "cohort": "old-late",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154345666,
+    "delay_ms": 2600,
+    "effective_wall_ms": 1796842217980,
+    "deadline_mono_s": 433479.754345666,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-late-03",
+    "cohort": "old-late",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154354541,
+    "delay_ms": 2600,
+    "effective_wall_ms": 1796842217980,
+    "deadline_mono_s": 433479.75435454096,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-due-00",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154367791,
+    "delay_ms": 350,
+    "effective_wall_ms": 1796842215730,
+    "deadline_mono_s": 433477.504367791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-due-01",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154376333,
+    "delay_ms": 350,
+    "effective_wall_ms": 1796842215730,
+    "deadline_mono_s": 433477.504376333,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-due-02",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154383833,
+    "delay_ms": 350,
+    "effective_wall_ms": 1796842215730,
+    "deadline_mono_s": 433477.504383833,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-due-03",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154390791,
+    "delay_ms": 350,
+    "effective_wall_ms": 1796842215730,
+    "deadline_mono_s": 433477.504390791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-due-04",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154397833,
+    "delay_ms": 350,
+    "effective_wall_ms": 1796842215730,
+    "deadline_mono_s": 433477.50439783296,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-old-due-05",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215380,
+    "accepted_mono_s": 433477.154405125,
+    "delay_ms": 350,
+    "effective_wall_ms": 1796842215730,
+    "deadline_mono_s": 433477.504405125,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00004",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215454,
+    "accepted_mono_s": 433477.2290195,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216254,
+    "deadline_mono_s": 433478.0290195,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-00",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259426125,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.05942612496,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-01",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259463375,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059463375,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-02",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259478416,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059478416,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-03",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259486833,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059486833,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-04",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259493458,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059493458,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-05",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259499958,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059499958,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-06",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259506125,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059506125,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-07",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259512291,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059512291,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-08",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259523166,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059523166,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-near-09",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215485,
+    "accepted_mono_s": 433477.259529833,
+    "delay_ms": 2800,
+    "effective_wall_ms": 1796842218285,
+    "deadline_mono_s": 433480.059529833,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00005",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215579,
+    "accepted_mono_s": 433477.354210791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216379,
+    "deadline_mono_s": 433478.154210791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-old-long-00",
+    "cohort": "old-long",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215583,
+    "accepted_mono_s": 433477.357931833,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842221583,
+    "deadline_mono_s": 433483.357931833,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-long-01",
+    "cohort": "old-long",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215583,
+    "accepted_mono_s": 433477.358004541,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842221583,
+    "deadline_mono_s": 433483.358004541,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-long-02",
+    "cohort": "old-long",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215583,
+    "accepted_mono_s": 433477.3580165,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842221583,
+    "deadline_mono_s": 433483.3580165,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-old-long-03",
+    "cohort": "old-long",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215583,
+    "accepted_mono_s": 433477.358024583,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842221583,
+    "deadline_mono_s": 433483.358024583,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00006",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215712,
+    "accepted_mono_s": 433477.486607,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216512,
+    "deadline_mono_s": 433478.286607,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00007",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215840,
+    "accepted_mono_s": 433477.615158583,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216640,
+    "deadline_mono_s": 433478.41515858297,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00008",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842215969,
+    "accepted_mono_s": 433477.743587958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216769,
+    "deadline_mono_s": 433478.543587958,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00009",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216095,
+    "accepted_mono_s": 433477.869238375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842216895,
+    "deadline_mono_s": 433478.669238375,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00010",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216222,
+    "accepted_mono_s": 433477.996288541,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217022,
+    "deadline_mono_s": 433478.796288541,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00011",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216352,
+    "accepted_mono_s": 433478.12639,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217152,
+    "deadline_mono_s": 433478.92639,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00012",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216480,
+    "accepted_mono_s": 433478.25513225,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217280,
+    "deadline_mono_s": 433479.05513225,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00013",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216608,
+    "accepted_mono_s": 433478.382403625,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217408,
+    "deadline_mono_s": 433479.182403625,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00014",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216733,
+    "accepted_mono_s": 433478.507505375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217533,
+    "deadline_mono_s": 433479.307505375,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00015",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216864,
+    "accepted_mono_s": 433478.639144791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217664,
+    "deadline_mono_s": 433479.439144791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00016",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842216994,
+    "accepted_mono_s": 433478.768566291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217794,
+    "deadline_mono_s": 433479.568566291,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00017",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842217122,
+    "accepted_mono_s": 433478.896984916,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842217922,
+    "deadline_mono_s": 433479.696984916,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00018",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842217254,
+    "accepted_mono_s": 433479.02894,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218054,
+    "deadline_mono_s": 433479.82894,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00019",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842217384,
+    "accepted_mono_s": 433479.158843208,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218184,
+    "deadline_mono_s": 433479.958843208,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00020",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842217515,
+    "accepted_mono_s": 433479.28998,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218315,
+    "deadline_mono_s": 433480.08998,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-00",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217581,
+    "accepted_mono_s": 433479.355837416,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223581,
+    "deadline_mono_s": 433485.355837416,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-01",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217641,
+    "accepted_mono_s": 433479.415433916,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223641,
+    "deadline_mono_s": 433485.415433916,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00021",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217641,
+    "accepted_mono_s": 433479.415760875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218441,
+    "deadline_mono_s": 433480.21576087497,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-02",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217704,
+    "accepted_mono_s": 433479.478782291,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223704,
+    "deadline_mono_s": 433485.478782291,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-03",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217761,
+    "accepted_mono_s": 433479.536213833,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223761,
+    "deadline_mono_s": 433485.536213833,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00022",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217769,
+    "accepted_mono_s": 433479.543284458,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218569,
+    "deadline_mono_s": 433480.343284458,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-04",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217822,
+    "accepted_mono_s": 433479.597200833,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223822,
+    "deadline_mono_s": 433485.597200833,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-05",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217881,
+    "accepted_mono_s": 433479.655778291,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223881,
+    "deadline_mono_s": 433485.655778291,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00023",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217897,
+    "accepted_mono_s": 433479.672099083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218697,
+    "deadline_mono_s": 433480.472099083,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-06",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842217942,
+    "accepted_mono_s": 433479.716452583,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842223942,
+    "deadline_mono_s": 433485.716452583,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-07",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218002,
+    "accepted_mono_s": 433479.776605541,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842224002,
+    "deadline_mono_s": 433485.776605541,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00024",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218024,
+    "accepted_mono_s": 433479.798698083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218824,
+    "deadline_mono_s": 433480.59869808296,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-08",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218057,
+    "accepted_mono_s": 433479.831953791,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842224057,
+    "deadline_mono_s": 433485.831953791,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-09",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218124,
+    "accepted_mono_s": 433479.898447875,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842224124,
+    "deadline_mono_s": 433485.898447875,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00025",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218158,
+    "accepted_mono_s": 433479.932343583,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842218958,
+    "deadline_mono_s": 433480.73234358296,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-10",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218177,
+    "accepted_mono_s": 433479.952022833,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842224177,
+    "deadline_mono_s": 433485.952022833,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-new-burst-11",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218236,
+    "accepted_mono_s": 433480.010691375,
+    "delay_ms": 6000,
+    "effective_wall_ms": 1796842224236,
+    "deadline_mono_s": 433486.010691375,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00026",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218288,
+    "accepted_mono_s": 433480.063174916,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219088,
+    "deadline_mono_s": 433480.863174916,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00027",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218416,
+    "accepted_mono_s": 433480.19060225,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219216,
+    "deadline_mono_s": 433480.99060225,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00028",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218545,
+    "accepted_mono_s": 433480.319669291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219345,
+    "deadline_mono_s": 433481.119669291,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00029",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218671,
+    "accepted_mono_s": 433480.445277083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219471,
+    "deadline_mono_s": 433481.245277083,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00030",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218800,
+    "accepted_mono_s": 433480.574634666,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219600,
+    "deadline_mono_s": 433481.37463466596,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00031",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842218926,
+    "accepted_mono_s": 433480.700463625,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219726,
+    "deadline_mono_s": 433481.500463625,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00032",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219052,
+    "accepted_mono_s": 433480.826675166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219852,
+    "deadline_mono_s": 433481.626675166,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00033",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219180,
+    "accepted_mono_s": 433480.954839208,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842219980,
+    "deadline_mono_s": 433481.754839208,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00034",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219310,
+    "accepted_mono_s": 433481.08451975,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220110,
+    "deadline_mono_s": 433481.88451974996,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00035",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219436,
+    "accepted_mono_s": 433481.210671,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220236,
+    "deadline_mono_s": 433482.010671,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00036",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219566,
+    "accepted_mono_s": 433481.341009833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220366,
+    "deadline_mono_s": 433482.14100983297,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00037",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219695,
+    "accepted_mono_s": 433481.469506166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220495,
+    "deadline_mono_s": 433482.269506166,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00038",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219830,
+    "accepted_mono_s": 433481.60455975,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220630,
+    "deadline_mono_s": 433482.40455975,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00039",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842219959,
+    "accepted_mono_s": 433481.733746416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220759,
+    "deadline_mono_s": 433482.533746416,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00040",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220088,
+    "accepted_mono_s": 433481.863110166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842220888,
+    "deadline_mono_s": 433482.663110166,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00041",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220214,
+    "accepted_mono_s": 433481.988578208,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221014,
+    "deadline_mono_s": 433482.788578208,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00042",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220343,
+    "accepted_mono_s": 433482.117360083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221143,
+    "deadline_mono_s": 433482.91736008297,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00043",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220478,
+    "accepted_mono_s": 433482.252429708,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221278,
+    "deadline_mono_s": 433483.052429708,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00044",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220605,
+    "accepted_mono_s": 433482.37931075,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221405,
+    "deadline_mono_s": 433483.17931075,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00045",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220730,
+    "accepted_mono_s": 433482.504822375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221530,
+    "deadline_mono_s": 433483.304822375,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00046",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220857,
+    "accepted_mono_s": 433482.631297541,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221657,
+    "deadline_mono_s": 433483.431297541,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00047",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842220987,
+    "accepted_mono_s": 433482.761986916,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221787,
+    "deadline_mono_s": 433483.561986916,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00048",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221115,
+    "accepted_mono_s": 433482.889226916,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842221915,
+    "deadline_mono_s": 433483.689226916,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00049",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221243,
+    "accepted_mono_s": 433483.017388791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222043,
+    "deadline_mono_s": 433483.817388791,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00050",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221371,
+    "accepted_mono_s": 433483.145293833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222171,
+    "deadline_mono_s": 433483.945293833,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00051",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221497,
+    "accepted_mono_s": 433483.272161833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222297,
+    "deadline_mono_s": 433484.072161833,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00052",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221626,
+    "accepted_mono_s": 433483.400467083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222426,
+    "deadline_mono_s": 433484.20046708296,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00053",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221751,
+    "accepted_mono_s": 433483.525603458,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222551,
+    "deadline_mono_s": 433484.325603458,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00054",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842221884,
+    "accepted_mono_s": 433483.658800708,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222684,
+    "deadline_mono_s": 433484.458800708,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00055",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222010,
+    "accepted_mono_s": 433483.784656375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222810,
+    "deadline_mono_s": 433484.584656375,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00056",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222140,
+    "accepted_mono_s": 433483.914997083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842222940,
+    "deadline_mono_s": 433484.714997083,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00057",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222270,
+    "accepted_mono_s": 433484.044738958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223070,
+    "deadline_mono_s": 433484.844738958,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00058",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222396,
+    "accepted_mono_s": 433484.1705515,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223196,
+    "deadline_mono_s": 433484.9705515,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00059",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222528,
+    "accepted_mono_s": 433484.302684,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223328,
+    "deadline_mono_s": 433485.102684,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00060",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222654,
+    "accepted_mono_s": 433484.42839825,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223454,
+    "deadline_mono_s": 433485.22839825,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00061",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222781,
+    "accepted_mono_s": 433484.555272958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223581,
+    "deadline_mono_s": 433485.355272958,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00062",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842222913,
+    "accepted_mono_s": 433484.687512291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223713,
+    "deadline_mono_s": 433485.487512291,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00063",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842223042,
+    "accepted_mono_s": 433484.816289541,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223842,
+    "deadline_mono_s": 433485.616289541,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00064",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842223169,
+    "accepted_mono_s": 433484.94400475,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842223969,
+    "deadline_mono_s": 433485.74400475,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00065",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842223298,
+    "accepted_mono_s": 433485.072634208,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224098,
+    "deadline_mono_s": 433485.872634208,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00066",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842223427,
+    "accepted_mono_s": 433485.201981458,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224227,
+    "deadline_mono_s": 433486.001981458,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00067",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223556,
+    "accepted_mono_s": 433485.330469875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224356,
+    "deadline_mono_s": 433486.130469875,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-rollback-burst-00",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223678,
+    "accepted_mono_s": 433485.452692125,
+    "delay_ms": 2200,
+    "effective_wall_ms": 1796842225878,
+    "deadline_mono_s": 433487.652692125,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-rollback-burst-01",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223678,
+    "accepted_mono_s": 433485.452726041,
+    "delay_ms": 2200,
+    "effective_wall_ms": 1796842225878,
+    "deadline_mono_s": 433487.65272604104,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-rollback-burst-02",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223678,
+    "accepted_mono_s": 433485.452737208,
+    "delay_ms": 2200,
+    "effective_wall_ms": 1796842225878,
+    "deadline_mono_s": 433487.652737208,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-rollback-burst-03",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223678,
+    "accepted_mono_s": 433485.452744958,
+    "delay_ms": 2200,
+    "effective_wall_ms": 1796842225878,
+    "deadline_mono_s": 433487.652744958,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-rollback-burst-04",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223678,
+    "accepted_mono_s": 433485.452751708,
+    "delay_ms": 2200,
+    "effective_wall_ms": 1796842225878,
+    "deadline_mono_s": 433487.652751708,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-rollback-burst-05",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223678,
+    "accepted_mono_s": 433485.452758666,
+    "delay_ms": 2200,
+    "effective_wall_ms": 1796842225878,
+    "deadline_mono_s": 433487.652758666,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00068",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223684,
+    "accepted_mono_s": 433485.458802416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224484,
+    "deadline_mono_s": 433486.258802416,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00069",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223811,
+    "accepted_mono_s": 433485.585600041,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224611,
+    "deadline_mono_s": 433486.385600041,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00070",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842223942,
+    "accepted_mono_s": 433485.716379375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224742,
+    "deadline_mono_s": 433486.516379375,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00071",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224072,
+    "accepted_mono_s": 433485.846879416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842224872,
+    "deadline_mono_s": 433486.646879416,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00072",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224204,
+    "accepted_mono_s": 433485.978880958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225004,
+    "deadline_mono_s": 433486.778880958,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00073",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224339,
+    "accepted_mono_s": 433486.11341325,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225139,
+    "deadline_mono_s": 433486.91341325,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00074",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224467,
+    "accepted_mono_s": 433486.2414315,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225267,
+    "deadline_mono_s": 433487.0414315,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00075",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224598,
+    "accepted_mono_s": 433486.372249666,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225398,
+    "deadline_mono_s": 433487.172249666,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00076",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224725,
+    "accepted_mono_s": 433486.499553625,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225525,
+    "deadline_mono_s": 433487.299553625,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00077",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224853,
+    "accepted_mono_s": 433486.628073791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225653,
+    "deadline_mono_s": 433487.428073791,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00078",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842224982,
+    "accepted_mono_s": 433486.756775416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225782,
+    "deadline_mono_s": 433487.556775416,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00079",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225109,
+    "accepted_mono_s": 433486.883800875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842225909,
+    "deadline_mono_s": 433487.683800875,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00080",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225238,
+    "accepted_mono_s": 433487.012591083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226038,
+    "deadline_mono_s": 433487.812591083,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00081",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225370,
+    "accepted_mono_s": 433487.144376041,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226170,
+    "deadline_mono_s": 433487.944376041,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00082",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225503,
+    "accepted_mono_s": 433487.277544875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226303,
+    "deadline_mono_s": 433488.077544875,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00083",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225636,
+    "accepted_mono_s": 433487.410203916,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226436,
+    "deadline_mono_s": 433488.210203916,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00084",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225761,
+    "accepted_mono_s": 433487.535465125,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226561,
+    "deadline_mono_s": 433488.335465125,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00085",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842225891,
+    "accepted_mono_s": 433487.665565291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226691,
+    "deadline_mono_s": 433488.465565291,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00086",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226022,
+    "accepted_mono_s": 433487.796265708,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226822,
+    "deadline_mono_s": 433488.596265708,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00087",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226153,
+    "accepted_mono_s": 433487.927203458,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842226953,
+    "deadline_mono_s": 433488.72720345797,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00088",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226279,
+    "accepted_mono_s": 433488.053371083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227079,
+    "deadline_mono_s": 433488.853371083,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00089",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226405,
+    "accepted_mono_s": 433488.179228291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227205,
+    "deadline_mono_s": 433488.97922829096,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00090",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226534,
+    "accepted_mono_s": 433488.308985833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227334,
+    "deadline_mono_s": 433489.108985833,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00091",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226660,
+    "accepted_mono_s": 433488.434826375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227460,
+    "deadline_mono_s": 433489.234826375,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00092",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226789,
+    "accepted_mono_s": 433488.563896458,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227589,
+    "deadline_mono_s": 433489.363896458,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00093",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842226917,
+    "accepted_mono_s": 433488.692072666,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227717,
+    "deadline_mono_s": 433489.492072666,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00094",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227050,
+    "accepted_mono_s": 433488.824218625,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227850,
+    "deadline_mono_s": 433489.624218625,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00095",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227179,
+    "accepted_mono_s": 433488.954067833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842227979,
+    "deadline_mono_s": 433489.754067833,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00096",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227313,
+    "accepted_mono_s": 433489.087325041,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228113,
+    "deadline_mono_s": 433489.887325041,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00097",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227441,
+    "accepted_mono_s": 433489.215354083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228241,
+    "deadline_mono_s": 433490.015354083,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00098",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227572,
+    "accepted_mono_s": 433489.346330083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228372,
+    "deadline_mono_s": 433490.14633008296,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00099",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227701,
+    "accepted_mono_s": 433489.475771375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228501,
+    "deadline_mono_s": 433490.275771375,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00100",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227831,
+    "accepted_mono_s": 433489.605493166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228631,
+    "deadline_mono_s": 433490.405493166,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00101",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842227959,
+    "accepted_mono_s": 433489.733241083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228759,
+    "deadline_mono_s": 433490.533241083,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00102",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228089,
+    "accepted_mono_s": 433489.86371675,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842228889,
+    "deadline_mono_s": 433490.66371675,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-recut-burst-00",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228184,
+    "accepted_mono_s": 433489.958888666,
+    "delay_ms": 2000,
+    "effective_wall_ms": 1796842230184,
+    "deadline_mono_s": 433491.958888666,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-recut-burst-01",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228184,
+    "accepted_mono_s": 433489.958916416,
+    "delay_ms": 2000,
+    "effective_wall_ms": 1796842230184,
+    "deadline_mono_s": 433491.958916416,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-recut-burst-02",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228184,
+    "accepted_mono_s": 433489.958927375,
+    "delay_ms": 2000,
+    "effective_wall_ms": 1796842230184,
+    "deadline_mono_s": 433491.958927375,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-recut-burst-03",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228184,
+    "accepted_mono_s": 433489.958973125,
+    "delay_ms": 2000,
+    "effective_wall_ms": 1796842230184,
+    "deadline_mono_s": 433491.958973125,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-recut-burst-04",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228184,
+    "accepted_mono_s": 433489.9589805,
+    "delay_ms": 2000,
+    "effective_wall_ms": 1796842230184,
+    "deadline_mono_s": 433491.9589805,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-recut-burst-05",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228184,
+    "accepted_mono_s": 433489.958992375,
+    "delay_ms": 2000,
+    "effective_wall_ms": 1796842230184,
+    "deadline_mono_s": 433491.958992375,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00103",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228218,
+    "accepted_mono_s": 433489.992965125,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229018,
+    "deadline_mono_s": 433490.792965125,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00104",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228347,
+    "accepted_mono_s": 433490.12166275,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229147,
+    "deadline_mono_s": 433490.92166275,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00105",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228478,
+    "accepted_mono_s": 433490.252708,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229278,
+    "deadline_mono_s": 433491.052708,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00106",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228606,
+    "accepted_mono_s": 433490.380846958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229406,
+    "deadline_mono_s": 433491.180846958,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00107",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228735,
+    "accepted_mono_s": 433490.509932375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229535,
+    "deadline_mono_s": 433491.309932375,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00108",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228861,
+    "accepted_mono_s": 433490.635174291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229661,
+    "deadline_mono_s": 433491.43517429096,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00109",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842228990,
+    "accepted_mono_s": 433490.764849583,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229790,
+    "deadline_mono_s": 433491.56484958297,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00110",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229118,
+    "accepted_mono_s": 433490.892286416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842229918,
+    "deadline_mono_s": 433491.692286416,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00111",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229248,
+    "accepted_mono_s": 433491.02261925,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230048,
+    "deadline_mono_s": 433491.82261925,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00112",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229383,
+    "accepted_mono_s": 433491.157673833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230183,
+    "deadline_mono_s": 433491.957673833,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00113",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229508,
+    "accepted_mono_s": 433491.283051333,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230308,
+    "deadline_mono_s": 433492.083051333,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00114",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229642,
+    "accepted_mono_s": 433491.416609958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230442,
+    "deadline_mono_s": 433492.216609958,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00115",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229772,
+    "accepted_mono_s": 433491.54678625,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230572,
+    "deadline_mono_s": 433492.34678625,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00116",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842229900,
+    "accepted_mono_s": 433491.675100041,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230700,
+    "deadline_mono_s": 433492.47510004096,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00117",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230031,
+    "accepted_mono_s": 433491.805179958,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230831,
+    "deadline_mono_s": 433492.605179958,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00118",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230158,
+    "accepted_mono_s": 433491.932253458,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842230958,
+    "deadline_mono_s": 433492.732253458,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00119",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230287,
+    "accepted_mono_s": 433492.061498416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231087,
+    "deadline_mono_s": 433492.861498416,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00120",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230415,
+    "accepted_mono_s": 433492.189569083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231215,
+    "deadline_mono_s": 433492.989569083,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00121",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230546,
+    "accepted_mono_s": 433492.32064425,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231346,
+    "deadline_mono_s": 433493.12064425,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00122",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230677,
+    "accepted_mono_s": 433492.4514115,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231477,
+    "deadline_mono_s": 433493.2514115,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00123",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230808,
+    "accepted_mono_s": 433492.582626375,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231608,
+    "deadline_mono_s": 433493.382626375,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00124",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842230936,
+    "accepted_mono_s": 433492.710614791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231736,
+    "deadline_mono_s": 433493.510614791,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00125",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231065,
+    "accepted_mono_s": 433492.839739666,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231865,
+    "deadline_mono_s": 433493.63973966596,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00126",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231192,
+    "accepted_mono_s": 433492.966218166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842231992,
+    "deadline_mono_s": 433493.766218166,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00127",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231323,
+    "accepted_mono_s": 433493.097535708,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842232123,
+    "deadline_mono_s": 433493.897535708,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00128",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231454,
+    "accepted_mono_s": 433493.22831675,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842232254,
+    "deadline_mono_s": 433494.02831675,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00129",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231584,
+    "accepted_mono_s": 433493.358543833,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842232384,
+    "deadline_mono_s": 433494.158543833,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00130",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231712,
+    "accepted_mono_s": 433493.486787791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842232512,
+    "deadline_mono_s": 433494.286787791,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00131",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231846,
+    "accepted_mono_s": 433493.620310666,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842232646,
+    "deadline_mono_s": 433494.42031066597,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "sim-quick-steady-internal-00132",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842231975,
+    "accepted_mono_s": 433493.749751875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842232775,
+    "deadline_mono_s": 433494.549751875,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  }
+]

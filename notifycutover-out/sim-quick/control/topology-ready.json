@@ -1,0 +1,9 @@
+{
+  "ready_wall_ms": 1796842215074,
+  "hostname": "swappleMBP.lan",
+  "sides": [
+    "old",
+    "new"
+  ],
+  "run_id": "sim-quick"
+}

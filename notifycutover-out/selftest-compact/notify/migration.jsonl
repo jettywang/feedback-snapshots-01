@@ -1,0 +1,6 @@
+{"kind":"relocated","ts_wall":1796842211.234668,"ts_mono":433473.009419041,"nid":"test-compact-old-near-00","cohort":"old-near","ttl_ms":377,"effective_wall_ms":1796842211612,"now_mono":433473.009}
+{"kind":"relocated","ts_wall":1796842211.234687,"ts_mono":433473.009438,"nid":"test-compact-old-near-01","cohort":"old-near","ttl_ms":377,"effective_wall_ms":1796842211612,"now_mono":433473.009}
+{"kind":"relocated","ts_wall":1796842211.2347,"ts_mono":433473.009450708,"nid":"test-compact-old-near-02","cohort":"old-near","ttl_ms":377,"effective_wall_ms":1796842211612,"now_mono":433473.009}
+{"kind":"relocated","ts_wall":1796842211.234711,"ts_mono":433473.009462083,"nid":"test-compact-old-near-03","cohort":"old-near","ttl_ms":377,"effective_wall_ms":1796842211612,"now_mono":433473.009}
+{"kind":"migrate-revoke-left","ts_wall":1796842211.234715,"ts_mono":433473.009465916,"nid":"test-compact-old-long-00"}
+{"kind":"migrate-revoke-left","ts_wall":1796842211.2347178,"ts_mono":433473.009469,"nid":"test-compact-old-long-01"}

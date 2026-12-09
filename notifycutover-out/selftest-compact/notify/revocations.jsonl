@@ -1,0 +1,5 @@
+{"nid": "test-compact-old-long-00", "reason": "user cancelled long-dated notification", "at_mono": 433472.454784333, "at_wall": 1796842210.680031}
+{"nid": "test-compact-old-long-01", "reason": "user cancelled long-dated notification", "at_mono": 433472.4551365, "at_wall": 1796842210.680383}
+{"nid": "test-compact-old-late-00", "reason": "user cancelled near-due old delivery", "at_mono": 433473.009070583, "at_wall": 1796842211.23432}
+{"nid": "test-compact-new-burst-00", "reason": "user cancelled new notification", "at_mono": 433473.329730333, "at_wall": 1796842211.5549812}
+{"nid": "test-compact-new-burst-01", "reason": "user cancelled new notification", "at_mono": 433473.329908875, "at_wall": 1796842211.55516}

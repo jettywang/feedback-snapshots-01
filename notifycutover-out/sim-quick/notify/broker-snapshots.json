@@ -1,0 +1,24 @@
+{
+  "old": {
+    "publish": 85,
+    "deliver": 85,
+    "ack": 85,
+    "nack": 0,
+    "dead_letter": 85,
+    "ready": 0,
+    "delay": 0,
+    "unacked": 0,
+    "consumers": 1
+  },
+  "new": {
+    "publish": 107,
+    "deliver": 107,
+    "ack": 107,
+    "nack": 0,
+    "dead_letter": 107,
+    "ready": 0,
+    "delay": 0,
+    "unacked": 0,
+    "consumers": 1
+  }
+}

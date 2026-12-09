@@ -1,0 +1,609 @@
+[
+  {
+    "nid": "test-compact-steady-internal-00001",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842209849,
+    "accepted_mono_s": 433471.624161208,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842210649,
+    "deadline_mono_s": 433472.424161208,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-old-late-00",
+    "cohort": "old-late",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210023,
+    "accepted_mono_s": 433471.798007541,
+    "delay_ms": 1430,
+    "effective_wall_ms": 1796842211453,
+    "deadline_mono_s": 433473.228007541,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-old-late-01",
+    "cohort": "old-late",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210023,
+    "accepted_mono_s": 433471.798092875,
+    "delay_ms": 1430,
+    "effective_wall_ms": 1796842211453,
+    "deadline_mono_s": 433473.228092875,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-old-due-00",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210023,
+    "accepted_mono_s": 433471.798110875,
+    "delay_ms": 192,
+    "effective_wall_ms": 1796842210215,
+    "deadline_mono_s": 433471.990110875,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-old-due-01",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210023,
+    "accepted_mono_s": 433471.798120666,
+    "delay_ms": 192,
+    "effective_wall_ms": 1796842210215,
+    "deadline_mono_s": 433471.990120666,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-old-due-02",
+    "cohort": "old-due",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210023,
+    "accepted_mono_s": 433471.798128833,
+    "delay_ms": 192,
+    "effective_wall_ms": 1796842210215,
+    "deadline_mono_s": 433471.990128833,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-old-near-00",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210072,
+    "accepted_mono_s": 433471.846748458,
+    "delay_ms": 1540,
+    "effective_wall_ms": 1796842211612,
+    "deadline_mono_s": 433473.38674845797,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "test-compact-old-near-01",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210072,
+    "accepted_mono_s": 433471.846773166,
+    "delay_ms": 1540,
+    "effective_wall_ms": 1796842211612,
+    "deadline_mono_s": 433473.38677316596,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "test-compact-old-near-02",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210072,
+    "accepted_mono_s": 433471.846780375,
+    "delay_ms": 1540,
+    "effective_wall_ms": 1796842211612,
+    "deadline_mono_s": 433473.386780375,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "test-compact-old-near-03",
+    "cohort": "old-near",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210072,
+    "accepted_mono_s": 433471.846787125,
+    "delay_ms": 1540,
+    "effective_wall_ms": 1796842211612,
+    "deadline_mono_s": 433473.38678712497,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00002",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210102,
+    "accepted_mono_s": 433471.876422166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842210902,
+    "deadline_mono_s": 433472.676422166,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-old-long-00",
+    "cohort": "old-long",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210132,
+    "accepted_mono_s": 433471.906437833,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842213432,
+    "deadline_mono_s": 433475.20643783297,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "test-compact-old-long-01",
+    "cohort": "old-long",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210132,
+    "accepted_mono_s": 433471.906457791,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842213432,
+    "deadline_mono_s": 433475.206457791,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": true
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00003",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210362,
+    "accepted_mono_s": 433472.13650325,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842211162,
+    "deadline_mono_s": 433472.93650325,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00004",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210619,
+    "accepted_mono_s": 433472.393667416,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842211419,
+    "deadline_mono_s": 433473.193667416,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00005",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842210869,
+    "accepted_mono_s": 433472.644011166,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842211669,
+    "deadline_mono_s": 433473.444011166,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00006",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842211128,
+    "accepted_mono_s": 433472.902747291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842211928,
+    "deadline_mono_s": 433473.702747291,
+    "epoch": 0,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-new-burst-00",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211235,
+    "accepted_mono_s": 433473.009943916,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842214535,
+    "deadline_mono_s": 433476.309943916,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-new-burst-01",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211235,
+    "accepted_mono_s": 433473.009958666,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842214535,
+    "deadline_mono_s": 433476.309958666,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-new-burst-02",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211235,
+    "accepted_mono_s": 433473.009966583,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842214535,
+    "deadline_mono_s": 433476.309966583,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-new-burst-03",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211235,
+    "accepted_mono_s": 433473.009973458,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842214535,
+    "deadline_mono_s": 433476.309973458,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-new-burst-04",
+    "cohort": "new-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211235,
+    "accepted_mono_s": 433473.009979833,
+    "delay_ms": 3300,
+    "effective_wall_ms": 1796842214535,
+    "deadline_mono_s": 433476.30997983296,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00007",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211381,
+    "accepted_mono_s": 433473.155465125,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842212181,
+    "deadline_mono_s": 433473.955465125,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00008",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211636,
+    "accepted_mono_s": 433473.41099425,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842212436,
+    "deadline_mono_s": 433474.21099424997,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00009",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842211894,
+    "accepted_mono_s": 433473.668938625,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842212694,
+    "deadline_mono_s": 433474.468938625,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00010",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842212150,
+    "accepted_mono_s": 433473.925051291,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842212950,
+    "deadline_mono_s": 433474.725051291,
+    "epoch": 1,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00011",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842212409,
+    "accepted_mono_s": 433474.183830875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842213209,
+    "deadline_mono_s": 433474.98383087496,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-rollback-burst-00",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842212492,
+    "accepted_mono_s": 433474.2664615,
+    "delay_ms": 1210,
+    "effective_wall_ms": 1796842213702,
+    "deadline_mono_s": 433475.47646150005,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-rollback-burst-01",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842212492,
+    "accepted_mono_s": 433474.266495416,
+    "delay_ms": 1210,
+    "effective_wall_ms": 1796842213702,
+    "deadline_mono_s": 433475.476495416,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-rollback-burst-02",
+    "cohort": "rollback-burst",
+    "origin": "old",
+    "accepted_wall_ms": 1796842212492,
+    "accepted_mono_s": 433474.26650725,
+    "delay_ms": 1210,
+    "effective_wall_ms": 1796842213702,
+    "deadline_mono_s": 433475.47650725004,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00012",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842212663,
+    "accepted_mono_s": 433474.437788083,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842213463,
+    "deadline_mono_s": 433475.237788083,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00013",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842212922,
+    "accepted_mono_s": 433474.69642875,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842213722,
+    "deadline_mono_s": 433475.49642875,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00014",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842213179,
+    "accepted_mono_s": 433474.953610791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842213979,
+    "deadline_mono_s": 433475.753610791,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00015",
+    "cohort": "steady-internal",
+    "origin": "old",
+    "accepted_wall_ms": 1796842213431,
+    "accepted_mono_s": 433475.20569825,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842214231,
+    "deadline_mono_s": 433476.00569824997,
+    "epoch": 2,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "old"
+    }
+  },
+  {
+    "nid": "test-compact-recut-burst-00",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842213594,
+    "accepted_mono_s": 433475.36919575,
+    "delay_ms": 1100,
+    "effective_wall_ms": 1796842214694,
+    "deadline_mono_s": 433476.46919574996,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-recut-burst-01",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842213594,
+    "accepted_mono_s": 433475.369238958,
+    "delay_ms": 1100,
+    "effective_wall_ms": 1796842214694,
+    "deadline_mono_s": 433476.469238958,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-recut-burst-02",
+    "cohort": "recut-burst",
+    "origin": "new",
+    "accepted_wall_ms": 1796842213595,
+    "accepted_mono_s": 433475.369250166,
+    "delay_ms": 1100,
+    "effective_wall_ms": 1796842214695,
+    "deadline_mono_s": 433476.469250166,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new",
+      "migrate": false
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00016",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842213684,
+    "accepted_mono_s": 433475.45870925,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842214484,
+    "deadline_mono_s": 433476.25870924996,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  },
+  {
+    "nid": "test-compact-steady-internal-00017",
+    "cohort": "steady-internal",
+    "origin": "new",
+    "accepted_wall_ms": 1796842213937,
+    "accepted_mono_s": 433475.711834791,
+    "delay_ms": 800,
+    "effective_wall_ms": 1796842214737,
+    "deadline_mono_s": 433476.511834791,
+    "epoch": 3,
+    "lineage": "direct",
+    "payload": {
+      "path_hint": "new"
+    }
+  }
+]

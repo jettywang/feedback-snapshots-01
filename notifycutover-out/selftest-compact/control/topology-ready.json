@@ -1,0 +1,9 @@
+{
+  "ready_wall_ms": 1796842209848,
+  "hostname": "swappleMBP.lan",
+  "sides": [
+    "old",
+    "new"
+  ],
+  "run_id": "selftest-compact"
+}

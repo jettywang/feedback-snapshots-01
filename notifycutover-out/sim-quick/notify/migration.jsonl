@@ -1,0 +1,14 @@
+{"kind":"relocated","ts_wall":1796842217.580398,"ts_mono":433479.355116958,"nid":"sim-quick-old-near-00","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.580419,"ts_mono":433479.355137666,"nid":"sim-quick-old-near-01","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.580432,"ts_mono":433479.355151416,"nid":"sim-quick-old-near-02","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.5804439,"ts_mono":433479.355162666,"nid":"sim-quick-old-near-03","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.5804548,"ts_mono":433479.355173791,"nid":"sim-quick-old-near-04","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.580466,"ts_mono":433479.35518475,"nid":"sim-quick-old-near-05","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.5804758,"ts_mono":433479.35519525,"nid":"sim-quick-old-near-06","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.580487,"ts_mono":433479.3552055,"nid":"sim-quick-old-near-07","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.5804968,"ts_mono":433479.355216125,"nid":"sim-quick-old-near-08","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.580508,"ts_mono":433479.355226833,"nid":"sim-quick-old-near-09","cohort":"old-near","ttl_ms":704,"effective_wall_ms":1796842218285,"now_mono":433479.355}
+{"kind":"migrate-revoke-left","ts_wall":1796842217.580512,"ts_mono":433479.355230666,"nid":"sim-quick-old-long-00"}
+{"kind":"migrate-revoke-left","ts_wall":1796842217.5805178,"ts_mono":433479.355237166,"nid":"sim-quick-old-long-01"}
+{"kind":"relocated","ts_wall":1796842217.5805361,"ts_mono":433479.355254833,"nid":"sim-quick-old-long-02","cohort":"old-long","ttl_ms":4003,"effective_wall_ms":1796842221583,"now_mono":433479.355}
+{"kind":"relocated","ts_wall":1796842217.580547,"ts_mono":433479.355265666,"nid":"sim-quick-old-long-03","cohort":"old-long","ttl_ms":4003,"effective_wall_ms":1796842221583,"now_mono":433479.355}

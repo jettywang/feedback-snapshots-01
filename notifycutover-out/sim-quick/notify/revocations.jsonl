@@ -1,0 +1,5 @@
+{"nid": "sim-quick-old-long-00", "reason": "user cancelled long-dated notification", "at_mono": 433478.3509825, "at_wall": 1796842216.5762591}
+{"nid": "sim-quick-old-long-01", "reason": "user cancelled long-dated notification", "at_mono": 433478.351318125, "at_wall": 1796842216.5765939}
+{"nid": "sim-quick-old-late-00", "reason": "user cancelled near-due old delivery", "at_mono": 433479.354613375, "at_wall": 1796842217.579895}
+{"nid": "sim-quick-new-burst-00", "reason": "user cancelled new notification", "at_mono": 433480.855210458, "at_wall": 1796842219.0805}
+{"nid": "sim-quick-new-burst-01", "reason": "user cancelled new notification", "at_mono": 433480.855453541, "at_wall": 1796842219.080742}

@@ -1,0 +1,150 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "id": "all-accepted-terminated",
+      "passed": true,
+      "detail": "planned=180 sent=175 revoked=5 missing=0 extra=0",
+      "metric": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "id": "revoked-never-sent",
+      "passed": true,
+      "detail": "revoked=5 revoked-but-sent=0",
+      "metric": {
+        "ids": []
+      }
+    },
+    {
+      "id": "exactly-once-send",
+      "passed": true,
+      "detail": "duplicate-commits=0",
+      "metric": {
+        "ids": []
+      }
+    },
+    {
+      "id": "deadline-slo-150ms",
+      "passed": true,
+      "detail": "max_abs_deviation_ms=12.43 p99_abs_ms=12.03 limit=150.0 violations=0 early=0",
+      "metric": {
+        "max_abs_deviation_ms": 12.43,
+        "p99_abs_ms": 12.03,
+        "violations": [],
+        "early": []
+      }
+    },
+    {
+      "id": "attribution-matches-acceptance",
+      "passed": true,
+      "detail": "mismatches=0 attribution={'old->old': 70, 'old->new': 12, 'new->new': 93}",
+      "metric": {
+        "ids": [],
+        "attribution": {
+          "old->old": 70,
+          "old->new": 12,
+          "new->new": 93
+        }
+      }
+    },
+    {
+      "id": "normal-send-zero-failures",
+      "passed": true,
+      "detail": "publish_failures=0",
+      "metric": {}
+    },
+    {
+      "id": "both-brokers-commit-and-consume",
+      "passed": true,
+      "detail": "activity={'old': {'publish': 85, 'deliver': 85, 'ack': 85, 'nack': 0, 'dead_letter': 85, 'ready': 0, 'delay': 0, 'unacked': 0, 'consumers': 1}, 'new': {'publish': 107, 'deliver': 107, 'ack': 107, 'nack': 0, 'dead_letter': 107, 'ready': 0, 'delay': 0, 'unacked': 0, 'consumers': 1}} inactive={}",
+      "metric": {
+        "broker_activity": {
+          "old": {
+            "publish": 85,
+            "deliver": 85,
+            "ack": 85,
+            "nack": 0,
+            "dead_letter": 85,
+            "ready": 0,
+            "delay": 0,
+            "unacked": 0,
+            "consumers": 1
+          },
+          "new": {
+            "publish": 107,
+            "deliver": 107,
+            "ack": 107,
+            "nack": 0,
+            "dead_letter": 107,
+            "ready": 0,
+            "delay": 0,
+            "unacked": 0,
+            "consumers": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "cutover-rollback-consistent",
+      "passed": true,
+      "detail": "path-attribution checked=175 mismatches=0 authority_events=3 sequence_monotonic=True",
+      "metric": {
+        "passed": true,
+        "detail": "path-attribution checked=175 mismatches=0 authority_events=3 sequence_monotonic=True",
+        "mismatches": [],
+        "authority_history": [
+          {
+            "kind": "authority-switch",
+            "from": "old",
+            "to": "new",
+            "epoch": 1,
+            "reason": "cutover",
+            "ts_mono": 433479.354900375,
+            "ts_wall": 1796842217.580182
+          },
+          {
+            "kind": "authority-switch",
+            "from": "new",
+            "to": "old",
+            "epoch": 2,
+            "reason": "rollback to legacy authority",
+            "ts_mono": 433485.258689791,
+            "ts_wall": 1796842223.484001
+          },
+          {
+            "kind": "authority-switch",
+            "from": "old",
+            "to": "new",
+            "epoch": 3,
+            "reason": "re-cutover after rollback",
+            "ts_mono": 433489.753518916,
+            "ts_wall": 1796842227.9788532
+          }
+        ]
+      }
+    }
+  ],
+  "counts": {
+    "planned": 180,
+    "sent": 175,
+    "revoked": 5,
+    "missing": 0,
+    "duplicate_commits": 0,
+    "publish_failures": 0
+  },
+  "timing": {
+    "max_abs_deviation_ms": 12.426,
+    "p99_abs_deviation_ms": 12.03,
+    "slo_limit_ms": 150.0,
+    "samples": 175
+  },
+  "attribution": {
+    "old->old": 70,
+    "old->new": 12,
+    "new->new": 93
+  },
+  "meta": {}
+}

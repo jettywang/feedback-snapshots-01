@@ -1,0 +1,55 @@
+{"kind":"run-start","ts_wall":1796842209.849306,"ts_mono":433471.624063958,"spec":{"scale":0.55,"cutover_at":1.5,"rollback_at":4.6,"recut_at":6.6,"end_at":9.0,"old_due_count":3,"old_late_count":2,"old_near_count":4,"old_long_count":2,"new_burst_count":5,"rollback_burst_count":3,"recut_burst_count":3,"internal_rate":4.0,"internal_until":7.5,"pressure_seconds":0,"wait_pressure_timeout":1,"use_rollback":true,"use_recut":true},"hostname":"swappleMBP.lan","pid":80174,"sides":["old","new"],"env_old":null,"env_new":null}
+{"kind":"sent","ts_wall":1796842210.221041,"ts_mono":433471.9957975,"nid":"test-compact-old-due-00","side":"old","cohort":"old-due","origin":"old","lineage":"direct","deviation_mono_ms":5.64}
+{"kind":"sent","ts_wall":1796842210.221083,"ts_mono":433471.995839541,"nid":"test-compact-old-due-01","side":"old","cohort":"old-due","origin":"old","lineage":"direct","deviation_mono_ms":5.7}
+{"kind":"sent","ts_wall":1796842210.221108,"ts_mono":433471.995864541,"nid":"test-compact-old-due-02","side":"old","cohort":"old-due","origin":"old","lineage":"direct","deviation_mono_ms":5.73}
+{"kind":"sent","ts_wall":1796842210.6540852,"ts_mono":433472.428838708,"nid":"test-compact-steady-internal-00001","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":4.64}
+{"kind":"revoke","ts_wall":1796842210.680371,"ts_mono":433472.455125375,"nid":"test-compact-old-long-00","reason":"user cancelled long-dated notification","at_mono":433472.454784333}
+{"kind":"revoke","ts_wall":1796842210.68048,"ts_mono":433472.455233833,"nid":"test-compact-old-long-01","reason":"user cancelled long-dated notification","at_mono":433472.4551365}
+{"kind":"sent","ts_wall":1796842210.908905,"ts_mono":433472.683658291,"nid":"test-compact-steady-internal-00002","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":7.2}
+{"kind":"sent","ts_wall":1796842211.168608,"ts_mono":433472.943359291,"nid":"test-compact-steady-internal-00003","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":6.82}
+{"kind":"revoke","ts_wall":1796842211.234503,"ts_mono":433473.009254458,"nid":"test-compact-old-late-00","reason":"user cancelled near-due old delivery","at_mono":433473.009070583}
+{"kind":"cutover-declared","ts_wall":1796842211.234517,"ts_mono":433473.009268125,"from":"old","to":"new","epoch":1,"reason":"cutover"}
+{"kind":"migration-start","ts_wall":1796842211.234535,"ts_mono":433473.009286375,"from_side":"old","to_side":"new","at_mono":433473.009285375}
+{"kind":"migration-done","ts_wall":1796842211.234723,"ts_mono":433473.009474125,"relocated":4,"revoked_left_on_old":2,"failed":0,"left_unmarked":5}
+{"kind":"sent","ts_wall":1796842211.4227688,"ts_mono":433473.197519458,"nid":"test-compact-steady-internal-00004","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":3.82}
+{"kind":"revoked-suppressed-at-gate","ts_wall":1796842211.4585202,"ts_mono":433473.233270083,"nid":"test-compact-old-late-00","side":"old","cohort":"old-late"}
+{"kind":"sent","ts_wall":1796842211.4585652,"ts_mono":433473.233314916,"nid":"test-compact-old-late-01","side":"old","cohort":"old-late","origin":"old","lineage":"direct","deviation_mono_ms":5.2}
+{"kind":"revoke","ts_wall":1796842211.555152,"ts_mono":433473.329901291,"nid":"test-compact-new-burst-00","reason":"user cancelled new notification","at_mono":433473.329730333}
+{"kind":"revoke","ts_wall":1796842211.55523,"ts_mono":433473.329979666,"nid":"test-compact-new-burst-01","reason":"user cancelled new notification","at_mono":433473.329908875}
+{"kind":"migrated-old-copy-fenced","ts_wall":1796842211.617991,"ts_mono":433473.392739833,"nid":"test-compact-old-near-00","side":"old","cohort":"old-near"}
+{"kind":"migrated-old-copy-fenced","ts_wall":1796842211.618012,"ts_mono":433473.392761125,"nid":"test-compact-old-near-01","side":"old","cohort":"old-near"}
+{"kind":"migrated-old-copy-fenced","ts_wall":1796842211.618023,"ts_mono":433473.392772625,"nid":"test-compact-old-near-02","side":"old","cohort":"old-near"}
+{"kind":"migrated-old-copy-fenced","ts_wall":1796842211.618033,"ts_mono":433473.392782375,"nid":"test-compact-old-near-03","side":"old","cohort":"old-near"}
+{"kind":"sent","ts_wall":1796842211.61887,"ts_mono":433473.393619,"nid":"test-compact-old-near-00","side":"new","cohort":"old-near","origin":"old","lineage":"migrated","deviation_mono_ms":6.84}
+{"kind":"sent","ts_wall":1796842211.618901,"ts_mono":433473.393649666,"nid":"test-compact-old-near-01","side":"new","cohort":"old-near","origin":"old","lineage":"migrated","deviation_mono_ms":6.86}
+{"kind":"sent","ts_wall":1796842211.618927,"ts_mono":433473.393675666,"nid":"test-compact-old-near-02","side":"new","cohort":"old-near","origin":"old","lineage":"migrated","deviation_mono_ms":6.88}
+{"kind":"sent","ts_wall":1796842211.618948,"ts_mono":433473.393697375,"nid":"test-compact-old-near-03","side":"new","cohort":"old-near","origin":"old","lineage":"migrated","deviation_mono_ms":6.9}
+{"kind":"sent","ts_wall":1796842211.67044,"ts_mono":433473.445189166,"nid":"test-compact-steady-internal-00005","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":1.14}
+{"kind":"sent","ts_wall":1796842211.939507,"ts_mono":433473.714255,"nid":"test-compact-steady-internal-00006","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":11.48}
+{"kind":"sent","ts_wall":1796842212.190926,"ts_mono":433473.965672041,"nid":"test-compact-steady-internal-00007","side":"new","cohort":"steady-internal","origin":"new","lineage":"direct","deviation_mono_ms":10.17}
+{"kind":"rollback-declared","ts_wall":1796842212.382278,"ts_mono":433474.157022333,"from":"new","to":"old","epoch":2,"reason":"rollback to legacy authority"}
+{"kind":"sent","ts_wall":1796842212.443142,"ts_mono":433474.217886708,"nid":"test-compact-steady-internal-00008","side":"new","cohort":"steady-internal","origin":"new","lineage":"direct","deviation_mono_ms":6.87}
+{"kind":"sent","ts_wall":1796842212.698106,"ts_mono":433474.472849583,"nid":"test-compact-steady-internal-00009","side":"new","cohort":"steady-internal","origin":"new","lineage":"direct","deviation_mono_ms":3.87}
+{"kind":"sent","ts_wall":1796842212.9557278,"ts_mono":433474.730470375,"nid":"test-compact-steady-internal-00010","side":"new","cohort":"steady-internal","origin":"new","lineage":"direct","deviation_mono_ms":5.39}
+{"kind":"sent","ts_wall":1796842213.2150872,"ts_mono":433474.989827625,"nid":"test-compact-steady-internal-00011","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":5.97}
+{"kind":"revoked-suppressed-at-gate","ts_wall":1796842213.443126,"ts_mono":433475.217866083,"nid":"test-compact-old-long-00","side":"old","cohort":"old-long"}
+{"kind":"revoked-suppressed-at-gate","ts_wall":1796842213.4431539,"ts_mono":433475.21789425,"nid":"test-compact-old-long-01","side":"old","cohort":"old-long"}
+{"kind":"sent","ts_wall":1796842213.465417,"ts_mono":433475.240156916,"nid":"test-compact-steady-internal-00012","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":2.26}
+{"kind":"recut-declared","ts_wall":1796842213.487493,"ts_mono":433475.262232083,"from":"old","to":"new","epoch":3,"reason":"re-cutover after rollback"}
+{"kind":"sent","ts_wall":1796842213.707253,"ts_mono":433475.481992,"nid":"test-compact-rollback-burst-00","side":"old","cohort":"rollback-burst","origin":"old","lineage":"direct","deviation_mono_ms":5.5}
+{"kind":"sent","ts_wall":1796842213.707289,"ts_mono":433475.482027708,"nid":"test-compact-rollback-burst-01","side":"old","cohort":"rollback-burst","origin":"old","lineage":"direct","deviation_mono_ms":5.52}
+{"kind":"sent","ts_wall":1796842213.707312,"ts_mono":433475.482051083,"nid":"test-compact-rollback-burst-02","side":"old","cohort":"rollback-burst","origin":"old","lineage":"direct","deviation_mono_ms":5.53}
+{"kind":"sent","ts_wall":1796842213.724083,"ts_mono":433475.49882125,"nid":"test-compact-steady-internal-00013","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":2.37}
+{"kind":"sent","ts_wall":1796842213.985555,"ts_mono":433475.760291833,"nid":"test-compact-steady-internal-00014","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":6.64}
+{"kind":"sent","ts_wall":1796842214.2375581,"ts_mono":433476.012294333,"nid":"test-compact-steady-internal-00015","side":"old","cohort":"steady-internal","origin":"old","lineage":"direct","deviation_mono_ms":6.56}
+{"kind":"sent","ts_wall":1796842214.48977,"ts_mono":433476.264504583,"nid":"test-compact-steady-internal-00016","side":"new","cohort":"steady-internal","origin":"new","lineage":"direct","deviation_mono_ms":5.75}
+{"kind":"revoked-suppressed-at-gate","ts_wall":1796842214.541286,"ts_mono":433476.31602025,"nid":"test-compact-new-burst-00","side":"new","cohort":"new-burst"}
+{"kind":"revoked-suppressed-at-gate","ts_wall":1796842214.5413198,"ts_mono":433476.316054291,"nid":"test-compact-new-burst-01","side":"new","cohort":"new-burst"}
+{"kind":"sent","ts_wall":1796842214.541364,"ts_mono":433476.316097958,"nid":"test-compact-new-burst-02","side":"new","cohort":"new-burst","origin":"new","lineage":"direct","deviation_mono_ms":6.1}
+{"kind":"sent","ts_wall":1796842214.541388,"ts_mono":433476.316122416,"nid":"test-compact-new-burst-03","side":"new","cohort":"new-burst","origin":"new","lineage":"direct","deviation_mono_ms":6.14}
+{"kind":"sent","ts_wall":1796842214.5414112,"ts_mono":433476.316144916,"nid":"test-compact-new-burst-04","side":"new","cohort":"new-burst","origin":"new","lineage":"direct","deviation_mono_ms":6.16}
+{"kind":"sent","ts_wall":1796842214.7062862,"ts_mono":433476.481019208,"nid":"test-compact-recut-burst-00","side":"new","cohort":"recut-burst","origin":"new","lineage":"direct","deviation_mono_ms":11.74}
+{"kind":"sent","ts_wall":1796842214.7063448,"ts_mono":433476.481078208,"nid":"test-compact-recut-burst-01","side":"new","cohort":"recut-burst","origin":"new","lineage":"direct","deviation_mono_ms":11.82}
+{"kind":"sent","ts_wall":1796842214.706371,"ts_mono":433476.481104333,"nid":"test-compact-recut-burst-02","side":"new","cohort":"recut-burst","origin":"new","lineage":"direct","deviation_mono_ms":11.84}
+{"kind":"sent","ts_wall":1796842214.747794,"ts_mono":433476.522527416,"nid":"test-compact-steady-internal-00017","side":"new","cohort":"steady-internal","origin":"new","lineage":"direct","deviation_mono_ms":10.66}
+{"kind":"run-finished","ts_wall":1796842215.026592,"ts_mono":433476.80132375,"passed":true,"checks_failed":[]}
