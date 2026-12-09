@@ -3144,6 +3144,7 @@ class ZstdDecompressionReader(object):
         self._bytes_decompressed = 0
         self._finished_input = False
         self._finished_output = False
+        self._frame_complete = True
         self._in_buffer = ffi.new("ZSTD_inBuffer *")
         # Holds a ref to self._in_buffer.src.
         self._source_buffer = None
@@ -3262,6 +3263,12 @@ class ZstdDecompressionReader(object):
 
         Returns True if data in output buffer should be emitted.
         """
+        # No input left to consume. Avoid calling the decompressor with an
+        # empty input buffer: doing so can clear the recorded frame boundary
+        # state without advancing the stream.
+        if self._in_buffer.pos >= self._in_buffer.size:
+            return False
+
         zresult = lib.ZSTD_decompressStream(
             self._decompressor._dctx, out_buffer, self._in_buffer
         )
@@ -3278,6 +3285,11 @@ class ZstdDecompressionReader(object):
         if lib.ZSTD_isError(zresult):
             raise ZstdError("zstd decompress error: %s" % _zstd_error(zresult))
 
+        # Record whether the consumed input ends at a fully flushed frame
+        # boundary. This distinguishes a complete frame from truncated input
+        # when the output buffer was filled exactly by the final call.
+        self._frame_complete = zresult == 0
+
         # Emit data if there is data AND either:
         # a) output buffer is full (read amount is satisfied)
         # b) we're at end of a frame and not in frame spanning mode
@@ -3286,6 +3298,13 @@ class ZstdDecompressionReader(object):
             or zresult == 0
             and not self._read_across_frames
         )
+
+    def _check_complete(self):
+        """Raise if input ended partway through a frame."""
+        if not self._frame_complete:
+            raise ZstdError(
+                "decompression error: did not decompress full frame"
+            )
 
     def read(self, size=-1):
         if self._closed:
@@ -3320,6 +3339,9 @@ class ZstdDecompressionReader(object):
                 self._bytes_decompressed += out_buffer.pos
                 return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
+        if not out_buffer.pos:
+            self._check_complete()
+
         self._bytes_decompressed += out_buffer.pos
         return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
@@ -3348,6 +3370,9 @@ class ZstdDecompressionReader(object):
             if self._decompress_into_buffer(out_buffer):
                 self._bytes_decompressed += out_buffer.pos
                 return out_buffer.pos
+
+        if not out_buffer.pos:
+            self._check_complete()
 
         self._bytes_decompressed += out_buffer.pos
         return out_buffer.pos
@@ -3383,6 +3408,9 @@ class ZstdDecompressionReader(object):
             if out_buffer.pos:
                 break
 
+        if not out_buffer.pos:
+            self._check_complete()
+
         self._bytes_decompressed += out_buffer.pos
         return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
@@ -3408,6 +3436,9 @@ class ZstdDecompressionReader(object):
 
             if out_buffer.pos:
                 break
+
+        if not out_buffer.pos:
+            self._check_complete()
 
         self._bytes_decompressed += out_buffer.pos
         return out_buffer.pos

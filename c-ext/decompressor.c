@@ -561,6 +561,8 @@ Decompressor_stream_reader(ZstdDecompressor *self, PyObject *args,
     result->readAcrossFrames =
         readAcrossFrames ? PyObject_IsTrue(readAcrossFrames) : 0;
     result->closefd = closefd ? PyObject_IsTrue(closefd) : 1;
+    /* Treat an empty input stream as a completed stream. */
+    result->frameComplete = 1;
 
     return result;
 }

@@ -261,6 +261,9 @@ typedef struct {
     int finishedInput;
     /* Whether all output has been flushed from the decompressor. */
     int finishedOutput;
+    /* Whether the decompressor is currently at the end of a fully flushed
+       frame. Starts true so an empty input stream is treated as complete. */
+    int frameComplete;
 } ZstdDecompressionReader;
 
 extern PyTypeObject *ZstdDecompressionReaderType;

@@ -29,6 +29,7 @@ pub struct ZstdDecompressionReader {
     closed: bool,
     bytes_decompressed: usize,
     finished_output: bool,
+    frame_complete: bool,
 }
 
 unsafe impl Sync for ZstdDecompressionReader {}
@@ -51,6 +52,7 @@ impl ZstdDecompressionReader {
             closed: false,
             bytes_decompressed: 0,
             finished_output: false,
+            frame_complete: true,
         })
     }
 }
@@ -61,7 +63,7 @@ impl ZstdDecompressionReader {
         py: Python,
         out_buffer: &mut zstd_sys::ZSTD_outBuffer,
     ) -> PyResult<bool> {
-        let mut in_buffer =
+        let in_buffer =
             self.source
                 .input_buffer(py)?
                 .unwrap_or_else(|| zstd_sys::ZSTD_inBuffer {
@@ -70,6 +72,14 @@ impl ZstdDecompressionReader {
                     pos: 0,
                 });
 
+        // No input left to consume. Avoid calling the decompressor with an
+        // empty input buffer: doing so can clear the recorded frame boundary
+        // state without advancing the stream.
+        if in_buffer.pos >= in_buffer.size {
+            return Ok(false);
+        }
+
+        let mut in_buffer = in_buffer;
         let old_pos = in_buffer.pos;
 
         let zresult = self
@@ -81,11 +91,26 @@ impl ZstdDecompressionReader {
             self.source.record_bytes_read(in_buffer.pos - old_pos);
         }
 
+        // Record whether the consumed input ends at a fully flushed frame
+        // boundary. This distinguishes a complete frame from truncated input
+        // when the output buffer was filled exactly by the final call.
+        self.frame_complete = zresult == 0;
+
         // Emit data if there is data AND either:
         // a) output buffer is full (read amount is satisfied)
         // b) we're at the end of a frame and not in frame spanning mode
-        return Ok(out_buffer.pos != 0
-            && (out_buffer.pos == out_buffer.size || zresult == 0 && !self.read_across_frames));
+        Ok(out_buffer.pos != 0
+            && (out_buffer.pos == out_buffer.size || zresult == 0 && !self.read_across_frames))
+    }
+
+    fn check_complete(&self) -> PyResult<()> {
+        if self.frame_complete {
+            Ok(())
+        } else {
+            Err(ZstdError::new_err(
+                "decompression error: did not decompress full frame",
+            ))
+        }
     }
 }
 
@@ -291,6 +316,10 @@ impl ZstdDecompressionReader {
             dest_buffer.set_len(out_buffer.pos);
         }
 
+        if out_buffer.pos == 0 {
+            self.check_complete()?;
+        }
+
         // TODO avoid buffer copy.
         let chunk = PyBytes::new(py, &dest_buffer);
         return Ok(chunk.into_any());
@@ -330,6 +359,10 @@ impl ZstdDecompressionReader {
         }
 
         self.bytes_decompressed += out_buffer.pos;
+
+        if out_buffer.pos == 0 {
+            self.check_complete()?;
+        }
 
         Ok(out_buffer.pos)
     }
@@ -382,6 +415,10 @@ impl ZstdDecompressionReader {
         }
         self.bytes_decompressed += out_buffer.pos;
 
+        if out_buffer.pos == 0 {
+            self.check_complete()?;
+        }
+
         // TODO avoid buffer copy.
         let chunk = PyBytes::new(py, &dest_buffer);
         Ok(chunk.into_any())
@@ -415,6 +452,10 @@ impl ZstdDecompressionReader {
         }
 
         self.bytes_decompressed += out_buffer.pos;
+
+        if out_buffer.pos == 0 {
+            self.check_complete()?;
+        }
 
         Ok(out_buffer.pos)
     }

@@ -81,6 +81,45 @@ class TestDecompressor_stream_reader(unittest.TestCase):
             self.assertEqual(reader.read(0), b"")
             self.assertEqual(reader.read(), b"foo")
 
+    def test_read_truncated_after_exact_output_fill(self):
+        # Regression test: when a read exactly consumes all decompressed
+        # output, the reader must still confirm that the frame ended before
+        # reporting EOF. Otherwise trailing data (including the checksum) can
+        # go unverified.
+        source = b"foobar" * 600
+        cctx = zstd.ZstdCompressor(write_checksum=True)
+        frame = cctx.compress(source)
+        truncated = frame[:-4]
+        self.assertNotEqual(truncated, frame)
+
+        for source_read_size in (1, 7, len(truncated)):
+            dctx = zstd.ZstdDecompressor()
+            reader = dctx.stream_reader(truncated, read_size=source_read_size)
+
+            # The final read delivers all decompressed bytes without
+            # confirming the frame tail.
+            self.assertEqual(reader.read(len(source)), source)
+
+            # Asking for more output must surface the incomplete frame
+            # instead of reporting a clean EOF.
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                reader.read(1)
+
+    def test_read_empty_frame(self):
+        # A legal empty frame should read as a clean EOF, even though it
+        # produces no output.
+        frame = zstd.ZstdCompressor().compress(b"")
+
+        for source_read_size in (1, len(frame)):
+            for read_amount in (1, 128):
+                dctx = zstd.ZstdDecompressor()
+                reader = dctx.stream_reader(frame, read_size=source_read_size)
+
+                self.assertEqual(reader.read(read_amount), b"")
+                self.assertEqual(reader.read(read_amount), b"")
+
     def test_read_buffer(self):
         cctx = zstd.ZstdCompressor()
 
