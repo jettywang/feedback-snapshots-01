@@ -148,15 +148,45 @@ class WriterFactory(ABC):
         """
         pass
 
+    def publish(self, filename: str, product: Py7zIO) -> None:
+        """Commit *product* as the delivered output of member *filename*.
+
+        Called by py7zr once, after the member was fully decompressed and its
+        integrity check passed and after :meth:`Py7zIO.close` ran on
+        *product*. Factories that keep a manifest of delivered products should
+        register *product* here instead of in :meth:`create`, so a member whose
+        extraction fails is never listed as a successful product. The default
+        implementation is a no-op for backward compatibility with factories
+        that register eagerly in :meth:`create`.
+        """
+        return None
+
+    def abort(self, filename: str, product: Py7zIO) -> None:
+        """Discard the tentative output *product* of a failed member.
+
+        Called when decompression or integrity checking of *filename* raises,
+        before the :meth:`Py7zIO.close` completion hook of *product* is
+        invoked. The default implementation is a no-op.
+        """
+        return None
+
 
 class HashIOFactory(WriterFactory):
     def __init__(self):
-        self.products = {}
+        self.products: dict[str, HashIO] = {}
+        self._pending: dict[str, HashIO] = {}
 
     def create(self, filename: str) -> Py7zIO:
         product = HashIO(filename)
-        self.products[filename] = product
+        self._pending[filename] = product
         return product
+
+    def publish(self, filename: str, product: Py7zIO) -> None:
+        self._pending.pop(filename, None)
+        self.products[filename] = product  # type: ignore[assignment]
+
+    def abort(self, filename: str, product: Py7zIO) -> None:
+        self._pending.pop(filename, None)
 
     def get(self, filename: str) -> Py7zIO:
         return self.products[filename]
@@ -167,11 +197,19 @@ class BytesIOFactory(WriterFactory):
     def __init__(self, limit: int):
         self.limit = limit
         self.products: dict[str, Py7zBytesIO] = {}
+        self._pending: dict[str, Py7zBytesIO] = {}
 
     def create(self, filename: str) -> Py7zIO:
         product = Py7zBytesIO(filename, self.limit)
-        self.products[filename] = product
+        self._pending[filename] = product
         return product
+
+    def publish(self, filename: str, product: Py7zIO) -> None:
+        self._pending.pop(filename, None)
+        self.products[filename] = product  # type: ignore[assignment]
+
+    def abort(self, filename: str, product: Py7zIO) -> None:
+        self._pending.pop(filename, None)
 
     def get(self, filename):
         return self.products[filename]
@@ -233,14 +271,20 @@ class MemIO:
 
     def close(self) -> None:
         self._closed = True
-        if self._buf is not None:
+        product = self._buf
+        if product is not None:
             # The rewind exists so that seekable factory products (e.g.
             # BytesIOFactory) can be read back after extraction.  A non-seekable
             # destination (such as zipfile.ZipFile.open, see issue #703) cannot
             # be rewound and must not be asked to.
-            if getattr(self._buf, "seekable", lambda: True)():
-                self._buf.seek(0)
-            self._buf.close()
+            if getattr(product, "seekable", lambda: True)():
+                product.seek(0)
+            product.close()
+            # Drop py7zr's reference to the sink: the factory keeps the
+            # committed product (and its manifest).  publish() runs after the
+            # sink's own completion hook so a close-time failure aborts commit.
+            self._buf = None
+            self.factory.publish(self.fname, product)
 
     def seek(self, offset: int, whence: int = 0) -> int:
         if self._buf is None:
@@ -268,8 +312,14 @@ class MemIO:
             self.close()
         else:
             # extraction failed (e.g. CRC or decompression error); do not
-            # signal completion through Py7zIO.close()
+            # signal completion through Py7zIO.close(), and let the factory
+            # discard the tentative product so a failed member is never
+            # registered as a delivered output.
             self._closed = True
+            product = self._buf
+            self._buf = None
+            if product is not None:
+                self.factory.abort(self.fname, product)
 
 
 class NullIO(Py7zIO):

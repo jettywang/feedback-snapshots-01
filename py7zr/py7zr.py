@@ -39,11 +39,12 @@ import re
 import stat
 import sys
 import time
+import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 from multiprocessing import Process
 from shutil import ReadError
-from threading import Thread
+from threading import RLock, Thread
 from typing import IO, TYPE_CHECKING, Any, BinaryIO, Protocol, Tuple, TypedDict
 
 import multivolumefile
@@ -496,6 +497,10 @@ class SevenZipFile(contextlib.AbstractContextManager):
         self.mp = mp
         self.password_protected = password is not None
         self.max_extract_size = max_extract_size
+        # One handle keeps a shared source pointer, worker routing table and
+        # cached folder decompressors; concurrent consumers must run their
+        # extraction passes one at a time with isolated per-pass state.
+        self._extract_lock = RLock()
         if blocksize:
             self._block_size = blocksize
         else:
@@ -701,24 +706,29 @@ class SevenZipFile(contextlib.AbstractContextManager):
         writer_factory: WriterFactory | None = None,
         enable_symlink: bool = False,
     ) -> None:
-        if callback is None:
-            pass
-        elif isinstance(callback, ExtractCallback):
-            # Each reporter gets its own queue, so a stop sentinel left behind by an
-            # earlier reporter can never be consumed by this one.
-            self._stop_reporter()
-            self.q = queue.Queue()
-            self.reporterd = Thread(target=self.reporter, args=(callback, self.q), daemon=True)
-            self.reporterd.start()
-        else:
-            raise ValueError("Callback specified is not an instance of subclass of py7zr.callbacks.ExtractCallback class")
-        try:
-            self._extract_members(path, targets, callback, recursive, writer_factory, enable_symlink)
-        except BaseException:
-            # Do not leave the reporter running when extraction fails (e.g. a rejected symlink),
-            # so that reset() and a retry start from a clean state.
-            self._stop_reporter()
-            raise
+        with self._extract_lock:
+            if callback is None:
+                pass
+            elif isinstance(callback, ExtractCallback):
+                # Each reporter gets its own queue, so a stop sentinel left behind by an
+                # earlier reporter can never be consumed by this one.
+                self._stop_reporter()
+                self.q = queue.Queue()
+                self.reporterd = Thread(target=self.reporter, args=(callback, self.q), daemon=True)
+                self.reporterd.start()
+            else:
+                raise ValueError(
+                    "Callback specified is not an instance of subclass "
+                    "of py7zr.callbacks.ExtractCallback class"
+                )
+            try:
+                self._begin_extraction_pass()
+                self._extract_members(path, targets, callback, recursive, writer_factory, enable_symlink)
+            except BaseException:
+                # Do not leave the reporter running when extraction fails (e.g. a rejected symlink),
+                # so that reset() and a retry start from a clean state.
+                self._stop_reporter()
+                raise
 
     def _stop_reporter(self, check: bool = False) -> None:
         """Send the stop sentinel to the running reporter thread and wait for it (internal)."""
@@ -1473,6 +1483,20 @@ class SevenZipFile(contextlib.AbstractContextManager):
         self._fpclose()
         self._var_release()
 
+    def _begin_extraction_pass(self) -> None:
+        """Rewind the source and replace worker and decoder state for a pass.
+
+        Each extraction pass gets a fresh :class:`Worker` routing table and
+        fresh per-folder decompressors. This keeps back-to-back or serialized
+        concurrent passes on one handle from sharing a half-consumed solid
+        decompressor or stale output destinations.
+        """
+        self.fp.seek(self.pack_data_start)
+        self.worker = Worker(self.files, self.pack_data_start, self.header, self.mp)
+        if self.header.main_streams is not None and self.header.main_streams.unpackinfo.numfolders > 0:
+            for folder in self.header.main_streams.unpackinfo.folders:
+                folder.decompressor = None
+
     def reset(self) -> None:
         """Rewind a read-mode archive so it can be extracted again.
 
@@ -1480,11 +1504,7 @@ class SevenZipFile(contextlib.AbstractContextManager):
         decompressors. Has no effect in write modes.
         """
         if self.mode == "r":
-            self.fp.seek(self.pack_data_start)
-            self.worker = Worker(self.files, self.pack_data_start, self.header, self.mp)
-            if self.header.main_streams is not None and self.header.main_streams.unpackinfo.numfolders > 0:
-                for i, folder in enumerate(self.header.main_streams.unpackinfo.folders):
-                    folder.decompressor = None
+            self._begin_extraction_pass()
 
     def test(self) -> bool | None:
         """Check the CRCs of the compressed (packed) streams.
@@ -1651,6 +1671,26 @@ class Worker:
         q=None,
     ) -> None:
         """Extract worker method to handle 7zip folder and decompress each files."""
+        try:
+            self._extract_folders(fp, path, parallel, skip_notarget, q)
+        finally:
+            # The pass is over (including any folder worker threads, which are
+            # joined inside): drop output destinations and cached decompressor
+            # buffers so finished output objects can be reclaimed.
+            self.target_filepath.clear()
+            main_streams = getattr(self.header, "main_streams", None)
+            if main_streams is not None:
+                for folder in main_streams.unpackinfo.folders:
+                    folder.decompressor = None
+
+    def _extract_folders(
+        self,
+        fp: IO[bytes],
+        path: pathlib.Path | None,
+        parallel: bool,
+        skip_notarget=True,
+        q=None,
+    ) -> None:
         if hasattr(self.header, "main_streams") and self.header.main_streams is not None:
             src_end = self.src_start + self.header.main_streams.packinfo.packpositions[-1]
             numfolders = self.header.main_streams.unpackinfo.numfolders
@@ -1687,7 +1727,7 @@ class Worker:
                     if getattr(fp, "name", None) is None:
                         raise InternalError("Caught unknown variable status error")
                     filename: str = getattr(fp, "name", "")  # do not become "" but it is for type check.
-                    self.extract_single(open(filename, "rb"), empty_files, path, 0, 0, q)
+                    self.extract_single(filename, empty_files, path, 0, 0, q)
                     concurrent_tasks = []
                     exc_q: queue.Queue = queue.Queue()
                     max_workers = max(1, os.cpu_count() or 1)
@@ -1739,9 +1779,11 @@ class Worker:
         """
         if files is None:
             return
+        opened_fp: IO[bytes] | None = None
         try:
             if isinstance(fp, str):
                 fp = open(fp, "rb")
+                opened_fp = fp
             fp.seek(src_start)
             self._extract_single(fp, files, path, src_end, q, skip_notarget)
         except Exception as e:
@@ -1750,6 +1792,10 @@ class Worker:
             else:
                 exc_tuple = sys.exc_info()
                 exc_q.put(exc_tuple)
+        finally:
+            if opened_fp is not None:
+                with contextlib.suppress(OSError):
+                    opened_fp.close()
 
     def _extract_single(
         self,
@@ -1818,7 +1864,11 @@ class Worker:
                             else:
                                 raise Bad7zFile("Symlink point out of target directory.")
                     else:
-                        with fileish.open(mode="wb") as obfp:
+                        if isinstance(fileish, MemIO):
+                            output_context = fileish.open(mode="wb")
+                        else:
+                            output_context = self._atomic_published_output(fileish)
+                        with output_context as obfp:
                             crc32 = self.decompress(fp, f.folder, obfp, f.uncompressed, f.compressed, src_end, q)
                             if f.crc32 is not None and crc32 != f.crc32:
                                 raise CrcError(crc32, f.crc32, f.filename)
@@ -1844,6 +1894,30 @@ class Worker:
                 crc32 = self.decompress(fp, f.folder, ofp, f.uncompressed, f.compressed, src_end)
             if f.crc32 is not None and crc32 != f.crc32:
                 raise CrcError(crc32, f.crc32, f.filename)
+
+    @contextlib.contextmanager
+    def _atomic_published_output(self, fileish: pathlib.Path) -> collections.abc.Iterator[IO[bytes]]:
+        """Stream a file member into a sibling temporary file and publish it.
+
+        The destination path is replaced atomically only after the member has
+        been fully decompressed and its CRC verified. If extraction fails the
+        temporary file is removed, so a damaged member never leaves a partial
+        artifact at the requested output path and a previously published file
+        at that path is left untouched. The temporary file is opened with the
+        regular creation mode (subject to the process umask), matching a direct
+        ``open(destination, "wb")``; stored archive modes are applied afterwards
+        by the caller's metadata pass.
+        """
+        fileish.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = fileish.parent / f".py7zr-{os.getpid()}-{uuid.uuid4().hex}.tmp"
+        try:
+            with open(temporary_path, "wb") as output:
+                yield output
+            os.replace(temporary_path, fileish)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                temporary_path.unlink()
+            raise
 
     def decompress(
         self,
@@ -1871,7 +1945,11 @@ class Worker:
         """
         assert folder is not None
         out_remaining = size
-        max_block_size = get_memory_limit()
+        # Stream in fixed-size output chunks bounded by both the generic
+        # memory limit and the codec block size (1 MiB by default), instead of
+        # allowing a chunk as large as the memory limit (up to 128 MiB); this
+        # keeps peak RSS bounded while decompressing large or solid members.
+        max_block_size = min(get_memory_limit(), get_default_blocksize())
         crc32 = 0
         decompressor = folder.get_decompressor(compressed_size)
         previous_update_at = time.time()

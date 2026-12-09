@@ -69,6 +69,46 @@ with an additional ``size`` method:
    py7zr may extract members in worker threads, so your classes should be
    thread-safe.
 
+Product publication and failures
+---------------------------------
+
+A member output is committed only after its data was fully decompressed and
+its integrity check (CRC) passed. The ``close`` hook of the object returned
+by ``create`` runs on that successful path; when extraction fails py7zr does
+not call ``close`` and instead calls the factory's optional ``abort`` hook.
+The base :class:`py7zr.WriterFactory` implementations of ``publish`` and
+``abort`` are no-ops for backward compatibility with factories that register
+eagerly in ``create``. New manifests should register a product in
+``publish(filename, product)`` (or from the sink's ``close`` hook) and drop
+tentative products in ``abort``, so a damaged member is never listed as a
+delivered product. The built-in :class:`py7zr.io.BytesIOFactory` and
+:class:`py7zr.io.HashIOFactory` keep their ``products`` mapping to committed
+members only; a failed member stays in the internal pending set and is
+discarded.
+
+When extracting to disk, each regular member is first written to a hidden
+temporary file in the destination directory and atomically renamed onto the
+target path after verification; the temporary file is removed on failure and
+an already published file at the target path is left untouched.
+
+Parallel reads of one archive
+-----------------------------
+
+Several consumer threads may read different members of the same archive.
+Threads may either open their own :class:`~py7zr.SevenZipFile` on the same
+path or share one open handle and call
+:meth:`~py7zr.SevenZipFile.extract` with different ``targets``. Passes on a
+shared handle are serialized and each pass uses a fresh worker routing table
+and fresh folder decompressors, so a failure in one consumer (including a
+damaged shared solid-compression group) cannot corrupt another consumer's
+state: independent, integrity-checked members remain usable, while members
+that share a damaged solid stream raise a named
+:class:`py7zr.exceptions.CrcError` (or another
+:class:`py7zr.exceptions.ArchiveError`) identifying the member where the
+shared stream broke. Extraction streams in bounded chunks and releases output
+routing and decompressor buffers when a pass finishes, so finished output
+objects can be reclaimed.
+
 
 Example: keep data in memory
 ----------------------------
