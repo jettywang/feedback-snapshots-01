@@ -1,0 +1,1 @@
+{"command": ["python", "-c", "import os;print('LAB_OK',os.environ.get('LAB_OLD_HOST'),os.environ.get('LAB_NEW_HOST'))"], "peers": 1, "seconds": 75}

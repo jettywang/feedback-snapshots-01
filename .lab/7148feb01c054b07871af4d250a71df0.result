@@ -1,0 +1,1 @@
+{"code": 1, "error": "time=\"2026-12-10T05:03:45+08:00\" level=fatal msg=\"filesystem error\\nwrite /home/apple.guest/.local/share/nerdctl/filesystem-ops/55495c62-nerdctl-fs7148fe-52cd53a0-in-progress: no space left on device\"\n"}

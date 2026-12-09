@@ -1,0 +1,1 @@
+{"command": ["python", "-c", "print('LAB_RECOVERED')"], "peers": 1, "seconds": 45}

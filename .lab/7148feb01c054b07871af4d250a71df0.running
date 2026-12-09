@@ -1,0 +1,1 @@
+{"command": ["python", "-c", "import os,sys;print('lab ok',sys.version.split()[0]);print('OLD',os.environ.get('LAB_OLD_HOST'),os.environ.get('LAB_OLD_PORT'));print('NEW',os.environ.get('LAB_NEW_HOST'),os.environ.get('LAB_NEW_PORT'));import psycopg;print('psycopg',psycopg.__version__,psycopg.__file__)"], "peers": 1, "seconds": 60}
