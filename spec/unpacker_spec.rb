@@ -335,6 +335,88 @@ describe MessagePack::Unpacker do
     unpacker.feed(MessagePack.pack(symbolized_hash)).read.should == symbolized_hash
   end
 
+  context 'symbolize_keys text/bin/invalid key alignment' do
+    def encoded_pair(header_bytes, key_bytes, value_byte = 0x01)
+      [0x81].pack('C*') + header_bytes.pack('C*') + key_bytes.pack('C*') + [value_byte].pack('C*')
+    end
+
+    it 'symbolizes valid non-ASCII text keys with UTF-8 symbol encoding' do
+      data = MessagePack.pack({ '日本語' => 1, 'clé' => 2 })
+      h = MessagePack.unpack(data, symbolize_keys: true)
+      h[:日本語].should == 1
+      h[:clé].should == 2
+      h.keys.map(&:encoding).should include(Encoding::UTF_8)
+    end
+
+    it 'preserves binary wire keys as raw ASCII-8BIT symbols under symbolize_keys' do
+      data = [0x82, 0xc4, 0x02, 0x80, 0xff, 0x01, 0xa1, 0x63, 0x02].pack('C*')
+      h = MessagePack.unpack(data, symbolize_keys: true)
+      h.keys.first.should be_a(Symbol)
+      h.keys.first.encoding.should == Encoding::ASCII_8BIT
+      h.keys.first.to_s.bytes.should == [0x80, 0xff]
+      h[:c].should == 2
+    end
+
+    it 'leaves binary keys as ASCII-8BIT strings without symbolize_keys' do
+      data = encoded_pair([0xc4, 0x02], [0x80, 0xff])
+      h = MessagePack.unpack(data)
+      h.keys.first.should be_a(String)
+      h.keys.first.encoding.should == Encoding::ASCII_8BIT
+      h.keys.first.bytes.should == [0x80, 0xff]
+    end
+
+    it 'raises a stable EncodingError for malformed UTF-8 text keys from every entry' do
+      bad = encoded_pair([0xa2], [0x6b, 0xff])
+      expect { MessagePack.unpack(bad, symbolize_keys: true) }.to raise_error(EncodingError)
+
+      u = MessagePack::Unpacker.new(symbolize_keys: true)
+      u.feed(bad)
+      expect { u.read }.to raise_error(EncodingError)
+
+      u2 = MessagePack::Unpacker.new(symbolize_keys: true)
+      expect { u2.feed(bad); u2.each { } }.to raise_error(EncodingError)
+
+      u3 = MessagePack::Unpacker.new(symbolize_keys: true, key_cache: true)
+      u3.feed(bad)
+      expect { u3.each { } }.to raise_error(EncodingError)
+    end
+
+    it 'delivers the valid prefix maps before a malformed key in a stream' do
+      prefix = 3.times.map { |i| MessagePack.pack({ "k#{i}_é" => i }) }.join.b
+      bad = encoded_pair([0xa2], [0x6b, 0xff])
+      got = []
+      u = MessagePack::Unpacker.new(symbolize_keys: true)
+      expect { u.feed(prefix + bad); u.each { |o| got << o } }.to raise_error(EncodingError)
+      got.size.should == 3
+      got.each_with_index { |h, i| h.should == { :"k#{i}_é" => i } }
+    end
+
+    it 'assembles byte-chunked #read drains exactly like #each' do
+      data = MessagePack.pack({ 'a' => 1, 'é' => [2, 3] })
+      u = MessagePack::Unpacker.new(symbolize_keys: true)
+      result = nil
+      data.bytes.each do |b|
+        u.feed(b.chr(Encoding::BINARY))
+        begin
+          loop { result = u.read }
+        rescue EOFError
+        end
+      end
+      result.should == { :a => 1, :é => [2, 3] }
+    end
+
+    it 'keeps the open container across EOF from chunked #read instead of returning fragments' do
+      data = [0x82, 0xa1, 0x61, 0x01, 0xa1, 0x62, 0x02].pack('C*')
+      u = MessagePack::Unpacker.new(symbolize_keys: true)
+      u.feed(data.byteslice(0, 3))
+      expect { u.read }.to raise_error(EOFError)
+      u.feed(data.byteslice(3, 3))
+      expect { u.read }.to raise_error(EOFError)
+      u.feed(data.byteslice(6, 1))
+      u.read.should == { :a => 1, :b => 2 }
+    end
+  end
+
   it "msgpack str 8 type" do
     MessagePack.unpack([0xd9, 0x00].pack('C*')).should == ""
     MessagePack.unpack([0xd9, 0x00].pack('C*')).encoding.should == Encoding::UTF_8

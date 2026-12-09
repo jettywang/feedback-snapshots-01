@@ -1,0 +1,23 @@
+{
+  "tool": "task_verification/bench_ab.sh (interleaved paired A/B, 6 reps x 30000 records x 5 rounds)",
+  "streaming_median_rec_s": {
+    "pristine_median_of_reps": 1388545,
+    "fixed_median_of_reps": 1418702
+  },
+  "streaming_retention_median_ratio": 1.0217,
+  "streaming_paired_ratios": [
+    1.0378,
+    0.9935,
+    1.0124,
+    1.0224,
+    0.9796,
+    1.0797
+  ],
+  "oneshot_median_rec_s": {
+    "pristine": 899098,
+    "fixed": 911244
+  },
+  "oneshot_retention_ratio": 1.0135,
+  "gate": ">=0.90",
+  "verdict": "PASS"
+}

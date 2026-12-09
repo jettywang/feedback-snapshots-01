@@ -66,6 +66,21 @@ static int16_t INITIAL_BUFFER_CAPACITY_MAX = SHRT_MAX;
 
 static msgpack_rmem_t s_stack_rmem;
 
+/* Map-key policy shared by the contiguous fast path and the chunked slow
+ * path (and therefore by the record-wise and streaming entry points).
+ * MessagePack str keys are UTF-8 text: rb_str_intern gives the usual
+ * UTF-8/US-ASCII Symbol and rejects bytes that are not valid claimed UTF-8
+ * with EncodingError. MessagePack bin keys are ASCII-8BIT opaque bytes:
+ * interning preserves the raw bytes as a binary Symbol. Without
+ * symbolize_keys the decoded String is returned untouched. */
+static inline VALUE msgpack_intern_map_key(msgpack_unpacker_t *uk, int raw_type, VALUE key)
+{
+    if(uk->symbolize_keys && (raw_type == RAW_TYPE_STRING || raw_type == RAW_TYPE_BINARY)) {
+        return rb_str_intern(key);
+    }
+    return key;
+}
+
 #if !defined(HAVE_RB_HASH_NEW_CAPA)
 static inline VALUE rb_hash_new_capa_inline(long capa)
 {
@@ -358,13 +373,34 @@ static int read_raw_body_cont(msgpack_unpacker_t* uk)
     } while(length > 0);
 
     int ret;
-    if(uk->reading_raw_type == RAW_TYPE_STRING) {
+    int raw_type = uk->reading_raw_type;
+    if(raw_type == RAW_TYPE_STRING) {
         ENCODING_SET(uk->reading_raw, msgpack_rb_encindex_utf8);
+    }
+
+    if((raw_type == RAW_TYPE_STRING || raw_type == RAW_TYPE_BINARY) && is_reading_map_key(uk)) {
+        /* Same key policy as the contiguous fast path: the body was assembled
+         * across chunks (or resumed across feeds), but the wire type and the
+         * symbolize option decide the key exactly as in read_raw_body_begin.
+         * Malformed UTF-8 text makes rb_str_intern raise EncodingError here,
+         * propagating through the same Ruby exception channel in every entry. */
+        bool symbolized = uk->symbolize_keys;
+        VALUE key = msgpack_intern_map_key(uk, raw_type, uk->reading_raw);
+        uk->reading_raw = Qnil;
+        if(symbolized) {
+            ret = object_complete_frozen(uk, key);
+        } else {
+            ret = object_complete(uk, key);
+        }
+        return ret;
+    }
+
+    if(raw_type == RAW_TYPE_STRING) {
         ret = object_complete(uk, uk->reading_raw);
-    } else if (uk->reading_raw_type == RAW_TYPE_BINARY) {
+    } else if (raw_type == RAW_TYPE_BINARY) {
         ret = object_complete(uk, uk->reading_raw);
     } else {
-        ret = object_complete_ext(uk, uk->reading_raw_type, uk->reading_raw);
+        ret = object_complete_ext(uk, raw_type, uk->reading_raw);
     }
     uk->reading_raw = Qnil;
     return ret;
@@ -421,22 +457,32 @@ static inline int read_raw_body_begin(msgpack_unpacker_t* uk, int raw_type)
         if ((uk->optimized_symbol_ext_type && uk->symbol_ext_type == raw_type)) {
             VALUE symbol = msgpack_buffer_read_top_as_symbol(UNPACKER_BUFFER_(uk), length, raw_type != RAW_TYPE_BINARY);
             ret = object_complete_frozen(uk, symbol);
-        } else if (is_reading_map_key(uk) && raw_type == RAW_TYPE_STRING) {
-           /* don't use zerocopy for hash keys but get a frozen string directly
-            * because rb_hash_aset freezes keys and it causes copying */
+        } else if (is_reading_map_key(uk) && (raw_type == RAW_TYPE_STRING || raw_type == RAW_TYPE_BINARY)) {
+           /* Hash keys are read as frozen values directly because
+            * rb_hash_aset freezes keys and a zerocopy substring would then
+            * be copied. Text (str) keys are UTF-8 and binary (bin) keys are
+            * ASCII-8BIT; under symbolize_keys both are interned with their
+            * own encoding (malformed UTF-8 text raises EncodingError from
+            * rb_str_intern), while without the option they stay Strings.
+            * The same policy runs in read_raw_body_cont for bodies spanning
+            * chunks, so the per-record and streaming entries classify keys
+            * alike without adding per-key protection overhead. */
             VALUE key;
+            bool is_text = (raw_type == RAW_TYPE_STRING);
+
             if (uk->symbolize_keys) {
-                if (uk->use_key_cache) {
+                if (is_text && uk->use_key_cache) {
                     key = msgpack_buffer_read_top_as_interned_symbol(UNPACKER_BUFFER_(uk), &uk->key_cache, length);
                 } else {
-                    key = msgpack_buffer_read_top_as_symbol(UNPACKER_BUFFER_(uk), length, true);
+                    VALUE raw = msgpack_buffer_read_top_as_string(UNPACKER_BUFFER_(uk), length, true, is_text);
+                    key = msgpack_intern_map_key(uk, raw_type, raw);
                 }
                 ret = object_complete_frozen(uk, key);
             } else {
-                if (uk->use_key_cache) {
+                if (uk->use_key_cache && is_text) {
                     key = msgpack_buffer_read_top_as_interned_string(UNPACKER_BUFFER_(uk), &uk->key_cache, length);
                 } else {
-                    key = msgpack_buffer_read_top_as_string(UNPACKER_BUFFER_(uk), length, true, true);
+                    key = msgpack_buffer_read_top_as_string(UNPACKER_BUFFER_(uk), length, true, is_text);
                 }
 
                 ret = object_complete(uk, key);
@@ -853,7 +899,9 @@ int msgpack_unpacker_read(msgpack_unpacker_t* uk, size_t target_stack_depth)
                 break;
             case STACK_TYPE_MAP_VALUE:
                 if(uk->symbolize_keys && rb_type(top->key) == T_STRING) {
-                    /* here uses rb_str_intern instead of rb_intern so that Ruby VM can GC unused symbols */
+                    /* here uses rb_str_intern instead of rb_intern so that Ruby VM can GC unused symbols.
+                     * Raw str/bin keys are already classified (and usually already Symbols) when their
+                     * body completes; this also covers any String key produced by an extension. */
                     rb_hash_aset(top->object, rb_str_intern(top->key), uk->last_object);
                 } else {
                     rb_hash_aset(top->object, top->key, uk->last_object);

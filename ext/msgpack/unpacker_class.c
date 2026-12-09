@@ -207,6 +207,16 @@ static VALUE Unpacker_read(VALUE self)
     msgpack_unpacker_t *uk = MessagePack_Unpacker_get(self);
 
     int r = msgpack_unpacker_read(uk, 0);
+    if(r == PRIMITIVE_EOF) {
+        /* EOF while a container/raw value is only partially buffered is a
+         * resumable "need more data" condition for chunked feeds. Unlike the
+         * fatal parse errors below, do not rewind the parser stack here:
+         * Unpacker#each keeps it across PRIMITIVE_EOF and so must #read,
+         * otherwise the next read exposes the open map/array's fragments as
+         * separate objects and key classification diverges between the
+         * record-wise and streaming entry points. */
+        rb_raise(rb_eEOFError, "end of buffer reached");
+    }
     if(r < 0) {
         raise_unpacker_error(uk, r);
     }

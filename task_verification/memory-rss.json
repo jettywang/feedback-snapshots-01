@@ -1,0 +1,9 @@
+{
+  "baseline_peak_rss_mib": 16.45,
+  "acceptance_peak_rss_mib": 19.58,
+  "extra_peak_rss_mib": 3.13,
+  "budget_mib": 12,
+  "within_budget": true,
+  "baseline_status": 0,
+  "acceptance_status": 0
+}
