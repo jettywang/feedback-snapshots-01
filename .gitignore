@@ -23,3 +23,6 @@ env/
 typings/
 site/
 rabbitmq/
+# Cutover lab scenario run artifacts (ledgers, verdicts, memory reports)
+.cutover-run/
+.lab/
