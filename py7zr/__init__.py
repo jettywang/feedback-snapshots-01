@@ -25,6 +25,7 @@ from py7zr.exceptions import (
     UnsupportedCompressionMethodError,
 )
 from py7zr.io import Py7zIO, WriterFactory
+from py7zr.catalog import Catalog, CatalogEntry, CatalogStatus, read_catalog
 from py7zr.properties import (
     CHECK_CRC32,
     CHECK_CRC64,
@@ -60,6 +61,10 @@ __all__ = [
     "ArchiveInfo",
     "FileInfo",
     "SevenZipFile",
+    "Catalog",
+    "CatalogEntry",
+    "CatalogStatus",
+    "read_catalog",
     "is_7zfile",
     "pack_7zarchive",
     "unpack_7zarchive",

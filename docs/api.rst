@@ -47,6 +47,26 @@ Information Objects
 .. autoclass:: py7zr.FileInfo
 
 
+.. _catalog-object:
+
+Metadata-Only Catalog
+=====================
+
+.. autofunction:: py7zr.read_catalog
+
+.. autoclass:: py7zr.Catalog
+   :members:
+   :member-order: bysource
+
+.. autoclass:: py7zr.CatalogEntry
+   :members:
+   :member-order: bysource
+
+.. autoclass:: py7zr.CatalogStatus
+   :members:
+   :member-order: bysource
+
+
 Functions
 =========
 

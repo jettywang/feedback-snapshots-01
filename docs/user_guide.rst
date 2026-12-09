@@ -201,6 +201,31 @@ Here is a simple example to make 7-zip archive.
         archive.writeall("target/")
 
 
+Inspect directory metadata only
+-------------------------------
+
+Use :func:`py7zr.read_catalog` when an archive is being ingested and you only
+need its directory, not its contents.  It parses the header without
+decompressing a single payload member, so the cost is independent of the
+uncompressed size of the members.
+
+Each result carries an explicit :class:`py7zr.CatalogStatus`.  A plain header,
+or an encoded header authenticated by an inner digest, is ``TRUSTED``.  An
+encoded header without an inner digest can still be listed but is only
+``PARTIAL``; a structurally damaged header raises :class:`py7zr.Bad7zFile`
+(or returns a ``CORRUPT`` catalog when ``strict=False``) and never reports
+success.
+
+.. code-block:: python
+
+    import py7zr
+
+    catalog = py7zr.read_catalog("Archive.7z")
+    if catalog.is_usable():
+        names = catalog.names            # payload is never expanded
+        trusted = catalog.is_trusted()   # False for a digest-less encoded header
+
+
 Append files to archive
 -----------------------
 

@@ -1130,9 +1130,27 @@ class Header:
     :ivar _initialized: ``True`` if the header has been initialized for
         writing via ``initialize()``.
     :ivar filters: Compression filter configuration for header encoding.
+    :ivar encoded: ``True`` when the header database was stored as an encoded
+        (compressed and/or encrypted) header rather than a plain header.
+    :ivar digest_verified: ``True`` when an encoded header's decoded bytes were
+        authenticated by an embedded folder CRC. ``False`` for a plain header
+        (authenticated by the signature header CRC) or for an encoded header
+        that carries no inner digest and therefore cannot be independently
+        authenticated.
     """
 
-    __slot__ = ["solid", "main_streams", "files_info", "size", "_start_pos", "_initialized", "filters"]
+    __slots__ = [
+        "solid",
+        "main_streams",
+        "files_info",
+        "size",
+        "_start_pos",
+        "_initialized",
+        "filters",
+        "password",
+        "encoded",
+        "digest_verified",
+    ]
 
     def __init__(self) -> None:
         self.solid: bool = False
@@ -1143,6 +1161,8 @@ class Header:
         self.password: str | None = None
         self._initialized: bool = False
         self.filters: list[dict[str, int]] | None = None
+        self.encoded: bool = False
+        self.digest_verified: bool = False
 
     @classmethod
     def retrieve(cls, fp: BinaryIO, buffer: BytesIO, start_pos: int, password=None):
@@ -1163,17 +1183,21 @@ class Header:
             # empty archive
             return
         if pid == PROPERTY.HEADER:
+            self.encoded = False
+            self.digest_verified = False
             self._extract_header_info(buffer)
             return
         if pid != PROPERTY.ENCODED_HEADER:
             raise TypeError(f"Unknown field: {repr(pid)}")  # pragma: no-cover
         # get from encoded header
+        self.encoded = True
         streams = HeaderStreamsInfo.retrieve(buffer)
         if not streams.packinfo.packsizes or not streams.unpackinfo.folders:
             raise Bad7zFile("encoded header without packed stream")
         buffer2 = io.BytesIO()
         src_start = self._start_pos
         decoded_size = 0
+        verified_folders = 0
         for folder in streams.unpackinfo.folders:
             uncompressed = folder.unpacksizes
             if not isinstance(uncompressed, (list, tuple)):
@@ -1206,7 +1230,12 @@ class Header:
                 streams.packinfo.enable_digests = True
                 if folder.crc != calculate_crc32(folder_data):
                     raise Bad7zFile("invalid block data")
+                verified_folders += 1
             buffer2.write(folder_data)
+        # The signature-header CRC only authenticates the encoded bytes, not the
+        # decoded header, so an encoded header is independently trustworthy only
+        # when every decoded folder carried a matching embedded digest.
+        self.digest_verified = verified_folders == len(streams.unpackinfo.folders)
         buffer2.seek(0, 0)
         pid = buffer2.read(1)
         if pid != PROPERTY.HEADER:
