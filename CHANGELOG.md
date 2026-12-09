@@ -3,6 +3,15 @@ Changelog
 
 ## Master
 
+* `SqliteStorage` now tracks dequeued tasks in a durable claim ledger with
+  deterministic owner identity and a lease. A worker that dies after claiming
+  a task but before persisting its result no longer loses the task: claims
+  owned by exited processes (or expired leases) are recovered automatically
+  on storage open and at the start of each dequeue, releasing unfinished work
+  back to the queue in its original priority/order position and settling work
+  whose result was already persisted. Huey acknowledges claims after task
+  dispatch. Added `SqliteStorage.recover_claims()` and `inflight_size()`.
+
 [View commits](https://github.com/coleifer/huey/compare/3.5.4...master)
 
 ## 3.5.4

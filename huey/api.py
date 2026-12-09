@@ -373,7 +373,13 @@ class Huey(object):
     def dequeue(self):
         data = self.storage.dequeue()
         if data is not None:
-            return self.deserialize_task(data)
+            task = self.deserialize_task(data)
+            # Let crash recovery correlate the durable claim with the result
+            # key (the task id) that execute() will persist.
+            bind_claim_key = getattr(self.storage, 'bind_claim_key', None)
+            if bind_claim_key is not None:
+                bind_claim_key(task.id)
+            return task
 
     def put(self, key, data):
         return self.storage.put_data(key, self.serializer.serialize(data))
@@ -411,6 +417,18 @@ class Huey(object):
                 datetime.datetime.now())
 
     def execute(self, task, timestamp=None):
+        try:
+            return self._execute_dispatch(task, timestamp)
+        finally:
+            # The dequeue claim represents this delivery attempt. Settle it
+            # once dispatch has finished (result persisted, retries requeued,
+            # or the task routed to the schedule/revoked/expired). Storage
+            # backends without claim tracking provide no ack_claim method.
+            ack_claim = getattr(self.storage, 'ack_claim', None)
+            if ack_claim is not None:
+                ack_claim()
+
+    def _execute_dispatch(self, task, timestamp=None):
         if timestamp is None:
             timestamp = self._get_timestamp()
 

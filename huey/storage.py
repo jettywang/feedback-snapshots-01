@@ -6,6 +6,7 @@ import itertools
 import os
 import re
 import shutil
+import socket
 try:
     import sqlite3
 except ImportError:
@@ -13,6 +14,7 @@ except ImportError:
 import struct
 import threading
 import time
+import uuid
 
 try:
     import cysqlite
@@ -870,19 +872,51 @@ class SqliteStorage(BaseSqlStorage):
                      'queue text not null, key text not null, '
                      'value integer not null default 0, '
                      'primary key(queue, key))')
+    # Durable claim ledger. A row is inserted when a worker takes a task and is
+    # removed only once the work is settled (result persisted and acknowledged)
+    # or the claim is reconciled during crash recovery. The matching ``task``
+    # row stays in the queue table while the claim is outstanding, so the task
+    # identity remains readable from a fresh connection even if the worker dies
+    # between claiming and writing its result.
+    table_claim = ('create table if not exists task_claim ('
+                   'id integer not null primary key, '
+                   'queue text not null, '
+                   'owner text not null, '
+                   'owner_pid integer not null, '
+                   'owner_host text not null, '
+                   'token text not null unique, '
+                   'result_key text, '
+                   'claimed_at real not null, '
+                   'lease_until real not null, '
+                   'attempts integer not null default 1)')
+    index_claim_queue = ('create index if not exists task_claim_queue '
+                         'on task_claim (queue)')
+    index_claim_lease = ('create index if not exists task_claim_lease '
+                         'on task_claim (queue, lease_until)')
     ddl = [table_kv, table_sched, index_sched, table_task, index_task,
-           table_counter, drop_index_task]
+           table_counter, drop_index_task, table_claim, index_claim_queue,
+           index_claim_lease]
 
     def __init__(self, name='huey', filename='huey.db', cache_mb=8,
                  fsync=None, journal_mode='wal', timeout=5, strict_fifo=False,
-                 create_tables=True, **kwargs):
+                 claim_lease=30.0, create_tables=True, **kwargs):
         self.filename = filename
         self._cache_mb = cache_mb
         self._fsync = fsync
         self._journal_mode = journal_mode
         self._timeout = timeout  # Busy timeout in seconds, default is 5.
+        # A claim whose owner process is still alive is left alone. A claim
+        # whose owner is gone is recovered immediately; claims from a live but
+        # stalled worker are reclaimed once the lease expires.
+        self._claim_lease = float(claim_lease)
+        self._owner_host = socket.gethostname()
+        self._owner_pid = os.getpid()
+        self.owner_id = '%s:%s:%s' % (
+            self._owner_host, self._owner_pid, uuid.uuid4().hex[:12])
+        # Per-thread handle to the claim acquired by the current dequeue() so
+        # the same worker loop can acknowledge it after executing the task.
+        self._claim_local = threading.local()
         self._conn_kwargs = kwargs
-
         # By default Sqlite may reuse rowids when rows are removed. This means
         # that SqliteHuey may not strictly be a FIFO. If strict FIFO ordering
         # is needed, then we will utilize Sqlite's AUTOINCREMENT functionality,
@@ -900,7 +934,22 @@ class SqliteStorage(BaseSqlStorage):
 
         super(SqliteStorage, self).__init__(name, create_tables=create_tables)
 
+    def _refresh_owner_identity(self):
+        # Process-based consumers fork worker processes after the storage is
+        # constructed. The inherited owner identity would otherwise record the
+        # parent's pid, so adopt a fresh identity whenever a connection is
+        # created inside a different process.
+        pid = os.getpid()
+        if pid == self._owner_pid:
+            return
+        self._owner_pid = pid
+        self._owner_host = socket.gethostname()
+        self.owner_id = '%s:%s:%s' % (
+            self._owner_host, pid, uuid.uuid4().hex[:12])
+        self._claim_local = threading.local()
+
     def _create_connection(self):
+        self._refresh_owner_identity()
         conn = sqlite3.connect(self.filename, timeout=self._timeout,
                                check_same_thread=False,
                                **self._conn_kwargs)
@@ -933,28 +982,210 @@ class SqliteStorage(BaseSqlStorage):
         self.sql('insert into task (queue, data, priority) values (?, ?, ?)',
                  (self.name, self.to_blob(data), priority or 0), commit=True)
 
+    def initialize_schema(self):
+        with self.db(commit=True, close=True) as curs:
+            for sql in self.ddl:
+                curs.execute(sql)
+            # Reopen/recovery path: reconcile any claims left behind by a
+            # worker process that died before settling its task.
+            self._recover_claims(curs, time.time())
+
+    @staticmethod
+    def _pid_is_alive(pid):
+        try:
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            # Uncertain (e.g. unsupported platform); treat the owner as live
+            # and let the lease bound how long the claim is retained.
+            return True
+        return True
+
+    def _claim_is_stale(self, owner, owner_pid, owner_host, lease_until, now):
+        if owner == self.owner_id:
+            # This storage instance (and its worker threads) owns the claim.
+            # It is only reclaimable once the lease expires, which covers a
+            # wedged worker thread without stealing live in-flight work.
+            return lease_until <= now
+        if owner_host != self._owner_host:
+            # The owner ran on another host; PID liveness is not meaningful.
+            return lease_until <= now
+        if not self._pid_is_alive(owner_pid):
+            # Deterministic ownership: the claiming process is gone, so the
+            # claim is recovered immediately rather than waiting on a lease.
+            return True
+        return lease_until <= now
+
+    def _claim_result_exists(self, curs, claim_id, result_key):
+        if result_key is not None:
+            row = curs.execute(
+                'select 1 from kv where queue = ? and key = ? limit 1',
+                (self.name, result_key)).fetchone()
+            if row is not None:
+                return True
+        # Storage-level callers (and the cross-process crash checks) commonly
+        # persist the result under the task payload/number itself.
+        task_row = curs.execute(
+            'select data from task where id = ? and queue = ?',
+            (claim_id, self.name)).fetchone()
+        if task_row is not None:
+            row = curs.execute(
+                'select 1 from kv where queue = ? and key = ? limit 1',
+                (self.name, task_row[0])).fetchone()
+            if row is not None:
+                return True
+        return False
+
+    def _recover_claims(self, curs, now):
+        # Only inspect claims that cannot belong to a live claim by this
+        # instance and expired leases. Claims owned by the current instance
+        # with a valid lease are our own in-flight work and are untouched.
+        rows = curs.execute(
+            'select id, owner, owner_pid, owner_host, token, result_key, '
+            'lease_until from task_claim where queue = ? and '
+            '(owner <> ? or lease_until <= ?)',
+            (self.name, self.owner_id, now)).fetchall()
+
+        reconciled = 0
+        for claim_id, owner, owner_pid, owner_host, token, result_key, \
+                lease_until in rows:
+            if not self._claim_is_stale(owner, owner_pid, owner_host,
+                                        lease_until, now):
+                continue
+
+            if self._claim_result_exists(curs, claim_id, result_key):
+                # The work finished and its result was durably persisted
+                # before the worker died. Keep the result and settle the
+                # claim + queue row so the task is never delivered twice.
+                curs.execute('delete from task_claim where id = ? and '
+                             'queue = ?', (claim_id, self.name))
+                curs.execute('delete from task where id = ? and queue = ?',
+                             (claim_id, self.name))
+            else:
+                # The task never reached a durable result: release ownership
+                # so the retained queue row becomes claimable again, preserving
+                # its original priority and id for ordering reconciliation.
+                curs.execute('delete from task_claim where id = ? and '
+                             'queue = ?', (claim_id, self.name))
+            reconciled += 1
+        return reconciled
+
+    def recover_claims(self):
+        """
+        Reconcile all outstanding claims for this queue.
+
+        Claims whose owner process has exited (or whose lease has expired) are
+        either released back to the ready queue or, when a result is already
+        persisted, settled as completed. Returns the number of claims
+        reconciled. Recovery also runs automatically when the storage is
+        initialized and at the start of every dequeue transaction.
+        """
+        with self.db(commit=True) as curs:
+            return self._recover_claims(curs, time.time())
+
+    def inflight_size(self):
+        """Number of tasks currently held by an outstanding claim."""
+        return self.sql('select count(id) from task_claim where queue = ?',
+                        (self.name,), results=True)[0][0]
+
+    def bind_claim_key(self, result_key):
+        """
+        Associate the claim acquired on the calling thread with the result key
+        Huey will write (the task id). Used so crash recovery can recognize a
+        result that was persisted after the claim but before acknowledgment.
+        """
+        token = getattr(self._claim_local, 'token', None)
+        if token is None or result_key is None:
+            return False
+        with self.db(commit=True) as curs:
+            curs.execute('update task_claim set result_key = ? '
+                         'where token = ? and queue = ?',
+                         (str(result_key), token, self.name))
+            return curs.rowcount == 1
+
+    def ack_claim(self, result_key=None):
+        """
+        Settle the claim held by the calling thread (or the claim matching
+        ``result_key``): remove the claim ledger row and the corresponding
+        ready-queue row. Called by Huey after a task has been dispatched and
+        its result (if any) persisted.
+        """
+        token = getattr(self._claim_local, 'token', None)
+        self._claim_local.token = None
+        self._claim_local.claim_id = None
+        if token is None and result_key is None:
+            return False
+
+        with self.db(commit=True) as curs:
+            if token is not None:
+                row = curs.execute(
+                    'select id from task_claim where token = ? and queue = ?',
+                    (token, self.name)).fetchone()
+            else:
+                row = curs.execute(
+                    'select id from task_claim where result_key = ? and '
+                    'queue = ?', (str(result_key), self.name)).fetchone()
+            if row is None:
+                return False
+            claim_id = row[0]
+            curs.execute('delete from task_claim where id = ? and queue = ?',
+                         (claim_id, self.name))
+            curs.execute('delete from task where id = ? and queue = ?',
+                         (claim_id, self.name))
+            return True
+
     def dequeue(self):
         # Quick check without the full exclusive lock.
         if not self.sql('select 1 from task where queue = ? limit 1',
                         (self.name,), results=True):
             return
 
+        now = time.time()
         with self.db(commit=True) as curs:
-            curs.execute('select id, data from task where queue = ? '
-                         'order by priority desc, id limit 1', (self.name,))
+            # Recover claims from dead/expired owners first so a crash victim
+            # re-enters the ordering as part of this same claim transaction.
+            self._recover_claims(curs, now)
+
+            # A task is claimable only when it has no outstanding claim. The
+            # select and the claim insert run in one exclusive transaction, so
+            # concurrent workers can never take the same task.
+            curs.execute(
+                'select t.id, t.data from task t where t.queue = ? and '
+                'not exists (select 1 from task_claim c where c.id = t.id '
+                'and c.queue = t.queue) '
+                'order by t.priority desc, t.id limit 1',
+                (self.name,))
             result = curs.fetchone()
-            if result is not None:
-                tid, data = result
-                curs.execute('delete from task where id = ?', (tid,))
-                if curs.rowcount == 1:
-                    return data
+            if result is None:
+                return
+
+            task_id, data = result
+            token = uuid.uuid4().hex
+            curs.execute(
+                'insert into task_claim (id, queue, owner, owner_pid, '
+                'owner_host, token, result_key, claimed_at, lease_until, '
+                'attempts) values (?, ?, ?, ?, ?, ?, NULL, ?, ?, 1)',
+                (task_id, self.name, self.owner_id, self._owner_pid,
+                 self._owner_host, token, now, now + self._claim_lease))
+            self._claim_local.token = token
+            self._claim_local.claim_id = task_id
+            return data
 
     def queue_size(self):
-        return self.sql('select count(id) from task where queue=?',
-                        (self.name,), results=True)[0][0]
+        # Tasks with an outstanding claim are already owned by a worker and
+        # are not part of the ready queue.
+        return self.sql(
+            'select count(t.id) from task t where t.queue = ? and not exists '
+            '(select 1 from task_claim c where c.id = t.id and '
+            'c.queue = t.queue)', (self.name,), results=True)[0][0]
 
     def enqueued_items(self, limit=None):
-        sql = 'select data from task where queue=? order by priority desc, id'
+        sql = ('select t.data from task t where t.queue = ? and not exists '
+               '(select 1 from task_claim c where c.id = t.id and '
+               'c.queue = t.queue) order by t.priority desc, t.id')
         params = (self.name,)
         if limit is not None:
             sql += ' limit ?'
@@ -963,7 +1194,10 @@ class SqliteStorage(BaseSqlStorage):
         return [i for i, in self.sql(sql, params, results=True)]
 
     def flush_queue(self):
-        self.sql('delete from task where queue=?', (self.name,), commit=True)
+        with self.db(commit=True) as curs:
+            curs.execute('delete from task where queue = ?', (self.name,))
+            curs.execute('delete from task_claim where queue = ?',
+                         (self.name,))
 
     def add_to_schedule(self, data, ts):
         params = (self.name, self.to_blob(data), ts.timestamp())
@@ -1103,6 +1337,7 @@ class CySqliteStorage(SqliteStorage):
             **kwargs)
 
     def _create_connection(self):
+        self._refresh_owner_identity()
         conn = cysqlite.connect(
             self.filename,
             timeout=self._timeout,

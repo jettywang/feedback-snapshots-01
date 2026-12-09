@@ -2429,7 +2429,7 @@ Huey comes with several built-in storage implementations:
     automatically cleaned-up.
 
 
-.. py:class:: SqliteStorage(name='huey', filename='huey.db', cache_mb=8, fsync=None, journal_mode='wal', timeout=5, strict_fifo=False, create_tables=True, **kwargs)
+.. py:class:: SqliteStorage(name='huey', filename='huey.db', cache_mb=8, fsync=None, journal_mode='wal', timeout=5, strict_fifo=False, claim_lease=30.0, create_tables=True, **kwargs)
 
     :param str name: namespace for storage.
     :param str filename: sqlite database filename.
@@ -2447,9 +2447,31 @@ Huey comes with several built-in storage implementations:
         FIFO. By default, Sqlite may reuse rowids for deleted tasks, which can
         cause tasks to be run in a different order than the order in which they
         were enqueued.
+    :param float claim_lease: number of seconds an outstanding claim remains
+        valid for a live owner that stops heartbeating. Claims owned by a
+        process that has exited are recovered immediately regardless of the
+        lease.
     :param bool create_tables: create tables if they do not exist.
     :param kwargs: Additional keyword arguments passed to the ``sqlite3``
         connection constructor.
+
+    When a worker dequeues a task the queue row is not deleted immediately.
+    Instead the task is atomically marked with a durable *claim* (owner
+    identity, process id, unique token and lease deadline) in the
+    ``task_claim`` table while the original ``task`` row — including its
+    priority and id — is retained. After the task executes and its result is
+    persisted, Huey acknowledges the claim and both the claim and queue row
+    are removed. If the worker process dies after claiming but before the
+    result is written, reopening the storage (or the next dequeue
+    transaction) reconciles the stale claim: the unfinished task is released
+    back to the ready queue in its original priority/order position. If a
+    result was already persisted under the task id (or the task payload),
+    recovery settles the claim as completed and keeps the result, so the task
+    is never delivered twice. Recovery runs automatically during schema
+    initialization and at the start of every :py:meth:`~SqliteStorage.dequeue`
+    transaction; it can also be triggered explicitly with
+    :py:meth:`~SqliteStorage.recover_claims`. :py:meth:`~SqliteStorage.inflight_size`
+    reports the number of currently outstanding claims.
 
 
 .. py:class:: CySqliteStorage(name='huey', filename='huey.db', pragmas=None, timeout=5, strict_fifo=False, create_tables=True, **kwargs)
