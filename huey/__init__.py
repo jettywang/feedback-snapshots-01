@@ -16,6 +16,8 @@ from huey.api import SqliteHuey
 from huey.api import chord
 from huey.api import crontab
 from huey.api import group
+from huey.contrib.cutover import CutoverHuey
+from huey.contrib.cutover import DualStorage
 from huey.exceptions import CancelExecution
 from huey.exceptions import RetryTask
 from huey.utils import Error
