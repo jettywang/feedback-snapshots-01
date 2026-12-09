@@ -186,6 +186,41 @@ If all of your models are sharded, you can set all models to use the plugin via:
 
   Sequel::Model.plugin :sharding
 
+=== Lock Generations During Shard Cutover
+
+When records are copied between independent databases during an online
+cutover, the copied row keeps the original +lock_version+, even though it is
+a different logical generation of the record.  The optimistic_locking plugin
+alone cannot distinguish these rows, so an object read before the cutover can
+write back over a newer row that happens to have the same version number.
+
+The optimistic_locking plugin's +:lock_generation_column+ option ties a
+write-back to the exact logical generation that was read:
+
+  class Rainbow < Sequel::Model(:hashes)
+    plugin :sharding
+    plugin :optimistic_locking, lock_generation_column: :lock_generation
+  end
+
+The +lock_generation+ column should hold a stable identifier for the row's
+origin generation (for example, a UUID).  New rows get a fresh generation
+automatically.  When copying rows to a new authoritative shard, give the copy
+a fresh generation so that write-backs based on the source cannot match the
+copy:
+
+  Rainbow.dataset_with_new_lock_generation(source_dataset)
+
+or, for rows already copied without a distinct generation (run while writes
+are quiesced):
+
+  Rainbow.regenerate_lock_generation(target_dataset)
+
+With generations, an update or delete is accepted only if both the lock
+version and the generation still match the values read.  A same-number row
+from an independent database, a late receipt from an object that read an
+older generation, and an object with an unknown generation all raise
+Sequel::NoExistingObject instead of overwriting current data.
+
 === server_block Extension
 
 By default, you must specify the server/shard you want to use for every dataset/action,
