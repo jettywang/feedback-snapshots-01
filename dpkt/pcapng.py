@@ -129,20 +129,37 @@ class _PcapngBlock(dpkt.Packet):
 
     def _do_unpack_options(self, buf, oo=None):
         self.opts = []
+        self.incomplete_opts = []
         self.data = ''
         oo = oo or self.__hdr_len__ - 4  # options offset
         ol = self.len - oo - 4  # length
 
         opts_buf = buf[oo:oo + ol]
+        opts_start = len(opts_buf)
         while opts_buf:
-            opt = (PcapngOptionLE(opts_buf) if self.__hdr_fmt__[0] == '<'
-                   else PcapngOption(opts_buf))
-            self.opts.append(opt)
+            offset = opts_start - len(opts_buf)
+            try:
+                opt = (PcapngOptionLE(opts_buf) if self.__hdr_fmt__[0] == '<'
+                       else PcapngOption(opts_buf))
+            except dpkt.NeedData:
+                # the option's declared value (or its padding) runs past the
+                # option area: report it separately instead of exposing a
+                # partial option or silently treating padding as data
+                if len(opts_buf) >= 4:
+                    code, opt_len = struct_unpack(self.__hdr_fmt__[0] + 'HH',
+                                                  opts_buf[:4])
+                    self.incomplete_opts.append(
+                        PcapngIncompleteOption(opts_buf, code=code,
+                                               declared_len=opt_len, offset=offset))
+                else:
+                    self.incomplete_opts.append(
+                        PcapngIncompleteOption(opts_buf, offset=offset))
+                break
 
+            self.opts.append(opt)
             opts_buf = opts_buf[len(opt):]
             if opt.code == PCAPNG_OPT_ENDOFOPT:
                 break
-
         # duplicate total length field
         self._len = struct_unpack(self.__hdr_fmt__[0] + 'I', buf[-4:])[0]
         if self._len != self.len:
@@ -151,9 +168,15 @@ class _PcapngBlock(dpkt.Packet):
     def _do_pack_options(self):
         if not getattr(self, 'opts', None):
             return b''
+        opts_buf = b''.join(bytes(o) for o in self.opts)
         if self.opts[-1].code != PCAPNG_OPT_ENDOFOPT:
-            raise dpkt.PackError('options must end with opt_endofopt')
-        return b''.join(bytes(o) for o in self.opts)
+            if not getattr(self, 'incomplete_opts', None):
+                raise dpkt.PackError('options must end with opt_endofopt')
+            # the original list ended at an incomplete option: keep only the
+            # complete ones and close the list, so saving never introduces an
+            # entry that was not in the source
+            opts_buf += struct_pack(self.__hdr_fmt__[0] + 'HH', PCAPNG_OPT_ENDOFOPT, 0)
+        return opts_buf
 
     def __bytes__(self):
         opts_buf = self._do_pack_options()
@@ -169,12 +192,40 @@ class _PcapngBlock(dpkt.Packet):
         if not getattr(self, 'opts', None):
             return self.__hdr_len__
 
-        opts_len = sum(len(o) for o in self.opts)
+        opts_len = len(self._do_pack_options())
         return self.__hdr_len__ + opts_len
 
 
 class PcapngBlockLE(_PcapngBlock):
     __byte_order__ = '<'
+
+
+class PcapngIncompleteOption(object):
+    """An option that was cut off before its declared value and padding ended.
+
+    It is never exposed through ``block.opts``; the raw bytes, the code (when
+    the 4-byte header was complete), the declared value length and the offset
+    relative to the option area are kept so callers can report exactly where
+    decoding stopped.
+    """
+
+    __slots__ = ('raw', 'code', 'declared_len', 'offset')
+
+    def __init__(self, raw, code=None, declared_len=None, offset=0):
+        self.raw = raw
+        self.code = code
+        self.declared_len = declared_len
+        self.offset = offset
+
+    @property
+    def available_len(self):
+        """Number of value bytes actually present after the 4-byte header."""
+        return max(len(self.raw) - 4, 0)
+
+    def __repr__(self):
+        return '{0}(offset={1}, code={2}, declared_len={3}, available_len={4})'.format(
+            self.__class__.__name__, self.offset, self.code,
+            self.declared_len, self.available_len)
 
 
 class PcapngOption(dpkt.Packet):
@@ -187,7 +238,14 @@ class PcapngOption(dpkt.Packet):
 
     def unpack(self, buf):
         dpkt.Packet.unpack(self, buf)
-        self.data = buf[self.__hdr_len__:self.__hdr_len__ + self.len]
+        data_end = self.__hdr_len__ + self.len
+        if len(buf) < data_end + (-self.len % 4):
+            # the value (or its 32-bit padding) is not fully present: this is
+            # an incomplete option, not a complete one with a short value
+            raise dpkt.NeedData(
+                'incomplete option: declared len {0}, available {1}'.format(
+                    self.len, max(len(buf) - self.__hdr_len__, 0)))
+        self.data = buf[self.__hdr_len__:data_end]
 
         # decode comment
         if self.code == PCAPNG_OPT_COMMENT:
@@ -352,7 +410,7 @@ class EnhancedPacketBlock(_PcapngBlock):
         return b''.join([hdr_buf[:-4], _padded(pkt_buf), opts_buf, hdr_buf[-4:]])
 
     def __len__(self):
-        opts_len = sum(len(o) for o in self.opts)
+        opts_len = len(self._do_pack_options())
         return self.__hdr_len__ + _align32b(self.caplen) + opts_len
 
 
@@ -1521,3 +1579,112 @@ def test_posttest():
         fun()
     except Exception as e:
         assert str(e) == 'No test type specified'
+
+
+def _opt_bytes(code, data):
+    return struct_pack('<HH', code, len(data)) + _padded(data)
+
+
+def _epb_with_raw_options(raw_options, pkt_data=b'abc'):
+    """Build an EPB whose option area is exactly `raw_options`"""
+    total = 32 + _align32b(len(pkt_data)) + len(raw_options)
+    hdr = struct_pack('<IIIIIIII', PCAPNG_BT_EPB, total, 0, 0, 0,
+                      len(pkt_data), len(pkt_data), total)
+    return b''.join([hdr[:-4], _padded(pkt_data), raw_options, hdr[-4:]])
+
+
+def test_options_duplicate_unknown_and_empty_roundtrip():
+    """Repeated comments, unknown complete options and empty options all survive a repack"""
+    raw = (b''.join([
+        _opt_bytes(PCAPNG_OPT_COMMENT, b'alpha'),
+        _opt_bytes(PCAPNG_OPT_COMMENT, b'beta'),
+        _opt_bytes(0x4000, b'devdata'),
+        _opt_bytes(0x4001, b''),
+        struct_pack('<HH', PCAPNG_OPT_ENDOFOPT, 0),
+    ]))
+    buf = _epb_with_raw_options(raw)
+
+    epb = EnhancedPacketBlockLE(buf)
+    assert [o.code for o in epb.opts] == [1, 1, 0x4000, 0x4001, 0]
+    assert epb.opts[0].text == 'alpha'
+    assert epb.opts[1].text == 'beta'
+    assert epb.opts[2].data == b'devdata'
+    assert epb.opts[3].data == b''
+    assert epb.incomplete_opts == []
+    assert bytes(epb) == buf
+    assert bytes(EnhancedPacketBlockLE(bytes(epb))) == buf
+
+
+def test_incomplete_comment_not_exposed_and_not_invented():
+    """A comment cut off mid-value is reported separately and never resaved as a new option"""
+    raw = (_opt_bytes(PCAPNG_OPT_COMMENT, b'first')
+           + struct_pack('<HH', PCAPNG_OPT_COMMENT, 9) + b'abcde')
+    buf = _epb_with_raw_options(raw)
+
+    epb = EnhancedPacketBlockLE(buf)
+    assert [o.code for o in epb.opts] == [PCAPNG_OPT_COMMENT]
+    assert epb.opts[0].text == 'first'
+    assert len(epb.incomplete_opts) == 1
+    incomplete = epb.incomplete_opts[0]
+    assert incomplete.code == PCAPNG_OPT_COMMENT
+    assert incomplete.declared_len == 9
+    assert incomplete.available_len == 5
+    assert incomplete.offset == 12
+
+    # saving keeps only the complete option and never grows a phantom entry
+    out = bytes(epb)
+    reparsed = EnhancedPacketBlockLE(out)
+    assert [o.code for o in reparsed.opts] == [PCAPNG_OPT_COMMENT, PCAPNG_OPT_ENDOFOPT]
+    assert reparsed.opts[0].text == 'first'
+    assert reparsed.incomplete_opts == []
+
+
+def test_incomplete_short_header_recorded():
+    """Fewer than four option bytes are recorded as an incomplete option"""
+    raw = _opt_bytes(PCAPNG_OPT_COMMENT, b'hi') + b'\x01\x00'
+    epb = EnhancedPacketBlockLE(_epb_with_raw_options(raw))
+    assert [o.code for o in epb.opts] == [PCAPNG_OPT_COMMENT]
+    assert len(epb.incomplete_opts) == 1
+    assert epb.incomplete_opts[0].code is None
+    assert epb.incomplete_opts[0].available_len == 0
+
+
+def test_pcapng_option_unpack_incomplete_raises_needdata():
+    """A standalone option missing part of its declared value raises NeedData"""
+    buf = struct_pack('<HH', PCAPNG_OPT_COMMENT, 5) + b'abc'
+    try:
+        PcapngOptionLE(buf)
+    except Exception as e:
+        assert isinstance(e, dpkt.NeedData)
+    else:
+        assert False, 'incomplete option should not unpack'
+
+
+def test_incomplete_idb_option_keeps_complete_block_accessible():
+    """An IDB with a truncated option still exposes its complete fields"""
+    raw = (struct_pack('<HH', PCAPNG_OPT_IF_TSRESOL, 1) + b'\x06\x00\x00\x00'
+           + struct_pack('<HH', PCAPNG_OPT_COMMENT, 20) + b'partial')
+    total = 20 + len(raw)
+    buf = struct_pack('<IIHHII', PCAPNG_BT_IDB, total, DLT_EN10MB, 0, 1500, total)[:-4] + raw + struct_pack('<I', total)
+
+    idb = InterfaceDescriptionBlockLE(buf)
+    assert idb.linktype == DLT_EN10MB
+    assert idb.snaplen == 1500
+    assert [o.code for o in idb.opts] == [PCAPNG_OPT_IF_TSRESOL]
+    assert idb.opts[0].data == b'\x06'
+    assert len(idb.incomplete_opts) == 1
+    assert idb.incomplete_opts[0].code == PCAPNG_OPT_COMMENT
+
+    reader = Reader(BytesIO(bytes(SectionHeaderBlockLE()) + bytes(idb)))
+    assert reader.snaplen == 1500
+
+
+def test_reader_yields_packet_from_block_with_incomplete_option():
+    """A damaged option does not cost the whole block: its packet is still readable"""
+    raw = (_opt_bytes(PCAPNG_OPT_COMMENT, b'first')
+           + struct_pack('<HH', PCAPNG_OPT_COMMENT, 9) + b'abcde')
+    data = (bytes(SectionHeaderBlockLE()) + bytes(InterfaceDescriptionBlockLE())
+            + _epb_with_raw_options(raw))
+    fobj = BytesIO(data)
+    ts, pkt = next(iter(Reader(fobj)))
+    assert pkt == b'abc'
