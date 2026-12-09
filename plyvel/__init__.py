@@ -15,3 +15,19 @@ from ._plyvel import (  # noqa
 )
 
 from ._version import __version__  # noqa
+
+# Durable, idempotent batch confirmation protocol built on top of LevelDB.
+from .taskstore import (  # noqa
+    CommitResult,
+    Record,
+    RecoveryReport,
+    RequestCancelledError,
+    RequestReceipt,
+    TaskSnapshot,
+    TaskState,
+    TaskStore,
+    TaskStoreError,
+    TaskTransaction,
+    open_store,
+    recover_path,
+)

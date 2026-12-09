@@ -620,6 +620,74 @@ See the LevelDB documentation for a detailed description.
       See :py:meth:`Iterator.close`.
 
 
+TaskStore: durable batch confirmation
+=====================================
+
+The :py:class:`~plyvel.taskstore.TaskStore` helper (exported as
+:py:class:`plyvel.TaskStore`) implements an idempotent confirmation protocol
+on top of a :py:class:`DB`.  Each business request group is committed as a
+single LevelDB write batch containing all data keys, a monotonic progress
+value, and a durable receipt keyed by the caller's request id.  With the
+default ``sync=True`` the batch's WAL is fsynced before ``commit`` returns,
+so a returned :py:class:`~plyvel.taskstore.CommitResult` is a durable
+acknowledgement.  A crash before or during the native write leaves either
+the whole group or nothing; LevelDB WAL recovery discards a torn tail, and a
+retry with the same request id returns the stored receipt with
+``duplicate=True`` without writing again.
+
+.. py:class:: TaskStore(db, *, prefix=b'task', sync=True)
+
+   :param DB db: an open database (the store does not close it)
+   :param bytes prefix: namespace prefix; stores with different prefixes are
+                        isolated
+   :param bool sync: default durability mode for commits
+
+   .. py:method:: commit(request_id, records, *, progress=None, sync=None)
+
+      Atomically commit ``records`` (a mapping or iterable of ``(key, value)``
+      byte pairs).  With ``progress=None`` the next monotonic epoch is
+      assigned; an explicit ``progress`` must be strictly greater than the
+      current progress.  Reusing ``request_id`` returns the existing receipt.
+
+      :rtype: CommitResult
+
+   .. py:method:: request(request_id)
+
+      Return a staged :py:class:`~plyvel.taskstore.TaskTransaction` with
+      ``put()``, ``cancel()`` and ``commit()`` methods (also a context
+      manager that commits on clean exit and cancels on exception).
+
+   .. py:method:: recover()
+
+      Scan the namespace at one snapshot and cross-check progress, per-epoch
+      data key counts and receipts.  Returns a
+      :py:class:`~plyvel.taskstore.RecoveryReport` with ``consistent``,
+      ``progress``, ``key_distribution``, ``receipts``, ``errors`` and
+      ``elapsed``.  This method never writes.
+
+   .. py:method:: state()
+
+      Return a consistent :py:class:`~plyvel.taskstore.TaskState`
+      (``progress``, ``records``, ``data_keys``) read from a fresh snapshot.
+
+   .. py:method:: snapshot()
+
+      Context manager yielding a
+      :py:class:`~plyvel.taskstore.TaskSnapshot` bound to one LevelDB
+      snapshot; the view stays fixed across concurrent commits and
+      compaction until closed.
+
+   .. py:method:: receipt(request_id)
+
+      Return the :py:class:`~plyvel.taskstore.RequestReceipt` for an id,
+      or ``None``.
+
+The command line script ``scripts/taskstore_bench.py`` compares paired
+500-batch synchronous throughput against a raw ``write_batch(sync=True)``
+baseline, and ``scripts/w06_evidence.py`` runs the full crash-recovery and
+throughput evidence suite.
+
+
 Errors
 ======
 
