@@ -38,6 +38,9 @@ from cbor2 import (
     CBORDecodeEOF,
     CBORDecodeError,
     CBORDecoder,
+    CBORDuplicateKeyError,
+    CBORKeyCollisionError,
+    CBORMap,
     CBORSimpleValue,
     CBORTag,
     dumps,
@@ -203,11 +206,31 @@ class TestAllowDuplicateKeys:
             loads(unhexlify(payload), allow_duplicate_keys=False, immutable=immutable)
 
     @pytest.mark.parametrize("immutable", [False, True])
-    def test_raises_on_duplicate_int_and_simple_value(self, immutable: bool) -> None:
-        # {5: 1, simple(5): 2}: the integer 5 and simple value 5 compare equal, so this is a
-        # duplicate key and must be rejected rather than kept as two distinct entries
-        with pytest.raises(CBORDecodeError, match="Duplicate map key"):
+    def test_int_and_simple_value_is_collision_not_duplicate(self, immutable: bool) -> None:
+        # {5: 1, simple(5): 2}: the integer 5 (major type 0) and simple value 5
+        # (major type 7) are distinct CBOR wire keys that compare equal in Python.
+        # This is a lossless-representation collision, not a repeated wire key, so
+        # strict mode raises the dedicated collision error with a stable reason.
+        with pytest.raises(CBORKeyCollisionError, match="distinct on the wire") as exc_info:
             loads(unhexlify("a20501e502"), allow_duplicate_keys=False, immutable=immutable)
+
+        error = exc_info.value
+        assert error.reason == "python_key_collision"
+        assert isinstance(error.previous_key, int)
+        assert isinstance(error.key, CBORSimpleValue)
+        assert not isinstance(error, CBORDuplicateKeyError)
+
+    @pytest.mark.parametrize("immutable", [False, True])
+    def test_wire_mode_preserves_int_and_simple_value(self, immutable: bool) -> None:
+        result = loads(
+            unhexlify("a20501e502"), key_mode="wire", immutable=immutable
+        )
+        assert isinstance(result, CBORMap)
+        assert result.pairs == [(5, 1), (CBORSimpleValue(5), 2)]
+        report = result.classify()
+        assert report["duplicate_groups"] == []
+        assert len(report["collision_groups"]) == 1
+        assert report["collision_groups"][0]["wire_types"] == ["integer", "simple value (5)"]
 
 
 class TestStrictHashableTypes:

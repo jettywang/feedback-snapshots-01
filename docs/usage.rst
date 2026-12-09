@@ -70,6 +70,58 @@ EOF during an object means truncated data and must remain an error. Malformed ob
 raise :exc:`CBORDecodeError`. This is not a recipe for non-blocking input: a temporary lack of
 bytes is not the end of the sequence.
 
+Map key identity and duplicate keys
+-----------------------------------
+
+CBOR map keys are arbitrary data items identified on the wire by their encoded form, while a
+Python ``dict`` identifies keys by ``__eq__``/``__hash__``. These identities do not always
+agree: the CBOR unsigned integer ``1`` (major type 0), the float ``1.0`` (major type 7) and the
+boolean ``true`` all decode to Python objects that compare equal to ``1``. A cross-language map
+containing several such wire-distinct keys therefore collapses to a single entry in a plain
+``dict``. Keys of different Python types that do not compare equal (``1``, ``"1"`` and ``b"1"``)
+are retained as ordinary distinct keys.
+
+By default (``allow_duplicate_keys=True``), decoding keeps the historical last-value-wins
+behaviour of a dict::
+
+    from binascii import unhexlify
+    from cbor2 import loads
+
+    # {"a": 1, "a": 2} decodes to {"a": 2}
+    loads(unhexlify("a2616101616102")) == {"a": 2}
+
+For interfaces that require strictly unique dict keys, pass ``allow_duplicate_keys=False``. The
+decoder then separates the two kinds of conflict into stable exception types (both subclass
+:exc:`CBORDecodeError`) with ``reason``, ``key`` and ``previous_key`` attributes:
+
+* :class:`CBORDuplicateKeyError` (``reason="duplicate_wire_key"``): the same CBOR wire key
+  occurs more than once in the map -- a genuine duplicate;
+* :class:`CBORKeyCollisionError` (``reason="python_key_collision"``): the keys are distinct
+  CBOR data items but compare equal in Python, so the map cannot be represented losslessly as a
+  ``dict`` (for example ``1`` versus ``1.0``, ``True`` or ``CBORSimpleValue(5)``).
+
+Ordinary heterogeneous keys that Python keeps apart are still decoded as a full dict.
+
+Pass ``key_mode="wire"`` to decode maps into :class:`CBORMap`, an ordered, immutable mapping
+that preserves every ``(key, value)`` pair in wire order, including repeated and
+Python-colliding keys. ``CBORMap.items()`` (and the ``pairs`` property) return all pairs, while
+:meth:`CBORMap.classify` reports the duplicate and collision groups together with their
+zero-based positions and CBOR wire types::
+
+    from binascii import unhexlify
+    from cbor2 import CBORMap, loads
+
+    mapping = loads(unhexlify("a20101f93c0002"), key_mode="wire")
+    assert isinstance(mapping, CBORMap)
+    assert mapping.pairs == [(1, 1), (1.0, 2)]
+    report = mapping.classify()
+    assert report["collision_groups"][0]["wire_types"] == ["integer", "float"]
+
+``CBORMap`` is registered as a :class:`collections.abc.Mapping` (its ``__getitem__`` performs
+last-wins lookup) and can be passed to :func:`dumps`, which writes every preserved pair back to
+the wire. The ``strict_hashable_types=True`` option additionally restricts map keys and set
+elements to exact ``str``/``bytes`` instances.
+
 Date/time handling
 ------------------
 

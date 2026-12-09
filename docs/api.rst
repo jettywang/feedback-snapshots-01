@@ -22,6 +22,7 @@ Types
 
 .. autoclass:: cbor2.CBORSimpleValue
 .. autoclass:: cbor2.CBORTag
+.. autoclass:: cbor2.CBORMap
 .. autoclass:: cbor2.frozendict
 .. data:: cbor2.undefined
 
@@ -64,3 +65,6 @@ Exceptions
 .. autoexception:: cbor2.CBOREncodeValueError
 .. autoexception:: cbor2.CBORDecodeError
 .. autoexception:: cbor2.CBORDecodeEOF
+.. autoexception:: cbor2.CBORMapKeyError
+.. autoexception:: cbor2.CBORDuplicateKeyError
+.. autoexception:: cbor2.CBORKeyCollisionError

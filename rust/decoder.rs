@@ -3,6 +3,9 @@ use crate::decoder::DecoderResult::{
     BeginFrame, CompleteFrame, ContinueFrame, Shareable, SharedReference, StringNamespace,
     StringReference, StringValue, Value,
 };
+use crate::keyidentity::{
+    check_dict_key, check_items_key, CBORMap, CBORMapKeyError, KeyMode,
+};
 #[cfg(not(Py_3_15))]
 use crate::types::FrozenDict;
 use crate::types::{
@@ -165,6 +168,20 @@ fn check_hashable_type(value: &Bound<'_, PyAny>, description: &str) -> PyResult<
     }
 }
 
+#[inline]
+fn call_object_hook<'py>(
+    py: Python<'py>,
+    container: Bound<'py, PyAny>,
+    object_hook: Option<&Py<PyAny>>,
+    immutable: bool,
+) -> PyResult<Bound<'py, PyAny>> {
+    if let Some(object_hook) = object_hook {
+        object_hook.bind(py).call1((container, immutable))
+    } else {
+        Ok(container)
+    }
+}
+
 fn require_integer<'py>(value: Bound<'py, PyAny>, name: &str) -> PyResult<Bound<'py, PyInt>> {
     // Exact check, since bool is a subclass of int
     let value_type = value.get_type();
@@ -218,12 +235,23 @@ fn require_bignum_bytes(value: Bound<'_, PyAny>) -> PyResult<Bound<'_, PyBytes>>
 ///     if :data:`False`, raise a :exc:`CBORDecodeError` when encountering an indefinite-length
 ///     string or container in the input stream
 /// :param allow_duplicate_keys:
-///     if :data:`False`, raise a :exc:`CBORDecodeError` when a map key that has already been
-///     decoded in the same map is encountered
+///     if :data:`True` (the default), maps use the historical last-value-wins
+///     behaviour of a Python dict. If :data:`False`, a
+///     :class:`CBORDuplicateKeyError` is raised for the same CBOR wire key
+///     appearing twice in a map, and a :class:`CBORKeyCollisionError` is raised
+///     when wire-distinct keys (such as ``1`` and ``1.0`` or ``1`` and
+///     ``true``) compare equal in Python and cannot be stored as separate dict
+///     keys. Ordinary heterogeneous keys that Python keeps apart (e.g. ``1``,
+///     ``"1"`` and ``b"1"``) are decoded normally
 /// :param strict_hashable_types:
 ///     if :data:`True`, raise a :exc:`CBORDecodeError` when a map key or a set element is
 ///     anything other than a text string or a byte string (this prevents attackers from crafting
 ///     maps or sets with colliding hashes as a denial-of-service attack)
+/// :param key_mode:
+///     ``"dict"`` (the default) returns regular dicts/frozendicts. ``"wire"``
+///     returns a :class:`CBORMap` preserving every pair in wire order, including
+///     repeated and Python-colliding keys; call :meth:`CBORMap.classify` to
+///     distinguish the three key categories
 ///
 /// .. _CBOR: https://cbor.io/
 #[pyclass(module = "cbor2")]
@@ -243,6 +271,7 @@ pub struct CBORDecoder {
     allow_duplicate_keys: bool,
     #[pyo3(get)]
     strict_hashable_types: bool,
+    key_mode: KeyMode,
 
     read_method: Option<Py<PyAny>>,
     buffer: Option<Py<PyBytes>>,
@@ -265,7 +294,9 @@ impl CBORDecoder {
         allow_indefinite: bool,
         allow_duplicate_keys: bool,
         strict_hashable_types: bool,
+        key_mode: &str,
     ) -> PyResult<Self> {
+        let key_mode = KeyMode::parse(key_mode)?;
         let available_bytes = if let Some(buffer) = buffer.as_ref() {
             buffer.len()?
         } else {
@@ -282,6 +313,7 @@ impl CBORDecoder {
             allow_indefinite,
             allow_duplicate_keys,
             strict_hashable_types,
+            key_mode,
             semantic_decoders: semantic_decoders.map(|d| d.clone().unbind()),
             read_method: None,
             buffer: buffer.map(Bound::unbind),
@@ -723,6 +755,10 @@ impl CBORDecoder {
         let strict_hashable_types = self.strict_hashable_types;
         let length_or_none = self.decode_length_as_usize(py, subtype)?;
 
+        if self.key_mode == KeyMode::Wire {
+            return self.decode_map_wire(py, length_or_none, object_hook);
+        }
+
         // Return immediately if this is an empty dict
         if let Some(length) = length_or_none
             && length == 0
@@ -744,24 +780,16 @@ impl CBORDecoder {
             } else {
                 Some(PySet::empty(py)?)
             };
-            let check_duplicate = move |key: &Bound<'py, PyAny>| -> PyResult<()> {
-                let seen = seen_keys.as_ref().unwrap();
-                if seen.contains(key)? {
-                    let repr = key.repr()?;
-                    return Err(CBORDecodeError::new_err(format!(
-                        "Duplicate map key: {}",
-                        repr.to_str()?
-                    )));
-                }
-                seen.add(key.clone())
-            };
 
             let mut items: Vec<(Bound<'py, PyAny>, Bound<'py, PyAny>)> = Vec::new();
             let callback: Box<DecoderCallback<'py>> = if let Some(length) = length_or_none {
                 Box::new(move |item: Bound<'py, PyAny>, _immutable: bool| {
                     if let Some(key) = key.take() {
                         if !allow_duplicate_keys {
-                            check_duplicate(&key)?;
+                            let seen = seen_keys
+                                .as_ref()
+                                .expect("strict mode initializes seen_keys");
+                            check_items_key(py, &key, &items, seen)?;
                         }
                         items.push((key, item));
                         if items.len() == length {
@@ -801,7 +829,10 @@ impl CBORDecoder {
                         Ok(CompleteFrame(transformed))
                     } else if let Some(key) = key.take() {
                         if !allow_duplicate_keys {
-                            check_duplicate(&key)?;
+                            let seen = seen_keys
+                                .as_ref()
+                                .expect("strict mode initializes seen_keys");
+                            check_items_key(py, &key, &items, seen)?;
                         }
                         items.push((key, item));
                         Ok(ContinueFrame(true))
@@ -822,17 +853,6 @@ impl CBORDecoder {
                 length_or_none.is_none(),
             ))
         } else {
-            fn check_duplicate(key: &Bound<PyAny>, dict: &Bound<PyDict>) -> PyResult<()> {
-                if dict.contains(key)? {
-                    let repr = key.repr()?;
-                    return Err(CBORDecodeError::new_err(format!(
-                        "Duplicate map key: {}",
-                        repr.to_str()?
-                    )));
-                }
-                Ok(())
-            }
-
             let mut dict = PyDict::new(py);
             let container = dict.clone().into_any();
             let callback: Box<DecoderCallback<'py>> = if let Some(length) = length_or_none {
@@ -840,7 +860,7 @@ impl CBORDecoder {
                 Box::new(move |item: Bound<'py, PyAny>, _immutable: bool| {
                     if let Some(key) = key.take() {
                         if !allow_duplicate_keys {
-                            check_duplicate(&key, &dict)?;
+                            check_dict_key(py, &key, &dict)?;
                         }
                         dict.set_item(&key, item)?;
                         count += 1;
@@ -882,7 +902,7 @@ impl CBORDecoder {
                         Ok(CompleteFrame(transformed))
                     } else if let Some(key) = key.take() {
                         if !allow_duplicate_keys {
-                            check_duplicate(&key, &dict)?;
+                            check_dict_key(py, &key, &dict)?;
                         }
                         dict.set_item(&key, item)?;
                         Ok(ContinueFrame(true))
@@ -903,6 +923,83 @@ impl CBORDecoder {
                 length_or_none.is_none(),
             ))
         }
+    }
+
+    /// Decode a map in `key_mode="wire"`: every pair is retained in a
+    /// [`CBORMap`], so repeated and Python-colliding keys are preserved.
+    fn decode_map_wire<'py>(
+        &mut self,
+        py: Python<'py>,
+        length_or_none: Option<usize>,
+        object_hook: Option<Py<PyAny>>,
+    ) -> PyResult<DecoderResult<'py>> {
+        let strict_hashable_types = self.strict_hashable_types;
+
+        if let Some(length) = length_or_none
+            && length == 0
+        {
+            let container = Bound::new(py, CBORMap::from_pairs(Vec::new()))?.into_any();
+            let transformed = call_object_hook(py, container, object_hook.as_ref(), true)?;
+            return Ok(Value(transformed));
+        }
+
+        let mut key: Option<Bound<'py, PyAny>> = None;
+        let mut pairs: Vec<(Py<PyAny>, Py<PyAny>)> = Vec::new();
+
+        let callback: Box<DecoderCallback<'py>> = if let Some(length) = length_or_none {
+            Box::new(move |item: Bound<'py, PyAny>, _immutable: bool| {
+                if let Some(key) = key.take() {
+                    pairs.push((key.unbind(), item.unbind()));
+                    if pairs.len() == length {
+                        let container =
+                            Bound::new(py, CBORMap::from_pairs(take(&mut pairs)))?.into_any();
+                        let transformed =
+                            call_object_hook(py, container, object_hook.as_ref(), true)?;
+                        return Ok(CompleteFrame(transformed));
+                    }
+                    Ok(ContinueFrame(true))
+                } else {
+                    if strict_hashable_types {
+                        check_hashable_type(&item, "map key")?;
+                    }
+                    key = Some(item);
+                    Ok(ContinueFrame(false))
+                }
+            })
+        } else {
+            let break_marker = BREAK_MARKER.get(py).unwrap().bind(py);
+            Box::new(move |item: Bound<'py, PyAny>, _immutable: bool| {
+                if item.is(break_marker) {
+                    if key.is_some() {
+                        return Err(CBORDecodeError::new_err(
+                            "missing value for key in indefinite-length map",
+                        ));
+                    }
+                    let container =
+                        Bound::new(py, CBORMap::from_pairs(take(&mut pairs)))?.into_any();
+                    let transformed =
+                        call_object_hook(py, container, object_hook.as_ref(), true)?;
+                    Ok(CompleteFrame(transformed))
+                } else if let Some(key) = key.take() {
+                    pairs.push((key.unbind(), item.unbind()));
+                    Ok(ContinueFrame(true))
+                } else {
+                    if strict_hashable_types {
+                        check_hashable_type(&item, "map key")?;
+                    }
+                    key = Some(item);
+                    Ok(ContinueFrame(false))
+                }
+            })
+        };
+
+        Ok(BeginFrame(
+            callback,
+            true,
+            None,
+            DisplayName::String("map"),
+            length_or_none.is_none(),
+        ))
     }
 
     fn decode_semantic<'py>(
@@ -1510,6 +1607,7 @@ impl CBORDecoder {
         allow_indefinite = true,
         allow_duplicate_keys = true,
         strict_hashable_types = false,
+        key_mode = "dict",
     ))]
     pub fn new(
         py: Python<'_>,
@@ -1523,6 +1621,7 @@ impl CBORDecoder {
         allow_indefinite: bool,
         allow_duplicate_keys: bool,
         strict_hashable_types: bool,
+        key_mode: &str,
     ) -> PyResult<Self> {
         Self::new_internal(
             py,
@@ -1537,7 +1636,13 @@ impl CBORDecoder {
             allow_indefinite,
             allow_duplicate_keys,
             strict_hashable_types,
+            key_mode,
         )
+    }
+
+    #[getter]
+    fn key_mode(&self) -> &'static str {
+        self.key_mode.as_str()
     }
 
     #[getter]
@@ -1706,6 +1811,11 @@ impl CBORDecoder {
 
         fn wrap_exception(py: Python<'_>, err: PyErr, typename: &DisplayName) -> PyErr {
             if err.is_instance_of::<CBORDecodeEOF>(py) {
+                err
+            } else if err.is_instance_of::<CBORMapKeyError>(py) {
+                // Key-conflict errors carry their concrete subclass and structured
+                // attributes (reason/key/previous_key); wrapping them in a base
+                // CBORDecodeError would erase both. Their messages are self-contained.
                 err
             } else if err.is_instance_of::<CBORDecodeError>(py) {
                 CBORDecodeError::new_err(format!(

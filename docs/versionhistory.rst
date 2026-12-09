@@ -5,6 +5,20 @@ Version history
 
 This library adheres to `Semantic Versioning 2.0 <http://semver.org/>`_.
 
+**Unreleased**
+
+- Refined strict map key handling (``allow_duplicate_keys=False``) so that genuine repeated
+  CBOR wire keys raise :class:`CBORDuplicateKeyError` (``reason="duplicate_wire_key"``) while
+  wire-distinct keys that collapse under Python equality (such as ``1`` versus ``1.0``,
+  ``True`` or ``CBORSimpleValue(5)``) raise the new :class:`CBORKeyCollisionError`
+  (``reason="python_key_collision"``). Both errors subclass :class:`CBORDecodeError` and carry
+  ``key`` and ``previous_key`` attributes; the default loose behaviour (last value wins) is
+  unchanged
+- Added ``key_mode="wire"`` to :class:`CBORDecoder`, :func:`load` and :func:`loads`, returning
+  the new :class:`CBORMap` container which preserves every map pair in wire order (including
+  repeated and Python-colliding keys) and provides :meth:`CBORMap.classify` to distinguish
+  duplicate wire keys, Python-equality collisions and retainable heterogeneous keys
+
 **6.3.0** (2026-11-13)
 
 - Added the ``--format=json`` CLI option to encode JSON files or standard input as binary CBOR

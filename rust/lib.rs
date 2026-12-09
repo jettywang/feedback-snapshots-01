@@ -2,6 +2,7 @@
 
 mod decoder;
 mod encoder;
+mod keyidentity;
 mod types;
 mod utils;
 
@@ -28,6 +29,18 @@ mod _cbor2 {
 
     #[pymodule_export]
     use crate::decoder::shareable_decoder;
+
+    #[pymodule_export]
+    use crate::keyidentity::CBORMap;
+
+    #[pymodule_export]
+    use crate::keyidentity::CBORKeyCollisionError;
+
+    #[pymodule_export]
+    use crate::keyidentity::CBORDuplicateKeyError;
+
+    #[pymodule_export]
+    use crate::keyidentity::CBORMapKeyError;
 
     #[pymodule_export]
     use crate::types::CBORTag;
@@ -90,12 +103,18 @@ mod _cbor2 {
     ///     if :data:`False`, raise a :exc:`CBORDecodeError` when encountering an indefinite-length
     ///     string or container in the input stream
     /// :param allow_duplicate_keys:
-    ///     if :data:`False`, raise a :exc:`CBORDecodeError` when a map key that has already been
-    ///     decoded in the same map is encountered
+    ///     if :data:`True` (the default), maps keep the historical last-value-wins
+    ///     dict behaviour. If :data:`False`, true repeated wire keys raise
+    ///     :class:`CBORDuplicateKeyError` and wire-distinct keys that collide
+    ///     under Python equality raise :class:`CBORKeyCollisionError`
     /// :param strict_hashable_types:
     ///     if :data:`True`, raise a :exc:`CBORDecodeError` when a map key or a set element is
     ///     anything other than a text string or a byte string (this prevents attackers from
     ///     crafting maps or sets with colliding hashes as a denial-of-service attack)
+    /// :param key_mode:
+    ///     ``"dict"`` (default) returns regular dicts/frozendicts; ``"wire"`` returns a
+    ///     :class:`CBORMap` preserving all pairs, with :meth:`CBORMap.classify` for the
+    ///     three key categories
     /// :param immutable:
     ///     if :data:`True`, return immutable objects (e.g. :class:`frozenset` and :class:`tuple`)
     ///     instead of mutable objects (e.g. :class:`list` and :class:`dict`)
@@ -116,6 +135,7 @@ mod _cbor2 {
         allow_indefinite = true,
         allow_duplicate_keys = true,
         strict_hashable_types = false,
+        key_mode = "dict",
         immutable = false,
     ))]
     fn load<'py>(
@@ -130,6 +150,7 @@ mod _cbor2 {
         allow_indefinite: bool,
         allow_duplicate_keys: bool,
         strict_hashable_types: bool,
+        key_mode: &str,
         immutable: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let mut decoder = CBORDecoder::new(
@@ -144,6 +165,7 @@ mod _cbor2 {
             allow_indefinite,
             allow_duplicate_keys,
             strict_hashable_types,
+            key_mode,
         )?;
         decoder.decode(py, immutable)
     }
@@ -177,12 +199,18 @@ mod _cbor2 {
     ///     if :data:`False`, raise a :exc:`CBORDecodeError` when encountering an indefinite-length
     ///     string or container in the input stream
     /// :param allow_duplicate_keys:
-    ///     if :data:`False`, raise a :exc:`CBORDecodeError` when a map key that has already been
-    ///     decoded in the same map is encountered
+    ///     if :data:`True` (the default), maps keep the historical last-value-wins
+    ///     dict behaviour. If :data:`False`, true repeated wire keys raise
+    ///     :class:`CBORDuplicateKeyError` and wire-distinct keys that collide
+    ///     under Python equality raise :class:`CBORKeyCollisionError`
     /// :param strict_hashable_types:
     ///     if :data:`True`, raise a :exc:`CBORDecodeError` when a map key or a set element is
     ///     anything other than a text string or a byte string (this prevents attackers from
     ///     crafting maps or sets with colliding hashes as a denial-of-service attack)
+    /// :param key_mode:
+    ///     ``"dict"`` (default) returns regular dicts/frozendicts; ``"wire"`` returns a
+    ///     :class:`CBORMap` preserving all pairs, with :meth:`CBORMap.classify` for the
+    ///     three key categories
     /// :param immutable:
     ///     if :data:`True`, return immutable objects (e.g. :class:`frozenset` and :class:`tuple`)
     ///     instead of mutable objects (e.g. :class:`list` and :class:`dict`)
@@ -202,6 +230,7 @@ mod _cbor2 {
         allow_indefinite = true,
         allow_duplicate_keys = true,
         strict_hashable_types = false,
+        key_mode = "dict",
         immutable = false,
     ))]
     fn loads<'py>(
@@ -215,6 +244,7 @@ mod _cbor2 {
         allow_indefinite: bool,
         allow_duplicate_keys: bool,
         strict_hashable_types: bool,
+        key_mode: &str,
         immutable: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let bytes = if let Ok(bytes) = data.cast::<PyBytes>() {
@@ -243,6 +273,7 @@ mod _cbor2 {
             allow_indefinite,
             allow_duplicate_keys,
             strict_hashable_types,
+            key_mode,
         )?;
         decoder.decode(py, immutable)
     }
@@ -412,6 +443,10 @@ mod _cbor2 {
     fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
         // Register cbor2.FrozenDict as a Mapping subclass
         let py = m.py();
+
+        py.import("collections.abc")?
+            .getattr("Mapping")?
+            .call_method1("register", (py.get_type::<CBORMap>(),))?;
 
         #[cfg(not(Py_3_15))]
         {
