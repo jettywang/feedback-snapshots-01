@@ -1,0 +1,143 @@
+{
+  "kind": "drill",
+  "duration_seconds": 0.393,
+  "bypass_ok": 200,
+  "bypass_failed": 0,
+  "p99_ms": 28.461,
+  "checks": [
+    {
+      "name": "pause-active",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "individual-revoked",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "individual-marker-present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "paused-nothing-started",
+      "ok": true,
+      "detail": {
+        "started": {}
+      }
+    },
+    {
+      "name": "marker-survives-pause",
+      "ok": false,
+      "detail": null
+    },
+    {
+      "name": "individual-survives-pause",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "promoted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "pause-lifted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "individual-still-revoked",
+      "ok": false,
+      "detail": null
+    },
+    {
+      "name": "individual-marker-preserved",
+      "ok": false,
+      "detail": null
+    },
+    {
+      "name": "backlog-stable-under-2s",
+      "ok": true,
+      "detail": {
+        "settle_seconds": 0.0074
+      }
+    },
+    {
+      "name": "report-backlog-drained",
+      "ok": true,
+      "detail": {
+        "pending": 0
+      }
+    },
+    {
+      "name": "p99-under-120ms",
+      "ok": true,
+      "detail": {
+        "p99_ms": 28.461,
+        "samples": 200
+      }
+    },
+    {
+      "name": "healthy-writes-zero-failure",
+      "ok": true,
+      "detail": {
+        "ok": 200,
+        "failed": 0
+      }
+    },
+    {
+      "name": "only-expected-report-ran",
+      "ok": false,
+      "detail": {
+        "finished": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "revoked-report-never-started",
+      "ok": false,
+      "detail": {
+        "started": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "one-shot-consumed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "results-correct",
+      "ok": true,
+      "detail": {
+        "keep": 1,
+        "normal": 3
+      }
+    },
+    {
+      "name": "started-jobs-finished",
+      "ok": true,
+      "detail": {
+        "started": [
+          1,
+          2,
+          3
+        ],
+        "finished": [
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  ],
+  "passed": false
+}

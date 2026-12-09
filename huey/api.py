@@ -686,6 +686,23 @@ class Huey(object):
     def is_revoked(self, task, timestamp=None, peek=True):
         keys = self._revoke_keys(task)
         data = self.storage.peek_many(keys)
+
+        # Task instances are governed by both an instance-level revocation and
+        # the task-class rule. Consult the class rule first: when it is in
+        # force the task is being skipped because of the class-wide rule, so
+        # any one-shot instance-level revocation must be left in place.
+        # Otherwise lifting the class rule (for example after a queue
+        # handoff) would also release items that were individually revoked.
+        if len(keys) > 1:
+            class_key = keys[-1]
+            revoked, restore = self._check_revoked(
+                data.get(class_key, EmptyData), timestamp, peek)
+            if restore:
+                self.delete(class_key)
+            if revoked:
+                return True
+            keys = keys[:-1]
+
         for key in keys:
             revoked, restore = self._check_revoked(
                 data.get(key, EmptyData), timestamp, peek)

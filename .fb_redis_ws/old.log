@@ -1,0 +1,7 @@
+80526:C 09 Dec 2026 21:06:34.056 * oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+80526:C 09 Dec 2026 21:06:34.079 * Redis version=8.12.1, bits=64, commit=00000000, modified=1, pid=80526, just started
+80526:C 09 Dec 2026 21:06:34.079 * Configuration loaded
+80526:M 09 Dec 2026 21:06:34.080 * monotonic clock: ARM CNTVCT @ 24 ticks/us
+80526:M 09 Dec 2026 21:06:34.094 * Running mode=standalone, port=0.
+80526:M 09 Dec 2026 21:06:34.095 # Failed opening Unix socket: bind: Operation not permitted
+80526:M 09 Dec 2026 21:06:34.098 # Failed listening on port 0 (unix), aborting.

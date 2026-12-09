@@ -352,6 +352,47 @@ class TestQueue(BaseTestCase):
         self.assertFalse(r2.is_revoked())
         self.assertEqual(self.huey.result_count(), 1)  # t1's revoke id.
 
+    def test_revoke_once_survives_class_revoke(self):
+        # A class-wide revocation (a temporary "pause") must not consume the
+        # one-shot revocation recorded for an individual task instance. If it
+        # did, lifting the class rule (e.g. after a queue handoff) would also
+        # release the item that was individually revoked.
+        state = []
+        @self.huey.task()
+        def task_a(n):
+            state.append(n)
+            return n + 1
+
+        task_a.revoke()
+        r1, r2, r3 = [task_a(i) for i in (1, 2, 3)]
+        r2.revoke()  # revoke_once=True, for this instance only.
+        self.assertTrue(task_a.is_revoked())
+        self.assertTrue(r2.is_revoked())
+
+        # While the class rule is in force every queued item is skipped.
+        for _ in range(3):
+            self.assertTrue(self.execute_next() is None)
+        self.assertEqual(state, [])
+
+        # The individual revocation is untouched by the class-wide skip.
+        self.assertTrue(r2.is_revoked())
+        self.assertTrue(self.huey.storage.has_data_for_key(r2.revoke_id))
+
+        # Lifting the pause must only release the items that should resume.
+        self.assertTrue(task_a.restore())
+        self.assertFalse(task_a.is_revoked())
+
+        for r in (r1, r2, r3):
+            self.huey.enqueue(r.task)
+        self.assertEqual(self.execute_next(), 2)
+        self.assertTrue(self.execute_next() is None)  # r2 stays revoked.
+        self.assertEqual(self.execute_next(), 4)
+        self.assertEqual(state, [1, 3])
+
+        # The one-shot instance revocation is consumed by its skip.
+        self.assertFalse(r2.is_revoked())
+        self.assertFalse(self.huey.storage.has_data_for_key(r2.revoke_id))
+
     def test_revoke_by_id(self):
         state = []
         @self.huey.task()

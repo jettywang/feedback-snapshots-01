@@ -842,6 +842,11 @@ Huey object
         (:py:meth:`Result.revoke` or :py:meth:`~Huey.revoke_by_id`).
         Class-level revocation requires a task instance, Result or task class.
 
+        When both a class-level and an instance-level revocation are present,
+        the class-level rule is consulted first. While it is in force the
+        instance-level ``revoke_once`` marker is left untouched, so restoring
+        the class rule later does not also release individually revoked items.
+
         This method should rarely need to be called directly. Typically you
         should rather use the ``is_revoked`` method on the object that is being
         revoked, for example:
@@ -1243,6 +1248,13 @@ Huey object
 
         This function can be called multiple times, but each call will
         supersede any restrictions from the previous revocation.
+
+        A class-wide revocation is independent of any instance-level
+        revocations created with :py:meth:`Result.revoke` or
+        :py:meth:`~Huey.revoke_by_id`. Revoking the whole task class will
+        not consume a pending ``revoke_once`` marker for an individual
+        instance, so :py:meth:`TaskWrapper.restore` only resumes the tasks
+        that were paused by the class rule.
 
         .. code-block:: python
 

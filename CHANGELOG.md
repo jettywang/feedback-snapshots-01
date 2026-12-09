@@ -5,6 +5,11 @@ Changelog
 
 [View commits](https://github.com/coleifer/huey/compare/3.5.4...master)
 
+* Keep instance-level ``revoke_once`` revocations when a task class is
+  revoked. Previously a class-wide revocation (a temporary pause) consumed
+  the per-instance markers for any queued items it skipped, so lifting the
+  pause also re-enabled items that had been individually revoked.
+
 ## 3.5.4
 
 * Fix possible hang if worker holding the stop flag was killed while holding
