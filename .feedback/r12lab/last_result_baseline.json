@@ -1,0 +1,105 @@
+{
+  "label": "baseline",
+  "port": 42037,
+  "n_threads_cfg": 4,
+  "limit_ms": 50.0,
+  "started_at": 1796833516.6053765,
+  "master_pid": 7,
+  "worker_pid": 8,
+  "pid_before_short_load": 8,
+  "threads_with_n_slows": 5,
+  "concurrent_burst": {
+    "n": 64,
+    "min_ms": 2.694,
+    "p50_ms": 9.243,
+    "p95_ms": 14.725,
+    "p99_ms": 16.26,
+    "max_ms": 16.26,
+    "all_status_200": true
+  },
+  "sequential": {
+    "n": 100,
+    "min_ms": 0.079,
+    "p50_ms": 0.134,
+    "p95_ms": 0.196,
+    "p99_ms": 0.207,
+    "max_ms": 0.229,
+    "all_status_200": true
+  },
+  "pid_after_short_load": 8,
+  "post_recovery": {
+    "n": 20,
+    "min_ms": 0.079,
+    "p50_ms": 0.113,
+    "p95_ms": 0.152,
+    "p99_ms": 0.161,
+    "max_ms": 0.161,
+    "all_status_200": true
+  },
+  "threads_peak_during_load": 5,
+  "thread_samples": [
+    5,
+    5,
+    5
+  ],
+  "slow_streams": [
+    {
+      "index": 0,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.5,
+      "elapsed_s": 6.07,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    },
+    {
+      "index": 1,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.57,
+      "elapsed_s": 6.06,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    },
+    {
+      "index": 2,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.87,
+      "elapsed_s": 6.07,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    },
+    {
+      "index": 3,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.64,
+      "elapsed_s": 6.06,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    }
+  ],
+  "all_slow_streams_complete": true,
+  "pid_final": 8,
+  "threads_after_slows": 5,
+  "checks": {
+    "burst_p99_under_50ms": true,
+    "sequential_p99_under_50ms": true,
+    "burst_all_200": true,
+    "sequential_all_200": true,
+    "pids_preserved": true,
+    "slow_streams_delivered_intact": true
+  },
+  "thread_budget": {
+    "threads_cfg": 4,
+    "threads_with_n_slows": 5,
+    "threads_peak_during_load": 5,
+    "threads_after_slows": 5,
+    "peak_le_cfg_plus_2_incl_main": true,
+    "peak_delta_vs_pristine_peak_incl_main": 0,
+    "peak_pool_threads_estimate": 4
+  },
+  "core_passed": true,
+  "passed": true
+}

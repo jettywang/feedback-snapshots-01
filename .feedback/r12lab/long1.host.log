@@ -1,0 +1,20 @@
+[long1] gunicorn master=8 worker=9 threads=4 port=52507
+[long1] 4 slow streams live; first-byte ms=[0.68, 0.56, 0.53, 0.59]
+[long1] concurrent wave x128 (+4 pid): {"n": 128, "min_ms": 4.204, "p50_ms": 38.957, "p95_ms": 44.125, "p99_ms": 45.094, "max_ms": 45.593, "all_status_200": true}
+[long1] sequential x100 during occupancy: {"n": 100, "min_ms": 0.109, "p50_ms": 0.186, "p95_ms": 0.578, "p99_ms": 6.512, "max_ms": 40.67, "all_status_200": true} errors=0
+[long1] sustained 16 clients x20.0s: {"n": 116648, "min_ms": 0.426, "p50_ms": 2.674, "p95_ms": 3.478, "p99_ms": 4.182, "max_ms": 14.328, "all_status_200": true} errors=0
+[long1] slow streams complete=True: [(0, True, 59.8), (1, True, 59.8), (2, True, 59.8), (3, True, 59.8)]
+[long1] CHECKS {"burst_p99_under_50ms": true, "sequential_p99_under_50ms": true, "sustained_p99_under_50ms": true, "burst_all_200": true, "sequential_all_200": true, "pids_preserved": true, "slow_streams_delivered_intact": true}
+[long1] THREADS {"threads_cfg": 4, "threads_with_n_slows": 5, "threads_peak_during_load": 7, "threads_after_slows": 7, "peak_le_cfg_plus_2_incl_main": false, "peak_delta_vs_pristine_peak_incl_main": 2, "peak_pool_threads_estimate": 6}
+[long1] RESULT {"passed": true, "core_passed": true, "checks": {"burst_p99_under_50ms": true, "sequential_p99_under_50ms": true, "sustained_p99_under_50ms": true, "burst_all_200": true, "sequential_all_200": true, "pids_preserved": true, "slow_streams_delivered_intact": true}, "thread_budget": {"threads_cfg": 4, "threads_with_n_slows": 5, "threads_peak_during_load": 7, "threads_after_slows": 7, "peak_le_cfg_plus_2_incl_main": false, "peak_delta_vs_pristine_peak_incl_main": 2, "peak_pool_threads_estimate": 6}, "concurrent_burst": {"n": 128, "min_ms": 4.204, "p50_ms": 38.957, "p95_ms": 44.125, "p99_ms": 45.094, "max_ms": 45.593, "all_status_200": true}, "sequential": {"n": 100, "min_ms": 0.109, "p50_ms": 0.186, "p95_ms": 0.578, "p99_ms": 6.512, "max_ms": 40.67, "all_status_200": true}, "sustained": {"n": 116648, "min_ms": 0.426, "p50_ms": 2.674, "p95_ms": 3.478, "p99_ms": 4.182, "max_ms": 14.328, "all_status_200": true}, "post_recovery": {"n": 20, "min_ms": 0.128, "p50_ms": 0.17, "p95_ms": 0.212, "p99_ms": 0.215, "max_ms": 0.215, "all_status_200": true}, "worker_pid": 9, "master_pid": 8, "all_slow_streams_complete": true}
+---- gunicorn server.log (tail) ----
+[2026-12-09 16:43:40 +0000] [8] [INFO] Starting gunicorn 27.0.1
+[2026-12-09 16:43:40 +0000] [8] [INFO] Listening at: http://127.0.0.1:52507 (8)
+[2026-12-09 16:43:40 +0000] [8] [INFO] Using worker: gthread
+[2026-12-09 16:43:40 +0000] [9] [INFO] Booting worker with pid: 9
+[2026-12-09 16:43:40 +0000] [8] [INFO] Control socket listening at /root/.gunicorn/gunicorn.ctl
+[2026-12-09 16:44:39 +0000] [8] [INFO] Handling signal: term
+[2026-12-09 16:44:39 +0000] [9] [INFO] Worker exiting (pid: 9)
+[2026-12-09 16:44:39 +0000] [8] [INFO] Worker (pid:9) was sent SIGTERM!
+[2026-12-09 16:44:39 +0000] [8] [INFO] Shutting down: Master
+

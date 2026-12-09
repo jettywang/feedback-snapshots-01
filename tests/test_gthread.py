@@ -1950,3 +1950,104 @@ class TestSlowClientResilience:
 
         # wait_for_data should not be called for initialized connections
         conn.wait_for_data.assert_not_called()
+
+
+class TestOverflowDispatch:
+    """Tests for the bounded overflow lane against core pool starvation."""
+
+    def create_worker(self, threads=2):
+        cfg = Config()
+        cfg.set('workers', 1)
+        cfg.set('threads', threads)
+        cfg.set('worker_connections', 1000)
+        cfg.set('keepalive', 2)
+
+        return gthread.ThreadWorker(
+            age=1,
+            ppid=os.getpid(),
+            sockets=[],
+            app=mock.Mock(),
+            timeout=30,
+            cfg=cfg,
+            log=mock.Mock(),
+        )
+
+    def test_overflow_pool_is_capped(self):
+        worker = self.create_worker()
+        pool = worker.get_overflow_thread_pool()
+        try:
+            assert isinstance(pool, futures.ThreadPoolExecutor)
+            assert pool._max_workers == gthread.OVERFLOW_THREADS == 2
+        finally:
+            pool.shutdown(wait=False)
+
+    def test_init_process_creates_core_and_overflow_pools(self):
+        worker = self.create_worker()
+        worker.tmp = mock.Mock()
+        worker.log = mock.Mock()
+
+        with mock.patch.object(gthread.base.Worker, 'init_process'):
+            worker.init_process()
+
+        try:
+            assert worker.tpool._max_workers == 2
+            assert worker.overflow_tpool._max_workers == gthread.OVERFLOW_THREADS
+        finally:
+            worker.tpool.shutdown(wait=False)
+            worker.overflow_tpool.shutdown(wait=False)
+            worker.poller.close()
+            worker.method_queue.close()
+
+    def test_enqueue_uses_core_when_slots_free(self):
+        worker = self.create_worker()
+        worker.tpool = mock.Mock()
+        worker.overflow_tpool = mock.Mock()
+        worker.method_queue = mock.Mock()
+        worker._core_active = 0
+        conn = mock.Mock()
+
+        worker.enqueue_req(conn)
+
+        worker.tpool.submit.assert_called_once_with(
+            worker._run_in_core_pool, conn)
+        worker.overflow_tpool.submit.assert_not_called()
+
+    def test_enqueue_routes_to_overflow_when_core_saturated(self):
+        worker = self.create_worker(threads=2)
+        worker.tpool = mock.Mock()
+        worker.overflow_tpool = mock.Mock()
+        worker.method_queue = mock.Mock()
+        with worker._core_state:
+            worker._core_active = 2
+        conn = mock.Mock()
+
+        worker.enqueue_req(conn)
+
+        worker.overflow_tpool.submit.assert_called_once_with(
+            worker.handle, conn)
+        worker.tpool.submit.assert_not_called()
+
+    def test_core_active_counter_tracks_execution(self):
+        worker = self.create_worker()
+        observed = []
+
+        def fake_handle(conn):
+            with worker._core_state:
+                observed.append(worker._core_active)
+            return True
+
+        worker.handle = fake_handle
+        assert worker._core_active == 0
+        assert worker._run_in_core_pool(object()) is True
+        assert observed == [1]
+        assert worker._core_active == 0
+
+    def test_shutdown_pools_stops_both(self):
+        worker = self.create_worker()
+        worker.tpool = mock.Mock()
+        worker.overflow_tpool = mock.Mock()
+
+        worker._shutdown_pools(wait=False)
+
+        worker.tpool.shutdown.assert_called_once_with(wait=False)
+        worker.overflow_tpool.shutdown.assert_called_once_with(wait=False)

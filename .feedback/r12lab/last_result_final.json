@@ -1,0 +1,4250 @@
+{
+  "label": "final",
+  "port": 58219,
+  "n_threads_cfg": 4,
+  "limit_ms": 50.0,
+  "started_at": 1796835632.9925652,
+  "master_pid": 7,
+  "worker_pid": 8,
+  "threads_with_n_slows": 5,
+  "comms_with_n_slows": [
+    [
+      "8",
+      "python3"
+    ],
+    [
+      "9",
+      "python3"
+    ],
+    [
+      "14",
+      "python3"
+    ],
+    [
+      "15",
+      "python3"
+    ],
+    [
+      "16",
+      "python3"
+    ]
+  ],
+  "concurrent_burst": {
+    "n": 64,
+    "min_ms": 3.941,
+    "p50_ms": 5.214,
+    "p95_ms": 32.535,
+    "p99_ms": 33.408,
+    "max_ms": 33.408,
+    "all_status_200": true
+  },
+  "pid_wave_bodies": [
+    "8",
+    "8",
+    "8",
+    "8"
+  ],
+  "sequential": {
+    "n": 100,
+    "min_ms": 0.078,
+    "p50_ms": 0.137,
+    "p95_ms": 0.542,
+    "p99_ms": 5.586,
+    "max_ms": 27.3,
+    "all_status_200": true
+  },
+  "sequential_errors": [],
+  "sequential_raw_count": 100,
+  "sustained": {
+    "n": 36413,
+    "min_ms": 0.168,
+    "p50_ms": 2.524,
+    "p95_ms": 3.618,
+    "p99_ms": 6.334,
+    "max_ms": 13.032,
+    "all_status_200": true
+  },
+  "sustained_error_count": 0,
+  "pid_after_short_load": 8,
+  "post_recovery": {
+    "n": 20,
+    "min_ms": 0.107,
+    "p50_ms": 0.138,
+    "p95_ms": 0.265,
+    "p99_ms": 0.456,
+    "max_ms": 0.456,
+    "all_status_200": true
+  },
+  "threads_peak_during_load": 7,
+  "thread_samples": [
+    5,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7
+  ],
+  "thread_states": [
+    {
+      "t": 14517.89,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ]
+      }
+    },
+    {
+      "t": 14517.94,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14517.991,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.043,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.094,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.145,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.196,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.246,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.297,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.348,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.399,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.449,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.501,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.552,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.603,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.653,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.704,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.755,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.806,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.857,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14518.909,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14518.96,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.011,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.062,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.112,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.163,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.213,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.264,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.316,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14519.367,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.418,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.469,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.52,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.572,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.623,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.674,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14519.724,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14519.775,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.825,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14519.876,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14519.927,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14519.977,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.028,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.078,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.129,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.18,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.231,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.282,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.333,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.384,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.435,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.486,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.536,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.588,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.641,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.691,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.742,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.793,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.845,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.895,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14520.946,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14520.997,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14521.048,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.099,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.15,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.201,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.252,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.303,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14521.353,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14521.404,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.454,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.505,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.555,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.606,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.657,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.708,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14521.758,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.809,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.859,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14521.91,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14521.961,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.012,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.062,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.113,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.163,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.214,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.265,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.317,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.367,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.418,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.469,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.52,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.571,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.621,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.673,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.723,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.774,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.829,
+      "tasks": {
+        "8": [
+          "R",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14522.879,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.93,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14522.981,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.032,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.083,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.135,
+      "tasks": {
+        "8": [
+          "R",
+          "do_epoll_wait"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.185,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.236,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "R",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.286,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "R",
+          "0"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.337,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "0"
+        ]
+      }
+    },
+    {
+      "t": 14523.388,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "14": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "15": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "16": [
+          "S",
+          "hrtimer_nanosleep"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.438,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "R",
+          "0"
+        ],
+        "14": [
+          "R",
+          "0"
+        ],
+        "15": [
+          "R",
+          "0"
+        ],
+        "16": [
+          "R",
+          "0"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.49,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "S",
+          "0"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "0"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.541,
+      "tasks": {
+        "8": [
+          "R",
+          "0"
+        ],
+        "9": [
+          "R",
+          "0"
+        ],
+        "14": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "R",
+          "0"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.592,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.643,
+      "tasks": {
+        "8": [
+          "S",
+          "0"
+        ],
+        "9": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.695,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "R",
+          "0"
+        ],
+        "16": [
+          "R",
+          "0"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.746,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "R",
+          "0"
+        ],
+        "15": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.797,
+      "tasks": {
+        "8": [
+          "R",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "R",
+          "0"
+        ],
+        "14": [
+          "R",
+          "0"
+        ],
+        "15": [
+          "S",
+          "0"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.847,
+      "tasks": {
+        "8": [
+          "S",
+          "do_sys_poll"
+        ],
+        "9": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.898,
+      "tasks": {
+        "8": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "9": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    },
+    {
+      "t": 14523.952,
+      "tasks": {
+        "8": [
+          "S",
+          "do_epoll_wait"
+        ],
+        "9": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "14": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "15": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "16": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "21": [
+          "S",
+          "futex_wait_queue"
+        ],
+        "88": [
+          "S",
+          "futex_wait_queue"
+        ]
+      }
+    }
+  ],
+  "comms_peak": [
+    [
+      "8",
+      "python3"
+    ],
+    [
+      "9",
+      "python3"
+    ],
+    [
+      "14",
+      "python3"
+    ],
+    [
+      "15",
+      "python3"
+    ],
+    [
+      "16",
+      "python3"
+    ],
+    [
+      "21",
+      "python3"
+    ],
+    [
+      "88",
+      "python3"
+    ]
+  ],
+  "slow_streams": [
+    {
+      "index": 0,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.38,
+      "elapsed_s": 6.01,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    },
+    {
+      "index": 1,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.43,
+      "elapsed_s": 6.01,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    },
+    {
+      "index": 2,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.48,
+      "elapsed_s": 6.01,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    },
+    {
+      "index": 3,
+      "ok": true,
+      "error": null,
+      "first_byte_ms": 0.62,
+      "elapsed_s": 6.01,
+      "body_len": 1136,
+      "sha256": "8ba2f386f67fb98d305b55ada4b3fd21d763b0ee173ddb3f35a8971bf612f403"
+    }
+  ],
+  "all_slow_streams_complete": true,
+  "pid_final": 8,
+  "threads_after_slows": 7,
+  "checks": {
+    "burst_p99_under_50ms": true,
+    "sequential_p99_under_50ms": true,
+    "sustained_p99_under_50ms": true,
+    "burst_all_200": true,
+    "sequential_all_200": true,
+    "pids_preserved": true,
+    "slow_streams_delivered_intact": true,
+    "request_threads_within_threads_plus_2": true
+  },
+  "thread_budget": {
+    "threads_cfg": 4,
+    "threads_with_n_slows": 5,
+    "threads_peak_during_load": 7,
+    "threads_after_slows": 7,
+    "os_tasks_incl_main_peak": 7,
+    "request_threads_peak_estimate": 6,
+    "request_threads_ceiling": 6,
+    "request_threads_within_budget": true,
+    "os_tasks_le_cfg_plus_2_incl_main": false,
+    "peak_delta_vs_pristine_peak_incl_main": 2
+  },
+  "core_passed": true,
+  "passed": true
+}

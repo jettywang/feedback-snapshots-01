@@ -1,0 +1,8 @@
+[2026-12-09 17:00:33 +0000] [7] [INFO] Starting gunicorn 27.0.1
+[2026-12-09 17:00:33 +0000] [7] [INFO] Listening at: http://127.0.0.1:58219 (7)
+[2026-12-09 17:00:33 +0000] [7] [INFO] Using worker: gthread
+[2026-12-09 17:00:33 +0000] [8] [INFO] Booting worker with pid: 8
+[2026-12-09 17:00:39 +0000] [8] [INFO] Worker exiting (pid: 8)
+[2026-12-09 17:00:39 +0000] [7] [INFO] Handling signal: term
+[2026-12-09 17:00:39 +0000] [7] [INFO] Worker (pid:8) was sent SIGTERM!
+[2026-12-09 17:00:39 +0000] [7] [INFO] Shutting down: Master

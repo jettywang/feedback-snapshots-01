@@ -17,6 +17,7 @@ import queue
 import selectors
 import ssl
 import sys
+import threading
 import time
 from collections import deque
 from datetime import datetime
@@ -45,6 +46,14 @@ DEFAULT_WORKER_DATA_TIMEOUT = 5.0
 # How long a stopping worker keeps its kept-alive connections open (at most
 # their keepalive timeout), for a request a client may already be sending.
 STOP_KEEPALIVE_LINGER = 2.0
+
+# Maximum number of additional request-handling threads the gthread worker
+# may run beyond the configured ``threads`` pool. When every core thread is
+# occupied by a long-lived connection (for example a slow streaming response),
+# new connections are dispatched to this bounded overflow lane so short
+# requests do not queue behind the saturated core slots. The ceiling keeps
+# the worker thread total within ``threads + OVERFLOW_THREADS``.
+OVERFLOW_THREADS = 2
 
 
 class TConn:
@@ -257,6 +266,11 @@ class ThreadWorker(base.Worker):
         self.max_keepalived = self.cfg.worker_connections - self.cfg.threads
 
         self.tpool = None
+        # Bounded lane used only while the core pool is fully occupied.
+        self.overflow_tpool = None
+        # Number of core pool jobs currently executing (not just queued).
+        self._core_active = 0
+        self._core_state = threading.Lock()
         self.poller = None
         self.method_queue = PollableMethodQueue()
         self.keepalived_conns = deque()
@@ -275,13 +289,49 @@ class ThreadWorker(base.Worker):
 
     def init_process(self):
         self.tpool = self.get_thread_pool()
+        self.overflow_tpool = self.get_overflow_thread_pool()
         self.poller = selectors.DefaultSelector()
         self.method_queue.init()
         super().init_process()
 
     def get_thread_pool(self):
         """Override this method to customize how the thread pool is created"""
-        return futures.ThreadPoolExecutor(max_workers=self.cfg.threads)
+        return futures.ThreadPoolExecutor(
+            max_workers=self.cfg.threads,
+            thread_name_prefix="gthread-core")
+
+    def get_overflow_thread_pool(self):
+        """Create the bounded overflow lane for core-pool saturation.
+
+        Threads are created lazily by the executor, so an idle worker keeps
+        the baseline thread count. The pool is capped at OVERFLOW_THREADS to
+        honor the worker thread budget.
+        """
+        return futures.ThreadPoolExecutor(
+            max_workers=OVERFLOW_THREADS,
+            thread_name_prefix="gthread-overflow")
+
+    def _core_is_saturated(self):
+        """True when every configured core thread is running a connection."""
+        with self._core_state:
+            return self._core_active >= self.cfg.threads
+
+    def _run_in_core_pool(self, conn):
+        """Run a connection on the core pool while tracking active slots."""
+        with self._core_state:
+            self._core_active += 1
+        try:
+            return self.handle(conn)
+        finally:
+            with self._core_state:
+                self._core_active -= 1
+
+    def _shutdown_pools(self, wait):
+        """Shut down both request pools without joining their threads."""
+        if self.tpool is not None:
+            self.tpool.shutdown(wait=wait)
+        if self.overflow_tpool is not None:
+            self.overflow_tpool.shutdown(wait=wait)
 
     def handle_exit(self, sig, frame):
         """Handle SIGTERM - begin graceful shutdown."""
@@ -292,7 +342,7 @@ class ThreadWorker(base.Worker):
 
     def handle_quit(self, sig, frame):
         """Handle SIGQUIT - immediate shutdown."""
-        self.tpool.shutdown(wait=False)
+        self._shutdown_pools(wait=False)
         super().handle_quit(sig, frame)
 
     def set_accept_enabled(self, enabled):
@@ -310,8 +360,23 @@ class ThreadWorker(base.Worker):
         self._accepting = enabled
 
     def enqueue_req(self, conn):
-        """Submit connection to thread pool for processing."""
-        fs = self.tpool.submit(self.handle, conn)
+        """Submit a connection for processing.
+
+        The core pool provides ``cfg.threads`` concurrent slots. When all of
+        them are occupied by long-lived work (most often slow streaming
+        responses), the connection is dispatched to the bounded overflow lane
+        instead of joining the core executor queue. This keeps short requests
+        from waiting behind the saturated slots while the slow streams already
+        running on core threads are left untouched and run to completion.
+        """
+        if self.overflow_tpool is not None and self._core_is_saturated():
+            pool = self.overflow_tpool
+            job = self.handle
+        else:
+            pool = self.tpool
+            job = self._run_in_core_pool
+
+        fs = pool.submit(job, conn)
         fs.add_done_callback(
             lambda fut: self.method_queue.defer(self.finish_request, conn, fut))
 
@@ -455,7 +520,7 @@ class ThreadWorker(base.Worker):
 
         # Cleanup
         self.murder_keepalived(force=True)
-        self.tpool.shutdown(wait=False)
+        self._shutdown_pools(wait=False)
         self.poller.close()
         self.method_queue.close()
 
