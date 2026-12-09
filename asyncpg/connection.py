@@ -1820,28 +1820,37 @@ class Connection(metaclass=ConnectionMeta):
         self._check_listeners(
             self._log_listeners, 'log')
 
+    def _get_cache_scope(self):
+        # Schema caches are only meaningful for the particular server
+        # instance and database the connection is bound to: the same
+        # type name may have a different OID, and the same numeric OID
+        # may refer to a different type, on another instance.  A pooled
+        # connection can legitimately outlive a ``set_connect_args()``
+        # switch and remain connected to the previous instance, so a
+        # cache drop triggered by one connection must not reach
+        # connections with a different scope.
+        return (self._addr, self._params.database)
+
     def _drop_local_statement_cache(self):
         self._stmt_cache.clear()
-
-    def _drop_global_statement_cache(self):
-        if self._proxy is not None:
-            # This connection is a member of a pool, so we delegate
-            # the cache drop to the pool.
-            pool = self._proxy._holder._pool
-            pool._drop_statement_cache()
-        else:
-            self._drop_local_statement_cache()
 
     def _drop_local_type_cache(self):
         self._protocol.get_settings().clear_type_cache()
 
-    def _drop_global_type_cache(self):
+    def _drop_global_caches(self):
+        # Statement plans and type codecs depend on each other: a plan
+        # cannot be decoded with a codec for a schema version that the
+        # plan was not prepared against.  Always invalidate both.
+        #
+        # When pooled, only connections attached to the same server
+        # instance and database are affected.  During a hot switch the
+        # pool may still hold connections to the previous instance, and
+        # those must keep serving their own schema state.
         if self._proxy is not None:
-            # This connection is a member of a pool, so we delegate
-            # the cache drop to the pool.
             pool = self._proxy._holder._pool
-            pool._drop_type_cache()
+            pool._drop_caches(self._get_cache_scope())
         else:
+            self._drop_local_statement_cache()
             self._drop_local_type_cache()
 
     async def reload_schema_state(self):
@@ -1885,9 +1894,15 @@ class Connection(metaclass=ConnectionMeta):
             >>> asyncio.run(run())
 
         .. versionadded:: 0.14.0
+
+        .. versionchanged:: 0.33.0
+            Both the statement and the type caches are dropped.  When the
+            connection is pooled, only connections attached to the same
+            server instance and database are invalidated, so a pool that
+            is mid-way through a hot switch does not disturb connections
+            that are still serving another instance.
         """
-        self._drop_global_type_cache()
-        self._drop_global_statement_cache()
+        self._drop_global_caches()
 
     async def _execute(
         self,
@@ -2077,7 +2092,9 @@ class Connection(metaclass=ConnectionMeta):
             # changed by the ALTER TYPE).
             # It is not possible to recover (the statement is already done at
             # the server's side), the only way is to drop our caches and
-            # reraise the exception to the caller.
+            # reraise the exception to the caller.  Both caches go, and only
+            # for connections attached to the same instance: a connection
+            # that is still serving another database must keep its state.
             await self.reload_schema_state()
             raise
         except exceptions.InvalidCachedStatementError:
@@ -2096,14 +2113,17 @@ class Connection(metaclass=ConnectionMeta):
             # re-raise the exception.
             #
             # In either case we clear the statement cache for this
-            # connection and all other connections of the pool this
-            # connection belongs to (if any).
+            # connection and all other connections of this pool that
+            # are attached to the same database instance (if any).
+            # The type cache must go as well: a re-prepared statement
+            # will be decoded with whatever codecs the connection has
+            # cached, and those are just as stale as the plan itself.
             #
             # See https://github.com/MagicStack/asyncpg/issues/72
             # and https://github.com/MagicStack/asyncpg/issues/76
             # for discussion.
             #
-            self._drop_global_statement_cache()
+            self._drop_global_caches()
             if self._protocol.is_in_transaction() or not retry:
                 raise
             else:

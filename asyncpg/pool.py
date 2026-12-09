@@ -1143,17 +1143,23 @@ class Pool:
         if self._closed:
             raise exceptions.InterfaceError('pool is closed')
 
-    def _drop_statement_cache(self):
-        # Drop statement cache for all connections in the pool.
+    def _holders_for_scope(self, scope):
+        # Only connections attached to the same server instance and
+        # database share schema state.  A pool may briefly hold
+        # connections to more than one instance across a
+        # ``set_connect_args()`` switch, and an invalidation raised by
+        # a connection to one of them must not silently close resources
+        # of connections that are still correctly serving another one.
         for ch in self._holders:
-            if ch._con is not None:
-                ch._con._drop_local_statement_cache()
+            if ch._con is not None and ch._con._get_cache_scope() == scope:
+                yield ch
 
-    def _drop_type_cache(self):
-        # Drop type codec cache for all connections in the pool.
-        for ch in self._holders:
-            if ch._con is not None:
-                ch._con._drop_local_type_cache()
+    def _drop_caches(self, scope):
+        # Drop statement and type caches together for all pool
+        # connections with *scope*.
+        for ch in self._holders_for_scope(scope):
+            ch._con._drop_local_statement_cache()
+            ch._con._drop_local_type_cache()
 
     def __await__(self):
         return self._async__init__().__await__()

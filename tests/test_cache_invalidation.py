@@ -388,3 +388,105 @@ class TestCacheInvalidation(tb.ConnectedTestCase):
             await pool_chk.release(con_chk)
             await pool_chk.close()
             await self.con.execute('DROP DATABASE testdb')
+
+    async def test_cached_plan_invalidation_drops_type_cache(self):
+        # An InvalidCachedStatementError re-prepares the plan, so the
+        # stale type cache must be dropped as well, otherwise the
+        # re-prepared statement is decoded with codecs for the old
+        # column layout.
+        await self.con.execute('CREATE TYPE typ2 AS (x int, y text)')
+        await self.con.execute(
+            'CREATE TABLE tab2(id int, v typ2)')
+        try:
+            await self.con.execute(
+                'INSERT INTO tab2 VALUES (1, (2, $1))', 'ab')
+            self.assertEqual(
+                await self.con.fetchrow('SELECT * FROM tab2'),
+                (1, (2, 'ab')))
+
+            await self.con.execute(
+                'ALTER TABLE tab2 ALTER COLUMN id TYPE bigint')
+            self.assertEqual(
+                await self.con.fetchrow('SELECT * FROM tab2'),
+                (1, (2, 'ab')))
+        finally:
+            await self.con.execute('DROP TABLE tab2')
+            await self.con.execute('DROP TYPE typ2')
+
+    async def test_reload_schema_state_is_scope_scoped(self):
+        # A pool may briefly hold connections to two databases while
+        # it is being switched.  Invalidating the schema state of one
+        # scope must not close statement resources belonging to the
+        # other.
+        await self.con.execute('DROP DATABASE IF EXISTS otherdb')
+        await self.con.execute('CREATE DATABASE otherdb')
+        otherdb = await self.create_pool(
+            database='otherdb', init_size=2, min_size=0, max_size=2)
+        pool = await self.create_pool(
+            database='postgres', init_size=2, min_size=0, max_size=2)
+        keep = await pool.acquire()
+        switch = await pool.acquire()
+        keep_db = keep._params.database
+        try:
+            await keep.execute('CREATE TYPE typ3 AS (x int, y int)')
+            await keep.execute('CREATE TABLE tab3(id int, v typ3)')
+            await keep.execute('INSERT INTO tab3 VALUES (1, (2, 3))')
+            self.assertEqual(
+                await keep.fetchrow('SELECT * FROM tab3'), (1, (2, 3)))
+
+            # Move one holder to the other database while the first
+            # one stays attached to the original database.
+            pool.set_connect_args(**self.get_connection_spec(
+                {'database': 'otherdb'}))
+            await pool.expire_connections()
+            await pool.release(switch)
+            switch = await pool.acquire()
+            self.assertNotEqual(switch._params.database, keep_db)
+
+            first_statements = self._get_cached_statements(keep)
+            await switch.reload_schema_state()
+
+            self._check_statements_are_not_closed(first_statements)
+            self.assertEqual(
+                await keep.fetchrow('SELECT * FROM tab3'), (1, (2, 3)))
+        finally:
+            await pool.release(switch)
+            await pool.release(keep)
+            await pool.close()
+            await otherdb.close()
+            await self.con.execute('DROP DATABASE otherdb')
+
+    async def test_reload_schema_state_is_pool_scope_scoped(self):
+        pool = await self.create_pool(
+            database='postgres', init_size=2, min_size=0, max_size=2)
+        con1 = await pool.acquire()
+        con2 = await pool.acquire()
+        try:
+            await con1.execute('DROP TABLE IF EXISTS tab4 CASCADE')
+            await con1.execute('DROP TYPE IF EXISTS typ4 CASCADE')
+            await con1.execute('CREATE TYPE typ4 AS (x int, y int)')
+            await con1.execute('CREATE TABLE tab4(id int, v typ4)')
+            await con1.execute('INSERT INTO tab4 VALUES (1, (2, 3))')
+
+            await con1.fetchrow('SELECT * FROM tab4')
+            await con2.fetchrow('SELECT * FROM tab4')
+
+            statements1 = self._get_cached_statements(con1)
+            statements2 = self._get_cached_statements(con2)
+
+            await con1.reload_schema_state()
+
+            # Both connections are attached to the same instance, so
+            # both must be invalidated.
+            self._check_statements_are_closed(statements1)
+            self._check_statements_are_closed(statements2)
+
+            self.assertEqual(
+                await con2.fetchrow('SELECT * FROM tab4'),
+                (1, (2, 3)))
+        finally:
+            await con1.execute('DROP TABLE IF EXISTS tab4 CASCADE')
+            await con1.execute('DROP TYPE IF EXISTS typ4 CASCADE')
+            await pool.release(con2)
+            await pool.release(con1)
+            await pool.close()
