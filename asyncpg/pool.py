@@ -42,6 +42,15 @@ class _PoolConnectionHolderQueue(asyncio.LifoQueue):
                 return holder
         raise asyncio.QueueEmpty
 
+    def fail_waiters(self, exc: BaseException) -> None:
+        # Fail acquisitions already parked on an empty queue when the pool
+        # enters its terminal shutdown/retirement state.  Without this they
+        # could be woken by a late release and handed a holder that the
+        # shutdown sweep is about to close.
+        for getter in list(self._getters):
+            if not getter.done():
+                getter.set_exception(exc)
+
 
 class PoolConnectionProxyMeta(type):
 
@@ -241,10 +250,15 @@ class PoolConnectionHolder:
             await self._con.close(timeout=timeout)
             return
 
-        if self._generation != self._pool._generation:
-            # The connection has expired because it belongs to
-            # an older generation (Pool.expire_connections() has
-            # been called.)
+        if (self._generation != self._pool._generation or
+                self._pool.is_closing()):
+            # The connection has expired because it belongs to an older
+            # generation (Pool.expire_connections() has been called), or the
+            # pool is shutting down / being retired.  Close the session instead
+            # of resetting and returning it to the borrow queue.  The
+            # connection's own cleanup completes the lease and, for a live
+            # pool generation change, re-queues the empty holder so the slot
+            # is recycled on the next acquire.
             await self._con.close(timeout=timeout)
             return
 
@@ -283,6 +297,24 @@ class PoolConnectionHolder:
                     self._con.terminate()
             finally:
                 raise ex
+
+        # The generation and the pool's shutdown state are independent of the
+        # asynchronous reset above: the pool may have advanced a generation
+        # (expire_connections()/a cutover) or started closing/retiring while
+        # the reset was in flight.  Re-check at the completion point so a
+        # stale or retiring session is never put back into the borrow queue
+        # and handed to another request while it is exiting.
+        if self._con is None:
+            return
+        if (self._con.is_closed() or
+                self._generation != self._pool._generation or
+                self._pool.is_closing()):
+            try:
+                await self._con.close(timeout=timeout)
+            except (Exception, asyncio.CancelledError):
+                if self._con is not None:
+                    self._con.terminate()
+            return
 
         # Free this connection holder and invalidate the
         # connection proxy.
@@ -362,8 +394,12 @@ class PoolConnectionHolder:
             self._proxy._detach()
             self._proxy = None
 
-        # Put ourselves back to the pool queue.
-        self._pool._queue.put_nowait(self)
+        # Put ourselves back to the pool queue.  A pool that is closing or
+        # retired never lends again, so a holder released during shutdown is
+        # torn down rather than re-queued (the connection close path already
+        # ran or will run via the caller).
+        if not self._pool.is_closing():
+            self._pool._queue.put_nowait(self)
 
 
 class Pool:
@@ -383,7 +419,7 @@ class Pool:
         '_holders', '_initialized', '_initializing', '_closing',
         '_closed', '_connection_class', '_record_class', '_generation',
         '_setup', '_max_queries', '_max_inactive_connection_lifetime',
-        '_maintenance_task',
+        '_maintenance_task', '_retire_task',
     )
 
     def __init__(self, *connect_args,
@@ -470,6 +506,7 @@ class Pool:
         self._closed = False
         self._generation = 0
         self._maintenance_task = None
+        self._retire_task = None
 
         self._connect = connect if connect is not None else connection.connect
         self._connect_args = connect_args
@@ -1076,6 +1113,23 @@ class Pool:
 
         self._closing = True
 
+        if self._retire_task is not None:
+            # retire() already stopped lending, reclaimed idle connections
+            # and started draining the leased holders.  Share that drain
+            # instead of running a second shutdown over the same holders.
+            try:
+                await asyncio.gather(
+                    self._retire_task, return_exceptions=True)
+            finally:
+                self._retire_task = None
+            return
+
+        # Wake any acquisitions parked on an empty queue with a clear error
+        # so they cannot be handed a holder that the teardown is closing.
+        if self._queue is not None:
+            self._queue.fail_waiters(
+                exceptions.InterfaceError('pool is closing'))
+
         warning_callback = None
         try:
             if self._maintenance_task is not None:
@@ -1119,6 +1173,8 @@ class Pool:
         self._closed = True
         if self._maintenance_task is not None:
             self._maintenance_task.cancel()
+        if self._retire_task is not None:
+            self._retire_task.cancel()
         for ch in self._holders:
             ch.terminate()
 
@@ -1131,6 +1187,77 @@ class Pool:
         .. versionadded:: 0.16.0
         """
         self._generation += 1
+
+    async def retire(self) -> None:
+        """Retire the pool after a handover to another database or endpoint.
+
+        Unlike :meth:`close`, retirement reclaims *idle* connections
+        immediately without waiting for sessions that were checked out before
+        the handover:
+
+        * the pool stops lending connections and acquisitions already waiting
+          on the queue fail with :class:`~asyncpg.exceptions.InterfaceError`;
+        * every idle connection is closed right away, so retired-pool idle
+          resources are reclaimed promptly;
+        * connections already leased are left running so their transactions
+          can commit (or fail) with their real outcome.  When such a lease is
+          released the connection is closed and the holder is *not* returned
+          to the borrow queue, so a late release can never be handed to another
+          request as an exiting session.
+
+        The remaining leased holders are drained in a background task and the
+        pool is marked closed once all leases return.  Awaiting
+        :meth:`close` afterwards waits for that drain.  The number of
+        connections never exceeds the pool's ``max_size`` because each holder
+        owns at most one live connection.
+
+        .. versionadded:: 0.33.0
+        """
+        if self._closed:
+            return
+        self._check_init()
+
+        if self._retire_task is not None:
+            await asyncio.gather(self._retire_task, return_exceptions=True)
+            return
+
+        self._closing = True
+
+        if self._queue is not None:
+            self._queue.fail_waiters(
+                exceptions.InterfaceError('pool is retired'))
+
+        if self._maintenance_task is not None:
+            self._maintenance_task.cancel()
+            await asyncio.gather(
+                self._maintenance_task, return_exceptions=True)
+            self._maintenance_task = None
+
+        # Close idle resources now; leased holders are deliberately untouched
+        # so their in-flight transactions keep their lifecycle.
+        idle_closes = [
+            ch.close()
+            for ch in self._holders
+            if ch.is_idle() and ch._con is not None
+        ]
+        if idle_closes:
+            await asyncio.gather(*idle_closes, return_exceptions=True)
+
+        self._retire_task = self._loop.create_task(self._drain_retired())
+
+    async def _drain_retired(self) -> None:
+        try:
+            await asyncio.gather(
+                *[ch.wait_until_released() for ch in self._holders])
+            await asyncio.gather(
+                *[ch.close() for ch in self._holders],
+                return_exceptions=True)
+        except (Exception, asyncio.CancelledError):
+            self.terminate()
+        finally:
+            self._closed = True
+            self._closing = False
+            self._retire_task = None
 
     def _check_init(self):
         if not self._initialized:

@@ -1411,6 +1411,164 @@ class TestPool(tb.ConnectedTestCase):
         self.assertIsNone(pool._holders[0]._con)
         await pool.close()
 
+    async def test_pool_generation_change_during_reset(self):
+        # A generation advance landing while the release reset is in flight
+        # must close the stale session at the reset completion point rather
+        # than re-queueing the old-generation connection for another borrower.
+        reset_entered = asyncio.Event()
+        release_reset = asyncio.Event()
+
+        async def blocking_reset(con):
+            reset_entered.set()
+            await release_reset.wait()
+
+        pool = await self.create_pool(database='postgres',
+                                      init_size=1, min_size=0, max_size=1,
+                                      reset=blocking_reset)
+        try:
+            con = await pool.acquire()
+            old_con = con._con
+            release = self.loop.create_task(pool.release(con))
+
+            await asyncio.wait_for(reset_entered.wait(), 5)
+            await pool.expire_connections()
+            release_reset.set()
+            await asyncio.wait_for(release, 5)
+
+            self.assertTrue(old_con.is_closed())
+
+            # The pool itself is still serving: the empty holder is recycled
+            # with a fresh connection of the current generation.
+            async with pool.acquire() as fresh:
+                self.assertIsNot(fresh._con, old_con)
+                self.assertFalse(fresh._con.is_closed())
+                self.assertEqual(await fresh.fetchval('SELECT 1'), 1)
+
+            await pool.close()
+        finally:
+            if not pool._closed:
+                pool.terminate()
+
+    async def test_pool_close_fails_waiting_acquirer_without_handoff(self):
+        # Regression for the cutover race: a borrower parked on an empty queue
+        # while the sole holder is released through a slow reset and the pool
+        # is closed must receive a clear "pool is closing" error, never a
+        # proxy over the session that the shutdown sweep is tearing down.
+        reset_entered = asyncio.Event()
+        release_reset = asyncio.Event()
+
+        async def blocking_reset(con):
+            reset_entered.set()
+            await release_reset.wait()
+
+        pool = await self.create_pool(database='postgres',
+                                      init_size=1, min_size=0, max_size=1,
+                                      reset=blocking_reset)
+        release = None
+        waiter = None
+        close_task = None
+        try:
+            held = await pool.acquire()
+            release = self.loop.create_task(pool.release(held))
+            await asyncio.wait_for(reset_entered.wait(), 5)
+
+            async def wait_for_connection():
+                return await pool.acquire()
+
+            waiter = self.loop.create_task(wait_for_connection())
+            await asyncio.sleep(0.1)
+
+            close_task = self.loop.create_task(pool.close())
+            await asyncio.sleep(0.1)
+
+            release_reset.set()
+
+            with self.assertRaises(asyncpg.InterfaceError):
+                await asyncio.wait_for(waiter, 5)
+
+            await asyncio.wait_for(release, 5)
+            await asyncio.wait_for(close_task, 5)
+            self.assertTrue(pool._closed)
+        finally:
+            release_reset.set()
+            for task in (release, waiter, close_task):
+                if task is not None and not task.done():
+                    task.cancel()
+            if not pool._closed:
+                pool.terminate()
+
+    async def test_pool_retire_reclaims_idle_while_lease_open(self):
+        # T12 handover semantics: retire() reclaims idle connections within the
+        # reclaim window while a session checked out before the handover keeps
+        # its transaction alive and can commit with its real outcome.
+        table = 't12_pool_retire'
+        pool = await self.create_pool(database='postgres',
+                                      init_size=2, min_size=0, max_size=2)
+        try:
+            leased = await pool.acquire()
+            await leased.execute(f'DROP TABLE IF EXISTS {table}')
+            await leased.execute(
+                f'CREATE TABLE {table} (id int PRIMARY KEY, note text)')
+
+            transaction = leased.transaction()
+            await transaction.start()
+            await leased.execute(
+                f'INSERT INTO {table} VALUES (1, $1)', 'cross-cutover')
+            leased_pid = leased.get_server_pid()
+
+            started = time.monotonic()
+            await pool.retire()
+
+            # The single idle holder must be reclaimed promptly (well under
+            # the 2 second retirement budget).
+            await self.wait_for_pool_size(pool, 1)
+            self.assertLess(time.monotonic() - started, 2.0)
+
+            # The pre-handover session and its open transaction are intact.
+            self.assertEqual(
+                await leased.fetchval('SELECT pg_backend_pid()'), leased_pid)
+            self.assertEqual(
+                await leased.fetchval(f'SELECT count(*) FROM {table}'), 1)
+
+            await transaction.commit()
+            await leased.execute(f'DROP TABLE {table}')
+            await pool.release(leased)
+
+            await asyncio.wait_for(pool.close(), 5)
+            self.assertTrue(pool._closed)
+
+            with self.assertRaises(asyncpg.InterfaceError):
+                await pool.acquire()
+        finally:
+            if not pool._closed:
+                pool.terminate()
+
+    async def test_pool_retire_fails_queued_acquirer(self):
+        pool = await self.create_pool(database='postgres',
+                                      init_size=1, min_size=0, max_size=1)
+        waiter = None
+        try:
+            held = await pool.acquire()
+
+            async def wait_for_connection():
+                return await pool.acquire()
+
+            waiter = self.loop.create_task(wait_for_connection())
+            await asyncio.sleep(0.1)
+
+            await pool.retire()
+            with self.assertRaises(asyncpg.InterfaceError):
+                await asyncio.wait_for(waiter, 5)
+
+            await pool.release(held)
+            await asyncio.wait_for(pool.close(), 5)
+            self.assertTrue(pool._closed)
+        finally:
+            if waiter is not None and not waiter.done():
+                waiter.cancel()
+            if not pool._closed:
+                pool.terminate()
+
     async def test_pool_set_connection_args(self):
         pool = await self.create_pool(database='postgres',
                                       init_size=1, min_size=1, max_size=1)

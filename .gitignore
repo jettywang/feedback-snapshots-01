@@ -38,3 +38,6 @@ docs/_build
 /.venv*
 /.tox
 /compile_commands.json
+
+# T12 verification run artifacts
+/cutover_verify/evidence/
