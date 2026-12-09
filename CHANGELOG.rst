@@ -6,6 +6,14 @@ dev
 
 **API Changes (Backward Compatible)**
 
+- Add ``hyperframe.recording``, a streaming recording toolkit with a
+  session-boundary container (``pack``/``inspect``/``copy``/``verify`` via
+  ``python -m hyperframe.recording`` and the ``hyperframe-record`` console
+  script). Complete unknown extension frames, including empty bodies, are
+  transferred byte-for-byte; truncated frames raise
+  ``TruncatedFrameError`` at the exact boundary and later outer sessions keep
+  their order. Scanning and copying use bounded chunks, so a 16 MiB recording
+  stays well below an 8 MiB extra-RSS budget.
 - ``Frame.serialize(max_size=...)`` accepts a negotiated maximum frame body
   length, including for extension frames. The default is the 24-bit wire limit.
 - Setting Identifier are now correctly serialized as 16-bit values, instead of 8-bit.

@@ -45,6 +45,9 @@ classifiers = [
 "Source" = "https://github.com/python-hyper/hyperframe/"
 "Documentation" = "https://python-hyper.org/"
 
+[project.scripts]
+hyperframe-record = "hyperframe.recording:main"
+
 [dependency-groups]
 dev = [
   { include-group = "testing" },
