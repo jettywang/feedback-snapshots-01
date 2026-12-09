@@ -6,6 +6,7 @@ import zstandard as zstd
 
 from .common import (
     CustomBytesIO,
+    IntermittentBlocker,
 )
 
 
@@ -590,3 +591,104 @@ class TestDecompressor_stream_reader(unittest.TestCase):
 
         self.assertEqual(len(lines), 1024)
         self.assertEqual(b"".join(lines), source)
+
+    def test_truncated_frame_raises(self):
+        cctx = zstd.ZstdCompressor()
+        frame = cctx.compress(b"hello world" * 1000)
+        dctx = zstd.ZstdDecompressor()
+
+        for cut in (len(frame) - 1, len(frame) // 2, 6):
+            truncated = frame[:cut]
+
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                dctx.stream_reader(io.BytesIO(truncated)).readall()
+
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                reader = dctx.stream_reader(io.BytesIO(truncated))
+                while True:
+                    chunk = reader.read1(4096)
+                    if not chunk:
+                        break
+
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                reader = dctx.stream_reader(io.BytesIO(truncated))
+                destination = bytearray(1 << 16)
+                while True:
+                    count = reader.readinto(destination)
+                    if count == 0:
+                        break
+
+    def test_truncated_second_frame_raises(self):
+        cctx = zstd.ZstdCompressor()
+        source = io.BytesIO()
+        writer = cctx.stream_writer(source)
+        writer.write(b"first frame")
+        writer.flush(zstd.FLUSH_FRAME)
+        writer.write(b"second frame")
+        writer.flush(zstd.FLUSH_FRAME)
+        frames = source.getvalue()
+        truncated = frames[: len(frames) - 2]
+        dctx = zstd.ZstdDecompressor()
+
+        for read_across_frames in (False, True):
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                dctx.stream_reader(
+                    io.BytesIO(truncated),
+                    read_across_frames=read_across_frames,
+                ).readall()
+
+    def test_empty_source_remains_valid(self):
+        dctx = zstd.ZstdDecompressor()
+
+        self.assertEqual(dctx.stream_reader(io.BytesIO(b"")).readall(), b"")
+
+    def test_blocking_source_recovers(self):
+        cctx = zstd.ZstdCompressor()
+        payload = b"backup payload " * 4096
+        frame = cctx.compress(payload)
+        dctx = zstd.ZstdDecompressor()
+
+        # A non-blocking source that raises BlockingIOError must leave the
+        # reader usable once data becomes available again.
+        source = IntermittentBlocker(frame, block_calls=(2, 5, 9))
+        reader = dctx.stream_reader(source, read_size=64)
+        result = b""
+        while True:
+            try:
+                chunk = reader.read(4096)
+            except BlockingIOError:
+                continue
+            if not chunk:
+                break
+            result += chunk
+
+        self.assertEqual(result, payload)
+
+    def test_readinto_recovers_after_blocking(self):
+        cctx = zstd.ZstdCompressor()
+        payload = b"backup payload " * 4096
+        frame = cctx.compress(payload)
+        dctx = zstd.ZstdDecompressor()
+
+        source = IntermittentBlocker(frame, block_calls=(3, 7))
+        reader = dctx.stream_reader(source, read_size=64)
+        destination = bytearray(1 << 16)
+        result = b""
+        while True:
+            try:
+                count = reader.readinto1(destination)
+            except BlockingIOError:
+                continue
+            if count == 0:
+                break
+            result += bytes(destination[:count])
+
+        self.assertEqual(result, payload)

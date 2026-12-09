@@ -123,6 +123,7 @@ impl ZstdDecompressor {
 
         let mut total_read = 0;
         let mut total_write = 0;
+        let mut frame_in_progress = false;
 
         // Read all available input.
         loop {
@@ -142,9 +143,12 @@ impl ZstdDecompressor {
 
             // Flush all read data to output.
             while in_buffer.pos < in_buffer.size {
-                self.dctx
+                let zresult = self
+                    .dctx
                     .decompress_into_vec(&mut dest_buffer, &mut in_buffer)
                     .map_err(|msg| ZstdError::new_err(format!("zstd decompress error: {}", msg)))?;
+
+                frame_in_progress = zresult != 0;
 
                 if !dest_buffer.is_empty() {
                     // TODO avoid buffer copy.
@@ -156,6 +160,14 @@ impl ZstdDecompressor {
                 }
             }
             // Continue loop to keep reading.
+        }
+
+        // A completely empty source stays allowed. Otherwise an unfinished
+        // frame means the input was truncated and must fail explicitly.
+        if total_read > 0 && frame_in_progress {
+            return Err(ZstdError::new_err(
+                "zstd decompressor error: did not decompress full frame",
+            ));
         }
 
         Ok((total_read, total_write))

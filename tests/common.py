@@ -59,6 +59,32 @@ class CustomBytesIO(io.BytesIO):
         return super(CustomBytesIO, self).write(data)
 
 
+class IntermittentBlocker(io.BytesIO):
+    """BytesIO that signals temporary unavailability on selected read() calls.
+
+    When ``mode`` is ``"exception"`` the selected calls raise
+    :class:`BlockingIOError`, matching how a non-blocking file descriptor
+    reports that no bytes are available right now. When ``mode`` is ``"empty"``
+    the selected calls return an empty bytes object instead. In both cases the
+    stream recovers on subsequent calls, so callers must not treat the event as
+    end of file.
+    """
+
+    def __init__(self, *args, block_calls=(), mode="exception", **kwargs):
+        super(IntermittentBlocker, self).__init__(*args, **kwargs)
+        self.block_calls = set(block_calls)
+        self.mode = mode
+        self.read_calls = 0
+
+    def read(self, *args):
+        self.read_calls += 1
+        if self.read_calls in self.block_calls:
+            if self.mode == "empty":
+                return b""
+            raise BlockingIOError("temporarily unavailable")
+        return super(IntermittentBlocker, self).read(*args)
+
+
 _source_files = []  # type: List[bytes]
 
 

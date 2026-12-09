@@ -29,6 +29,8 @@ pub struct ZstdDecompressionReader {
     closed: bool,
     bytes_decompressed: usize,
     finished_output: bool,
+    /// Whether a frame has started but not yet reached a completed state.
+    frame_in_progress: bool,
 }
 
 unsafe impl Sync for ZstdDecompressionReader {}
@@ -51,11 +53,25 @@ impl ZstdDecompressionReader {
             closed: false,
             bytes_decompressed: 0,
             finished_output: false,
+            frame_in_progress: false,
         })
     }
 }
 
 impl ZstdDecompressionReader {
+    /// Fail when real EOF was reached but the current frame never completed.
+    ///
+    /// A completely empty source is allowed for backwards compatibility.
+    fn check_input_truncated(&self) -> PyResult<()> {
+        if self.source.finished() && self.source.started() && self.frame_in_progress {
+            Err(ZstdError::new_err(
+                "zstd decompress error: did not decompress full frame",
+            ))
+        } else {
+            Ok(())
+        }
+    }
+
     fn decompress_into_buffer(
         &mut self,
         py: Python,
@@ -77,8 +93,16 @@ impl ZstdDecompressionReader {
             .decompress_buffers(out_buffer, &mut in_buffer)
             .map_err(|msg| ZstdError::new_err(format!("zstd decompress error: {}", msg)))?;
 
-        if in_buffer.pos - old_pos > 0 {
-            self.source.record_bytes_read(in_buffer.pos - old_pos);
+        let consumed = in_buffer.pos - old_pos;
+        if consumed > 0 {
+            // New bytes after a completed frame begin the next frame, which
+            // stays in progress until it reaches its own completed state.
+            self.frame_in_progress = true;
+            self.source.record_bytes_read(consumed);
+        }
+
+        if zresult == 0 {
+            self.frame_in_progress = false;
         }
 
         // Emit data if there is data AND either:
@@ -286,6 +310,8 @@ impl ZstdDecompressionReader {
             }
         }
 
+        self.check_input_truncated()?;
+
         self.bytes_decompressed += out_buffer.pos;
         unsafe {
             dest_buffer.set_len(out_buffer.pos);
@@ -328,6 +354,8 @@ impl ZstdDecompressionReader {
                 return Ok(out_buffer.pos);
             }
         }
+
+        self.check_input_truncated()?;
 
         self.bytes_decompressed += out_buffer.pos;
 
@@ -377,6 +405,10 @@ impl ZstdDecompressionReader {
             }
         }
 
+        if self.source.finished() {
+            self.check_input_truncated()?;
+        }
+
         unsafe {
             dest_buffer.set_len(out_buffer.pos);
         }
@@ -412,6 +444,10 @@ impl ZstdDecompressionReader {
             if out_buffer.pos > 0 {
                 break;
             }
+        }
+
+        if self.source.finished() {
+            self.check_input_truncated()?;
         }
 
         self.bytes_decompressed += out_buffer.pos;

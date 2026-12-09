@@ -232,3 +232,37 @@ class TestDecompressor_read_to_iter(unittest.TestCase):
         dctx = zstd.ZstdDecompressor(format=zstd.FORMAT_ZSTD1_MAGICLESS)
         res = b"".join(dctx.read_to_iter(frame))
         self.assertEqual(res, b"foobar")
+
+    def test_truncated_frame_raises(self):
+        cctx = zstd.ZstdCompressor()
+        frame = cctx.compress(b"hello world" * 1000)
+        dctx = zstd.ZstdDecompressor()
+
+        for cut in (len(frame) - 1, len(frame) // 2, 6):
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                list(dctx.read_to_iter(io.BytesIO(frame[:cut])))
+
+    def test_blocking_source_recovers(self):
+        from .common import IntermittentBlocker
+
+        cctx = zstd.ZstdCompressor()
+        payload = b"backup payload " * 4096
+        frame = cctx.compress(payload)
+        dctx = zstd.ZstdDecompressor()
+
+        source = IntermittentBlocker(
+            frame, block_calls=(2, 6), mode="exception"
+        )
+        iterator = dctx.read_to_iter(source, read_size=64)
+        result = b""
+        while True:
+            try:
+                result += next(iterator)
+            except BlockingIOError:
+                continue
+            except StopIteration:
+                break
+
+        self.assertEqual(result, payload)

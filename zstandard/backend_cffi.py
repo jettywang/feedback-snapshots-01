@@ -3144,6 +3144,10 @@ class ZstdDecompressionReader(object):
         self._bytes_decompressed = 0
         self._finished_input = False
         self._finished_output = False
+        # Whether any input has been fed into a frame and whether the most
+        # recent frame reached its completed state.
+        self._frame_started = False
+        self._frame_complete = False
         self._in_buffer = ffi.new("ZSTD_inBuffer *")
         # Holds a ref to self._in_buffer.src.
         self._source_buffer = None
@@ -3262,9 +3266,18 @@ class ZstdDecompressionReader(object):
 
         Returns True if data in output buffer should be emitted.
         """
+        old_input_pos = self._in_buffer.pos
+
         zresult = lib.ZSTD_decompressStream(
             self._decompressor._dctx, out_buffer, self._in_buffer
         )
+
+        if self._in_buffer.pos > old_input_pos:
+            self._frame_started = True
+            # New bytes after a completed frame start the next frame, which
+            # is in progress until it reaches its own completed state.
+            if self._frame_complete:
+                self._frame_complete = False
 
         if self._in_buffer.pos == self._in_buffer.size:
             self._in_buffer.src = ffi.NULL
@@ -3278,6 +3291,13 @@ class ZstdDecompressionReader(object):
         if lib.ZSTD_isError(zresult):
             raise ZstdError("zstd decompress error: %s" % _zstd_error(zresult))
 
+        # ZSTD_decompressStream() returns 0 only when a frame is fully decoded
+        # and flushed. The flag is sticky: once a frame completes it stays set
+        # until new bytes start the next frame, so a later no-input poll cannot
+        # erase the completed state.
+        if zresult == 0:
+            self._frame_complete = True
+
         # Emit data if there is data AND either:
         # a) output buffer is full (read amount is satisfied)
         # b) we're at end of a frame and not in frame spanning mode
@@ -3286,6 +3306,16 @@ class ZstdDecompressionReader(object):
             or zresult == 0
             and not self._read_across_frames
         )
+
+    def _check_input_truncated(self):
+        """Raise if real EOF was reached with a frame unfinished.
+
+        A completely empty source stays allowed for backwards compatibility.
+        """
+        if self._frame_started and not self._frame_complete:
+            raise ZstdError(
+                "zstd decompress error: did not decompress full frame"
+            )
 
     def read(self, size=-1):
         if self._closed:
@@ -3320,6 +3350,8 @@ class ZstdDecompressionReader(object):
                 self._bytes_decompressed += out_buffer.pos
                 return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
+        self._check_input_truncated()
+
         self._bytes_decompressed += out_buffer.pos
         return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
@@ -3348,6 +3380,8 @@ class ZstdDecompressionReader(object):
             if self._decompress_into_buffer(out_buffer):
                 self._bytes_decompressed += out_buffer.pos
                 return out_buffer.pos
+
+        self._check_input_truncated()
 
         self._bytes_decompressed += out_buffer.pos
         return out_buffer.pos
@@ -3383,6 +3417,9 @@ class ZstdDecompressionReader(object):
             if out_buffer.pos:
                 break
 
+        if self._finished_input:
+            self._check_input_truncated()
+
         self._bytes_decompressed += out_buffer.pos
         return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
@@ -3408,6 +3445,9 @@ class ZstdDecompressionReader(object):
 
             if out_buffer.pos:
                 break
+
+        if self._finished_input:
+            self._check_input_truncated()
 
         self._bytes_decompressed += out_buffer.pos
         return out_buffer.pos
@@ -4039,6 +4079,9 @@ class ZstdDecompressor(object):
         out_buffer.size = len(dst_buffer)
         out_buffer.pos = 0
 
+        frame_started = False
+        frame_complete = False
+
         while True:
             assert out_buffer.pos == 0
 
@@ -4064,9 +4107,12 @@ class ZstdDecompressor(object):
             while in_buffer.pos < in_buffer.size:
                 assert out_buffer.pos == 0
 
+                old_input_pos = in_buffer.pos
                 zresult = lib.ZSTD_decompressStream(
                     self._dctx, out_buffer, in_buffer
                 )
+                if in_buffer.pos > old_input_pos:
+                    frame_started = True
                 if lib.ZSTD_isError(zresult):
                     raise ZstdError(
                         "zstd decompress error: %s" % _zstd_error(zresult)
@@ -4078,12 +4124,18 @@ class ZstdDecompressor(object):
                     yield data
 
                 if zresult == 0:
+                    frame_complete = True
                     return
 
             # Repeat loop to collect more input data.
             continue
 
-        # If we get here, input is exhausted.
+        # If we get here, input is exhausted. A frame that started but never
+        # reached its completed state means the input was truncated.
+        if frame_started and not frame_complete:
+            raise ZstdError(
+                "zstd decompress error: did not decompress full frame"
+            )
 
     def stream_writer(
         self,
@@ -4190,6 +4242,7 @@ class ZstdDecompressor(object):
         out_buffer.pos = 0
 
         total_read, total_write = 0, 0
+        frame_complete = False
 
         # Read all available input.
         while True:
@@ -4213,12 +4266,22 @@ class ZstdDecompressor(object):
                         "zstd decompressor error: %s" % _zstd_error(zresult)
                     )
 
+                if zresult == 0:
+                    frame_complete = True
+
                 if out_buffer.pos:
                     ofh.write(ffi.buffer(out_buffer.dst, out_buffer.pos))
                     total_write += out_buffer.pos
                     out_buffer.pos = 0
 
             # Continue loop to keep reading.
+
+        # A completely empty source stays allowed. Otherwise an unfinished
+        # frame means the input was truncated and must fail explicitly.
+        if total_read and not frame_complete:
+            raise ZstdError(
+                "zstd decompressor error: did not decompress full frame"
+            )
 
         return total_read, total_write
 

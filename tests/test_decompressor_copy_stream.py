@@ -89,3 +89,33 @@ class TestDecompressor_copy_stream(unittest.TestCase):
 
         with self.assertRaisesRegex(IOError, "write"):
             cctx.copy_stream(source, dest)
+
+    def test_truncated_frame_raises(self):
+        cctx = zstd.ZstdCompressor()
+        frame = cctx.compress(b"hello world" * 1000)
+        dctx = zstd.ZstdDecompressor()
+
+        for cut in (len(frame) - 1, len(frame) // 2, 6):
+            with self.assertRaisesRegex(
+                zstd.ZstdError, "did not decompress full frame"
+            ):
+                dctx.copy_stream(io.BytesIO(frame[:cut]), io.BytesIO())
+
+    def test_blocking_source_recovers(self):
+        from .common import IntermittentBlocker
+
+        cctx = zstd.ZstdCompressor()
+        payload = b"backup payload " * 4096
+        frame = cctx.compress(payload)
+        dctx = zstd.ZstdDecompressor()
+
+        source = IntermittentBlocker(frame, block_calls=(2, 5, 8))
+        destination = io.BytesIO()
+        while True:
+            try:
+                dctx.copy_stream(source, destination)
+                break
+            except BlockingIOError:
+                continue
+
+        self.assertEqual(destination.getvalue(), payload)

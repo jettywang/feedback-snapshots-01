@@ -25,6 +25,11 @@ pub trait InBufferSource {
 
     /// Whether source data has been fully consumed.
     fn finished(&self) -> bool;
+
+    /// Whether any non-empty input has ever been observed.
+    fn started(&self) -> bool {
+        true
+    }
 }
 
 /// A data source where data is obtaine by calling `read()`.
@@ -34,6 +39,8 @@ struct ReadSource {
     read_size: usize,
     finished: bool,
     offset: usize,
+    /// Set once `read()` has returned at least one non-empty chunk.
+    started: bool,
 }
 
 impl InBufferSource for ReadSource {
@@ -64,6 +71,7 @@ impl InBufferSource for ReadSource {
                 self.finished = true;
                 Ok(None)
             } else {
+                self.started = true;
                 self.buffer = Some(buffer);
                 self.offset = 0;
 
@@ -91,6 +99,10 @@ impl InBufferSource for ReadSource {
 
     fn finished(&self) -> bool {
         self.finished
+    }
+
+    fn started(&self) -> bool {
+        self.started
     }
 }
 
@@ -144,6 +156,7 @@ pub(crate) fn make_in_buffer_source(
             read_size,
             finished: false,
             offset: 0,
+            started: false,
         }))
     } else {
         let buffer = PyBuffer::get(&source.as_borrowed()).map_err(|_| {

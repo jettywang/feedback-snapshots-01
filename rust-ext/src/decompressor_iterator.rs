@@ -20,6 +20,8 @@ pub struct ZstdDecompressorIterator {
     source: Box<dyn InBufferSource + Send>,
     write_size: usize,
     finished_output: bool,
+    /// Whether a frame has started but not yet reached a completed state.
+    frame_in_progress: bool,
 }
 
 unsafe impl Sync for ZstdDecompressorIterator {}
@@ -50,10 +52,15 @@ impl ZstdDecompressorIterator {
                 .decompress_into_vec(&mut dest_buffer, &mut in_buffer)
                 .map_err(|msg| ZstdError::new_err(format!("zstd decompress error: {}", msg)))?;
 
-            slf.source.record_bytes_read(in_buffer.pos - old_pos);
+            let consumed = in_buffer.pos - old_pos;
+            if consumed > 0 {
+                slf.frame_in_progress = true;
+                slf.source.record_bytes_read(consumed);
+            }
 
             if zresult == 0 {
                 slf.finished_output = true;
+                slf.frame_in_progress = false;
             }
 
             // Emit chunk if output buffer has data.
@@ -65,6 +72,14 @@ impl ZstdDecompressorIterator {
 
             // Repeat loop to collect more input data.
             continue;
+        }
+
+        // Input is exhausted. A frame that started but never completed means
+        // the input was truncated and must fail rather than end the iterator.
+        if slf.source.started() && slf.frame_in_progress {
+            return Err(ZstdError::new_err(
+                "zstd decompress error: did not decompress full frame",
+            ));
         }
 
         // Input is exhausted. Emit what we have or finish.
@@ -105,6 +120,7 @@ impl ZstdDecompressorIterator {
             source,
             write_size,
             finished_output: false,
+            frame_in_progress: false,
         })
     }
 }

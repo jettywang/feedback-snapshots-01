@@ -80,7 +80,9 @@ The following track features and changes we would nominally perform
 before a 1.0 release.
 
 * Properly handle non-blocking I/O and partial writes for objects implementing
-  ``io.RawIOBase``.
+  ``io.RawIOBase``. (Read-side non-blocking sources that raise
+  ``BlockingIOError`` are supported by the streaming readers, iterators, and
+  ``copy_stream()``; partial write handling on the write side remains open.)
 * Consider making reads across frames configurable behavior.
 * Overall API design review.
 * Use Python allocator where possible.

@@ -75,6 +75,13 @@ read_decompressor_iterator(ZstdDecompressorIterator *self) {
     if (0 == zresult) {
         self->finishedInput = 1;
         self->finishedOutput = 1;
+        self->frameInProgress = 0;
+    }
+    else {
+        /* A positive return value means the frame still needs more input.
+           Record that a frame is in progress so a real EOF below can be
+           reported as truncation instead of a quiet StopIteration. */
+        self->frameInProgress = 1;
     }
 
     /* If it produced output data, return it. */
@@ -195,6 +202,13 @@ read_from_source:
     /* No new output data. Try again unless we know there is no more data. */
     if (!self->finishedInput) {
         goto read_from_source;
+    }
+
+    if (self->frameInProgress) {
+        PyErr_SetString(
+            ZstdError,
+            "zstd decompress error: did not decompress full frame");
+        return NULL;
     }
 
     PyErr_SetString(PyExc_StopIteration, "input exhausted");

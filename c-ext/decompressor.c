@@ -242,6 +242,17 @@ static PyObject *Decompressor_copy_stream(ZstdDecompressor *self,
         Py_CLEAR(readResult);
     }
 
+    /* Source stream is exhausted. A completely empty source remains allowed
+       for backwards compatibility. Otherwise an unfinished frame means the
+       input was truncated and must fail explicitly. */
+    if (totalRead && 0 != zresult) {
+        PyErr_SetString(
+            ZstdError,
+            "zstd decompressor error: did not decompress full frame");
+        res = NULL;
+        goto finally;
+    }
+
     /* Source stream is exhausted. Finish up. */
 
     totalReadPy = PyLong_FromSsize_t(totalRead);
@@ -485,6 +496,7 @@ Decompressor_read_to_iter(ZstdDecompressor *self, PyObject *args,
     result->inSize = inSize;
     result->outSize = outSize;
     result->skipBytes = skipBytes;
+    result->frameInProgress = 0;
 
     if (ensure_dctx(self, 1)) {
         goto except;
@@ -536,6 +548,8 @@ Decompressor_stream_reader(ZstdDecompressor *self, PyObject *args,
 
     result->entered = 0;
     result->closed = 0;
+    result->frameStarted = 0;
+    result->frameComplete = 0;
 
     if (PyObject_HasAttrString(source, "read")) {
         result->reader = source;

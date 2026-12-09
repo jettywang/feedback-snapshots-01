@@ -89,6 +89,31 @@ There is potential for long pauses as data is read or written from the
 underlying stream (say from interacting with a filesystem or network). This
 could add considerable overhead.
 
+Non-blocking Input Sources
+==========================
+
+A file-like input source follows the standard Python I/O contract:
+
+* ``read(size)`` returning an empty ``bytes`` object means the source reached
+  end of file. The streaming reader treats this as the definitive end of the
+  compressed input.
+* A source that temporarily has no data available should raise
+  :class:`BlockingIOError` (as a non-blocking socket or pipe does) rather than
+  return an empty ``bytes`` object, because an empty result is
+  indistinguishable from end of file.
+
+When the underlying source raises :class:`BlockingIOError`, the streaming
+reader, iterator, and ``copy_stream()`` propagate the exception without
+consuming any input, marking the stream finished, or busy waiting. The
+operation stays pending, consumes essentially no CPU while the caller waits,
+and can be retried once the source has data again. This makes it safe to drive
+a reader from a selector or event loop.
+
+If end of file is reached after a frame has started but before that frame is
+fully decoded, the source was truncated and every streaming entry point raises
+:class:`ZstdError` instead of silently returning partial or empty output. A
+completely empty source remains valid and simply yields no data.
+
 Thread and Object Reuse Safety
 ==============================
 

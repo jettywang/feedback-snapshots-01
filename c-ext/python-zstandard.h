@@ -261,6 +261,10 @@ typedef struct {
     int finishedInput;
     /* Whether all output has been flushed from the decompressor. */
     int finishedOutput;
+    /* Whether any input has been fed into a frame. */
+    int frameStarted;
+    /* Whether the most recent decompression call finished a complete frame. */
+    int frameComplete;
 } ZstdDecompressionReader;
 
 extern PyTypeObject *ZstdDecompressionReaderType;
@@ -295,6 +299,8 @@ typedef struct {
     Py_ssize_t readCount;
     int finishedInput;
     int finishedOutput;
+    /* Whether a frame has begun but not yet fully decoded. */
+    int frameInProgress;
 } ZstdDecompressorIterator;
 
 extern PyTypeObject *ZstdDecompressorIteratorType;
