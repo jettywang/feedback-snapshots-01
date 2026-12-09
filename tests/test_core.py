@@ -1368,6 +1368,118 @@ def test_compressedlz4():
     assert len(d.build(zeros)) < 100
     assert raises(d.sizeof) == SizeofError
 
+
+# ---------------------------------------------------------------------------
+# FB-20261209-SS-B32: a failed compressed subsegment must fail its own unit
+# without consuming the outer package's next, explicitly bounded unit.
+# ---------------------------------------------------------------------------
+def test_compressed_failures_are_construct_errors_and_fast():
+    import time
+    assert issubclass(CompressionError, ConstructError)
+    for encoding in ("zlib", "gzip", "bzip2", "lzma"):
+        d = Compressed(GreedyBytes, encoding)
+        payload = bytes(range(256)) * 100
+        good = d.build(payload)
+        assert d.parse(good) == payload
+
+        started = time.perf_counter()
+        assert raises(d.parse, good[:-6]) == CompressionError
+        assert raises(d.parse, good[: len(good) // 2]) == CompressionError
+        assert raises(d.parse, b"\x78\x9c" + b"\xff" * 20000) == CompressionError
+        assert raises(d.parse, os.urandom(4096)) == CompressionError
+        assert (time.perf_counter() - started) < 0.2
+
+
+def test_prefixed_compressed_failure_leaves_outer_boundary_intact():
+    import io
+    inner = Struct("seq" / Int32ub, "tag" / Int8ub, "payload" / GreedyBytes)
+    frame = Prefixed(Int32ub, Compressed(inner, "zlib"))
+    units = [
+        dict(seq=0, tag=1, payload=b""),
+        dict(seq=1, tag=2, payload=b"tail" * 80),
+        dict(seq=2, tag=3, payload=bytes(range(256)) * 8),
+        dict(seq=3, tag=4, payload=b"next-unit" * 50),
+    ]
+    frames = [frame.build(unit) for unit in units]
+
+    middle = frames[1]
+    compressed = middle[4:]
+    damaged = compressed[:-7]
+    bad_frame = Int32ub.build(len(damaged)) + damaged
+
+    archive = frames[0] + bad_frame + frames[2] + frames[3]
+    expected_ends = []
+    cursor = 0
+    for raw in (frames[0], bad_frame, frames[2], frames[3]):
+        cursor += len(raw)
+        expected_ends.append(cursor)
+
+    stream = io.BytesIO(archive)
+    outcomes = []
+    positions = []
+    index = 0
+    while stream.tell() < len(archive):
+        start = stream.tell()
+        try:
+            parsed = frame.parse_stream(stream)
+            outcomes.append(("ok", parsed.seq))
+        except CompressionError:
+            outcomes.append(("bad", None))
+        positions.append((start, stream.tell(), expected_ends[index]))
+        index += 1
+
+    assert outcomes == [("ok", 0), ("bad", None), ("ok", 2), ("ok", 3)]
+    assert all(after == end for _, after, end in positions)
+    assert frame.parse(frames[2]).payload == units[2]["payload"]
+    assert frame.parse(frames[3]).payload == units[3]["payload"]
+
+
+def test_pointer_restores_position_after_compressed_failure():
+    import io
+    import zlib
+    reader = Struct(
+        "hdr" / Bytes(7),
+        "seg" / Pointer(7, Compressed(GreedyBytes, "zlib")),
+    )
+    bad = zlib.compress(b"pointer-segment" * 10)[:-4]
+    stream = io.BytesIO(b"PREFIX!" + bad)
+    assert raises(reader.parse_stream, stream) == CompressionError
+    assert stream.tell() == 7
+
+    good = zlib.compress(b"pointer-ok")
+    parsed = reader.parse(b"PREFIX!" + good)
+    assert parsed.hdr == b"PREFIX!" and parsed.seg == b"pointer-ok"
+
+
+def test_compressed_32mib_archive_keeps_extra_memory_bounded():
+    import gc
+    import io
+    import tracemalloc
+    frame = Prefixed(Int32ub, Compressed(GreedyBytes, "zlib"))
+    unit_count = 2048
+    block = 16 * 1024  # 2048 * 16 KiB == 32 MiB of inner payload
+    blocks = [os.urandom(block) for _ in range(unit_count)]
+    archive = b"".join(frame.build(item) for item in blocks)
+    del blocks
+    gc.collect()
+
+    tracemalloc.start(16)
+    stream = io.BytesIO(archive)
+    seen = 0
+    total = 0
+    while stream.tell() < len(archive):
+        payload = frame.parse_stream(stream)
+        total += len(payload)
+        seen += 1
+        del payload
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    assert seen == unit_count
+    assert total == 32 * 1024 * 1024
+    assert peak < 12 * 1024 * 1024
+
+
 @xfail(ONWINDOWS and PYPY, reason="no wheel for 'cryptography' is currently available for pypy on windows")
 def test_encryptedsym():
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes

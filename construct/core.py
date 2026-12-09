@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-import struct, io, binascii, itertools, collections, pickle, sys, os, hashlib, importlib, importlib.machinery, importlib.util
+import struct, io, binascii, itertools, collections, pickle, sys, os, hashlib, importlib, importlib.machinery, importlib.util, tempfile
 
 from construct.lib import *
 from construct.expr import *
@@ -154,6 +154,17 @@ class CancelParsing(ConstructError):
 class CipherError(ConstructError):
     """
     Two parsing classes can raise this exception: EncryptedSym EncryptedSymAead. It can mean none or invalid cipher object was provided.
+    """
+    pass
+class CompressionError(ConstructError):
+    """
+    Raised by :class:`Compressed` and :class:`CompressedLZ4` when a compressed
+    segment cannot be fully decoded. This covers a truncated tail (the
+    end-of-stream marker/checksum is missing), corrupt or illegal payload
+    bytes, and codec failures. It is a :class:`ConstructError`, so callers
+    parsing a sequence of explicitly bounded segments can catch it per
+    segment and continue with the next one without confusing a codec-specific
+    exception with a framing failure.
     """
     pass
 
@@ -4427,14 +4438,21 @@ class Pointer(Subconstruct):
 
     def _parse(self, stream, context, path):
         fallback = self._pointer_seek(stream, context, path)
-        obj = self.subcon._parsereport(stream, context, path)
-        stream_seek(stream, fallback, 0, path)
+        try:
+            obj = self.subcon._parsereport(stream, context, path)
+        finally:
+            # The documented seek-back contract must hold even when the
+            # pointed-to subconstruct fails (for example a truncated
+            # compressed segment), so an outer walker keeps its cursor.
+            stream_seek(stream, fallback, 0, path)
         return obj
 
     def _build(self, obj, stream, context, path):
         fallback = self._pointer_seek(stream, context, path)
-        buildret = self.subcon._build(obj, stream, context, path)
-        stream_seek(stream, fallback, 0, path)
+        try:
+            buildret = self.subcon._build(obj, stream, context, path)
+        finally:
+            stream_seek(stream, fallback, 0, path)
         return buildret
 
     def _sizeof(self, context, path):
@@ -4452,8 +4470,10 @@ class Pointer(Subconstruct):
             def {func_name}(io, offset, func):
                 fallback = io.tell()
                 io.seek(offset, {seek_args})
-                obj = func()
-                io.seek(fallback)
+                try:
+                    obj = func()
+                finally:
+                    io.seek(fallback)
                 return obj
         """)
         return f"{func_name}(io, {self.offset}, lambda: {self.subcon._compileparse(code)})"
@@ -4470,8 +4490,10 @@ class Pointer(Subconstruct):
             def {func_name}(obj, io, offset, func):
                 fallback = io.tell()
                 io.seek(offset, {seek_args})
-                ret = func()
-                io.seek(fallback)
+                try:
+                    ret = func()
+                finally:
+                    io.seek(fallback)
                 return ret
         """)
         return f"{func_name}(obj, io, {self.offset}, lambda: {self.subcon._compilebuild(code)})"
@@ -5600,6 +5622,215 @@ class Checksum(Construct):
         return self.checksumfield._sizeof(context, path)
 
 
+COMPRESSED_CHUNK_SIZE = 64 * 1024
+COMPRESSED_SPOOL_MAX_SIZE = 1 * 1024 * 1024
+
+
+class _ChunkedStreamReader(object):
+    """
+    File-like adapter that feeds fixed-size chunks of a Construct stream to a
+    streaming decoder (for example :class:`gzip.GzipFile`). The wrapped stream
+    stays owned by the caller, so closing the adapter never closes it.
+    """
+    def __init__(self, stream):
+        self.stream = stream
+        self.bytes_read = 0
+
+    def read(self, size=-1):
+        if size is None or size < 0:
+            size = COMPRESSED_CHUNK_SIZE
+        data = self.stream.read(size)
+        if data:
+            self.bytes_read += len(data)
+        return data
+
+    def close(self):
+        pass
+
+
+def _drain_stream(stream):
+    """Consume the remainder of a tunnel input in bounded chunks.
+
+    Used on a decode failure so that the outer stream is left at the end of
+    the payload region just as the all-at-once ``stream.read()`` path did.
+    Read errors while draining are intentionally ignored: the original
+    compression error is the meaningful failure.
+    """
+    try:
+        while True:
+            chunk = stream.read(COMPRESSED_CHUNK_SIZE)
+            if not chunk:
+                break
+    except Exception:
+        pass
+
+
+def _raise_compression_error(exc, path, encoding):
+    raise CompressionError(
+        "compressed %s segment could not be decoded: %s" % (encoding, exc),
+        path=path) from exc
+
+
+def _decompress_to_spool(stream, encoding, lib, path):
+    r"""
+    Decode the encoded payload read from ``stream`` incrementally and return
+    a seekable binary stream holding the decompressed bytes.
+
+    Compressed input is pulled in fixed chunks instead of being read all at
+    once and expanded in a single call, and the decompressed output is spooled
+    to a temporary file once it grows past
+    :data:`COMPRESSED_SPOOL_MAX_SIZE`. Resident memory therefore stays bounded
+    for large archives while the inner construct still receives a fully
+    seekable stream (so Pointer/Union/RawCopy-style inner fields keep working).
+
+    A truncated payload is detected because the incremental decoder never
+    reaches its end-of-stream marker; codec failures are translated into
+    :class:`CompressionError`. Partial output is never handed to the inner
+    construct as if the segment were complete.
+    """
+    spool = tempfile.SpooledTemporaryFile(max_size=COMPRESSED_SPOOL_MAX_SIZE)
+    try:
+        if encoding == "gzip":
+            import gzip
+            reader = _ChunkedStreamReader(stream)
+            gz = gzip.GzipFile(fileobj=reader, mode="rb")
+            try:
+                while True:
+                    try:
+                        chunk = gz.read(COMPRESSED_CHUNK_SIZE)
+                    except Exception as exc:
+                        _drain_stream(stream)
+                        _raise_compression_error(exc, path, encoding)
+                    if not chunk:
+                        break
+                    spool.write(chunk)
+            finally:
+                try:
+                    gz.close()
+                except Exception:
+                    pass
+            if reader.bytes_read == 0:
+                raise CompressionError(
+                    "compressed gzip segment is empty and contains no gzip frame",
+                    path=path)
+
+        elif encoding in ("zlib", "bzip2", "lzma"):
+            if encoding == "zlib":
+                decoder = lib.decompressobj()
+            elif encoding == "bzip2":
+                decoder = lib.BZ2Decompressor()
+            else:
+                decoder = lib.LZMADecompressor()
+
+            while True:
+                try:
+                    chunk = stream.read(COMPRESSED_CHUNK_SIZE)
+                except Exception as exc:
+                    raise StreamError(
+                        "stream.read() failed while reading compressed %s payload" % encoding,
+                        path=path) from exc
+                if not chunk:
+                    break
+                try:
+                    output = decoder.decompress(chunk)
+                except Exception as exc:
+                    _drain_stream(stream)
+                    _raise_compression_error(exc, path, encoding)
+                if output:
+                    spool.write(output)
+
+            flush = getattr(decoder, "flush", None)
+            if callable(flush):
+                try:
+                    tail = flush()
+                except Exception as exc:
+                    _drain_stream(stream)
+                    _raise_compression_error(exc, path, encoding)
+                if tail:
+                    spool.write(tail)
+
+            if not getattr(decoder, "eof", False):
+                _drain_stream(stream)
+                raise CompressionError(
+                    "compressed %s stream ended before the end-of-stream marker; "
+                    "the segment is truncated or corrupted" % encoding,
+                    path=path)
+
+        else:
+            data = stream_read_entire(stream, path)
+            try:
+                decoded = lib.decode(data, encoding)
+            except Exception as exc:
+                _raise_compression_error(exc, path, encoding)
+            if not isinstance(decoded, (bytes, bytearray, memoryview)):
+                raise CompressionError(
+                    "codec %r returned non-bytes data of type %s" % (encoding, type(decoded).__name__),
+                    path=path)
+            spool.write(bytes(decoded))
+
+        spool.seek(0)
+        return spool
+
+    except CompressionError:
+        spool.close()
+        raise
+    except Exception as exc:
+        spool.close()
+        raise CompressionError(
+            "compressed %s segment could not be decoded: %s" % (encoding, exc),
+            path=path) from exc
+
+
+def _decompress_lz4_to_spool(stream, lib, path):
+    r"""
+    Incremental LZ4-frame decoding into a spooled seekable stream, with the
+    same truncation/error contract as :func:`_decompress_to_spool`.
+    """
+    spool = tempfile.SpooledTemporaryFile(max_size=COMPRESSED_SPOOL_MAX_SIZE)
+    try:
+        decompressor_factory = getattr(lib, "LZ4FrameDecompressor", None)
+        if decompressor_factory is None:
+            data = stream_read_entire(stream, path)
+            try:
+                spool.write(lib.decompress(data))
+            except Exception as exc:
+                _raise_compression_error(exc, path, "lz4")
+        else:
+            decoder = decompressor_factory()
+            while True:
+                try:
+                    chunk = stream.read(COMPRESSED_CHUNK_SIZE)
+                except Exception as exc:
+                    raise StreamError("stream.read() failed while reading compressed lz4 payload", path=path) from exc
+                if not chunk:
+                    break
+                try:
+                    output = decoder.decompress(chunk)
+                except Exception as exc:
+                    _drain_stream(stream)
+                    _raise_compression_error(exc, path, "lz4")
+                if isinstance(output, tuple):
+                    output = output[0]
+                if output:
+                    spool.write(output)
+                if getattr(decoder, "eof", False):
+                    break
+            if not getattr(decoder, "eof", False):
+                _drain_stream(stream)
+                raise CompressionError(
+                    "compressed lz4 stream ended before the end-of-stream marker; "
+                    "the segment is truncated or corrupted",
+                    path=path)
+        spool.seek(0)
+        return spool
+    except CompressionError:
+        spool.close()
+        raise
+    except Exception as exc:
+        spool.close()
+        raise CompressionError("compressed lz4 segment could not be decoded: %s" % exc, path=path) from exc
+
+
 class Compressed(Tunnel):
     r"""
     Compresses and decompresses underlying stream when processing subcon. When parsing, entire stream is consumed. When building, it puts compressed bytes without marking the end. This construct should be used with :class:`~construct.core.Prefixed` .
@@ -5612,6 +5843,17 @@ class Compressed(Tunnel):
 
     :raises ImportError: needed module could not be imported by ctor
     :raises StreamError: stream failed when reading until EOF
+    :raises CompressionError: the compressed payload is truncated (missing its
+        end-of-stream marker/checksum), corrupt, or otherwise cannot be fully
+        decoded; the original codec exception is chained as ``__cause__``
+
+    Parsing decodes the payload in bounded chunks and spools the decompressed
+    bytes to a seekable temporary stream once they exceed 1 MiB, so a large
+    healthy segment does not hold the whole expansion in resident memory.
+    The compressed input is consumed from the stream passed to this construct;
+    when wrapped in :class:`~construct.core.Prefixed` (the recommended usage)
+    that stream is the explicitly bounded segment substream and the outer
+    cursor is already positioned at the next unit by the prefix.
 
     Example::
 
@@ -5642,6 +5884,19 @@ class Compressed(Tunnel):
             import codecs
             self.lib = codecs
 
+    def _parse(self, stream, context, path):
+        # Decode the tunnel payload incrementally into a bounded spool and
+        # parse the inner construct from that seekable substream. The outer
+        # stream only ever supplies this segment's bytes (when wrapped in
+        # Prefixed/FixedSized it is a bounded substream), so a failed decode
+        # raises CompressionError without moving the caller's outer cursor
+        # past the segment boundary.
+        substream = _decompress_to_spool(stream, self.encoding, self.lib, path)
+        try:
+            return self.subcon._parsereport(substream, context, path)
+        finally:
+            substream.close()
+
     def _decode(self, data, context, path):
         if self.encoding in ("zlib", "gzip", "bzip2", "lzma"):
             return self.lib.decompress(data)
@@ -5666,8 +5921,12 @@ class CompressedLZ4(Tunnel):
 
     :raises ImportError: needed module could not be imported by ctor
     :raises StreamError: stream failed when reading until EOF
+    :raises CompressionError: the LZ4 frame is truncated, corrupt, or cannot
+        be fully decoded; the original lz4 exception is chained as
+        ``__cause__``
 
-    Can propagate lz4.frame exceptions.
+    Building can propagate lz4.frame exceptions. Parsing uses the same bounded
+    incremental decoding and spooling contract as :class:`Compressed`.
 
     Example::
 
@@ -5682,6 +5941,13 @@ class CompressedLZ4(Tunnel):
         super().__init__(subcon)
         import lz4.frame
         self.lib = lz4.frame
+
+    def _parse(self, stream, context, path):
+        substream = _decompress_lz4_to_spool(stream, self.lib, path)
+        try:
+            return self.subcon._parsereport(substream, context, path)
+        finally:
+            substream.close()
 
     def _decode(self, data, context, path):
         return self.lib.decompress(data)

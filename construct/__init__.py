@@ -64,6 +64,7 @@ __all__ = [
     'Compiled',
     'Compressed',
     'CompressedLZ4',
+    'CompressionError',
     'Computed',
     'Const',
     'ConstError',
