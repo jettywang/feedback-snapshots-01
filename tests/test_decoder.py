@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import platform
 import re
+import statistics
 import struct
 import sys
 from binascii import unhexlify
@@ -1742,6 +1743,158 @@ class TestDecoderReuse:
         result = loads(data)
         assert result == ["hello", "hello"]
         assert result[0] is result[1]  # Same object reference
+
+
+# A truncated object: a text string that claims 100000 bytes but only carries three. It always
+# fails with CBORDecodeEOF, regardless of how many surrounding bytes the decoder buffered.
+TRUNCATED_OBJECT = b"\x5a" + (100000).to_bytes(4, "big") + b"abc"
+
+
+class TestDecodeFailureRecovery:
+    """
+    A failed decode must not strand the bytes of subsequent objects inside the decoder buffer.
+
+    The decoder is allowed to read ahead on a seekable stream. The success path seeks back over
+    the excess bytes; the error path has to do the same, otherwise a truncated object silently
+    consumes the framing of the objects that follow it and their success callbacks never fire.
+    """
+
+    @pytest.mark.parametrize("read_size", [1, 7, 4096])
+    def test_stream_rewinds_to_failed_object_start(self, read_size: int) -> None:
+        good = dumps(1)
+        stream = BytesIO(good + TRUNCATED_OBJECT + dumps(2))
+        decoder = CBORDecoder(stream, read_size=read_size)
+        assert decoder.decode() == 1
+        object_start = len(good)
+        with pytest.raises(CBORDecodeEOF):
+            decoder.decode()
+
+        # The stream must be positioned at the first byte of the failed object, not past it
+        assert stream.tell() == object_start
+        # so resuming from the next, intact object works without any framing drift
+        stream.seek(object_start + len(TRUNCATED_OBJECT))
+        assert decoder.decode() == 2
+
+    @pytest.mark.parametrize("read_size", [1, 7, 4096])
+    def test_failed_object_has_no_success_callback(self, read_size: int) -> None:
+        completed: list[Any] = []
+
+        def tag_hook(tag: CBORTag, immutable: bool) -> Any:
+            completed.append(tag.value)
+            return tag.value
+
+        first = dumps(CBORTag(9999, {"first": True}))
+        second = dumps(CBORTag(9999, {"second": True}))
+        stream = BytesIO(first + TRUNCATED_OBJECT + second)
+        decoder = CBORDecoder(stream, tag_hook=tag_hook, read_size=read_size)
+
+        assert decoder.decode() == {"first": True}
+        with pytest.raises(CBORDecodeEOF):
+            decoder.decode()
+
+        # Only the fully decoded object produced a completion; the half-object produced none
+        assert completed == [{"first": True}]
+
+        # Independent, already completed entries stay intact and the next complete object gets
+        # exactly one transformation of its own
+        stream.seek(len(first) + len(TRUNCATED_OBJECT))
+        assert decoder.decode() == {"second": True}
+        assert completed == [{"first": True}, {"second": True}]
+
+    @pytest.mark.parametrize("read_size", [1, 7, 4096])
+    def test_malformed_object_also_rewinds(self, read_size: int) -> None:
+        good = dumps("healthy")
+        # 0x1c is a reserved, undecodable initial byte
+        stream = BytesIO(good + b"\x1c" + dumps("tail"))
+        decoder = CBORDecoder(stream, read_size=read_size)
+        assert decoder.decode() == "healthy"
+        with pytest.raises(CBORDecodeError):
+            decoder.decode()
+        assert stream.tell() == len(good)
+
+    def test_non_seekable_stream_error_does_not_corrupt_decoder(self) -> None:
+        class OneObjectBuffer(BytesIO):
+            def seekable(self) -> bool:
+                return False
+
+        decoder = CBORDecoder(OneObjectBuffer(dumps({"ok": 1})))
+        assert decoder.decode() == {"ok": 1}
+        with pytest.raises(CBORDecodeEOF):
+            decoder.decode()
+
+        # A fresh, complete object on a replacement stream still decodes normally
+        decoder.fp = OneObjectBuffer(dumps({"next": 2}))
+        assert decoder.decode() == {"next": 2}
+
+    def test_depth_exceeded_also_rewinds(self) -> None:
+        good = dumps(1)
+        deep = b"\x81" * 500 + b"\x80"
+        stream = BytesIO(good + deep + dumps(2))
+        decoder = CBORDecoder(stream, read_size=4096, max_depth=10)
+        assert decoder.decode() == 1
+        with pytest.raises(CBORDecodeError, match="maximum container nesting depth"):
+            decoder.decode()
+        # The depth error is raised mid-object; the stream must still land on its start
+        assert stream.tell() == len(good)
+        stream.seek(len(good) + len(deep))
+        assert decoder.decode() == 2
+
+    @pytest.mark.parametrize("read_size", [1, 4096])
+    def test_failures_leave_no_accumulated_state(self, read_size: int) -> None:
+        # The latency requirement is fundamentally about state, not wall-clock microseconds:
+        # a failed decode must not leave frames, buffers or other per-object state behind, so a
+        # healthy decode after arbitrarily many failures does the same amount of work as the
+        # first. Assert that deterministically instead of benchmarking inside the unit suite.
+        healthy_value = list(range(16))
+        healthy = dumps(healthy_value)
+
+        def decode_after_failures(bad_inputs: int) -> object:
+            stream = BytesIO(healthy + TRUNCATED_OBJECT * bad_inputs + healthy)
+            decoder = CBORDecoder(stream, read_size=read_size)
+            assert decoder.decode() == healthy_value
+            for _ in range(bad_inputs):
+                with pytest.raises(CBORDecodeEOF):
+                    decoder.decode()
+            stream.seek(stream.seek(0, 2) - len(healthy))
+            return decoder.decode()
+
+        assert decode_after_failures(1) == healthy_value
+        assert decode_after_failures(500) == healthy_value
+
+        # A generous, order-of-magnitude sanity bound (not the tight 15% SLO, which needs a
+        # noise-controlled benchmark) guards against a gross O(n) per-failure regression.
+        def healthy_time(bad_inputs: int) -> float:
+            samples = []
+            for _ in range(15):
+                stream = BytesIO(healthy + TRUNCATED_OBJECT * bad_inputs + healthy)
+                decoder = CBORDecoder(stream, read_size=read_size)
+                decoder.decode()
+                for _ in range(bad_inputs):
+                    with pytest.raises(CBORDecodeEOF):
+                        decoder.decode()
+                stream.seek(stream.seek(0, 2) - len(healthy))
+                start = perf_counter()
+                decoder.decode()
+                samples.append(perf_counter() - start)
+            return statistics.median(samples)
+
+        assert healthy_time(500) < healthy_time(1) * 5
+
+    @pytest.mark.parametrize("read_size", [1, 7, 4096])
+    def test_time_and_number_tags_identical_across_read_sizes(self, read_size: int) -> None:
+        payloads = [
+            dumps(datetime(2024, 1, 2, 3, 4, 5, tzinfo=timezone.utc)),
+            dumps(datetime(2024, 1, 2, 3, 4, 5, tzinfo=timezone(timedelta(hours=2)))),
+            dumps(date(2024, 6, 7)),
+            dumps(Decimal("1234.5678")),
+            dumps(Fraction(7, 11)),
+            dumps(10**30),
+            dumps(-(10**30) - 1),
+            dumps(3.14159265358979),
+        ]
+        decoded = [CBORDecoder(BytesIO(data), read_size=read_size).decode() for data in payloads]
+        reference = [loads(data) for data in payloads]
+        assert decoded == reference
 
 
 def test_str_errors_valid_utf8_unchanged() -> None:

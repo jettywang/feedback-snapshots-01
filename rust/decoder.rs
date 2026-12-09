@@ -327,8 +327,8 @@ impl CBORDecoder {
     }
 
     fn read_exact<const N: usize>(&mut self, py: Python<'_>) -> PyResult<[u8; N]> {
-        if self.available_bytes == 0 {
-            // No buffer
+        if self.available_bytes == 0 || self.buffer.is_none() {
+            // No buffer (or it was discarded while rewinding after a failed decode)
             let (new_bytes, amount_read) = self.read_from_fp(py, N)?;
             self.read_position = N;
             self.available_bytes = amount_read - N;
@@ -1649,8 +1649,8 @@ impl CBORDecoder {
             return Ok(Vec::default());
         }
 
-        if self.available_bytes == 0 {
-            // No buffer
+        if self.available_bytes == 0 || self.buffer.is_none() {
+            // No buffer (or it was discarded while rewinding after a failed decode)
             let (new_bytes, amount_read) = self.read_from_fp(py, amount)?;
             self.read_position = amount;
             self.available_bytes = amount_read - amount;
@@ -1679,6 +1679,47 @@ impl CBORDecoder {
         }
     }
 
+    /// Rewind a seekable stream to the byte where the failed object started and drop any
+    /// buffered, not-yet-consumed bytes.
+    ///
+    /// A decode may have read ahead beyond the object that ultimately failed. The success path
+    /// rewinds those excess bytes before returning; the error path must do the same, otherwise
+    /// the start of the next object stays hidden in the internal buffer and every subsequent
+    /// decode on this stream loses its framing (e.g. a truncated array silently absorbs the
+    /// following, intact objects as its missing elements).
+    ///
+    /// Rewinding by the still-buffered byte count alone is not enough: the failed object has
+    /// usually already consumed its own prefix, so the decoder restores the absolute stream
+    /// position captured when [`CBORDecoder::decode`] started. Non-seekable streams cannot be
+    /// rewound, and there any failure already makes the remainder of the stream undecodable.
+    fn restore_stream_position(
+        &mut self,
+        py: Python<'_>,
+        start_position: Option<u64>,
+    ) -> PyResult<()> {
+        if !self.fp_is_seekable {
+            return Ok(());
+        }
+        if let Some(fp) = &self.fp {
+            if let Some(start_position) = start_position {
+                // Skip the seek entirely when the stream already sits at the object's first
+                // byte (e.g. a non-buffering read size): a seek system call per rejected input
+                // would turn a flood of bad files into a latency regression.
+                let current_position: u64 = fp.call_method0(py, intern!(py, "tell"))?.extract(py)?;
+                if current_position != start_position {
+                    fp.call_method1(py, intern!(py, "seek"), (start_position, 0))?;
+                }
+            } else if self.available_bytes > 0 {
+                let offset = -(self.available_bytes as isize);
+                fp.call_method1(py, intern!(py, "seek"), (offset, SEEK_CUR))?;
+            }
+            self.buffer = None;
+            self.available_bytes = 0;
+            self.read_position = 0;
+        }
+        Ok(())
+    }
+
     /// Decode the next value from the stream.
     ///
     /// :param immutable: if :data:`True`, decode the next item as an immutable type
@@ -1687,6 +1728,35 @@ impl CBORDecoder {
     /// :raises CBORDecodeError: if there is any problem decoding the stream
     #[pyo3(signature = (*, immutable = false))]
     pub fn decode<'py>(&mut self, py: Python<'py>, immutable: bool) -> PyResult<Bound<'py, PyAny>> {
+        // Absolute position of the first byte of this object in the underlying stream, used to
+        // rewind the stream if decoding it fails partway through. Only seekable streams carry a
+        // usable tell()/seek() pair; in-memory buffers (loads) and non-seekable streams have none.
+        let decode_start_position: Option<u64> = if self.fp_is_seekable {
+            self.fp
+                .as_ref()
+                .and_then(|fp| fp.call_method0(py, intern!(py, "tell")).ok())
+                .and_then(|position| position.extract(py).ok())
+        } else {
+            None
+        };
+
+        match self.decode_inner(py, immutable) {
+            Ok(value) => Ok(value),
+            Err(err) => {
+                // Whatever went wrong (truncation, malformed data, exceeded depth, a bad
+                // reference, ...), give back every byte read ahead for the failed object so the
+                // next decode on this stream starts at the object's boundary instead of inside it.
+                self.restore_stream_position(py, decode_start_position)?;
+                Err(err)
+            }
+        }
+    }
+
+    fn decode_inner<'py>(
+        &mut self,
+        py: Python<'py>,
+        immutable: bool,
+    ) -> PyResult<Bound<'py, PyAny>> {
         let mut frames: Vec<StackFrame> = Vec::new();
 
         fn add_frame<'a>(
