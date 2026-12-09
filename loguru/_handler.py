@@ -2,12 +2,18 @@ import functools
 import json
 import multiprocessing
 import os
+import pickle
 import threading
 from contextlib import contextmanager
 from threading import Thread
 
 from ._colorizer import Colorizer
 from ._locks_machinery import create_handler_lock
+
+try:
+    from multiprocessing.reduction import ForkingPickler
+except ImportError:  # pragma: no cover
+    ForkingPickler = None
 
 
 def prepare_colored_format(format_, ansi_level):
@@ -22,6 +28,142 @@ def prepare_stripped_format(format_):
 
 def memoize(function):
     return functools.lru_cache(maxsize=64)(function)
+
+
+# Records whose "extra" contains a value that could not be transferred to the writer process
+# are tagged with this key. It maps to a "NotPicklableValue" describing the serialization error.
+NOT_PICKLABLE_KEY = "__loguru_not_picklable__"
+
+
+class NotPicklableValue:
+    """Placeholder substituted for a record value that can not be pickled.
+
+    It is itself picklable so that the sanitized record can still cross the process
+    boundary. The original value is never copied: only its type name and a safe string
+    representation are retained, together with the reason of the serialization failure.
+    """
+
+    __slots__ = ("type_name", "reason", "representation")
+
+    def __init__(self, type_name, reason, representation):
+        self.type_name = type_name
+        self.reason = reason
+        self.representation = representation
+
+    def __repr__(self):
+        return "<Not picklable value of type %r: %s (%r)>" % (
+            self.type_name,
+            self.representation,
+            self.reason,
+        )
+
+    def __str__(self):
+        return self.representation
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, NotPicklableValue)
+            and self.type_name == other.type_name
+            and self.reason == other.reason
+            and self.representation == other.representation
+        )
+
+
+def _is_picklable(value):
+    try:
+        if ForkingPickler is None:
+            pickle.dumps(value)
+        else:
+            ForkingPickler.dumps(value)
+    except Exception as error:
+        return False, error
+    return True, None
+
+
+def _make_not_picklable(value, error):
+    try:
+        representation = str(value)
+    except Exception:
+        representation = "<unprintable value>"
+    return NotPicklableValue(type(value).__name__, str(error), representation)
+
+
+def _sanitize_value(value, seen, failures):
+    """Return a deep copy of *value* where non-picklable objects are replaced.
+
+    Only reached on the failure path, after the whole record failed to be pickled.
+    Each value is probed first and left untouched when it is picklable, so transferable
+    fields keep their original identity and contents. Containers are traversed
+    recursively so that one bad field does not discard the surrounding values, and
+    reference cycles are handled gracefully. Placeholders are appended to *failures*.
+    """
+    value_id = id(value)
+    if value_id in seen:
+        return value
+    seen.add(value_id)
+
+    if isinstance(value, dict):
+        sanitized = {}
+        for key, item in value.items():
+            if isinstance(key, (str, int, float, bool, tuple)) or key is None:
+                sanitized[key] = _sanitize_value(item, seen, failures)
+            else:
+                placeholder = _make_not_picklable(item, TypeError("non-picklable dictionary key"))
+                failures.append(placeholder)
+                sanitized[str(key)] = placeholder
+        return sanitized
+    if isinstance(value, list):
+        return [_sanitize_value(item, seen, failures) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_sanitize_value(item, seen, failures) for item in value)
+    if isinstance(value, set):
+        sanitized = set()
+        for item in value:
+            try:
+                sanitized.add(_sanitize_value(item, seen, failures))
+            except TypeError:
+                placeholder = _make_not_picklable(item, TypeError("unhashable value"))
+                failures.append(placeholder)
+                sanitized.add(placeholder)
+        return sanitized
+
+    picklable, error = _is_picklable(value)
+    if picklable:
+        return value
+    placeholder = _make_not_picklable(value, error)
+    failures.append(placeholder)
+    return placeholder
+
+
+def _sanitize_record(record):
+    """Build a picklable copy of *record*, keeping every transferable field as-is.
+
+    Only values that can not be serialized are replaced by "NotPicklableValue"
+    placeholders. The sanitized record is additionally tagged so that the writer
+    process (and the sink) can report an independent failure status for this record.
+    """
+    sanitized_record = record.copy()
+    sanitized_extra = {}
+    not_picklable_fields = {}
+
+    for key, value in record["extra"].items():
+        failures = []
+        sanitized_value = _sanitize_value(value, set(), failures)
+        if failures:
+            not_picklable_fields[key] = failures[0]
+        sanitized_extra[key] = sanitized_value
+
+    for key, value in tuple(sanitized_record.items()):
+        if key == "extra":
+            continue
+        sanitized_record[key] = _sanitize_value(value, set(), [])
+
+    sanitized_record["extra"] = sanitized_extra
+
+    if not_picklable_fields:
+        sanitized_extra[NOT_PICKLABLE_KEY] = not_picklable_fields
+
+    return sanitized_record, not_picklable_fields
 
 
 class Message(str):
@@ -201,13 +343,34 @@ class Handler:
                 if self._stopped:
                     return
                 if self._enqueue:
-                    self._queue.put(str_record)
+                    self._enqueue_message(str_record)
                 else:
                     self._sink.write(str_record)
         except Exception:
             if not self._error_interceptor.should_catch():
                 raise
             self._error_interceptor.print(record)
+
+    def _enqueue_message(self, str_record):
+        try:
+            self._queue.put(str_record)
+            return
+        except Exception:
+            if not self._error_interceptor.should_catch():
+                raise
+        # The record could not be transferred to the writer process, most likely
+        # because one of its "extra" values is not picklable. Sanitize the record so
+        # that every transferable field (including request attribution) is preserved,
+        # while only the offending values are replaced by placeholders. The record is
+        # then delivered to the sink with an explicit failure status instead of being
+        # dropped, and it cannot block or corrupt the surrounding healthy records.
+        sanitized_record, _ = _sanitize_record(str_record.record)
+        sanitized_message = Message(str_record)
+        sanitized_message.record = sanitized_record
+        try:
+            self._queue.put(sanitized_message)
+        except Exception as error:
+            self._error_interceptor.print(str_record.record, exception=error)
 
     def stop(self):
         with self._protected_lock():

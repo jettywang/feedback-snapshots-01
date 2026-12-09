@@ -6,6 +6,7 @@ Frequently Asked Questions and Troubleshooting Tips for Loguru
 .. |sys.stdout| replace:: :data:`sys.stdout`
 .. |sys.stderr| replace:: :data:`sys.stderr`
 .. |str.format| replace:: :meth:`str.format()`
+.. |pickle| replace:: :mod:`pickle`
 .. |isatty| replace:: :meth:`~io.IOBase.isatty`
 .. |IOBase.close| replace:: :meth:`~io.IOBase.close`
 
@@ -544,6 +545,30 @@ If for some reason you need to perform type checking at runtime, you can make a 
     def my_function(logger: loguru.Logger | logging.Logger):
         if isinstance(logger, type(loguru.logger)):
             logger.info("Hello, {}!", "World")
+
+
+What happens to a message containing a non-picklable value while ``enqueue=True`` is used?
+-------------------------------------------------------------------------------------------
+
+While a handler is added with ``enqueue=True``, logged records are sent through a queue before reaching the sink. This notably allows logs emitted from child processes to be transferred to the process in charge of writing them. This transfer relies on |pickle|, which implies that every value stored in the record (and particularly in the ``extra`` dict) needs to be picklable.
+
+If a record can not be pickled, Loguru does not simply discard it. When the handler is configured with ``catch=True`` (the default), the record is sanitized before being enqueued again: values that can not be serialized are recursively replaced by picklable placeholders preserving their type name, their string representation and the reason of the failure. All the other fields, including the message and the request attribution stored in ``extra``, are transferred unchanged. Neighboring healthy records are never affected.
+
+The sanitized record additionally carries an explicit failure status. The offending fields are listed under the ``"__loguru_not_picklable__"`` key of the ``extra`` dict, mapping each problematic field to its placeholder::
+
+    class RuntimeObject:
+        def __reduce__(self):
+            raise TypeError("runtime objects are not picklable")
+
+    def sink(message):
+        if "__loguru_not_picklable__" in message.record["extra"]:
+            # This record could not be transferred entirely, handle it accordingly.
+            ...
+
+    logger.add(sink, enqueue=True)
+    logger.bind(request_id="req-42", runtime=RuntimeObject()).info("Something happened")
+
+If ``catch=False`` is used instead, the serialization error is propagated as an exception and no sanitization is attempted, mirroring the behavior of any other uncaught logging error.
         else:
             logger.info("Hello, %s!", "World")
 
