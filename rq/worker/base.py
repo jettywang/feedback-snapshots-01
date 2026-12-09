@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 import redis.exceptions
 
 from .. import worker_registration
+from ..attempt_fence import bump_attempt, claim_failure_report, get_attempt
 from ..callbacks import execute_failure_callback, execute_success_callback
 from ..command import PUBSUB_CHANNEL_TEMPLATE, handle_command, parse_payload
 from ..defaults import (
@@ -743,14 +744,58 @@ class BaseWorker:
         its dependents. Frees its rate limit slot unless the job was requeued.
         """
         self.log.debug('Worker %s: handling failed execution of job %s', self.name, job.id)
+
+        # A job stopped on request is marked STOPPED rather than FAILED and is never retried.
+        job_is_stopped = self._stopped_job_id == job.id
+
+        # Fence failure notifications by execution attempt.  A replayed report
+        # for the same attempt (duplicate) or a late report for an older round
+        # (stale, e.g. an old Redis side reporting after the new side ran the
+        # next attempt) must not consume another retry opportunity or rewrite
+        # the newer job state.  Reports without an attempt identity keep the
+        # historical behavior (legacy).
+        fence = None
+        if not job_is_stopped:
+            # Read the persisted high-water mark: when the main worker process
+            # handles a killed horse it may hold a stale in-memory job object.
+            persisted_attempt = get_attempt(self.connection, job.id)
+            report_attempt = persisted_attempt or getattr(job, 'attempt', None)
+            if persisted_attempt:
+                job.attempt = persisted_attempt
+            fence = claim_failure_report(
+                self.connection,
+                job.id,
+                report_attempt,
+                execution_id=execution.id if execution is not None else None,
+            )
+            if fence.skipped:
+                self.log.warning(
+                    'Worker %s: skipping %s failure notification for job %s '
+                    '(attempt=%s, execution=%s); newer execution state wins',
+                    self.name,
+                    fence.status,
+                    job.id,
+                    getattr(job, 'attempt', None),
+                    execution.id if execution is not None else None,
+                )
+                with self.connection.pipeline() as cleanup_pipeline:
+                    if started_job_registry is None:
+                        started_job_registry = StartedJobRegistry(
+                            job.origin,
+                            self.connection,
+                            job_class=self.job_class,
+                            serializer=self.serializer,
+                        )
+                    self.cleanup_execution(job, pipeline=cleanup_pipeline, execution=execution)
+                    cleanup_pipeline.execute()
+                return
+
         with self.connection.pipeline() as pipeline:
             if started_job_registry is None:
                 started_job_registry = StartedJobRegistry(
                     job.origin, self.connection, job_class=self.job_class, serializer=self.serializer
                 )
 
-            # A job stopped on request is marked STOPPED rather than FAILED and is never retried.
-            job_is_stopped = self._stopped_job_id == job.id
             retry = job.should_retry and not job_is_stopped
 
             if job_is_stopped:
@@ -1399,7 +1444,13 @@ class BaseWorker:
                 queue = Queue(job.origin, connection=self.connection)
                 pipeline.lrem(queue.intermediate_queue_key, 1, job.id)
             pipeline.execute()
-            self.log.debug('Worker %s: job preparation finished.', self.name)
+
+        # Stamp this actual execution with a monotonic attempt ordinal.  The
+        # failure path fences late/duplicate notifications against it so a
+        # stale report from an older round can never consume retry budget or
+        # overwrite the state of a newer execution.
+        job.attempt = bump_attempt(self.connection, job.id)
+        self.log.debug('Worker %s: job %s execution attempt %s', self.name, job.id, job.attempt)
 
         msg = 'Processing {0} from {1} since {2}'
         self.procline(msg.format(job.func_name, job.origin, time.time()))

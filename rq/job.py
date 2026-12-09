@@ -231,6 +231,11 @@ class Job:
         # retried via handle_job_retry() / _handle_retry_result().
         self.number_of_retries: int | None = None
         self.retry_intervals: list[int] | None = None
+        # Monotonic ordinal of the latest actual execution round (1-based).
+        # Bumped atomically when a worker starts an execution and persisted on
+        # the job hash, so a late failure notification can be fenced against
+        # the attempt that produced the current state.
+        self.attempt: int | None = None
         self.redis_server_version: tuple[int, int, int] | None = None
         self.last_heartbeat: datetime | None = None
         self.allow_dependency_failures: bool | None = None
@@ -1053,6 +1058,7 @@ class Job:
 
         self.number_of_retries = int(obj['number_of_retries']) if obj.get('number_of_retries') else None
         self.retries_left = int(obj['retries_left']) if obj.get('retries_left') else None
+        self.attempt = int(obj['attempt']) if obj.get('attempt') else None
         if obj.get('retry_intervals'):
             self.retry_intervals = json.loads(obj['retry_intervals'].decode())
         if obj.get('enqueue_at_front_on_retry'):
@@ -1120,6 +1126,8 @@ class Job:
             obj['retries_left'] = self.retries_left
         if self.retry_intervals is not None:
             obj['retry_intervals'] = json.dumps(self.retry_intervals)
+        if self.attempt is not None:
+            obj['attempt'] = self.attempt
         if self.enqueue_at_front_on_retry:
             obj['enqueue_at_front_on_retry'] = int(self.enqueue_at_front_on_retry)
         if self.origin:
