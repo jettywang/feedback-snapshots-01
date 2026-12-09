@@ -9,6 +9,7 @@ from __future__ import division  # so python 2 doesn't do integer division
 
 from struct import pack as struct_pack, unpack as struct_unpack
 from time import time
+import io
 import sys
 
 from . import dpkt
@@ -589,21 +590,21 @@ class Reader(object):
         if shb.v_major != PCAPNG_VERSION_MAJOR:
             raise ValueError('unknown pcapng version {0}.{1}'.format(shb.v_major, shb.v_minor,))
 
-        # look for a mandatory IDB
+        # remember whether the stream supports seek() so large skippable
+        # blocks can be passed over without buffering their whole body
+        try:
+            self.__f.seek(self.__f.tell())
+            self.__seekable = True
+        except (AttributeError, OSError, io.UnsupportedOperation):
+            self.__seekable = False
+
+        # look for a mandatory IDB, skipping any other (e.g. vendor) blocks
         idb = None
-        while 1:
-            buf = self.__f.read(8)
-            if len(buf) < 8:
-                break
-
-            blk_type, blk_len = struct_unpack('<II' if self.__le else '>II', buf)
-            buf += self.__f.read(blk_len - 8)
-
+        for blk_type, blk_len, buf in self._next_block():
             if blk_type == PCAPNG_BT_IDB:
                 idb = (InterfaceDescriptionBlockLE(buf) if self.__le
                        else InterfaceDescriptionBlock(buf))
                 break
-            # just skip other blocks
 
         if idb is None:
             raise ValueError('IDB not found')
@@ -684,15 +685,68 @@ class Reader(object):
     def loop(self, callback, *args):
         self.dispatch(0, callback, *args)
 
-    def __iter__(self):
+    def _next_block(self):
+        """Yield (block_type, block_len, buf) for every remaining block.
+
+        `buf` holds the complete block (header + body + trailing length) for
+        blocks that callers may parse, and None for blocks that are only
+        skipped; the underlying stream is always left pointing at the start of
+        the next block. Seekable streams are seeked past skippable blocks so a
+        large vendor/metadata block never gets buffered in memory. The leading
+        and trailing block lengths are validated here, so a corrupted block
+        raises a single clear error at its exact location before any of its
+        data could be counted as a packet.
+        """
+        endian = '<' if self.__le else '>'
         while 1:
-            buf = self.__f.read(8)
-            if len(buf) < 8:
+            header = self.__f.read(8)
+            if len(header) < 8:
+                # clean EOF (or a trailing partial block): no more blocks
                 break
 
-            blk_type, blk_len = struct_unpack('<II' if self.__le else '>II', buf)
-            buf += self.__f.read(blk_len - 8)
+            blk_type, blk_len = struct_unpack(endian + 'II', header)
+            if blk_len < 12 or blk_len % 4:
+                raise dpkt.UnpackError('invalid pcapng block length {0}'.format(blk_len))
 
+            if self.__seekable:
+                body_start = self.__f.tell()
+                # read only the trailing length; the body itself stays unbuffered
+                self.__f.seek(body_start + blk_len - 12)
+                trail = self.__f.read(4)
+                if len(trail) < 4:
+                    raise dpkt.NeedData('truncated pcapng block')
+                (trail_len,) = struct_unpack(endian + 'I', trail)
+                if trail_len != blk_len:
+                    raise dpkt.UnpackError(
+                        'pcapng block length fields do not match '
+                        '({0} != {1})'.format(blk_len, trail_len))
+
+                # buffer blocks callers may parse, just seek past the rest
+                if blk_type in (PCAPNG_BT_IDB, PCAPNG_BT_EPB, PCAPNG_BT_PB):
+                    self.__f.seek(body_start)
+                    body = self.__f.read(blk_len - 8)
+                    if len(body) < blk_len - 8:
+                        raise dpkt.NeedData('truncated pcapng block')
+                    buf = header + body
+                else:
+                    self.__f.seek(body_start + blk_len - 8)
+                    buf = None
+                yield blk_type, blk_len, buf
+            else:
+                # non-seekable stream: the whole block has to be buffered
+                body = self.__f.read(blk_len - 8)
+                if len(body) < blk_len - 8:
+                    raise dpkt.NeedData('truncated pcapng block')
+                buf = header + body
+                (trail_len,) = struct_unpack(endian + 'I', buf[-4:])
+                if trail_len != blk_len:
+                    raise dpkt.UnpackError(
+                        'pcapng block length fields do not match '
+                        '({0} != {1})'.format(blk_len, trail_len))
+                yield blk_type, blk_len, buf
+
+    def __iter__(self):
+        for blk_type, blk_len, buf in self._next_block():
             if blk_type == PCAPNG_BT_EPB:
                 epb = EnhancedPacketBlockLE(buf) if self.__le else EnhancedPacketBlock(buf)
                 ts = self._tsoffset + (((epb.ts_high << 32) | epb.ts_low) / self._divisor)
@@ -1521,3 +1575,150 @@ def test_posttest():
         fun()
     except Exception as e:
         assert str(e) == 'No test type specified'
+
+
+def _generic_block(blk_type, body, trail_len=None):
+    """Build a raw pcapng block with an arbitrary type (e.g. vendor metadata)"""
+    blk_len = 12 + len(body)
+    if trail_len is None:
+        trail_len = blk_len
+    return struct_pack('<II', blk_type, blk_len) + body + struct_pack('<I', trail_len)
+
+
+def _epb_bytes(payload, ts_low=1):
+    epb = EnhancedPacketBlockLE(pkt_data=payload)
+    epb.ts_high = 0
+    epb.ts_low = ts_low
+    return bytes(epb)
+
+
+def _base_section():
+    return bytes(SectionHeaderBlockLE()) + bytes(InterfaceDescriptionBlockLE())
+
+
+class _NonSeekable(object):
+    """A read-only stream without seek()/tell(), like a pipe or socket"""
+
+    def __init__(self, data):
+        self.__f = BytesIO(data)
+
+    def read(self, n=-1):
+        return self.__f.read(n)
+
+    def seek(self, *args):
+        raise OSError('stream is not seekable')
+
+    def tell(self):
+        raise OSError('stream is not seekable')
+
+
+def test_reader_skips_large_vendor_blocks():
+    """Large skippable vendor blocks must not be buffered and must not lose packets"""
+    big = 32 * 1024 * 1024
+    pkt1, pkt2, pkt3 = _epb_bytes(b'AAAA', 1), _epb_bytes(b'BBBB', 2), _epb_bytes(b'CCCC', 3)
+    data = (_base_section()
+            + _generic_block(0x00000BAD, b'V' * big) + pkt1
+            + _generic_block(0x00000BAD, b'V' * big) + pkt2
+            + _generic_block(0x00000B0B, b'X' * 64) + pkt3)
+
+    import tempfile
+    with tempfile.TemporaryFile() as fobj:
+        fobj.write(data)
+        fobj.seek(0)
+
+        # wrap the file to record the largest single read() request
+        class TrackingFile(object):
+            def __init__(self, f):
+                self.f = f
+                self.max_read = 0
+
+            def read(self, n=-1):
+                if n and n > 0:
+                    self.max_read = max(self.max_read, n)
+                return self.f.read(n)
+
+            def seek(self, off, whence=0):
+                return self.f.seek(off, whence)
+
+            def tell(self):
+                return self.f.tell()
+
+        tracked = TrackingFile(fobj)
+        pkts = [pkt for _, pkt in Reader(tracked)]
+
+    assert pkts == [b'AAAA', b'BBBB', b'CCCC']
+    # a 32 MiB block must never be read into memory in one go
+    assert tracked.max_read < 1024 * 1024
+
+
+def test_reader_corrupt_block_raises_single_clear_error():
+    """A corrupted block raises one UnpackError and never inflates the packet count"""
+    pkt1, pkt2, pkt3 = _epb_bytes(b'AAAA', 1), _epb_bytes(b'BBBB', 2), _epb_bytes(b'CCCC', 3)
+    # leading length says 16, trailing length disagrees -> corrupt block
+    corrupt = _generic_block(0x00000BAD, b'XXXXXXXX', trail_len=99)
+    data = _base_section() + pkt1 + pkt2 + corrupt + pkt3
+
+    reader = Reader(BytesIO(data))
+    count = 0
+    try:
+        for _ in reader:
+            count += 1
+    except dpkt.UnpackError as e:
+        assert 'length fields do not match' in str(e)
+    else:
+        raise AssertionError('corrupt block did not raise')
+
+    # packets already yielded remain exactly correct; nothing after the error is counted
+    assert count == 2
+
+
+def test_reader_corrupt_block_invalid_length():
+    """A block length that is too short or unaligned is rejected outright"""
+    bad_len = struct_pack('<II', 0x00000BAD, 7) + b'XXXXX'
+    reader = Reader(BytesIO(_base_section() + bad_len))
+    try:
+        list(reader)
+    except dpkt.UnpackError as e:
+        assert 'invalid pcapng block length' in str(e)
+    else:
+        raise AssertionError('invalid block length did not raise')
+
+
+def test_reader_nonseekable_skips_and_validates():
+    """Non-seekable streams still skip vendor blocks and detect corruption"""
+    pkt1, pkt2 = _epb_bytes(b'AAAA', 1), _epb_bytes(b'BBBB', 2)
+    data = _base_section() + _generic_block(0x00000B0B, b'XXXX') + pkt1 + pkt2
+
+    pkts = [pkt for _, pkt in Reader(_NonSeekable(data))]
+    assert pkts == [b'AAAA', b'BBBB']
+
+    corrupt = _generic_block(0x00000BAD, b'XXXXXXXX', trail_len=99)
+    bad = _base_section() + pkt1 + pkt2 + corrupt
+    reader = Reader(_NonSeekable(bad))
+    count = 0
+    try:
+        for _ in reader:
+            count += 1
+    except dpkt.UnpackError as e:
+        assert 'length fields do not match' in str(e)
+    else:
+        raise AssertionError('corrupt block did not raise')
+    assert count == 2
+
+
+def test_reader_independent_capture_still_readable():
+    """A failure reading one stream must not affect a separate, valid capture"""
+    corrupt = _generic_block(0x00000BAD, b'XXXXXXXX', trail_len=99)
+    good = _base_section() + _epb_bytes(b'GOOD', 7)
+
+    bad_reader = Reader(BytesIO(_base_section() + corrupt))
+    try:
+        list(bad_reader)
+    except dpkt.UnpackError:
+        pass
+    else:
+        raise AssertionError('corrupt block did not raise')
+
+    pkts = [pkt for _, pkt in Reader(BytesIO(good))]
+    assert pkts == [b'GOOD']
+
