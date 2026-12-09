@@ -1,0 +1,167 @@
+== Group 1: complete container equivalence ==
+PASS  empty array: array header count matches
+PASS  empty array: array itemized values equal whole read
+PASS  empty array: array boundary consumed exactly
+PASS  empty array: map header count matches
+PASS  empty array: map itemized key/values equal whole read
+PASS  empty array: map boundary consumed exactly
+PASS  fixarray scalars: array header count matches
+PASS  fixarray scalars: array itemized values equal whole read
+PASS  fixarray scalars: array boundary consumed exactly
+PASS  fixarray scalars: map header count matches
+PASS  fixarray scalars: map itemized key/values equal whole read
+PASS  fixarray scalars: map boundary consumed exactly
+PASS  array16: array header count matches
+PASS  array16: array itemized values equal whole read
+PASS  array16: array boundary consumed exactly
+PASS  array16: map header count matches
+PASS  array16: map itemized key/values equal whole read
+PASS  array16: map boundary consumed exactly
+PASS  array32: array header count matches
+PASS  array32: array itemized values equal whole read
+PASS  array32: array boundary consumed exactly
+PASS  array32: map header count matches
+PASS  array32: map itemized key/values equal whole read
+PASS  array32: map boundary consumed exactly
+PASS  nested arrays/maps: array header count matches
+PASS  nested arrays/maps: array itemized values equal whole read
+PASS  nested arrays/maps: array boundary consumed exactly
+PASS  nested arrays/maps: map header count matches
+PASS  nested arrays/maps: map itemized key/values equal whole read
+PASS  nested arrays/maps: map boundary consumed exactly
+PASS  ledger batch: array header count matches
+PASS  ledger batch: array itemized values equal whole read
+PASS  ledger batch: array boundary consumed exactly
+PASS  ledger batch: map header count matches
+PASS  ledger batch: map itemized key/values equal whole read
+PASS  ledger batch: map boundary consumed exactly
+PASS  array header tag 0x9f count+values+boundary
+PASS  array header tag 0xdc count+values+boundary
+PASS  array header tag 0xdd count+values+boundary
+PASS  concatenated: batch items intact
+PASS  concatenated: following independent docs decode
+PASS  concatenated: exact end boundary
+PASS  bytewise feed: same itemized result and boundary
+== Group 2: bad inner members raise clear errors ==
+PASS  outer header truncated (no bytes): EOFError at header
+PASS  outer array header byte only: EOFError at incomplete member
+PASS  outer array header byte only: not marked finished
+PASS  outer array header byte only: delivered count never exceeds declared header
+PASS  outer array header byte only: reported remaining position is a non-negative integer
+PASS  outer header + one scalar, rest missing: EOFError at incomplete member
+PASS  outer header + one scalar, rest missing: not marked finished
+PASS  outer header + one scalar, rest missing: delivered count never exceeds declared header
+PASS  outer header + one scalar, rest missing: reported remaining position is a non-negative integer
+PASS  inner array header + one of two: EOFError at incomplete member
+PASS  inner array header + one of two: not marked finished
+PASS  inner array header + one of two: delivered count never exceeds declared header
+PASS  inner array header + one of two: reported remaining position is a non-negative integer
+PASS  inner array declares 3, two present: EOFError at incomplete member
+PASS  inner array declares 3, two present: not marked finished
+PASS  inner array declares 3, two present: delivered count never exceeds declared header
+PASS  inner array declares 3, two present: reported remaining position is a non-negative integer
+PASS  inner fixstr declares 5, three present: EOFError at incomplete member
+PASS  inner fixstr declares 5, three present: not marked finished
+PASS  inner fixstr declares 5, three present: delivered count never exceeds declared header
+PASS  inner fixstr declares 5, three present: reported remaining position is a non-negative integer
+PASS  inner str16 length half present: EOFError at incomplete member
+PASS  inner str16 length half present: not marked finished
+PASS  inner str16 length half present: delivered count never exceeds declared header
+PASS  inner str16 length half present: reported remaining position is a non-negative integer
+PASS  uint16 body cut: EOFError at incomplete member
+PASS  uint16 body cut: not marked finished
+PASS  uint16 body cut: delivered count never exceeds declared header
+PASS  uint16 body cut: reported remaining position is a non-negative integer
+PASS  uint32 body cut: EOFError at incomplete member
+PASS  uint32 body cut: not marked finished
+PASS  uint32 body cut: delivered count never exceeds declared header
+PASS  uint32 body cut: reported remaining position is a non-negative integer
+PASS  map key/value truncated inside value: EOFError at incomplete member
+PASS  map key/value truncated inside value: not marked finished
+PASS  map key/value truncated inside value: delivered count never exceeds declared header
+PASS  map key/value truncated inside value: reported remaining position is a non-negative integer
+PASS  invalid byte 0xc1 inside array: MalformedFormatError
+PASS  0xc1 at header position: header raises UnpackError family
+PASS  0xc1 at header position: bookmarked byte makes next read raise MalformedFormatError
+PASS  array header where map header expected: clear UnexpectedTypeError
+PASS  narrative: header declares 3 ledger members
+PASS  narrative: exactly the complete prefix member was delivered
+PASS  narrative: failure is explicit EOFError
+PASS  narrative: batch is NOT recorded as fully read
+PASS  narrative: true remaining position reported
+PASS  post-error repeated reads deterministically raise EOF
+== Group 3: independent documents after corruption ==
+PASS  fresh MessagePack.unpack after bad cases works
+PASS  new Unpacker reads all independent docs
+PASS  reset after truncation yields a clean independent document
+PASS  reset clears consumption position
+PASS  0xc1 header raises UnpackError family
+PASS  0xc1 retained byte then read raises MalformedFormatError
+PASS  independent unpacker after invalid-byte case decodes
+== Group 4: resume after feeding the missing tail ==
+PASS  resume cut=1 [[1, 2, 3], 99]: exact object after resume
+PASS  resume cut=1 [[1, 2, 3], 99]: buffer fully consumed at boundary
+PASS  resume cut=2 [[1, 2, 3], 99]: exact object after resume
+PASS  resume cut=2 [[1, 2, 3], 99]: buffer fully consumed at boundary
+PASS  resume cut=3 [[1, 2, 3], 99]: exact object after resume
+PASS  resume cut=3 [[1, 2, 3], 99]: buffer fully consumed at boundary
+PASS  resume cut=4 [[1, 2, 3], 99]: exact object after resume
+PASS  resume cut=4 [[1, 2, 3], 99]: buffer fully consumed at boundary
+PASS  resume cut=5 [[1, 2, 3], 99]: exact object after resume
+PASS  resume cut=5 [[1, 2, 3], 99]: buffer fully consumed at boundary
+PASS  resume cut=1 [["abc", "def"], 99]: exact object after resume
+PASS  resume cut=1 [["abc", "def"], 99]: buffer fully consumed at boundary
+PASS  resume cut=2 [["abc", "def"], 99]: exact object after resume
+PASS  resume cut=2 [["abc", "def"], 99]: buffer fully consumed at boundary
+PASS  resume cut=3 [["abc", "def"], 99]: exact object after resume
+PASS  resume cut=3 [["abc", "def"], 99]: buffer fully consumed at boundary
+PASS  resume cut=4 [["abc", "def"], 99]: exact object after resume
+PASS  resume cut=4 [["abc", "def"], 99]: buffer fully consumed at boundary
+PASS  resume cut=5 [["abc", "def"], 99]: exact object after resume
+PASS  resume cut=5 [["abc", "def"], 99]: buffer fully consumed at boundary
+PASS  resume cut=10 [["abc", "def"], 99]: exact object after resume
+PASS  resume cut=10 [["abc", "def"], 99]: buffer fully consumed at boundary
+PASS  resume cut=1 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=1 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=2 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=2 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=3 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=3 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=4 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=4 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=5 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=5 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=6 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=6 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=11 [{"k"=>[1, 2, 3]}, "end": exact object after resume
+PASS  resume cut=11 [{"k"=>[1, 2, 3]}, "end": buffer fully consumed at boundary
+PASS  resume cut=1 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=1 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=2 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=2 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=3 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=3 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=4 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=4 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=5 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=5 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=7 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=7 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=13 [1, {"a"=>[10, 20], "b"=: exact object after resume
+PASS  resume cut=13 [1, {"a"=>[10, 20], "b"=: buffer fully consumed at boundary
+PASS  resume cut=1 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=1 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+PASS  resume cut=2 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=2 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+PASS  resume cut=3 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=3 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+PASS  resume cut=4 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=4 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+PASS  resume cut=5 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=5 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+PASS  resume cut=8 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=8 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+PASS  resume cut=15 {"a"=>[1, 2], "b"=>{"c"=: exact object after resume
+PASS  resume cut=15 {"a"=>[1, 2], "b"=>{"c"=: buffer fully consumed at boundary
+
+ACCEPTANCE PASS: 161 checks, 0 failures

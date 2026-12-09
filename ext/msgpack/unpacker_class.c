@@ -165,7 +165,17 @@ static VALUE Unpacker_allow_unknown_ext_p(VALUE self)
 
 NORETURN(static void raise_unpacker_error(msgpack_unpacker_t *uk, int r))
 {
-    msgpack_unpacker_stack_rewind(uk);
+    if (r != PRIMITIVE_EOF) {
+        /* A protocol error (invalid byte, unexpected type, ...) is terminal
+         * for the object being parsed: discard the partially built containers
+         * so the next read starts from a clean stack. Truncation is different:
+         * the buffered prefix is a valid partial value and feed/read callers
+         * may supply the missing bytes and resume, so the container stack and
+         * its bookmark must survive the EOF raised below. Rewinding here made
+         * the continuation bytes look like fresh top-level objects, so a
+         * half-read inner member silently shifted every later element boundary. */
+        msgpack_unpacker_stack_rewind(uk);
+    }
     switch(r) {
     case PRIMITIVE_EOF:
         rb_raise(rb_eEOFError, "end of buffer reached");

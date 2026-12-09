@@ -1,0 +1,12 @@
+round 1 done
+round 2 done
+round 3 done
+round 4 done
+round 5 done
+workload | variant | median ops/s | min | max | fixed/pristine median ratio
+small_map_header_items | pristine | 1586899 | 1385502 | 1610021 |
+small_map_header_items | fixed    | 1487188 | 1305517 | 1665945 | 0.9372 PASS(>=0.90)
+nested_array_header_items | pristine | 1175268 | 1043373 | 1293477 |
+nested_array_header_items | fixed    | 1178467 | 887028 | 1254076 | 1.0027 PASS(>=0.90)
+small_map_whole_unpack | pristine | 1769943 | 1361915 | 1897713 |
+small_map_whole_unpack | fixed    | 1774340 | 1741068 | 1906687 | 1.0025 PASS(>=0.90)

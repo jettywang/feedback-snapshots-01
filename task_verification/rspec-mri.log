@@ -1,0 +1,13 @@
+buffer_io random seed: 0xf0ae3479d85ce08a809a331f723251fb
+buffer random seed: 0xf1cc55a8ce44871f4389301d892e91a7
+.........................................................................................................................................................................................................................*.......................................................................................................................................................................................................................................................................
+
+Pending: (Failures listed here are expected and do not affect your suite's status)
+
+  1) MessagePack with other things raises an error on #unpack with garbage
+     # but nothing was raised. why?
+     # ./spec/msgpack_spec.rb:118
+
+Finished in 5.5 seconds (files took 0.18261 seconds to load)
+481 examples, 0 failures, 1 pending
+

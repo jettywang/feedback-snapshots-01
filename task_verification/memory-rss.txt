@@ -1,0 +1,8 @@
+B30 RSS evidence (child peak RSS, MiB; wait4 rusage):
+  fixed idle                         : 17.41
+  fixed healthy 100k                 : 19.22
+  fixed error branch 20k/100k/200k  : 30.98 / 40.95 / 44.89
+  pristine error branch 100k         : 41.36
+  patch overhead (fixed-pristine)    : -0.41 MiB -> PASS (<8)
+  error-vs-healthy churn same scale  : 21.73 MiB (fresh-unpacker loop high-water, includes Ruby heap)
+  error-branch growth 20k->200k     : 13.91 MiB (peak high-water, no per-object leak trend)

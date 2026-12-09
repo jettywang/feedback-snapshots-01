@@ -1,0 +1,7 @@
+workload | variant | median ops/s | min | max | fixed/pristine median ratio
+small_map_header_items | pristine | 1327448 | 1059518 | 1657317 |
+small_map_header_items | fixed    | 1450768 | 481898 | 1647704 | 1.0929 PASS(>=0.90)
+nested_array_header_items | pristine | 965265 | 690250 | 1162845 |
+nested_array_header_items | fixed    | 984916 | 620887 | 1191689 | 1.0204 PASS(>=0.90)
+small_map_whole_unpack | pristine | 1390830 | 739623 | 1773757 |
+small_map_whole_unpack | fixed    | 1359305 | 821203 | 1893491 | 0.9773 PASS(>=0.90)

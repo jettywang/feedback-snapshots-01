@@ -1,0 +1,6 @@
+{"variant": "fixed", "mode": "idle", "iters": 20000, "label": "fixed idle (require msgpack only)", "peak_rss_mib": 17.41}
+{"variant": "fixed", "mode": "good", "iters": 100000, "label": "fixed healthy header+items", "peak_rss_mib": 19.22}
+{"variant": "fixed", "mode": "bad", "iters": 20000, "label": "fixed error branch 20k", "peak_rss_mib": 30.98}
+{"variant": "fixed", "mode": "bad", "iters": 100000, "label": "fixed error branch 100k", "peak_rss_mib": 40.95}
+{"variant": "fixed", "mode": "bad", "iters": 200000, "label": "fixed error branch 200k", "peak_rss_mib": 44.89}
+{"variant": "pristine", "mode": "bad", "iters": 100000, "label": "pristine error branch 100k", "peak_rss_mib": 41.36}
