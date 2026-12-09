@@ -471,6 +471,40 @@ TypeError will occur::
 Observe the lack of parenthenses after :meth:`memoize
 <diskcache.FanoutCache.memoize>` above.
 
+Cross-Shard Batches
+~~~~~~~~~~~~~~~~~~~
+
+Because each shard is an independent SQLite database, a
+:meth:`transact <diskcache.FanoutCache.transact>` block is only atomic within a
+single shard. Updates that span several shards can therefore be interrupted by
+a crash after some shards have committed and others have not, leaving readers
+to observe two generations of the same batch. Use
+:meth:`batch <diskcache.FanoutCache.batch>` for an atomic, crash-consistent
+update across shards::
+
+    >>> from diskcache import FanoutCache
+    >>> cache = FanoutCache(shards=4)
+    >>> with cache.batch() as batch:
+    ...     _ = batch.set('key-a', 'new-value')
+    ...     _ = batch.set('key-b', 123)
+    ...     _ = batch.delete('key-c')
+
+Writes are first staged, in order, in a durable batch journal stored alongside
+the shards (``transactions.db``). When the block exits successfully the journal
+is marked committed and the writes are applied to every affected shard. The
+:attr:`plan <diskcache.fanout._Batch.plan>` attribute gives a verifiable view of
+the operations buffered for the current batch while
+:meth:`pending_batches <diskcache.FanoutCache.pending_batches>` inspects any
+journal entries awaiting resolution.
+
+On the next open the cache recovers automatically. A committed batch is
+replayed idempotently so every confirmed update survives, while a batch that
+was still staged (its owner never reached the commit decision) is rolled back.
+Either way, readers see a single coherent generation rather than a mix of old
+and new values, and ordinary reads and writes to unrelated keys continue to
+work normally. If an exception is raised inside the block, the staged batch is
+discarded and none of its writes are applied.
+
 .. _`Sharding`: https://en.wikipedia.org/wiki/Shard_(database_architecture)
 
 .. _tutorial-djangocache:

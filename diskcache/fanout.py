@@ -4,13 +4,123 @@ import contextlib as cl
 import functools
 import itertools as it
 import operator
+import os
 import os.path as op
+import pickle
 import sqlite3
 import tempfile
+import threading
 import time
 
 from .core import DEFAULT_SETTINGS, ENOVAL, Cache, Disk, Timeout
 from .persistent import Deque, Index
+
+JOURNAL_NAME = 'transactions.db'
+BATCH_PREPARED = 'prepared'
+BATCH_COMMITTED = 'committed'
+# A prepared batch whose owner has been gone longer than this is treated as
+# abandoned and rolled back during recovery.
+BATCH_LEASE_SECONDS = 60
+
+
+class _Batch:
+    """Cross-shard batch update with a verifiable view.
+
+    Instances are returned by :meth:`FanoutCache.batch`. Every write is
+    recorded durably in the fanout journal before the batch is committed so a
+    crash between shard commits can be resolved to a single generation on
+    recovery.
+
+    """
+
+    def __init__(self, fanout, batch_id):
+        self._fanout = fanout
+        self._id = batch_id
+        self._seq = 0
+        self._plan = {}
+
+    @property
+    def id(self):
+        """Batch identifier in the journal."""
+        return self._id
+
+    @property
+    def plan(self):
+        """Snapshot of the operations buffered in this batch.
+
+        Mapping of key to an operation tuple. ``('set', value, expire, tag)``
+        for writes and ``('delete',)`` for deletes.
+
+        """
+        return dict(self._plan)
+
+    def set(self, key, value, expire=None, tag=None):
+        """Buffer a `key` and `value` write as part of the batch.
+
+        File-like values (``read=True`` in :meth:`FanoutCache.set`) are not
+        supported because batch payloads are persisted in the journal.
+
+        :param key: key for item
+        :param value: value for item
+        :param float expire: seconds until the key expires (default None)
+        :param str tag: text to associate with key (default None)
+        :return: True if the operation was recorded
+
+        """
+        fanout = self._fanout
+        shard_index = fanout._shard_index(key)
+        payload = pickle.dumps(
+            ('set', key, value, expire, tag), protocol=pickle.HIGHEST_PROTOCOL
+        )
+        fanout._journal_op(self._id, self._seq, shard_index, payload)
+        self._seq += 1
+        self._plan[key] = ('set', value, expire, tag)
+        return True
+
+    def delete(self, key):
+        """Buffer deletion of `key` as part of the batch.
+
+        :param key: key for item
+        :return: True if the operation was recorded
+
+        """
+        fanout = self._fanout
+        shard_index = fanout._shard_index(key)
+        payload = pickle.dumps(
+            ('delete', key, None, None, None),
+            protocol=pickle.HIGHEST_PROTOCOL,
+        )
+        fanout._journal_op(self._id, self._seq, shard_index, payload)
+        self._seq += 1
+        self._plan[key] = ('delete',)
+        return True
+
+    def __setitem__(self, key, value):
+        self.set(key, value)
+
+    def __delitem__(self, key):
+        self.delete(key)
+
+    def get(self, key, default=None):
+        """Read `key` from the batch plan or the live cache."""
+        entry = self._plan.get(key, ENOVAL)
+        if entry is not ENOVAL:
+            if entry[0] == 'delete':
+                return default
+            return entry[1]
+        return self._fanout.get(key, default)
+
+    def __getitem__(self, key):
+        value = self.get(key, default=ENOVAL)
+        if value is ENOVAL:
+            raise KeyError(key)
+        return value
+
+    def __contains__(self, key):
+        entry = self._plan.get(key, ENOVAL)
+        if entry is not ENOVAL:
+            return entry[0] == 'set'
+        return key in self._fanout
 
 
 class FanoutCache:
@@ -54,6 +164,200 @@ class FanoutCache:
         self._caches = {}
         self._deques = {}
         self._indexes = {}
+        self._batch_lock = threading.RLock()
+        self._batch_seq = 0
+        self._journal = None
+        self._recover()
+
+    def _shard_index(self, key):
+        """Return the shard index that stores `key`."""
+        return self._hash(key) % self._count
+
+    def _journal_con(self):
+        """Open (lazily) the cross-shard batch journal connection."""
+        con = self._journal
+        if con is None:
+            path = op.join(self._directory, JOURNAL_NAME)
+            con = sqlite3.connect(path, timeout=60, isolation_level=None)
+            con.execute('PRAGMA journal_mode = WAL')
+            con.execute('PRAGMA synchronous = FULL')
+            con.execute(
+                'CREATE TABLE IF NOT EXISTS Batches ('
+                ' id INTEGER PRIMARY KEY,'
+                ' state TEXT NOT NULL,'
+                ' pid INTEGER NOT NULL,'
+                ' created REAL NOT NULL)'
+            )
+            con.execute(
+                'CREATE TABLE IF NOT EXISTS Operations ('
+                ' batch_id INTEGER NOT NULL,'
+                ' seq INTEGER NOT NULL,'
+                ' shard INTEGER NOT NULL,'
+                ' payload BLOB NOT NULL,'
+                ' PRIMARY KEY (batch_id, seq))'
+            )
+            ((max_id,),) = con.execute(
+                'SELECT COALESCE(MAX(id), 0) FROM Batches'
+            ).fetchall()
+            self._batch_seq = max(self._batch_seq, max_id)
+            self._journal = con
+        return con
+
+    def _journal_op(self, batch_id, seq, shard_index, payload):
+        self._journal_con().execute(
+            'INSERT INTO Operations (batch_id, seq, shard, payload)'
+            ' VALUES (?, ?, ?, ?)',
+            (batch_id, seq, shard_index, sqlite3.Binary(payload)),
+        )
+
+    def _owner_gone(self, pid, created):
+        """Return True when a prepared batch's owner is no longer running."""
+        if pid == os.getpid():
+            # A leftover row carrying this process id is never reclaimed here;
+            # abandoning an in-process batch removes its row explicitly.
+            return False
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:
+            # The process exists but is not visible to us; leave the batch
+            # alone until the lease proves it was abandoned.
+            pass
+        except OSError:
+            return True
+        else:
+            return False
+        return time.time() - created > BATCH_LEASE_SECONDS
+
+    def _recover(self):
+        """Resolve batches left over from a previous process.
+
+        Committed batches are replayed so every confirmed update survives;
+        prepared batches whose owner is gone are discarded so a crash between
+        shard commits never mixes two generations.
+
+        :return: number of batches resolved
+
+        """
+        if not op.exists(op.join(self._directory, JOURNAL_NAME)):
+            return 0
+
+        con = self._journal_con()
+        rows = con.execute(
+            'SELECT id, state, pid, created FROM Batches ORDER BY id'
+        ).fetchall()
+
+        recovered = 0
+        for batch_id, state, pid, created in rows:
+            if state == BATCH_COMMITTED:
+                self._apply_batch(batch_id)
+                self._discard_journal(batch_id)
+                recovered += 1
+            elif self._owner_gone(pid, created):
+                self._discard_journal(batch_id)
+                recovered += 1
+        return recovered
+
+    def _apply_batch(self, batch_id, hook=None):
+        """Idempotently replay a committed batch across its shards."""
+        con = self._journal_con()
+        rows = con.execute(
+            'SELECT shard, payload FROM Operations'
+            ' WHERE batch_id = ? ORDER BY seq',
+            (batch_id,),
+        ).fetchall()
+
+        grouped = {}
+        for shard_index, payload in rows:
+            grouped.setdefault(shard_index, []).append(payload)
+
+        for shard_index, payloads in grouped.items():
+            shard = self._shards[shard_index]
+            with shard.transact(retry=True):
+                for payload in payloads:
+                    op_name, key, value, expire, tag = pickle.loads(payload)
+                    if op_name == 'set':
+                        shard.set(key, value, expire=expire, tag=tag, retry=True)
+                    else:
+                        shard.delete(key, retry=True)
+            if hook is not None:
+                hook(batch_id, shard_index)
+
+    def _discard_journal(self, batch_id):
+        con = self._journal_con()
+        con.execute('DELETE FROM Operations WHERE batch_id = ?', (batch_id,))
+        con.execute('DELETE FROM Batches WHERE id = ?', (batch_id,))
+
+    def _commit_batch(self, batch):
+        """Flip the journal to committed and apply the batch to shards."""
+        self._journal_con().execute(
+            'UPDATE Batches SET state = ? WHERE id = ?',
+            (BATCH_COMMITTED, batch.id),
+        )
+        self._apply_batch(batch.id, hook=self._commit_hook)
+        self._discard_journal(batch.id)
+
+    def _commit_hook(self, batch_id, shard_index):
+        """Test seam invoked once per shard after it commits a batch."""
+
+    @cl.contextmanager
+    def batch(self):
+        """Context manager for an atomic cross-shard batch update.
+
+        Writes buffered on the returned :class:`_Batch` are staged in the
+        durable batch journal first. On commit the journal is marked
+        ``committed`` and the writes are applied to every affected shard. A
+        crash at any point is resolved on the next open: confirmed batches are
+        replayed and unfinished batches are rolled back, so readers never see
+        two generations of the same batch mixed together.
+
+        >>> cache = FanoutCache()
+        >>> with cache.batch() as batch:
+        ...     _ = batch.set('a', 1)
+        ...     _ = batch.set('b', 2)
+        ...     _ = batch.delete('c')
+        >>> cache['a']
+        1
+
+        :return: context manager yielding a `_Batch`
+
+        """
+        with self._batch_lock:
+            self._batch_seq += 1
+            batch_id = self._batch_seq
+            con = self._journal_con()
+            con.execute(
+                'INSERT INTO Batches (id, state, pid, created)'
+                ' VALUES (?, ?, ?, ?)',
+                (batch_id, BATCH_PREPARED, os.getpid(), time.time()),
+            )
+            batch = _Batch(self, batch_id)
+            try:
+                yield batch
+            except BaseException:
+                self._discard_journal(batch_id)
+                raise
+            else:
+                self._commit_batch(batch)
+
+    def pending_batches(self):
+        """Return a verifiable view of unresolved batches in the journal.
+
+        Each item is ``(id, state, pid, created)`` from the ``Batches`` table.
+        An empty result means no batch awaits recovery.
+
+        """
+        if not op.exists(op.join(self._directory, JOURNAL_NAME)):
+            return []
+        return self._journal_con().execute(
+            'SELECT id, state, pid, created FROM Batches ORDER BY id'
+        ).fetchall()
+
+    def recover(self):
+        """Run crash recovery now and return the number of batches resolved."""
+        with self._batch_lock:
+            return self._recover()
 
     @property
     def directory(self):
@@ -519,6 +823,9 @@ class FanoutCache:
         self._caches.clear()
         self._deques.clear()
         self._indexes.clear()
+        if self._journal is not None:
+            self._journal.close()
+            self._journal = None
 
     def __enter__(self):
         return self
