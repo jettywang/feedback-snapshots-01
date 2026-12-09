@@ -2093,7 +2093,6 @@ class Client:
 
         # Process flow control messages in case of using a JetStream context.
         ctrl_msg = None
-        fc_reply = None
         if sub._jsi:
             #########################################
             #                                       #
@@ -2107,9 +2106,12 @@ class Client:
 
                 # Check if the heartbeat has a "Consumer Stalled" header, if
                 # so, the value is the FC reply to send a nil message to.
-                # We will send it at the end of this function.
+                # It is queued on the subscription's flow-control pump so the
+                # read loop never blocks on control-reply I/O.
                 if ctrl_msg and ctrl_msg.startswith("Idle"):
-                    fc_reply = hdr.get(nats.js.api.Header.CONSUMER_STALLED)
+                    stalled_reply = hdr.get(nats.js.api.Header.CONSUMER_STALLED)
+                    if stalled_reply:
+                        jsi.enqueue_control_reply(stalled_reply)
 
             # OrderedConsumer: checkOrderedMsgs
             if not ctrl_msg and jsi._ordered and msg.reply:
@@ -2164,20 +2166,11 @@ class Client:
             if sub._jsi:
                 sub._jsi.track_sequences(msg.reply)
         elif ctrl_msg.startswith("Flow") and msg.reply and sub._jsi:
-            # This is a flow control message.
-            # We will schedule the send of the FC reply once we have delivered the
-            # DATA message that was received before this flow control message, which
-            # has sequence `jsi.fciseq`. However, it is possible that this message
-            # has already been delivered, in that case, we need to send the FC reply now.
-            if sub._jsi.get_js_delivered() >= sub._jsi._fciseq:
-                fc_reply = msg.reply
-            else:
-                # Schedule a reply after the previous message is delivered.
-                sub._jsi.schedule_flow_control_response(msg.reply)
-
-        # Handle flow control response.
-        if fc_reply:
-            await self.publish(fc_reply)
+            # This is a flow control message.  The reply is queued with the
+            # sequence watermark of the data batch that precedes it; the JSI
+            # pump sends it only once that batch has been processed, and it
+            # always publishes on this connection (the owning instance).
+            sub._jsi.enqueue_flow_control(msg.reply)
 
         if ctrl_msg and not msg.reply and ctrl_msg.startswith("Idle"):
             if sub._jsi:

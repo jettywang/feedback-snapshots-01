@@ -26,3 +26,6 @@ docs/*
 
 # macOS Finder metadata
 .DS_Store
+
+# Local Linux laboratory mailbox (see .feedback/lab.py)
+.lab/

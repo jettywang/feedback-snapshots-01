@@ -199,6 +199,8 @@ class Subscription:
             # to be done once it has been consumed by the client
             # regardless of whether it has been processed.
             self._pending_queue.task_done()
+            if self._jsi is not None:
+                self._jsi.note_data_processed()
             return msg
         finally:
             self._pending_next_msgs_calls.pop(task_name, None)
@@ -320,6 +322,10 @@ class Subscription:
                 finally:
                     # indicate the message finished processing so drain can continue.
                     self._pending_queue.task_done()
+                    # Advance JetStream flow-control alignment after the
+                    # callback (and its auto-ack) has fully completed.
+                    if self._jsi is not None:
+                        self._jsi.note_data_processed()
 
                 # Apply auto unsubscribe checks after having processed last msg.
                 if self._max_msgs > 0 and self._received >= self._max_msgs and self._pending_queue.empty():
@@ -355,6 +361,8 @@ class _SubscriptionMessageIterator:
             self._queue.task_done()
             msg = get_task.result()
             self._sub._pending_size -= len(msg.data)
+            if sub._jsi is not None:
+                sub._jsi.note_data_processed()
 
             # Unblock the iterator in case it has already received enough messages.
             if sub._max_msgs > 0 and sub._received >= sub._max_msgs:

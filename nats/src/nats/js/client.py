@@ -17,15 +17,18 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from collections import deque
 from secrets import token_hex
 from typing import (
     TYPE_CHECKING,
     Any,
     Awaitable,
     Callable,
+    Deque,
     Dict,
     List,
     Optional,
+    Tuple,
 )
 
 import nats.errors
@@ -538,8 +541,8 @@ class JetStreamContext(JetStreamManager):
         if config.idle_heartbeat:
             sub._jsi._hbtask = asyncio.create_task(sub._jsi.activity_check())
 
-        if ordered_consumer:
-            sub._jsi._fctask = asyncio.create_task(sub._jsi.check_flow_control_response())
+        if config.flow_control or ordered_consumer:
+            sub._jsi.start_flow_control()
 
         return psub
 
@@ -785,25 +788,90 @@ class JetStreamContext(JetStreamManager):
             self._dseq = 1
             self._sseq = 0
             self._cmeta: Optional[str] = None
-            self._fcr: Optional[str] = None
-            self._fcd = 0
             self._fciseq = 0
             self._active: Optional[bool] = True
-            self._fctask = None
+
+            # Push flow-control reply pump.
+            #
+            # Every control reply is owned by this subscription (and therefore
+            # by the connection that delivered the control frame).  Replies are
+            # queued with the data-sequence watermark they must follow and sent
+            # by a single background pump after the preceding data messages
+            # have been processed.  The queue is bounded by the control frames
+            # the server emits; no large per-reply buffers are allocated.
+            self._fc_delivered = 0
+            self._fc_pending: Deque[Tuple[str, int]] = deque()
+            self._fc_wake: asyncio.Event = asyncio.Event()
+            self._fc_task: Optional[asyncio.Task] = None
 
         def track_sequences(self, reply: str) -> None:
             self._fciseq += 1
             self._cmeta = reply
 
-        def schedule_flow_control_response(self, reply: str) -> None:
-            self._active = True
-            self._fcr = reply
-            self._fcd = self._fciseq
+        def start_flow_control(self) -> None:
+            """Start the single pump that sends this subscription's control replies."""
+            if self._fc_task is None or self._fc_task.done():
+                self._fc_task = asyncio.get_running_loop().create_task(self._flow_control_pump())
 
-        def get_js_delivered(self):
-            if self._sub._cb:
-                return self._sub.delivered
-            return self._fciseq - self._sub._pending_queue.qsize()
+        def enqueue_flow_control(self, reply: str) -> None:
+            """Queue a Flow Control reply behind the data already enqueued."""
+            self._active = True
+            self._fc_pending.append((reply, self._fciseq))
+            self._fc_wake.set()
+
+        def enqueue_control_reply(self, reply: str) -> None:
+            """Queue an immediate control reply (e.g. a Consumer-Stalled heartbeat)."""
+            self._active = True
+            # Watermark at the current delivery progress so it is due at once.
+            self._fc_pending.append((reply, self._fc_delivered))
+            self._fc_wake.set()
+
+        def note_data_processed(self) -> None:
+            """Advance the delivery watermark after one data message is handled."""
+            self._fc_delivered += 1
+            self._fc_wake.set()
+
+        def close_flow_control(self) -> None:
+            """Stop the pump and drop every reply that has not been sent yet."""
+            self._fc_pending.clear()
+            self._fc_wake.set()
+            task = self._fc_task
+            self._fc_task = None
+            if task is not None and not task.done():
+                task.cancel()
+
+        async def _flow_control_pump(self) -> None:
+            try:
+                while True:
+                    await self._fc_wake.wait()
+                    self._fc_wake.clear()
+
+                    while self._fc_pending:
+                        reply, watermark = self._fc_pending[0]
+                        if self._fc_delivered < watermark:
+                            break
+                        self._fc_pending.popleft()
+
+                        # Control replies always travel on the connection that
+                        # owns this subscription; a stale reply from another
+                        # cutover generation can therefore never be routed here.
+                        if self._conn.is_closed:
+                            return
+                        try:
+                            await self._conn.publish(reply)
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception as err:
+                            if self._conn.is_closed:
+                                return
+                            if not self._conn.is_connected:
+                                # Reconnect in progress: the connection layer
+                                # owns recovery and replays subscriptions; drop
+                                # this obsolete control reply quietly.
+                                continue
+                            await self._conn._run_error_callback(err)
+            except asyncio.CancelledError:
+                return
 
         async def activity_check(self):
             # Can at most miss two heartbeats.
@@ -822,25 +890,6 @@ class JetStreamContext(JetStreamManager):
                     if not active:
                         if self._ordered:
                             await self.reset_ordered_consumer(self._sseq + 1)
-                except asyncio.CancelledError:
-                    break
-
-        async def check_flow_control_response(self):
-            while True:
-                try:
-                    if self._conn.is_closed:
-                        break
-
-                    if (self._fciseq - self._psub._pending_queue.qsize()) >= self._fcd:
-                        fc_reply = self._fcr
-                        try:
-                            if fc_reply:
-                                await self._conn.publish(fc_reply)
-                        except Exception:
-                            pass
-                        self._fcr = None
-                        self._fcd = 0
-                    await asyncio.sleep(0.25)
                 except asyncio.CancelledError:
                     break
 
@@ -900,6 +949,11 @@ class JetStreamContext(JetStreamManager):
             # Reset some items in jsi.
             self._cmeta = None
             self._dseq = 1
+            # Control replies queued for the previous deliver generation belong
+            # to the abandoned consumer; never let a late reply drive the new
+            # subscription's flow control.
+            self._fc_pending.clear()
+            self._fc_wake.set()
 
             # Reset consumer request for starting policy.
             config = self._ccreq
@@ -997,15 +1051,9 @@ class JetStreamContext(JetStreamManager):
             await syntax, this only works when not passing a callback on `subscribe`::
             """
             msg = await self._sub.next_msg(timeout)
-
-            # In case there is a flow control reply present need to handle here.
-            if self._sub and self._sub._jsi:
-                self._sub._jsi._active = True
-                if self._sub._jsi.get_js_delivered() >= self._sub._jsi._fciseq:
-                    fc_reply = self._sub._jsi._fcr
-                    if fc_reply:
-                        await self._conn.publish(fc_reply)
-                        self._sub._jsi._fcr = None
+            # The base subscription advances the flow-control delivery
+            # watermark once the message has been dequeued; the JSI pump
+            # sends any due control reply without blocking this call.
             return msg
 
         async def unsubscribe(self, limit: int = 0):
@@ -1018,8 +1066,16 @@ class JetStreamContext(JetStreamManager):
             if self._sub._jsi._hbtask:
                 self._sub._jsi._hbtask.cancel()
 
-            if self._sub._jsi._fctask:
-                self._sub._jsi._fctask.cancel()
+            self._sub._jsi.close_flow_control()
+
+        async def drain(self) -> None:
+            """Drain the underlying subscription and stop its JS control tasks."""
+            await super().drain()
+
+            if self._sub._jsi is not None:
+                if self._sub._jsi._hbtask:
+                    self._sub._jsi._hbtask.cancel()
+                self._sub._jsi.close_flow_control()
 
     class PullSubscription:
         """
