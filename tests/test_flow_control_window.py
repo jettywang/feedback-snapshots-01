@@ -366,13 +366,15 @@ class TestFlowControl:
 
     def test_we_enforce_our_flow_control_window(self, frame_factory) -> None:
         """
-        The user can set a low flow control window, which leads to connection
-        teardown if violated.
+        A frame that overruns a stream's flow control window is a stream error
+        (RFC 9113 section 6.9.1): the stream is reset and the connection stays
+        usable.
         """
         c = h2.connection.H2Connection(config=self.server_config)
         c.receive_data(frame_factory.preamble())
 
-        # Change the flow control window to 80 bytes.
+        # Change the stream flow control window to 80 bytes. This does not
+        # shrink the connection window.
         c.update_settings(
             {h2.settings.SettingCodes.INITIAL_WINDOW_SIZE: 80},
         )
@@ -383,19 +385,32 @@ class TestFlowControl:
         f = frame_factory.build_headers_frame(self.example_request_headers)
         c.receive_data(f.serialize())
 
-        # Attempt to violate the flow control window.
+        # Attempt to violate the stream flow control window.
         c.clear_outbound_data_buffer()
         f = frame_factory.build_data_frame(b"\x01" * 100)
 
-        with pytest.raises(h2.exceptions.FlowControlError):
-            c.receive_data(f.serialize())
+        events = c.receive_data(f.serialize())
 
-        # Verify we tear down appropriately.
-        expected_frame = frame_factory.build_goaway_frame(
-            last_stream_id=1,
-            error_code=h2.errors.ErrorCodes.FLOW_CONTROL_ERROR,
+        assert c.state_machine.state is not h2.connection.ConnectionState.CLOSED
+        assert len(events) == 1
+        event = events[0]
+        assert isinstance(event, h2.events.StreamReset)
+        assert event.stream_id == 1
+        assert event.error_code == h2.errors.ErrorCodes.FLOW_CONTROL_ERROR
+        assert not event.remote_reset
+
+        # The rejected bytes were not delivered, so the space is returned to
+        # the connection window and the stream is reset.
+        expected = (
+            frame_factory.build_window_update_frame(
+                stream_id=0, increment=100,
+            ).serialize()
+            + frame_factory.build_rst_stream_frame(
+                stream_id=1,
+                error_code=h2.errors.ErrorCodes.FLOW_CONTROL_ERROR,
+            ).serialize()
         )
-        assert c.data_to_send() == expected_frame.serialize()
+        assert c.data_to_send() == expected
 
     def test_shrink_remote_flow_control_settings(self, frame_factory) -> None:
         """

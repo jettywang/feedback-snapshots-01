@@ -44,10 +44,14 @@ class WindowManager:
         :returns: Nothing.
         :rtype: ``None``
         """
-        self.current_window_size -= size
-        if self.current_window_size < 0:
+        if size and self.current_window_size - size < 0:
+            # Validate before mutating so a rejected frame leaves the window
+            # exactly as the application last observed it; it must not be
+            # accounted as successful progress. A zero-length frame is always
+            # acceptable, even if a SETTINGS change drove the window negative.
             msg = "Flow control window shrunk below 0"
             raise FlowControlError(msg)
+        self.current_window_size -= size
 
     def window_opened(self, size: int) -> None:
         """

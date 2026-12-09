@@ -43,6 +43,7 @@ from .events import (
     RequestReceived,
     ResponseReceived,
     SettingsAcknowledged,
+    StreamReset,
     TrailersReceived,
     UnknownFrameReceived,
     WindowUpdated,
@@ -1733,6 +1734,49 @@ class H2Connection:
         )
         return frames, events + exc._events
 
+    def _reset_stream_for_flow_control_error(self,
+                                             events: list[Event],
+                                             stream: H2Stream,
+                                             flow_controlled_length: int) -> tuple[list[Frame], list[Event]]:
+        """
+        The remote peer sent a DATA frame that fits the connection flow-control
+        window but overruns the window of a single stream.
+
+        Per RFC 9113 this is a *stream* error: the stream is reset and the
+        connection stays usable. The frame was accounted against the connection
+        window on receipt (every flow-controlled frame must be), but its bytes
+        are discarded rather than delivered, so that credit is handed straight
+        back to the peer. This makes a rejected frame contribute zero net
+        consumption on the connection window, so it is never mistaken for
+        successful upload progress and neither window drifts away from the
+        other across padded uploads.
+        """
+        frames: list[Frame] = []
+
+        if flow_controlled_length:
+            self._inbound_flow_control_window_manager.window_opened(
+                flow_controlled_length,
+            )
+
+            window_update_frame = WindowUpdateFrame(0)
+            window_update_frame.window_increment = flow_controlled_length
+            frames.append(window_update_frame)
+
+        frames.extend(stream.reset_stream(ErrorCodes.FLOW_CONTROL_ERROR))
+        self.config.logger.debug(
+            "Received DATA frame that exceeds the flow-control window of "
+            "stream %d - auto-emitted a RST_STREAM and returned %d bytes to "
+            "the connection window",
+            stream.stream_id, flow_controlled_length,
+        )
+
+        reset_event = StreamReset(
+            stream_id=stream.stream_id,
+            error_code=ErrorCodes.FLOW_CONTROL_ERROR,
+            remote_reset=False,
+        )
+        return frames, events + [reset_event]
+
     def _receive_data_frame(self, frame: DataFrame) -> tuple[list[Frame], list[Event]]:
         """
         Receive a data frame on the connection.
@@ -1742,20 +1786,35 @@ class H2Connection:
         events = self.state_machine.process_input(
             ConnectionInputs.RECV_DATA,
         )
-        self._inbound_flow_control_window_manager.window_consumed(
-            flow_controlled_length,
-        )
+
+        # A DATA frame that overruns the connection window is a connection
+        # error. The window manager validates before mutating, so the rejected
+        # bytes are never subtracted and the window is left untouched.
+        conn_manager = self._inbound_flow_control_window_manager
+        conn_manager.window_consumed(flow_controlled_length)
 
         try:
             stream = self._get_stream_by_id(frame.stream_id)
+        except StreamClosedError as e:
+            # This stream is either marked as CLOSED or already gone from our
+            # internal state. The frame still consumes the connection window and
+            # _handle_data_on_closed_stream refunds it.
+            return self._handle_data_on_closed_stream(events, e, frame)
+
+        try:
             frames, stream_events = stream.receive_data(
                 frame.data,
                 "END_STREAM" in frame.flags,
                 flow_controlled_length,
             )
+        except FlowControlError:
+            # This frame overruns only the stream window: it is a stream error.
+            # _reset_stream_for_flow_control_error refunds the connection
+            # window credit that the frame consumed above.
+            return self._reset_stream_for_flow_control_error(
+                events, stream, flow_controlled_length,
+            )
         except StreamClosedError as e:
-            # This stream is either marked as CLOSED or already gone from our
-            # internal state.
             return self._handle_data_on_closed_stream(events, e, frame)
 
         return frames, events + stream_events

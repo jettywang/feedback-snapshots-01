@@ -16,6 +16,16 @@ dev
 
 - An empty header name on the outbound path now raises ``ProtocolError`` instead of ``IndexError``.
 - Header names on the outbound path are now checked for illegal characters (RFC 9113 section 8.2.1) and raise ``ProtocolError``, as on the inbound path.
+- A DATA frame that only overruns a single stream's flow-control window is now
+  a stream error (``RST_STREAM`` with ``FLOW_CONTROL_ERROR``) rather than a
+  connection error, per RFC 9113 section 6.9.1. The rejected bytes are not
+  counted as processed upload progress, and the connection flow-control window
+  is returned to the peer so it no longer drifts away from the stream windows
+  after padded DATA frames (which previously left healthy uploads stalled).
+- A DATA frame rejected for overrunning the connection flow-control window no
+  longer mutates either window before raising ``FlowControlError``, and
+  receiving a zero-length END_STREAM DATA frame is accepted even when the
+  stream window is negative.
 
 4.4.1 (2026-08-03)
 ------------------
