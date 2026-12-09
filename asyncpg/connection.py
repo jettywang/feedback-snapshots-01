@@ -1572,8 +1572,8 @@ class Connection(metaclass=ConnectionMeta):
         transaction (if any) is rolled back, open cursors are closed,
         all `LISTEN <https://www.postgresql.org/docs/current/sql-listen.html>`_
         registrations are removed, all session configuration
-        variables are reset to their default values, and all advisory locks
-        are released.
+        variables are reset to their default values, all temporary tables
+        are dropped, and all advisory locks are released.
 
         Note that the above describes the default query returned by
         :meth:`Connection.get_reset_query`.  If one overloads the method
@@ -1767,6 +1767,12 @@ class Connection(metaclass=ConnectionMeta):
         which is, in turn, used by :class:`~asyncpg.pool.Pool` before making
         the connection available to another acquirer.
 
+        The default query discards the connection's temporary tables.  A
+        session's temporary tables are private to that session, but pool
+        reuse hands the same session to a different borrower, so a
+        temporary table left behind by one borrower would otherwise remain
+        visible (under the same name) to the next one.
+
         .. versionadded:: 0.30.0
         """
         if self._reset_query is not None:
@@ -1779,6 +1785,13 @@ class Connection(metaclass=ConnectionMeta):
             _reset_query.append('SELECT pg_advisory_unlock_all();')
         if caps.sql_close_all:
             _reset_query.append('CLOSE ALL;')
+        if caps.sql_discard_temp:
+            # Drop temp tables left by the previous borrower of this
+            # session.  `DISCARD TEMP` is not restricted to top-level
+            # execution (unlike `DISCARD ALL`) and must run after
+            # `CLOSE ALL` so cursors over temporary relations are
+            # released first.
+            _reset_query.append('DISCARD TEMP;')
         if caps.notifications and caps.plpgsql:
             _reset_query.append('UNLISTEN *;')
         if caps.sql_reset:
@@ -2724,7 +2737,7 @@ LoggedQuery.__doc__ = 'Log record of an executed query.'
 ServerCapabilities = collections.namedtuple(
     'ServerCapabilities',
     ['advisory_locks', 'notifications', 'plpgsql', 'sql_reset',
-     'sql_close_all', 'sql_copy_from_where', 'jit'])
+     'sql_close_all', 'sql_discard_temp', 'sql_copy_from_where', 'jit'])
 ServerCapabilities.__doc__ = 'PostgreSQL server capabilities.'
 
 
@@ -2736,6 +2749,7 @@ def _detect_server_capabilities(server_version, connection_settings):
         plpgsql = False
         sql_reset = True
         sql_close_all = False
+        sql_discard_temp = False
         jit = False
         sql_copy_from_where = False
     elif hasattr(connection_settings, 'crdb_version'):
@@ -2745,6 +2759,7 @@ def _detect_server_capabilities(server_version, connection_settings):
         plpgsql = False
         sql_reset = False
         sql_close_all = False
+        sql_discard_temp = False
         jit = False
         sql_copy_from_where = False
     elif hasattr(connection_settings, 'crate_version'):
@@ -2754,6 +2769,7 @@ def _detect_server_capabilities(server_version, connection_settings):
         plpgsql = False
         sql_reset = False
         sql_close_all = False
+        sql_discard_temp = False
         jit = False
         sql_copy_from_where = False
     else:
@@ -2763,6 +2779,7 @@ def _detect_server_capabilities(server_version, connection_settings):
         plpgsql = True
         sql_reset = True
         sql_close_all = True
+        sql_discard_temp = server_version >= (9, 4)
         jit = server_version >= (11, 0)
         sql_copy_from_where = server_version.major >= 12
 
@@ -2772,6 +2789,7 @@ def _detect_server_capabilities(server_version, connection_settings):
         plpgsql=plpgsql,
         sql_reset=sql_reset,
         sql_close_all=sql_close_all,
+        sql_discard_temp=sql_discard_temp,
         sql_copy_from_where=sql_copy_from_where,
         jit=jit,
     )

@@ -605,6 +605,81 @@ class TestPool(tb.ConnectedTestCase):
                 id3 = await get_xact_id(con)
                 self.assertNotEqual(id2, id3)
 
+    async def test_pool_release_discards_temp_tables(self):
+        """A released session must not leak its temp tables to the next user."""
+        async with self.create_pool(database='postgres',
+                                    init_size=1,
+                                    min_size=1,
+                                    max_size=1) as pool:
+            async with pool.acquire() as con:
+                first_pid = con.get_server_pid()
+                await con.execute(
+                    'CREATE TEMP TABLE leaked_batch (batch_id text)')
+                await con.execute(
+                    "INSERT INTO leaked_batch VALUES ('old-batch')")
+
+            # The very same session is handed back out (max_size=1), so
+            # without DISCARD TEMP the previous batch's table (and rows)
+            # would still be visible here.
+            async with pool.acquire() as con:
+                self.assertEqual(con.get_server_pid(), first_pid)
+                self.assertEqual(
+                    await con.fetchval(
+                        "SELECT to_regclass('pg_temp.leaked_batch')"),
+                    None)
+                with self.assertRaises(asyncpg.UndefinedTableError):
+                    await con.fetchval('SELECT * FROM leaked_batch')
+
+            # And the next borrower can create a table of the same name
+            # without colliding with a stale relation.
+            async with pool.acquire() as con:
+                await con.execute(
+                    'CREATE TEMP TABLE leaked_batch (batch_id text)')
+                await con.execute(
+                    "INSERT INTO leaked_batch VALUES ('new-batch')")
+                self.assertEqual(
+                    await con.fetchval('SELECT batch_id FROM leaked_batch'),
+                    'new-batch')
+
+    async def test_pool_reset_query_discard_temp_capability(self):
+        con = await self.connect(database='postgres')
+        try:
+            caps = con._server_caps
+            self.assertTrue(hasattr(caps, 'sql_discard_temp'))
+            self.assertEqual(caps.sql_discard_temp, True)
+            reset_query = con.get_reset_query()
+            self.assertIn('DISCARD TEMP', reset_query)
+            self.assertEqual(reset_query.splitlines()[0],
+                             'SELECT pg_advisory_unlock_all();')
+        finally:
+            await con.close()
+
+    async def test_pool_reset_discards_temp_without_reconnect(self):
+        """Connection.reset() itself must drop temp state on the same session."""
+        con = await self.connect(database='postgres')
+        try:
+            # Reset is exactly what the pool runs before handing a session
+            # to the next borrower, so exercise it directly and prove the
+            # same backend sees no leftover temporary relation.
+            pid = con.get_server_pid()
+            await con.execute(
+                'CREATE TEMP TABLE reused_name (batch_id text)')
+            await con.execute("INSERT INTO reused_name VALUES ('old-batch')")
+            await con.reset()
+            self.assertEqual(con.get_server_pid(), pid)
+            self.assertEqual(
+                await con.fetchval(
+                    "SELECT to_regclass('pg_temp.reused_name')"),
+                None)
+            await con.execute(
+                'CREATE TEMP TABLE reused_name (batch_id text)')
+            await con.execute("INSERT INTO reused_name VALUES ('new-batch')")
+            self.assertEqual(
+                await con.fetchval('SELECT batch_id FROM reused_name'),
+                'new-batch')
+        finally:
+            await con.close()
+
     async def test_pool_connection_methods(self):
         async def test_fetch(pool):
             i = random.randint(0, 20)

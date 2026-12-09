@@ -1328,12 +1328,16 @@ def create_pool(dsn=None, *,
 
             SELECT pg_advisory_unlock_all();
             CLOSE ALL;
+            DISCARD TEMP;
             UNLISTEN *;
             RESET ALL;
 
-        The exact reset query is determined by detected server capabilities,
-        and a custom *reset* implementation can obtain the default query
-        by calling :meth:`Connection.get_reset_query() <\
+        ``DISCARD TEMP`` drops temporary tables left behind by the previous
+        borrower of the session, so that a new borrower does not observe a
+        same-named temporary relation.  It is omitted on servers that do not
+        support it.  The exact reset query is determined by detected server
+        capabilities, and a custom *reset* implementation can obtain the
+        default query by calling :meth:`Connection.get_reset_query() <\
         asyncpg.connection.Connection.get_reset_query>`.
 
     :param loop:
