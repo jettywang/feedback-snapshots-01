@@ -1,5 +1,6 @@
 import io
 import os
+import struct
 from typing import List  # noqa: F401
 
 
@@ -118,3 +119,46 @@ def generate_samples():
         samples.append(inputs[-(i % 5)] * (i + 2))
 
     return samples
+
+
+# First of the 16 zstd skippable frame magic numbers (little-endian on disk).
+SKIPPABLE_FRAME_MAGIC_START = 0x184D2A50
+SKIPPABLE_FRAME_HEADER_SIZE = 8
+
+
+def make_skippable_frame(payload, variant=0):
+    """Build a zstd skippable frame containing ``payload``.
+
+    Skippable frames carry metadata that decompressors must ignore: a 4 byte
+    magic (0x184D2A50..0x184D2A5F), a 4 byte little-endian payload length, and
+    the payload itself.
+    """
+    if not 0 <= variant <= 15:
+        raise ValueError("variant must be in the range 0..15")
+
+    magic = struct.pack("<I", SKIPPABLE_FRAME_MAGIC_START + variant)
+    return magic + struct.pack("<I", len(payload)) + payload
+
+
+class TrackingReader(io.BytesIO):
+    """BytesIO that records the byte ranges served by every read() call.
+
+    ``ranges`` holds ``(start, end)`` tuples describing the underlying offsets
+    handed out. ``bytes_read`` is the cumulative number of bytes served. It lets
+    tests assert exactly how much of the compressed stream was consumed, which
+    matters for skippable frames that must be skipped without buffering them.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super(TrackingReader, self).__init__(*args, **kwargs)
+        self.ranges = []
+        self.bytes_read = 0
+
+    def read(self, size=-1):
+        start = self.tell()
+        data = super(TrackingReader, self).read(size)
+        end = start + len(data)
+        self.ranges.append((start, end))
+        self.bytes_read += len(data)
+        return data
+

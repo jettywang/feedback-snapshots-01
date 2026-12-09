@@ -33,6 +33,51 @@
    and debian/changelog as well */
 #define PYTHON_ZSTANDARD_VERSION "0.26.0"
 
+/*
+ * Skippable frames (zstd spec section 3.1.2) begin with one of 16 magic
+ * numbers in the range ZSTD_MAGIC_SKIPPABLE_START..+15, followed by a 4 byte
+ * little-endian payload length and that many payload bytes. They carry no
+ * decompressed output, so a consumer that equates "no output" with "end of
+ * stream" can terminate before later content frames. ZSTD_decompressStream()
+ * skips these frames transparently; the streaming APIs only need to tell a
+ * clean end-of-stream apart from a skippable frame that was cut off mid-way.
+ */
+
+/*
+ * When the underlying source ends in the middle of a skippable frame,
+ * ZSTD_decompressStream() leaves the decompression context parked in a
+ * skippable stage instead of reporting an error, which would otherwise look
+ * like a clean end-of-stream. This returns non-zero exactly when the context
+ * is so parked, i.e. the input was truncated inside a skippable frame.
+ *
+ * Two situations are covered: the context is actively skipping a payload
+ * (ZSTDds_skipFrame / ZSTDds_decodeSkippableHeader), or it is still loading a
+ * frame header whose buffered magic already identifies a skippable frame that
+ * the source ended before the full 8 byte header arrived.
+ */
+static inline int
+zstd_dctx_inside_skippable_frame(const ZSTD_DCtx *dctx) {
+    if (dctx->stage == ZSTDds_skipFrame ||
+        dctx->stage == ZSTDds_decodeSkippableHeader) {
+        return 1;
+    }
+
+    if (dctx->streamStage == zdss_loadHeader && dctx->lhSize >= 4) {
+        unsigned int const magic =
+            (unsigned int)dctx->headerBuffer[0] |
+            ((unsigned int)dctx->headerBuffer[1] << 8) |
+            ((unsigned int)dctx->headerBuffer[2] << 16) |
+            ((unsigned int)dctx->headerBuffer[3] << 24);
+
+        if ((magic & ZSTD_MAGIC_SKIPPABLE_MASK) ==
+            ZSTD_MAGIC_SKIPPABLE_START) {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 typedef enum {
     compressorobj_flush_finish,
     compressorobj_flush_block,

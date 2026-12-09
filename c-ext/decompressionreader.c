@@ -168,6 +168,26 @@ int read_decompressor_input(ZstdDecompressionReader *self) {
 }
 
 /**
+ * Validates that a finished input stream ended cleanly.
+ *
+ * Returns 0 if the decompression context is at a normal frame boundary (or
+ * fully idle), i.e. the EOF is genuine. Raises a ZstdError and returns -1 if
+ * the context is parked inside a skippable frame, which means the metadata
+ * frame was truncated rather than the stream ending cleanly.
+ */
+static int raise_if_skippable_truncated_reader(ZstdDecompressionReader *self) {
+    if (!zstd_dctx_inside_skippable_frame(self->decompressor->dctx)) {
+        return 0;
+    }
+
+    PyErr_SetString(
+        ZstdError,
+        "truncated skippable frame at end of input: frame header or payload "
+        "is incomplete");
+    return -1;
+}
+
+/**
  * Decompresses available input into an output buffer.
  *
  * Returns 0 if we need more input.
@@ -303,7 +323,14 @@ readinput:
         goto readinput;
     }
 
-    /* EOF */
+    /* EOF. A skippable frame cut off mid-header or payload must surface as an
+     * error rather than an empty (apparently clean) read. */
+    if (raise_if_skippable_truncated_reader(self)) {
+        Py_XDECREF(result);
+        return NULL;
+    }
+
+    self->finishedOutput = 1;
     self->bytesDecompressed += output.pos;
 
     if (safe_pybytes_resize(&result, output.pos)) {
@@ -395,6 +422,18 @@ static PyObject *decompressionreader_read1(ZstdDecompressionReader *self,
         }
     }
 
+    /* The loop stops on EOF when no output was produced. Reject a truncated
+     * skippable frame instead of returning an empty, seemingly clean chunk. */
+    if (self->finishedInput &&
+        raise_if_skippable_truncated_reader(self)) {
+        Py_XDECREF(result);
+        return NULL;
+    }
+
+    if (self->finishedInput) {
+        self->finishedOutput = 1;
+    }
+
     self->bytesDecompressed += output.pos;
     if (safe_pybytes_resize(&result, output.pos)) {
         Py_XDECREF(result);
@@ -463,7 +502,12 @@ readinput:
         goto readinput;
     }
 
-    /* EOF */
+    /* EOF. Surface a truncated skippable frame instead of returning 0. */
+    if (raise_if_skippable_truncated_reader(self)) {
+        goto finally;
+    }
+
+    self->finishedOutput = 1;
     self->bytesDecompressed += output.pos;
     result = PyLong_FromSize_t(output.pos);
 
@@ -524,6 +568,16 @@ static PyObject *decompressionreader_readinto1(ZstdDecompressionReader *self,
         if (output.pos) {
             break;
         }
+    }
+
+    /* Reject a truncated skippable frame encountered at EOF. */
+    if (self->finishedInput &&
+        raise_if_skippable_truncated_reader(self)) {
+        goto finally;
+    }
+
+    if (self->finishedInput) {
+        self->finishedOutput = 1;
     }
 
     self->bytesDecompressed += output.pos;

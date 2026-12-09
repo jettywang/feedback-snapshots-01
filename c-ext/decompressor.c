@@ -490,7 +490,11 @@ Decompressor_read_to_iter(ZstdDecompressor *self, PyObject *args,
         goto except;
     }
 
-    result->input.src = PyMem_Malloc(inSize);
+    /* Allocate headroom beyond inSize so that any bytes ZSTD_decompressStream()
+     * deliberately leaves unconsumed across a frame boundary (its single
+     * "hostage" byte) can be retained at the front while a full inSize read is
+     * still appended, without dropping source data. */
+    result->input.src = PyMem_Malloc(inSize + ZSTD_FRAMEHEADERSIZE_MAX);
     if (!result->input.src) {
         PyErr_NoMemory();
         goto except;

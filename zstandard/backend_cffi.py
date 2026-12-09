@@ -83,8 +83,10 @@ __all__ = [
     "FORMAT_ZSTD1_MAGICLESS",
 ]
 
+import collections
 import io
 import os
+import struct
 
 from ._cffi import (  # type: ignore
     ffi,
@@ -103,6 +105,149 @@ new_nonzero = ffi.new_allocator(should_clear_after_alloc=False)
 MAX_COMPRESSION_LEVEL = lib.ZSTD_maxCLevel()
 MAGIC_NUMBER = lib.ZSTD_MAGICNUMBER
 FRAME_HEADER = b"\x28\xb5\x2f\xfd"
+SKIPPABLE_FRAME_HEADER_SIZE = lib.ZSTD_SKIPPABLEHEADERSIZE
+SKIPPABLE_MAGIC_START = lib.ZSTD_MAGIC_SKIPPABLE_START
+SKIPPABLE_MAGIC_MASK = lib.ZSTD_MAGIC_SKIPPABLE_MASK
+
+
+class SkippableTruncationTracker(object):
+    """Detects a truncated skippable frame with bounded memory.
+
+    zstd itself transparently skips well-formed skippable frames, so this
+    tracker never modifies what is fed to the decompressor. It is a streaming
+    state machine over the raw frame sequence:
+
+    * ordinary content frames are walked with the public
+      ``ZSTD_findFrameCompressedSize`` helper, which reports a definite size
+      only once a full frame is available;
+    * skippable frames are recognized directly from their 4 byte magic and
+      8 byte fixed header, and their payload is discarded as it streams in so
+      even a huge metadata frame never accumulates in memory;
+    * a skippable frame whose header or payload is still incomplete when the
+      source ends is reported through :meth:`truncated`.
+
+    Only a single not-yet-validated trailing frame (or a few header bytes) is
+    ever buffered, so extra memory stays small regardless of metadata size.
+    """
+
+    _STATE_IDLE = "idle"
+    _STATE_HEADER = "header"
+    _STATE_PAYLOAD = "payload"
+
+    def __init__(self):
+        # Leading bytes of a frame whose size is not yet known.
+        self._pending = b""
+        self._state = self._STATE_IDLE
+        # Partial skippable header accumulated across chunks.
+        self._header = b""
+        # Payload bytes still expected for an in-progress skippable frame.
+        self._skip_remaining = 0
+
+    def _is_skippable_magic(self, four_bytes):
+        magic = struct.unpack("<I", four_bytes)[0]
+        return (magic & SKIPPABLE_MAGIC_MASK) == SKIPPABLE_MAGIC_START
+
+    def observe(self, data):
+        """Consume a raw source chunk, discarding skippable payload bytes."""
+        if data:
+            self._pending += data
+        self._advance()
+
+    def _advance(self):
+        data = self._pending
+        pos = 0
+        length = len(data)
+
+        while pos < length:
+            available = length - pos
+
+            if self._state == self._STATE_PAYLOAD:
+                take = min(self._skip_remaining, available)
+                pos += take
+                self._skip_remaining -= take
+                if self._skip_remaining:
+                    # Still streaming the metadata payload; drop what we have.
+                    break
+                self._state = self._STATE_IDLE
+                continue
+
+            if self._state == self._STATE_HEADER:
+                take = min(
+                    SKIPPABLE_FRAME_HEADER_SIZE - len(self._header),
+                    available,
+                )
+                self._header += data[pos : pos + take]
+                pos += take
+
+                if len(self._header) < SKIPPABLE_FRAME_HEADER_SIZE:
+                    break
+
+                if not self._is_skippable_magic(self._header[:4]):
+                    # Held prefix was ordinary content; reset and let the
+                    # content-frame logic reconsider these bytes.
+                    self._header = b""
+                    self._state = self._STATE_IDLE
+                    continue
+
+                self._skip_remaining = struct.unpack(
+                    "<I", self._header[4:8]
+                )[0]
+                self._header = b""
+                self._state = self._STATE_PAYLOAD
+                continue
+
+            if available < 4:
+                # Wait for enough bytes to read a magic number.
+                break
+
+            if self._is_skippable_magic(data[pos : pos + 4]):
+                if available < SKIPPABLE_FRAME_HEADER_SIZE:
+                    # Hold the partial header; truncation is only decided once
+                    # no more source bytes arrive.
+                    self._header = data[pos:length]
+                    self._state = self._STATE_HEADER
+                    pos = length
+                    break
+
+                self._skip_remaining = struct.unpack(
+                    "<I", data[pos + 4 : pos + 8]
+                )[0]
+                pos += SKIPPABLE_FRAME_HEADER_SIZE
+                self._state = self._STATE_PAYLOAD
+                continue
+
+            # Ordinary content frame: validate with zstd once complete.
+            binding = ffi.from_buffer(data[pos:])
+            frame_size = lib.ZSTD_findFrameCompressedSize(binding, available)
+
+            if lib.ZSTD_isError(frame_size) or frame_size > available:
+                # Partial content frame; keep its bytes for a future observe().
+                break
+
+            pos += frame_size
+
+        self._pending = data[pos:]
+
+    def frame_completed(self):
+        """Re-evaluate after zstd reports a finished frame."""
+        self._advance()
+
+    def truncated(self):
+        """True when an incomplete skippable frame remains at end-of-input."""
+        if self._state == self._STATE_PAYLOAD and self._skip_remaining:
+            return True
+        if self._state == self._STATE_HEADER and len(self._header) >= 4:
+            return True
+        return False
+
+
+
+
+
+
+
+
+
 CONTENTSIZE_UNKNOWN = lib.ZSTD_CONTENTSIZE_UNKNOWN
 CONTENTSIZE_ERROR = lib.ZSTD_CONTENTSIZE_ERROR
 ZSTD_VERSION = (
@@ -3147,6 +3292,11 @@ class ZstdDecompressionReader(object):
         self._in_buffer = ffi.new("ZSTD_inBuffer *")
         # Holds a ref to self._in_buffer.src.
         self._source_buffer = None
+        # Observes raw bytes to flag truncated skippable frames; it never
+        # changes what zstd receives.
+        self._skippable = SkippableTruncationTracker()
+        # Buffer-protocol sources are observed once rather than per read.
+        self._source_observed = False
 
     def __enter__(self):
         if self._entered:
@@ -3247,15 +3397,31 @@ class ZstdDecompressionReader(object):
                 self._finished_input = True
                 return
 
+            # Watch the raw bytes for a cut-off skippable frame. zstd still
+            # receives the data unchanged and skips well-formed metadata itself.
+            self._skippable.observe(data)
+
             self._source_buffer = ffi.from_buffer(data)
             self._in_buffer.src = self._source_buffer
             self._in_buffer.size = len(self._source_buffer)
             self._in_buffer.pos = 0
         else:
+            # Buffer-protocol sources are available whole. Observe once.
+            if not self._source_observed:
+                self._skippable.observe(self._source)
+                self._source_observed = True
+
             self._source_buffer = ffi.from_buffer(self._source)
             self._in_buffer.src = self._source_buffer
             self._in_buffer.size = len(self._source_buffer)
             self._in_buffer.pos = 0
+
+    def _raise_if_skippable_truncated(self):
+        if self._skippable.truncated():
+            raise ZstdError(
+                "truncated skippable frame at end of input: frame header or "
+                "payload is incomplete"
+            )
 
     def _decompress_into_buffer(self, out_buffer):
         """Decompress available input into an output buffer.
@@ -3277,6 +3443,11 @@ class ZstdDecompressionReader(object):
 
         if lib.ZSTD_isError(zresult):
             raise ZstdError("zstd decompress error: %s" % _zstd_error(zresult))
+
+        # A return hint of 0 marks a frame boundary; let the tracker re-check
+        # any trailing bytes it was holding.
+        if zresult == 0:
+            self._skippable.frame_completed()
 
         # Emit data if there is data AND either:
         # a) output buffer is full (read amount is satisfied)
@@ -3320,6 +3491,8 @@ class ZstdDecompressionReader(object):
                 self._bytes_decompressed += out_buffer.pos
                 return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
+        self._raise_if_skippable_truncated()
+        self._finished_output = True
         self._bytes_decompressed += out_buffer.pos
         return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
@@ -3349,6 +3522,8 @@ class ZstdDecompressionReader(object):
                 self._bytes_decompressed += out_buffer.pos
                 return out_buffer.pos
 
+        self._raise_if_skippable_truncated()
+        self._finished_output = True
         self._bytes_decompressed += out_buffer.pos
         return out_buffer.pos
 
@@ -3383,6 +3558,9 @@ class ZstdDecompressionReader(object):
             if out_buffer.pos:
                 break
 
+        if self._finished_input:
+            self._raise_if_skippable_truncated()
+            self._finished_output = True
         self._bytes_decompressed += out_buffer.pos
         return ffi.buffer(out_buffer.dst, out_buffer.pos)[:]
 
@@ -3409,6 +3587,9 @@ class ZstdDecompressionReader(object):
             if out_buffer.pos:
                 break
 
+        if self._finished_input:
+            self._raise_if_skippable_truncated()
+            self._finished_output = True
         self._bytes_decompressed += out_buffer.pos
         return out_buffer.pos
 
@@ -4039,6 +4220,11 @@ class ZstdDecompressor(object):
         out_buffer.size = len(dst_buffer)
         out_buffer.pos = 0
 
+        # Observe the raw bytes so a skippable frame cut off mid-header or
+        # mid-payload is reported; zstd itself skips well-formed metadata and
+        # continues into any following content frames.
+        tracker = SkippableTruncationTracker()
+
         while True:
             assert out_buffer.pos == 0
 
@@ -4047,14 +4233,18 @@ class ZstdDecompressor(object):
             else:
                 remaining = size - buffer_offset
                 slice_size = min(remaining, read_size)
-                read_result = reader[buffer_offset : buffer_offset + slice_size]
+                read_result = reader[
+                    buffer_offset : buffer_offset + slice_size
+                ]
                 buffer_offset += slice_size
 
-            # No new input. Break out of read loop.
+            # No new input. The source is exhausted.
             if not read_result:
                 break
 
-            # Feed all read data into decompressor and emit output until
+            tracker.observe(read_result)
+
+            # Feed the chunk into the decompressor, emitting output until it is
             # exhausted.
             read_buffer = ffi.from_buffer(read_result)
             in_buffer.src = read_buffer
@@ -4077,13 +4267,19 @@ class ZstdDecompressor(object):
                     out_buffer.pos = 0
                     yield data
 
+                # A hint of 0 ends a single frame, not the whole stream; let
+                # the tracker re-check trailing bytes and keep reading so later
+                # content frames behind zero-output metadata are delivered.
                 if zresult == 0:
-                    return
+                    tracker.frame_completed()
 
-            # Repeat loop to collect more input data.
-            continue
-
-        # If we get here, input is exhausted.
+        # The source is exhausted. A skippable frame still incomplete means the
+        # metadata was cut off rather than the stream ending cleanly.
+        if tracker.truncated():
+            raise ZstdError(
+                "truncated skippable frame at end of input: frame header or "
+                "payload is incomplete"
+            )
 
     def stream_writer(
         self,

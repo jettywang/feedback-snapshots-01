@@ -212,7 +212,10 @@ class TestDecompressor_read_to_iter(unittest.TestCase):
         for chunk in dctx.read_to_iter(source, read_size=1, write_size=1):
             self.assertEqual(len(chunk), 1)
 
-        self.assertEqual(source._read_count, len(source.getvalue()))
+        # The iterator performs one additional empty read() to confirm the
+        # stream really ended rather than stopping at the first frame boundary,
+        # which could otherwise hide later frames behind a zero-output segment.
+        self.assertEqual(source._read_count, len(source.getvalue()) + 1)
 
     def test_magic_less(self):
         params = zstd.ZstdCompressionParameters.from_level(

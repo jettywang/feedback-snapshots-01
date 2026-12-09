@@ -71,11 +71,11 @@ read_decompressor_iterator(ZstdDecompressorIterator *self) {
 
     self->readCount += self->input.pos - oldInputPos;
 
-    /* Frame is fully decoded. Input exhausted and output sitting in buffer. */
-    if (0 == zresult) {
-        self->finishedInput = 1;
-        self->finishedOutput = 1;
-    }
+    /* zresult == 0 only marks the end of a single frame. The stream may still
+     * hold another content frame or a skippable frame, so do not treat it as
+     * end-of-stream here. End-of-stream is decided in iternext() once the
+     * underlying source is actually exhausted and no skippable frame is
+     * pending. */
 
     /* If it produced output data, return it. */
     if (self->output.pos) {
@@ -98,6 +98,27 @@ read_decompressor_iterator(ZstdDecompressorIterator *self) {
     return result;
 }
 
+/*
+ * Raises a ZstdError when the decompression context is parked inside a
+ * skippable frame at end-of-input. Returns 1 when an error was raised, 0 when
+ * the context is in a clean state.
+ *
+ * zstd leaves the context on a skippable stage when the source runs dry before
+ * the frame's header or declared payload is complete, so this reliably turns a
+ * truncated metadata frame into an error instead of a silent clean EOF.
+ */
+static int raise_if_skippable_truncated(ZstdDecompressorIterator *self) {
+    if (!zstd_dctx_inside_skippable_frame(self->decompressor->dctx)) {
+        return 0;
+    }
+
+    PyErr_SetString(
+        ZstdError,
+        "truncated skippable frame at end of input: frame header or payload "
+        "is incomplete");
+    return 1;
+}
+
 static PyObject *
 ZstdDecompressorIterator_iternext(ZstdDecompressorIterator *self) {
     PyObject *readResult = NULL;
@@ -111,14 +132,14 @@ ZstdDecompressorIterator_iternext(ZstdDecompressorIterator *self) {
         return NULL;
     }
 
-    /* If we have data left in the input, consume it. */
+    /* Drain any input already buffered. zstd itself skips skippable frames, so
+     * a metadata-only region simply produces no output on this pass; the loop
+     * below keeps reading instead of treating that as end-of-stream. */
     if (self->input.pos < self->input.size) {
         result = read_decompressor_iterator(self);
         if (result.chunk || result.errored) {
             return result.chunk;
         }
-
-        /* Else fall through to get more data from input. */
     }
 
 read_from_source:
@@ -149,6 +170,9 @@ read_from_source:
         }
 
         if (readSize) {
+            size_t retained = self->input.size - self->input.pos;
+            char *dst;
+
             if (!self->readCount && self->skipBytes) {
                 assert(self->skipBytes < self->inSize);
                 if ((Py_ssize_t)self->skipBytes >= readSize) {
@@ -163,11 +187,24 @@ read_from_source:
                 readSize -= self->skipBytes;
             }
 
-            /* Copy input into previously allocated buffer because it can live
-            longer than a single function call and we don't want to keep a ref
-            to a Python object around. This could be changed... */
-            memcpy((void *)self->input.src, readBuffer, readSize);
-            self->input.size = readSize;
+            /* Preserve bytes zstd has not consumed yet. ZSTD_decompressStream()
+            deliberately holds back a single "hostage" byte at a frame
+            boundary so it can tell where the next frame begins; overwriting it
+            would corrupt streams that contain skippable frames or multiple
+            content frames. Compact the retained prefix to the front first. */
+            if (retained && self->input.pos) {
+                memmove((unsigned char *)self->input.src,
+                        (unsigned char *)self->input.src + self->input.pos,
+                        retained);
+            }
+
+            assert(retained <= self->inSize);
+            assert(retained + (size_t)readSize <=
+                   self->inSize + ZSTD_FRAMEHEADERSIZE_MAX);
+
+            dst = (char *)self->input.src + retained;
+            memcpy(dst, readBuffer, readSize);
+            self->input.size = retained + (size_t)readSize;
             self->input.pos = 0;
         }
         /* No bytes on first read must mean an empty input stream. */
@@ -192,11 +229,21 @@ read_from_source:
         return result.chunk;
     }
 
-    /* No new output data. Try again unless we know there is no more data. */
+    /* No output this round. If the source still has data, the empty result is a
+     * legitimate zero-output segment (e.g. a skippable frame) and later frames
+     * must still be delivered. */
     if (!self->finishedInput) {
         goto read_from_source;
     }
 
+    /* The source is exhausted. A decompression context parked inside a
+     * skippable frame means the metadata frame was cut off rather than the
+     * stream ending cleanly. */
+    if (raise_if_skippable_truncated(self)) {
+        return NULL;
+    }
+
+    self->finishedOutput = 1;
     PyErr_SetString(PyExc_StopIteration, "input exhausted");
     return NULL;
 }
