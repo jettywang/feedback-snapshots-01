@@ -1583,7 +1583,15 @@ class SingleItemDecoder(object):
     #defaultErrorState = stDumpRawValue
     defaultRawDecoder = AnyPayloadDecoder()
 
+    # BER permits indefinite length (X.690 8.1.3.6); DER turns this off.
     supportIndefLength = True
+
+    # BER accepts non-minimal definite length encodings (e.g. a long form
+    # with leading zero octets for a length that fits the short form).
+    # DER requires the minimum-octet length form (X.690 10.1) and turns
+    # this off, so the shared length state rejects such expressions before
+    # any value decoder runs and no formal object is produced.
+    supportNonMinimalLength = True
 
     TAG_MAP = TAG_MAP
     TYPE_MAP = TYPE_MAP
@@ -1760,6 +1768,32 @@ class SingleItemDecoder(object):
                             'Length %d exceeds maximum readable size %d' % (
                                 length, sys.maxsize)
                         )
+
+                    if not self.supportNonMinimalLength:
+                        # Strict codecs (DER, X.690 10.1) encode the length
+                        # in the minimum number of octets: lengths below 128
+                        # use the short form, and a long form must not carry
+                        # leading zero value octets. The check runs on the
+                        # fully assembled length field (so chunk boundaries
+                        # cannot change the verdict) and before value
+                        # decoding, keeping the reported offset stable.
+                        lengthOctetCount = size - 1  # size was incremented
+                        nonMinimalLength = (
+                            (lengthOctetCount == 1
+                             and encodedLength[0] < 0x80)
+                            or (lengthOctetCount >= 2
+                                and encodedLength[0] == 0)
+                        )
+                        if nonMinimalLength:
+                            raise error.NonCanonicalEncodingError(
+                                'Non-minimal length encoding rejected by '
+                                'the strict codec: length %d encoded in %d '
+                                'long-form octet(s) 0x%s at substrate offset '
+                                '%d; the shortest length form is required' % (
+                                    length, lengthOctetCount,
+                                    bytes(encodedLength).hex(),
+                                    substrate.tell())
+                            )
 
                 else:  # 128 means indefinite
                     length = -1

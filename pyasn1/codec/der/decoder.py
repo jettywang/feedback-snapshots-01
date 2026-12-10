@@ -47,6 +47,9 @@ class SingleItemDecoder(decoder.SingleItemDecoder):
     TYPE_MAP = TYPE_MAP
 
     supportIndefLength = False
+    # DER (X.690 10.1) only allows the minimum-octet length form, while the
+    # BER entry keeps accepting complete non-minimal length encodings.
+    supportNonMinimalLength = False
 
 
 class StreamingDecoder(decoder.StreamingDecoder):

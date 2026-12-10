@@ -920,9 +920,18 @@ permissive decoder. Two probes confirm it:
 - `cer.decode(b'\x01\x01\x01')` raises `Unexpected Boolean payload: 1`, but
   with `asn1Spec=univ.Boolean()` returns `True`.
 
-The one DER restriction that always applies is `supportIndefLength = False`,
-because it sits on `der/decoder.py`'s `SingleItemDecoder` itself rather than
-in a map. Removing the `typeId not in TYPE_MAP` guard from the derived
+The DER length-form restrictions that always apply are
+`supportIndefLength = False` (no indefinite `0x80` length) and
+`supportNonMinimalLength = False` (the assembled definite length must use
+the minimum number of octets, X.690 10.1), because both gates sit on
+`der/decoder.py`'s `SingleItemDecoder` length state rather than in a map.
+A complete but non-minimal length raises
+`pyasn1.error.NonCanonicalEncodingError` before value decoding, so the
+strict entry yields no formal object for an illegal expression; a body
+that ends before the declared length still raises
+`EndOfStreamError`/`SubstrateUnderrunError`, an independent truncation
+conclusion. BER and CER leave `supportNonMinimalLength` at the permissive
+default (`True`). Removing the `typeId not in TYPE_MAP` guard from the derived
 backfill loops looks like a cleanup but would newly route schema-driven
 CER/DER decodes through the strict subclasses, breaking every caller that
 currently (if accidentally) relies on DER accepting constructed OCTET STRINGs
@@ -1008,8 +1017,9 @@ subclasses, `BitStringPayloadDecoder` and `OctetStringPayloadDecoder`, setting
 `supportConstructedForm = False` (enforced by the
 `if not self.supportConstructedForm:` checks in the parent classes'
 `valueDecoder` methods in `ber/decoder.py`), plus
-`supportIndefLength = False` on its `SingleItemDecoder`; how that one
-attribute shuts indefinite framing off entirely is covered in [Two framing
+`supportIndefLength = False` and `supportNonMinimalLength = False` on its
+`SingleItemDecoder`; how the length-state attributes shut indefinite
+framing and non-canonical length forms off is covered in [Two framing
 modes](#two-framing-modes).
 
 ### Configuration surfaces
@@ -1235,8 +1245,9 @@ flowchart TD
 
     T["stDecodeTag<br/>MAX_TAG_OCTETS on long form<br/>CVE-2026-59884"]
     T --> LEN
-    LEN["stDecodeLength<br/>MAX_LENGTH_OCTETS on long-form octet count<br/>length greater than sys.maxsize guard"]
+    LEN["stDecodeLength<br/>MAX_LENGTH_OCTETS on long-form octet count<br/>length greater than sys.maxsize guard<br/>minimal-form gate when supportNonMinimalLength is false"]
     LEN -->|"length is -1 and not supportIndefLength"| EIND["PyAsn1Error indefinite not supported"]
+    LEN -->|"non-minimal definite length and not supportNonMinimalLength"| ENC["NonCanonicalEncodingError<br/>DER only, raised before value decode"]
     LEN --> GVD{"stGetValueDecoder<br/>asn1Spec is None"}
 
     GVD -->|"yes"| BYTAG["stGetValueDecoderByTag<br/>TAG_MAP tagSet then tagSet 0"]
@@ -1567,9 +1578,26 @@ defeats the `testIndefMode` cases of `BitStringDecoderTestCase` and
 `OctetStringDecoderTestCase` in `tests/codec/der/test_decoder.py`. CER keeps
 indefinite-length support enabled; CER requires indefinite-length framing
 for long strings. DER's remaining decoder overrides are inventoried under
-[What each dialect changes](#what-each-dialect-changes), and this attribute
-is the one DER restriction that applies on every decode path
+[What each dialect changes](#what-each-dialect-changes), and both length
+gates described here apply on every decode path
 ([Registration and import order](#registration-and-import-order)).
+
+The second unconditional DER length gate is `supportNonMinimalLength =
+False`, checked in the same `stDecodeLength` block after the full long-form
+length has been assembled (so chunk boundaries cannot change the verdict)
+and before `stGetValueDecoder`. It rejects a one-octet long form whose
+value is below `0x80` (for example `81 03` for length 3, where the short
+form `03` suffices) and any multi-octet long form with a leading zero
+value octet (for example `84 00 00 00 03`). The check keeps the three
+business conclusions independent: a complete-but-non-canonical expression
+raises `NonCanonicalEncodingError` (a `PyAsn1Error` but **not** a
+`SubstrateUnderrunError`), while a body ending before the declared length
+raises `EndOfStreamError`/`SubstrateUnderrunError`; the compatible BER
+entry still accepts the non-minimal complete document and is the entry
+that surfaces the real truncation of a same-header short twin.
+`tests/codec/test_ber_der_boundary.py` pins the tri-state classification,
+the stable offsets across chunk sizes and the 64-record segmentation
+matrix.
 
 ### Deferred typing: ANY and open types
 

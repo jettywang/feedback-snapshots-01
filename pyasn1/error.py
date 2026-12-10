@@ -71,6 +71,19 @@ class EndOfStreamError(SubstrateUnderrunError):
     """
 
 
+class NonCanonicalEncodingError(PyAsn1Error):
+    """ASN.1 encoding violates a strict codec's canonical form rules
+
+    The `NonCanonicalEncodingError` exception indicates that a complete
+    encoding was parsed, but it uses a representation that the strict codec
+    (currently DER) forbids, such as a non-minimal length encoding.
+
+    It is intentionally *not* a :class:`SubstrateUnderrunError`: the input
+    held a complete (if non-canonical) expression, so callers can tell a
+    format/legality rejection apart from a genuinely truncated substrate.
+    """
+
+
 class UnsupportedSubstrateError(PyAsn1Error):
     """Unsupported substrate type to parse as ASN.1 data."""
 

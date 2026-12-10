@@ -29,6 +29,16 @@
 .. autoclass:: pyasn1.error.SubstrateUnderrunError
    :members:
 
+.. _error.NonCanonicalEncodingError:
+
+.. |NonCanonicalEncodingError| replace:: NonCanonicalEncodingError
+
+|NonCanonicalEncodingError|
+---------------------------
+
+.. autoclass:: pyasn1.error.NonCanonicalEncodingError
+   :members:
+
 .. _error.PyAsn1UnicodeError:
 
 .. |PyAsn1UnicodeError| replace:: PyAsn1UnicodeError

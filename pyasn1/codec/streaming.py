@@ -221,7 +221,10 @@ def readFromStream(substrate, size=-1, context=None):
             yield error.SubstrateUnderrunError(context=context)
 
         elif not received and size != 0:  # end-of-stream
-            raise error.EndOfStreamError(context=context)
+            wanted = 'all remaining' if size == -1 else '%d' % size
+            raise error.EndOfStreamError(
+                'Unexpected end of substrate while reading %s octet(s)'
+                % wanted, context=context)
 
         elif len(received) < size:
             substrate.seek(-len(received), os.SEEK_CUR)

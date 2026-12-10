@@ -1,6 +1,18 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- DER decoding now rejects non-minimal (non-canonical) definite length
+  encodings -- a long form with leading zero octets such as ``84 00 00 00
+  05`` or a one-octet long form where the short form already suffices
+  such as ``81 05`` -- by raising ``pyasn1.error.NonCanonicalEncodingError``
+  from the shared length state before any value is decoded, so the strict
+  entry never returns formal details for an illegal expression. The BER and
+  CER entries keep accepting complete non-minimal lengths under BER
+  permissive semantics. A genuinely short body still raises
+  ``EndOfStreamError``/``SubstrateUnderrunError``, keeping the legality
+  restriction and real truncation independently classifiable; the
+  ``EndOfStreamError`` message now identifies the read that hit EOF.
+  Regression coverage: ``tests/codec/test_ber_der_boundary.py``.
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.
