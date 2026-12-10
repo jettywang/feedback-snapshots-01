@@ -1,5 +1,7 @@
 === master
 
+* Add Sequel::SQLite::SnapshotPager and SQLite Dataset#snapshot_paged_each for snapshot-bound, crash-recoverable paged history export. Each run pins one SQLite WAL transaction view identified by a persisted snapshot token; per-page progress rows record the cursor, business-id manifest and view token. Resume reopens the recorded view at the last confirmed cursor, or returns an explicit :view_expired terminal state with the last confirmed position when the WAL view is gone (FB-20261209-SS-W38)
+
 * Add Database#repack on PostgreSQL 19+ (jeremyevans)
 
 * Treat BigDecimal input with too large exponent as invalid when typecasting to integer (jeremyevans)

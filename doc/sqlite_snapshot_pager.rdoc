@@ -1,0 +1,72 @@
+= SQLite snapshot-bound resumable paging
+
+The SQLite adapter ships +Sequel::SQLite::SnapshotPager+, a facility for
+page-by-page export of a history table where the ordering columns can move
+under concurrent updates and the export process may die during WAL
+checkpointing.
+
+== The problem
+
++Dataset#paged_each+ pages with multiple queries inside one transaction for
+a single process, but a progress cursor stored between processes only names
+an ordering boundary. When the process restarts, the new read transaction
+sees the latest committed state: rows whose sort key moved can be delivered
+again or skipped. A cursor therefore has to be tied to the real SQLite
+transaction view the published pages belonged to.
+
+== The solution
+
+Each export +run+:
+
+* enables WAL mode,
+* creates the +sequel_w38_export_runs+ and +sequel_w38_export_pages+
+  progress tables,
+* opens one streaming reader pinned to a single SQLite snapshot and mints
+  the 48-byte WAL wal-index header token via the SQLite snapshot API,
+* fetches keyset pages ordered by +(order columns..., unique tie-breaker)+,
+* invokes the delivery block for each page, then durably inserts one
+  progress row containing the page cursor, the page's business identities
+  and the shared snapshot token.
+
+On restart, +SnapshotPager#resume+ reads the last confirmed page and reopens
+the recorded token with +sqlite3_snapshot_open+. If the WAL still contains
+the snapshot the remaining pages are delivered from the same view
+(status +:continued+). If a checkpoint restarted the WAL and destroyed the
+snapshot, the run is marked +view_expired+ and the result carries the last
+confirmed position; the pager never continues under a different snapshot.
+A new export epoch is an explicit new +run_id+ with its own token.
+
+The snapshot API is not bound by the +sqlite3+ gem, so the pager loads a
+small bridge shared library through +fiddle+
+(+vendor/sqlite-snapshot/libw38sqlite.dylib+ on arm64 macOS; rebuild with
++vendor/sqlite-snapshot/build_bridge.sh+). A functional system libsqlite3
+is used after a capability probe when the vendored bridge is absent.
+
+== Usage
+
+  DB = Sequel.sqlite('history.db')
+  pager = Sequel::SQLite::SnapshotPager.new(
+    DB,
+    dataset: DB[:history],
+    order: [:sort_key, :id],
+    identity: :biz_no,
+    page_size: 500
+  )
+
+  pager.run('run-1') { |page| sink.publish(page.rows) }
+
+  # after a restart:
+  result = pager.resume('run-1') { |page| sink.publish(page.rows) }
+  result.status # :continued, :complete, or :view_expired
+  result.last_confirmed # {run_id, page_seq, cursor, business_ids}
+
+The dataset convenience method yields individual rows:
+
+  DB[:history].snapshot_paged_each(
+    order: [:sort_key, :id], identity: :biz_no,
+    rows_per_fetch: 500, run_id: 'run-1'
+  ) { |row| ... }
+
+See +acceptance/w38/README.md+ for the full concurrency, crash-recovery and
+performance drill and +spec/adapters/sqlite_snapshot_pager_spec.rb+ for
+regression tests.

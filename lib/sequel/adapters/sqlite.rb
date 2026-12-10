@@ -2,6 +2,7 @@
 
 require 'sqlite3'
 require_relative 'shared/sqlite'
+require_relative 'sqlite/snapshot_pager'
 
 module Sequel
   module SQLite
@@ -442,6 +443,56 @@ module Sequel
             end
             yield row
           end
+        end
+      end
+
+      # Stream the dataset in pages pinned to one SQLite transaction view and
+      # record durable per-page progress via Sequel::SQLite::SnapshotPager.
+      # Unlike Dataset#paged_each, the progress rows carry the WAL snapshot
+      # token of the view the pages were published from, so a restart can
+      # reopen the same view and continue at the last confirmed cursor
+      # (or report :view_expired with that position when the view is gone).
+      #
+      # Options:
+      # :order :: Array of ordering column symbols; defaults to the
+      #           dataset's simple symbol order columns. The last column must
+      #           be a unique tie-breaker.
+      # :identity :: Business identity column used in page manifests.
+      # :rows_per_fetch :: Rows per page (default 500).
+      # :run_id :: Explicit progress run id (generated when omitted).
+      # :bridge_path :: Path to the SQLite snapshot bridge library.
+      # :resume :: When a run_id is given and a progress row exists for it,
+      #            resume that run instead of starting a new one.
+      def snapshot_paged_each(opts=OPTS, &block)
+        unless defined?(yield)
+          return enum_for(:snapshot_paged_each, opts)
+        end
+
+        order = opts[:order] || Array(@opts[:order]).map do |expression|
+          case expression
+          when Symbol then expression
+          when Sequel::SQL::OrderedExpression then expression.expression if expression.expression.is_a?(Symbol)
+          end
+        end.compact
+        raise Sequel::Error, "snapshot_paged_each requires an unambiguous symbol order" if order.empty?
+
+        pager = Sequel::SQLite::SnapshotPager.new(
+          db,
+          dataset: self,
+          order: order,
+          identity: opts[:identity],
+          page_size: opts[:rows_per_fetch] || 500,
+          bridge_path: opts[:bridge_path]
+        )
+
+        delivery = proc do |page|
+          page.rows.each { |row| yield row }
+        end
+
+        if opts[:resume] && opts[:run_id] && pager.store.get_run(opts[:run_id])
+          pager.resume(opts[:run_id], &delivery)
+        else
+          pager.run(opts[:run_id], &delivery)
         end
       end
 
