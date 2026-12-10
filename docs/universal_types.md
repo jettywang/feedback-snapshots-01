@@ -135,6 +135,21 @@ parsed = Sequence.load(der_byte_string)
 serialized = parsed.dump()
 ```
 
+Since parsing is lazy, `.load()` only verifies the header of the top-most
+value - a truncated nested value is not detected until it is accessed. The
+`.validate()` method verifies the complete encoded contents, including all
+nested constructed values, and the `.validated` property indicates if a value
+has been fully verified. Verification does not copy the encoded data, so
+memory usage stays flat even for large payloads.
+
+```python
+from asn1crypto.core import Sequence
+
+parsed = Sequence.load(der_byte_string)
+if not parsed.validated:
+    parsed.validate()
+```
+
 By default, *asn1crypto* tries to be efficient and caches serialized data for
 better performance. If the input data is possibly BER encoded, but the output
 must be DER encoded, the `force` parameter may be used with `.dump()`.

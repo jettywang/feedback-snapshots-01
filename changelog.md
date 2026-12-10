@@ -1,5 +1,23 @@
 # changelog
 
+## 1.5.2
+
+ - Added `core.Asn1Value.validate()` and `parser.validate()` to verify that
+   the complete encoded contents of a value are present and well-formed,
+   recursively checking all nested constructed values. Previously only the
+   top-most header was verified when loading a value, so a truncated nested
+   value was not detected until it was accessed. Verification is performed
+   without copying the encoded data, keeping memory usage flat regardless of
+   payload size
+ - Added `core.Asn1Value.validated` to distinguish a value whose contents
+   have been fully verified from one that has only been loaded
+ - Errors raised when parsing truncated children of `core.Sequence`,
+   `core.SequenceOf` and `core.Set` now identify the field or child and the
+   offset within the encoded contents, matching the information reported by
+   `validate()` for the same defect
+ - `core.Choice.validate()` may now be called without parameters to verify
+   the encoded contents of the chosen alternative
+
 ## 1.5.1
 
  - Handle RSASSA-PSS in `keys.PrivateKeyInfo.bit_size` and

@@ -1474,3 +1474,168 @@ class CoreTests(unittest.TestCase):
         self.assertIn(b"unpickle_helper", pickled_bytes)
         unpickled = pickle.loads(pickled_bytes)
         self.assertEqual(orig.native, unpickled.native)
+
+
+class ValidateTests(unittest.TestCase):
+
+    def test_validate_two_states(self):
+        # Loading only verifies the top-most header - the "manifest" state
+        seq = Seq({'id': '1.2.3', 'value': 5})
+        loaded = Seq.load(seq.dump())
+        self.assertFalse(loaded.validated)
+
+        # Listing the fields does not verify the full contents either
+        len(loaded)
+        self.assertFalse(loaded.validated)
+
+        # validate() upgrades to the fully-verified state
+        loaded.validate()
+        self.assertTrue(loaded.validated)
+
+    def test_validate_primitive(self):
+        value = core.Integer(5)
+        self.assertFalse(value.validated)
+        value.validate()
+        self.assertTrue(value.validated)
+
+    def test_validate_truncated_nested(self):
+        # A Sequence whose nested subtree is truncated - the top-most header
+        # and the headers of direct children are all complete
+        sub_tlv = b'\x30\x05\x02\x05\x01\x02\x03'
+        data_tlv = b'\x04\x02\xaa\xbb'
+        doc = b'\x30' + bytes(bytearray([len(sub_tlv) + len(data_tlv)])) + sub_tlv + data_tlv
+
+        class Sub(core.Sequence):
+            _fields = [('a', core.Integer)]
+
+        class Main(core.Sequence):
+            _fields = [('sub', Sub), ('data', core.OctetString)]
+
+        main = Main.load(doc)
+        self.assertFalse(main.validated)
+        with self.assertRaises(ValueError) as cm:
+            main.validate()
+        self.assertIn('while validating field "sub"', str(cm.exception))
+        self.assertFalse(main.validated)
+
+    def test_validate_error_matches_lazy_error(self):
+        sub_tlv = b'\x30\x05\x02\x05\x01\x02\x03'
+        doc = b'\x30' + bytes(bytearray([len(sub_tlv)])) + sub_tlv
+
+        class Sub(core.Sequence):
+            _fields = [('a', core.Integer)]
+
+        class Main(core.Sequence):
+            _fields = [('sub', Sub)]
+
+        # Accessing the truncated subtree lazily
+        lazy_error = None
+        try:
+            Main.load(doc)['sub']['a']
+        except ValueError as e:
+            lazy_error = str(e)
+
+        # Validating the same subtree up front
+        validate_error = None
+        try:
+            Main.load(doc)['sub'].validate()
+        except ValueError as e:
+            validate_error = str(e)
+
+        # Both failures identify the same artifact, field and offset
+        self.assertIn('field "a"', lazy_error)
+        self.assertIn('contents offset 0', lazy_error)
+        self.assertIn('Sub', lazy_error)
+        self.assertIn('field "a"', validate_error)
+        self.assertIn('contents offset 0', validate_error)
+        self.assertIn('Sub', validate_error)
+
+    def test_validate_healthy_document_unaffected(self):
+        broken_sub_tlv = b'\x30\x05\x02\x05\x01\x02\x03'
+        broken_doc = b'\x30' + bytes(bytearray([len(broken_sub_tlv)])) + broken_sub_tlv
+
+        class Sub(core.Sequence):
+            _fields = [('a', core.Integer)]
+
+        class Main(core.Sequence):
+            _fields = [('sub', Sub)]
+
+        broken = Main.load(broken_doc)
+        with self.assertRaises(ValueError):
+            broken.validate()
+
+        # The broken document's raw contents are still available
+        self.assertEqual(broken_doc, broken.dump())
+
+        # A healthy document validates and works as usual
+        healthy = Main.load(Main({'sub': Sub({'a': 5})}).dump())
+        healthy.validate()
+        self.assertTrue(healthy.validated)
+        self.assertEqual(5, healthy['sub']['a'].native)
+
+    def test_validate_mutation_resets_state(self):
+        seq = Seq({'id': '1.2.3', 'value': 5})
+        seq.validate()
+        self.assertTrue(seq.validated)
+        seq['id'] = core.ObjectIdentifier('2.3.4')
+        self.assertFalse(seq.validated)
+        seq.validate()
+        self.assertTrue(seq.validated)
+
+    def test_validate_child_mutation_resets_state(self):
+        copy_seq = CopySeq({'name': 'test', 'pair': Seq({'id': '1.2.3', 'value': 5})})
+        copy_seq.validate()
+        self.assertTrue(copy_seq.validated)
+        copy_seq['pair']['id'] = core.ObjectIdentifier('2.3.4')
+        self.assertFalse(copy_seq.validated)
+
+    def test_validate_sequence_of(self):
+        ints = SequenceOfInts([1, 2, 3])
+        loaded = SequenceOfInts.load(ints.dump())
+        self.assertFalse(loaded.validated)
+        loaded.validate()
+        self.assertTrue(loaded.validated)
+
+        # Second child is truncated
+        doc = b'\x30\x06\x02\x01\x01\x02\x03\x01'
+        loaded = SequenceOfInts.load(doc)
+        with self.assertRaises(ValueError) as cm:
+            loaded.validate()
+        self.assertIn('child 1', str(cm.exception))
+        self.assertIn('contents offset 3', str(cm.exception))
+
+    def test_validate_choice(self):
+        class MyChoice(core.Choice):
+            _alternatives = [
+                ('a', core.Integer),
+                ('b', core.OctetString),
+            ]
+
+        choice = MyChoice.load(b'\x02\x01\x05')
+        self.assertFalse(choice.validated)
+        choice.validate()
+        self.assertTrue(choice.validated)
+
+        # The original alternative-matching behavior is preserved
+        other = MyChoice()
+        other.validate(0, 2, b'\x05')
+
+    def test_validate_any(self):
+        value = core.Any.load(b'\x30\x03\x02\x01\x05')
+        value.validate()
+        self.assertTrue(value.validated)
+
+        truncated = core.Any.load(b'\x30\x05\x02\x05\x01\x02\x03')
+        with self.assertRaises(ValueError):
+            truncated.validate()
+
+    def test_validate_indefinite(self):
+        seq = Seq({'id': '1.2.3', 'value': 5})
+        der = seq.dump()
+        # Re-encode the top-most value with indefinite-length encoding
+        contents_len = len(der) - 2
+        indef = b'\x30\x80' + der[2:] + b'\x00\x00'
+        loaded = Seq.load(indef)
+        loaded.validate()
+        self.assertTrue(loaded.validated)
+        self.assertEqual(contents_len, len(loaded.contents))

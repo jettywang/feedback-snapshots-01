@@ -151,3 +151,61 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             # Should be b'\xbf\x1f\x00'
             parser.parse(b'\xbf\x80\x1f\x00')
+
+    def test_validate(self):
+        # A nested structure with definite and indefinite-length values
+        parser.validate(b'\x30\x0a\x02\x01\x05\x30\x80\x04\x01\x00\x00\x00')
+        # A long-form length octet whose value is 0x80 is not an
+        # indefinite-length marker
+        parser.validate(b'\x30\x81\x80' + (b'\x04\x01\xaa' * 42) + b'\x05\x00')
+        # A primitive value
+        parser.validate(b'\x02\x01\x00')
+
+    def test_validate_type_error(self):
+        with self.assertRaises(TypeError):
+            parser.validate('\x02\x01\x00')
+
+    def test_validate_trailing_data(self):
+        with self.assertRaises(ValueError):
+            parser.validate(b'\x02\x01\x00\x00')
+
+    def test_validate_truncated(self):
+        # Top-most value is truncated
+        with self.assertRaises(ValueError):
+            parser.validate(b'\x30\x06\x30\x05\x02\x05\x01\x02\x03')
+        # A nested value is truncated
+        with self.assertRaises(ValueError) as cm:
+            parser.validate(b'\x30\x07\x30\x05\x02\x05\x01\x02\x03')
+        self.assertIn('at offset 4', str(cm.exception))
+        # A nested constructed value is truncated
+        with self.assertRaises(ValueError):
+            parser.validate(b'\x30\x09\x30\x07\x30\x05\x02\x05\x01\x02\x03')
+        # A constructed octet string with a truncated segment
+        with self.assertRaises(ValueError):
+            parser.validate(b'\x24\x09\x04\x02\x00\x00\x04\x03\x01\x02')
+
+    def test_validate_indefinite(self):
+        parser.validate(b'\x30\x80\x02\x01\x05\x00\x00')
+        parser.validate(b'\x30\x80\x30\x80\x04\x00\x00\x00\x00\x00')
+        # Missing end-of-contents marker
+        with self.assertRaises(ValueError):
+            parser.validate(b'\x30\x80\x02\x01\x05')
+        with self.assertRaises(ValueError):
+            parser.validate(b'\x30\x80\x30\x80\x04\x00')
+
+    def test_validate_nesting_limit(self):
+        def wrap(contents, count):
+            for _ in range(count):
+                contents_len = len(contents)
+                if contents_len < 128:
+                    header = b'\x30' + bytes(bytearray([contents_len]))
+                elif contents_len < 256:
+                    header = b'\x30\x81' + bytes(bytearray([contents_len]))
+                else:
+                    header = b'\x30\x82' + bytes(bytearray([contents_len >> 8, contents_len & 0xff]))
+                contents = header + contents
+            return contents
+
+        parser.validate(wrap(b'\x30\x00', 100))
+        with self.assertRaises(ValueError):
+            parser.validate(wrap(b'\x30\x00', 2000))

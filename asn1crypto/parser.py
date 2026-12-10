@@ -7,6 +7,7 @@ following items:
  - emit()
  - parse()
  - peek()
+ - validate()
 
 Other type classes are defined that help compose the types listed above.
 """
@@ -21,6 +22,7 @@ from .util import int_from_bytes, int_to_bytes
 _PY2 = sys.version_info <= (3,)
 _INSUFFICIENT_DATA_MESSAGE = 'Insufficient data - %s bytes requested but only %s available'
 _MAX_DEPTH = 10
+_MAX_VALIDATE_DEPTH = 1000
 
 
 def emit(class_, method, tag, contents):
@@ -135,6 +137,96 @@ def peek(contents):
 
     info, consumed = _parse(contents, len(contents))
     return consumed
+
+
+def validate(contents):
+    """
+    Verifies that a byte string contains exactly one ASN.1 BER/DER-encoded
+    value and that the value is complete - every nested constructed value is
+    checked to ensure no data is missing. This is in contrast to parse(),
+    which only examines the header of the top-most value, and so can not
+    detect a truncated nested value until it is accessed.
+
+    The verification is performed without copying any of the contents, so
+    memory usage stays flat regardless of the size of the encoded data.
+
+    :param contents:
+        A byte string of BER/DER-encoded data
+
+    :raises:
+        ValueError - when the contents are truncated, malformed, or contain
+                     trailing data after the top-most value
+        TypeError - when contents is not a byte string
+    """
+
+    if not isinstance(contents, byte_cls):
+        raise TypeError('contents must be a byte string, not %s' % type_name(contents))
+
+    contents_len = len(contents)
+    _, consumed = _parse(contents, contents_len)
+    if consumed != contents_len:
+        raise ValueError('Extra data - %d bytes of trailing data were provided' % (contents_len - consumed))
+    _validate_stream(contents, 0, contents_len)
+
+
+def _validate_stream(encoded_data, start, end):
+    """
+    Verifies that a region of a byte string is exactly filled by one or more
+    complete ASN.1 values, recursively verifying the contents of constructed
+    values. Works using offsets only - the encoded data is never sliced, so
+    memory usage stays flat regardless of the size of the encoded data.
+
+    :param encoded_data:
+        A byte string that contains BER-encoded data
+
+    :param start:
+        The index in the byte string to start verifying from
+
+    :param end:
+        The index in the byte string to verify up to - the last value must
+        end exactly at this offset
+
+    :raises:
+        ValueError - when a value within the region is truncated or malformed
+    """
+
+    # Each entry is a 3-element tuple of:
+    #  - 0: integer offset to start parsing values from
+    #  - 1: integer offset the values must exactly fill up to
+    #  - 2: integer nesting depth of the region
+    stack = [(start, end, 0)]
+
+    while stack:
+        pointer, limit, depth = stack.pop()
+
+        if depth > _MAX_VALIDATE_DEPTH:
+            raise ValueError('Constructed value nesting limit exceeded, at offset %d' % pointer)
+
+        while pointer < limit:
+            value_start = pointer
+            try:
+                header_end, pointer = _parse(encoded_data, limit, pointer=pointer, lengths_only=True)
+            except ValueError as e:
+                raise ValueError('%s, at offset %d' % (e.args[0], value_start))
+
+            first_octet = ord(encoded_data[value_start]) if _PY2 else encoded_data[value_start]
+            constructed = (first_octet >> 5) & 1
+            if constructed:
+                # The length octet directly follows the tag octets - a value
+                # of 0x80 indicates indefinite-length encoding, where the
+                # contents are terminated by a two-byte end-of-contents marker
+                length_offset = value_start + 1
+                if first_octet & 31 == 31:
+                    while True:
+                        tag_octet = ord(encoded_data[length_offset]) if _PY2 else encoded_data[length_offset]
+                        length_offset += 1
+                        if tag_octet >> 7 == 0:
+                            break
+                length_octet = ord(encoded_data[length_offset]) if _PY2 else encoded_data[length_offset]
+                if length_octet == 0x80:
+                    stack.append((header_end, pointer - 2, depth + 1))
+                else:
+                    stack.append((header_end, pointer, depth + 1))
 
 
 def _parse(encoded_data, data_len, pointer=0, lengths_only=False, depth=0):

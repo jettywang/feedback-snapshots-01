@@ -60,7 +60,7 @@ from . import _teletex_codec
 from ._errors import unwrap
 from ._ordereddict import OrderedDict
 from ._types import type_name, str_cls, byte_cls, int_types, chr_cls
-from .parser import _parse, _dump_header
+from .parser import _parse, _dump_header, _validate_stream
 from .util import int_to_bytes, int_from_bytes, timezone, extended_datetime, create_timezone, utc_with_dst
 
 if sys.version_info <= (3,):
@@ -208,6 +208,12 @@ class Asn1Value(object):
 
     # The BER/DER trailer bytes
     _trailer = b''
+
+    # If the encoded contents of the value have been fully verified via a
+    # call to .validate() - distinct from the state after .load(), where only
+    # the header of the value (and, for constructed values, possibly the
+    # headers of direct children) has been examined
+    _validated = False
 
     # The native python representation of the value - this is not used by
     # some classes since they utilize _bytes or _unicode
@@ -661,6 +667,54 @@ class Asn1Value(object):
             self._trailer = b''
 
         return self._header + contents + self._trailer
+
+    @property
+    def validated(self):
+        """
+        If the encoded contents of this value have been fully verified by a
+        successful call to .validate(). A value that has only been loaded is
+        not validated - loading only examines the header of the value (and,
+        for constructed values, possibly the headers of direct children),
+        while validation verifies the complete contents, including all nested
+        constructed values.
+
+        :return:
+            A boolean
+        """
+
+        return self._validated
+
+    def validate(self):
+        """
+        Verifies that the encoded contents of this value are complete and
+        well-formed. For constructed values, all nested values are checked
+        recursively, ensuring that no nested value is truncated. This is in
+        contrast to the lazy parsing performed when a value is loaded and its
+        children are accessed, which only examines one level of the structure
+        at a time.
+
+        The verification is performed using the existing encoded contents,
+        without copying them, so memory usage stays flat regardless of the
+        size of the encoded data. The raw contents of the value remain
+        available via .contents and .dump() regardless of the outcome.
+
+        :raises:
+            ValueError - when the contents are truncated or malformed
+        """
+
+        if self._validated:
+            return
+
+        contents = self.contents
+        if contents is not None and self.method == 1:
+            try:
+                _validate_stream(contents, 0, len(contents))
+            except ValueError as e:
+                args = e.args[1:]
+                e.args = (e.args[0] + '\n    while validating %s' % type_name(self),) + args
+                raise e
+
+        self._validated = True
 
 
 class ValueMap():
@@ -1199,6 +1253,7 @@ class Choice(Asn1Value):
         """
 
         self._contents = value
+        self._validated = False
 
     @property
     def name(self):
@@ -1248,9 +1303,12 @@ class Choice(Asn1Value):
 
         return self.chosen.native
 
-    def validate(self, class_, tag, contents):
+    def validate(self, class_=None, tag=None, contents=None):
         """
-        Ensures that the class and tag specified exist as an alternative
+        Ensures that the class and tag specified exist as an alternative. When
+        called without parameters, instead verifies that the encoded contents
+        of the chosen alternative are complete and well-formed - see
+        Asn1Value.validate().
 
         :param class_:
             The integer class_ from the encoded value header
@@ -1263,8 +1321,20 @@ class Choice(Asn1Value):
             is explicitly tagged
 
         :raises:
-            ValueError - when value is not a valid alternative
+            ValueError - when value is not a valid alternative, or, when
+                         called without parameters, when the contents are
+                         truncated or malformed
         """
+
+        if class_ is None and tag is None and contents is None:
+            if self._validated:
+                return
+            if self._choice is not None:
+                self.chosen.validate()
+                self._validated = True
+            else:
+                Asn1Value.validate(self)
+            return
 
         id_ = (class_, tag)
 
@@ -3478,6 +3548,7 @@ class Sequence(Asn1Value):
         """
 
         self._contents = value
+        self._validated = False
 
     def _is_mutated(self):
         """
@@ -3493,6 +3564,78 @@ class Sequence(Asn1Value):
                     mutated = mutated or child._is_mutated()
 
         return mutated
+
+    @property
+    def validated(self):
+        """
+        If the encoded contents of this value have been fully verified by a
+        successful call to .validate(), and neither the value nor any of its
+        children have been mutated since
+
+        :return:
+            A boolean
+        """
+
+        return self._validated and not self._is_mutated()
+
+    def validate(self):
+        """
+        Verifies that the encoded contents of this value are complete and
+        well-formed, recursively checking all nested constructed values. On
+        failure, the error identifies the field of this structure whose
+        encoded data is incomplete, along with the offset of the field within
+        the encoded contents - the same field and offset that a lazy parse of
+        the field would fail on.
+
+        The verification is performed using the existing encoded contents,
+        without copying them, so memory usage stays flat regardless of the
+        size of the encoded data. The raw contents of the value remain
+        available via .contents and .dump() regardless of the outcome.
+
+        :raises:
+            ValueError - when the contents are truncated or malformed
+        """
+
+        if self._validated and not self._is_mutated():
+            return
+
+        contents = self.contents
+        if contents is not None and self.method == 1:
+            contents_length = len(contents)
+            child_pointer = 0
+            index = 0
+            field_len = len(self._fields)
+            value_start = 0
+            try:
+                while child_pointer < contents_length:
+                    value_start = child_pointer
+                    _, child_pointer = _parse(contents, contents_length, pointer=child_pointer, lengths_only=True)
+                    _validate_stream(contents, value_start, child_pointer)
+                    index += 1
+            except ValueError as e:
+                field_name = None
+                if self._field_ids is not None and value_start < contents_length:
+                    first_octet = ord(contents[value_start]) if _PY2 else contents[value_start]
+                    id_ = (first_octet >> 6, first_octet & 31)
+                    if isinstance(self._field_ids, dict):
+                        # Set uses a dict of (class_, tag) to field index
+                        field_index = self._field_ids.get(id_)
+                    elif index < field_len and self._field_ids[index] == id_:
+                        field_index = index
+                    else:
+                        field_index = None
+                    if field_index is not None:
+                        field_name = self._fields[field_index][0]
+                if field_name is not None:
+                    detail = '\n    while validating field "%s" (contents offset %d) of %s' % (
+                        field_name, value_start, type_name(self))
+                else:
+                    detail = '\n    while validating %s' % type_name(self)
+                args = e.args[1:]
+                e.args = (e.args[0] + detail,) + args
+                raise e
+
+        self._validated = True
 
     def _lazy_child(self, index):
         """
@@ -3615,6 +3758,7 @@ class Sequence(Asn1Value):
         if self._native is not None:
             self._native[self._fields[key][0]] = self.children[key].native
         self._mutated = True
+        self._validated = False
 
     def __delitem__(self, key):
         """
@@ -3660,6 +3804,7 @@ class Sequence(Asn1Value):
         else:
             self.__setitem__(key, None)
         self._mutated = True
+        self._validated = False
 
     def __iter__(self):
         """
@@ -3914,7 +4059,13 @@ class Sequence(Asn1Value):
             again = child_pointer < contents_length
             while again:
                 if parts is None:
-                    parts, child_pointer = _parse(self._contents, contents_length, pointer=child_pointer)
+                    try:
+                        parts, child_pointer = _parse(self._contents, contents_length, pointer=child_pointer)
+                    except ValueError as e:
+                        if field < field_len:
+                            raise ValueError('%s, at field "%s" (contents offset %d)' % (
+                                e.args[0], self._fields[field][0], child_pointer))
+                        raise ValueError('%s, at contents offset %d' % (e.args[0], child_pointer))
                 again = child_pointer < contents_length
 
                 if field < field_len:
@@ -4253,6 +4404,7 @@ class SequenceOf(Asn1Value):
         """
 
         self._contents = value
+        self._validated = False
 
     def _is_mutated(self):
         """
@@ -4268,6 +4420,60 @@ class SequenceOf(Asn1Value):
                     mutated = mutated or child._is_mutated()
 
         return mutated
+
+    @property
+    def validated(self):
+        """
+        If the encoded contents of this value have been fully verified by a
+        successful call to .validate(), and neither the value nor any of its
+        children have been mutated since
+
+        :return:
+            A boolean
+        """
+
+        return self._validated and not self._is_mutated()
+
+    def validate(self):
+        """
+        Verifies that the encoded contents of this value are complete and
+        well-formed, recursively checking all nested constructed values. On
+        failure, the error identifies the index of the child whose encoded
+        data is incomplete, along with the offset of the child within the
+        encoded contents - the same child and offset that a lazy parse of the
+        child would fail on.
+
+        The verification is performed using the existing encoded contents,
+        without copying them, so memory usage stays flat regardless of the
+        size of the encoded data. The raw contents of the value remain
+        available via .contents and .dump() regardless of the outcome.
+
+        :raises:
+            ValueError - when the contents are truncated or malformed
+        """
+
+        if self._validated and not self._is_mutated():
+            return
+
+        contents = self.contents
+        if contents is not None and self.method == 1:
+            contents_length = len(contents)
+            child_pointer = 0
+            index = 0
+            value_start = 0
+            try:
+                while child_pointer < contents_length:
+                    value_start = child_pointer
+                    _, child_pointer = _parse(contents, contents_length, pointer=child_pointer, lengths_only=True)
+                    _validate_stream(contents, value_start, child_pointer)
+                    index += 1
+            except ValueError as e:
+                args = e.args[1:]
+                e.args = (e.args[0] + '\n    while validating child %d (contents offset %d) of %s' % (
+                    index, value_start, type_name(self)),) + args
+                raise e
+
+        self._validated = True
 
     def _lazy_child(self, index):
         """
@@ -4390,6 +4596,7 @@ class SequenceOf(Asn1Value):
             self._native[key] = self.children[key].native
 
         self._mutated = True
+        self._validated = False
 
     def __delitem__(self, key):
         """
@@ -4408,6 +4615,7 @@ class SequenceOf(Asn1Value):
             self._native.pop(key)
 
         self._mutated = True
+        self._validated = False
 
     def __iter__(self):
         """
@@ -4470,6 +4678,7 @@ class SequenceOf(Asn1Value):
             self._native.append(self.children[-1].native)
 
         self._mutated = True
+        self._validated = False
 
     def _set_contents(self, force=False):
         """
@@ -4512,7 +4721,11 @@ class SequenceOf(Asn1Value):
             contents_length = len(self._contents)
             child_pointer = 0
             while child_pointer < contents_length:
-                parts, child_pointer = _parse(self._contents, contents_length, pointer=child_pointer)
+                try:
+                    parts, child_pointer = _parse(self._contents, contents_length, pointer=child_pointer)
+                except ValueError as e:
+                    raise ValueError('%s, at child %d (contents offset %d)' % (
+                        e.args[0], len(self.children), child_pointer))
                 if self._child_spec:
                     child = parts + (self._child_spec,)
                 else:
@@ -4692,7 +4905,10 @@ class Set(Sequence):
             child_pointer = 0
             seen_field = 0
             while child_pointer < contents_length:
-                parts, child_pointer = _parse(self.contents, contents_length, pointer=child_pointer)
+                try:
+                    parts, child_pointer = _parse(self.contents, contents_length, pointer=child_pointer)
+                except ValueError as e:
+                    raise ValueError('%s, at contents offset %d' % (e.args[0], child_pointer))
 
                 id_ = (parts[0], parts[2])
 
