@@ -800,4 +800,66 @@ describe HexaPDF::Parser do
       assert_raises(HexaPDF::MalformedPDFError) { @parser.load_object(@xref) }
     end
   end
+  describe "verify_source_completeness!" do
+    def create_complete_pdf
+      io = StringIO.new(''.b)
+      doc = HexaPDF::Document.new
+      3.times do |i|
+        page = doc.pages.add
+        page.canvas.font("Helvetica", size: 12) do |_font|
+          page.canvas.text("Page #{i}", at: [50, 700])
+        end
+      end
+      doc.write(io)
+      io.string
+    end
+
+    it "accepts a complete document" do
+      parser = HexaPDF::Document.new(io: StringIO.new(create_complete_pdf)).revisions.parser
+      assert(parser.verify_source_completeness!)
+    end
+
+    it "accepts a complete document with multiple revisions" do
+      doc = HexaPDF::Document.new(io: StringIO.new(create_complete_pdf))
+      doc.pages.add
+      io = StringIO.new(''.b)
+      doc.write(io, incremental: true)
+      parser = HexaPDF::Document.new(io: io).revisions.parser
+      assert(parser.verify_source_completeness!)
+    end
+
+    it "accepts a complete document with trailing whitespace/newlines" do
+      data = create_complete_pdf + "\n\n"
+      parser = HexaPDF::Document.new(io: StringIO.new(data)).revisions.parser
+      assert(parser.verify_source_completeness!)
+    end
+
+    it "rejects a truncated document" do
+      data = create_complete_pdf
+      parser = HexaPDF::Document.new(io: StringIO.new(data.byteslice(0, data.bytesize - 100))).revisions.parser
+      assert_raises(HexaPDF::SourceIncompleteError) { parser.verify_source_completeness! }
+    end
+
+    it "rejects a document where the last object is incomplete" do
+      data = create_complete_pdf
+      doc = HexaPDF::Document.new(io: StringIO.new(data))
+      last_pos = doc.revisions.current.xref_section.oids.max.then do |oid|
+        doc.revisions.current.xref_section[oid].pos
+      end
+      # Cut the file such that the last object and everything after it is missing, but keep a
+      # syntactically valid trailing EOF marker so that the parser doesn't simply fail to load it.
+      truncated = data.byteslice(0, last_pos + 10) + "startxref\n0\n%%EOF\n"
+      parser = HexaPDF::Document.new(io: StringIO.new(truncated)).revisions.parser
+      assert_raises(HexaPDF::SourceIncompleteError) { parser.verify_source_completeness! }
+    end
+
+    it "rejects a document that needed cross-reference reconstruction" do
+      data = create_complete_pdf.sub(/xref\n0 (\d+)/) { "xref\n0 1" }
+      doc = HexaPDF::Document.new(io: StringIO.new(data))
+      assert(doc.revisions.parser.reconstructed?)
+      assert_raises(HexaPDF::SourceIncompleteError) do
+        doc.revisions.parser.verify_source_completeness!
+      end
+    end
+  end
 end

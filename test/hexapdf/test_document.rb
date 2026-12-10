@@ -397,6 +397,48 @@ describe HexaPDF::Document do
       assert_equal(@io.string, io.string[0, @io.string.length])
     end
 
+    it "writes incrementally to an existing file without replacing it on invalid input" do
+      file = Tempfile.new('hexapdf-incremental')
+      begin
+        @io_doc.write(file.path)
+        old_data = File.binread(file.path)
+
+        invalid = HexaPDF::Document.open(file.path)
+        invalid.catalog[:PageLayout] = :invalid_value
+        assert_raises(HexaPDF::Error) { invalid.write(file.path, incremental: true) }
+        assert_equal(old_data, File.binread(file.path))
+
+        valid = HexaPDF::Document.open(file.path)
+        valid.pages.add
+        valid.write(file.path, incremental: true)
+        assert(File.size(file.path) > old_data.bytesize)
+        assert_equal(old_data, File.binread(file.path)[0, old_data.bytesize])
+        assert_equal(2, HexaPDF::Document.open(file.path).revisions.count)
+      ensure
+        file.close
+        file.unlink
+      end
+    end
+
+    it "doesn't leave temporary files behind when writing to a file fails" do
+      file = Tempfile.new('hexapdf-fail')
+      begin
+        @io_doc.write(file.path)
+        old_data = File.binread(file.path)
+        dir = File.dirname(file.path)
+        before = Dir.children(dir)
+
+        invalid = HexaPDF::Document.open(file.path)
+        invalid.catalog[:PageLayout] = :invalid_value
+        assert_raises(HexaPDF::Error) { invalid.write(file.path) }
+        assert_equal(old_data, File.binread(file.path))
+        assert_equal(before.sort, Dir.children(dir).sort)
+      ensure
+        file.close
+        file.unlink
+      end
+    end
+
     it "fails if the document is not valid" do
       @doc.catalog[:PageLayout] = :invalid_value
       assert_raises(HexaPDF::Error) { @doc.write(StringIO.new(''.b)) }

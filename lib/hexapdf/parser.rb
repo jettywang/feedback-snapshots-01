@@ -434,6 +434,219 @@ module HexaPDF
       @reconstructed_revision ||= reconstruct_revision
     end
 
+    # Returns the offset of the last end-of-file marker (%%EOF) in the file, or +nil+ if there is
+    # none.
+    #
+    # The file is scanned backwards in chunks so that this works for arbitrarily large files
+    # without loading the whole file into memory.
+    def last_eof_offset
+      size = file_size
+      return nil unless size
+
+      step_size = 4096
+      overlap = 5 # length of '%%EOF'
+      pos = size
+      carry = ''.b
+      while pos > 0
+        start = [pos - step_size, 0].max
+        @io.seek(start)
+        data = (@io.read(pos - start) || ''.b) + carry
+        index = data.rindex('%%EOF')
+        return start + index if index
+        carry = data.byteslice(0, overlap)
+        pos = start
+      end
+      nil
+    end
+
+    # Returns the size of the underlying IO object, or +nil+ if it can't be determined.
+    def file_size
+      @io.seek(0, IO::SEEK_END)
+      @io.pos
+    rescue IOError, Errno::ESPIPE
+      nil
+    end
+
+    # Ensures that the byte range of the source document is complete and can be proven to be
+    # complete, i.e. that an incremental update can safely be based on it.
+    #
+    # This is a much stronger requirement than what is needed for simply reading a PDF file: If the
+    # source file was truncated, the parser may still be able to show some pages (for example by
+    # using an earlier revision or by reconstructing the cross-reference table). Such a file must
+    # not be used as the base of an incremental update because the resulting file would silently
+    # reference missing data.
+    #
+    # A HexaPDF::SourceIncompleteError is raised if the source is not provably complete.
+    def verify_source_completeness!
+      return true if @source_completeness_verified
+
+      size = file_size
+      unless size
+        raise SourceIncompleteError,
+              "Can't do an incremental update: the source is not readable/seekable"
+      end
+
+      eof = last_eof_offset
+      unless eof
+        raise SourceIncompleteError,
+              "Can't do an incremental update: the source has no final end-of-file marker"
+      end
+
+      if eof + 5 < size
+        @io.seek(eof + 5)
+        trailing = @io.read(size - eof - 5) || ''.b
+        unless trailing.match?(/\A[ \t\r\n\f\0]*\z/n)
+          raise SourceIncompleteError,
+                "Can't do an incremental update: data follows the final end-of-file marker"
+        end
+      end
+
+      if reconstructed?
+        raise SourceIncompleteError,
+              "Can't do an incremental update: the source needed cross-reference reconstruction"
+      end
+
+      begin
+        start = startxref_offset
+        unless start && start < eof
+          raise SourceIncompleteError,
+                "Can't do an incremental update: the final cross-reference offset is invalid"
+        end
+        verify_revision_chain!(start, eof)
+      rescue MalformedPDFError => e
+        raise SourceIncompleteError,
+              "Can't do an incremental update: the source is incomplete (#{e.message})"
+      end
+
+      @source_completeness_verified = true
+    end
+
+    # Verifies that all objects referenced by the cross-reference sections/streams in the revision
+    # chain starting at +start_offset+ are completely contained in the byte range [0, +eof+).
+    #
+    # The check parses the object headers and structure but doesn't load or decode stream data, so
+    # it needs only a constant amount of additional memory.
+    def verify_revision_chain!(start_offset, eof)
+      positions = {}
+      in_use_oids = {}
+      compressed_objstms = {}
+      seen_offsets = {}
+      @verified_object_streams = {}
+
+      offset = start_offset
+      while offset
+        raise_malformed("Cross-reference section chain contains a loop", pos: offset) if
+          seen_offsets.key?(offset)
+        seen_offsets[offset] = true
+
+        xref_section, trailer = load_revision(offset)
+        index = xref_section
+        if (stm = trailer[:XRefStm]) && !seen_offsets.key?(stm)
+          stm_xref_section, = load_revision(stm)
+          seen_offsets[stm] = true
+          index = XRefSection.new
+          index.merge!(xref_section)
+          index.merge!(stm_xref_section)
+        end
+
+        # Collect all positions at which objects are referenced. The same object number may be
+        # referenced at different positions by different revisions, so all of them are checked.
+        index.each do |oid, gen, entry|
+          case entry.type
+          when :in_use
+            (positions[entry.pos] ||= []) << [oid, gen]
+            in_use_oids[oid] = true
+          when :compressed
+            compressed_objstms[entry.objstm] = true
+          end
+        end
+
+        prev = trailer[:Prev]
+        prev = @document.deref(prev).value if prev.kind_of?(Reference)
+        offset = prev
+      end
+
+      compressed_objstms.each_key do |objstm|
+        unless in_use_oids[objstm]
+          raise_malformed("Compressed object references missing object stream #{objstm}")
+        end
+      end
+
+      sorted_positions = positions.keys.sort
+      sorted_positions.each_with_index do |pos, index|
+        absolute_pos = pos + @header_offset
+        limit = sorted_positions[index + 1] || eof
+        if absolute_pos <= 0 || absolute_pos >= eof
+          raise_malformed("Object position #{pos} is outside the source file", pos: pos)
+        end
+        positions[pos].each do |oid, gen|
+          verify_indirect_object_at!(pos, oid, gen, limit)
+        end
+      end
+
+      # Object streams may contain compressed objects. The whole object stream has to be fully
+      # readable and decodable, otherwise the contained objects can't be proven to be complete.
+      compressed_objstms.each_key do |objstm|
+        verify_object_stream!(objstm)
+      end
+
+      true
+    end
+
+    # Verifies that the object stream with the given object number is completely present and can be
+    # decoded.
+    def verify_object_stream!(oid)
+      return if @verified_object_streams.key?(oid)
+
+      object = @document.object(oid)
+      unless object.respond_to?(:parse_stream)
+        raise_malformed("Object #{oid} referenced as object stream isn't one", pos: 0)
+      end
+      data = object.parse_stream
+      # Make sure that every contained object can actually be parsed, otherwise the stream is
+      # truncated or otherwise damaged.
+      count = object[:N].to_i
+      count.times do |index|
+        begin
+          data.object_by_index(index)
+        rescue StandardError => e
+          raise_malformed("Object stream #{oid} doesn't contain a complete object at index " \
+                          "#{index}: #{e.message}", pos: 0)
+        end
+      end
+      @verified_object_streams[oid] = true
+    rescue MalformedPDFError
+      raise
+    rescue StandardError => e
+      raise_malformed("Object stream #{oid} can't be decoded: #{e.message}", pos: 0)
+    end
+
+    # Verifies that a complete indirect object starts at +pos+ and is terminated before +limit+.
+    def verify_indirect_object_at!(pos, oid, gen, limit)
+      @verifying_source_completeness = true
+      _object, found_oid, found_gen, = parse_indirect_object(pos)
+      unless found_oid == oid && found_gen == gen
+        raise_malformed("No complete indirect object at position #{pos}", pos: pos)
+      end
+      if @tokenizer.pos > limit + @header_offset
+        raise_malformed("Indirect object at position #{pos} extends beyond position #{limit}",
+                        pos: pos)
+      end
+      true
+    ensure
+      @verifying_source_completeness = false
+    end
+
+    # Returns +true+ if an error that can normally be corrected by simply parsing on should be
+    # treated as fatal.
+    #
+    # During source completeness verification any deviation from the PDF structure is fatal: A
+    # correctable error (like a missing endobj) means that the source data isn't exactly as it
+    # should be.
+    def treating_correctable_as_fatal?
+      @verifying_source_completeness ? true : false
+    end
+
     # Returns the PDF version number that is stored in the file header.
     #
     # See: PDF2.0 s7.5.2
@@ -550,7 +763,8 @@ module HexaPDF
     #
     # If the option +force+ is used, the block is not called and the error is raised immediately.
     def maybe_raise(msg, pos:, force: false)
-      if force || @document.config['parser.on_correctable_error'].call(@document, msg, pos)
+      if force || treating_correctable_as_fatal? ||
+          @document.config['parser.on_correctable_error'].call(@document, msg, pos)
         error = HexaPDF::MalformedPDFError.new(msg, pos: pos)
         error.set_backtrace(caller(1))
         raise error

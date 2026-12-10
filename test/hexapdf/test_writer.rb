@@ -95,6 +95,71 @@ describe HexaPDF::Writer do
     EOF
   end
 
+  # IO object that stops accepting data after a given number of bytes, either raising an error or
+  # silently ignoring the rest. Used for simulating a short output.
+  class ShortOutputIO
+    def initialize(limit, inner: StringIO.new(''.b), raise_on_overflow: false)
+      @limit = limit
+      @inner = inner
+      @raise_on_overflow = raise_on_overflow
+    end
+
+    attr_reader :inner
+
+    def binmode
+      @inner.binmode
+      self
+    end
+
+    def seek(*args)
+      @inner.seek(*args)
+    end
+
+    def pos
+      @inner.pos
+    end
+
+    def pos=(value)
+      @inner.pos = value
+    end
+
+    def size
+      @inner.size
+    end
+
+    def flush
+      @inner.flush
+    end
+
+    def truncate(value)
+      @inner.truncate(value)
+    end
+
+    def <<(data)
+      return self if data.nil? || data.empty?
+
+      written = @inner.size
+      allowed = [data.bytesize, @limit - written].min
+      raise IOError, 'no space left on device' if @raise_on_overflow && allowed < data.bytesize
+
+      @inner << data.byteslice(0, allowed) if allowed > 0
+      self
+    end
+
+    def write(data)
+      self << data
+      data.bytesize
+    end
+
+    def method_missing(name, *args, &block)
+      @inner.send(name, *args, &block)
+    end
+
+    def respond_to_missing?(name, include_private = false)
+      @inner.respond_to?(name, include_private) || super
+    end
+  end
+
   def assert_document_conversion(input_io)
     document = HexaPDF::Document.new(io: input_io)
     document.trailer.info[:Producer] = "unknown"
@@ -147,6 +212,76 @@ describe HexaPDF::Writer do
       doc = HexaPDF::Document.new(io: io)
       doc.encrypt(owner_password: 'test')
       assert_raises(HexaPDF::Error) { doc.write('notused', incremental: true) }
+    end
+
+    it "refuses to append to a truncated source without touching the output" do
+      data = @std_input_io.string
+      truncated = data.byteslice(0, data.bytesize - 20)
+      doc = HexaPDF::Document.new(io: StringIO.new(truncated))
+      output_io = StringIO.new('original'.b)
+      assert_raises(HexaPDF::SourceIncompleteError) do
+        HexaPDF::Writer.write(doc, output_io, incremental: true)
+      end
+      assert_equal('original', output_io.string)
+    end
+
+    it "distinguishes a source that needed cross-reference reconstruction" do
+      data = @std_input_io.string.sub(/xref\n0 3/, "xref\n0 1")
+      doc = HexaPDF::Document.new(io: StringIO.new(data))
+      assert(doc.revisions.parser.reconstructed?)
+      output_io = StringIO.new(''.b)
+      error = assert_raises(HexaPDF::SourceIncompleteError) do
+        HexaPDF::Writer.write(doc, output_io, incremental: true)
+      end
+      assert_match(/reconstruction/, error.message)
+      assert_empty(output_io.string)
+    end
+
+    it "raises an output error if the output stops accepting data and leaves the old revision" do
+      data = @std_input_io.string
+      doc = HexaPDF::Document.new(io: StringIO.new(data))
+      doc.pages.add
+      output_io = ShortOutputIO.new(data.bytesize + 20)
+      assert_raises(HexaPDF::OutputIncompleteError) do
+        HexaPDF::Writer.write(doc, output_io, incremental: true)
+      end
+      assert_equal(0, output_io.inner.size)
+      assert_equal(0, output_io.size)
+    end
+
+    it "raises an output error if the output raises while writing" do
+      data = @std_input_io.string
+      doc = HexaPDF::Document.new(io: StringIO.new(data))
+      doc.pages.add
+      output_io = ShortOutputIO.new(data.bytesize + 20, raise_on_overflow: true)
+      assert_raises(HexaPDF::OutputIncompleteError) do
+        HexaPDF::Writer.write(doc, output_io, incremental: true)
+      end
+      assert_equal(0, output_io.inner.size)
+      assert_equal(0, output_io.size)
+    end
+
+    it "produces a readable update with consistent page count, revisions and object digest" do
+      data = @std_input_io.string
+      doc = HexaPDF::Document.new(io: StringIO.new(data))
+      assert_equal(3, doc.revisions.count)
+      doc.pages.add
+      output_io = StringIO.new(''.b)
+      HexaPDF::Writer.write(doc, output_io, incremental: true)
+
+      reopened = HexaPDF::Document.new(io: output_io)
+      assert_equal(4, reopened.revisions.count)
+      expected_pages = doc.pages.count
+      assert_equal(1, expected_pages)
+      assert_equal(expected_pages, reopened.pages.count)
+
+      digest = lambda do |document|
+        document.revisions.each.flat_map do |rev|
+          rev.each.map {|obj| [obj.oid, obj.gen, obj.value.inspect] }
+        end.sort
+      end
+      reopened_digest = digest.call(reopened)
+      assert_equal(reopened_digest, digest.call(HexaPDF::Document.new(io: output_io)))
     end
   end
 

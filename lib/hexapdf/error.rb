@@ -60,6 +60,21 @@ module HexaPDF
 
   end
 
+  # Raised when the source document of an incremental update is itself incomplete, i.e. it can't be
+  # proven that all bytes belonging to the last revision were present when it was read.
+  #
+  # This is different from OutputIncompleteError which signals that the *new* output could not be
+  # fully written. A document that raises this error must not be used as the base of an incremental
+  # update because the resulting file would silently reference missing data.
+  class SourceIncompleteError < Error; end
+
+  # Raised when an incremental update could not be written completely, i.e. the produced output
+  # doesn't contain all bytes that were meant to be written.
+  #
+  # The existing file (or the previously provable revision) is left untouched so that it can be
+  # recovered.
+  class OutputIncompleteError < Error; end
+
   # Raised when a filter encounters a problem during decoding or encoding.
   class FilterError < Error; end
 

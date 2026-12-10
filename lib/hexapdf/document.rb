@@ -816,7 +816,7 @@ module HexaPDF
       dispatch_message(:before_write)
 
       if file_or_io.kind_of?(String)
-        File.open(file_or_io, 'w+') {|file| Writer.write(self, file, incremental: incremental) }
+        write_to_file(file_or_io) {|file| Writer.write(self, file, incremental: incremental) }
       else
         Writer.write(self, file_or_io, incremental: incremental)
       end
@@ -830,6 +830,39 @@ module HexaPDF
       write(io, **args)
       io.string
     end
+
+    # Writes the document to the given file atomically.
+    #
+    # The document is first written to a temporary file in the same directory which is only renamed
+    # to the target name after the write succeeded. Therefore a failed or incomplete write never
+    # replaces an existing file, so the previously provable revision stays recoverable.
+    #
+    # If the target is a symlink, the document is written to the file the symlink points to while
+    # keeping the symlink intact.
+    def write_to_file(filename) #:yield: io
+      require 'tempfile'
+
+      target = File.expand_path(filename)
+      target = File.realpath(target) if File.symlink?(target)
+      dirname = File.dirname(target)
+      existing_mode = File.stat(target).mode if File.exist?(target)
+      tmp = Tempfile.new(['.hexapdf-write', '.tmp'], dirname)
+      begin
+        tmp.binmode
+        result = yield(tmp)
+        tmp.flush
+        tmp.fsync if tmp.respond_to?(:fsync)
+        tmp.close
+        File.chmod(existing_mode ? (existing_mode & 0o7777) : (0o666 & ~File.umask), tmp.path)
+        File.rename(tmp.path, target)
+        result
+      rescue Exception
+        tmp.close unless tmp.closed?
+        File.unlink(tmp.path) if File.exist?(tmp.path)
+        raise
+      end
+    end
+    private :write_to_file
 
     def inspect #:nodoc:
       "<#{self.class.name}:#{object_id}>"

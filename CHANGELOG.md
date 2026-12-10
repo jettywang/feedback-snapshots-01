@@ -1,3 +1,22 @@
+## Unreleased
+
+### Added
+
+* [HexaPDF::Parser#verify_source_completeness!] which proves that the source
+  document of an incremental update is complete
+* [HexaPDF::SourceIncompleteError] and [HexaPDF::OutputIncompleteError] to
+  distinguish an incomplete *source* from an incompletely written *output*
+
+### Fixed
+
+* [HexaPDF::Writer#write_incremental] to refuse appending to an incomplete
+  source file instead of silently producing a broken update
+* [HexaPDF::Writer#write_incremental] to detect a short write and to remove a
+  partially written update, keeping the previous revision recoverable
+* [HexaPDF::Document#write] to write files atomically so that a failed write
+  doesn't replace an existing file
+
+
 ## 1.11.1 - 2026-10-06
 
 ### Changed
