@@ -104,6 +104,14 @@ Fixes
 * Fixed :meth:`Dataset.to_json() <pydicom.dataset.Dataset.to_json>` adding an empty
   ``"Value"`` array for empty sequences, which should have no ``"Value"`` as per
   :dcm:`Part 18, Annex F.2.5 <part18/sect_F.2.5.html>`.
+* A truncated undefined length sequence no longer causes the elements read before the
+  end of file to be lost or misinterpreted as members of an enclosing dataset. The
+  partially read sequence, items and parent elements are retained, a single warning is
+  emitted reporting the truncation boundary, and the affected
+  :class:`~pydicom.dataset.Dataset` and :class:`~pydicom.dataelem.DataElement` objects
+  expose ``is_truncated`` and ``truncation_reason`` attributes. A truncated sequence
+  item header now raises :class:`EOFError` instead of :class:`OSError`; in
+  ``reading_validation_mode = RAISE`` the :class:`EOFError` propagates as before.
 
 
 Enhancements

@@ -155,6 +155,12 @@ class DataElement:  # noqa: PLW1641
     is_undefined_length : bool
         Indicates whether the length field for the element was ``0xFFFFFFFFL``
         (ie undefined).
+    is_truncated : bool
+        Indicates whether reading the element's value stopped because the end
+        of file was reached before an undefined length sequence was complete.
+    truncation_reason : str or None
+        When ``is_truncated`` is ``True``, a description of where the end of
+        file was encountered; otherwise ``None``.
     maxBytesToDisplay : int
         For string display, elements with values containing data which is
         longer than this value will display ``"array of # bytes"``
@@ -176,6 +182,11 @@ class DataElement:  # noqa: PLW1641
     maxBytesToDisplay = 16
     showVR = True
     is_raw = False
+    # True if reading the element's value stopped because the file ended
+    #   before the element (e.g. an undefined length sequence) was complete
+    is_truncated = False
+    # When ``is_truncated`` is True, a description of the end of file
+    truncation_reason: str | None = None
 
     def __init__(
         self,

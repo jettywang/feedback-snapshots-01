@@ -1,7 +1,11 @@
 # Copyright 2008-2018 pydicom authors. See LICENSE file for details.
 """Module for pydicom exception classes"""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:  # pragma: no cover
+    from pydicom.dataset import Dataset
+    from pydicom.sequence import Sequence
 
 
 class InvalidDicomError(Exception):
@@ -24,3 +28,23 @@ class BytesLengthException(Exception):
     """Exception that is raised for an unexpected number of bytes."""
 
     pass
+
+
+class TruncatedDatasetError(EOFError):
+    """An :class:`EOFError` raised when reading reaches the end of file before
+    a dataset or sequence item is complete.
+
+    It optionally carries the partially read objects so the caller can retain
+    the data that was successfully read before the truncation.
+    """
+
+    def __init__(
+        self,
+        *args: Any,
+        partial_dataset: "Dataset | None" = None,
+        partial_sequence: "Sequence | None" = None,
+    ) -> None:
+        super().__init__(*args)
+        self.partial_dataset = partial_dataset
+        self.partial_sequence = partial_sequence
+

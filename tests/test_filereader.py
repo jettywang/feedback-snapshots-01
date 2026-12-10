@@ -9,9 +9,11 @@ import os
 import shutil
 from pathlib import Path
 from struct import unpack
+import struct
 import sys
 import tempfile
 import time
+import warnings
 import zlib
 
 import pytest
@@ -1039,12 +1041,12 @@ class TestReader:
         ) in caplog.text
 
     def test_sequence_item_truncated_header(self):
-        """Test a truncated sequence item header raises OSError"""
-        with pytest.raises(OSError, match="No tag to read at file position"):
+        """Test a truncated sequence item header raises EOFError"""
+        with pytest.raises(EOFError, match="Unexpected end of file"):
             read_sequence_item(BytesIO(b"\xfe\xff"), True, True, "iso8859")
 
     def test_sequence_item_keyboard_interrupt(self):
-        """Test KeyboardInterrupt is not converted to OSError"""
+        """Test KeyboardInterrupt is not converted to EOFError"""
 
         class InterruptedIO(BytesIO):
             def read(self, size=-1):
@@ -1885,6 +1887,163 @@ class TestReadTruncatedFile:
         data = self._truncated_inside_element_length()
         with pytest.warns(UserWarning, match="Unexpected end of file"):
             dcmread(BytesIO(data), force=True)
+
+
+class TestTruncatedSequence:
+    """Tests for undefined length sequences that are truncated by end of file."""
+
+    @staticmethod
+    def _implicit_element(group: int, element: int, value: bytes) -> bytes:
+        return struct.pack("<HHL", group, element, len(value)) + value
+
+    @staticmethod
+    def _undefined_sq(group: int, element: int) -> bytes:
+        return struct.pack("<HHL", group, element, 0xFFFFFFFF)
+
+    ITEM_UNDEFINED = struct.pack("<HHL", 0xFFFE, 0xE000, 0xFFFFFFFF)
+    ITEM_DELIMITER = struct.pack("<HHL", 0xFFFE, 0xE00D, 0)
+    SEQUENCE_DELIMITER = struct.pack("<HHL", 0xFFFE, 0xE0DD, 0)
+
+    def _nested_truncated_stream(self) -> bytes:
+        # Outer element, then an outer SQ containing a nested SQ; the file
+        #   ends inside the nested item without any delimiter
+        return b"".join(
+            [
+                self._implicit_element(0x0010, 0x0010, b"OUTER^NAME"),
+                self._undefined_sq(0x0008, 0x1115),
+                self.ITEM_UNDEFINED,
+                self._implicit_element(0x0008, 0x0005, b"ISO_IR 100"),
+                self._undefined_sq(0x0040, 0x0275),
+                self.ITEM_UNDEFINED,
+                self._implicit_element(0x0020, 0x000D, b"1.2.3.4"),
+            ]
+        )
+
+    def _nested_healthy_stream(self) -> bytes:
+        # The same structure, correctly terminated, plus an outer element that
+        #   uses the same tag as the one nested in the sequence
+        return b"".join(
+            [
+                self._implicit_element(0x0010, 0x0010, b"OUTER^NAME"),
+                self._undefined_sq(0x0008, 0x1115),
+                self.ITEM_UNDEFINED,
+                self._implicit_element(0x0008, 0x0005, b"ISO_IR 100"),
+                self._undefined_sq(0x0040, 0x0275),
+                self.ITEM_UNDEFINED,
+                self._implicit_element(0x0020, 0x000D, b"1.2.3.4"),
+                self.ITEM_DELIMITER,
+                self.SEQUENCE_DELIMITER,
+                self.ITEM_DELIMITER,
+                self.SEQUENCE_DELIMITER,
+                self._implicit_element(0x0020, 0x000D, b"1.2.3.4.5"),
+            ]
+        )
+
+    def test_healthy_stream_unchanged(self):
+        """A complete nested sequence reads with no truncation state."""
+        ds = read_dataset(
+            DicomBytesIO(self._nested_healthy_stream()), True, True
+        )
+        assert ds.is_truncated is False
+        assert ds.truncation_reason is None
+        assert not ds[0x00081115].is_truncated
+        # the outer element is distinct from the nested one
+        assert ds[0x0020000D].value == "1.2.3.4.5"
+        nested = ds[0x00081115].value[0][0x00400275]
+        assert nested.value[0][0x0020000D].value == "1.2.3.4"
+
+    def test_truncated_nested_sequence_retains_hierarchy(self):
+        """Parent fields and the nested sequence survive truncation."""
+        with pytest.warns(UserWarning, match="Unexpected end of file"):
+            ds = read_dataset(
+                DicomBytesIO(self._nested_truncated_stream()), True, True
+            )
+
+        assert ds.is_truncated is True
+        assert ds.truncation_reason is not None
+        # the complete outer element is retained
+        assert ds.PatientName == "OUTER^NAME"
+        # no fabricated outer element, so no duplicate tag at the top level
+        assert 0x0020000D not in ds
+
+        outer_sq = ds[0x00081115]
+        assert outer_sq.is_truncated is True
+        item = outer_sq.value[0]
+        assert item.is_truncated is True
+        nested_sq = item[0x00400275]
+        assert nested_sq.is_truncated is True
+        # the element fully read before truncation is retained
+        assert nested_sq.value[0][0x0020000D].value == "1.2.3.4"
+
+    def test_truncation_warns_only_once(self):
+        """Nested levels do not emit duplicate warnings."""
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            read_dataset(
+                DicomBytesIO(self._nested_truncated_stream()), True, True
+            )
+        truncation_warnings = [
+            str(w.message)
+            for w in record
+            if issubclass(w.category, UserWarning)
+            and "Unexpected end of file" in str(w.message)
+        ]
+        assert len(truncation_warnings) == 1
+
+    def test_truncation_raises_in_strict_mode(self, enforce_valid_values):
+        """In RAISE mode the truncation still propagates an EOFError."""
+        with pytest.raises(EOFError, match="Unexpected end of file"):
+            read_dataset(
+                DicomBytesIO(self._nested_truncated_stream()), True, True
+            )
+
+    def test_sibling_items_are_retained(self):
+        """Items fully read before the truncated item are kept."""
+        stream = b"".join(
+            [
+                self._undefined_sq(0x0008, 0x1115),
+                self.ITEM_UNDEFINED,
+                self._implicit_element(0x0020, 0x000D, b"uid-0"),
+                self.ITEM_DELIMITER,
+                self.ITEM_UNDEFINED,
+                self._implicit_element(0x0020, 0x000D, b"uid-1"),
+                self.ITEM_DELIMITER,
+                # a third item whose header is truncated to three bytes
+                b"\xfe\xff\x00",
+            ]
+        )
+        with pytest.warns(UserWarning, match="Unexpected end of file"):
+            ds = read_dataset(DicomBytesIO(stream), True, True)
+
+        seq = ds[0x00081115]
+        assert seq.is_truncated is True
+        assert len(seq.value) == 2
+        assert seq.value[0][0x0020000D].value == "uid-0"
+        assert seq.value[1][0x0020000D].value == "uid-1"
+        assert all(not item.is_truncated for item in seq.value)
+
+    def test_truncated_value_keeps_partial_item(self):
+        """A short value read retains the partial item and marks it."""
+        complete = self._implicit_element(0x0008, 0x0005, b"ISO_IR 100")
+        truncated_value = self._implicit_element(
+            0x0010, 0x0010, b"abcdefgh"
+        )[:-3]
+        item_content = complete + truncated_value
+        stream = b"".join(
+            [
+                self._undefined_sq(0x0008, 0x1115),
+                struct.pack("<HHL", 0xFFFE, 0xE000, len(item_content)),
+                item_content,
+            ]
+        )
+        with pytest.warns(UserWarning, match="Unexpected end of file"):
+            ds = read_dataset(DicomBytesIO(stream), False, True)
+
+        item = ds[0x00081115].value[0]
+        assert item.is_truncated is True
+        assert item.SpecificCharacterSet == "ISO_IR 100"
+        # the partially read element is not fabricated away
+        assert 0x00100010 in item
 
 
 class TestFileLike:

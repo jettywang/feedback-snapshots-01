@@ -2,6 +2,7 @@
 """Read a dicom media file"""
 
 # Need zlib and io.BytesIO for deflate-compressed file
+import contextvars
 import os
 from struct import Struct, unpack
 from typing import BinaryIO, Any, cast
@@ -19,7 +20,7 @@ from pydicom.dataelem import (
     empty_value_for_VR,
 )
 from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
-from pydicom.errors import InvalidDicomError
+from pydicom.errors import InvalidDicomError, TruncatedDatasetError
 from pydicom.filebase import ReadableBuffer, DicomBytesIO
 from pydicom.fileutil import (
     read_undefined_length_value,
@@ -43,6 +44,19 @@ from pydicom.valuerep import EXPLICIT_VR_LENGTH_32, VR as VR_
 
 
 ENCODED_VR = {vr.encode(default_encoding) for vr in VR_}
+
+# Holds the truncation reasons already warned about for the dataset currently
+#   being read; nested datasets share it so a truncation unwinding through
+#   several sequence levels is only reported once
+_truncation_warnings: contextvars.ContextVar[set[str] | None] = contextvars.ContextVar(
+    "_truncation_warnings", default=None
+)
+
+# Carries the reason of a short value read from the element generator to the
+#   dataset that consumes it, without changing the RawDataElement structure
+_pending_truncation: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "_pending_truncation", default=None
+)
 
 # disable some code complexity checks due to performance-relevant code
 # ruff: noqa: C901, PLR0912, PLR0915
@@ -242,6 +256,8 @@ def data_element_generator(
                 fp_seek(fp_tell() + length)
                 continue
 
+            value_truncated = False
+            truncation_reason = None
             if (
                 defer_size is not None
                 and length > defer_size
@@ -260,6 +276,13 @@ def data_element_generator(
                     if length > 0
                     else cast(bytes | None, empty_value_for_VR(vr, raw=True))
                 )
+                if length > 0 and len(cast(bytes, value)) < length:
+                    value_truncated = True
+                    truncation_reason = (
+                        f"Unexpected end of file reading {length} byte value for "
+                        f"element {BaseTag(tag)} at file position {value_tell:X} - "
+                        f"only {len(cast(bytes, value))} bytes were available"
+                    )
                 if debugging:
                     dotdot = "..." if length > 20 else "   "
                     displayed_value = value[:20] if value else b""
@@ -275,6 +298,12 @@ def data_element_generator(
                 # Store the encoding value in the generator
                 # for use with future elements (SQs)
                 encoding = convert_encodings(encoding)
+
+            # A short value read keeps the bytes that were available (so a
+            #   truncated element is retained) and signals the truncation to
+            #   the consuming dataset through the context
+            if value_truncated:
+                _pending_truncation.set(truncation_reason)
 
             yield RawDataElement(
                 BaseTag(tag),
@@ -317,9 +346,32 @@ def data_element_generator(
                         f"{fp_tell():08X}: Reading/parsing undefined length sequence"
                     )
 
-                seq = read_sequence(
-                    fp, is_implicit_VR, is_little_endian, length, encoding
-                )
+                try:
+                    seq = read_sequence(
+                        fp, is_implicit_VR, is_little_endian, length, encoding
+                    )
+                except TruncatedDatasetError as details:
+                    # The sequence (or one of its nested items/sequences) ran
+                    #   into the end of file. Keep the items already read and
+                    #   mark the element as truncated before letting the
+                    #   enclosing dataset handle the truncation, so that the
+                    #   sequence and its complete parent fields are not lost.
+                    seq = details.partial_sequence
+                    if seq is None:  # pragma: no cover - invariant of read_sequence
+                        raise
+                    seq_elem = DataElement(
+                        BaseTag(tag),
+                        vr,
+                        seq,
+                        value_tell,
+                        is_undefined_length=True,
+                    )
+                    seq_elem.is_truncated = True
+                    seq_elem.truncation_reason = str(details)
+                    yield seq_elem
+                    # Re-raise so the enclosing dataset reports the boundary
+                    raise
+
                 if has_tag_set and tag not in tag_set:
                     continue
 
@@ -514,6 +566,13 @@ def read_dataset(
         fp, is_implicit_VR, is_little_endian, stop_when, is_sequence=not at_top_level
     )
     fp.seek(fp_start)
+
+    # Each top-level read gets a fresh set of already-reported truncation
+    #   reasons; nested datasets reuse it through the context
+    warnings_token = None
+    if at_top_level and _truncation_warnings.get() is None:
+        warnings_token = _truncation_warnings.set(set())
+
     de_gen = data_element_generator(
         fp,
         is_implicit_VR,
@@ -524,30 +583,62 @@ def read_dataset(
         specific_tags,
     )
 
+    truncated = False
+    truncation_reason: str | None = None
     try:
         if bytelength is None:
             for elem in de_gen:
                 if (tag := elem.tag) in raw_data_elements:
                     _warn_duplicate_elem(elem, raw_data_elements[tag], is_implicit_VR)
-                    continue
+                else:
+                    raw_data_elements[tag] = elem
 
-                raw_data_elements[tag] = elem
+                # A short value read retains its element (stored above) but
+                #   signals the truncation through the context; raise so
+                #   enclosing datasets report the boundary.
+                pending = _pending_truncation.get()
+                if pending is not None:
+                    _pending_truncation.set(None)
+                    raise TruncatedDatasetError(pending)
         else:
             while fp_tell() - fp_start < bytelength:
                 elem = next(de_gen)
                 if (tag := elem.tag) in raw_data_elements:
                     _warn_duplicate_elem(elem, raw_data_elements[tag], is_implicit_VR)
-                    continue
+                else:
+                    raw_data_elements[tag] = elem
 
-                raw_data_elements[tag] = elem
+                pending = _pending_truncation.get()
+                if pending is not None:
+                    _pending_truncation.set(None)
+                    raise TruncatedDatasetError(pending)
     except StopIteration:
         pass
     except EOFError as details:
         if config.settings.reading_validation_mode == config.RAISE:
+            if warnings_token is not None:
+                _truncation_warnings.reset(warnings_token)
             raise
         filename = getattr(fp, "name", "<no filename>")
-        msg = f"{details} in file {filename}"
-        warn_and_log(msg, UserWarning)
+        end_position = fp_tell()
+        reason = str(details)
+        msg = (
+            f"{reason} in file {filename} - the dataset starting at file "
+            f"position {fp_start:X} is truncated at file position {end_position:X}; "
+            f"the {len(raw_data_elements)} element(s) read before the end of file "
+            "are retained"
+        )
+        # Nested datasets re-raise the same truncation as they unwind; only
+        #   the first dataset to handle a given truncation emits a warning.
+        warned = _truncation_warnings.get()
+        if warned is None:
+            warned = set()
+            _truncation_warnings.set(warned)
+        if reason not in warned:
+            warn_and_log(msg, UserWarning)
+            warned.add(reason)
+        truncated = True
+        truncation_reason = reason
     except NotImplementedError as details:
         logger.error(details)
 
@@ -564,6 +655,11 @@ def read_dataset(
 
     ds = Dataset(raw_data_elements, parent_encoding=parent_encoding)
     ds.set_original_encoding(is_implicit_VR, is_little_endian, encoding)
+    ds.is_truncated = truncated
+    ds.truncation_reason = truncation_reason
+    _pending_truncation.set(None)
+    if warnings_token is not None:
+        _truncation_warnings.reset(warnings_token)
     return ds
 
 
@@ -587,16 +683,29 @@ def read_sequence(
 
         fp_tell = fp.tell  # for speed in loop
         fpStart = fp_tell()
-        while (not bytelength) or (fp_tell() - fpStart < bytelength):
-            file_tell = fp_tell()
-            dataset = read_sequence_item(
-                fp, is_implicit_VR, is_little_endian, encoding, offset
-            )
-            if dataset is None:  # None is returned if hit Sequence Delimiter
-                break
+        try:
+            while (not bytelength) or (fp_tell() - fpStart < bytelength):
+                file_tell = fp_tell()
+                dataset = read_sequence_item(
+                    fp, is_implicit_VR, is_little_endian, encoding, offset
+                )
+                if dataset is None:  # None is returned if hit Sequence Delimiter
+                    break
 
-            dataset.file_tell = file_tell + offset
-            seq.append(dataset)
+                dataset.file_tell = file_tell + offset
+                seq.append(dataset)
+        except EOFError as details:
+            # Preserve the items read so far so the truncated sequence can
+            #   still be returned, then propagate the truncation upwards
+            if isinstance(details, TruncatedDatasetError) and details.partial_dataset:
+                details.partial_dataset.file_tell = file_tell + offset
+                seq.append(details.partial_dataset)
+
+            partial_sequence = Sequence(seq)
+            partial_sequence.is_undefined_length = is_undefined_length
+            raise TruncatedDatasetError(
+                str(details), partial_sequence=partial_sequence
+            ) from details
 
     sequence = Sequence(seq)
     sequence.is_undefined_length = is_undefined_length
@@ -616,8 +725,17 @@ def read_sequence_item(
     seq_item_tell = fp.tell() + offset
     tag_length_format = "<HHL" if is_little_endian else ">HHL"
 
+    bytes_read = fp.read(8)
+    if len(bytes_read) < 8:
+        # A short read here means the file ended in the middle of an item
+        #   header (or where the next item/delimiter was expected), so the
+        #   enclosing sequence/item is truncated rather than merely empty
+        raise TruncatedDatasetError(
+            "Unexpected end of file while reading a sequence item header at "
+            f"file position {fp.tell() + offset:X} - the sequence is truncated"
+        )
+
     try:
-        bytes_read = fp.read(8)
         group, element, length = unpack(tag_length_format, bytes_read)
     except Exception:
         raise OSError(f"No tag to read at file position {fp.tell() + offset:X}")
@@ -670,6 +788,16 @@ def read_sequence_item(
 
         if config.debugging:
             logger.debug(f"{fp.tell() + offset:08X}: Finished sequence item")
+
+    if ds.is_truncated:
+        # The item's dataset was truncated but the error was handled (WARN
+        #   mode). Attach the partially read item and re-raise so the
+        #   enclosing sequence stops here, retaining this and earlier items.
+        ds.seq_item_tell = seq_item_tell
+        raise TruncatedDatasetError(
+            ds.truncation_reason or "Unexpected end of file in sequence item",
+            partial_dataset=ds,
+        )
 
     ds.seq_item_tell = seq_item_tell
     return ds

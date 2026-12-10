@@ -407,6 +407,18 @@ class Dataset:  # noqa: PLW1641
         # True if the dataset is a sequence item with undefined length
         self.is_undefined_length_sequence_item = False
 
+        # True if reading the dataset stopped because the file ended before
+        #   the dataset (or an enclosing sequence) was complete
+        self.is_truncated = False
+        # When ``is_truncated`` is True, a description of where the end of
+        #   file was encountered; otherwise ``None``
+        self.truncation_reason: str | None = None
+
+        if args and isinstance(args[0], Dataset):
+            # preserve the truncation state of the dataset being copied
+            self.is_truncated = args[0].is_truncated
+            self.truncation_reason = args[0].truncation_reason
+
         # known private creator blocks
         self._private_blocks: dict[tuple[int, str], PrivateBlock] = {}
 
