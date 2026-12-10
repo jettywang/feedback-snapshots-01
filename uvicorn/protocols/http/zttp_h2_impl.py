@@ -24,7 +24,7 @@ from uvicorn._types import (
 )
 from uvicorn.config import Config
 from uvicorn.logging import TRACE_LOG_LEVEL
-from uvicorn.protocols.http.flow_control import HIGH_WATER_LIMIT, FlowControl, service_unavailable
+from uvicorn.protocols.http.flow_control import HIGH_WATER_LIMIT, FlowControl, InboundBodyBudget, service_unavailable
 from uvicorn.protocols.utils import get_client_addr, get_local_addr, get_path_with_query_string, get_remote_addr, is_ssl
 from uvicorn.server import ServerState
 
@@ -58,6 +58,8 @@ class ZttpH2Protocol(asyncio.Protocol):
         self.root_path = config.root_path
         self.asgi_version = config.asgi_version
         self.limit_concurrency = config.limit_concurrency
+        self.inbound_budget = server_state.inbound_body
+        self.inbound_body_limit = config.inbound_body_limit
         self.app_state = app_state
 
         # Timeouts
@@ -76,6 +78,7 @@ class ZttpH2Protocol(asyncio.Protocol):
         # Per-connection state
         self.transport: asyncio.Transport = None  # type: ignore[assignment]
         self.flow: FlowControl = None  # type: ignore[assignment]
+        self._budget_waiting = False
         self.server: tuple[str, int | None] | None = None
         self.client: tuple[str, int] | None = None
         self.scheme: Literal["http", "https"] | None = None
@@ -107,6 +110,7 @@ class ZttpH2Protocol(asyncio.Protocol):
 
     def connection_lost(self, exc: Exception | None) -> None:
         self.connections.discard(self)
+        self._release_budget()
 
         if self.logger.level <= TRACE_LOG_LEVEL:
             prefix = "%s:%d - " % self.client if self.client else ""
@@ -174,10 +178,14 @@ class ZttpH2Protocol(asyncio.Protocol):
                 if cycle is None or cycle.response_complete:
                     continue
                 cycle.body += event.data
+                cycle.buffered += len(event.data)
+                self.inbound_budget.charge(len(event.data))
                 # Unreachable until zttp grows its 64 KiB inbound flow-control
                 # windows, which cap how much body can buffer per stream.
                 if len(cycle.body) > HIGH_WATER_LIMIT:  # pragma: no cover
-                    self.flow.pause_reading()
+                    self.flow.pause_reading(FlowControl.BODY)
+                if not self.inbound_budget.has_room():
+                    self._pause_for_budget()
                 cycle.message_event.set()
             elif isinstance(event, zttp.EndOfMessage):
                 cycle = self.cycles.get(event.stream_id)
@@ -246,6 +254,7 @@ class ZttpH2Protocol(asyncio.Protocol):
             stream=self.conn.stream(event.stream_id),
             transport=self.transport,
             flow=self.flow,
+            inbound_budget=self.inbound_budget,
             logger=self.logger,
             access_logger=self.access_logger,
             access_log=self.access_log,
@@ -280,17 +289,52 @@ class ZttpH2Protocol(asyncio.Protocol):
                 self.flow.pause_writing()
         self.on_stream_closed()
 
+    def _pause_for_budget(self) -> None:
+        if not self._budget_waiting:
+            self._budget_waiting = True
+            self.inbound_budget.wait(self._on_budget_available)
+        self.flow.pause_reading(FlowControl.BUDGET)
+
+    def _on_budget_available(self) -> None:
+        if not self.inbound_budget.has_room():
+            # Another stream filled the reclaimed room first; keep waiting.
+            self._budget_waiting = False
+            self._pause_for_budget()
+            return
+        self._budget_waiting = False
+        self.resume_reading_if_idle()
+
+    def _release_stream_budget(self, cycle: RequestResponseCycle) -> None:
+        if cycle.buffered:
+            self.inbound_budget.credit(cycle.buffered)
+            cycle.buffered = 0
+            cycle.body = bytearray()
+
+    def _release_budget(self) -> None:
+        for cycle in self.cycles.values():
+            self._release_stream_budget(cycle)
+        if self._budget_waiting:
+            self._budget_waiting = False
+            self.inbound_budget.unwait(self._on_budget_available)
+
     def resume_reading_if_idle(self) -> None:
-        """Resume reads only if no stream is over the body buffer high-water
-        mark; otherwise a slow stream's buffer would keep growing while a fast
-        peer ships frames on a sibling stream."""
+        """Resume reads only if body buffers are within their limits; a slow
+        stream's buffer must not keep growing while a fast peer ships frames
+        on a sibling stream."""
+        if self.inbound_budget.has_room():
+            self._budget_waiting = False
+            self.flow.resume_reading(FlowControl.BUDGET)
+        elif not self._budget_waiting:
+            self._pause_for_budget()
         for cycle in self.cycles.values():
             if len(cycle.body) > HIGH_WATER_LIMIT:
                 return
-        self.flow.resume_reading()
+        self.flow.resume_reading(FlowControl.BODY)
 
     def on_response_complete(self, stream_id: int) -> None:
-        if self.cycles.pop(stream_id, None) is not None:
+        cycle = self.cycles.pop(stream_id, None)
+        if cycle is not None:
+            self._release_stream_budget(cycle)
             self.on_stream_closed()
 
     def on_app_done(self, task: asyncio.Task[None]) -> None:
@@ -370,6 +414,7 @@ class RequestResponseCycle:
         stream: zttp.Stream,
         transport: asyncio.Transport,
         flow: FlowControl,
+        inbound_budget: InboundBodyBudget,
         logger: logging.Logger,
         access_logger: logging.Logger,
         access_log: bool,
@@ -383,6 +428,7 @@ class RequestResponseCycle:
         self.stream = stream
         self.transport = transport
         self.flow = flow
+        self.inbound_budget = inbound_budget
         self.logger = logger
         self.access_logger = access_logger
         self.access_log = access_log
@@ -396,6 +442,7 @@ class RequestResponseCycle:
 
         # Request state
         self.body = bytearray()
+        self.buffered = 0
         self.more_body = True
 
         # Response state
@@ -583,4 +630,7 @@ class RequestResponseCycle:
 
         message: HTTPRequestEvent = {"type": "http.request", "body": bytes(self.body), "more_body": self.more_body}
         self.body = bytearray()
+        if self.buffered:
+            self.inbound_budget.credit(self.buffered)
+            self.buffered = 0
         return message

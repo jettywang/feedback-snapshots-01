@@ -306,6 +306,23 @@ def _parse_headers(ctx: click.Context, param: click.Parameter, value: tuple[str,
     " seconds old, minus a random jitter of up to 10%.",
 )
 @click.option(
+    "--inbound-body-limit",
+    type=str,
+    default=str(8 * 1024 * 1024),
+    help="Maximum bytes of request body buffered across all connections before Uvicorn pauses"
+    " reading from slow uploads. Prevents a burst of uploads from occupying the process."
+    " Use 0 to reject any buffered body, or 'off' to disable the shared ceiling.",
+    show_default=True,
+)
+@click.option(
+    "--inbound-body-limit-control-file",
+    type=str,
+    default=None,
+    help="Path to a control file holding the live inbound body limit in bytes (a non-negative"
+    " integer, or 'off' to disable). Polled by the serving process, so the limit can be changed"
+    " without restarting.",
+)
+@click.option(
     "--timeout-keep-alive",
     type=int,
     default=5,
@@ -448,6 +465,8 @@ def main(
     limit_max_requests: int,
     limit_max_requests_jitter: int,
     limit_connection_max_age: int | None,
+    inbound_body_limit: str,
+    inbound_body_limit_control_file: str | None,
     timeout_keep_alive: int,
     timeout_graceful_shutdown: int | None,
     timeout_worker_healthcheck: int,
@@ -502,6 +521,8 @@ def main(
         limit_max_requests=limit_max_requests,
         limit_max_requests_jitter=limit_max_requests_jitter,
         limit_connection_max_age=limit_connection_max_age,
+        inbound_body_limit=inbound_body_limit,
+        inbound_body_limit_control_file=inbound_body_limit_control_file,
         timeout_keep_alive=timeout_keep_alive,
         timeout_graceful_shutdown=timeout_graceful_shutdown,
         timeout_worker_healthcheck=timeout_worker_healthcheck,
@@ -559,6 +580,8 @@ def run(
     limit_max_requests: int | None = None,
     limit_max_requests_jitter: int = 0,
     limit_connection_max_age: int | None = None,
+    inbound_body_limit: int | None = 8 * 1024 * 1024,
+    inbound_body_limit_control_file: str | os.PathLike[str] | None = None,
     timeout_keep_alive: int = 5,
     timeout_graceful_shutdown: int | None = None,
     timeout_worker_healthcheck: int = 5,
@@ -617,6 +640,8 @@ def run(
         limit_max_requests=limit_max_requests,
         limit_max_requests_jitter=limit_max_requests_jitter,
         limit_connection_max_age=limit_connection_max_age,
+        inbound_body_limit=inbound_body_limit,
+        inbound_body_limit_control_file=inbound_body_limit_control_file,
         timeout_keep_alive=timeout_keep_alive,
         timeout_graceful_shutdown=timeout_graceful_shutdown,
         timeout_worker_healthcheck=timeout_worker_healthcheck,

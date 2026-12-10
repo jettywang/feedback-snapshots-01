@@ -25,7 +25,14 @@ from uvicorn._types import (
 )
 from uvicorn.config import Config
 from uvicorn.logging import TRACE_LOG_LEVEL
-from uvicorn.protocols.http.flow_control import CLOSE_HEADER, HIGH_WATER_LIMIT, FlowControl, service_unavailable
+from uvicorn.protocols.http.flow_control import (
+    CLOSE_HEADER,
+    HIGH_WATER_LIMIT,
+    MAX_EVENTS_PER_TURN,
+    FlowControl,
+    InboundBodyBudget,
+    service_unavailable,
+)
 from uvicorn.protocols.utils import get_client_addr, get_local_addr, get_path_with_query_string, get_remote_addr, is_ssl
 from uvicorn.server import ServerState
 
@@ -67,6 +74,8 @@ class H11Protocol(asyncio.Protocol):
         self.root_path = config.root_path
         self.asgi_version = config.asgi_version
         self.limit_concurrency = config.limit_concurrency
+        self.inbound_budget = server_state.inbound_body
+        self.inbound_body_limit = config.inbound_body_limit
         self.app_state = app_state
 
         # Timeouts
@@ -85,6 +94,11 @@ class H11Protocol(asyncio.Protocol):
         # Per-connection state
         self.transport: asyncio.Transport = None  # type: ignore[assignment]
         self.flow: FlowControl = None  # type: ignore[assignment]
+        # Bounded parsing: a body framed in tiny chunks must not keep a single
+        # call inside ``handle_events`` long enough to starve the loop.
+        self._events_remaining = MAX_EVENTS_PER_TURN
+        self._events_yielded = False
+        self._budget_waiting = False
         self.server: tuple[str, int | None] | None = None
         self.client: tuple[str, int] | None = None
         self.scheme: Literal["http", "https"] | None = None
@@ -112,6 +126,7 @@ class H11Protocol(asyncio.Protocol):
 
     def connection_lost(self, exc: Exception | None) -> None:
         self.connections.discard(self)
+        self._discard_inbound_body()
 
         if self.logger.level <= TRACE_LOG_LEVEL:
             prefix = "%s:%d - " % self.client if self.client else ""
@@ -182,7 +197,29 @@ class H11Protocol(asyncio.Protocol):
         self.handle_events()
 
     def handle_events(self) -> None:
+        # ``handle_events`` is also re-entered from ``on_response_complete``
+        # for pipelined requests; a resume scheduled by an earlier turn must
+        # not double-enter the parse loop.
+        if self._events_yielded:
+            return
+        self._resume_events()
+
+    def _resume_events(self) -> None:
+        self._events_yielded = False
+        if self.transport.is_closing():
+            return
+        self._events_remaining = MAX_EVENTS_PER_TURN
+        self._handle_events()
+
+    def _handle_events(self) -> None:
         while True:
+            if self._events_remaining <= 0:
+                # Yield to the loop and continue from a fresh callback so a
+                # fragment flood cannot monopolize the event loop.
+                self._events_yielded = True
+                self.loop.call_soon(self._resume_events)
+                return
+            self._events_remaining -= 1
             try:
                 event = self.conn.next_event()
             except h11.RemoteProtocolError:
@@ -199,7 +236,7 @@ class H11Protocol(asyncio.Protocol):
                 # stop reading any more data, and ensure that at the end
                 # of the active request/response cycle we handle any
                 # events that have been buffered up.
-                self.flow.pause_reading()
+                self._pause_reading(FlowControl.PIPELINE)
                 break
 
             elif isinstance(event, h11.Request):
@@ -245,6 +282,7 @@ class H11Protocol(asyncio.Protocol):
                     conn=self.conn,
                     transport=self.transport,
                     flow=self.flow,
+                    inbound_budget=self.inbound_budget,
                     logger=self.logger,
                     access_logger=self.access_logger,
                     access_log=self.access_log,
@@ -266,20 +304,63 @@ class H11Protocol(asyncio.Protocol):
             elif isinstance(event, h11.Data):
                 if self.conn.our_state is h11.DONE:
                     continue
-                self.cycle.body += event.data
-                if len(self.cycle.body) > HIGH_WATER_LIMIT:
-                    self.flow.pause_reading()
+                self._buffer_body(event.data)
                 self.cycle.message_event.set()
 
             elif isinstance(event, h11.EndOfMessage):
                 if self.conn.our_state is h11.DONE:
-                    self.transport.resume_reading()
+                    self._resume_reading(FlowControl.PIPELINE)
                     self.conn.start_next_cycle()
                     continue
                 self.cycle.more_body = False
                 self.cycle.message_event.set()
                 if self.conn.their_state == h11.MUST_CLOSE:
                     break
+
+    # Inbound body budget
+    def _buffer_body(self, data: bytes) -> None:
+        self.cycle.body += data
+        self.cycle.buffered += len(data)
+        self.inbound_budget.charge(len(data))
+        if len(self.cycle.body) > HIGH_WATER_LIMIT:
+            self._pause_reading(FlowControl.BODY)
+        if not self.inbound_budget.has_room():
+            self._pause_reading(FlowControl.BUDGET)
+
+    def _pause_reading(self, reason: str) -> None:
+        if reason == FlowControl.BUDGET and not self._budget_waiting:
+            self._budget_waiting = True
+            self.inbound_budget.wait(self._on_budget_available)
+        self.flow.pause_reading(reason)
+
+    def _resume_reading(self, reason: str) -> None:
+        if reason == FlowControl.BUDGET and self._budget_waiting:
+            self._budget_waiting = False
+            self.inbound_budget.unwait(self._on_budget_available)
+        self.flow.resume_reading(reason)
+
+    def _on_budget_available(self) -> None:
+        if self.transport.is_closing():
+            self._budget_waiting = False
+            return
+        if not self.inbound_budget.has_room():
+            # Another connection claimed the reclaimed room first; stay
+            # queued instead of reading past the ceiling.
+            self.inbound_budget.wait(self._on_budget_available)
+            self._budget_waiting = True
+            return
+        self._budget_waiting = False
+        self.flow.resume_reading(FlowControl.BUDGET)
+
+    def _discard_inbound_body(self) -> None:
+        cycle = getattr(self, "cycle", None)
+        if cycle is not None and cycle.buffered:
+            self.inbound_budget.credit(cycle.buffered)
+            cycle.buffered = 0
+            cycle.body = bytearray()
+        if self._budget_waiting:
+            self._budget_waiting = False
+            self.inbound_budget.unwait(self._on_budget_available)
 
     def handle_websocket_upgrade(self, event: h11.Request) -> None:
         if self.logger.level <= TRACE_LOG_LEVEL:  # pragma: full coverage
@@ -329,8 +410,11 @@ class H11Protocol(asyncio.Protocol):
 
         self.timeout_keep_alive_task = self.loop.call_later(self.timeout_keep_alive, self.timeout_keep_alive_handler)
 
-        # Unpause data reads if needed.
-        self.flow.resume_reading()
+        # Unpause data reads if needed. Body bytes the application did not
+        # consume are dropped here, so their budget is released too.
+        self._discard_inbound_body()
+        self._resume_reading(FlowControl.BUDGET)
+        self.flow.resume_reading(FlowControl.BODY)
 
         # Unblock any pipelined events.
         if self.conn.our_state is h11.DONE and self.conn.their_state is h11.DONE:
@@ -378,6 +462,7 @@ class RequestResponseCycle:
         conn: h11.Connection,
         transport: asyncio.Transport,
         flow: FlowControl,
+        inbound_budget: InboundBodyBudget,
         logger: logging.Logger,
         access_logger: logging.Logger,
         access_log: bool,
@@ -389,6 +474,7 @@ class RequestResponseCycle:
         self.conn = conn
         self.transport = transport
         self.flow = flow
+        self.inbound_budget = inbound_budget
         self.logger = logger
         self.access_logger = access_logger
         self.access_log = access_log
@@ -403,6 +489,7 @@ class RequestResponseCycle:
 
         # Request state
         self.body = bytearray()
+        self.buffered = 0
         self.more_body = True
 
         # Response state
@@ -535,7 +622,10 @@ class RequestResponseCycle:
             self.waiting_for_100_continue = False
 
         if not self.disconnected and not self.response_complete:
-            self.flow.resume_reading()
+            # Only the per-connection high-water pause is released by the
+            # application asking for the next chunk; the shared budget stays
+            # in force until the bytes are actually handed over below.
+            self.flow.resume_reading(FlowControl.BODY)
             await self.message_event.wait()
             self.message_event.clear()
 
@@ -544,4 +634,8 @@ class RequestResponseCycle:
 
         message: HTTPRequestEvent = {"type": "http.request", "body": bytes(self.body), "more_body": self.more_body}
         self.body = bytearray()
+        # Releasing the buffered bytes may let a paused upload continue.
+        if self.buffered:
+            self.inbound_budget.credit(self.buffered)
+            self.buffered = 0
         return message

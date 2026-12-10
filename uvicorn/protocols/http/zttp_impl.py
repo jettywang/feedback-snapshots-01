@@ -23,7 +23,13 @@ from uvicorn._types import (
 )
 from uvicorn.config import Config
 from uvicorn.logging import TRACE_LOG_LEVEL
-from uvicorn.protocols.http.flow_control import CLOSE_HEADER, HIGH_WATER_LIMIT, FlowControl, service_unavailable
+from uvicorn.protocols.http.flow_control import (
+    CLOSE_HEADER,
+    HIGH_WATER_LIMIT,
+    FlowControl,
+    InboundBodyBudget,
+    service_unavailable,
+)
 from uvicorn.protocols.utils import get_client_addr, get_local_addr, get_path_with_query_string, get_remote_addr, is_ssl
 from uvicorn.server import ServerState
 
@@ -50,6 +56,8 @@ class ZttpProtocol(asyncio.Protocol):
         self.root_path = config.root_path
         self.asgi_version = config.asgi_version
         self.limit_concurrency = config.limit_concurrency
+        self.inbound_budget = server_state.inbound_body
+        self.inbound_body_limit = config.inbound_body_limit
         self.app_state = app_state
 
         # Timeouts
@@ -68,6 +76,7 @@ class ZttpProtocol(asyncio.Protocol):
         # Per-connection state
         self.transport: asyncio.Transport = None  # type: ignore[assignment]
         self.flow: FlowControl = None  # type: ignore[assignment]
+        self._budget_waiting = False
         self.server: tuple[str, int | None] | None = None
         self.client: tuple[str, int] | None = None
         self.scheme: Literal["http", "https"] | None = None
@@ -95,6 +104,7 @@ class ZttpProtocol(asyncio.Protocol):
 
     def connection_lost(self, exc: Exception | None) -> None:
         self.connections.discard(self)
+        self._discard_inbound_body()
 
         if self.logger.level <= TRACE_LOG_LEVEL:
             prefix = "%s:%d - " % self.client if self.client else ""
@@ -220,8 +230,12 @@ class ZttpProtocol(asyncio.Protocol):
             elif isinstance(event, zttp.Data):
                 if self.cycle is not None and not self.cycle.response_complete:
                     self.cycle.body += event.data
+                    self.cycle.buffered += len(event.data)
+                    self.inbound_budget.charge(len(event.data))
                     if len(self.cycle.body) > HIGH_WATER_LIMIT:
-                        self.flow.pause_reading()
+                        self.flow.pause_reading(FlowControl.BODY)
+                    if not self.inbound_budget.has_room():
+                        self._pause_for_budget()
                     self.cycle.message_event.set()
 
             elif isinstance(event, zttp.EndOfMessage):
@@ -281,8 +295,11 @@ class ZttpProtocol(asyncio.Protocol):
 
         self.timeout_keep_alive_task = self.loop.call_later(self.timeout_keep_alive, self.timeout_keep_alive_handler)
 
-        # Unpause data reads if needed.
-        self.flow.resume_reading()
+        # Unpause data reads if needed. Body bytes the application did not
+        # consume are dropped here, so their budget is released too.
+        self._discard_inbound_body()
+        self.flow.resume_reading(FlowControl.BUDGET)
+        self.flow.resume_reading(FlowControl.BODY)
 
         # Do not reset the parser until the complete request body has arrived.
         # An application may respond before consuming it; any remaining body
@@ -293,6 +310,36 @@ class ZttpProtocol(asyncio.Protocol):
                 self.handle_events(self.conn.next_event())
             except zttp.RemoteProtocolError:  # pragma: no cover
                 self.handle_remote_protocol_error()
+
+    def _pause_for_budget(self) -> None:
+        if not self._budget_waiting:
+            self._budget_waiting = True
+            self.inbound_budget.wait(self._on_budget_available)
+        self.flow.pause_reading(FlowControl.BUDGET)
+
+    def _on_budget_available(self) -> None:
+        if self.transport.is_closing():
+            self._budget_waiting = False
+            return
+        if not self.inbound_budget.has_room():
+            self.inbound_budget.wait(self._on_budget_available)
+            self._budget_waiting = True
+            return
+        self._budget_waiting = False
+        self.flow.resume_reading(FlowControl.BUDGET)
+
+    def _discard_inbound_body(self) -> None:
+        cycle = getattr(self, "cycle", None)
+        if cycle is not None and cycle.buffered:
+            self.inbound_budget.credit(cycle.buffered)
+            cycle.buffered = 0
+        for queued_cycle, _ in getattr(self, "pipeline", ()):
+            if queued_cycle.buffered:
+                self.inbound_budget.credit(queued_cycle.buffered)
+                queued_cycle.buffered = 0
+        if self._budget_waiting:
+            self._budget_waiting = False
+            self.inbound_budget.unwait(self._on_budget_available)
 
     def shutdown(self) -> None:
         """
@@ -331,6 +378,7 @@ class RequestResponseCycle:
         conn: zttp.H1Connection,
         transport: asyncio.Transport,
         flow: FlowControl,
+        inbound_budget: InboundBodyBudget,
         logger: logging.Logger,
         access_logger: logging.Logger,
         access_log: bool,
@@ -343,6 +391,7 @@ class RequestResponseCycle:
         self.conn = conn
         self.transport = transport
         self.flow = flow
+        self.inbound_budget = inbound_budget
         self.logger = logger
         self.access_logger = access_logger
         self.access_log = access_log
@@ -357,6 +406,7 @@ class RequestResponseCycle:
 
         # Request state
         self.body = bytearray()
+        self.buffered = 0
         self.more_body = True
 
         # Response state
@@ -538,7 +588,7 @@ class RequestResponseCycle:
             self.waiting_for_100_continue = False
 
         if not self.disconnected and not self.response_complete:
-            self.flow.resume_reading()
+            self.flow.resume_reading(FlowControl.BODY)
             await self.message_event.wait()
             self.message_event.clear()
 
@@ -547,4 +597,7 @@ class RequestResponseCycle:
 
         message: HTTPRequestEvent = {"type": "http.request", "body": bytes(self.body), "more_body": self.more_body}
         self.body = bytearray()
+        if self.buffered:
+            self.inbound_budget.credit(self.buffered)
+            self.buffered = 0
         return message

@@ -30,6 +30,12 @@ If the write buffer passes a high water mark, then Uvicorn ensures the ASGI `sen
 
 Uvicorn will pause reading from a transport once the buffered request body hits a high water mark, and will only resume once `receive` has been called, or once the response has been sent.
 
+### Inbound body budget
+
+The per-connection high water mark bounds one upload, but a burst of slow uploads can still hold `connections * high water mark` bytes between them. Uvicorn therefore also keeps a process-wide ceiling on request-body bytes buffered across all connections (`--inbound-body-limit`, 8 MiB by default). Uploads already admitted are never truncated: connections pause reading when the ceiling is full and are woken one at a time as the application consumes body bytes, so the freed capacity is shared fairly instead of being taken by whichever connection runs first. The ceiling can be changed or removed live with `--inbound-body-limit-control-file`.
+
+Request parsing is also bounded: a body framed in very small chunks is handled over several event-loop turns instead of one long callback, so slow or malicious uploads cannot stall unrelated short requests.
+
 ---
 
 ## Request and Response bodies

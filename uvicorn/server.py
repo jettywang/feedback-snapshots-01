@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, TypeAlias
 from uvicorn._ansi import style
 from uvicorn._compat import asyncio_run
 from uvicorn.config import STARTUP_FAILURE, Config
+from uvicorn.protocols.http.flow_control import InboundBodyBudget, parse_inbound_body_limit
 
 if TYPE_CHECKING:
     from uvicorn.protocols.http.auto_zttp_impl import AutoZttpProtocol
@@ -51,6 +52,11 @@ if sys.platform == "win32":  # pragma: py-not-win32
 
 logger = logging.getLogger("uvicorn.error")
 
+# How often the optional inbound body-budget control file is polled. A tiny
+# local read on the event-loop thread keeps apply/withdraw latency well below
+# the short-request budget.
+INBOUND_BODY_CONTROL_POLL_INTERVAL = 0.2
+
 
 class ServerState:
     """
@@ -62,6 +68,10 @@ class ServerState:
         self.connections: set[Protocols] = set()
         self.tasks: set[asyncio.Task[None]] = set()
         self.default_headers: list[tuple[bytes, bytes]] = []
+        # Shared process-wide request body budget. Protocols charge and credit
+        # bytes through it so a burst of slow uploads cannot grow the total
+        # buffered request body without bound.
+        self.inbound_body = InboundBodyBudget()
 
 
 class Server:
@@ -75,6 +85,7 @@ class Server:
         self.last_notified = 0.0
 
         self._captured_signals: list[int] = []
+        self._inbound_body_control_task: asyncio.Task[None] | None = None
 
     @functools.cached_property
     def limit_max_requests(self) -> int | None:
@@ -203,6 +214,72 @@ class Server:
             pass  # pragma: full coverage
 
         self.started = True
+        self._start_inbound_body_controller()
+
+    def set_inbound_body_limit(self, limit: int | None, *, source: str = "api") -> int | None:
+        """Apply or withdraw the process-wide request body ceiling live.
+
+        The value is read by every HTTP protocol on each body chunk, so
+        existing uploads see it immediately while the server keeps its PID and
+        listening socket. Buffers already held are never truncated; a lower
+        limit simply keeps the budget full until the application drains them.
+        """
+        previous = self.config.inbound_body_limit
+        if previous == limit:
+            return previous
+        self.config.inbound_body_limit = limit
+        self.server_state.inbound_body.set_limit(limit)
+        logger.info(
+            "Inbound body limit changed via %s: %s -> %s bytes (%d connection(s) live)",
+            source,
+            "off" if previous is None else previous,
+            "off" if limit is None else limit,
+            len(self.server_state.connections),
+        )
+        return limit
+
+    def _start_inbound_body_controller(self) -> None:
+        self.server_state.inbound_body.set_limit(self.config.inbound_body_limit)
+        control_file = self.config.inbound_body_limit_control_file
+        if control_file is None:
+            return
+        self._inbound_body_control_task = asyncio.get_running_loop().create_task(
+            self._inbound_body_control_loop(control_file)
+        )
+
+    async def _inbound_body_control_loop(self, control_file: str) -> None:
+        """Poll the inbound body-budget control file and apply its value.
+
+        Missing or invalid files are ignored and the previous value is kept,
+        so a transient write never disables the budget by accident.
+        """
+        from pathlib import Path
+
+        control_path = Path(control_file)
+        last_invalid_raw: str | None = None
+        try:
+            while not self.should_exit:
+                await asyncio.sleep(INBOUND_BODY_CONTROL_POLL_INTERVAL)
+                try:
+                    raw = control_path.read_text(encoding="utf-8")
+                except FileNotFoundError:
+                    continue
+                except OSError as exc:  # pragma: no cover - environment dependent
+                    logger.warning("Cannot read inbound body control file %s: %s", control_path, exc)
+                    continue
+
+                if raw == last_invalid_raw:
+                    continue
+                try:
+                    limit = parse_inbound_body_limit(raw)
+                except ValueError as exc:
+                    last_invalid_raw = raw
+                    logger.warning("Ignoring invalid inbound body limit in %s: %s", control_path, exc)
+                else:
+                    last_invalid_raw = None
+                    self.set_inbound_body_limit(limit, source="control-file")
+        except asyncio.CancelledError:
+            raise
 
     def _log_started_message(self, listeners: Sequence[socket.SocketType]) -> None:
         config = self.config
@@ -280,6 +357,12 @@ class Server:
 
     async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
         logger.info("Shutting down")
+
+        if self._inbound_body_control_task is not None:
+            self._inbound_body_control_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._inbound_body_control_task
+            self._inbound_body_control_task = None
 
         # Stop accepting new connections.
         for server in self.servers:

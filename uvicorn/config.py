@@ -23,6 +23,7 @@ from uvicorn.middleware.asgi2 import ASGI2Middleware
 from uvicorn.middleware.message_logger import MessageLoggerMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from uvicorn.middleware.wsgi import WSGIMiddleware
+from uvicorn.protocols.http.flow_control import parse_inbound_body_limit
 
 
 class UvicornDeprecationWarning(UserWarning):
@@ -230,6 +231,8 @@ class Config:
         limit_max_requests: int | None = None,
         limit_max_requests_jitter: int = 0,
         limit_connection_max_age: int | None = None,
+        inbound_body_limit: int | None = 8 * 1024 * 1024,
+        inbound_body_limit_control_file: str | os.PathLike[str] | None = None,
         backlog: int = 2048,
         timeout_keep_alive: int = 5,
         timeout_notify: int = 30,
@@ -280,6 +283,10 @@ class Config:
         self.limit_max_requests = limit_max_requests
         self.limit_max_requests_jitter = limit_max_requests_jitter
         self.limit_connection_max_age = limit_connection_max_age
+        self.inbound_body_limit = parse_inbound_body_limit(inbound_body_limit)
+        self.inbound_body_limit_control_file = (
+            os.fspath(inbound_body_limit_control_file) if inbound_body_limit_control_file is not None else None
+        )
         self.backlog = backlog
         self.timeout_keep_alive = timeout_keep_alive
         self.timeout_notify = timeout_notify
