@@ -1,5 +1,13 @@
 # changelog
 
+## Unreleased
+
+ - Fixed `core.Any.parse()` and `core.ParsableOctetString.parse()` retaining a
+   value cached for a previous spec when a re-parse failed. A truncated inner
+   value or an incompatible spec no longer causes later access to report the
+   wrong type. The outer encoded bytes are preserved unchanged, empty outer
+   values remain valid, and no parsed object is retained after a failed parse.
+
 ## 1.5.1
 
  - Handle RSASSA-PSS in `keys.PrivateKeyInfo.bit_size` and

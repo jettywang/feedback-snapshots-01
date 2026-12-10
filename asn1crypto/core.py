@@ -984,6 +984,10 @@ class Any(Asn1Value):
                 self._trailer = b''
 
             except (ValueError, TypeError) as e:
+                # A failed re-parse must not leave behind the value cached for a
+                # different spec, otherwise later access would report the wrong
+                # type. The original outer bytes are intentionally left intact.
+                self._parsed = None
                 args = e.args[1:]
                 e.args = (e.args[0] + '\n    while parsing %s' % type_name(self),) + args
                 raise e
@@ -2804,8 +2808,15 @@ class ParsableOctetString(Constructable, Castable, Primitive):
         """
 
         if self._parsed is None or self._parsed[1:3] != (spec, spec_params):
-            parsed_value, _ = _parse_build(self.__bytes__(), spec=spec, spec_params=spec_params)
-            self._parsed = (parsed_value, spec, spec_params)
+            try:
+                parsed_value, _ = _parse_build(self.__bytes__(), spec=spec, spec_params=spec_params)
+                self._parsed = (parsed_value, spec, spec_params)
+            except (ValueError, TypeError):
+                # A failed re-parse must not retain the value cached for a
+                # different spec, otherwise later access would report the wrong
+                # type. The original outer bytes are intentionally left intact.
+                self._parsed = None
+                raise
         return self._parsed[0]
 
     def __bytes__(self):

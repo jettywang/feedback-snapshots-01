@@ -202,6 +202,24 @@ class MyOids(core.ObjectIdentifier):
     }
 
 
+class AlternativeInteger(core.Integer):
+    tag = 2
+
+
+class AlternativeOctetString(core.OctetString):
+    tag = 4
+
+
+class AnySequence(core.SequenceOf):
+    _child_spec = core.Any
+
+
+class ParsableOctetStringSequence(core.Sequence):
+    _fields = [
+        ('value', core.ParsableOctetString),
+    ]
+
+
 class ApplicationTaggedInteger(core.Integer):
     # This class attribute may be a 2-element tuple of integers,
     # or a tuple of 2-element tuple of integers. The first form
@@ -1399,6 +1417,125 @@ class CoreTests(unittest.TestCase):
             s.native
         with self.assertRaises(ValueError):
             s.native
+
+    def test_any_failed_reparse_does_not_reuse_cached_type(self):
+        # The same inner bytes are first interpreted under one spec, then an
+        # attempt is made to interpret them under an incompatible spec. The
+        # failed attempt must not leave the first interpretation cached.
+        inner = core.Integer(7).dump()
+        wrapper = core._dump_header(0, 1, 16, inner) + inner
+        value = AnySequence.load(wrapper)[0]
+
+        first = value.parse(AlternativeInteger)
+        self.assertIsInstance(first, AlternativeInteger)
+        self.assertEqual(7, first.native)
+
+        with self.assertRaises(ValueError):
+            value.parse(AlternativeOctetString)
+
+        # The cache from the old spec must have been discarded, not borrowed
+        self.assertIsNone(value._parsed)
+        self.assertNotIsInstance(value.parsed, AlternativeInteger)
+        # The original outer bytes remain available for another attempt
+        self.assertEqual(inner, value.contents)
+        again = value.parse(AlternativeInteger)
+        self.assertIsInstance(again, AlternativeInteger)
+        self.assertEqual(7, again.native)
+
+    def test_any_truncated_inner_keeps_outer_bytes(self):
+        # A complete outer wrapper whose inner value is truncated. The outer
+        # bytes must survive and no type may be cached from another record.
+        truncated = b'\x04\x03\x01\x02'
+        valid = core.Integer(7).dump()
+        wrapper = core._dump_header(0, 1, 16, valid) + valid
+        value = AnySequence.load(wrapper)[0]
+
+        # First a successful (old-label) interpretation is cached
+        self.assertEqual(7, value.parse(AlternativeInteger).native)
+
+        # Simulate an old artifact whose stored inner bytes run short: the Any
+        # outer object is intact, only the embedded value cannot be fully read.
+        value.contents = truncated
+
+        with self.assertRaises(ValueError):
+            value.parse(AlternativeOctetString)
+
+        # The truncated inner must not borrow the previously cached type
+        self.assertIsNone(value._parsed)
+        self.assertEqual(truncated, value.contents)
+
+        # An independently opened record of the same bytes behaves identically
+        independent = AnySequence.load(wrapper)[0]
+        independent.contents = truncated
+        with self.assertRaises(ValueError):
+            independent.parse(AlternativeOctetString)
+        self.assertIsNone(independent._parsed)
+        self.assertEqual(truncated, independent.contents)
+
+    def test_any_empty_outer_remains_valid(self):
+        empty = core.OctetString(b'').dump()
+        wrapper = core._dump_header(0, 1, 16, empty) + empty
+        value = AnySequence.load(wrapper)[0]
+        parsed = value.parse(core.OctetString)
+        self.assertIsInstance(parsed, core.OctetString)
+        self.assertEqual(b'', parsed.native)
+        self.assertEqual(wrapper, AnySequence.load(wrapper).dump())
+
+    def test_parsable_octet_string_failed_reparse_does_not_reuse_cached_type(self):
+        inner = core.Integer(7).dump()
+        octet_tlv = core._dump_header(0, 0, 4, inner) + inner
+        wrapper = core._dump_header(0, 1, 16, octet_tlv) + octet_tlv
+        value = ParsableOctetStringSequence.load(wrapper)['value']
+
+        first = value.parse(AlternativeInteger)
+        self.assertIsInstance(first, AlternativeInteger)
+        self.assertEqual(7, first.native)
+
+        with self.assertRaises(ValueError):
+            value.parse(AlternativeOctetString)
+
+        self.assertIsNone(value._parsed)
+        self.assertNotIsInstance(value.parsed, AlternativeInteger)
+        self.assertEqual(inner, value.contents)
+        again = value.parse(AlternativeInteger)
+        self.assertIsInstance(again, AlternativeInteger)
+        self.assertEqual(7, again.native)
+
+    def test_parsable_octet_string_truncated_inner_keeps_outer_bytes(self):
+        truncated = b'\x04\x03\x01\x02'
+        valid = core.Integer(7).dump()
+        octet_tlv = core._dump_header(0, 0, 4, valid) + valid
+        wrapper = core._dump_header(0, 1, 16, octet_tlv) + octet_tlv
+        value = ParsableOctetStringSequence.load(wrapper)['value']
+
+        # First a successful (old-label) interpretation is cached
+        self.assertEqual(7, value.parse(AlternativeInteger).native)
+
+        # The outer OctetString stays intact; only the TLV inside its contents
+        # is truncated, mirroring a half-read inner value in an old artifact.
+        value.contents = truncated
+        value._bytes = None
+
+        with self.assertRaises(ValueError):
+            value.parse(AlternativeOctetString)
+
+        # The truncated inner must not borrow the previously cached type
+        self.assertIsNone(value._parsed)
+        self.assertEqual(truncated, value.contents)
+
+        independent = ParsableOctetStringSequence.load(wrapper)['value']
+        independent.contents = truncated
+        independent._bytes = None
+        with self.assertRaises(ValueError):
+            independent.parse(AlternativeOctetString)
+        self.assertIsNone(independent._parsed)
+        self.assertEqual(truncated, independent.contents)
+
+    def test_parsable_octet_string_empty_outer_remains_valid(self):
+        value = core.ParsableOctetString.load(b'\x04\x00')
+        self.assertEqual(b'', value.native)
+        self.assertEqual(b'', bytes(value))
+        self.assertEqual(b'\x04\x00', value.dump())
 
     def test_wrong_asn1value(self):
         with self.assertRaises(TypeError):
