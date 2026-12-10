@@ -36,6 +36,10 @@ class MinidumpFile:
 		self.sysinfo:MinidumpSystemInfo = None
 		self.comment_a:CommentStreamA = None
 		self.comment_w:CommentStreamW = None
+		# Every comment stream, in directory order. Each entry is a
+		# (CommentStreamA/CommentStreamW) instance; duplicates are kept instead of
+		# silently overwriting one another.
+		self.comments:List = []
 		self.exception:ExceptionList = None
 		self.handles:MinidumpHandleDataStream = None
 		self.unloaded_modules:MinidumpUnloadedModuleList = None
@@ -143,13 +147,19 @@ class MinidumpFile:
 				continue
 			elif dir.StreamType == MINIDUMP_STREAM_TYPE.CommentStreamA:
 				logging.debug('Found CommentStreamA @%x Size: %d' % (dir.Location.Rva, dir.Location.DataSize))
-				self.comment_a = CommentStreamA.parse(dir, self.file_handle)
-				#logging.debug(str(self.comment_a))
+				comment = CommentStreamA.parse(dir, self.file_handle)
+				self.comments.append(comment)
+				# Backward-compatible convenience attributes; keep the first record
+				# so a healthy comment is never masked by a later duplicate.
+				if self.comment_a is None:
+					self.comment_a = comment
 				continue
 			elif dir.StreamType == MINIDUMP_STREAM_TYPE.CommentStreamW:
 				logging.debug('Found CommentStreamW @%x Size: %d' % (dir.Location.Rva, dir.Location.DataSize))
-				self.comment_w = CommentStreamW.parse(dir, self.file_handle)
-				#logging.debug(str(self.comment_w))
+				comment = CommentStreamW.parse(dir, self.file_handle)
+				self.comments.append(comment)
+				if self.comment_w is None:
+					self.comment_w = comment
 				continue
 			elif dir.StreamType == MINIDUMP_STREAM_TYPE.ExceptionStream:
 				logging.debug('Found ExceptionStream @%x Size: %d' % (dir.Location.Rva, dir.Location.DataSize))

@@ -47,6 +47,8 @@ class AMinidumpFile:
 		self.sysinfo = None
 		self.comment_a = None
 		self.comment_w = None
+		# Every comment stream, in directory order. Duplicates are retained.
+		self.comments = []
 		self.exception = None
 		self.handles = None
 		self.unloaded_modules = None
@@ -149,13 +151,17 @@ class AMinidumpFile:
 				continue
 			elif dir.StreamType == MINIDUMP_STREAM_TYPE.CommentStreamA:
 				logging.debug('Found CommentStreamA @%x Size: %d' % (dir.Location.Rva, dir.Location.DataSize))
-				self.comment_a = await CommentStreamA.aparse(dir, self.file_handle)
-				#logging.debug(str(self.comment_a))
+				comment = await CommentStreamA.aparse(dir, self.file_handle)
+				self.comments.append(comment)
+				if self.comment_a is None:
+					self.comment_a = comment
 				continue
 			elif dir.StreamType == MINIDUMP_STREAM_TYPE.CommentStreamW:
 				logging.debug('Found CommentStreamW @%x Size: %d' % (dir.Location.Rva, dir.Location.DataSize))
-				self.comment_w = await CommentStreamW.aparse(dir, self.file_handle)
-				#logging.debug(str(self.comment_w))
+				comment = await CommentStreamW.aparse(dir, self.file_handle)
+				self.comments.append(comment)
+				if self.comment_w is None:
+					self.comment_w = comment
 				continue
 			elif dir.StreamType == MINIDUMP_STREAM_TYPE.ExceptionStream:
 				logging.debug('Found ExceptionStream @%x Size: %d' % (dir.Location.Rva, dir.Location.DataSize))
