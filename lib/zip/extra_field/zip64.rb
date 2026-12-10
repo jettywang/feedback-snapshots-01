@@ -52,7 +52,12 @@ module Zip
     end
 
     def extract(size, format)
-      @content.slice!(0, size).unpack1(format)
+      value = @content&.slice!(0, size)
+      if value.nil? || value.bytesize < size
+        raise ::Zip::Zip64Error, 'Truncated Zip64 extra field: unable to parse sizes.'
+      end
+
+      value.unpack1(format)
     end
     private :extract
 

@@ -134,6 +134,11 @@ module Zip
     end
   end
 
+  # Error raised if a Zip64 extra field is missing or truncated while the
+  # associated header declares placeholder (all-FFs) sizes or offsets, so the
+  # real values cannot be determined.
+  class Zip64Error < Error; end
+
   # Error raised if there is not enough metadata for the entry to be streamed.
   class StreamingError < Error
     # The entry that has caused this error.

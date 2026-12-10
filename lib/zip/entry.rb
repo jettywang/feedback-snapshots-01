@@ -353,6 +353,8 @@ module Zip
         entry = new(path)
         entry.read_c_dir_entry(io)
         entry
+      rescue Zip64Error
+        raise
       rescue Error
         nil
       end
@@ -361,7 +363,7 @@ module Zip
         entry = new(io)
         entry.read_local_entry(io)
         entry
-      rescue SplitArchiveError
+      rescue SplitArchiveError, Zip64Error
         raise
       rescue Error
         nil
@@ -835,7 +837,15 @@ module Zip
     # apply missing data from the zip64 extra information field, if present
     # (required when file sizes exceed 2**32, but can be used for all files)
     def parse_zip64_extra(for_local_header) # :nodoc:
-      return unless zip64?
+      unless zip64?
+        if @size == 0xFFFFFFFF || @compressed_size == 0xFFFFFFFF ||
+           (!for_local_header && @local_header_offset == 0xFFFFFFFF)
+          raise ::Zip::Zip64Error,
+                'Zip64 extra field missing, but placeholder sizes require it.'
+        end
+
+        return
+      end
 
       if for_local_header
         @size, @compressed_size = @extra[:zip64].parse(@size, @compressed_size)
