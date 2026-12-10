@@ -205,3 +205,62 @@ class TestShelfStorage:
         assert new_oid == int8_to_str(1), repr(new_oid)
         new_oid = s.new_oid()
         assert new_oid == int8_to_str(2), repr(new_oid)
+
+
+class TestFileStorageCrash:
+    def _populate(self, name):
+        s = FileStorage(name)
+        c = Connection(s)
+        r = c.get_root()
+        r['a'] = Persistent()
+        c.commit()
+        r['b'] = Persistent()
+        c.commit()
+        s.close()
+        return open(name, 'rb').read()
+
+    def _oids(self, name, readonly=True):
+        s = FileStorage(name, readonly=readonly)
+        try:
+            return sorted(s.gen_oid_record(), key=lambda item: item[0])
+        finally:
+            s.close()
+
+    def test_partial_last_transaction_is_invisible(self):
+        name = mktemp()
+        data = self._populate(name)
+        try:
+            for cut in (len(data) - 1, len(data) - 20, len(data) - 40):
+                path = name + '.cut'
+                with open(path, 'wb') as f:
+                    f.write(data[:cut])
+                records = self._oids(path)
+                # Only the root and the first committed object survive.
+                assert len(records) == 2, (cut, len(records))
+                unlink(path)
+        finally:
+            unlink(name)
+
+    def test_append_after_partial_tail_keeps_earlier_data(self):
+        name = mktemp()
+        data = self._populate(name)
+        path = name + '.cut'
+        try:
+            with open(path, 'wb') as f:
+                f.write(data[:-10])
+            s = FileStorage(path)
+            c = Connection(s)
+            root = c.get_root()
+            assert 'a' in root and 'b' not in root
+            root['c'] = Persistent()
+            c.commit()
+            s.close()
+            s = FileStorage(path, readonly=True)
+            try:
+                assert sorted(Connection(s).get_root().keys()) == ['a', 'c']
+                assert len(list(s.gen_oid_record())) == 3
+            finally:
+                s.close()
+        finally:
+            unlink(path)
+            unlink(name)

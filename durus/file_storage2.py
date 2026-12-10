@@ -80,6 +80,7 @@ class FileStorage2(Storage):
         If file is empty (or None), a temporary file will be used.
         """
         self.oid = -1
+        self.readonly = readonly
         if file is None:
             file = File()
             assert not readonly
@@ -314,11 +315,12 @@ class FileStorage2(Storage):
                 oids.clear()
             except (ValueError, IOError):
                 if self.fp.tell() > transaction_offset:
-                    if not repair:
-                        raise
-                    # The transaction was malformed. Attempt repair.
-                    self.fp.seek(transaction_offset)
-                    self.fp.truncate()
+                    # The transaction is incomplete.  Never expose any of its
+                    # records.  A read-only reader cannot truncate the file,
+                    # so it simply stops at the last complete transaction.
+                    if not self.readonly:
+                        self.fp.seek(transaction_offset)
+                        self.fp.truncate()
                 break
 
     def _write_index(self, fp, index):

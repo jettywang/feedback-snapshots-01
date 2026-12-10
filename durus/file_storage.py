@@ -38,8 +38,10 @@ class FileStorage (Storage):
       invalid : set([oid:str])
         set of oids removed by packs since the last call to sync().
     """
-    def __init__(self, filename=None, readonly=False, repair=False):
-        self.shelf = Shelf(filename, readonly=readonly, repair=repair)
+    def __init__(self, filename=None, readonly=False, repair=False,
+                 synchronous=None):
+        self.shelf = Shelf(filename, readonly=readonly, repair=repair,
+                           synchronous=synchronous)
         self.pending_records = {}
         self.allocated_unused_oids = set()
         self.pack_extra = None
