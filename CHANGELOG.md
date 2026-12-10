@@ -5,6 +5,7 @@
 ### Added
 
 - Experimental Ractor support. On Ruby 3.4 and later, when SQLite is compiled thread-safe, the extension declares itself Ractor-safe, and each Ractor can open and use its own connections. `SQLite3.ractor_safe?` reports whether the extension made the declaration. See [RACTOR.md](RACTOR.md) for the limits on sharing connections between Ractors and on fork safety. We welcome bug reports, but we recommend caution before using Ractor support in production applications. #749 @rubys @sandlerr @tenderlove @flavorjones
+- Distinguish an expired WAL read snapshot from a waitable write lock. The native layer now classifies `SQLITE_BUSY_SNAPSHOT` (extended code 517) as `SQLite3::BusySnapshotException`, a subclass of `SQLite3::BusyException`, even when extended result codes are not enabled; the exception exposes `#extended_code`, `#busy_snapshot?`, `#waitable_lock?` and `#primary_code`. `SQLite3::Constants::ErrorCode` gains `BUSY_RECOVERY` (261), `BUSY_SNAPSHOT` (517) and `BUSY_TIMEOUT` (773). `Database#transaction_with_retry` restarts the whole block with a fresh snapshot after `BusySnapshotException` and retries other busy conditions with exponential backoff, making idempotent revision append-and-recover loops safe across parallel writers, WAL checkpoints and reopen.
 
 ### Changed
 

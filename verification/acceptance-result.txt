@@ -1,0 +1,45 @@
+W34_SCENARIO_DIR /tmp/claude-501/w34-inventory-20261210-73137-fp60m7
+
+== Phase 1: busy lock vs expired read snapshot ==
+W34_CHECK PASS  ordinary lock raises plain SQLite3::BusyException  -- SQLite3::BusyException code=5
+W34_CHECK PASS  ordinary lock code is primary BUSY=5  -- code=5 extended=5
+W34_CHECK PASS  ordinary lock is reported waitable  -- waitable=true
+W34_CHECK PASS  expired snapshot raises BusySnapshotException  -- code=517 extended=517
+W34_CHECK PASS  snapshot code is 517 even with extended codes off  -- code=517 extended=517
+W34_CHECK PASS  snapshot flagged non-waitable
+W34_CHECK PASS  snapshot failure is immediate (no lock wait)  -- elapsed=0.02ms
+W34_CHECK PASS  busy handler is not invoked for BUSY_SNAPSHOT  -- calls=0
+W34_CHECK PASS  reader connection stays usable after snapshot recovery
+W34_CHECK PASS  waitable lock retry succeeds via busy callback  -- handler calls=21 waited=131ms
+
+== Phase 2: checkpoint, parallel writers and an old read snapshot ==
+W34_CHECK PASS  old reader keeps its pinned snapshot view  -- before=12 after=12
+W34_CHECK PASS  old reader keeps its pinned stock value  -- before=100 after=100
+W34_CHECK PASS  checkpoints ran interleaved (PASSIVE/TRUNCATE)  -- checkpoints=48 truncated-busy=16
+W34_CHECK PASS  legacy stale appends all hit the distinguishable snapshot  -- snapshot=10 naive_committed=0 ordinary=0
+
+== Phase 3: reopen and idempotent restart replay ==
+W34_CHECK PASS  no revision id is duplicated after replay  -- []
+W34_CHECK PASS  replay reports every id as duplicate (confirmed set stable)  -- ids=96 replay={:duplicate=>96}
+W34_CHECK PASS  stock for widget equals seed plus ledger deltas exactly once  -- stock=119 expected=119
+W34_CHECK PASS  stock for gadget equals seed plus ledger deltas exactly once  -- stock=48 expected=48
+W34_CHECK PASS  stock for gizmo equals seed plus ledger deltas exactly once  -- stock=5 expected=5
+W34_CHECK PASS  reads and writes continue after reopen  -- gadget stock 48 -> 52
+W34_CHECK PASS  scenario revision count is the unique id count  -- count=96 unique=96
+W34_CHECK PASS  second reopen sees the same unique revisions  -- count=97 expected=97
+
+== Phase 4: killed writer process and WAL recovery ==
+W34_CHECK PASS  crash writer was killed with SIGKILL mid-batch  -- status=#<Process::Status: pid 74306 SIGKILL (signal 9)>
+W34_CHECK PASS  receipts identify revisions committed before the kill  -- acknowledged=4
+W34_CHECK PASS  WAL recovery exposes the committed crash revisions  -- ack=4 visible=4
+W34_CHECK PASS  crash batch has no duplicated revision after replay  -- count=24 dups=[] replay={:duplicate=>4, :applied=>20}
+W34_CHECK PASS  crash batch stock applied exactly once  -- stock=148 expected=148
+
+== Phase 5: healthy short-write latency (P99 <= 35.0ms) ==
+W34_LATENCY ledger-enroll n=1000 p50=0.122ms p95=0.269ms p99=22.010ms max=214.334ms
+W34_CHECK PASS  healthy ledger short-write P99 <= 35.0 ms  -- p99=22.01ms
+W34_LATENCY raw-insert n=2000 p99=0.676ms max=56.518ms
+W34_CHECK PASS  healthy raw short-insert P99 <= 35.0 ms  -- p99=0.676ms
+
+W34_SUMMARY total=29 passed=29 failed=0
+W34_RESULT PASS

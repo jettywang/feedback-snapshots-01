@@ -149,6 +149,56 @@ threads, they _only_ share the database instance object.  Other objects are
 fine to share, but may require manual locking for thread safety.
 
 
+## Busy locks and expired WAL snapshots
+
+In WAL mode, a deferred transaction that has already performed a read holds a
+snapshot. If another connection commits (or a WAL checkpoint advances the
+log) before that transaction upgrades to a write, SQLite returns the extended
+code `SQLITE_BUSY_SNAPSHOT` (517). This is different from ordinary lock
+contention (`SQLITE_BUSY`, 5, including the waitable `BUSY_RECOVERY` /
+`BUSY_TIMEOUT` extended codes): a busy handler or timeout can wait for the
+latter, but waiting cannot upgrade an expired snapshot.
+
+The gem raises distinguishable exceptions for these outcomes, and does so even
+when `Database#extended_result_codes=` was not enabled:
+
+```ruby
+begin
+  db.transaction do |txn|
+    txn.get_first_value("SELECT ...") # establishes the read snapshot
+    txn.execute("INSERT INTO ...")    # may raise on upgrade
+  end
+rescue SQLite3::BusySnapshotException => e
+  # e.code == 517, e.busy_snapshot? == true
+  # Roll the transaction back and restart it to acquire a fresh snapshot.
+rescue SQLite3::BusyException => e
+  # e.code == 5 (or an extended waitable code), e.waitable_lock? == true
+  # Let the busy handler/timeout wait, or retry after backoff.
+end
+```
+
+`Database#transaction_with_retry` runs a block inside a transaction and repeats
+the whole block for either condition: it restarts immediately after a
+`BusySnapshotException` (fresh snapshot) and backs off exponentially for other
+`BusyException`s. The block must be safe to repeat, so append-only writes
+should use a stable client-generated key with a conflict clause in the same
+transaction as the derived update:
+
+```ruby
+db.transaction_with_retry do |txn|
+  txn.execute(
+    "INSERT INTO revisions (id, payload) VALUES (?, ?)
+     ON CONFLICT(id) DO NOTHING",
+    [revision_id, payload]
+  )
+  # txn.changes == 1 only when this attempt actually inserted the revision.
+end
+```
+
+See `verification/w34_inventory_recovery.rb` for a concurrency, checkpoint,
+kill-and-reopen and latency acceptance harness for this recovery contract.
+
+
 ## Fork Safety
 
 [Sqlite is not fork

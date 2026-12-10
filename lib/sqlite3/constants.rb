@@ -107,6 +107,28 @@ module SQLite3
       RANGE = 25
       # File opened that is not a database file
       NOTADB = 26
+
+      #
+      # Extended result codes for +BUSY+. The gem raises the dedicated
+      # SQLite3::BusySnapshotException for +BUSY_SNAPSHOT+ even when the
+      # connection has not enabled extended result codes; the other codes
+      # stay SQLite3::BusyException and describe locks that a busy handler
+      # or timeout can wait out.
+      #
+      # See https://www.sqlite.org/rescode.html#busy
+      #
+
+      # Another connection is running WAL recovery; wait and retry.
+      BUSY_RECOVERY = BUSY | (1 << 8) # 261
+
+      # A read transaction's snapshot was invalidated by a committed writer
+      # (often during a WAL checkpoint). Waiting cannot help; roll the
+      # transaction back and start a fresh snapshot.
+      BUSY_SNAPSHOT = BUSY | (2 << 8) # 517
+
+      # The configured busy timeout elapsed while waiting for a lock.
+      BUSY_TIMEOUT = BUSY | (3 << 8) # 773
+
       # Notifications from sqlite3_log()
       NOTICE = 27
       # Warnings from sqlite3_log()

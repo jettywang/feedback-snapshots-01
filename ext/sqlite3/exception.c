@@ -1,6 +1,37 @@
 #include <sqlite3_ruby.h>
 #include <ruby/thread.h>
 
+/* Extended BUSY codes predate the header versions used by some supported
+ * build environments; provide the numeric values when the header omits them. */
+#ifndef SQLITE_BUSY_RECOVERY
+# define SQLITE_BUSY_RECOVERY (SQLITE_BUSY | (1 << 8))
+#endif
+#ifndef SQLITE_BUSY_SNAPSHOT
+# define SQLITE_BUSY_SNAPSHOT (SQLITE_BUSY | (2 << 8))
+#endif
+#ifndef SQLITE_BUSY_TIMEOUT
+# define SQLITE_BUSY_TIMEOUT (SQLITE_BUSY | (3 << 8))
+#endif
+
+/* The status returned by a sqlite call is the primary result code unless the
+ * connection opted into extended result codes. sqlite3_extended_errcode()
+ * still reports the detailed cause of the most recent error, which lets the
+ * Ruby layer distinguish a lock that can be waited on (SQLITE_BUSY) from an
+ * expired WAL read snapshot (SQLITE_BUSY_SNAPSHOT). Only trust the extended
+ * code when it belongs to the same primary error class as the returned
+ * status. */
+static int
+rb_sqlite3_detailed_code(sqlite3 *db, int status)
+{
+    if (db != NULL) {
+        int extended = sqlite3_extended_errcode(db);
+        if ((extended & 0xff) != SQLITE_OK && (extended & 0xff) == (status & 0xff)) {
+            return extended;
+        }
+    }
+    return status;
+}
+
 static VALUE
 status2klass(int status)
 {
@@ -18,6 +49,9 @@ status2klass(int status)
         case SQLITE_ABORT:
             return rb_path2class("SQLite3::AbortException");
         case SQLITE_BUSY:
+            if (status == SQLITE_BUSY_SNAPSHOT) {
+                return rb_path2class("SQLite3::BusySnapshotException");
+            }
             return rb_path2class("SQLite3::BusyException");
         case SQLITE_LOCKED:
             return rb_path2class("SQLite3::LockedException");
@@ -69,13 +103,15 @@ status2klass(int status)
 void
 rb_sqlite3_raise(sqlite3 *db, int status)
 {
-    VALUE klass = status2klass(status);
+    int detailed = rb_sqlite3_detailed_code(db, status);
+    VALUE klass = status2klass(detailed);
     if (NIL_P(klass)) {
         return;
     }
 
     VALUE exception = rb_exc_new2(klass, sqlite3_errmsg(db));
     rb_iv_set(exception, "@code", INT2FIX(status));
+    rb_iv_set(exception, "@extended_code", INT2FIX(detailed));
 
     rb_exc_raise(exception);
 }
@@ -86,13 +122,15 @@ rb_sqlite3_raise(sqlite3 *db, int status)
 void
 rb_sqlite3_raise_msg(sqlite3 *db, int status, const char *msg)
 {
-    VALUE klass = status2klass(status);
+    int detailed = rb_sqlite3_detailed_code(db, status);
+    VALUE klass = status2klass(detailed);
     if (NIL_P(klass)) {
         return;
     }
 
     VALUE exception = rb_exc_new2(klass, msg);
     rb_iv_set(exception, "@code", INT2FIX(status));
+    rb_iv_set(exception, "@extended_code", INT2FIX(detailed));
     sqlite3_free((void *)msg);
 
     rb_exc_raise(exception);
@@ -101,7 +139,8 @@ rb_sqlite3_raise_msg(sqlite3 *db, int status, const char *msg)
 void
 rb_sqlite3_raise_with_sql(sqlite3 *db, int status, const char *sql)
 {
-    VALUE klass = status2klass(status);
+    int detailed = rb_sqlite3_detailed_code(db, status);
+    VALUE klass = status2klass(detailed);
     if (NIL_P(klass)) {
         return;
     }
@@ -114,6 +153,7 @@ rb_sqlite3_raise_with_sql(sqlite3 *db, int status, const char *sql)
 
     VALUE exception = rb_exc_new2(klass, error_msg);
     rb_iv_set(exception, "@code", INT2FIX(status));
+    rb_iv_set(exception, "@extended_code", INT2FIX(detailed));
     if (sql) {
         rb_iv_set(exception, "@sql", rb_str_new2(sql));
         rb_iv_set(exception, "@sql_offset", INT2FIX(error_offset));

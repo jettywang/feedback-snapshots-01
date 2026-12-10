@@ -654,6 +654,75 @@ module SQLite3
       end
     end
 
+    # Runs +block+ inside a transaction and repeats the whole block when the
+    # transaction hits a recoverable busy condition.
+    #
+    # The two busy outcomes are handled with distinct strategies:
+    #
+    # * SQLite3::BusyException (SQLITE_BUSY and waitable extended codes such as
+    #   BUSY_RECOVERY) means a write lock is held by another connection, for
+    #   example by parallel writers or a WAL checkpoint. The connection's
+    #   #busy_timeout or #busy_handler is the first line of defense; if the
+    #   wait still expires, the transaction is rolled back and the block is
+    #   retried after exponential backoff.
+    # * SQLite3::BusySnapshotException (SQLITE_BUSY_SNAPSHOT, 517) means the
+    #   read snapshot of a deferred transaction has expired because another
+    #   connection committed (or a checkpoint advanced the WAL) after the
+    #   first read. Waiting cannot upgrade that snapshot, so the transaction
+    #   is rolled back and the block is re-run from a fresh snapshot.
+    #
+    # The block is therefore executed at least once and possibly several
+    # times; it must be safe to repeat. For append-only revisions, give each
+    # revision a stable client-generated identifier and insert it with a
+    # primary key conflict clause (for example
+    # <tt>INSERT ... ON CONFLICT(revision_id) DO NOTHING</tt>) in the same
+    # transaction as the derived state change. A retried attempt then either
+    # applies the revision once or finds it already committed and skips the
+    # derived update.
+    #
+    # On success the block's return value is returned. After +max_attempts+
+    # failed attempts the last SQLite3::BusyException is raised. Exceptions
+    # raised by the block that are not busy errors propagate immediately
+    # after the transaction is rolled back.
+    #
+    # Example:
+    #
+    #   db.transaction_with_retry do |txn|
+    #     txn.execute(
+    #       "INSERT INTO revisions (id, item_id, delta) VALUES (?, ?, ?)
+    #        ON CONFLICT(id) DO NOTHING",
+    #       [revision_id, item_id, delta]
+    #     )
+    #     if txn.changes == 1
+    #       txn.execute(
+    #         "UPDATE inventory SET stock = stock + ? WHERE item_id = ?",
+    #         [delta, item_id]
+    #       )
+    #     end
+    #   end
+    def transaction_with_retry(mode = nil, max_attempts: 12, initial_delay: 0.002, max_delay: 0.1, &block)
+      raise ArgumentError, "a block is required" unless block_given?
+      raise ArgumentError, "max_attempts must be positive" if max_attempts < 1
+
+      mode = @default_transaction_mode if mode.nil?
+      attempt = 0
+
+      loop do
+        attempt += 1
+        begin
+          return transaction(mode, &block)
+        rescue BusyException
+          raise if attempt >= max_attempts
+
+          # A failed block is already rolled back by #transaction, but a busy
+          # error from COMMIT can leave the transaction active. End it before
+          # the next attempt starts a fresh transaction and snapshot.
+          rollback_transaction_after_busy
+          sleep(busy_retry_delay(attempt, initial_delay, max_delay))
+        end
+      end
+    end
+
     # Commits the current transaction. If there is no current transaction,
     # this will cause an error to be raised. This returns +true+, in order
     # to allow it to be used in idioms like
@@ -671,6 +740,23 @@ module SQLite3
       execute "rollback transaction"
       true
     end
+
+    private
+
+    def rollback_transaction_after_busy
+      return unless transaction_active?
+
+      rollback
+    rescue SQLite3::Exception
+      # If the rollback itself cannot complete, the next BEGIN surfaces the
+      # persistent session state; the retry budget bounds the loop.
+    end
+
+    def busy_retry_delay(attempt, initial_delay, max_delay)
+      [initial_delay * (2**(attempt - 1)), max_delay].min
+    end
+
+    public
 
     # Returns +true+ if the database has been open in readonly mode
     # A helper to check before performing any operation
