@@ -298,3 +298,142 @@ def test_skip_rejects_invalid_type(ttype):
     with pytest.raises(TProtocolException) as exc:
         proto.skip(ttype)
     assert exc.value.type == TProtocolException.INVALID_DATA
+
+
+class TChild(TPayload):
+    thrift_spec = {
+        1: (TType.I32, "a", False),
+        2: (TType.STRING, "b", False),
+        3: (TType.I32, "c", False),
+    }
+    default_spec = [("a", None), ("b", None), ("c", None)]
+
+
+class TParent(TPayload):
+    thrift_spec = {
+        1: (TType.I32, "x", False),
+        2: (TType.STRUCT, "child", TChild, False),
+        3: (TType.I32, "y", False),
+    }
+    default_spec = [("x", None), ("child", None), ("y", None)]
+
+
+class TParentNoChild(TPayload):
+    """Same parent, but the nested struct at field 2 is unknown."""
+
+    thrift_spec = {
+        1: (TType.I32, "x", False),
+        3: (TType.I32, "y", False),
+    }
+    default_spec = [("x", None), ("y", None)]
+
+
+def encode_struct(obj):
+    buffer, proto = gen_proto()
+    proto.write_struct(obj)
+    return buffer.getvalue()
+
+
+def test_skip_complete_unknown_struct_keeps_parent_state():
+    parent = TParent(x=1, child=TChild(a=2, b="hi", c=3), y=4)
+    data = encode_struct(parent)
+
+    full_buffer = BytesIO(data)
+    full_proto = compact.TCompactProtocol(full_buffer)
+    full = TParent()
+    full_proto.read_struct(full)
+
+    partial_buffer = BytesIO(data)
+    partial_proto = compact.TCompactProtocol(partial_buffer)
+    partial = TParentNoChild()
+    partial_proto.read_struct(partial)
+
+    assert partial == TParentNoChild(x=1, y=4)
+    # The next parent field must resolve to the same value and the skip must
+    # consume exactly the same bytes as the full read.
+    assert partial_proto.trans.tell() == full_proto.trans.tell()
+    assert partial_proto.trans.tell() == len(data)
+
+
+def test_truncated_nested_struct_does_not_publish_partial_parent():
+    # The child is missing its final field and terminator; the bytes that
+    # follow belong to the parent's next field.
+    truncated = bytes.fromhex("1502" "1c" "1504" "1802" "6869" "150800")
+    proto_buffer = BytesIO(truncated)
+    proto = compact.TCompactProtocol(proto_buffer)
+
+    partial = TParentNoChild(x=99, y=99)
+    with pytest.raises(Exception):
+        proto.read_struct(partial)
+
+    # No half-built parent result is exposed, and the parser state is reset
+    # so the next independent record cannot inherit the failed field ids.
+    assert partial == TParentNoChild(x=99, y=99)
+    assert proto._last_fid == 0
+    assert proto._structs == []
+
+
+def test_truncated_nested_struct_fails_at_child_level():
+    truncated = bytes.fromhex("1502" "1c" "1504" "1802" "6869")
+    proto = compact.TCompactProtocol(BytesIO(truncated))
+    parent = TParent()
+
+    with pytest.raises(Exception) as exc:
+        proto.read_struct(parent)
+
+    # The error is attributed to the innermost struct that ran out of bytes,
+    # not to the parent's next field.
+    assert getattr(exc.value, "struct_name", None) == "TChild"
+    assert parent == TParent()
+
+
+def test_independent_record_readable_after_truncated_one():
+    truncated = bytes.fromhex("1502" "1c" "1504" "1802" "6869" "150800")
+    good = encode_struct(TParent(x=11, child=TChild(a=22, b="yo", c=33), y=44))
+
+    # Each record owns its transport, so a failed read of the truncated one
+    # must not disturb the independent healthy record.
+    bad = TParentNoChild()
+    with pytest.raises(Exception):
+        compact.TCompactProtocol(BytesIO(truncated)).read_struct(bad)
+    assert bad == TParentNoChild()
+
+    healthy = TParentNoChild()
+    compact.TCompactProtocol(BytesIO(good)).read_struct(healthy)
+    assert healthy == TParentNoChild(x=11, y=44)
+
+
+def test_subclass_of_empty_struct_still_reads_fields():
+    class EmptyBase(TPayload):
+        thrift_spec = {}
+        default_spec = []
+
+    class Derived(EmptyBase):
+        thrift_spec = {
+            1: (TType.I32, "a", False),
+            3: (TType.I32, "c", False),
+        }
+        default_spec = [("a", None), ("c", None)]
+
+    data = encode_struct(Derived(a=1, c=3))
+    obj = Derived()
+    compact.TCompactProtocol(BytesIO(data)).read_struct(obj)
+    assert obj == Derived(a=1, c=3)
+
+
+def test_short_string_payload_is_truncation_not_misaligned_parent():
+    # The child declares a 5-byte string but only two bytes remain before the
+    # parent's next field.  The short payload must be reported as truncation;
+    # consuming it silently would shift the next header and turn the parent's
+    # field into a bogus child field.
+    truncated = bytes.fromhex("1502" "1c" "1504" "1805" "6865" "150800")
+    proto = compact.TCompactProtocol(BytesIO(truncated))
+    parent = TParent()
+
+    with pytest.raises(Exception) as exc:
+        proto.read_struct(parent)
+
+    assert getattr(exc.value, "struct_name", None) == "TChild"
+    assert parent == TParent()
+    assert proto._last_fid == 0
+    assert proto._structs == []

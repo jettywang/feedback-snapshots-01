@@ -20,6 +20,29 @@ BOOL_READ = 8
 BIN_TYPES = (TType.STRING, TType.BINARY)
 
 
+def _annotate_decode_error(exc, struct_name, fid=None, field_name=None):
+    """Attach the failing struct member to an exception, innermost first.
+
+    The first struct that fails keeps ownership of the diagnostic: an
+    enclosing struct must not overwrite the child member that could not be
+    decoded.  Failures raised before any member is known (for example while
+    reading the next field header) only record the struct name.
+    """
+    try:
+        if getattr(exc, "_thrift_member_annotated", False):
+            return
+        exc.struct_name = struct_name
+        if fid is not None:
+            exc.fid = fid
+        if field_name is not None:
+            exc.field = field_name
+        exc._thrift_member_annotated = True
+    except Exception:
+        # Some exception types do not accept new attributes; the original
+        # error is still the useful signal in that case.
+        pass
+
+
 def check_integer_limits(i, bits):
     if bits == 8 and (i < -128 or i > 127):
         raise TProtocolException(TProtocolException.INVALID_DATA,
@@ -67,7 +90,9 @@ def read_varint(trans):
 
     while True:
         x = trans.read(1)
-        byte = ord(x)
+        if not x:
+            raise TException("End of file reading from transport")
+        byte = x[0]
         result |= (byte & 0x7f) << shift
         if byte >> 7 == 0:
             return result
@@ -150,6 +175,19 @@ class _TCompactProtocolBase:
 
     def _read_struct_end(self):
         self._last_fid = self._structs.pop()
+
+    def _reset_read_state(self):
+        """Drop any parser state left behind by a failed read.
+
+        Field-id deltas and the struct stack are only valid for the struct
+        that produced them.  A read that stops on a truncated or malformed
+        value must not let the next record inherit that state, otherwise a
+        later field can be resolved against the wrong parent.
+        """
+        self._last_fid = 0
+        self._bool_fid = None
+        self._bool_value = None
+        self._structs.clear()
 
     def _read_collection_end(self):
         pass
@@ -346,6 +384,10 @@ class TCompactProtocol(_TCompactProtocolBase, TProtocolBase):
         return result
 
     def read_message_begin(self):
+        # A new message always starts its first struct at field id zero.  If a
+        # previous message was abandoned mid-read, do not let its field delta
+        # or boolean state leak into this one.
+        self._reset_read_state()
         proto_id = self._read_ubyte()
         if proto_id != self.PROTOCOL_ID:
             raise TProtocolException(
@@ -404,28 +446,44 @@ class TCompactProtocol(_TCompactProtocolBase, TProtocolBase):
         return type, size
 
     def _read_byte(self):
-        result, = unpack('!b', self.trans.read(1))
-        return result
+        data = self.trans.read(1)
+        if len(data) != 1:
+            raise TException("End of file reading from transport")
+        value = data[0]
+        return value - 256 if value > 127 else value
 
     def _read_ubyte(self):
-        result, = unpack('!B', self.trans.read(1))
-        return result
+        data = self.trans.read(1)
+        if len(data) != 1:
+            raise TException("End of file reading from transport")
+        return data[0]
 
     def _read_int(self):
         return from_zig_zag(read_varint(self.trans))
 
     def _read_double(self):
         buff = self.trans.read(8)
+        if len(buff) != 8:
+            raise TException("End of file reading from transport")
         val, = unpack('<d', buff)
         return val
 
     def _read_binary(self):
         length = self._read_size()
-        return self.trans.read(length)
+        data = self.trans.read(length)
+        if len(data) != length:
+            raise TException(
+                "End of file reading from transport: "
+                f"needed {length} byte(s), got {len(data)}")
+        return data
 
     def _read_string(self):
-        len = self._read_size()
-        byte_payload = self.trans.read(len)
+        length = self._read_size()
+        byte_payload = self.trans.read(length)
+        if len(byte_payload) != length:
+            raise TException(
+                "End of file reading from transport: "
+                f"needed {length} byte(s), got {len(byte_payload)}")
 
         if self.decode_response:
             try:
@@ -443,34 +501,52 @@ class TCompactProtocol(_TCompactProtocolBase, TProtocolBase):
         return self._read_byte() == CompactType.TRUE
 
     def read_struct(self, obj):
+        """Read one struct into ``obj`` without publishing a partial result.
+
+        Values are collected first and only written to ``obj`` after the
+        struct terminator has been read.  A truncated or malformed child
+        therefore fails inside its own struct: the parent object keeps the
+        values it already held, the parser state is reset so the next
+        independent record starts from zero, and the exception propagates
+        with the innermost struct and member that could not be decoded.
+        """
         self._read_struct_begin()
-        while True:
-            fname, ftype, fid = self._read_field_begin()
-            if ftype == TType.STOP:
-                break
+        values = {}
+        try:
+            while True:
+                fname, ftype, fid = self._read_field_begin()
+                if ftype == TType.STOP:
+                    break
 
-            if fid not in obj.thrift_spec:
-                self.skip(ftype)
-                continue
+                try:
+                    field = obj.thrift_spec[fid]
+                except (KeyError, IndexError, TypeError):
+                    field = None
+                if field is None:
+                    self.skip(ftype)
+                    continue
 
-            try:
-                field = obj.thrift_spec[fid]
-            except IndexError:
-                self.skip(ftype)
-                raise
-            else:
-                if field is not None and\
-                        (ftype == field[0]
-                         or (ftype in BIN_TYPES
-                             and field[0] in BIN_TYPES)):
-                    fname = field[1]
+                if ftype == field[0] or (
+                        ftype in BIN_TYPES and field[0] in BIN_TYPES):
+                    # Hand-written payloads may use the historical 3-tuple
+                    # form; index 2 then holds the required flag.
                     fspec = field[2]
-                    val = self._read_val(field[0], fspec)
-                    setattr(obj, fname, val)
+                    try:
+                        values[field[1]] = self._read_val(field[0], fspec)
+                    except Exception as exc:
+                        _annotate_decode_error(
+                            exc, obj.__class__.__name__, fid, field[1])
+                        raise
                 else:
                     self.skip(ftype)
-            self._read_field_end()
-        self._read_struct_end()
+                self._read_field_end()
+            self._read_struct_end()
+        except Exception as exc:
+            _annotate_decode_error(exc, obj.__class__.__name__)
+            self._reset_read_state()
+            raise
+
+        obj.__dict__.update(values)
 
     def _read_val(self, ttype, spec: Any = None):
         if ttype == TType.BOOL:
@@ -575,13 +651,17 @@ class TCompactProtocol(_TCompactProtocolBase, TProtocolBase):
 
         elif ttype == TType.STRUCT:
             self._read_struct_begin()
-            while True:
-                (name, ttype, id) = self._read_field_begin()
-                if ttype == TType.STOP:
-                    break
-                self.skip(ttype)
-                self._read_field_end()
-            self._read_struct_end()
+            try:
+                while True:
+                    (name, ttype, id) = self._read_field_begin()
+                    if ttype == TType.STOP:
+                        break
+                    self.skip(ttype)
+                    self._read_field_end()
+                self._read_struct_end()
+            except Exception:
+                self._reset_read_state()
+                raise
 
         elif ttype == TType.MAP:
             ktype, vtype, size = self._read_map_begin()

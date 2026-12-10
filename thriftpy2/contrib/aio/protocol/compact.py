@@ -9,6 +9,7 @@ from thriftpy2.protocol.compact import (
     from_zig_zag,
     CompactType,
     _TCompactProtocolBase,
+    _annotate_decode_error,
 )
 
 from .base import TAsyncProtocolBase
@@ -25,6 +26,8 @@ async def read_varint(trans: TAsyncTransportBase) -> int:
 
     while True:
         x = await trans.read(1)
+        if not x:
+            raise TException("End of file reading from transport")
         byte = ord(x)
         result |= (byte & 0x7f) << shift
         if byte >> 7 == 0:
@@ -48,6 +51,9 @@ class TAsyncCompactProtocol(_TCompactProtocolBase, TAsyncProtocolBase):
         return result
 
     async def read_message_begin(self) -> tuple[str, int, int]:
+        # Every message starts its first struct at field id zero; clear any
+        # state a cancelled or failed previous read may have left behind.
+        self._reset_read_state()
         proto_id = await self._read_ubyte()
         if proto_id != self.PROTOCOL_ID:
             raise TProtocolException(
@@ -106,28 +112,44 @@ class TAsyncCompactProtocol(_TCompactProtocolBase, TAsyncProtocolBase):
         return type, size
 
     async def _read_byte(self) -> int:
-        result, = unpack('!b', await self.trans.read(1))
-        return result
+        data = await self.trans.read(1)
+        if len(data) != 1:
+            raise TException("End of file reading from transport")
+        value = data[0]
+        return value - 256 if value > 127 else value
 
     async def _read_ubyte(self) -> int:
-        result, = unpack('!B', await self.trans.read(1))
-        return result
+        data = await self.trans.read(1)
+        if len(data) != 1:
+            raise TException("End of file reading from transport")
+        return data[0]
 
     async def _read_int(self) -> int:
         return from_zig_zag(await read_varint(self.trans))
 
     async def _read_double(self) -> float:
         buff = await self.trans.read(8)
+        if len(buff) != 8:
+            raise TException("End of file reading from transport")
         val, = unpack('<d', buff)
         return val
 
     async def _read_binary(self) -> bytes:
         length = await self._read_size()
-        return await self.trans.read(length)
+        data = await self.trans.read(length)
+        if len(data) != length:
+            raise TException(
+                "End of file reading from transport: "
+                f"needed {length} byte(s), got {len(data)}")
+        return data
 
     async def _read_string(self) -> str | bytes:
         length = await self._read_size()
         byte_payload = await self.trans.read(length)
+        if len(byte_payload) != length:
+            raise TException(
+                "End of file reading from transport: "
+                f"needed {length} byte(s), got {len(byte_payload)}")
 
         if self.decode_response:
             try:
@@ -145,34 +167,50 @@ class TAsyncCompactProtocol(_TCompactProtocolBase, TAsyncProtocolBase):
         return (await self._read_byte()) == CompactType.TRUE
 
     async def read_struct(self, obj: TPayload) -> None:
+        """Read one struct without publishing a partial result.
+
+        Mirrors the synchronous implementation: values are collected first,
+        a failure resets the field/struct state and leaves ``obj`` untouched,
+        and the diagnostic points at the innermost incomplete struct.
+        """
         self._read_struct_begin()
-        while True:
-            fname, ftype, fid = await self._read_field_begin()
-            if ftype == TType.STOP:
-                break
+        values = {}
+        try:
+            while True:
+                fname, ftype, fid = await self._read_field_begin()
+                if ftype == TType.STOP:
+                    break
 
-            if fid not in obj.thrift_spec:
-                await self.skip(ftype)
-                continue
+                try:
+                    field = obj.thrift_spec[fid]
+                except (KeyError, IndexError, TypeError):
+                    field = None
+                if field is None:
+                    await self.skip(ftype)
+                    continue
 
-            try:
-                field = obj.thrift_spec[fid]
-            except IndexError:
-                await self.skip(ftype)
-                raise
-            else:
-                if field is not None and \
-                        (ftype == field[0]
-                         or (ftype in BIN_TYPES
-                             and field[0] in BIN_TYPES)):
-                    fname = field[1]
+                if ftype == field[0] or (
+                        ftype in BIN_TYPES and field[0] in BIN_TYPES):
+                    # Hand-written payloads may use the historical 3-tuple
+                    # form; index 2 then holds the required flag.
                     fspec = field[2]
-                    val = await self._read_val(field[0], fspec)
-                    setattr(obj, fname, val)
+                    try:
+                        values[field[1]] = await self._read_val(
+                            field[0], fspec)
+                    except Exception as exc:
+                        _annotate_decode_error(
+                            exc, obj.__class__.__name__, fid, field[1])
+                        raise
                 else:
                     await self.skip(ftype)
-            self._read_field_end()
-        self._read_struct_end()
+                self._read_field_end()
+            self._read_struct_end()
+        except Exception as exc:
+            _annotate_decode_error(exc, obj.__class__.__name__)
+            self._reset_read_state()
+            raise
+
+        obj.__dict__.update(values)
 
     async def _read_val(self, ttype: int, spec: Any = None) -> Any:
         if ttype == TType.BOOL:
@@ -277,13 +315,17 @@ class TAsyncCompactProtocol(_TCompactProtocolBase, TAsyncProtocolBase):
 
         elif ttype == TType.STRUCT:
             self._read_struct_begin()
-            while True:
-                name, ttype, id = await self._read_field_begin()
-                if ttype == TType.STOP:
-                    break
-                await self.skip(ttype)
-                self._read_field_end()
-            self._read_struct_end()
+            try:
+                while True:
+                    name, ttype, id = await self._read_field_begin()
+                    if ttype == TType.STOP:
+                        break
+                    await self.skip(ttype)
+                    self._read_field_end()
+                self._read_struct_end()
+            except Exception:
+                self._reset_read_state()
+                raise
 
         elif ttype == TType.MAP:
             ktype, vtype, size = await self._read_map_begin()
