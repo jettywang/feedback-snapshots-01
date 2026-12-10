@@ -16,8 +16,8 @@ from functools import cached_property
 from io import BytesIO
 from typing import IO, TYPE_CHECKING, Any
 
-from ..common.exceptions import ELFError, ELFParseError
-from ..common.utils import elf_assert, struct_parse
+from ..common.exceptions import ELFCompressionError, ELFError, ELFParseError
+from ..common.utils import elf_assert, parse_cstring_from_stream, struct_parse
 from ..dwarf.dwarf_util import _file_crc32
 from ..dwarf.dwarfinfo import DebugSectionDescriptor, DwarfConfig, DWARFInfo
 from ..ehabi.ehabiinfo import EHABIInfo
@@ -48,6 +48,18 @@ if TYPE_CHECKING:
     from typing import Self
 
     from ..construct.lib.container import Container
+
+
+def _debug_section_file_range(section: DebugSectionDescriptor) -> str:
+    """ Describe a DWARF section descriptor's original file range for
+        compression diagnostics. The descriptor size is the stored (still
+        compressed, for GNU .zdebug_ sections) section size on entry.
+    """
+    if section.global_offset is None:
+        return f'stored size {section.size}'
+    end = section.global_offset + section.size
+    return (f'file range {section.global_offset:#x}..{end:#x} '
+            f'(offset {section.global_offset}, stored size {section.size})')
 
 
 class ELFFile:
@@ -740,7 +752,19 @@ class ELFFile:
             string table
         """
         name_offset = section_header['sh_name']
-        return self._section_header_stringtable.get_string(name_offset)
+        shstrtab = self._section_header_stringtable
+        try:
+            return shstrtab.get_string(name_offset)
+        except ELFParseError:
+            # A damaged or degenerate section-header string table (for
+            # example x64_bad_sections.elf, whose e_shstrndx points past the
+            # declared section count) must not prevent segment-driven
+            # parsing. Fall back to the historical stream scan for section
+            # names only; symbol name resolution stays strictly bounded to
+            # the symbol table's own linked string table.
+            raw_name = parse_cstring_from_stream(
+                shstrtab.stream, shstrtab['sh_offset'] + name_offset)
+            return raw_name.decode('utf-8', errors='replace') if raw_name else ''
 
     def _make_section(self, section_header: Container) -> Section:
         """ Create a section object of the appropriate type
@@ -944,34 +968,61 @@ class ELFFile:
 
     @staticmethod
     def _decompress_dwarf_section(section: DebugSectionDescriptor) -> DebugSectionDescriptor:
-        """ Returns the uncompressed contents of the provided DWARF section.
+        """ Returns the uncompressed contents of the provided GNU-style
+            compressed DWARF section (its data starts with the ``ZLIB``
+            magic followed by the big-endian uncompressed size).
+
+            Truncated or corrupt streams raise ELFCompressionError naming
+            the section and its original file range, instead of returning a
+            partial buffer whose symbols could be mistaken for complete
+            data.
         """
         # TODO: support other compression formats from readelf.c
-        assert section.size > 12, 'Unsupported compression format.'
+        if section.size <= 12:
+            raise ELFCompressionError(
+                f"Compressed section {section.name!r} is too small for its "
+                f"ZLIB header (stored size {section.size})")
 
+        section_range = _debug_section_file_range(section)
         section.stream.seek(0)
         # According to readelf.c the content should contain "ZLIB"
         # followed by the uncompressed section size - 8 bytes in
         # big-endian order
         compression_type = section.stream.read(4)
-        assert compression_type == b'ZLIB', \
-            f'Invalid compression type: {compression_type!r}'
+        if compression_type != b'ZLIB':
+            raise ELFCompressionError(
+                f"Invalid compression type {compression_type!r} in section "
+                f"{section.name!r} ({section_range})")
 
         uncompressed_size = struct.unpack('>Q', section.stream.read(8))[0]
 
         decompressor = zlib.decompressobj()
         uncompressed_stream = BytesIO()
-        while True:
-            chunk = section.stream.read(4096)
-            if not chunk:
-                break
-            uncompressed_stream.write(decompressor.decompress(chunk))
-        uncompressed_stream.write(decompressor.flush())
+        try:
+            while True:
+                chunk = section.stream.read(4096)
+                if not chunk:
+                    break
+                uncompressed_stream.write(decompressor.decompress(chunk))
+            uncompressed_stream.write(decompressor.flush())
+        except zlib.error as exc:
+            raise ELFCompressionError(
+                f"Failed to decompress section {section.name!r} "
+                f"({section_range}): {exc}") from exc
+
+        if not decompressor.eof:
+            raise ELFCompressionError(
+                f"Truncated compressed data in section {section.name!r} "
+                f"({section_range}): the zlib stream ends before its "
+                "end-of-stream marker")
 
         uncompressed_stream.seek(0, io.SEEK_END)
         size = uncompressed_stream.tell()
-        assert uncompressed_size == size, \
-                f'Wrong uncompressed size: expected {uncompressed_size!r}, but got {size!r}'
+        if uncompressed_size != size:
+            raise ELFCompressionError(
+                f'Wrong uncompressed size for section {section.name!r}: '
+                f'expected {uncompressed_size}, but got {size} '
+                f'({section_range})')
 
         return section._replace(stream=uncompressed_stream, size=size)
 

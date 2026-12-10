@@ -131,19 +131,37 @@ class TestSymbolTableDecoding(unittest.TestCase):
             self.assertEqual(symbol['st_info']['type'], 'STT_NOTYPE')
             self.assertEqual(symbol['st_other']['visibility'], 'STV_DEFAULT')
 
-    def test_string_table_fallback(self):
+    def test_string_table_bounds(self):
+        # st_name=6 points at "hello"; it is only reachable when the table
+        # actually contains that offset and its terminator. Offsets past the
+        # declared table size, or names without a terminator inside it, are
+        # rejected instead of spilling into neighbouring sections.
         record = struct.pack('<IBBHQQ', 6, 0, 0, 0, 0, 0)
-        for data, table_size, expected in (
-            (b'prefixhello\0', 6, 'hello'),  # Name starts outside the table.
-            (b'prefixhello\0', 8, 'hello'),  # Terminator is outside the table.
-            (b'prefixhello', 11, ''),       # No terminator before EOF.
-            (b'prefix', 6, ''),            # Name starts at EOF.
+        table = make_symbol_table(record, b'prefixhello\0')
+        self.assertEqual(table.stringtable.get_string(6), 'hello')
+        self.assertEqual(table.get_symbol(0).name, 'hello')
+        self.assertEqual(next(table.iter_symbols()).name, 'hello')
+
+        for data, table_size in (
+            (b'prefixhello\0', 6),   # name starts outside the table
+            (b'prefixhello\0', 8),   # terminator lies outside the table
+            (b'prefixhello', 11),    # no terminator before the table ends
+            (b'prefix', 6),          # name starts at the end of the table
         ):
             with self.subTest(data=data, table_size=table_size):
-                table = make_symbol_table(record, data)
-                table.stringtable.header['sh_size'] = table_size
-                self.assertEqual(table.get_symbol(0).name, expected)
-                self.assertEqual(next(table.iter_symbols()).name, expected)
+                bounded = make_symbol_table(record, data)
+                bounded.stringtable.header['sh_size'] = table_size
+                with self.assertRaises(ELFParseError):
+                    bounded.stringtable.get_string(6)
+                with self.assertRaises(ELFParseError):
+                    bounded.get_symbol(0)
+                with self.assertRaises(ELFParseError):
+                    next(bounded.iter_symbols())
+
+        # Negative offsets are rejected before touching the table bytes.
+        strict = make_symbol_table(record, b'prefixhello\0')
+        with self.assertRaisesRegex(ELFParseError, 'Negative string offset'):
+            strict.stringtable.get_string(-1)
 
     def test_dynamic_string_table(self):
         table = make_symbol_table()

@@ -20,7 +20,6 @@ from ..common.exceptions import ELFCompressionError, ELFParseError
 from ..common.utils import (
     check_file_range,
     elf_assert,
-    parse_cstring_from_stream,
     stream_read,
     struct_parse,
 )
@@ -145,8 +144,7 @@ class Section:
                 compressed = stream_read(
                     self.stream, self['sh_offset'] + hdr_size, self['sh_size'] - hdr_size)
 
-                decomp = zlib.decompressobj()
-                result = decomp.decompress(compressed, self.data_size)
+                result = self._decompress_zlib(compressed)
             elif isinstance(c_type, int):
                 raise ELFCompressionError(
                     f'Unknown compression type: {c_type:#0x}'
@@ -164,6 +162,42 @@ class Section:
         else:
             result = stream_read(self.stream, self['sh_offset'], self._decompressed_size)
 
+        return result
+
+    def _range_description(self) -> str:
+        """ Human-readable location of this section's declared bytes in the
+            file. Diagnostics include it so a corrupt section can be traced
+            back to its original range rather than to the bytes that follow.
+        """
+        end = self['sh_offset'] + self['sh_size']
+        return (f'file range {self["sh_offset"]:#x}..{end:#x} '
+                f'(offset {self["sh_offset"]}, size {self["sh_size"]})')
+
+    def _decompress_zlib(self, compressed: bytes) -> bytes:
+        """ Decompress the zlib payload of an SHF_COMPRESSED section.
+
+        A stream that lost its end-of-stream marker or trailing checksum is
+        rejected even when the bytes produced so far already match the
+        declared size; otherwise a truncated compressed body would look like
+        a complete section and its symbols would be reported as usable.
+        Failures name this section and its original file range.
+        """
+        decompressor = zlib.decompressobj()
+        try:
+            result = decompressor.decompress(compressed, self.data_size)
+            result += decompressor.flush()
+        except (zlib.error, OverflowError) as exc:
+            raise ELFCompressionError(
+                f'Failed to decompress compressed section {self.name!r} '
+                f'({self._range_description()}): {exc}'
+            ) from exc
+
+        if not decompressor.eof:
+            raise ELFCompressionError(
+                f'Truncated compressed data in section {self.name!r} '
+                f'({self._range_description()}): the zlib stream ends '
+                'before its end-of-stream marker'
+            )
         return result
 
     def is_null(self) -> bool:
@@ -201,12 +235,48 @@ class NullSection(Section):
 class StringTableSection(Section):
     """ ELF string table section.
     """
+    @cached_property
+    def _table_data(self) -> bytes:
+        """ The table's own bytes, decompressed when the section is
+            SHF_COMPRESSED. Retained for the section object's lifetime so
+            repeated name lookups in a batch do not re-read or re-decompress
+            the table. The plain path reads the declared range directly so
+            lookup bounds always follow the current section header.
+        """
+        if self.compressed:
+            return self.data()
+        return stream_read(self.stream, self['sh_offset'], self['sh_size'])
+
     def get_string(self, offset: int) -> str:
         """ Get the string stored at the given offset in this string table.
+
+        The lookup is confined to the table's own bytes: a negative offset,
+        an offset at or past the table end, or a string without a NUL
+        terminator before the table ends raises ELFParseError. In
+        particular, a bad st_name can no longer be satisfied by bytes in a
+        neighbouring section (which could otherwise look like a valid
+        same-named symbol). Compressed tables are decompressed first, so a
+        truncated compressed table fails with the compression diagnostic
+        for this section only.
         """
-        table_offset = self['sh_offset']
-        s = parse_cstring_from_stream(self.stream, table_offset + offset)
-        return s.decode('utf-8', errors='replace') if s else ''
+        if offset < 0:
+            raise ELFParseError(
+                f'Negative string offset {offset} in section {self.name!r}')
+
+        table = self._table_data
+        if offset >= len(table):
+            raise ELFParseError(
+                f'String offset {offset} is outside section {self.name!r} '
+                f'(table size {len(table)}, {self._range_description()})')
+
+        end = table.find(b'\x00', offset)
+        if end < 0:
+            raise ELFParseError(
+                f'Unterminated string at offset {offset} in section '
+                f'{self.name!r} (table size {len(table)}, '
+                f'{self._range_description()})')
+
+        return table[offset:end].decode('utf-8', errors='replace')
 
 
 class SymbolTableIndexSection(Section):
@@ -239,14 +309,17 @@ class SymbolTableSection(Section):
     """ ELF symbol table section. Has an associated StringTableSection that's
         passed in the constructor.
 
-        On first symbol access, the complete symbol table and its uncompressed
-        StringTableSection, if any, are read into memory. These raw bytes are
-        retained for this section object's lifetime and are not refreshed from
-        the streams. Memory use and initial read cost are proportional to the
-        combined table size, even when only one symbol is requested. This trades
+        On first symbol access, the complete symbol table and its associated
+        StringTableSection, if any, are read into memory (decompressing the
+        string table when needed). These raw bytes are retained for this
+        section object's lifetime and are not refreshed from the streams.
+        Memory use and initial read cost are proportional to the combined
+        table size, even when only one symbol is requested. This trades
         memory and first-lookup latency for faster iteration and repeated
         lookups. Decoded Symbol objects are created on demand and are not
-        cached.
+        cached. Name lookups are bounded to the string table's own range, so
+        a corrupt or truncated compressed string table cannot borrow bytes
+        from another section.
     """
     def __init__(
         self,
@@ -343,24 +416,7 @@ class SymbolTableSection(Section):
         """
         return stream_read(self.stream, self['sh_offset'], self['sh_size'])
 
-    @cached_property
-    def _strtab_data(self) -> bytes | None:
-        """ Raw bytes of the associated string table, or None when it isn't a
-            regular string table section (e.g. a _DynamicStringTable built from
-            dynamic tags), in which case names go through get_string().
-        """
-        strtab = self.stringtable
-        if not isinstance(strtab, StringTableSection) or strtab.compressed:
-            return None
-        return stream_read(strtab.stream, strtab['sh_offset'], strtab['sh_size'])
-
     def _get_name(self, st_name: int) -> str:
-        strdata = self._strtab_data
-        if strdata is not None:
-            end = strdata.find(b'\x00', st_name)
-            if end >= 0:
-                return strdata[st_name:end].decode('utf-8', errors='replace')
-        # Unterminated or out-of-table offset: keep the stream-based behavior
         return self.stringtable.get_string(st_name)
 
 
