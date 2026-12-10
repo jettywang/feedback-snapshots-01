@@ -469,6 +469,58 @@ if defined? Zlib
       assert_equal "\0", inflated
     end
 
+    # An inflate stream has three distinct outcomes: it is still waiting for
+    # input, it produced a complete (possibly empty) result, or the data is
+    # truncated.  Feeding a delayed tail after inflate(nil) must still yield
+    # the complete result, while finish makes the missing tail explicit.
+    def test_inflate_nil_while_waiting_for_input
+      src = "hello world" * 1000
+      deflated = Zlib::Deflate.deflate(src)
+      head = deflated.byteslice(0, deflated.bytesize - 3)
+      tail = deflated.byteslice(-3, 3)
+
+      z = Zlib::Inflate.new
+      out = z.inflate(head)
+      assert_equal(false, z.finished?)
+
+      # inflate(nil) drains what is available and reports "still waiting"
+      # rather than raising, so more input can arrive later.
+      assert_equal("", z.inflate(nil))
+      assert_equal(false, z.finished?)
+
+      out << z.inflate(tail)
+      assert_equal(true, z.finished?)
+      assert_equal("", z.finish)
+      assert_equal(src, out)
+
+      # finish is the terminal check and rejects the incomplete stream.
+      z = Zlib::Inflate.new
+      z.inflate(head)
+      assert_raise(Zlib::BufError) { z.finish }
+      assert_equal(false, z.finished?)
+    end
+
+    def test_inflate_nil_distinguishes_empty_output
+      # A complete stream with no output finishes normally; a stream that has
+      # not ended is still waiting, not complete.
+      empty = Zlib.deflate("")
+      z = Zlib::Inflate.new
+      assert_equal("", z.inflate(empty))
+      assert_equal(true, z.finished?)
+      assert_equal("", z.inflate(nil))
+      assert_equal("", z.finish)
+      assert_equal(true, z.finished?)
+
+      z = Zlib::Inflate.new
+      assert_equal("", z.inflate(nil))
+      assert_equal(false, z.finished?)
+
+      # The one-shot forms reject a truncated stream as well.
+      assert_raise(Zlib::BufError) { Zlib::Inflate.inflate(empty.byteslice(0, 3)) }
+      truncated = Zlib.deflate("data").byteslice(0..-2)
+      assert_raise(Zlib::BufError) { Zlib.inflate(truncated) }
+    end
+
     def test_inflate_chunked
       # s = Zlib::Deflate.deflate("0" * 100_000)
       zeros = "x\234\355\3011\001\000\000\000\302\240J\353\237\316\032\036@" \
@@ -1465,6 +1517,117 @@ if defined? Zlib
           assert_equal(nil, f.unused)
         end
       }
+    end
+
+    # A read that consumes the last decompressed byte must verify the footer
+    # itself. Otherwise callers that stop at EOF never learn that the member
+    # was truncated, and a zero-length read looks like a successful end.
+    def test_read_no_footer
+      src = Zlib.gzip("foo\nbar\n")
+      truncated = src.byteslice(0, src.bytesize - 4)
+
+      assert_raise(Zlib::GzipFile::NoFooter) {
+        Zlib::GzipReader.new(StringIO.new(truncated)).read
+      }
+
+      gz = Zlib::GzipReader.new(StringIO.new(truncated))
+      gz.readpartial(2)
+      gz.rewind
+      assert_raise(Zlib::GzipFile::NoFooter) { gz.read }
+
+      gz = Zlib::GzipReader.new(StringIO.new(truncated))
+      assert_equal("foo\nba", gz.read(6))
+
+      # read(length) hands back the available data; the read that finds the
+      # member exhausted reports the missing footer instead of a silent EOF.
+      gz = Zlib::GzipReader.new(StringIO.new(truncated))
+      assert_equal("foo\nbar\n", gz.read(8))
+      assert_raise(Zlib::GzipFile::NoFooter) { gz.read(1) }
+
+      gz = Zlib::GzipReader.new(StringIO.new(truncated))
+      assert_raise(Zlib::GzipFile::NoFooter) {
+        while gz.gets
+        end
+      }
+
+      gz = Zlib::GzipReader.new(StringIO.new(truncated))
+      assert_raise(Zlib::GzipFile::NoFooter) {
+        gz.each_line.to_a
+      }
+
+      # An empty separator drains trailing newlines; that path must validate
+      # the footer as well.
+      paragraph = Zlib.gzip("one\n\n\n\n")
+      gz = Zlib::GzipReader.new(StringIO.new(paragraph.byteslice(0, paragraph.bytesize - 4)))
+      assert_raise(Zlib::GzipFile::NoFooter) { gz.gets("") }
+    end
+
+    def test_read_crc_error
+      src = Zlib.gzip("foo")
+      src.setbyte(src.bytesize - 8, src.getbyte(src.bytesize - 8) ^ 0xff)
+      assert_raise(Zlib::GzipFile::CRCError) {
+        Zlib::GzipReader.new(StringIO.new(src)).read
+      }
+    end
+
+    def test_read_length_error
+      src = Zlib.gzip("foo")
+      src.setbyte(src.bytesize - 4, src.getbyte(src.bytesize - 4) ^ 0xff)
+      assert_raise(Zlib::GzipFile::LengthError) {
+        Zlib::GzipReader.new(StringIO.new(src)).read
+      }
+    end
+
+    # A valid member whose decompressed data is empty is complete: reading it
+    # must return "" without an error, unlike a member with a missing footer.
+    def test_read_empty_member
+      src = Zlib.gzip("")
+      assert_equal("", Zlib::GzipReader.new(StringIO.new(src)).read)
+
+      gz = Zlib::GzipReader.new(StringIO.new(src))
+      assert_equal("", gz.read(0))
+      assert_nil(gz.gets)
+
+      truncated = src.byteslice(0, src.bytesize - 4)
+      assert_raise(Zlib::GzipFile::NoFooter) {
+        Zlib::GzipReader.new(StringIO.new(truncated)).read
+      }
+    end
+
+    # Every complete member must yield the same bytes whether it is fed in
+    # pieces or at once, and a bad member must not disturb the next one.
+    def test_read_members_chunked_and_concatenated
+      first = Zlib.gzip("first member\n")
+      second = Zlib.gzip("second member\n")
+      empty = Zlib.gzip("")
+      combined = first + empty + second
+
+      chunk_io = Class.new(StringIO) do
+        def initialize(str)
+          super
+          @chunk_size = 1
+        end
+        def readpartial(len, buf = nil)
+          super([len, @chunk_size].min, *buf)
+        end
+        def read(len = nil, buf = nil)
+          len ? super([len, @chunk_size].min, *buf) : super(len, *buf)
+        end
+      end
+
+      one_shot = Zlib::GzipReader.zcat(StringIO.new(combined))
+      piecewise = Zlib::GzipReader.zcat(chunk_io.new(combined))
+      assert_equal("first member\nsecond member\n", one_shot)
+      assert_equal(one_shot, piecewise)
+
+      good = Zlib.gzip("ok")
+      bad = Zlib.gzip("bad").byteslice(0..-2)
+      io = StringIO.new(good + bad + Zlib.gzip("after"))
+      results = []
+      assert_raise(Zlib::GzipFile::LengthError) do
+        Zlib::GzipReader.zcat(io) { |chunk| results << chunk }
+      end
+      assert_equal(["ok"], results)
     end
 
     def test_unused2

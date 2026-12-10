@@ -1552,6 +1552,11 @@ rb_zstream_reset(VALUE obj)
  * Finishes the stream and flushes output buffer.  If a block is given each
  * chunk is yielded to the block until the input buffer has been flushed to
  * the output buffer.
+ *
+ * For an inflate stream this is the terminal check: it asserts that the
+ * compressed data is complete.  If it is not, Zlib::BufError is raised.
+ * Zlib::Inflate#inflate with +nil+ instead only reports that the stream is
+ * still waiting for input.
  */
 static VALUE
 rb_zstream_finish(VALUE obj)
@@ -2248,6 +2253,16 @@ static void
 do_inflate(struct zstream *z, VALUE src)
 {
     if (NIL_P(src)) {
+	if (!ZSTREAM_IS_FINISHED(z) &&
+	    (NIL_P(z->input) || RSTRING_LEN(z->input) == 0)) {
+	    /* The output so far has been drained and the compressed data has
+	     * not ended.  That means input may still arrive, so leave the
+	     * stream open instead of turning it into Z_BUF_ERROR; the caller
+	     * can feed the rest and keep reading.  Zlib::ZStream#finish is the
+	     * terminal check that reports the data as incomplete. */
+	    z->flags &= ~ZSTREAM_FLAG_IN_STREAM;
+	    return;
+	}
 	zstream_run(z, (Bytef*)"", 0, Z_FINISH);
 	return;
     }
@@ -2366,8 +2381,10 @@ rb_inflate_inflate_body(VALUE _arguments)
  *
  * Inputs +deflate_string+ into the inflate stream and returns the output from
  * the stream.  Calling this method, both the input and the output buffer of
- * the stream are flushed.  If string is +nil+, this method finishes the
- * stream, just like Zlib::ZStream#finish.
+ * the stream are flushed.  If +string+ is +nil+, the remaining output is
+ * flushed.  A stream that has not reached the end of the compressed data is
+ * left open, so that more input can still be supplied and read; use
+ * Zlib::ZStream#finish to assert that the data is complete.
  *
  * If a block is given consecutive inflated chunks from the +deflate_string+
  * are yielded to the block and +nil+ is returned.
@@ -3041,6 +3058,26 @@ gzfile_check_footer(struct gzfile *gz, VALUE outbuf)
     }
 }
 
+/*
+ * Verifies the gzip footer once the whole decompressed member has been
+ * delivered.  This is for reads that return the complete remaining data
+ * (read with no length, zcat), where reporting the bytes would otherwise be
+ * indistinguishable from a complete member.  Incremental reads keep returning
+ * their data and let the following read, which finds the buffer empty,
+ * report a missing or corrupt footer instead.
+ *
+ * gz->crc is accumulated by gzfile_calc_crc while the buffer is drained, so
+ * this must run after the bytes leave the output buffer.
+ */
+static void
+gzfile_check_footer_at_end(struct gzfile *gz)
+{
+    if (GZFILE_IS_FINISHED(gz) &&
+	!(gz->z.flags & GZFILE_FLAG_FOOTER_FINISHED)) {
+	gzfile_check_footer(gz, Qnil);
+    }
+}
+
 static void
 gzfile_write(struct gzfile *gz, Bytef *str, rb_len_t len)
 {
@@ -3128,9 +3165,28 @@ gzfile_fill(struct gzfile *gz, rb_len_t len, VALUE outbuf)
 }
 
 static VALUE
+gzfile_empty_result(struct gzfile *gz, VALUE outbuf)
+{
+    /* A zero-length read still observes the state of the member: once the
+     * decompressed data is exhausted, its footer must be intact before the
+     * empty result can be reported as a successful end of data. */
+    if (GZFILE_IS_FINISHED(gz) &&
+	!(gz->z.flags & GZFILE_FLAG_FOOTER_FINISHED)) {
+	gzfile_check_footer(gz, Qnil);
+    }
+    if (NIL_P(outbuf))
+	return rb_str_new(0, 0);
+    rb_str_resize(outbuf, 0);
+    return outbuf;
+}
+
+static VALUE
 gzfile_read(struct gzfile *gz, rb_len_t len, VALUE outbuf)
 {
     VALUE dst;
+
+    if (len == 0)
+	return gzfile_empty_result(gz, outbuf);
 
     len = gzfile_fill(gz, len, outbuf);
 
@@ -3140,12 +3196,7 @@ gzfile_read(struct gzfile *gz, rb_len_t len, VALUE outbuf)
         return Qnil;
     }
     if (len == 0) {
-        if (NIL_P(outbuf))
-            return rb_str_new(0, 0);
-        else {
-            rb_str_resize(outbuf, 0);
-            return outbuf;
-        }
+	return gzfile_empty_result(gz, outbuf);
     }
 
     dst = zstream_shift_buffer(&gz->z, len, outbuf);
@@ -3162,12 +3213,7 @@ gzfile_readpartial(struct gzfile *gz, rb_len_t len, VALUE outbuf)
         rb_raise(rb_eArgError, "negative length %"PRIdLEN" given", len);
 
     if (len == 0) {
-        if (NIL_P(outbuf))
-            return rb_str_new(0, 0);
-        else {
-            rb_str_resize(outbuf, 0);
-            return outbuf;
-        }
+	return gzfile_empty_result(gz, outbuf);
     }
     while (!ZSTREAM_IS_FINISHED(&gz->z) && ZSTREAM_BUF_FILLED(&gz->z) == 0) {
 	gzfile_read_more(gz, outbuf);
@@ -3211,6 +3257,7 @@ gzfile_read_all(struct gzfile *gz, VALUE dst)
     str = zstream_detach_buffer(&gz->z);
     if (NIL_P(str)) return str;
     gzfile_calc_crc(gz, str);
+    gzfile_check_footer_at_end(gz);
     str = gzfile_newstr(gz, str);
     if (NIL_P(dst)) return str;
     return rb_str_replace(dst, str);
@@ -4477,6 +4524,9 @@ gzreader_skip_linebreaks(struct gzfile *gz)
 
     str = zstream_shift_buffer(&gz->z, n - 1, Qnil);
     gzfile_calc_crc(gz, str);
+    /* Skipping the trailing newlines can drain the member; the caller gets
+     * the paragraph, so validate the footer here as well. */
+    gzfile_check_footer_at_end(gz);
 }
 
 static void
@@ -4646,6 +4696,10 @@ gzreader_gets(int argc, VALUE *argv, VALUE obj)
     }
     RB_GC_GUARD(rs);
 
+    /* A line reader stops at nil, so the read that returns the final line
+     * must validate the footer.  readpartial and read(length) keep returning
+     * partial data and report it on the following call instead. */
+    gzfile_check_footer_at_end(gz);
     return gzfile_newstr(gz, dst);
 }
 
