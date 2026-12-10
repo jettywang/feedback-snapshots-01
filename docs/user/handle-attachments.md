@@ -43,6 +43,24 @@ for attachment in reader.attachment_list:
     print(attachment.name, attachment.alternative_name, attachment.content)
 ```
 
+### Truncated and unsupported attachments
+
+Both entry points (`reader.attachments` and `reader.attachment_list`) decode the
+embedded file the same way, so they report the same outcome for the same stream:
+
+- A complete empty file is a normal, valid empty result (`b""`).
+- A stream whose compressed data ends before its end-of-stream marker is
+  truncated and raises {py:class}`~pypdf.errors.PdfStreamTruncatedError`. The
+  message names the stream object that owns the data. It is not reported as an
+  empty file.
+- A stream that uses a filter whose decoder is not available in the current
+  environment (for example `/BrotliDecode` without the `brotli` package) raises
+  {py:class}`~pypdf.errors.DependencyError`, even when the stream is empty.
+- A stream that uses a filter pypdf does not support raises `NotImplementedError`.
+
+The decoded bytes stay attached to the stream they came from, so one broken
+attachment does not affect healthy attachments elsewhere in the same document.
+
 ## Add Attachments
 
 To add a new attachment, use the following code:

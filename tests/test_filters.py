@@ -21,7 +21,14 @@ from PIL import Image, ImageOps
 from pypdf import PdfReader, PdfWriter, apply_configuration
 from pypdf._codecs._codecs import LzwCodec
 from pypdf._codecs._predictors import Predictor
-from pypdf.errors import DependencyError, DeprecationError, LimitReachedError, PdfReadError, PdfStreamError
+from pypdf.errors import (
+    DependencyError,
+    DeprecationError,
+    LimitReachedError,
+    PdfReadError,
+    PdfStreamError,
+    PdfStreamTruncatedError,
+)
 from pypdf.filters import (
     ASCII85Decode,
     ASCIIHexDecode,
@@ -41,6 +48,7 @@ from pypdf.generic import (
     ContentStream,
     DecodedStreamObject,
     DictionaryObject,
+    EncodedStreamObject,
     IndirectObject,
     NameObject,
     NullObject,
@@ -1029,6 +1037,197 @@ def test_brotli_pdf_roundtrip():
     assert page_content is not None
     raw_data = page_content.get_data()
     assert original_text.encode() in raw_data
+
+
+def test_brotli_decode__complete_empty_stream():
+    """A genuinely empty Brotli stream is a valid, complete empty stream."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    # No encoded bytes at all.
+    assert BrotliDecode.decode(b"") == b""
+    # The compressed form of empty input also decodes to an empty result.
+    assert BrotliDecode.decode(BrotliDecode.encode(b"")) == b""
+
+
+@pytest.mark.parametrize("cut", [1, 2, 5, 10])
+def test_brotli_decode__truncated_stream_raises(cut):
+    """A stream missing its end-of-stream marker is truncated, not empty."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    payload = b"Hello World! " * 1000
+    compressed = BrotliDecode.encode(payload)
+    assert cut < len(compressed)
+    with pytest.raises(PdfStreamTruncatedError, match=r"^Truncated Brotli stream"):
+        BrotliDecode.decode(compressed[:-cut])
+
+
+def test_brotli_decode__truncated_incompressible_reports_error_after_partial_output():
+    """Truncation is detected even when the decoder already emitted bytes."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    payload = random.randbytes(200_000)
+    compressed = BrotliDecode.encode(payload)
+    with pytest.raises(PdfStreamTruncatedError, match=r"^Truncated Brotli stream"):
+        BrotliDecode.decode(compressed[:-1])
+
+
+def test_brotli_decode__corrupt_stream_raises():
+    """Corrupt (not merely short) data raises a regular PdfStreamError."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    compressed = BrotliDecode.encode(b"payload")
+    # Trailing garbage is rejected by the decoder.
+    with pytest.raises(PdfStreamError):
+        BrotliDecode.decode(compressed + b"\x00")
+
+
+def test_decode_stream_data__empty_brotli_stream_is_not_an_error():
+    """An empty stream with a supported filter stays a valid empty result."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    stream = DictionaryObject()
+    stream[NameObject("/Filter")] = NameObject("/BrotliDecode")
+    stream._data = b""  # type: ignore[attr-defined]
+    assert decode_stream_data(stream) == b""
+
+
+def test_decode_stream_data__empty_stream_missing_capability_raises():
+    """An empty stream must not hide that its filter's decoder is unavailable."""
+    BrotliDecode._check_brotli_available.cache_clear()
+    try:
+        stream = DictionaryObject()
+        stream[NameObject("/Filter")] = NameObject("/BrotliDecode")
+        stream._data = b""  # type: ignore[attr-defined]
+        with mock.patch("pypdf.filters.find_spec", return_value=None), \
+                pytest.raises(DependencyError, match=r"brotli is required for BrotliDecode"):
+            decode_stream_data(stream)
+    finally:
+        BrotliDecode._check_brotli_available.cache_clear()
+
+
+def test_decode_stream_data__empty_stream_unsupported_filter_raises():
+    """An empty stream must not hide an unsupported filter."""
+    stream = DictionaryObject()
+    stream[NameObject("/Filter")] = NameObject("/NotAFilter")
+    stream._data = b""  # type: ignore[attr-defined]
+    with pytest.raises(NotImplementedError, match=r"^Unsupported filter /NotAFilter$"):
+        decode_stream_data(stream)
+
+
+def _build_attachment_pdf(name: str, raw: bytes) -> BytesIO:
+    """Build a one-page PDF with a single Brotli-encoded embedded file."""
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    stream = EncodedStreamObject()
+    stream._data = raw
+    stream[NameObject("/Filter")] = NameObject("/BrotliDecode")
+    stream_reference = writer._add_object(stream)
+    file_entry = DictionaryObject({NameObject("/F"): stream_reference})
+    filespec = DictionaryObject({
+        NameObject("/Type"): NameObject("/Filespec"),
+        NameObject("/F"): TextStringObject(name),
+        NameObject("/EF"): file_entry,
+    })
+    filespec_reference = writer._add_object(filespec)
+    names = ArrayObject([TextStringObject(name), filespec_reference])
+    names_dictionary = DictionaryObject({
+        NameObject("/EmbeddedFiles"): writer._add_object(
+            DictionaryObject({NameObject("/Names"): names})
+        )
+    })
+    writer.root_object[NameObject("/Names")] = writer._add_object(names_dictionary)
+    output = BytesIO()
+    writer.write(output)
+    output.seek(0)
+    return output
+
+
+def test_brotli_attachment__both_entry_points_report_truncation_and_empty():
+    """Truncation and genuine emptiness are distinguishable via both APIs."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    payload = b"attachment payload " * 50
+    complete_blob = _build_attachment_pdf("complete.txt", BrotliDecode.encode(payload))
+    truncated_blob = _build_attachment_pdf("truncated.txt", BrotliDecode.encode(payload)[:-5])
+    empty_blob = _build_attachment_pdf("empty.txt", b"")
+
+    # Complete content is byte exact through both entry points.
+    reader = PdfReader(complete_blob)
+    assert reader.attachments["complete.txt"] == [payload]
+    assert [(entry.name, entry.content) for entry in reader.attachment_list] == [("complete.txt", payload)]
+
+    # A genuine empty stream is a valid empty result through both entry points.
+    reader = PdfReader(empty_blob)
+    assert reader.attachments["empty.txt"] == [b""]
+    assert [(entry.name, entry.content) for entry in reader.attachment_list] == [("empty.txt", b"")]
+
+    # A truncated stream fails through both entry points and names its object.
+    for access in (
+        lambda pdf: pdf.attachments["truncated.txt"],
+        lambda pdf: [entry.content for entry in pdf.attachment_list],
+    ):
+        reader = PdfReader(truncated_blob)
+        with pytest.raises(PdfStreamTruncatedError, match=r"stream object \d+ \d+ R"):
+            access(reader)
+
+
+def test_brotli_attachment__missing_capability_is_reported_for_empty_stream():
+    """An empty Brotli attachment without the decoder is a dependency error."""
+    BrotliDecode._check_brotli_available.cache_clear()
+    try:
+        blob = _build_attachment_pdf("empty.txt", b"")
+        with mock.patch("pypdf.filters.find_spec", return_value=None), \
+                pytest.raises(DependencyError, match=r"brotli is required for BrotliDecode"):
+            PdfReader(blob).attachments["empty.txt"]
+    finally:
+        BrotliDecode._check_brotli_available.cache_clear()
+
+
+def test_brotli_attachment__broken_stream_does_not_affect_healthy_neighbor():
+    """A truncated embedded file stays isolated from a healthy one."""
+    pytest.importorskip("brotli", reason="Requires brotli")
+
+    healthy = b"healthy attachment payload " * 100
+    broken = b"broken attachment payload " * 100
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    filespec_pairs = []
+    for name, raw in (
+        ("healthy.bin", BrotliDecode.encode(healthy)),
+        ("broken.bin", BrotliDecode.encode(broken)[:-4]),
+    ):
+        stream = EncodedStreamObject()
+        stream._data = raw
+        stream[NameObject("/Filter")] = NameObject("/BrotliDecode")
+        stream_reference = writer._add_object(stream)
+        filespec = DictionaryObject({
+            NameObject("/Type"): NameObject("/Filespec"),
+            NameObject("/F"): TextStringObject(name),
+            NameObject("/EF"): DictionaryObject({NameObject("/F"): stream_reference}),
+        })
+        filespec_pairs.extend([TextStringObject(name), writer._add_object(filespec)])
+    writer.root_object[NameObject("/Names")] = writer._add_object(
+        DictionaryObject({
+            NameObject("/EmbeddedFiles"): writer._add_object(
+                DictionaryObject({NameObject("/Names"): ArrayObject(filespec_pairs)})
+            )
+        })
+    )
+    output = BytesIO()
+    writer.write(output)
+
+    def check(pdf_bytes):
+        reader = PdfReader(BytesIO(pdf_bytes))
+        assert reader.attachments["healthy.bin"] == [healthy]
+        with pytest.raises(PdfStreamTruncatedError):
+            reader.attachments["broken.bin"]
+        # The healthy neighbor is still available after the failure.
+        assert reader.attachments["healthy.bin"] == [healthy]
+
+    check(output.getvalue())
+    # Reopening gives the same isolated result.
+    check(output.getvalue())
 
 
 def test_rle_decode_truncated_after_run_length(caplog):

@@ -36,6 +36,7 @@ __author__ = "Mathieu Fenniak"
 __author_email__ = "biziqe@mathieu.fenniak.net"
 
 import binascii
+import io
 import os
 import shutil
 import struct
@@ -43,6 +44,7 @@ import subprocess
 import zlib
 from base64 import a85decode
 from dataclasses import dataclass
+from enum import Enum, auto
 from functools import lru_cache
 from importlib.util import find_spec
 from pathlib import Path
@@ -64,7 +66,13 @@ from .constants import (
     ImageAttributes,
     StreamAttributes,
 )
-from .errors import DependencyError, LimitReachedError, PdfReadError, PdfStreamError
+from .errors import (
+    DependencyError,
+    LimitReachedError,
+    PdfReadError,
+    PdfStreamError,
+    PdfStreamTruncatedError,
+)
 from .generic import (
     ArrayObject,
     BooleanObject,
@@ -476,12 +484,108 @@ class JPXDecode:
 
 
 class BrotliDecode:
+    class Status(Enum):
+        """How a Brotli-encoded stream ended."""
+
+        COMPLETE = auto()
+        """The decoder reached its end-of-stream marker normally."""
+
+        TRUNCATED = auto()
+        """The compressed data ended before the end-of-stream marker."""
+
     @staticmethod
     @lru_cache(maxsize=1)
     def _check_brotli_available() -> None:
         if find_spec("brotli") is not None:
             return
         raise DependencyError("brotli is required for BrotliDecode. Install it with: pip install pypdf[brotli]")
+
+    @staticmethod
+    def _decode_with_status(
+        data: bytes,
+    ) -> tuple[bytes, "BrotliDecode.Status"]:
+        """
+        Decode the data and report whether the encoded stream was complete.
+
+        Availability of the ``brotli`` package is checked first, independently
+        of the stream contents. A zero-length encoded stream is a legitimate
+        complete empty stream, so it yields :data:`Status.COMPLETE`; that is a
+        different outcome from a stream whose compressed bytes stop before the
+        end-of-stream marker.
+
+        Args:
+          data: The Brotli-encoded bytes.
+
+        Raises:
+          DependencyError: If the ``brotli`` package is not installed.
+          LimitReachedError: If the decoded output exceeds the configured limit.
+          PdfStreamError: If the encoded data is corrupt.
+
+        """
+        BrotliDecode._check_brotli_available()
+        import brotli  # noqa: PLC0415
+
+        if not data:
+            # Nothing was encoded at all, which is a valid empty stream.
+            return b"", BrotliDecode.Status.COMPLETE
+
+        configuration = get_configuration()
+        maximum_output_length = configuration.brotli_maximum_output_length
+        decompressor = brotli.Decompressor()
+        # ``BytesIO`` keeps a single output buffer: ``getvalue()`` hands out the
+        # buffered bytes without an extra full-size copy, keeping the peak
+        # memory close to the decoded size even for large streams.
+        output = io.BytesIO()
+        written = 0
+
+        # Bound how much a single ``process()`` call may allocate, so the
+        # transient output stays small even for highly compressible streams.
+        # A value of ``0`` means "no limit" in the binding, so never pass it.
+        step_limit = 1 << 20  # 1 MiB
+
+        def _output_limit() -> int:
+            if maximum_output_length <= 0:
+                return step_limit
+            # Do not allocate beyond the remaining budget; ask for a single
+            # byte once it is exhausted so the overshoot is detected below.
+            return max(min(step_limit, maximum_output_length - written), 1)
+
+        def _check_output_limit() -> None:
+            if maximum_output_length > 0 and written > maximum_output_length:
+                raise LimitReachedError("Limit reached while decompressing.")
+
+        def _write(part: bytes) -> None:
+            nonlocal written
+            output.write(part)
+            written += len(part)
+            _check_output_limit()
+
+        chunk_size = 65_535
+        try:
+            # Feed the encoded data in bounded chunks: the binding buffers the
+            # input internally, so this keeps the transient allocation low.
+            for offset in range(0, len(data), chunk_size):
+                chunk = data[offset:offset + chunk_size]
+                while True:
+                    _write(decompressor.process(chunk, output_buffer_limit=_output_limit()))
+                    chunk = b""
+                    if decompressor.can_accept_more_data():
+                        break
+                    # The output buffer filled up; the decoder refuses new input
+                    # until it has been drained by calling process() with no data.
+            # Drain any output still buffered by the decoder.
+            while not decompressor.is_finished() and not decompressor.can_accept_more_data():
+                part = decompressor.process(b"", output_buffer_limit=_output_limit())
+                if not part:
+                    break
+                _write(part)
+        except brotli.error as exception:
+            raise PdfStreamError(f"Invalid Brotli data: {exception}") from exception
+
+        result = output.getvalue()
+        if not decompressor.is_finished():
+            return result, BrotliDecode.Status.TRUNCATED
+        return result, BrotliDecode.Status.COMPLETE
 
     @staticmethod
     def decode(
@@ -492,6 +596,11 @@ class BrotliDecode:
         """
         Decompresses data encoded using the Brotli compression method,
         reproducing the original data.
+
+        A stream that ends before the Brotli end-of-stream marker is reported
+        as truncated instead of being returned as a shorter (possibly empty)
+        result. This keeps a truncated stream from being mistaken for a valid
+        empty stream.
 
         Announcement: https://pdfa.org/brotli-compression-coming-to-pdf/
 
@@ -506,31 +615,18 @@ class BrotliDecode:
 
         Raises:
           DependencyError: If the ``brotli`` package is not installed.
+          LimitReachedError: If the decoded output exceeds the configured limit.
+          PdfStreamTruncatedError: If the encoded stream lacks its end-of-stream marker.
+          PdfStreamError: If the encoded data is corrupt.
 
         """
-        BrotliDecode._check_brotli_available()
-        import brotli  # noqa: PLC0415
-
-        decompressor = brotli.Decompressor()
-        configuration = get_configuration()
-
-        # TODO: Simplify once fixed upstream.
-        #       https://github.com/google/brotli/issues/1396
-        #       https://github.com/google/brotli/pull/1525
-        output = bytearray()
-        remaining = configuration.brotli_maximum_output_length
-        chunk_size = 65_535
-        for offset in range(0, len(data), chunk_size):
-            chunk = data[offset:offset + chunk_size]
-            try:
-                part = decompressor.process(chunk, output_buffer_limit=remaining)
-            except brotli.error as exception:  # pragma: no cover
-                raise LimitReachedError("Limit reached while decompressing.") from exception
-            output.extend(part)
-            remaining -= len(part)
-            if remaining < 0:
-                raise LimitReachedError("Limit reached while decompressing.")
-        return bytes(output)
+        output, status = BrotliDecode._decode_with_status(data)
+        if status is BrotliDecode.Status.TRUNCATED:
+            raise PdfStreamTruncatedError(
+                "Truncated Brotli stream: the compressed data ended before the "
+                f"end-of-stream marker after {len(data)} byte(s)."
+            )
+        return output
 
     @staticmethod
     def encode(data: bytes, **kwargs: Any) -> bytes:
@@ -551,6 +647,16 @@ class BrotliDecode:
         import brotli  # noqa: PLC0415
 
         return bytes(brotli.compress(data))
+
+
+def _describe_stream_object(stream: StreamObject) -> str:
+    """Return a readable reference for the object holding a stream, if known."""
+    reference = getattr(stream, "indirect_reference", None)
+    idnum = getattr(reference, "idnum", None)
+    generation = getattr(reference, "generation", None)
+    if idnum is None or generation is None:
+        return "the stream"
+    return f"stream object {idnum} {generation} R"
 
 
 @dataclass
@@ -796,6 +902,50 @@ def _deprecate_inline_image_filters(filter_name: str, old_name: str, new_name: s
     )
 
 
+def _validate_empty_stream_filters(filters: tuple[PdfObject, ...]) -> None:
+    """
+    Validate the empty-stream filter chain.
+
+    An empty encoded stream decodes to an empty result, but only when every
+    filter in the chain is actually usable. This keeps an unsupported filter or
+    a missing decoder capability from being silently reported as a healthy
+    empty stream. The expected end-of-stream markers of the filters that have
+    one are present by construction, so no truncation check is needed here.
+
+    Args:
+        filters: The /Filter entries, in the order they would be applied.
+
+    Raises:
+        DependencyError: If a filter's decoder is not available in this environment.
+        NotImplementedError: If a filter is not supported.
+
+    """
+    supported = {
+        FilterTypes.ASCII_HEX_DECODE, FilterTypes.ASCII_85_DECODE, FilterTypes.LZW_DECODE,
+        FilterTypes.FLATE_DECODE, FilterTypes.RUN_LENGTH_DECODE, FilterTypes.CCITT_FAX_DECODE,
+        FilterTypes.DCT_DECODE, FilterTypes.JPX_DECODE,
+        FilterTypeAbbreviations.AHx, FilterTypeAbbreviations.A85, FilterTypeAbbreviations.LZW,
+        FilterTypeAbbreviations.FL, FilterTypeAbbreviations.RL, FilterTypeAbbreviations.CCF,
+        FilterTypeAbbreviations.DCT,
+    }
+    for filter_name in filters:
+        if filter_name == () or is_null_or_none(filter_name):
+            # The "no /Filter present" sentinel or a null entry: no filter.
+            continue
+        if filter_name in supported or filter_name == "/Crypt":
+            continue
+        if filter_name == FilterTypes.BROTLI_DECODE:
+            # The availability of the optional ``brotli`` package is a property
+            # of the environment, not of the (empty) stream contents.
+            BrotliDecode._check_brotli_available()
+            continue
+        if filter_name == FilterTypes.JBIG2_DECODE:
+            if get_configuration().jbig2dec_binary is None:
+                raise DependencyError("jbig2dec binary is not available.")
+            continue
+        raise NotImplementedError(f"Unsupported filter {filter_name}")
+
+
 def decode_stream_data(stream: StreamObject) -> bytes:
     """
     Decode the stream data based on the specified filters.
@@ -829,8 +979,12 @@ def decode_stream_data(stream: StreamObject) -> bytes:
     if not isinstance(decode_parms, (list, tuple)):
         decode_parms = (decode_parms,)
     data: bytes = stream._data
-    # If there is no data to decode, we should not try to decode it.
     if not data:
+        # A zero-length stream is a legitimate, complete empty stream. It must
+        # not bypass the filter validation though: an unsupported filter or a
+        # missing decoder capability has to surface here as well, otherwise an
+        # empty result would be reported as a healthy stream.
+        _validate_empty_stream_filters(filters)
         return data
 
     accumulated_decoding_work = 0
@@ -898,7 +1052,14 @@ def decode_stream_data(stream: StreamObject) -> bytes:
         elif filter_name == FilterTypes.JPX_DECODE:
             data = JPXDecode.decode(data)
         elif filter_name == FilterTypes.BROTLI_DECODE:
-            data = BrotliDecode.decode(data)
+            try:
+                data = BrotliDecode.decode(data)
+            except PdfStreamTruncatedError as exception:
+                # Report which stream object owns the truncated data, so the
+                # diagnostic does not point at whichever parser requested it.
+                raise PdfStreamTruncatedError(
+                    f"{exception} ({_describe_stream_object(stream)})"
+                ) from exception
         elif filter_name == FilterTypes.JBIG2_DECODE:
             data = JBIG2Decode.decode(data, params)
         elif filter_name == "/Crypt":

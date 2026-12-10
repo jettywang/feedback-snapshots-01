@@ -36,6 +36,21 @@ class PdfStreamError(PdfReadError):
     """Raised when there is an issue reading the stream of data in a PDF file."""
 
 
+class PdfStreamTruncatedError(PdfStreamError):
+    """
+    Raised when a stream filter reaches the end of its input before the encoded
+    data was complete.
+
+    A filter such as ``/BrotliDecode`` or ``/LZWDecode`` has its own way of
+    signalling the end of a valid stream. If the compressed bytes end without
+    that marker, the stream is truncated and the result must not be reported as
+    a healthy (possibly empty) decoded stream. The diagnostic points at the
+    filter and the stream object that are actually affected, so callers can
+    retry the source of that object instead of blaming the reader that happened
+    to request the decoded bytes.
+    """
+
+
 class ParseError(PyPdfError):
     """
     Raised when there is an issue parsing (analyzing and understanding the
