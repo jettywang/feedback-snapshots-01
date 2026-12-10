@@ -935,6 +935,53 @@ reset_decompression_context (PyObject * Py_UNUSED (self), PyObject * args,
   Py_RETURN_NONE;
 }
 
+/* A frame's contentSize field is untrusted. The frame payload can expand at
+   most ~256:1, so a declared size beyond that range cannot belong to the data
+   actually supplied. We do not reject in that case, because a short input may
+   simply be a truncated copy of a legitimate frame (which the LZ4 library
+   reports as an incomplete frame). Instead we only limit how much memory the
+   declared size is allowed to reserve up front; the buffer then grows as
+   output is actually produced. This keeps hostile headers from triggering
+   multi-gigabyte temporary allocations while preserving the normal error
+   distinction between invalid sizes and truncated input. */
+#define LZ4_FRAME_MAX_EXPANSION 256u
+#define LZ4_FRAME_BOUND_HEADROOM 64u
+
+static size_t
+lz4_frame_output_limit (size_t input_size)
+{
+  if (input_size > ((size_t) -1 - LZ4_FRAME_BOUND_HEADROOM) /
+      LZ4_FRAME_MAX_EXPANSION)
+    {
+      return (size_t) -1;
+    }
+
+  return LZ4_FRAME_MAX_EXPANSION * input_size + LZ4_FRAME_BOUND_HEADROOM;
+}
+
+static int
+frame_content_size_is_credible (unsigned long long content_size,
+                                size_t source_remain)
+{
+  size_t limit = lz4_frame_output_limit (source_remain);
+
+  /* Nothing larger than the addressable range can be allocated, regardless
+     of how large the input is. */
+  if (content_size > (unsigned long long) PY_SSIZE_T_MAX)
+    {
+      return 0;
+    }
+
+  /* Accepted sizes are capped at PY_SSIZE_T_MAX, so once the expansion bound
+     reaches that value it no longer constrains anything. */
+  if (limit >= (size_t) PY_SSIZE_T_MAX)
+    {
+      return 1;
+    }
+
+  return content_size <= (unsigned long long) limit;
+}
+
 static inline PyObject *
 __decompress(LZ4F_dctx * context, char * source, size_t source_size,
              Py_ssize_t max_length, int full_frame,
@@ -954,7 +1001,6 @@ __decompress(LZ4F_dctx * context, char * source, size_t source_size,
   LZ4F_frameInfo_t frame_info;
   LZ4F_decompressOptions_t options;
   int end_of_frame = 0;
-  int resize_factor = 1;
 
   memset(&options, 0, sizeof options);
 
@@ -987,12 +1033,16 @@ __decompress(LZ4F_dctx * context, char * source, size_t source_size,
       source_cursor += source_read;
       source_remain -= source_read;
 
-      /* If the uncompressed content size is available, we'll use that to size
-         the destination buffer. Otherwise, guess at twice the remaining source
-         source as a starting point, and adjust if needed. */
-      if (frame_info.contentSize > 0)
+      /* The contentSize field is attacker controlled. Only reserve memory
+         for a size the remaining payload could actually produce; for a
+         larger (or truncated) input we start small and let the buffer grow
+         as output is produced. A contentSize of 0 means the size is not
+         recorded, and is the normal case for streaming writers. */
+      if (frame_info.contentSize > 0 &&
+          frame_content_size_is_credible (frame_info.contentSize,
+                                          source_remain))
         {
-          destination_size = frame_info.contentSize;
+          destination_size = (size_t) frame_info.contentSize;
         }
       else
         {
@@ -1007,10 +1057,21 @@ __decompress(LZ4F_dctx * context, char * source, size_t source_size,
         }
       else
         {
-          /* Choose an initial destination size as twice the source size, and we'll
-             grow the allocation as needed. */
+          /* Start from a small bounded size and grow as output is produced.
+             Overshooting the real size only wastes transient memory, and the
+             size of a chunk of a larger frame is not a useful upper bound. */
           destination_size = 2 * source_remain;
         }
+    }
+
+  /* Never hand the library a zero-length destination by our own estimate:
+     LZ4F_decompress interprets a full output buffer as "no room" and would
+     report an empty, unfinished result. A legal empty frame still needs room
+     for the end-of-frame marker to be consumed. An explicit caller limit of
+     0 is honoured as-is. */
+  if (destination_size == 0 && max_length < 0)
+    {
+      destination_size = 1;
     }
 
   Py_BLOCK_THREADS
@@ -1098,23 +1159,62 @@ __decompress(LZ4F_dctx * context, char * source, size_t source_size,
             }
           else
             {
-              /* Expand the destination buffer. We've tried various strategies
-                 here to estimate the compression ratio so far and adjust the
-                 buffer size accordingly. However, that grows the buffer too
-                 slowly. The best choices found were to either double the buffer
-                 size each time, or to grow faster by multiplying the buffer
-                 size by 2^N, where N is the number of resizes. We take the
-                 latter approach, though the former approach may actually be
-                 good enough in practice. */
-              char * buff;
+              /* Expand the destination buffer. We know how many source bytes
+                 have been consumed and how much output they produced so far,
+                 so project the final output size from that observed ratio and
+                 grow to that estimate. This avoids the repeated, ever larger
+                 resizes that a naive multiplier causes on highly compressible
+                 data, while still growing promptly for incompressible data.
 
-              resize_factor *= 2;
-              destination_size *= resize_factor;
+                 The projection uses only data seen so far. A caller may hand
+                 us just a prefix of a larger frame, so remaining input in this
+                 call must not be treated as the whole stream. */
+              char * buff;
+              size_t consumed = (size_t) (source_cursor - source);
+              size_t remaining = source_size - consumed;
+              size_t projected = destination_written;
+
+              if (consumed > 0 &&
+                  destination_written <= (size_t) -1 / (remaining + 1))
+                {
+                  size_t estimate =
+                    (remaining * destination_written + consumed - 1) / consumed;
+
+                  if (projected <= (size_t) -1 - estimate)
+                    {
+                      projected += estimate;
+                    }
+                  else
+                    {
+                      projected = (size_t) -1;
+                    }
+                }
+
+              /* Always make some progress by at least doubling, even if the
+                 ratio estimate rounds down to no growth. */
+              if (projected <= destination_size)
+                {
+                  projected = (destination_size <= (size_t) -1 / 2)
+                              ? destination_size * 2
+                              : (size_t) -1;
+                }
+
+              if (projected <= destination_size)
+                {
+                  Py_BLOCK_THREADS
+                  PyMem_Free (destination);
+                  PyErr_SetString (PyExc_MemoryError,
+                                   "Decompressed data too large to buffer");
+                  return NULL;
+                }
+
+              destination_size = projected;
 
               Py_BLOCK_THREADS
               buff = PyMem_Realloc (destination, destination_size);
               if (buff == NULL)
                 {
+                  PyMem_Free (destination);
                   PyErr_SetString (PyExc_RuntimeError,
                                    "Failed to resize buffer");
                   return NULL;

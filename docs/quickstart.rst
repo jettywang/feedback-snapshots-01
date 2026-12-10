@@ -245,6 +245,14 @@ Availability of ``source_size``: :py:meth:`lz4.frame.LZ4FrameCompressor.begin()`
 :py:func:`lz4.frame.compress_begin()`, :py:func:`lz4.frame.open()`,
 :py:class:`lz4.frame.LZ4FrameFile`.
 
+When a frame does not record its uncompressed size (for example when written
+with ``store_size=False``, or by another implementation that streams without a
+final length), decompression still returns the complete content: the output
+buffer grows as blocks are decoded. If a frame does record a size, that field
+is validated before any buffer is reserved for it, so a corrupt or hostile
+header cannot trigger a disproportionately large temporary allocation. An empty
+frame decompresses to ``b''`` and reports end-of-frame in the incremental API.
+
 
 Working with streamed compressed data
 -------------------------------------

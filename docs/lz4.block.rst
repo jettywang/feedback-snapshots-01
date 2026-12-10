@@ -93,7 +93,16 @@ on the memory that can be allocated for the uncompressed data. If we
 did not take this precaution, the code, if ppassed invalid compressed
 data would continuously try to allocate a larger and larger buffer for
 decompression until the system ran out of memory.
-   
+
+When the size stored in the block header is used, it is validated
+before any buffer is allocated. The LZ4 block format can expand at
+most about 256:1, so a header that declares an output size larger than
+the compressed payload could possibly produce is rejected with
+`lz4.block.LZ4BlockError` rather than used to reserve a huge temporary
+buffer. A block that stores a size of zero with an empty payload
+decompresses to ``b''``.
+
+
 Contents
 ----------------
 

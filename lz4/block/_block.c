@@ -81,6 +81,27 @@ load_le32 (const char *c)
 
 static const size_t hdr_size = sizeof (uint32_t);
 
+/* The LZ4 block format can expand at most about 256:1: each input byte can
+   contribute a 255 byte length run and a match of the same order. A declared
+   output size beyond that bound cannot be produced by the payload, so there
+   is no point allocating for it. Rejecting it up front keeps hostile size
+   headers from triggering multi-gigabyte temporary allocations. The constant
+   headroom covers short blocks and the mandatory trailing literal run. */
+#define LZ4_BLOCK_MAX_EXPANSION 256u
+
+static int
+block_dest_size_is_credible (size_t dest_size, size_t source_size)
+{
+  /* Accepted destination sizes are capped at INT_MAX, so once the bound is
+     that large it no longer constrains anything. */
+  if (source_size > ((size_t) INT_MAX - 64u) / LZ4_BLOCK_MAX_EXPANSION)
+    {
+      return 1;
+    }
+
+  return dest_size <= LZ4_BLOCK_MAX_EXPANSION * source_size + 64u;
+}
+
 typedef enum
 {
   DEFAULT,
@@ -343,6 +364,22 @@ decompress (PyObject * Py_UNUSED (self), PyObject * args, PyObject * kwargs)
       PyBuffer_Release(&dict);
       PyErr_Format (PyExc_ValueError, "Invalid size: 0x%zu",
                     dest_size);
+      return NULL;
+    }
+
+  /* A size read from the payload header is untrusted. Only allocate for it
+     if the payload could actually expand to that many bytes; otherwise a
+     corrupt or hostile header can request gigabytes before the decoder
+     discovers the data doesn't match. */
+  if ((uncompressed_size < 0) &&
+      !block_dest_size_is_credible (dest_size, (size_t) source_size))
+    {
+      PyBuffer_Release(&source);
+      PyBuffer_Release(&dict);
+      PyErr_Format (LZ4BlockError,
+                    "Decompression failed: declared size %zu exceeds the maximum "
+                    "expansion of the %zu byte payload",
+                    dest_size, (size_t) source_size);
       return NULL;
     }
 
