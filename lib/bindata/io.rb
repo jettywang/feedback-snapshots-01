@@ -5,6 +5,22 @@ module BinData
   # interface for BinData objects to use when accessing the IO.
   module IO
 
+    # Raised when the underlying stream accepts fewer bytes than were
+    # requested.  The stream is left in a partial-write state, so callers
+    # must treat the write as failed rather than assuming success.
+    class ShortWrite < IOError
+      # The number of bytes the caller asked to write.
+      attr_reader :bytes_expected
+      # The number of bytes that actually reached the stream.
+      attr_reader :bytes_written
+
+      def initialize(message = nil, bytes_expected: nil, bytes_written: nil)
+        super(message || "short write")
+        @bytes_expected = bytes_expected
+        @bytes_written = bytes_written
+      end
+    end
+
     # Creates a StringIO around +str+.
     def self.create_string_io(str = "")
       bin_str = str.dup.force_encoding(Encoding::BINARY)
@@ -363,7 +379,47 @@ module BinData
       end
 
       def write(data)
-        @io.write(data)
+        # Fast path: most streams consume the whole string in one call.
+        expected = data.bytesize
+        return 0 if expected.zero?
+
+        count = @io.write(data)
+        if count == expected
+          @pos += count
+          return count
+        end
+
+        # IO#write is not required to consume the whole string in one call
+        # (pipes, sockets, quota-limited files).  Retry with the unwritten
+        # remainder so success means every byte reached the stream.
+        total = (count && count.positive?) ? [count, expected].min : 0
+        unless total.positive?
+          raise_short_write(expected, 0)
+        end
+
+        while total < expected
+          remaining = data.byteslice(total..)
+          count = @io.write(remaining)
+          if count.nil? || count <= 0
+            @pos += total
+            raise_short_write(expected, total)
+          end
+
+          count = expected - total if count > expected - total
+          total += count
+        end
+
+        @pos += total
+        total
+      end
+
+      private
+
+      def raise_short_write(expected, written)
+        raise BinData::IO::ShortWrite.new(
+                "short write: #{written} of #{expected} bytes written",
+                bytes_expected: expected,
+                bytes_written: written)
       end
     end
 

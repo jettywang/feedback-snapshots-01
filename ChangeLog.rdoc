@@ -1,5 +1,12 @@
 = BinData Changelog
 
+== Unreleased
+
+* IO::RawIO#write now retries partial writes and raises BinData::IO::ShortWrite
+  with byte counts when the stream cannot accept the whole record.
+* Added BinData::VersionedArchive, a fixed-slot append-only record store with
+  v1/v2 formats, checksum verification and torn-write recovery.
+
 == Version 3.0.1 (2026-09-27)
 
 * Fixed regression with anon classes. Thanks to Babar Al-Amin.
