@@ -154,7 +154,7 @@ class LzwCodec(Codec):
 
         return bytes(output)
 
-    def _initialize_decoding_table(self) -> None:
+    def _initialize_decoding_table(self, *, reset_all: bool = False) -> None:
         self.max_code_value = (1 << self.MAX_BITS_PER_CODE) - 1
         if not self.decoding_table:
             self.decoding_table = [
@@ -162,32 +162,48 @@ class LzwCodec(Codec):
             ] + [b""] * (
                 self.max_code_value - self.CLEAR_TABLE_MARKER + 1
             )
+        elif reset_all:
+            # A codec instance can be reused for several streams.  Clear every
+            # entry left by a previous decode so that a code can never resolve
+            # to another stream's dictionary strings.
+            for index in range(self.EOD_MARKER + 1, len(self.decoding_table)):
+                self.decoding_table[index] = b""
         else:
             for i in range(self.EOD_MARKER + 1, self._table_index):
                 self.decoding_table[i] = b""
 
         self._table_index = self.EOD_MARKER + 1
-        self._bits_to_get = 9
+        self._bits_to_get = self.INITIAL_BITS_PER_CODE
 
     def _next_code_decode(self, data: bytes) -> int:
-        try:
-            while self._next_bits < self._bits_to_get:
-                self._next_data = (self._next_data << 8) | (
-                    data[self._byte_pointer]
+        bits_to_get = self._bits_to_get
+        while self._next_bits < bits_to_get:
+            if self._byte_pointer >= len(data):
+                if self._next_bits == 0:
+                    # The input ends immediately after a complete code.  Some
+                    # legacy LZW streams do not carry an end-of-data marker, so
+                    # a clean code-boundary end is accepted as such.
+                    return self.EOD_MARKER
+                raise PdfStreamError(
+                    "Truncated LZW stream: incomplete "
+                    f"{bits_to_get}-bit code at the end of "
+                    f"{len(data)} compressed byte(s) "
+                    f"(end boundary at byte offset {self._byte_pointer})."
                 )
-                self._byte_pointer += 1
-                self._next_bits += 8
+            self._next_data = (self._next_data << 8) | (
+                data[self._byte_pointer]
+            )
+            self._byte_pointer += 1
+            self._next_bits += 8
 
-            code = (
-                self._next_data >> (self._next_bits - self._bits_to_get)
-            ) & self._AND_TABLE[self._bits_to_get - 9]
-            self._next_bits -= self._bits_to_get
+        code = (
+            self._next_data >> (self._next_bits - bits_to_get)
+        ) & self._AND_TABLE[bits_to_get - 9]
+        self._next_bits -= bits_to_get
 
-            # Reduce data to get rid of the overhead,
-            # which increases performance on large streams significantly.
-            self._next_data = self._next_data & 0xFFFFF
-        except IndexError:
-            return self.EOD_MARKER
+        # Reduce data to get rid of the overhead,
+        # which increases performance on large streams significantly.
+        self._next_data = self._next_data & 0xFFFFF
         return code
 
     # The following method has been converted to Python from PDFsharp:
@@ -226,7 +242,6 @@ class LzwCodec(Codec):
         The following code was converted to Python from the following code:
         https://github.com/empira/PDFsharp/blob/master/src/foundation/src/PDFsharp/src/PdfSharp/Pdf.Filters/LzwDecode.cs
         """
-        self._table_index = 0
         self._byte_pointer = 0
         self._next_data = 0
         self._next_bits = 0
@@ -234,7 +249,7 @@ class LzwCodec(Codec):
         output_stream = io.BytesIO()
         output_length = 0
 
-        self._initialize_decoding_table()
+        self._initialize_decoding_table(reset_all=True)
         old_code = self.CLEAR_TABLE_MARKER
 
         while True:
