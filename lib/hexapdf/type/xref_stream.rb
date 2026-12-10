@@ -77,13 +77,25 @@ module HexaPDF
       define_field :Prev,  type: Integer, indirect: false
       define_field :W,     type: PDFArray, indirect: false, required: true
 
+      # The zero-based index of the revision this cross-reference stream was read from, or +nil+ if
+      # it is not associated with a parsed revision.
+      #
+      # This is used to provide provenance information for entries of truncated streams.
+      attr_accessor :provenance_revision
+
       # Returns an XRefSection that represents the content of this cross-reference stream.
       #
       # Each invocation returns a new XRefSection object based on the current data in the
       # associated stream and dictionary.
-      def xref_section
+      #
+      # If +allow_partial+ is +true+ and the stream data is truncated, all entries that could be
+      # read are returned and the missing object numbers are added as entries of type +:unknown+
+      # together with their provenance information instead of raising an error. This is used for
+      # hybrid-reference files where the accompanying cross-reference table may still provide
+      # usable entries.
+      def xref_section(allow_partial: false)
         index = self[:Index] || [0, self[:Size]]
-        parse_xref_section(index, self[:W])
+        parse_xref_section(index, self[:W], allow_partial: allow_partial)
       end
 
       # Returns a hash with the entries that represent the file trailer part of the
@@ -124,8 +136,12 @@ module HexaPDF
       TYPE_COMPRESSED = 2 #:nodoc:
 
       # Parses the stream and returns the resulting HexaPDF::XRefSection object.
-      def parse_xref_section(index, w)
+      def parse_xref_section(index, w, allow_partial: false)
         xref = XRefSection.new
+        # Provenance for the (potentially very many) readable entries is tracked once on the
+        # section instead of per entry; only the rare unknown entries carry explicit values.
+        xref.default_source = :stream unless provenance_revision.nil?
+        xref.default_revision = provenance_revision
 
         data = stream
         start_pos = end_pos = 0
@@ -134,15 +150,40 @@ module HexaPDF
         w1 = w[1]
         w2 = w[2]
 
-        needed_bytes = (w0 + w1 + w2) * index.each_slice(2).sum(&:last)
+        entry_size = w0 + w1 + w2
+        total_entries = index.each_slice(2).sum(&:last)
+        needed_bytes = entry_size * total_entries
 
         if needed_bytes > data.size
-          raise HexaPDF::MalformedPDFError, "Cross-reference stream is missing data " \
-            "(#{needed_bytes} bytes needed, got #{data.size})"
+          unless allow_partial
+            raise HexaPDF::MalformedPDFError, "Cross-reference stream is missing data " \
+              "(#{needed_bytes} bytes needed, got #{data.size})"
+          end
+          truncated = true
+          # A zero entry size (e.g. an invalid /W of [0,0,0]) means no entry can be read.
+          available_entries = entry_size <= 0 ? 0 : data.size / entry_size
+        else
+          truncated = false
+          available_entries = total_entries
         end
 
+        seen_entries = 0
         index.each_slice(2) do |first_oid, number_of_entries|
+          subsection_range = [first_oid, first_oid + number_of_entries - 1]
           first_oid.upto(first_oid + number_of_entries - 1) do |oid|
+            if truncated && seen_entries >= available_entries
+              # The remaining entries of this (and possibly following) subsections could not be
+              # read because the stream data was truncated.
+              if provenance_revision.nil?
+                xref.add_unknown_entry(oid, range: subsection_range)
+              else
+                xref.add_unknown_entry(oid, source: :stream,
+                                           revision: provenance_revision,
+                                           range: subsection_range)
+              end
+              seen_entries += 1
+              next
+            end
             # Default for first field: type 1
             end_pos = start_pos + w0
             type_field = (w0 == 0 ? TYPE_IN_USE : bytes_to_int(data, start_pos, end_pos))
@@ -164,6 +205,7 @@ module HexaPDF
               nil # Ignore entry as per PDF2.0 s7.5.8.3
             end
             start_pos = end_pos
+            seen_entries += 1
           end
         end
 

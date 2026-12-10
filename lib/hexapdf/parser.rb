@@ -107,6 +107,10 @@ module HexaPDF
           [nil, xref_entry.oid, xref_entry.gen, nil]
         when :compressed
           load_compressed_object(xref_entry)
+        when :unknown
+          # The entry's data could not be read (e.g. a truncated hybrid-reference stream). It must
+          # never be substituted by an unverified position, so treat it like a missing object.
+          [nil, xref_entry.oid, xref_entry.gen || 0, nil]
         else
           raise_malformed("Invalid cross-reference type '#{xref_entry.type}' encountered")
         end
@@ -263,7 +267,17 @@ module HexaPDF
     # position.
     #
     # Returns an HexaPDF::XRefSection object and the accompanying trailer dictionary.
-    def load_revision(pos)
+    #
+    # Options:
+    #
+    # allow_partial_xref_stream::
+    #     If +true+ and the cross-reference stream is truncated, the entries that could be read are
+    #     returned and the missing object numbers are represented by entries of type +:unknown+
+    #     instead of raising a HexaPDF::MalformedPDFError.
+    #
+    # provenance_revision::
+    #     The zero-based revision index assigned to the entries read from a cross-reference stream.
+    def load_revision(pos, allow_partial_xref_stream: false, provenance_revision: nil)
       if xref_section?(pos)
         xref_section, trailer = parse_xref_section_and_trailer(pos)
       else
@@ -271,8 +285,9 @@ module HexaPDF
         unless obj.respond_to?(:xref_section)
           raise_malformed("Object is not a cross-reference stream", pos: pos)
         end
+        obj.provenance_revision = provenance_revision if obj.respond_to?(:provenance_revision=)
         begin
-          xref_section = obj.xref_section
+          xref_section = obj.xref_section(allow_partial: allow_partial_xref_stream)
         rescue MalformedPDFError => e
           e.pos = pos
           raise
@@ -281,6 +296,9 @@ module HexaPDF
         unless xref_section.entry?(obj.oid, obj.gen)
           maybe_raise("Cross-reference stream doesn't contain entry for itself", pos: pos)
           xref_section.add_in_use_entry(obj.oid, obj.gen, pos)
+          unless provenance_revision.nil?
+            xref_section.set_provenance(obj.oid, source: :stream, revision: provenance_revision)
+          end
         end
       end
       xref_section.delete(0)

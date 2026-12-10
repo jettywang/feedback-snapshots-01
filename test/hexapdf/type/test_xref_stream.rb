@@ -79,6 +79,37 @@ describe HexaPDF::Type::XRefStream do
       @obj.stream = "abcd"
       assert_raises(HexaPDF::MalformedPDFError) { @obj.xref_section }
     end
+
+    it "returns the readable entries and unknown placeholders for a truncated stream" do
+      @obj.provenance_revision = 1
+      @obj[:Index] = [2, 4]
+      @obj[:W] = [1, 2, 1]
+      # Four entries are declared (4 bytes each) but only the first two are present.
+      @obj.stream = [1, 200, 0, 1, 210, 0, 1, 220].pack('CnCCnC')
+      section = @obj.xref_section(allow_partial: true)
+
+      assert(section[2, 0].in_use?)
+      assert_equal(200, section[2, 0].pos)
+      assert(section[3, 0].in_use?)
+      assert_equal(210, section[3, 0].pos)
+
+      unknown = section.unknown_entry(4)
+      refute_nil(unknown)
+      assert(unknown.unknown?)
+      refute(unknown.verified?)
+      assert_equal(:stream, section.entry_source(unknown))
+      assert_equal(1, section.entry_revision(unknown))
+      assert_equal([2, 5], section.entry_range(unknown))
+      assert_equal([4, 5], section.each_unknown_entry.map {|oid, _| oid }.sort)
+    end
+
+    it "still raises for a truncated stream when partial reading is not allowed" do
+      @obj[:Index] = [2, 4]
+      @obj[:W] = [1, 2, 1]
+      @obj.stream = [1, 200, 0, 1, 210, 0].pack('CnCCnC')
+      error = assert_raises(HexaPDF::MalformedPDFError) { @obj.xref_section }
+      assert_match(/missing data/, error.message)
+    end
   end
 
   describe "trailer" do

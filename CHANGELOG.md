@@ -1,3 +1,24 @@
+## Unreleased
+
+### Fixed
+
+* Hybrid-reference revisions (a cross-reference table together with a cross-reference
+  stream referenced via `/XRefStm`) now follow the PDF semantics: entries only present in one
+  index are kept complementarily and, for object numbers represented in both, the cross-reference
+  stream entry overrides the table entry instead of the other way around
+* Reading a hybrid-reference revision whose cross-reference stream is truncated no longer discards
+  the whole revision through full reconstruction; readable stream entries keep their precedence and
+  the unreadable object numbers are recorded as unresolved entries carrying their revision and
+  object-number range, never silently substituted by a position from the cross-reference table
+* Object resolution of a healthy document is now independent of the order in which objects are
+  queried
+
+### Added
+
+* [HexaPDF::XRefSection] methods for querying entry provenance (`#entry_source`, `#entry_revision`,
+  `#entry_range`, `#entry_overridden?`, `#entry_provenance`) and unresolved entries
+  (`#unknown_entry`, `#unknown_entry?`, `#each_unknown_entry`)
+
 ## 1.11.1 - 2026-10-06
 
 ### Changed

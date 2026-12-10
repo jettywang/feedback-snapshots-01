@@ -80,6 +80,7 @@ module HexaPDF
             # should be direct. Adobe's POV is followed here. Same with :XRefStm.
             xref_section, trailer = parser.load_revision(offset)
             seen_xref_offsets[offset] = true
+            revision_index = revisions.size
 
             stm = trailer[:XRefStm]
             if stm && !seen_xref_offsets.key?(stm)
@@ -87,9 +88,23 @@ module HexaPDF
                 # Revision is completely empty, with xref stream in previous revision
                 merge_revision = trailer[:Prev]
               end
-              stm_xref_section, = parser.load_revision(stm)
-              stm_xref_section.merge!(xref_section)
-              xref_section = stm_xref_section
+              # Hybrid-reference revision: the cross-reference stream supplements the
+              # cross-reference table. Entries only present in one index are kept and, for object
+              # numbers represented in both, the stream entries override the table entries (PDF2.0
+              # s7.5.8.4). A truncated stream is read partially instead of discarding the whole
+              # revision so that the surviving entries keep their precedence while the unreadable
+              # range is recorded but never substituted by the table's position.
+              #
+              # Provenance is tracked at the section level (O(1)) instead of per entry to avoid the
+              # cost of annotating potentially millions of entries; entries that need explicit
+              # values (e.g. unknown entries of a truncated stream) still carry their own.
+              xref_section.default_source = :table
+              xref_section.default_revision = revision_index
+              stm_xref_section, = parser.load_revision(stm, allow_partial_xref_stream: true,
+                                                            provenance_revision: revision_index)
+              stm_xref_section.default_source = :stream
+              stm_xref_section.default_revision = revision_index
+              xref_section.merge_complementary!(stm_xref_section)
               seen_xref_offsets[stm] = true
             end
 

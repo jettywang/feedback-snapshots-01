@@ -75,7 +75,9 @@ describe HexaPDF::Revisions do
       assert_kind_of(HexaPDF::Parser, @revisions.parser)
       assert_equal(20, @revisions.all[0].object(2).value)
       assert_equal(200, @revisions.all[1].object(2).value)
-      assert_equal(400, @revisions.all[2].object(2).value)
+      # The last revision is a hybrid-reference revision: the cross-reference stream (pointing to
+      # the object with value 300) overrides the cross-reference table entry (value 400).
+      assert_equal(300, @revisions.all[2].object(2).value)
     end
 
     it "creates an empty revision when not using initial revisions" do
@@ -90,11 +92,11 @@ describe HexaPDF::Revisions do
 
   describe "object" do
     it "accepts a Reference object as argument" do
-      assert_equal(400, @revisions.object(HexaPDF::Reference.new(2, 0)).value)
+      assert_equal(300, @revisions.object(HexaPDF::Reference.new(2, 0)).value)
     end
 
     it "accepts an object number as arguments" do
-      assert_equal(400, @revisions.object(2).value)
+      assert_equal(300, @revisions.object(2).value)
     end
 
     it "returns nil for unknown object references" do
@@ -181,22 +183,22 @@ describe HexaPDF::Revisions do
     end
 
     it "iterates over the current objects" do
-      assert_equal([10, 400, @obj3], @revisions.each_object(only_current: true).sort.map(&:value))
+      assert_equal([10, 300, @obj3], @revisions.each_object(only_current: true).sort.map(&:value))
     end
 
     it "iterates over all objects" do
-      assert_equal([@obj3, 400, 200, @obj3, 10, 20],
+      assert_equal([@obj3, 300, 200, @obj3, 10, 20],
                    @revisions.each_object(only_current: false).map(&:value))
     end
 
     it "iterates over all loaded objects" do
       assert_equal([@obj3], @revisions.each_object(only_loaded: true).map(&:value))
-      assert_equal(400, @revisions.object(2).value)
-      assert_equal([400, @obj3], @revisions.each_object(only_loaded: true).sort.map(&:value))
+      assert_equal(300, @revisions.object(2).value)
+      assert_equal([300, @obj3], @revisions.each_object(only_loaded: true).sort.map(&:value))
     end
 
     it "yields the revision as second argument if the block accepts exactly two arguments" do
-      data = [@obj3, @revisions.all[-1], 400, @revisions.all[-1], 10, @revisions.all[0]]
+      data = [@obj3, @revisions.all[-1], 300, @revisions.all[-1], 10, @revisions.all[0]]
       @revisions.each_object do |obj, rev|
         assert_equal(data.shift, obj.value)
         assert_equal(data.shift, rev)
@@ -222,14 +224,14 @@ describe HexaPDF::Revisions do
     it "merges the higher into the the lower revision" do
       @revisions.merge
       assert_equal(1, @revisions.all.size)
-      assert_equal([10, 400, @doc.object(3).value], @revisions.current.each.to_a.sort.map(&:value))
+      assert_equal([10, 300, @doc.object(3).value], @revisions.current.each.to_a.sort.map(&:value))
     end
 
     it "handles objects correctly that are in multiple revisions" do
       @revisions.current.add(@revisions.all[0].object(1))
       @revisions.merge
       assert_equal(1, @revisions.each.to_a.size)
-      assert_equal([10, 400, @doc.object(3).value], @revisions.current.each.to_a.sort.map(&:value))
+      assert_equal([10, 300, @doc.object(3).value], @revisions.current.each.to_a.sort.map(&:value))
     end
   end
 
@@ -316,6 +318,151 @@ describe HexaPDF::Revisions do
     assert_equal(2, doc.revisions.count)
     assert_equal(10, doc.object(1).value)
     assert_equal(20, doc.object(2).value)
+  end
+
+  # Builds a self-consistent single-revision hybrid-reference PDF and returns it as a StringIO.
+  #
+  # +bodies+ is an array of +[oid, value]+ pairs rendered in order; duplicate oids are allowed so
+  # that the cross-reference table and stream can point to different bodies of one object.
+  # +table_oid_pos+ maps an oid to the body position the cross-reference table points to.
+  # +stream_oids+ lists the oids covered by the cross-reference stream, each mapped in
+  # +stream_oid_pos+ to the body position the stream entry must point to. If +truncated_entries+ is
+  # given, the stream data is cut after that many entries while /Index still declares the full
+  # range.
+  def build_hybrid_pdf(bodies:, table_oid_pos:, stream_oids:, stream_oid_pos:, truncated_entries: nil)
+    out = String.new
+    emit = ->(s) { pos = out.bytesize; out << s; pos }
+    emit.call("%PDF-1.7\n") # lead-in so no indirect object starts at the invalid offset 0
+    bodies.each {|oid, value| emit.call("#{oid} 0 obj\n#{value}\nendobj\n\n") }
+
+    first = stream_oids.first
+    full_body = stream_oids.map {|oid| ent(1, stream_oid_pos[oid], 0) }.join
+    body = truncated_entries ? full_body.byteslice(0, truncated_entries * 6) : full_body
+    hex = body.unpack1('H*') + '>'
+    all_oids = (bodies.map(&:first) | stream_oids).sort
+    xref_oid = all_oids.max + 1
+    size = xref_oid + 1
+    header = "#{xref_oid} 0 obj\n"
+    dict = "<< /Type /XRef /Size #{size} /Index [#{first} #{stream_oids.length}] /W [1 4 1] " \
+           "/Filter /ASCIIHexDecode /Length #{hex.bytesize}\n>>stream\n"
+    xref_obj_pos = out.bytesize
+    emit.call(header + dict + hex + "\nendstream\nendobj\n\n")
+
+    plain = "xref\n0 #{size}\n"
+    size.times do |oid|
+      if (pos = table_oid_pos[oid])
+        plain << "#{pos.to_s.rjust(10, '0')} 00000 n \n"
+      else
+        plain << "0000000000 65535 f \n"
+      end
+    end
+    startxref = out.bytesize
+    plain << "trailer\n<< /Size #{size} /XRefStm #{xref_obj_pos} >>\n" \
+             "startxref\n#{startxref}\n%%EOF\n"
+    emit.call(plain)
+    StringIO.new(out)
+  end
+
+  def ent(type, field2, field3)
+    [type, field2, field3].pack('CNC')
+  end
+
+  it "preserves the complementary and same-number override semantics of a hybrid revision" do
+    bodies = []
+    bodies << [1, '10']
+    bodies << [2, '200']
+    bodies << [2, '999']
+    bodies << [3, '300']
+    bodies << [4, '400']
+
+    # Compute body offsets deterministically from the rendered prefix lengths.
+    offset = "%PDF-1.7\n".bytesize
+    body_positions = bodies.map do |oid, value|
+      pos = offset
+      offset += "#{oid} 0 obj\n#{value}\nendobj\n\n".bytesize
+      [[oid, value], pos]
+    end.to_h
+    pos_200 = body_positions[[2, '200']]
+    pos_999 = body_positions[[2, '999']]
+    pos_3 = body_positions[[3, '300']]
+    pos_4 = body_positions[[4, '400']]
+
+    io = build_hybrid_pdf(
+      bodies: bodies,
+      table_oid_pos: {1 => body_positions[[1, '10']], 2 => pos_200, 3 => pos_3},
+      stream_oids: [2, 3, 4],
+      stream_oid_pos: {2 => pos_999, 3 => pos_3, 4 => pos_4}
+    )
+    doc = HexaPDF::Document.new(io: io, config: {'parser.try_xref_reconstruction' => false})
+    section = doc.revisions.current.xref_section
+
+    # Object 2 is in both indexes; the stream entry (999) must override the table entry (200).
+    entry2 = section[2, 0]
+    assert(entry2.in_use?)
+    assert_equal(:stream, section.entry_source(entry2))
+    assert(section.entry_overridden?(entry2))
+    assert_equal(999, doc.object(2).value)
+
+    # Object 4 exists only in the stream and is kept complementarily (the table marks it free).
+    entry4 = section[4, 0]
+    assert(entry4.in_use?)
+    assert_equal(:stream, section.entry_source(entry4))
+    refute(section.entry_overridden?(entry4))
+    assert_equal(400, doc.object(4).value)
+
+    # Object 1 exists only in the table and is unaffected.
+    assert_equal(:table, section.entry_source(section[1, 0]))
+    assert_equal(10, doc.object(1).value)
+  end
+
+  it "keeps unreadable compressed entries unresolved with provenance instead of substituting a table position" do
+    bodies = [[1, '10'], [2, '200'], [4, '400'], [5, '500']]
+    offset = "%PDF-1.7\n".bytesize
+    body_positions = bodies.map do |oid, value|
+      pos = offset
+      offset += "#{oid} 0 obj\n#{value}\nendobj\n\n".bytesize
+      [oid, pos]
+    end.to_h
+
+    io = build_hybrid_pdf(
+      bodies: bodies,
+      table_oid_pos: {1 => body_positions[1], 2 => body_positions[2]},
+      stream_oids: [2, 3, 4, 5],
+      stream_oid_pos: {2 => body_positions[2], 3 => offset, 4 => body_positions[4],
+                       5 => body_positions[5]},
+      truncated_entries: 2
+    )
+    doc = HexaPDF::Document.new(io: io, config: {'parser.try_xref_reconstruction' => false})
+    refute(doc.revisions.parser.reconstructed?)
+    section = doc.revisions.current.xref_section
+
+    # The two readable stream entries (oids 2 and 3) take precedence over the table.
+    assert_equal(:stream, section.entry_source(section[2, 0]))
+    assert(section.entry_overridden?(section[2, 0]))
+    assert_equal(200, doc.object(2).value)
+
+    # The truncated object numbers (4 and 5) stay unresolved but carry revision and range. The
+    # table only knows them as free entries, so the unresolved stream range is not masked by a
+    # verified substitute.
+    [4, 5].each do |oid|
+      unknown = section.unknown_entry(oid)
+      refute_nil(unknown)
+      assert(unknown.unknown?)
+      refute(unknown.verified?)
+      assert_equal(:stream, section.entry_source(unknown))
+      assert_equal(0, section.entry_revision(unknown))
+      assert_equal([2, 5], section.entry_range(unknown))
+      assert(section[oid].free?)
+    end
+
+    # Query order must not change the resolved, healthy content: the same object numbers resolve
+    # to the same values regardless of the order in which they are requested.
+    oids = [1, 2, 4, 5]
+    forward = oids.map {|oid| [oid, doc.object(oid)&.value] }.to_h
+    reverse = oids.reverse.map {|oid| [oid, doc.object(oid)&.value] }.to_h
+    assert_equal(forward, reverse)
+    assert_equal(10, doc.object(1).value)
+    assert_equal(200, doc.object(2).value)
   end
 
   it "uses the reconstructed revision if errors are found when loading from an IO" do

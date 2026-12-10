@@ -676,6 +676,22 @@ describe HexaPDF::Parser do
       assert_equal(212, exp.pos)
     end
 
+    it "partially reads a truncated cross-reference stream when requested" do
+      stream = [1, 10, 0, 1, 20, 0].pack('CnCCnC') # two 4-byte entries, second one truncated below
+      create_parser("2 0 obj\n<</Type/XRef/Length #{stream.bytesize - 2}/W [1 2 1]/Index [1 2]" \
+                    "/Size 3>>stream\n#{stream[0, stream.bytesize - 2]}\nendstream endobj")
+      xref_section, = @parser.load_revision(0, allow_partial_xref_stream: true,
+                                               provenance_revision: 3)
+      assert(xref_section[1].in_use?)
+      assert_equal(10, xref_section[1].pos)
+      assert_equal(:stream, xref_section.entry_source(xref_section[1]))
+      assert_equal(3, xref_section.entry_revision(xref_section[1]))
+      unknown = xref_section.unknown_entry(2)
+      refute_nil(unknown)
+      assert(unknown.unknown?)
+      assert_equal([1, 2], xref_section.entry_range(unknown))
+    end
+
     it "fails on strict parsing if the cross-reference stream doesn't contain an entry for itself" do
       @document.config['parser.on_correctable_error'] = proc { true }
       create_parser("2 0 obj\n<</Type/XRef/Length 3/W [1 1 1]/Size 1>>" \

@@ -209,11 +209,18 @@ module HexaPDF
 
           when 'x', 'xref'
             if (obj = pdf_object_from_string_reference(data.shift) rescue $stderr.puts($!.message))
+              oid = obj.respond_to?(:oid) ? obj.oid : obj
               @doc.revisions.reverse_each do |rev|
-                if (xref = rev.xref(obj))
-                  puts xref
-                  break
+                section = rev.xref_section
+                xref = rev.xref(obj) || section.unknown_entry(oid)
+                next unless xref
+                puts xref
+                if xref.unknown?
+                  puts "  #{section.entry_provenance(xref)}"
+                elsif (source = section.entry_source(xref))
+                  puts "  source: #{source} (revision #{section.entry_revision(xref) + 1})"
                 end
+                break
               end
             end
 

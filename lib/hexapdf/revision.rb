@@ -127,8 +127,10 @@ module HexaPDF
       if @objects.entry?(oid, gen)
         @objects[oid, gen]
       elsif (xref_entry = @xref_section[oid, gen])
+        return nil if xref_entry.unknown?
         load_object(xref_entry)
-      elsif (xref_entry = @xref_section[oid]) && (obj = load_object(xref_entry))&.gen == gen
+      elsif (xref_entry = @xref_section[oid]) && !xref_entry.unknown? &&
+            (obj = load_object(xref_entry))&.gen == gen
         # This branch handles invalid PDFs with a single revision containing xref entries where the
         # gen doesn't match the gen of the indirect object. Also see the special handling in
         # Parser#load_object.
@@ -224,7 +226,8 @@ module HexaPDF
         seen = {}
         @objects.each {|oid, _gen, data| seen[oid] = true; yield(data) }
         @xref_section.each do |oid, _gen, data|
-          yield(@objects[oid] || load_object(data)) unless seen.key?(oid)
+          next if seen.key?(oid) || data.unknown?
+          yield(@objects[oid] || load_object(data))
         end
         @all_objects_loaded = true
       end
