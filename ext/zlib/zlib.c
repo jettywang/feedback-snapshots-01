@@ -209,6 +209,7 @@ static VALUE gzfile_ensure_close(VALUE);
 static VALUE rb_gzfile_s_wrap(int, VALUE*, VALUE);
 static VALUE gzfile_s_open(int, VALUE*, VALUE, const char*);
 NORETURN(static void gzfile_raise(struct gzfile *, VALUE, const char *));
+NORETURN(static void gzfile_raise_short_write(struct gzfile *, rb_len_t, rb_len_t));
 static VALUE gzfile_error_inspect(VALUE);
 
 static VALUE rb_gzfile_to_io(VALUE);
@@ -2729,6 +2730,87 @@ gzfile_close(struct gzfile *gz, int closeflag)
     }
 }
 
+/*
+ * Identifies the gzip member being written, so a failure can be attributed
+ * to the member whose header/body/footer did not reach the underlying IO.
+ */
+static VALUE
+gzfile_member_identity(struct gzfile *gz)
+{
+    if (!NIL_P(gz->orig_name)) {
+	return gz->orig_name;
+    }
+    if (!NIL_P(gz->path)) {
+	return gz->path;
+    }
+    return Qnil;
+}
+
+static void
+gzfile_raise_short_write(struct gzfile *gz, rb_len_t total, rb_len_t written)
+{
+    VALUE identity = gzfile_member_identity(gz);
+
+    if (!NIL_P(identity)) {
+	rb_raise(cGzError,
+		 "short write while finishing gzip member %"PRIsVALUE
+		 " (%"PRIdLEN" of %"PRIdLEN" bytes written)",
+		 identity, written, total);
+    }
+    rb_raise(cGzError,
+	     "short write while finishing gzip member"
+	     " (%"PRIdLEN" of %"PRIdLEN" bytes written)",
+	     written, total);
+}
+
+/*
+ * Writes the whole pending member to the associated IO.  A gzip member is
+ * only complete once its footer (CRC32 and input size) has been delivered,
+ * so a partial write must never be reported as success.  Only the bytes of
+ * the member still pending are retried; bytes already accepted by the IO are
+ * not sent again, and previously acknowledged members stay untouched.
+ *
+ * The common case is a single write that accepts the whole chunk, which adds
+ * no allocations to the healthy path.  Only a genuine short write falls back
+ * to slicing the still-pending tail for another attempt.
+ */
+static void
+gzfile_write_all(struct gzfile *gz, VALUE str)
+{
+    rb_len_t total = RSTRING_LEN(str);
+    rb_len_t done = 0;
+    rb_len_t count;
+    VALUE chunk = str;
+
+    for (;;) {
+	VALUE n = rb_funcall(gz->io, id_write, 1, chunk);
+
+	if (!RB_INTEGER_TYPE_P(n)) {
+	    /* IO-like objects that do not report a byte count (for example
+	     * an Array used as a sink) are assumed to have stored it all. */
+	    return;
+	}
+
+	count = NUM2LEN(n);
+	if (count < 0) {
+	    rb_raise(cGzError, "negative write length");
+	}
+	done += count;
+	if (done > total) {
+	    rb_raise(cGzError,
+		     "write returned more bytes than requested");
+	}
+	if (done == total) {
+	    return;
+	}
+	if (count == 0) {
+	    gzfile_raise_short_write(gz, total, done);
+	}
+	chunk = rb_str_subseq(str, done, total - done);
+	RB_GC_GUARD(chunk);
+    }
+}
+
 static void
 gzfile_write_raw(struct gzfile *gz)
 {
@@ -2736,7 +2818,7 @@ gzfile_write_raw(struct gzfile *gz)
 
     if (ZSTREAM_BUF_FILLED(&gz->z) > 0) {
 	str = zstream_detach_buffer(&gz->z);
-	rb_funcall(gz->io, id_write, 1, str);
+	gzfile_write_all(gz, str);
 	if ((gz->z.flags & GZFILE_FLAG_SYNC)
 	    && rb_respond_to(gz->io, id_flush))
 	    rb_funcall(gz->io, id_flush, 0);

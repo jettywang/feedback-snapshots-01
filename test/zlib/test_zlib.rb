@@ -2094,6 +2094,92 @@ if defined? Zlib
       exp = [ bug15356, fixes ]
       assert_equal exp, Zlib.gunzip(ary.join('')).split("\n")
     end
+
+    # An IO-like object that reports how many bytes it actually stored.
+    # With +cap+ it refuses further bytes once the buffer reaches that size,
+    # modelling a receiver that goes away mid-member (e.g. a full disk).
+    class CountingIO
+      def initialize(cap = nil)
+        @buf = "".b
+        @cap = cap
+      end
+      attr_reader :buf
+
+      def write(str)
+        if @cap
+          room = @cap - @buf.bytesize
+          take = [str.bytesize, room].min
+          return 0 if take <= 0
+        else
+          take = str.bytesize
+        end
+        @buf << str.byteslice(0, take)
+        take
+      end
+    end
+
+    def test_close_raises_on_short_write
+      io = CountingIO.new(20)
+      gz = Zlib::GzipWriter.new(io)
+      gz.orig_name = "segment-42"
+      gz.write("hello world " * 20) rescue nil
+      err = assert_raise(Zlib::GzipFile::Error) { gz.close }
+      assert_match(/segment-42/, err.message)
+      assert_not_predicate gz, :closed?
+      assert_raise(Zlib::GzipFile::Error) do
+        Zlib::GzipReader.new(StringIO.new(io.buf)).read
+      end
+    end
+
+    def test_write_raises_when_io_makes_no_progress
+      io = CountingIO.new(0)
+      gz = Zlib::GzipWriter.new(io)
+      assert_raise(Zlib::GzipFile::Error) { gz.write("data") }
+      assert_not_predicate gz, :closed?
+    end
+
+    # An IO that accepts only part of one write, then catches up.  The writer
+    # must resume with exactly the pending bytes and still finish one complete,
+    # independently verifiable member.
+    class FlakyIO
+      def initialize
+        @chunks = []
+        @calls = 0
+      end
+      attr_reader :chunks
+
+      def write(str)
+        @calls += 1
+        if @calls == 1 && str.bytesize > 12
+          take = str.bytesize - 7
+          @chunks << str.byteslice(0, take)
+          take
+        else
+          @chunks << str.b
+          str.bytesize
+        end
+      end
+    end
+
+    def test_short_write_is_resumed_and_member_stays_valid
+      payload = "hello world " * 20
+      io = FlakyIO.new
+      Zlib::GzipWriter.new(io).tap { |gz| gz.write(payload); gz.close }
+      assembled = io.chunks.join
+      assert_equal Zlib.gzip(payload), assembled
+      assert_equal payload, Zlib.gunzip(assembled)
+    end
+
+    def test_write_allows_non_integer_write_return
+      # Sinks such as Array#write do not report a byte count; treat the call
+      # as accepting the whole chunk instead of raising.
+      payload = "abc" * 100
+      io = Object.new
+      chunks = []
+      io.define_singleton_method(:write) { |str| chunks << str.b; str }
+      Zlib::GzipWriter.new(io).tap { |gz| gz.write(payload); gz.close }
+      assert_equal payload, Zlib.gunzip(chunks.join)
+    end
   end
 
   class TestZlib < Test::Unit::TestCase
