@@ -18,6 +18,7 @@
 
 import binascii
 import pathlib
+import struct
 import unittest
 
 import dns.edns
@@ -1187,6 +1188,183 @@ www.dnspython.org. 300 IN A 1.2.3.4
         r = dns.message.make_query("example", "A", use_edns=0, options=options)
         r.flags |= dns.flags.QR
         self.assertEqual(r.extended_errors(), options)
+
+
+def _wire_rr(owner, rdtype, rdata, ttl=60, rdclass=1):
+    return (
+        owner.to_wire() + struct.pack("!HHIH", rdtype, rdclass, ttl, len(rdata)) + rdata
+    )
+
+
+def _offline_packet(*records, id=0x1234, ancount=0, adcount=0):
+    question = dns.name.from_text("query.example.")
+    body = question.to_wire() + struct.pack("!HH", 1, 1)
+    body += b"".join(records)
+    header = struct.pack("!HHHHHH", id, 0x8180, 1, ancount, 0, adcount)
+    return header + body
+
+
+class PartialParseTestCase(unittest.TestCase):
+    """Offline observation packets with a damaged additional record."""
+
+    def setUp(self):
+        self.healthy1 = _wire_rr(
+            dns.name.from_text("one.example."), dns.rdatatype.A, b"\x01\x01\x01\x01"
+        )
+        self.healthy2 = _wire_rr(
+            dns.name.from_text("two.example."), dns.rdatatype.A, b"\x02\x02\x02\x02"
+        )
+        self.duplicate = _wire_rr(
+            dns.name.from_text("one.example."), dns.rdatatype.A, b"\x01\x01\x01\x01"
+        )
+        # AAAA with a complete but too-short RDATA: the record boundary is
+        # known from the declared RDLENGTH, so parsing may resume after it.
+        self.bad_known = _wire_rr(
+            dns.name.from_text("bad.example."), dns.rdatatype.AAAA, b"\xcc" * 4
+        )
+        # AAAA declaring 16 octets while only 2 remain: the boundary is
+        # unknown, so nothing after it can be read.
+        self.bad_unknown = (
+            dns.name.from_text("bad.example.").to_wire()
+            + struct.pack("!HHIH", dns.rdatatype.AAAA, 1, 60, 16)
+            + b"\xcc\xcc"
+        )
+
+    def test_header_declared_vs_obtained(self):
+        wire = _offline_packet(
+            self.healthy1,
+            self.healthy2,
+            self.healthy1,
+            self.healthy2,
+            ancount=2,
+            adcount=2,
+        )
+        m = dns.message.from_wire(wire)
+        self.assertEqual(m.parse_status.declared, (1, 2, 0, 2))
+        self.assertEqual(m.parse_status.obtained, (1, 2, 0, 2))
+        self.assertTrue(m.parse_status.complete)
+        self.assertEqual(m.errors, [])
+        self.assertEqual(m.parse_status.independent, (1, 2, 0, 2))
+
+    def test_complete_packet_is_complete(self):
+        wire = _offline_packet(self.healthy2, self.healthy1, ancount=1, adcount=1)
+        m = dns.message.from_wire(wire)
+        self.assertTrue(m.parse_status.complete)
+        self.assertEqual(m.parse_status.missing, (0, 0, 0, 0))
+
+    def test_damaged_additional_reports_boundary(self):
+        wire = _offline_packet(
+            self.healthy1, self.bad_known, self.healthy2, ancount=1, adcount=2
+        )
+        m = dns.message.from_wire(wire, continue_on_error=True)
+        self.assertFalse(m.parse_status.complete)
+        self.assertEqual(m.parse_status.declared, (1, 1, 0, 2))
+        # The damaged record is not obtained, the healthy one after it is.
+        self.assertEqual(m.parse_status.obtained, (1, 1, 0, 1))
+        self.assertEqual(m.parse_status.missing, (0, 0, 0, 1))
+        (error,) = m.errors
+        self.assertEqual(error.section, dns.message.ADDITIONAL)
+        self.assertEqual(error.index, 0)
+        self.assertTrue(error.boundary_known)
+        self.assertIsNotNone(error.rr_start)
+        self.assertIsNotNone(error.rdata_start)
+        self.assertEqual(error.rdlen, 4)
+        (range_,) = m.parse_status.unconfirmed
+        self.assertEqual((range_.start, range_.end), (0, 1))
+        # The healthy record after the damage is still accessible.
+        self.assertEqual(
+            [rrset.name for rrset in m.additional],
+            [dns.name.from_text("two.example.")],
+        )
+
+    def test_unknown_boundary_never_reads_past_it(self):
+        wire = _offline_packet(self.healthy1, self.bad_unknown, ancount=1, adcount=2)
+        m = dns.message.from_wire(wire, continue_on_error=True)
+        self.assertEqual(m.parse_status.obtained, (1, 1, 0, 0))
+        self.assertEqual(m.parse_status.missing, (0, 0, 0, 2))
+        (error,) = m.errors
+        self.assertEqual(error.index, 0)
+        self.assertFalse(error.boundary_known)
+        (range_,) = m.parse_status.unconfirmed
+        self.assertEqual((range_.start, range_.end), (0, 2))
+        # Nothing after the unknown boundary is decoded from data whose
+        # offset cannot be trusted; the healthy1 record is in the answer
+        # section here, so no additional data is claimed.
+        self.assertEqual(m.additional, [])
+
+    def test_unknown_boundary_blocks_later_sections(self):
+        # A damaged header the parser cannot skip: the owner name lies about
+        # its label length, so the record boundary is unknown.
+        broken_header = (
+            bytes((0x3F,))
+            + b"example\x00"
+            + struct.pack("!HHIH", dns.rdatatype.A, 1, 60, 4)
+        )
+        wire = _offline_packet(
+            self.healthy1, broken_header, self.healthy2, ancount=1, adcount=2
+        )
+        m = dns.message.from_wire(wire, continue_on_error=True)
+        # The bytes that follow the damaged record are not attributed to any
+        # declared position, so no additional record beyond it is claimed.
+        self.assertEqual(m.parse_status.obtained, (1, 1, 0, 0))
+        self.assertEqual(m.parse_status.unconfirmed, m.parse_status.unconfirmed)
+        self.assertFalse(m.parse_status.complete)
+
+    def test_strict_and_partial_views_agree(self):
+        wire = _offline_packet(
+            self.healthy1,
+            self.healthy2,
+            self.bad_known,
+            self.duplicate,
+            ancount=2,
+            adcount=2,
+        )
+        partial_view = dns.message.from_wire(wire, continue_on_error=True)
+        seen = []
+        with self.assertRaises(dns.exception.FormError) as cm:
+            dns.message.from_wire(wire, partial=lambda m, s: seen.append(s))
+        strict_view = cm.exception.message
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0], strict_view.parse_status)
+        self.assertEqual(
+            [(r.name, r.to_text()) for r in strict_view.answer],
+            [(r.name, r.to_text()) for r in partial_view.answer],
+        )
+        self.assertEqual(
+            [(r.name, r.to_text()) for r in strict_view.additional],
+            [(r.name, r.to_text()) for r in partial_view.additional],
+        )
+        self.assertEqual(
+            [(e.offset, e.section, e.index) for e in strict_view.errors],
+            [(e.offset, e.section, e.index) for e in partial_view.errors],
+        )
+        self.assertFalse(strict_view.parse_status.complete)
+        self.assertFalse(partial_view.parse_status.complete)
+
+    def test_duplicate_identity_is_not_independent(self):
+        # The same owner/type/class/rdata occurs twice; the packet is healthy,
+        # so both wire records are obtained, but only one identity is new.
+        wire = _offline_packet(self.healthy1, self.healthy1, ancount=2)
+        m = dns.message.from_wire(wire)
+        self.assertTrue(m.parse_status.complete)
+        self.assertEqual(m.parse_status.obtained, (1, 2, 0, 0))
+        self.assertEqual(m.parse_status.independent, (1, 1, 0, 0))
+        self.assertEqual(m.parse_status.duplicates, (0, 1, 0, 0))
+        self.assertEqual(len(m.answer), 1)
+
+    def test_short_header_propagates(self):
+        with self.assertRaises(dns.message.ShortHeader):
+            dns.message.from_wire(b"\x00" * 11, partial=lambda m, s: None)
+
+    def test_trailing_octets_are_not_complete(self):
+        wire = _offline_packet(self.healthy1, ancount=1) + b"\x00"
+        with self.assertRaises(dns.message.TrailingJunk) as cm:
+            dns.message.from_wire(wire)
+        self.assertFalse(cm.exception.message.parse_status.complete)
+        self.assertEqual(cm.exception.message.parse_status.trailing, 1)
+        m = dns.message.from_wire(wire, ignore_trailing=True)
+        self.assertFalse(m.parse_status.complete)
+        self.assertEqual(m.parse_status.trailing, 1)
 
 
 if __name__ == "__main__":

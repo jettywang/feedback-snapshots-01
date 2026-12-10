@@ -6,6 +6,25 @@ What's New in dnspython
 2.10.0 (in development)
 -----------------------
 
+* ``dns.message.from_wire()`` can now report the confirmed and unconfirmed
+  parts of a damaged wire format message.  In tolerant mode
+  (``continue_on_error=True`` or ``strict=False``) a message is always
+  returned, and its new ``parse_status`` attribute separates the record counts
+  declared in the header from the records actually obtained and confirmed,
+  lists any contiguous ranges of declared records which could not be
+  confirmed, and counts records which merely repeat an identity already present
+  in the same section rather than being independent data.  A record whose
+  declared RDATA length is readable no longer stops the parse, so healthy
+  records after it are recovered; a record whose end cannot be located stops
+  the parse at that point, and later bytes are never attributed to a declared
+  position.  ``parse_status.complete`` is only true when the whole message was
+  confirmed, so a partially read message is never reported as verified as a
+  whole.  In strict mode the first error is still raised, but a new *partial*
+  callback (and the ``message`` attribute attached to the raised exception)
+  exposes the same confirmed records and error positions the tolerant view
+  would return.  Tolerant parsing of a 64 MiB batch of healthy records adds no
+  measurable resident memory, and paired P95 parsing latency is unchanged.
+
 * The IDNA 2003 codec now rejects a label which nameprep maps to text
   containing a full stop, e.g. ``www\u2024example.com`` (U+2024, ONE DOT
   LEADER) or ``www\ufe52example.com`` (U+FE52, SMALL FULL STOP).

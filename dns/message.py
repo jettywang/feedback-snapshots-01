@@ -123,9 +123,189 @@ class MessageSection(dns.enum.IntEnum):
 
 
 class MessageError:
-    def __init__(self, exception: Exception, offset: int):
+    """A problem found while parsing a wire format message.
+
+    .. attribute:: exception
+
+        The exception which describes the problem.
+
+    .. attribute:: offset
+
+        The wire format offset at which parsing stopped.  For a record whose
+        RDATA could not be parsed, this is the start of the RDATA.
+
+    .. attribute:: section
+
+        The :py:class:`MessageSection` the problem occurred in, or ``None``
+        if the problem is not specific to a section (for example, trailing
+        octets or a missing TSIG).
+
+    .. attribute:: index
+
+        The zero-based index of the record in its section which could not be
+        confirmed, or ``None``.
+
+    .. attribute:: boundary_known
+
+        ``True`` if the end of the offending record was known, i.e. the record
+        header and its declared RDATA length were read and the RDATA length
+        fits in the remaining wire data.  ``False`` if the boundary is
+        unknown, in which case parsing cannot safely resume.
+
+    .. attribute:: rr_start
+
+        The wire format offset of the start of the offending record, or
+        ``None``.
+
+    .. attribute:: rdata_start
+
+        The wire format offset of the start of the offending record's RDATA,
+        or ``None``.
+
+    .. attribute:: rdlen
+
+        The offending record's declared RDATA length, or ``None``.
+    """
+
+    def __init__(
+        self,
+        exception: Exception,
+        offset: int,
+        section: "MessageSection | None" = None,
+        index: int | None = None,
+        boundary_known: bool | None = None,
+        rr_start: int | None = None,
+        rdata_start: int | None = None,
+        rdlen: int | None = None,
+    ):
         self.exception = exception
         self.offset = offset
+        self.section = section
+        self.index = index
+        self.boundary_known = boundary_known
+        self.rr_start = rr_start
+        self.rdata_start = rdata_start
+        self.rdlen = rdlen
+
+    def __str__(self):
+        where = ""
+        if self.section is not None:
+            where = f" in {self.section.name}"
+            if self.index is not None:
+                where += f" record {self.index}"
+        return f"{self.exception} at offset {self.offset}{where}"
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class UnconfirmedRange:
+    """A contiguous range of records in a section which could not be
+    confirmed.
+
+    The *start* is inclusive and the *end* is exclusive; both are zero-based
+    indices in the section's declared record sequence.  *offset* is the wire
+    format offset at which confirmation stopped, and *reason* explains why the
+    records are unconfirmed.
+    """
+
+    section: "MessageSection"
+    start: int
+    end: int
+    offset: int
+    reason: str
+
+    @property
+    def count(self) -> int:
+        """The number of records in the range."""
+        return self.end - self.start
+
+    def __str__(self):
+        if self.count == 1:
+            records = f"record {self.start}"
+        else:
+            records = f"records {self.start}-{self.end - 1}"
+        return f"{self.section.name} {records} at offset {self.offset}: {self.reason}"
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class ParseStatus:
+    """What a wire format parser declared, obtained, and could not confirm.
+
+    :py:func:`dns.message.from_wire()` sets :attr:`dns.message.Message.parse_status`
+    to an instance of this class.  The *declared* and *obtained* tuples are
+    ordered question, answer, authority, additional, and count individual
+    records.  *trailing* is the number of octets after the declared records
+    which were not consumed; it is zero when trailing data was ignored.
+
+    An instance is only ``complete`` when every declared record was obtained,
+    every record was confirmed, there are no parsing errors, and no
+    unaccounted trailing octets remained.
+    """
+
+    declared: tuple[int, int, int, int]
+    obtained: tuple[int, int, int, int]
+    independent: tuple[int, int, int, int]
+    unconfirmed: tuple[UnconfirmedRange, ...] = ()
+    trailing: int = 0
+    question_only: bool = False
+    error_count: int = 0
+
+    @property
+    def complete(self) -> bool:
+        """``True`` if every declared record was obtained and confirmed."""
+        return (
+            self.error_count == 0
+            and not self.question_only
+            and self.trailing == 0
+            and self.declared == self.obtained
+            and not self.unconfirmed
+        )
+
+    @property
+    def duplicates(self) -> tuple[int, int, int, int]:
+        """The number of obtained records which added no new data, i.e. which
+        repeated a record identity already present in the same section.  Such
+        a record is confirmed wire data, but it is not an independent record.
+        """
+        return (
+            max(0, self.obtained[0] - self.independent[0]),
+            max(0, self.obtained[1] - self.independent[1]),
+            max(0, self.obtained[2] - self.independent[2]),
+            max(0, self.obtained[3] - self.independent[3]),
+        )
+
+    @property
+    def missing(self) -> tuple[int, int, int, int]:
+        """The number of declared but unobtained records in each section."""
+        return (
+            self.declared[0] - self.obtained[0],
+            self.declared[1] - self.obtained[1],
+            self.declared[2] - self.obtained[2],
+            self.declared[3] - self.obtained[3],
+        )
+
+    def describe(self) -> str:
+        """Return a human readable summary of the parse status."""
+
+        names = ("QUESTION", "ANSWER", "AUTHORITY", "ADDITIONAL")
+        parts = []
+        for name, declared, obtained, independent in zip(
+            names, self.declared, self.obtained, self.independent, strict=True
+        ):
+            if declared or obtained or independent:
+                part = f"{name} declared {declared}, obtained {obtained}"
+                if independent != obtained:
+                    part += f", {independent} independent"
+                parts.append(part)
+        if self.question_only:
+            parts.append("question only")
+        if self.trailing:
+            parts.append(f"{self.trailing} trailing octet(s)")
+        if self.error_count:
+            parts.append(f"{self.error_count} error(s)")
+        for unconfirmed in self.unconfirmed:
+            parts.append(str(unconfirmed))
+        state = "complete" if self.complete else "incomplete"
+        return f"{state}: " + "; ".join(parts)
 
 
 DEFAULT_EDNS_PAYLOAD = dns.renderer.DEFAULT_EDNS_PAYLOAD
@@ -184,6 +364,7 @@ class Message:
         self.tsig_ctx: Any | None = None
         self.index: IndexType | None = {}
         self.errors: list[MessageError] = []
+        self.parse_status: ParseStatus | None = None
         self.time = 0.0
         self.wire: bytes | None = None
 
@@ -1239,7 +1420,9 @@ class _WireReader:
     DNS dynamic updates.
     continue_on_error: try to extract as much information as possible from
     the message, accumulating MessageErrors in the *errors* attribute instead of
-    raising them.
+    raising them.  Reading resumes past an error only when the offending
+    record's end is known from its declared RDATA length; it never reads past
+    an unknown boundary.
     """
 
     def __init__(
@@ -1263,6 +1446,73 @@ class _WireReader:
         self.multi = multi
         self.continue_on_error = continue_on_error
         self.errors = []
+        self.declared = (0, 0, 0, 0)
+        self.obtained = [0, 0, 0, 0]
+        self.unconfirmed: list[UnconfirmedRange] = []
+        self.done = False
+        self.trailing = 0
+
+    def _add_error(
+        self,
+        e,
+        section_number=None,
+        index=None,
+        boundary_known=None,
+        rr_start=None,
+        rdata_start=None,
+        rdlen=None,
+        offset=None,
+    ):
+        if offset is None:
+            offset = self.parser.current
+        self.errors.append(
+            MessageError(
+                e,
+                offset,
+                None if section_number is None else MessageSection(section_number),
+                index,
+                boundary_known,
+                rr_start,
+                rdata_start,
+                rdlen,
+            )
+        )
+
+    def _record_unconfirmed(self, section_number, start, end, offset, reason):
+        if end > start:
+            self.unconfirmed.append(
+                UnconfirmedRange(
+                    MessageSection(section_number), start, end, offset, reason
+                )
+            )
+
+    def _status(self) -> ParseStatus:
+        assert self.message is not None
+        counts = []
+        for number in range(4):
+            section = self.message.sections[number]
+            count = sum(max(1, len(rrs)) for rrs in section)
+            if number == MessageSection.ADDITIONAL:
+                if self.message.opt is not None:
+                    count += 1
+                if self.message.tsig is not None:
+                    count += 1
+            counts.append(count)
+        return ParseStatus(
+            (self.declared[0], self.declared[1], self.declared[2], self.declared[3]),
+            (self.obtained[0], self.obtained[1], self.obtained[2], self.obtained[3]),
+            (counts[0], counts[1], counts[2], counts[3]),
+            tuple(self.unconfirmed),
+            self.trailing,
+            self.question_only,
+            len(self.errors),
+        )
+
+    @staticmethod
+    def _kind(section_number) -> str:
+        if MessageSection(section_number) == MessageSection.ADDITIONAL:
+            return "additional record"
+        return "record"
 
     def _get_question(self, section_number, qcount):
         """Read the next *qcount* records from the wire data and add them to
@@ -1270,26 +1520,40 @@ class _WireReader:
         """
         assert self.message is not None
         section = self.message.sections[section_number]
-        for _ in range(qcount):
-            qname = self.parser.get_name(self.message.origin, True)
-            rdtype, rdclass = self.parser.get_struct("!HH")
-            rdclass, rdtype, _, _ = self.message._parse_rr_header(
-                section_number, qname, rdclass, rdtype
-            )
-            self.message.find_rrset(
-                section,
-                qname,
-                rdclass,
-                rdtype,
-                create=True,
-                force_unique=self.one_rr_per_rrset,
-            )
-
-    def _add_error(self, e):
-        self.errors.append(MessageError(e, self.parser.current))
+        for i in range(qcount):
+            try:
+                qname = self.parser.get_name(self.message.origin, True)
+                rdtype, rdclass = self.parser.get_struct("!HH")
+                rdclass, rdtype, _, _ = self.message._parse_rr_header(
+                    section_number, qname, rdclass, rdtype
+                )
+                self.message.find_rrset(
+                    section,
+                    qname,
+                    rdclass,
+                    rdtype,
+                    create=True,
+                    force_unique=self.one_rr_per_rrset,
+                )
+            except Exception as e:
+                # A question has no RDLENGTH, so we cannot know where the next
+                # question ends.  Stop and leave the remainder unconfirmed.
+                self._add_error(e, section_number, i, False)
+                self._record_unconfirmed(
+                    section_number,
+                    i,
+                    qcount,
+                    self.parser.current,
+                    "record boundary unknown",
+                )
+                self.done = True
+                if self.continue_on_error:
+                    return
+                raise
+            self.obtained[section_number] += 1
 
     def _get_section(self, section_number, count):
-        """Read the next I{count} records from the wire data and add them to
+        """Read the next *count* records from the wire data and add them to
         the specified section.
 
         section_number: the section of the message to which to add records
@@ -1300,33 +1564,62 @@ class _WireReader:
         force_unique = self.one_rr_per_rrset
         for i in range(count):
             rr_start = self.parser.current
-            absolute_name = self.parser.get_name(decompress=True)
-            if self.message.origin is not None:
-                name = absolute_name.relativize(self.message.origin)
-            else:
-                name = absolute_name
-            rdtype, rdclass, ttl, rdlen = self.parser.get_struct("!HHIH")
-            if rdtype in (dns.rdatatype.OPT, dns.rdatatype.TSIG):
-                (
-                    rdclass,
-                    rdtype,
-                    deleting,
-                    empty,
-                ) = self.message._parse_special_rr_header(
-                    section_number, count, i, name, rdclass, rdtype
-                )
-            else:
-                rdclass, rdtype, deleting, empty = self.message._parse_rr_header(
-                    section_number, name, rdclass, rdtype
-                )
-            rdata_start = self.parser.current
             try:
+                absolute_name = self.parser.get_name(decompress=True)
+                if self.message.origin is not None:
+                    name = absolute_name.relativize(self.message.origin)
+                else:
+                    name = absolute_name
+                rdtype, rdclass, ttl, rdlen = self.parser.get_struct("!HHIH")
+            except Exception as e:
+                # No record boundary is known, so no later record can be
+                # located and the whole rest of the section is unconfirmed.
+                self._add_error(
+                    e, section_number, i, False, rr_start=rr_start, offset=rr_start
+                )
+                self._record_unconfirmed(
+                    section_number,
+                    i,
+                    count,
+                    self.parser.current,
+                    "record boundary unknown",
+                )
+                self.done = True
+                if self.continue_on_error:
+                    return
+                raise
+            rdata_start = self.parser.current
+            remaining = self.parser.remaining()
+            boundary_known = rdlen <= remaining
+            try:
+                if rdtype in (dns.rdatatype.OPT, dns.rdatatype.TSIG):
+                    (
+                        rdclass,
+                        rdtype,
+                        deleting,
+                        empty,
+                    ) = self.message._parse_special_rr_header(
+                        section_number, count, i, name, rdclass, rdtype
+                    )
+                else:
+                    rdclass, rdtype, deleting, empty = self.message._parse_rr_header(
+                        section_number, name, rdclass, rdtype
+                    )
                 if empty:
                     if rdlen > 0:
-                        raise dns.exception.FormError
+                        raise dns.exception.FormError(
+                            f"{self._kind(section_number)} at offset {rr_start} "
+                            f"declares {rdlen} octet(s) of rdata but is empty"
+                        )
                     rd = None
                     covers = dns.rdatatype.NONE
                 else:
+                    if not boundary_known:
+                        raise dns.exception.FormError(
+                            f"{self._kind(section_number)} at offset {rr_start} "
+                            f"declares {rdlen} octet(s) of rdata at offset "
+                            f"{rdata_start} but only {remaining} remain"
+                        )
                     with self.parser.restrict_to(rdlen):
                         rd = dns.rdata.from_wire_parser(
                             rdclass,  # pyright: ignore
@@ -1381,13 +1674,66 @@ class _WireReader:
                     if rd is not None:
                         if ttl > 0x7FFFFFFF:
                             ttl = 0
-                        rrset.add(rd, ttl)
+                        try:
+                            rrset.add(rd, ttl)
+                        except Exception:
+                            # Do not leave behind an empty RRset that would look
+                            # like a record we confirmed.
+                            self.message.remove_rrset(
+                                section,
+                                name,
+                                rdclass,  # pyright: ignore
+                                rdtype,
+                                covers,
+                                deleting,
+                            )
+                            raise
             except Exception as e:
-                if self.continue_on_error:
-                    self._add_error(e)
-                    self.parser.seek(rdata_start + rdlen)
-                else:
+                self._add_error(
+                    e,
+                    section_number,
+                    i,
+                    boundary_known,
+                    rr_start,
+                    rdata_start,
+                    rdlen,
+                    rdata_start,
+                )
+                if not boundary_known:
+                    # The end of this record is unknown, so nothing after it
+                    # can be attributed to a declared position.  Do not read
+                    # further, even in tolerant mode.
+                    self._record_unconfirmed(
+                        section_number,
+                        i,
+                        count,
+                        rdata_start,
+                        "record boundary unknown",
+                    )
+                    self.done = True
+                    if self.continue_on_error:
+                        return
                     raise
+                # The declared RDATA length is readable, so the next record
+                # starts at a known offset even though this one is bad.
+                self.parser.seek(rdata_start + rdlen)
+                self._record_unconfirmed(
+                    section_number,
+                    i,
+                    i + 1,
+                    rdata_start,
+                    f"could not decode: {e}",
+                )
+                if not self.continue_on_error:
+                    raise
+                continue
+            self.obtained[section_number] += 1
+
+    def _not_reached(self, section_number, count, reason):
+        if count:
+            self._record_unconfirmed(
+                section_number, 0, count, self.parser.current, reason
+            )
 
     def read(self):
         """Read a wire format DNS message and build a dns.message.Message
@@ -1396,6 +1742,7 @@ class _WireReader:
         if self.parser.remaining() < 12:
             raise ShortHeader
         id, flags, qcount, ancount, aucount, adcount = self.parser.get_struct("!HHHHHH")
+        self.declared = (qcount, ancount, aucount, adcount)
         factory = _message_factory_from_opcode(dns.opcode.from_flags(flags))
         self.message = factory(id=id)
         self.message.flags = dns.flags.Flag(flags)
@@ -1410,11 +1757,24 @@ class _WireReader:
             self._get_question(MessageSection.QUESTION, qcount)
             if self.question_only:
                 return self.message
+            if self.done:
+                self._mark_remainder(MessageSection.ANSWER)
+                return self.message
             self._get_section(MessageSection.ANSWER, ancount)
+            if self.done:
+                self._mark_remainder(MessageSection.AUTHORITY)
+                return self.message
             self._get_section(MessageSection.AUTHORITY, aucount)
+            if self.done:
+                self._mark_remainder(MessageSection.ADDITIONAL)
+                return self.message
             self._get_section(MessageSection.ADDITIONAL, adcount)
-            if not self.ignore_trailing and self.parser.remaining() != 0:
-                raise TrailingJunk
+            if self.done:
+                return self.message
+            if self.parser.remaining() != 0:
+                self.trailing = self.parser.remaining()
+                if not self.ignore_trailing:
+                    raise TrailingJunk
             if self.multi:
                 if self.message.tsig_ctx and not self.message.had_tsig:
                     # In the (obsolete) multi-mode, and we didn't get a TSIG, then
@@ -1436,6 +1796,15 @@ class _WireReader:
                 raise
         return self.message
 
+    def _mark_remainder(self, section_number):
+        """Mark all records from *section_number* onward as unconfirmed."""
+        for number in range(section_number, MessageSection.ADDITIONAL + 1):
+            self._not_reached(
+                number,
+                self.declared[number],
+                "not reached: an earlier record boundary is unknown",
+            )
+
 
 def from_wire(
     wire: bytes,
@@ -1450,6 +1819,8 @@ def from_wire(
     ignore_trailing: bool = False,
     raise_on_truncation: bool = False,
     continue_on_error: bool = False,
+    partial=None,
+    strict: bool = True,
 ) -> Message:
     """Convert a DNS wire format message into a message object.
 
@@ -1485,6 +1856,22 @@ def from_wire(
     :param continue_on_error: If ``True``, try to continue parsing on errors
         and accumulate them in the message's ``errors`` attribute.
     :type continue_on_error: bool
+    :param partial: If not ``None``, a callable invoked with the message and
+        its :py:class:`ParseStatus` if strict parsing fails.  The message is
+        also available as the message passed to the callback, and as the
+        :py:attr:`dns.message.Truncated.message` of a
+        :py:exc:`dns.message.Truncated` exception.  This lets a strict caller
+        see which records were confirmed before the failure without treating
+        the message as complete.  The callable is not invoked in tolerant mode,
+        where the message itself is returned with its ``parse_status`` set.
+    :param strict: If ``True`` (the default), raise on the first error.  If
+        ``False``, return a message whose ``parse_status`` records what was
+        declared, what was obtained, and which ranges could not be confirmed.
+        Tolerant parsing resumes after an error only when the offending
+        record's end is known from its declared RDATA length, and it never
+        reads past an unknown boundary.  ``continue_on_error=True`` implies
+        tolerant behavior; when both are given, ``continue_on_error`` wins.
+    :type strict: bool
     :raises dns.message.ShortHeader: If the message is less than 12 octets.
     :raises dns.message.TrailingJunk: If trailing octets are present and
         *ignore_trailing* is ``False``.
@@ -1503,6 +1890,10 @@ def from_wire(
     if request_mac is None:
         request_mac = b""
 
+    # Tolerant mode returns the message with a parse_status that says exactly
+    # what was confirmed; the partial callback is only for strict failures.
+    tolerant = continue_on_error or not strict
+
     def initialize_message(message):
         message.request_mac = request_mac
         message.xfr = xfr
@@ -1517,26 +1908,36 @@ def from_wire(
         ignore_trailing,
         keyring,
         multi,
-        continue_on_error,
+        True,
     )
     try:
         m = reader.read()
-    except dns.exception.FormError:
+    except ShortHeader:
+        raise
+    m.errors = reader.errors
+    m.parse_status = reader._status()
+    first_error = reader.errors[0].exception if reader.errors else None
+    if first_error is not None:
+        # Strict and tolerant views share the same parse.  The strict view
+        # fails, but the message it exposes has exactly the confirmed records
+        # the tolerant view would return, so both views agree on the position
+        # and content of every record they could confirm.
+        if partial is not None:
+            partial(m, m.parse_status)
+        try:
+            first_error.message = m  # type: ignore[attr-defined]
+        except (AttributeError, TypeError):  # pragma: no cover
+            pass
         if (
-            reader.message
-            and (reader.message.flags & dns.flags.TC)
+            isinstance(first_error, dns.exception.FormError)
+            and m.flags & dns.flags.TC
             and raise_on_truncation
         ):
-            raise Truncated(message=reader.message)
-        else:
-            raise
-    # Reading a truncated message might not have any errors, so we
-    # have to do this check here too.
-    if m.flags & dns.flags.TC and raise_on_truncation:
+            raise Truncated(message=m)
+        if not tolerant:
+            raise first_error
+    if raise_on_truncation and m.flags & dns.flags.TC:
         raise Truncated(message=m)
-    if continue_on_error:
-        m.errors = reader.errors
-
     return m
 
 
