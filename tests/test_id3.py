@@ -1,5 +1,6 @@
 
 import os
+import struct
 from io import BytesIO
 
 from mutagen import id3
@@ -9,7 +10,7 @@ from mutagen.id3 import ID3, Frames, ID3UnsupportedVersionError, TIT2, \
     CHAP, CTOC, TT1, TCON, COMM, TORY, PIC, MakeID3v1, TRCK, TYER, TDRC, \
     TDAT, TIME, LNK, IPLS, TPE1, BinaryFrame, TIT3, POPM, APIC, CRM, \
     TALB, TPE2, TSOT, TDEN, TIPL, ParseID3v1, Encoding, ID3Tags, RVAD, \
-    ID3NoHeaderError, Frames_2_2
+    ID3NoHeaderError, Frames_2_2, ID3FrameTruncatedError, TXXX
 from mutagen.id3._util import BitPaddedInt, error as ID3Error, ID3SaveConfig
 from mutagen.id3._tags import determine_bpi, ID3Header, save_frame
 from mutagen.id3._id3v1 import find_id3v1
@@ -823,8 +824,110 @@ class TestWriteID3v1(TestCase):
         os.unlink(self.filename)
 
 
-class Issue97_UpgradeUnknown23(TestCase):
+class TID3TruncatedFrame(TestCase):
 
+    def setUp(self):
+        self.filename = get_temp_copy(
+            os.path.join(DATA_DIR, "silence-44-s.mp3"))
+        with open(self.filename, "rb") as h:
+            self.original = h.read()
+
+    def tearDown(self):
+        os.unlink(self.filename)
+
+    def _make_tag(self, frames, version=4):
+        config = ID3SaveConfig(version, None)
+        body = b"".join(save_frame(f, config=config) for f in frames)
+        size = BitPaddedInt.to_str(len(body), width=4)
+        return b"ID3" + bytes([version, 0, 0]) + size + body
+
+    def test_old_and_new_text_frames_roundtrip(self):
+        raw = self._make_tag(
+            [TYER(encoding=0, text="1999"),
+             TDRC(encoding=0, text="2004-05-06"),
+             TXXX(encoding=0, desc="SOURCE", text="old note")], 3)
+        with open(self.filename, "wb") as h:
+            h.write(raw)
+
+        tags = ID3(self.filename)
+        self.assertEqual(str(tags["TDRC"]), "2004-05-06")
+        self.assertEqual(tags["TXXX:SOURCE"], ["old note"])
+
+        tags.add(TXXX(encoding=0, desc="SOURCE", text="new note"))
+        tags.save()
+
+        reopened = ID3(self.filename)
+        self.assertEqual(str(reopened["TDRC"]), "2004-05-06")
+        self.assertEqual(reopened["TXXX:SOURCE"], ["new note"])
+
+    def _truncate_frame_data(self, name, keep=1):
+        # End the tag inside a real frame, as if the writer stopped before
+        # that frame's data was complete. Everything after it is dropped so
+        # the tag header size stays consistent with the truncated body.
+        data = self.original
+        offset = data.find(name)
+        self.assertGreater(offset, 0)
+        size = struct.unpack(">L", data[offset + 4:offset + 8])[0]
+        self.assertGreater(size, keep)
+
+        body_end = offset + 10 + size - keep
+        body = data[10:body_end]
+        header = bytearray(data[:10])
+        header[6:10] = BitPaddedInt.to_str(len(body), width=4)
+        return bytes(header) + body + data[1314:]
+
+    def test_truncated_frame_fails_without_touching_file(self):
+        raw = self._truncate_frame_data(b"TIT2")
+        with open(self.filename, "wb") as h:
+            h.write(raw)
+
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            ID3(self.filename)
+        error = cm.exception
+        self.assertEqual(error.frame_id, "TIT2")
+        self.assertGreater(error.missing_size, 0)
+        self.assertIn("file offsets", str(error))
+
+        with open(self.filename, "rb") as h:
+            self.assertEqual(h.read(), raw)
+
+    def test_truncated_frame_cannot_save_through_update(self):
+        raw = self._truncate_frame_data(b"TIT2")
+        with open(self.filename, "wb") as h:
+            h.write(raw)
+
+        published = []
+        try:
+            tags = ID3(self.filename)
+            tags.add(TXXX(encoding=0, desc="SOURCE", text="new note"))
+            tags.save()
+        except ID3FrameTruncatedError:
+            pass
+        else:
+            published.append(self.filename)
+
+        self.assertFalse(published)
+        with open(self.filename, "rb") as h:
+            self.assertEqual(h.read(), raw)
+
+    def test_frame_end_past_tag_body(self):
+        raw = self._make_tag(
+            [TXXX(encoding=0, desc="SOURCE", text="old note")], 4)
+        # Shrink the tag body without adjusting the frame header; the
+        # frame now declares data outside the tag.
+        broken = raw[:10] + raw[10:-2]
+        size = BitPaddedInt.to_str(len(broken) - 10, width=4)
+        broken = broken[:6] + size + broken[10:]
+
+        with open(self.filename, "wb") as h:
+            h.write(broken)
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            ID3(self.filename)
+        self.assertEqual(cm.exception.frame_id, "TXXX")
+        self.assertEqual(cm.exception.missing_size, 2)
+
+
+class Issue97_UpgradeUnknown23(TestCase):
     def setUp(self):
         self.filename = get_temp_copy(
             os.path.join(DATA_DIR, "97-unknown-23-update.mp3"))

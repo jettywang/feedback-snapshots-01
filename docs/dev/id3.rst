@@ -35,3 +35,10 @@ Mutagen Implementation Details
 * We always NULL-terminate multivalue text frames and ignore them when parsing
 
   * https://github.com/quodlibet/mutagen/issues/379#issuecomment-486852503
+
+* A frame whose declared data extends past the end of the tag is treated as
+  truncated. ``read_frames`` raises ``ID3FrameTruncatedError`` instead of
+  skipping it, because the declared size also determines where the following
+  frame starts. The error names the frame and both the tag and file byte
+  ranges. This keeps a damaged tag from being silently rewritten with the
+  frames that followed the damaged one dropped.

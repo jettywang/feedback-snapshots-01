@@ -17,7 +17,7 @@ from mutagen._tags import PaddingInfo
 from ._util import error, ID3NoHeaderError, ID3UnsupportedVersionError, \
     BitPaddedInt
 from ._util import ID3SaveConfig
-from ._tags import ID3Tags, ID3Header
+from ._tags import ID3Tags, ID3Header, read_frames
 from ._id3v1 import MakeID3v1, find_id3v1
 
 
@@ -170,8 +170,29 @@ class ID3(ID3Tags, mutagen.Metadata):
             size = self.size - 10
             if self.f_extended:
                 size -= 4 + len(self._header._extdata)
-            data = read_full(fileobj, size)
-            remaining_data = self._read(self._header, data)
+            body_offset = fileobj.tell()
+            try:
+                data = read_full(fileobj, size)
+            except IOError:
+                fileobj.seek(0, 2)
+                file_size = fileobj.tell()
+                if file_size >= body_offset + size:
+                    # The file is long enough, so this was a real I/O error.
+                    raise
+                # Still parse the readable prefix so the diagnostic can name
+                # the frame that points past the end of the file.
+                fileobj.seek(body_offset)
+                available = fileobj.read(size)
+                # Only inspect, don't populate self with a partial tag.
+                read_frames(self._header, available, self._header.known_frames,
+                            body_offset, file_size, size)
+                raise error(
+                    "truncated ID3 tag: header declares %d body bytes "
+                    "(file offsets %d..%d), but the file ends at offset %d; "
+                    "%d bytes are missing"
+                    % (size, body_offset, body_offset + size, file_size,
+                       body_offset + size - file_size))
+            remaining_data = self._read(self._header, data, body_offset)
             self._padding = len(remaining_data)
 
             if load_v1:

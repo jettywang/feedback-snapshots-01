@@ -6,14 +6,14 @@ from tests import TestCase
 from mutagen._constants import GENRES
 from mutagen.id3._tags import read_frames, save_frame, ID3Header
 from mutagen.id3._util import ID3SaveConfig, is_valid_frame_id, \
-    ID3JunkFrameError
+    ID3JunkFrameError, ID3FrameTruncatedError
 from mutagen.id3 import APIC, CTOC, CHAP, TPE2, Frames, Frames_2_2, CRA, \
     AENC, PIC, LNK, LINK, SIGN, PRIV, GRID, ENCR, COMR, USER, UFID, GEOB, \
     POPM, EQU2, RVA2, COMM, SYLT, USLT, WXXX, TXXX, WCOM, TextFrame, \
     UrlFrame, NumericTextFrame, NumericPartTextFrame, TPE1, TIT2, \
     TimeStampTextFrame, TCON, ID3TimeStamp, Frame, RVRB, RBUF, CTOCFlags, \
     PairedTextFrame, BinaryFrame, ETCO, MLLT, SYTC, PCNT, PCST, POSS, OWNE, \
-    SEEK, ASPI, PictureType, CRM, RVAD, RVA, ID3Tags
+    SEEK, ASPI, PictureType, CRM, RVAD, RVA, ID3Tags, TALB
 
 _22 = ID3Header()
 _22.version = (2, 2, 0)
@@ -1122,6 +1122,61 @@ class Tread_frames_load_frame(TestCase):
             data = head + tail
             self.assertEquals(
                 0, len(read_frames(_24, data, Frames)[1]))
+
+    def test_declared_size_past_tag_end(self):
+        frame = save_frame(TIT2(encoding=0, text="abc"))
+        data = frame[:-1]
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            read_frames(_24, data, Frames)
+        error = cm.exception
+        self.assertEqual(error.frame_id, "TIT2")
+        self.assertEqual(error.frame_offset, 0)
+        self.assertEqual(error.declared_size, len(frame) - 10)
+        self.assertEqual(error.available_size, len(frame) - 11)
+        self.assertEqual(error.missing_size, 1)
+        self.assertEqual(error.header_size, 10)
+        self.assertIn("offsets 10..15", str(error))
+
+    def test_declared_size_past_tag_end_with_offset(self):
+        frame = save_frame(TIT2(encoding=0, text="abc"))
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            read_frames(_24, frame[:-1], Frames, body_offset=100)
+        self.assertEqual(cm.exception.file_offset, 110)
+        self.assertIn("file offsets 110..115", str(cm.exception))
+
+    def test_good_frame_before_truncated_one_is_reported(self):
+        first = save_frame(TIT2(encoding=0, text="ok"))
+        second = save_frame(TALB(encoding=0, text="abc"))
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            read_frames(_24, first + second[:-2], Frames)
+        self.assertEqual(cm.exception.frame_id, "TALB")
+        self.assertEqual(cm.exception.frame_offset, len(first))
+
+    def test_truncated_22_frame(self):
+        # 3 byte ID, 3 byte size; declare 0x14=20 bytes but provide 4.
+        data = b'TT2' + b'\x00\x00\x14' + b'abcd'
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            read_frames(_22, data, Frames_2_2, body_offset=10)
+        self.assertEqual(cm.exception.frame_id, "TT2")
+        self.assertEqual(cm.exception.header_size, 6)
+        self.assertEqual(cm.exception.file_offset, 16)
+
+    def test_partial_frame_header_is_reported(self):
+        frame = save_frame(TIT2(encoding=0, text="abc"))
+        with self.assertRaises(ID3FrameTruncatedError) as cm:
+            read_frames(_24, frame[:8], Frames, body_offset=20)
+        error = cm.exception
+        self.assertEqual(error.frame_id, "TIT2")
+        self.assertEqual(error.header_available, 8)
+        self.assertEqual(error.frame_offset, 0)
+        self.assertEqual(error.frame_file_offset, 20)
+        self.assertIn("only 8 of 10 header bytes", str(error))
+
+    def test_junk_trailing_bytes_still_ignored(self):
+        frame = save_frame(TIT2(encoding=0, text="abc"))
+        # A tail which doesn't start with a frame ID keeps being padding.
+        self.assertEqual(
+            [], read_frames(_24, frame + b"\x00\x01junk", Frames)[0][1:])
 
     def test_drops_nonalphanum_frames(self):
         tail = b'\x00\x00\x00\x03\x00\x00' b'\x01\x02\x03'

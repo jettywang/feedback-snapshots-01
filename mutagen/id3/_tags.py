@@ -14,10 +14,14 @@ from mutagen._tags import Tags
 from mutagen._util import DictProxy, convert_error, read_full
 
 from ._util import BitPaddedInt, unsynch, ID3JunkFrameError, \
-    ID3EncryptionUnsupportedError, is_valid_frame_id, error, \
-    ID3NoHeaderError, ID3UnsupportedVersionError, ID3SaveConfig
+    ID3FrameTruncatedError, ID3EncryptionUnsupportedError, is_valid_frame_id, \
+    error, ID3NoHeaderError, ID3UnsupportedVersionError, ID3SaveConfig
 from ._frames import TDRC, APIC, TDOR, TIME, TIPL, TORY, TDAT, Frames_2_2, \
     TextFrame, TYER, Frame, IPLS, Frames
+
+
+_FRAME_ID_CHARS = frozenset(
+    b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
 
 class ID3Header(object):
@@ -174,9 +178,11 @@ class ID3Tags(DictProxy, Tags):
         self._unknown_v2_version = 4
         super(ID3Tags, self).__init__(*args, **kwargs)
 
-    def _read(self, header, data):
+    def _read(self, header, data, body_offset=None, file_size=None,
+              declared_size=None):
         frames, unknown_frames, data = read_frames(
-            header, data, header.known_frames)
+            header, data, header.known_frames, body_offset, file_size,
+            declared_size)
         for frame in frames:
             self._add(frame, False)
         self.unknown_frames = unknown_frames
@@ -553,19 +559,86 @@ def save_frame(frame, name=None, config=None):
     return header + framedata
 
 
-def read_frames(id3, data, frames):
-    """Does not error out"""
+def read_frames(id3, data, frames, body_offset=None, file_size=None,
+                declared_tag_size=None):
+    """Does not error out, except for frames truncated inside the tag.
+
+    Raises:
+        ID3FrameTruncatedError: if a frame header or frame data is not fully
+            contained in ``data``. Such a frame can not be skipped reliably:
+            its declared size also determines where the next frame starts.
+    """
 
     assert id3.version >= ID3Header._V22
 
+    if id3.version < ID3Header._V24 and id3.f_unsynch:
+        try:
+            decoded = unsynch.decode(data)
+        except ValueError:
+            pass
+        else:
+            if decoded != data:
+                # Frame offsets after decoding no longer match file offsets.
+                body_offset = None
+            data = decoded
+
+    tag_size = len(data)
+    if declared_tag_size is None:
+        declared_tag_size = tag_size
+
+    return _read_frames(
+        id3, data, frames, tag_size, body_offset, file_size,
+        declared_tag_size)
+
+
+def _read_frames(id3, data, frames, tag_size, body_offset, file_size,
+                 declared_tag_size):
     result = []
     unsupported_frames = []
 
-    if id3.version < ID3Header._V24 and id3.f_unsynch:
+    def check_frame_bounds(name, size, offset, header_size):
+        available = max(0, tag_size - offset - header_size)
+        if size <= available:
+            return
+
         try:
-            data = unsynch.decode(data)
-        except ValueError:
-            pass
+            frame_id = name.decode("ascii")
+        except UnicodeDecodeError:
+            frame_id = name.decode("ascii", "replace")
+
+        # Frames written with a v2.2 ID inside a v2.3/4 tag have a
+        # trailing NUL in the 4-byte ID. They are still real frames.
+        if not is_valid_frame_id(frame_id):
+            if frame_id.endswith("\x00") and \
+                    is_valid_frame_id(frame_id[:-1]):
+                frame_id = frame_id[:-1]
+            else:
+                # Not a frame ID at all; keep treating it like padding.
+                return
+
+        raise ID3FrameTruncatedError(
+            frame_id, offset, size, available, tag_size, header_size,
+            body_offset, file_size, declared_tag_size=declared_tag_size)
+
+    def check_partial_header(header, offset, header_size, id_size):
+        # A remaining fragment which starts with a plausible frame ID is a
+        # header that was not written completely. Anything else is padding.
+        if not header:
+            return
+        if len(header) < id_size:
+            # Too short to contain a full ID. Padding/junk is rejected;
+            # plausible frame ID characters mark a partial header.
+            if not set(header) <= _FRAME_ID_CHARS:
+                return
+            frame_id = header.decode("ascii", "replace")
+        else:
+            frame_id = header[:id_size].decode("ascii", "replace")
+            if not is_valid_frame_id(frame_id):
+                return
+        raise ID3FrameTruncatedError(
+            frame_id, offset, 0, 0, tag_size, header_size, body_offset,
+            file_size, header_available=len(header),
+            declared_tag_size=declared_tag_size)
 
     if id3.version >= ID3Header._V23:
         if id3.version < ID3Header._V24:
@@ -573,18 +646,22 @@ def read_frames(id3, data, frames):
         else:
             bpi = determine_bpi(data, frames)
 
+        offset = 0
         while data:
             header = data[:10]
             try:
                 name, size, flags = struct.unpack('>4sLH', header)
             except struct.error:
+                check_partial_header(header, offset, 10, 4)
                 break  # not enough header
             if name.strip(b'\x00') == b'':
                 break
 
             size = bpi(size)
+            check_frame_bounds(name, size, offset, 10)
             framedata = data[10:10 + size]
             data = data[10 + size:]
+            offset += 10 + size
             if size == 0:
                 continue  # drop empty frames
 
@@ -611,18 +688,22 @@ def read_frames(id3, data, frames):
                 except ID3JunkFrameError:
                     pass
     elif id3.version >= ID3Header._V22:
+        offset = 0
         while data:
             header = data[0:6]
             try:
                 name, size = struct.unpack('>3s3s', header)
             except struct.error:
+                check_partial_header(header, offset, 6, 3)
                 break  # not enough header
             size, = struct.unpack('>L', b'\x00' + size)
             if name.strip(b'\x00') == b'':
                 break
 
+            check_frame_bounds(name, size, offset, 6)
             framedata = data[6:6 + size]
             data = data[6 + size:]
+            offset += 6 + size
             if size == 0:
                 continue  # drop empty frames
 
