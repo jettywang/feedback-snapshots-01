@@ -171,8 +171,11 @@ def describe_symbol_shndx(x: int | str) -> str:
     return _DESCR_ST_SHNDX.get(x, f'{x:3}')  # type: ignore[arg-type]
 
 
-def describe_reloc_type(x: int, elffile: ELFFile) -> str:
-    arch = elffile.get_machine_arch()
+def describe_reloc_type(x: int, elffile: ELFFile, arch: str | None = None) -> str:
+    # arch is a pure function of the ELF header; callers iterating over many
+    # entries can pass the value they already resolved to avoid recomputing it.
+    if arch is None:
+        arch = elffile.get_machine_arch()
     if arch == 'x86':
         return _DESCR_RELOC_TYPE_i386.get(x, _unknown)
     elif arch == 'x64':

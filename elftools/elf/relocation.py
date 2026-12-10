@@ -9,11 +9,16 @@
 from __future__ import annotations
 
 from functools import cached_property
-from typing import IO, TYPE_CHECKING, Any, NamedTuple, Protocol
+from typing import IO, TYPE_CHECKING, Any, Literal, NamedTuple, Protocol
 
 from ..common.construct_utils import ULEB128
-from ..common.exceptions import ELFRelocationError
-from ..common.utils import elf_assert, struct_parse
+from ..common.exceptions import (
+    ELFError,
+    ELFParseError,
+    ELFRelocationCorruptEntry,
+    ELFRelocationError,
+)
+from ..common.utils import check_file_range, elf_assert, struct_parse
 from ..construct import Container
 from .enums import (
     ENUM_RELOC_TYPE_AARCH64,
@@ -64,6 +69,32 @@ class Relocation:
         return self.__repr__()
 
 
+class RelocationPreviewEntry(NamedTuple):
+    """ A single entry's static address preview.
+
+        status is one of:
+          'resolved'  - the referenced symbol is defined in this object, and
+                        target_offset is S + A (or S for REL entries).
+          'undefined' - the referenced symbol is defined elsewhere and its
+                        value is only known after the final link.
+          'missing'   - the entry, its symbol table, or the referenced symbol
+                        is truncated or inconsistent; reason explains why.
+
+        symbol_value is the raw st_value even for undefined ('0') and missing
+        symbols, so callers can distinguish an unresolved-but-present symbol
+        from one that does not exist at all.
+    """
+    index: int
+    offset: int
+    reloc_type: str
+    status: Literal['resolved', 'undefined', 'missing']
+    symbol_index: int
+    symbol_name: str | None = None
+    symbol_value: int | None = None
+    target_offset: int | None = None
+    reason: str | None = None
+
+
 class RelocationTable:
     """ Shared functionality between relocation sections and relocation tables
     """
@@ -74,6 +105,7 @@ class RelocationTable:
         offset: int,
         size: int,
         is_rela: bool,
+        name: str | None = None,
     ) -> None:
         self._stream = elffile.stream
         self._elffile = elffile
@@ -81,6 +113,7 @@ class RelocationTable:
         self._size = size
         self._offset = offset
         self._is_rela = is_rela
+        self._name = name
 
         if is_rela:
             self.entry_struct = self._elfstructs.Elf_Rela
@@ -94,14 +127,37 @@ class RelocationTable:
         """
         return self._is_rela
 
+    def _corrupt(self, message: str) -> ELFRelocationCorruptEntry:
+        return ELFRelocationCorruptEntry(
+            message,
+            section_name=self._name,
+            section_offset=self._offset)
+
     def num_relocations(self) -> int:
         """ Number of relocations in the section
+
+            A relocation table is an array of fixed-size entries, so its size
+            must be an exact multiple of the entry size. A short tail means
+            the table itself is incomplete; it must not be rounded down to
+            whole entries, which would silently turn a truncated record into
+            a normal one and shift the meaning of whatever follows.
         """
+        if self._size % self.entry_size:
+            label = f' {self._name!r}' if self._name is not None else ''
+            raise self._corrupt(
+                f'Relocation table{label} at offset {self._offset} has size '
+                f'{self._size}, which is not a multiple of its entry size '
+                f'{self.entry_size}: the final entry is truncated')
         return self._size // self.entry_size
 
     def get_relocation(self, n: int) -> Relocation:
         """ Get the relocation at index #n from the section (Relocation object)
         """
+        count = self.num_relocations()
+        if n < 0 or n >= count:
+            raise ELFRelocationError(
+                f'Relocation index {int(n)} out of range in table at offset '
+                f'{self._offset} with {count} entries')
         entry_offset = self._offset + n * self.entry_size
         entry = struct_parse(
             self.entry_struct,
@@ -121,8 +177,9 @@ class RelocationSection(Section, RelocationTable):
     """
     def __init__(self, header: Container, name: str, elffile: ELFFile) -> None:
         Section.__init__(self, header, name, elffile)
+        is_rela = header['sh_type'] == 'SHT_RELA'
         RelocationTable.__init__(self, self.elffile,
-            self['sh_offset'], self['sh_size'], header['sh_type'] == 'SHT_RELA')
+            self['sh_offset'], self['sh_size'], is_rela, name=name)
 
         elf_assert(header['sh_type'] in ('SHT_REL', 'SHT_RELA'),
             'Unknown relocation type section')
@@ -283,6 +340,9 @@ class RelocationHandler:
     """
     def __init__(self, elffile: ELFFile) -> None:
         self.elffile = elffile
+        # Relocation-heavy loops ask for the architecture per entry; it is a
+        # pure function of the ELF header, so resolve it once per handler.
+        self._machine_arch = elffile.get_machine_arch()
 
     def find_relocations_for_section(self, section: Section) -> RelocationSection | None:
         """ Given a section, find the relocation section for it in the ELF
@@ -312,20 +372,56 @@ class RelocationHandler:
             The target section's offset within the ELF file is not added.
             Virtual addresses in executable/shared-object dynamic relocations
             are not translated to stream offsets by this API.
+
+            Half-applied sections are never left behind: the returned stream
+            is only consistent if every relocation succeeded. A failure names
+            the relocation section and entry it belongs to.
         """
         # The symbol table associated with this relocation section
-        symtab = self.elffile.get_section(reloc_section['sh_link'])
-        assert isinstance(symtab, SymbolTableSection)
-        for reloc in reloc_section.iter_relocations():
-            self._do_apply_relocation(stream, reloc, symtab)
+        try:
+            symtab = self.elffile.get_section(reloc_section['sh_link'])
+        except ELFError as error:
+            raise ELFRelocationCorruptEntry(
+                f'Relocation section {reloc_section.name!r} cannot resolve its '
+                f'symbol table: {error}',
+                section_name=reloc_section.name,
+                section_offset=reloc_section['sh_offset']) from error
+        if not isinstance(symtab, SymbolTableSection):
+            raise ELFRelocationCorruptEntry(
+                f'Relocation section {reloc_section.name!r} links to section '
+                f'{reloc_section["sh_link"]}, which is not a symbol table',
+                section_name=reloc_section.name,
+                section_offset=reloc_section['sh_offset'])
+        # An archived object may carry a relocation table whose declared range
+        # extends past the bytes that were actually saved. Reject that before
+        # any entry is read, rather than parsing a partial table as if it were
+        # complete.
+        try:
+            check_file_range(reloc_section['sh_offset'], reloc_section['sh_size'],
+                             self.elffile.stream_len)
+        except ELFParseError as error:
+            raise ELFRelocationCorruptEntry(
+                f'Relocation section {reloc_section.name!r} at offset '
+                f'{reloc_section["sh_offset"]} with size '
+                f'{reloc_section["sh_size"]} extends past end of file '
+                f'({self.elffile.stream_len} bytes): the table is truncated',
+                section_name=reloc_section.name,
+                section_offset=reloc_section['sh_offset']) from error
+        for index, reloc in enumerate(reloc_section.iter_relocations()):
+            self._do_apply_relocation(stream, reloc, symtab,
+                                      entry_index=index,
+                                      section_name=reloc_section.name)
 
     def _do_apply_relocation(
         self,
         stream: IO[bytes],
         reloc: Relocation,
         symtab: SymbolTableSection,
+        *,
+        entry_index: int | None = None,
+        section_name: str | None = None,
     ) -> None:
-        arch = self.elffile.get_machine_arch()
+        arch = self._machine_arch
         reloc_type = reloc['r_info_type']
 
         # NONE has no target field and needs no symbol lookup. MIPS64 packs
@@ -341,70 +437,49 @@ class RelocationHandler:
         # the symbol mentioned in the relocation, as well as the relocation
         # recipe which tells us how to actually perform it.
         # All peppered with some sanity checking.
-        if reloc['r_info_sym'] >= symtab.num_symbols():
-            raise ELFRelocationError(
-                'Invalid symbol reference in relocation: index {}'.format(reloc['r_info_sym']))
-        sym_value = symtab.get_symbol(reloc['r_info_sym'])['st_value']
+        sym_index = reloc['r_info_sym']
+        try:
+            symbol_count = symtab.num_symbols()
+            symbol = symtab.get_symbol(sym_index) if sym_index < symbol_count else None
+        except ELFError as error:
+            # The symbol table itself is unreadable or shorter than declared;
+            # the defect belongs to this relocation range, not to the caller.
+            raise ELFRelocationCorruptEntry(
+                f'Cannot read symbol {sym_index} referenced by a relocation '
+                f'in section {section_name!r}: {error}',
+                section_name=section_name, entry_index=entry_index,
+                symbol_index=sym_index) from error
+        if symbol is None:
+            # A reference outside the symbol table is a genuine defect in
+            # this relocation, not a symbol that is merely waiting for the
+            # final link.
+            raise ELFRelocationCorruptEntry(
+                'Invalid symbol reference in relocation: index {} outside '
+                'the {} symbols of section {!r}'.format(
+                    sym_index, symbol_count, symtab.name),
+                section_name=section_name, entry_index=entry_index,
+                symbol_index=sym_index)
+        sym_value = symbol['st_value']
 
-        recipe = None
-
-        if arch == 'x86':
-            if reloc.is_RELA():
-                raise ELFRelocationError(
-                    f'Unexpected RELA relocation for x86: {reloc}')
-            recipe = self._RELOCATION_RECIPES_X86.get(reloc_type, None)
-        elif arch == 'x64':
-            if not reloc.is_RELA():
-                raise ELFRelocationError(
-                    f'Unexpected REL relocation for x64: {reloc}')
-            recipe = self._RELOCATION_RECIPES_X64.get(reloc_type, None)
-        elif arch == 'MIPS':
-            if reloc.is_RELA():
-                if (
-                    reloc_type == ENUM_RELOC_TYPE_MIPS['R_MIPS_64']
-                    and (
-                        reloc['r_type2'] != 0
-                        or reloc['r_type3'] != 0
-                        or reloc['r_ssym'] != 0
-                    )
-                ):
-                    raise ELFRelocationError(
-                        f'Multiple relocations in R_MIPS_64 are not implemented: {reloc}')
-                recipe = self._RELOCATION_RECIPES_MIPS_RELA.get(reloc_type, None)
-            else:
-                recipe = self._RELOCATION_RECIPES_MIPS_REL.get(reloc_type, None)
-        elif arch == 'ARM':
-            if reloc.is_RELA():
-                raise ELFRelocationError(
-                    f'Unexpected RELA relocation for ARM: {reloc}')
-            recipe = self._RELOCATION_RECIPES_ARM.get(reloc_type, None)
-        elif arch == 'AArch64':
-            recipe = self._RELOCATION_RECIPES_AARCH64.get(reloc_type, None)
-        elif arch == '64-bit PowerPC':
-            recipe = self._RELOCATION_RECIPES_PPC64.get(reloc_type, None)
-        elif arch == 'IBM S/390':
-            recipe = self._RELOCATION_RECIPES_S390X.get(reloc_type, None)
-        elif arch == 'Linux BPF - in-kernel virtual machine':
-            recipe = self._RELOCATION_RECIPES_EBPF.get(reloc_type, None)
-        elif arch == 'LoongArch':
-            if not reloc.is_RELA():
-                raise ELFRelocationError(
-                    f'Unexpected REL relocation for LoongArch: {reloc}')
-            recipe = self._RELOCATION_RECIPES_LOONGARCH.get(reloc_type, None)
-        elif arch == 'RISC-V':
-            if not reloc.is_RELA():
-                raise ELFRelocationError(
-                    f'Unexpected REL relocation for RISC-V: {reloc}')
-            recipe = self._RELOCATION_RECIPES_RISCV.get(reloc_type, None)
+        # Resolve the recipe before the remaining checks, so an unsupported
+        # type is still reported as such (matching the historical behaviour).
+        recipe = self._relocation_recipe(reloc, arch)
 
         if recipe is None:
             # Avoid a circular import through descriptions -> dynamic -> relocation.
             from .descriptions import describe_reloc_type
 
-            name = describe_reloc_type(reloc_type, self.elffile)
+            name = describe_reloc_type(reloc_type, self.elffile, arch)
             detail = f'{reloc_type} ({name})' if name.startswith('R_') else str(reloc_type)
             raise ELFRelocationError(
                     f'Unsupported relocation type: {detail} for {arch}')
+
+        # Undefined symbols (st_shndx == SHN_UNDEF) keep their historical
+        # treatment here: their st_value is applied as-is. Relocating a DWARF
+        # section can legitimately reference a symbol the final link resolves
+        # (e.g. __gxx_personality_v0 in .debug_frame), so this path must not
+        # reject them. Callers that need to separate "resolved now" from
+        # "waits for the link" should use preview_section_relocations().
 
         # So now we have everything we need to actually perform the relocation.
         # Let's get to it:
@@ -445,6 +520,187 @@ class RelocationHandler:
         # binutils too.
         relocated_value = relocated_value % (2 ** (recipe.bytesize * 8))
         value_struct.build_stream(relocated_value, stream)
+
+    def _relocation_recipe(
+        self,
+        reloc: Relocation,
+        arch: str | None = None,
+    ) -> _RELOCATION_RECIPE_TYPE | None:
+        """ Return the recipe for reloc, or None when its type is unsupported.
+
+            Raises ELFRelocationError when the entry's REL/RELA form is wrong
+            for the architecture or uses a composed form the handler cannot
+            apply. arch may be supplied by a caller that already resolved it.
+        """
+        if arch is None:
+            arch = self._machine_arch
+        reloc_type = reloc['r_info_type']
+
+        if arch == 'x86':
+            if reloc.is_RELA():
+                raise ELFRelocationError(
+                    f'Unexpected RELA relocation for x86: {reloc}')
+            return self._RELOCATION_RECIPES_X86.get(reloc_type)
+        elif arch == 'x64':
+            if not reloc.is_RELA():
+                raise ELFRelocationError(
+                    f'Unexpected REL relocation for x64: {reloc}')
+            return self._RELOCATION_RECIPES_X64.get(reloc_type)
+        elif arch == 'MIPS':
+            if reloc.is_RELA():
+                if (
+                    reloc_type == ENUM_RELOC_TYPE_MIPS['R_MIPS_64']
+                    and (
+                        reloc['r_type2'] != 0
+                        or reloc['r_type3'] != 0
+                        or reloc['r_ssym'] != 0
+                    )
+                ):
+                    raise ELFRelocationError(
+                        f'Multiple relocations in R_MIPS_64 are not implemented: {reloc}')
+                return self._RELOCATION_RECIPES_MIPS_RELA.get(reloc_type)
+            else:
+                return self._RELOCATION_RECIPES_MIPS_REL.get(reloc_type)
+        elif arch == 'ARM':
+            if reloc.is_RELA():
+                raise ELFRelocationError(
+                    f'Unexpected RELA relocation for ARM: {reloc}')
+            return self._RELOCATION_RECIPES_ARM.get(reloc_type)
+        elif arch == 'AArch64':
+            return self._RELOCATION_RECIPES_AARCH64.get(reloc_type)
+        elif arch == '64-bit PowerPC':
+            return self._RELOCATION_RECIPES_PPC64.get(reloc_type)
+        elif arch == 'IBM S/390':
+            return self._RELOCATION_RECIPES_S390X.get(reloc_type)
+        elif arch == 'Linux BPF - in-kernel virtual machine':
+            return self._RELOCATION_RECIPES_EBPF.get(reloc_type)
+        elif arch == 'LoongArch':
+            if not reloc.is_RELA():
+                raise ELFRelocationError(
+                    f'Unexpected REL relocation for LoongArch: {reloc}')
+            return self._RELOCATION_RECIPES_LOONGARCH.get(reloc_type)
+        elif arch == 'RISC-V':
+            if not reloc.is_RELA():
+                raise ELFRelocationError(
+                    f'Unexpected REL relocation for RISC-V: {reloc}')
+            return self._RELOCATION_RECIPES_RISCV.get(reloc_type)
+        return None
+
+    def preview_section_relocations(
+        self,
+        reloc_section: RelocationSection,
+    ) -> list[RelocationPreviewEntry]:
+        """ Describe, entry by entry, what a not-yet-linked object can show.
+
+            Unlike apply_section_relocations(), this does not stop at the
+            first unresolved or corrupt entry. Each entry is classified on
+            its own, so a healthy object's resolved addresses stay visible
+            next to normal symbols that only the final link can resolve:
+
+              * 'resolved'   - the symbol has a value here; target_offset is
+                               the address that would be written.
+              * 'undefined'  - the symbol is defined elsewhere (or is the
+                               reserved null symbol) and waits for the link.
+              * 'missing'    - the entry or its symbol table is truncated or
+                               references a symbol outside the table.
+
+            Corrupt input never takes the shape of one of the other two
+            states: a table whose declared boundary cannot be trusted raises
+            ELFRelocationCorruptEntry for the whole section, because every
+            later entry index would be unreliable. An isolated bad entry is
+            reported in its own 'missing' result and does not affect the
+            entries reported before or after it.
+        """
+        try:
+            check_file_range(reloc_section['sh_offset'], reloc_section['sh_size'],
+                             self.elffile.stream_len)
+        except ELFParseError as error:
+            raise ELFRelocationCorruptEntry(
+                f'Relocation section {reloc_section.name!r} at offset '
+                f'{reloc_section["sh_offset"]} with size '
+                f'{reloc_section["sh_size"]} extends past end of file '
+                f'({self.elffile.stream_len} bytes): the table is truncated',
+                section_name=reloc_section.name,
+                section_offset=reloc_section['sh_offset']) from error
+        # Resolve the symbol table after the table's own range is known good.
+        # A broken link here is still a defect of this relocation section.
+        try:
+            symtab = self.elffile.get_section(reloc_section['sh_link'])
+        except ELFError as error:
+            raise ELFRelocationCorruptEntry(
+                f'Relocation section {reloc_section.name!r} cannot resolve its '
+                f'symbol table: {error}',
+                section_name=reloc_section.name,
+                section_offset=reloc_section['sh_offset']) from error
+        if not isinstance(symtab, SymbolTableSection):
+            raise ELFRelocationCorruptEntry(
+                f'Relocation section {reloc_section.name!r} links to section '
+                f'{reloc_section["sh_link"]}, which is not a symbol table',
+                section_name=reloc_section.name,
+                section_offset=reloc_section['sh_offset'])
+
+        entries = []
+        arch = self._machine_arch
+        symbol_count = symtab.num_symbols()
+        for index, reloc in enumerate(reloc_section.iter_relocations()):
+            sym_index = reloc['r_info_sym']
+            reloc_type = reloc['r_info_type']
+            type_name = self._reloc_type_name(reloc_type, arch)
+
+            try:
+                symbol = symtab.get_symbol(sym_index) if sym_index < symbol_count else None
+            except ELFError as error:
+                entries.append(RelocationPreviewEntry(
+                    index=index,
+                    offset=reloc['r_offset'],
+                    reloc_type=type_name,
+                    status='missing',
+                    symbol_index=sym_index,
+                    reason=f'symbol table is unreadable: {error}'))
+                continue
+            if symbol is None:
+                entries.append(RelocationPreviewEntry(
+                    index=index,
+                    offset=reloc['r_offset'],
+                    reloc_type=type_name,
+                    status='missing',
+                    symbol_index=sym_index,
+                    reason=f'symbol index {sym_index} is outside the '
+                           f'{symbol_count} symbols of section {symtab.name!r}'))
+                continue
+            if getattr(symbol, 'entry', symbol).get('st_shndx') == 'SHN_UNDEF':
+                entries.append(RelocationPreviewEntry(
+                    index=index,
+                    offset=reloc['r_offset'],
+                    reloc_type=type_name,
+                    status='undefined',
+                    symbol_index=sym_index,
+                    symbol_name=symbol.name,
+                    symbol_value=symbol['st_value']))
+                continue
+
+            # A symbol defined in this object yields an address here. The
+            # preview reports S + A for RELA / S for REL, whether or not the
+            # apply handler has a recipe for the type; applying unsupported
+            # types is a separate, stricter concern.
+            target_offset = symbol['st_value'] + (
+                reloc['r_addend'] if reloc.is_RELA() else 0)
+            entries.append(RelocationPreviewEntry(
+                index=index,
+                offset=reloc['r_offset'],
+                reloc_type=type_name,
+                status='resolved',
+                symbol_index=sym_index,
+                symbol_name=symbol.name,
+                symbol_value=symbol['st_value'],
+                target_offset=target_offset))
+        return entries
+
+    def _reloc_type_name(self, reloc_type: int, arch: str) -> str:
+        from .descriptions import describe_reloc_type
+
+        # Avoid a circular import through descriptions -> dynamic -> relocation.
+        return describe_reloc_type(reloc_type, self.elffile, arch)
 
     def _do_apply_uleb128_relocation(
         self,

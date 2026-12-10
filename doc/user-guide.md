@@ -126,6 +126,32 @@ interacting with the symbol table. There are other special sections
 the same file) and `RelocationSection` (in
 `elftools/elf/relocation.py`).
 
+#### Relocation previews for unlinked objects
+
+Relocation entries in an object file (`ET_REL`) often refer to symbols
+that only the final link resolves. `RelocationHandler.apply_section_relocations`
+applies the entries it supports, which is what DWARF relocation needs.
+For an address preview it is usually better to ask
+`RelocationHandler.preview_section_relocations(section)`, which returns
+one `RelocationPreviewEntry` per entry without stopping at the first
+unresolved symbol. Each entry has a `status`:
+
+- `'resolved'` - the symbol is defined in this object; `target_offset`
+  is the value the relocation would write (`S + A` for RELA, `S` for REL).
+- `'undefined'` - the symbol is defined elsewhere and waits for the final
+  link; there is no address yet.
+- `'missing'` - the entry refers to a symbol outside the symbol table, or
+  the symbol table is unreadable; `reason` says which.
+
+The three states are kept distinct on purpose: a symbol that merely waits
+for the link must not look like corruption. Damage to the table itself is
+different: if its declared size is not a whole number of entries, or its
+bytes run past the end of the file, the preview raises
+`ELFRelocationCorruptEntry` for that section only. The exception carries
+`section_name`, `section_offset`, and (when known) `entry_index` and
+`symbol_index`, so a batch reader can report the problem against the
+object that actually owns it.
+
 ### ELF segments
 
 Similarly to sections, an ELF segment has a class in **pyelftools** to

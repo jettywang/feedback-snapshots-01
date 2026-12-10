@@ -1,14 +1,19 @@
 import os
+import struct
 import unittest
 from io import BytesIO
 from unittest.mock import Mock
 
-from elftools.common.exceptions import ELFRelocationError
+from elftools.common.exceptions import (
+    ELFRelocationCorruptEntry,
+    ELFRelocationError,
+    ELFRelocationUndefinedSymbol,
+)
 from elftools.construct import Container
 from elftools.dwarf.dwarf_expr import DWARFExprParser
 from elftools.elf.dynamic import DynamicSection, DynamicSegment
 from elftools.elf.elffile import ELFFile
-from elftools.elf.relocation import Relocation, RelocationHandler
+from elftools.elf.relocation import Relocation, RelocationHandler, RelocationSection
 from elftools.elf.sections import SymbolTableSection
 from elftools.elf.structs import ELFStructs
 
@@ -197,6 +202,329 @@ class TestRelocation(unittest.TestCase):
                 if isinstance(sect, DynamicSection):
                     relos = sect.get_relocation_tables()
                     self.assertEqual(set(relos), {'JMPREL', 'REL'})
+
+class TestRelocationBoundaries(unittest.TestCase):
+    """Distinguish unresolved symbols, resolved addresses and corrupt input."""
+
+    def _elf_and_rela_section(self, filename, section_name):
+        path = os.path.join('test', 'testfiles_for_unittests', filename)
+        stream = open(path, 'rb')
+        elf = ELFFile(stream)
+        section = elf.get_section_by_name(section_name)
+        self.assertIsInstance(section, RelocationSection)
+        return stream, elf, section
+
+    def test_rel_sections_are_not_treated_as_rela(self):
+        # sh_type decodes to a name such as 'SHT_RELA'; comparing it with a
+        # truthiness check instead of an equality would make every section
+        # look like RELA and reject valid 32-bit REL entries.
+        for elfclass, machine, rela, expected in (
+                (32, 3, False, False), (32, 3, True, True),
+                (64, 62, False, False), (64, 62, True, True)):
+            with self.subTest(elfclass=elfclass, rela=rela):
+                image = self._make_object(
+                    elfclass, machine, [(0x0, 1, 1, 0)],
+                    [('', 0, 0), ('sym', 0x10, 1)], is_rela=rela)
+                elf = ELFFile(BytesIO(image))
+                section = elf.get_section_by_name(
+                    '.rela.text' if rela else '.rel.text')
+                self.assertIsInstance(section, RelocationSection)
+                self.assertEqual(section.is_RELA(), expected)
+                self.assertEqual(section.num_relocations(), 1)
+
+    def test_truncated_entry_size_is_not_rounded_down(self):
+        # A table whose declared size ends in a partial entry must be
+        # reported as truncated, not silently floored to whole entries.
+        with open(os.path.join('test', 'testfiles_for_unittests',
+                               'tls_relocs_x64_gcc.o'), 'rb') as f:
+            elf = ELFFile(f)
+            section = elf.get_section_by_name('.rela.debug_info')
+            self.assertIsInstance(section, RelocationSection)
+            full_count = section.num_relocations()
+            section._size = section['sh_size'] - 1
+            with self.assertRaisesRegex(ELFRelocationCorruptEntry,
+                                        'final entry is truncated') as caught:
+                section.num_relocations()
+            self.assertEqual(caught.exception.section_name, '.rela.debug_info')
+            self.assertEqual(caught.exception.section_offset, section['sh_offset'])
+            # The intact size still yields all entries, so the diagnostic is
+            # strictly about the short tail.
+            section._size = section['sh_size']
+            self.assertEqual(section.num_relocations(), full_count)
+
+    def test_declared_range_past_eof_is_corrupt(self):
+        # The section header can declare a range that extends past the bytes
+        # actually saved. That must be reported as damage, attributed to this
+        # section, rather than parsed as a shorter-but-valid table.
+        for elfclass, machine, rela in ((32, 3, False), (64, 62, True)):
+            with self.subTest(elfclass=elfclass):
+                symbols = [('', 0, 0), ('local_sym', 0x40, 1)]
+                image = bytearray(self._make_object(
+                    elfclass, machine, [(0x4, 1, 2, 0)], symbols, is_rela=rela))
+                elf = ELFFile(BytesIO(image))
+                section = elf.get_section_by_name(
+                    '.rela.text' if rela else '.rel.text')
+                self.assertIsInstance(section, RelocationSection)
+                shoff = elf['e_shoff']
+                shentsize = elf['e_shentsize']
+                section_index = elf.get_section_index(section.name)
+                # Elf_Shdr.sh_size is the sixth field: after name/type/flags/
+                # addr/offset, at a different width for 32 and 64 bits.
+                if elfclass == 64:
+                    size_pos = shoff + section_index * shentsize + 32
+                    struct.pack_into('<Q', image, size_pos, section['sh_size'] + 0x1000)
+                else:
+                    size_pos = shoff + section_index * shentsize + 20
+                    struct.pack_into('<I', image, size_pos, section['sh_size'] + 0x1000)
+                elf = ELFFile(BytesIO(bytes(image)))
+                section = elf.get_section_by_name(
+                    '.rela.text' if rela else '.rel.text')
+                with self.assertRaisesRegex(ELFRelocationCorruptEntry,
+                                            'extends past end of file') as caught:
+                    RelocationHandler(elf).preview_section_relocations(section)
+                self.assertEqual(caught.exception.section_name, section.name)
+                with self.assertRaises(ELFRelocationCorruptEntry):
+                    RelocationHandler(elf).apply_section_relocations(
+                        BytesIO(b'\0' * 0x100), section)
+
+    def _make_object(self, elfclass, machine, reloc_entries, symbols, is_rela=True):
+        """Build a minimal ET_REL image with .text, .rela/.rel.text, .symtab.
+
+            reloc_entries: list of (offset, symbol_index, type, addend).
+            symbols: list of (name, st_value, st_shndx) with symbol 0 first.
+            is_rela: build SHT_RELA (with addends) or SHT_REL (without).
+            Returns the file bytes.
+        """
+        endian = '<'
+
+        # Header sizes.
+        ehdr_size = 64 if elfclass == 64 else 52
+        shdr_size = 64 if elfclass == 64 else 40
+        sym_size = 24 if elfclass == 64 else 16
+        rel_size = ((24 if elfclass == 64 else 12) if is_rela
+                    else (16 if elfclass == 64 else 8))
+
+        text = b'\0' * 0x20
+        strtab = b'\0' + b''.join(name.encode() + b'\0' for name, _, _ in symbols[1:])
+        name_offsets = {}
+        cursor = 1
+        for name, _, _ in symbols[1:]:
+            name_offsets[name] = cursor
+            cursor += len(name) + 1
+
+        if elfclass == 64:
+            sym_fmt = endian + 'IBBHQQ'
+            def pack_sym(name_off, value, shndx):
+                return struct.pack(sym_fmt, name_off, 0, 0, shndx, value, 0)
+            def pack_rel(offset, sym, typ, addend):
+                info = (sym << 32) | (typ & 0xffffffff)
+                if is_rela:
+                    return struct.pack(endian + 'QQq', offset, info, addend)
+                return struct.pack(endian + 'QQ', offset, info)
+            def pack_shdr(name, typ, flags, addr, off, size, link, info, align, entsize):
+                return struct.pack(endian + 'IIQQQQIIQQ', name, typ, flags, addr,
+                                   off, size, link, info, align, entsize)
+        else:
+            sym_fmt = endian + 'IIIBBH'
+            def pack_sym(name_off, value, shndx):
+                return struct.pack(sym_fmt, name_off, value, 0, 0, 0, shndx)
+            def pack_rel(offset, sym, typ, addend):
+                info = (sym << 8) | (typ & 0xff)
+                if is_rela:
+                    return struct.pack(endian + 'IIi', offset, info, addend)
+                return struct.pack(endian + 'II', offset, info)
+            def pack_shdr(name, typ, flags, addr, off, size, link, info, align, entsize):
+                return struct.pack(endian + 'IIIIIIIIII', name, typ, flags, addr,
+                                   off, size, link, info, align, entsize)
+
+        sections = [
+            ('', 0),                    # 0 NULL
+            ('.text', 1),
+            ('.rela.text' if is_rela else '.rel.text', 4 if is_rela else 9),
+            ('.symtab', 2),
+            ('.strtab', 3),
+            ('.shstrtab', 3),
+        ]
+        shstrtab = b'\0' + b''.join(n.encode() + b'\0' for n, _ in sections[1:])
+        sh_name_off = {}
+        c = 1
+        for n, _ in sections[1:]:
+            sh_name_off[n] = c
+            c += len(n) + 1
+
+        symdata = b''.join(
+            pack_sym(0 if i == 0 else name_offsets[name], value, shndx)
+            for i, (name, value, shndx) in enumerate(symbols))
+        reldata = b''.join(pack_rel(*entry) for entry in reloc_entries)
+
+        shstr_off = ehdr_size
+        strtab_off = shstr_off + len(shstrtab)
+        symtab_off = strtab_off + len(strtab)
+        text_off = symtab_off + len(symdata)
+        rel_off = text_off + len(text)
+        shoff = rel_off + len(reldata)
+
+        body = bytearray()
+        body += shstrtab + strtab + symdata + text + reldata
+
+        shdrs = []
+        shdrs.append(pack_shdr(0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        shdrs.append(pack_shdr(sh_name_off['.text'], 1, 6, 0, text_off, len(text), 0, 0, 1, 0))
+        shdrs.append(pack_shdr(sh_name_off['.rela.text' if is_rela else '.rel.text'],
+                               4 if is_rela else 9, 0, 0, rel_off, len(reldata),
+                               3, 1, 8, rel_size))
+        shdrs.append(pack_shdr(sh_name_off['.symtab'], 2, 0, 0, symtab_off,
+                               len(symdata), 4, 1, 8, sym_size))
+        shdrs.append(pack_shdr(sh_name_off['.strtab'], 3, 0, 0, strtab_off,
+                               len(strtab), 0, 0, 1, 0))
+        shdrs.append(pack_shdr(sh_name_off['.shstrtab'], 3, 0, 0, shstr_off,
+                               len(shstrtab), 0, 0, 1, 0))
+
+        ident = b'\x7fELF' + bytes([2 if elfclass == 64 else 1, 1, 1]) + bytes(9)
+        if elfclass == 64:
+            ehdr = struct.pack(endian + 'HHIQQQIHHHHHH',
+                               1, machine, 1, 0, 0, shoff, 0, ehdr_size, 0, 0,
+                               shdr_size, len(sections), 5)
+        else:
+            ehdr = struct.pack(endian + 'HHIIIIIHHHHHH',
+                               1, machine, 1, 0, 0, shoff, 0, ehdr_size, 0, 0,
+                               shdr_size, len(sections), 5)
+        return ident + bytes(16 - len(ident)) + ehdr + bytes(body) + b''.join(shdrs)
+
+    def _preview(self, image):
+        elf = ELFFile(BytesIO(image))
+        section = (elf.get_section_by_name('.rela.text')
+                   or elf.get_section_by_name('.rel.text'))
+        self.assertIsInstance(section, RelocationSection)
+        return elf, section, RelocationHandler(elf).preview_section_relocations(section)
+
+    def test_three_states_on_both_architectures(self):
+        # For x86 (REL) and x64 (RELA), a healthy object mixes a locally
+        # resolved symbol, a symbol resolved by the final link, and an
+        # out-of-range reference. Each must classify independently.
+        for elfclass, machine in ((32, 3), (64, 62)):
+            rela = elfclass == 64
+            typ = 2  # R_386_PC32 / R_X86_64_PC32.
+            symbols = [
+                ('', 0, 0),                        # null symbol
+                ('local_sym', 0x40, 1),            # defined in .text
+                ('external', 0, 0),                # undefined, waits for link
+            ]
+            if rela:
+                relocs = [(0x4, 1, typ, -4), (0x8, 2, typ, 0), (0xC, 99, typ, 0)]
+            else:
+                relocs = [(0x4, 1, typ, 0), (0x8, 2, typ, 0), (0xC, 99, typ, 0)]
+            image = self._make_object(elfclass, machine, relocs, symbols, is_rela=rela)
+            with self.subTest(elfclass=elfclass):
+                _, section, entries = self._preview(image)
+                self.assertEqual(section.num_relocations(), 3)
+                statuses = [e.status for e in entries]
+                self.assertEqual(statuses, ['resolved', 'undefined', 'missing'])
+
+                resolved = entries[0]
+                self.assertEqual(resolved.symbol_name, 'local_sym')
+                # RELA: S + A, REL: the existing field value (0) + S.
+                expected = 0x40 - 4 if rela else 0x40
+                self.assertEqual(resolved.target_offset, expected)
+
+                undefined = entries[1]
+                self.assertEqual(undefined.symbol_name, 'external')
+                self.assertEqual(undefined.symbol_value, 0)
+                self.assertIsNone(undefined.target_offset)
+                self.assertIn('final link', ELFRelocationUndefinedSymbol(
+                    'resolved by the final link').args[0])
+
+                missing = entries[2]
+                self.assertEqual(missing.symbol_index, 99)
+                self.assertIn('outside the', missing.reason)
+
+    def test_apply_keeps_undefined_symbols_applicable(self):
+        # Relocating a DWARF section may reference a symbol the final link
+        # resolves (e.g. __gxx_personality_v0). apply_section_relocations
+        # keeps applying such entries (st_value 0), while the preview labels
+        # them 'undefined'. Only genuine table damage interrupts apply().
+        # x86 objects use REL; x64 objects use RELA.
+        for elfclass, machine, rela in ((32, 3, False), (64, 62, True)):
+            with self.subTest(elfclass=elfclass):
+                symbols = [('', 0, 0), ('external', 0, 0)]
+                image = self._make_object(
+                    elfclass, machine, [(0x4, 1, 1, 0)], symbols, is_rela=rela)
+                elf = ELFFile(BytesIO(image))
+                section = elf.get_section_by_name(
+                    '.rela.text' if rela else '.rel.text')
+                target = BytesIO(b'\x01\x00\x00\x00' * 8)
+                # Applying must not reject the undefined reference; S is 0.
+                RelocationHandler(elf).apply_section_relocations(target, section)
+                field = target.getvalue()[0x4:0x8]
+                if rela:
+                    self.assertEqual(field, b'\0\0\0\0')       # S + A = 0
+                else:
+                    self.assertEqual(field, b'\x01\0\0\0')     # value + S
+
+                _, _, entries = self._preview(image)
+                self.assertEqual(entries[0].status, 'undefined')
+
+                bad = self._make_object(
+                    elfclass, machine, [(0x4, 5, 2, 0)], symbols, is_rela=rela)
+                elf = ELFFile(BytesIO(bad))
+                section = elf.get_section_by_name(
+                    '.rela.text' if rela else '.rel.text')
+                with self.assertRaises(ELFRelocationCorruptEntry):
+                    RelocationHandler(elf).apply_section_relocations(
+                        BytesIO(b'\xa5' * 0x20), section)
+
+    def test_short_file_fails_for_that_table_only(self):
+        # A section header can claim more bytes than the archive actually
+        # saved. That table is rejected, while another section in the same
+        # object previews normally.
+        path = os.path.join('test', 'testfiles_for_unittests', 'tls_relocs_x64_gcc.o')
+        with open(path, 'rb') as f:
+            data = bytearray(f.read())
+        elf = ELFFile(BytesIO(data))
+        bad = elf.get_section_by_name('.rela.debug_aranges')
+        good = elf.get_section_by_name('.rela.debug_info')
+        self.assertIsInstance(bad, RelocationSection)
+        self.assertIsInstance(good, RelocationSection)
+        good_before = RelocationHandler(elf).preview_section_relocations(good)
+
+        index = elf.get_section_index(bad.name)
+        size_pos = elf['e_shoff'] + index * elf['e_shentsize'] + 32  # sh_size (ELF64)
+        struct.pack_into('<Q', data, size_pos, bad['sh_size'] + 0x1000)
+        elf = ELFFile(BytesIO(bytes(data)))
+        bad = elf.get_section_by_name('.rela.debug_aranges')
+        handler = RelocationHandler(elf)
+        with self.assertRaises(ELFRelocationCorruptEntry) as caught:
+            handler.preview_section_relocations(bad)
+        self.assertEqual(caught.exception.section_name, bad.name)
+        # The other section is unaffected by the damaged neighbour.
+        self.assertEqual(handler.preview_section_relocations(
+            elf.get_section_by_name('.rela.debug_info')), good_before)
+
+    def test_corrupt_table_does_not_affect_other_sections(self):
+        # A damaged relocation table is diagnosed only for itself. A healthy
+        # section in the same object still previews with exact addresses.
+        path = os.path.join('test', 'testfiles_for_unittests', 'tls_relocs_x64_gcc.o')
+        with open(path, 'rb') as f:
+            data = f.read()
+        elf = ELFFile(BytesIO(data))
+        healthy = elf.get_section_by_name('.rela.debug_line')
+        self.assertIsInstance(healthy, RelocationSection)
+        healthy_entries = RelocationHandler(elf).preview_section_relocations(healthy)
+        self.assertTrue(healthy_entries)
+        self.assertTrue(all(e.status == 'resolved' for e in healthy_entries))
+
+        # Corrupt a different section: shrink its declared size to a partial
+        # entry. The healthy section's results must be unchanged.
+        corrupt = elf.get_section_by_name('.rela.debug_info')
+        self.assertIsInstance(corrupt, RelocationSection)
+        corrupt._size = corrupt['sh_size'] - 1
+        with self.assertRaises(ELFRelocationCorruptEntry) as caught:
+            RelocationHandler(elf).preview_section_relocations(corrupt)
+        self.assertEqual(caught.exception.section_name, '.rela.debug_info')
+
+        again = RelocationHandler(elf).preview_section_relocations(healthy)
+        self.assertEqual(again, healthy_entries)
+
 
 if __name__ == '__main__':
     unittest.main()
