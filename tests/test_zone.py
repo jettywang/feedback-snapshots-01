@@ -1415,6 +1415,77 @@ class ZoneTestCase(unittest.TestCase):
         with self.assertRaises(dns.exception.FormError):
             dns.zone.from_xfr(xfr, relativize=False)
 
+    def testZoneFromXFRIncomplete(self):
+        # A truncated transfer, i.e. one with no final SOA, must not be
+        # converted into a zone.
+        for relativize in (False, True):
+            z1 = dns.zone.from_text(example_text, "example.", relativize=relativize)
+            xfr = make_xfr(z1)
+            del xfr[0].answer[-1]  # remove the final SOA
+            with self.assertRaises(dns.exception.FormError):
+                dns.zone.from_xfr(xfr, relativize=relativize)
+
+    def testZoneFromXFRUnexpectedOriginSOA(self):
+        # An origin SOA that doesn't match the initial SOA is the start of
+        # another transfer, not part of this one.
+        z1 = dns.zone.from_text(example_text, "example.", relativize=False)
+        xfr = make_xfr(z1)
+        rrset = dns.rrset.from_text(
+            "example.", 3600, "IN", "SOA", "foo.example. bar.example. 2 2 3 4 5"
+        )
+        xfr[0].answer.insert(-1, rrset)
+        with self.assertRaises(dns.exception.FormError):
+            dns.zone.from_xfr(xfr, relativize=False)
+
+    def testZoneFromXFRAnswersAfterFinalSOA(self):
+        z1 = dns.zone.from_text(example_text, "example.", relativize=False)
+        xfr = make_xfr(z1)
+        rrset = dns.rrset.from_text("late.example.", 300, "IN", "A", "10.0.0.3")
+        xfr[0].answer.append(rrset)
+        with self.assertRaises(dns.exception.FormError):
+            dns.zone.from_xfr(xfr, relativize=False)
+
+    def testZoneFromXFRConsecutiveTransfers(self):
+        # Two consecutive transfers in one message stream must give the same
+        # zones as importing each separately; the first import must stop at
+        # its final SOA and leave the second transfer unread.
+        other_text = example_text.replace(
+            "@ soa foo bar 1 2 3 4 5", "@ soa foo bar 2 2 3 4 5"
+        ).replace("ns1 a 10.0.0.1", "ns1 a 10.0.0.9")
+        for relativize in (False, True):
+            z1 = dns.zone.from_text(example_text, "example.", relativize=relativize)
+            z2 = dns.zone.from_text(other_text, "example.", relativize=relativize)
+            combined = iter(make_xfr(z1) + make_xfr(z2))
+            z1_imported = dns.zone.from_xfr(combined, relativize=relativize)
+            z2_imported = dns.zone.from_xfr(combined, relativize=relativize)
+            self.assertEqual(z1_imported, z1)
+            self.assertEqual(z2_imported, z2)
+            # The serials must not be merged; each zone reports its own.
+            soa_name = dns.name.empty if relativize else z1.origin
+            self.assertEqual(len(z1_imported.find_rdataset(soa_name, "SOA")), 1)
+            self.assertEqual(len(z2_imported.find_rdataset(soa_name, "SOA")), 1)
+            self.assertEqual(z1_imported.find_rdataset(soa_name, "SOA")[0].serial, 1)
+            self.assertEqual(z2_imported.find_rdataset(soa_name, "SOA")[0].serial, 2)
+
+    def testZoneFromXFRTruncatedThenComplete(self):
+        # A truncated transfer followed by a complete one in the same
+        # stream fails fast without publishing anything, and does not
+        # contaminate the complete transfer's serial.
+        for relativize in (False, True):
+            z1 = dns.zone.from_text(example_text, "example.", relativize=relativize)
+            truncated = make_xfr(z1)
+            del truncated[0].answer[-1]  # remove the final SOA
+            other_text = example_text.replace(
+                "@ soa foo bar 1 2 3 4 5", "@ soa foo bar 2 2 3 4 5"
+            )
+            z2 = dns.zone.from_text(other_text, "example.", relativize=relativize)
+            stream = truncated + make_xfr(z2)
+            with self.assertRaises(dns.exception.FormError):
+                dns.zone.from_xfr(iter(stream), relativize=relativize)
+            # Importing the complete transfer on its own is unaffected.
+            z2_imported = dns.zone.from_xfr(make_xfr(z2), relativize=relativize)
+            self.assertEqual(z2_imported, z2)
+
     def testCodec2003(self):
         z = dns.zone.from_text(
             codec_text, "example.", relativize=True, idna_codec=dns.name.IDNA_2003

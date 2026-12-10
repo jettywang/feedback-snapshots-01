@@ -364,6 +364,17 @@ What's New in dnspython
   not at the origin.  It previously stored all of them in the zone, so a
   primary could add data for names outside the zone being transferred.
 
+* ``dns.zone.from_xfr()`` now only converts a transfer that completes, i.e.
+  one where the final SOA matching the initial SOA is seen.  It raises
+  ``dns.exception.FormError`` if the transfer is truncated, if an origin SOA
+  not matching the initial SOA appears (e.g. the start of another transfer in
+  the same message stream), or if answers follow the final SOA in a message.
+  It previously returned a zone built from whatever records were present, so
+  a truncated transfer was published as if complete, and a following transfer
+  in the same stream was merged into it.  Reading stops at the final SOA, so
+  consecutive transfers in one message stream can now be imported with
+  consecutive calls and give the same zones as importing each separately.
+
 * ``dns.query.https()``, ``dns.query.quic()``, and their ``dns.asyncquery``
   equivalents now validate the response to a TSIG-signed query against the
   query's MAC.  They previously passed an empty request MAC, so a correctly

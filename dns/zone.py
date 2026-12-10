@@ -1507,10 +1507,22 @@ def from_xfr(
     :raises dns.zone.NoNS: if there is no NS RRset.
     :raises KeyError: if there is no origin node.
     :raises ValueError: if no messages are yielded by the generator.
+    :raises dns.exception.FormError: if the transfer is incomplete, i.e. the
+        final SOA was not seen, if an origin SOA not matching the initial
+        SOA is seen, or if answers follow the final SOA in a message.
     :returns: A subclass of :py:class:`dns.zone.Zone`.
+
+    The transfer is only converted if it completes, i.e. an SOA rdataset
+    equal to the initial one is seen.  Reading stops at the final SOA, so
+    if the generator yields additional messages, e.g. another transfer, they
+    are not consumed and may be read by a subsequent call.
     """
 
     z = None
+    # The initial SOA RRset of the transfer; the transfer is complete when
+    # we see an equal RRset again, as that is the final SOA.
+    initial_soa = None
+    done = False
     for r in xfr:
         if z is None:
             if relativize:
@@ -1520,6 +1532,8 @@ def from_xfr(
             rdclass = r.answer[0].rdclass
             z = zone_factory(origin, rdclass, relativize=relativize)
         for rrset in r.answer:
+            if done:
+                raise dns.exception.FormError("answers after final SOA")
             # Apply the checks that dns.xfr.Inbound and a zone transaction would,
             # as the messages yielded by dns.query.xfr() are not filtered.
             if z.origin is not None:
@@ -1531,6 +1545,19 @@ def from_xfr(
                     raise dns.exception.FormError("non-origin SOA in zone transfer")
             if rrset.rdclass != z.rdclass:
                 raise dns.exception.FormError("wrong rdclass in zone transfer")
+            if rrset.rdtype == dns.rdatatype.SOA:
+                if initial_soa is None:
+                    # The initial SOA; the transfer starts here.
+                    initial_soa = rrset.copy()
+                elif rrset == initial_soa:
+                    # The final SOA; the transfer is complete.
+                    done = True
+                else:
+                    # An SOA at the origin that doesn't match the initial
+                    # SOA, e.g. the start of another transfer.
+                    raise dns.exception.FormError(
+                        "unexpected origin SOA in zone transfer"
+                    )
             znode = z.nodes.get(rrset.name)
             if not znode:
                 znode = z.node_factory()
@@ -1539,8 +1566,12 @@ def from_xfr(
             zrds.update_ttl(rrset.ttl)
             for rd in rrset:
                 zrds.add(rd)
+        if done:
+            break
     if z is None:
         raise ValueError("empty transfer")
+    if not done:
+        raise dns.exception.FormError("incomplete zone transfer")
     if check_origin:
         z.check_origin()
     return z
