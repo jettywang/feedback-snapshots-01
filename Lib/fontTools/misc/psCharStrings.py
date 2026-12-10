@@ -13,8 +13,40 @@ from fontTools.pens.boundsPen import BoundsPen
 import re
 import struct
 import logging
+import threading
+import weakref
+
+try:  # keep psCharStrings usable without the full ttLib package
+    from fontTools.ttLib import TTLibError as _TTLibError
+except ImportError:  # pragma: no cover
+    class _TTLibError(Exception):
+        pass
 
 log = logging.getLogger(__name__)
+
+# Per-charstring reentrant locks for the bytecode->program cache transition
+# when several preview requests draw the same shared glyph/subroutine
+# concurrently.  Kept in a weak-key registry so charstrings remain
+# deepcopy/pickle-friendly and locks do not outlive their charstrings.
+_charStringLocks = weakref.WeakKeyDictionary()
+_charStringLocksGuard = threading.Lock()
+
+
+def _charStringLock(charString):
+    try:
+        lock = _charStringLocks.get(charString)
+        if lock is None:
+            with _charStringLocksGuard:
+                lock = _charStringLocks.get(charString)
+                if lock is None:
+                    lock = threading.RLock()
+                    _charStringLocks[charString] = lock
+        return lock
+    except TypeError:
+        # The charstring is not weak-referenceable; synchronization is then
+        # the caller's responsibility (the public draw path creates a fresh
+        # extractor per glyph).
+        return None
 
 
 def read_operator(self, b0, data, index):
@@ -320,14 +352,62 @@ class CharStringCompileError(Exception):
     pass
 
 
+class CharStringDecodeError(CharStringCompileError, _TTLibError):
+    """A Type1/Type2 charstring or subroutine cannot be decoded or executed.
+
+    The optional ``charString`` points at the :class:`T2CharString` (usually a
+    subroutine) where the failure was detected, ``offset`` is the byte offset
+    within its bytecode at which decoding failed, ``length`` is the declared
+    bytecode length, and ``callChain`` lists the CFF locations of the
+    charstrings on the call stack (outer glyph first).  The attributes make
+    the failure attributable to a specific subroutine range and the glyphs
+    that depend on it.
+    """
+
+    def __init__(
+        self,
+        message="",
+        *,
+        charString=None,
+        offset=None,
+        length=None,
+        callChain=None,
+    ):
+        super().__init__(message)
+        self.charString = charString
+        self.offset = offset
+        self.length = length
+        self.callChain = list(callChain or ())
+
+    def asDict(self):
+        return {
+            "type": type(self).__name__,
+            "message": str(self),
+            "offset": self.offset,
+            "length": self.length,
+            "callChain": list(self.callChain),
+            "location": (
+                getattr(self.charString, "cffLabel", None)
+                if self.charString is not None
+                else None
+            ),
+            "range": (
+                getattr(self.charString, "cffRange", None)
+                if self.charString is not None
+                else None
+            ),
+        }
+
+
 class SimpleT2Decompiler(object):
-    def __init__(self, localSubrs, globalSubrs, private=None, blender=None):
+    def __init__(self, localSubrs, globalSubrs, private=None, blender=None, trace=None):
         self.localSubrs = localSubrs
         self.localBias = calcSubrBias(localSubrs)
         self.globalSubrs = globalSubrs
         self.globalBias = calcSubrBias(globalSubrs)
         self.private = private
         self.blender = blender
+        self.trace = trace
         self.reset()
 
     def reset(self):
@@ -338,7 +418,27 @@ class SimpleT2Decompiler(object):
         self.numRegions = None
         self.vsIndex = 0
 
+    def _trace(self, event, **details):
+        if self.trace is None:
+            return
+        record = {"event": event}
+        record.update(details)
+        if callable(self.trace):
+            self.trace(record)
+        else:
+            self.trace.append(record)
+
     def execute(self, charString, *, pushToStack=None):
+        execLock = _charStringLock(charString)
+        if execLock is not None:
+            execLock.acquire()
+        try:
+            self._execute(charString, pushToStack=pushToStack)
+        finally:
+            if execLock is not None:
+                execLock.release()
+
+    def _execute(self, charString, *, pushToStack=None):
         self.callingStack.append(charString)
         needsDecompilation = charString.needsDecompilation()
         if needsDecompilation:
@@ -349,26 +449,40 @@ class SimpleT2Decompiler(object):
         if pushToStack is None:
             pushToStack = self.operandStack.append
         index = 0
-        while True:
-            token, isOperator, index = charString.getToken(index)
-            if token is None:
-                break  # we're done!
-            pushToProgram(token)
-            if isOperator:
-                handlerName = "op_" + token
-                handler = getattr(self, handlerName, None)
-                if handler is not None:
-                    rv = handler(index)
-                    if rv:
-                        hintMaskBytes, index = rv
-                        pushToProgram(hintMaskBytes)
+        try:
+            while True:
+                token, isOperator, index = charString.getToken(index)
+                if token is None:
+                    break  # we're done!
+                pushToProgram(token)
+                if isOperator:
+                    handlerName = "op_" + token
+                    handler = getattr(self, handlerName, None)
+                    if handler is not None:
+                        rv = handler(index)
+                        if rv:
+                            hintMaskBytes, index = rv
+                            pushToProgram(hintMaskBytes)
+                    else:
+                        self.popall()
                 else:
-                    self.popall()
-            else:
-                pushToStack(token)
-        if needsDecompilation:
-            charString.setProgram(program)
-        del self.callingStack[-1]
+                    pushToStack(token)
+            if needsDecompilation:
+                charString.setProgram(program)
+        except CharStringDecodeError as error:
+            # Capture the call chain while every frame is still on the
+            # calling stack.  On failure the frame is intentionally left
+            # attached: subclasses such as cffLib.transforms manage the stack
+            # around their own control-flow exceptions (StopHintCountEvent).
+            if not error.callChain:
+                error.callChain = [
+                    frame.cffDescription() for frame in self.callingStack
+                ]
+            raise
+        # Normal completion detaches this frame, preserving the historical
+        # SimpleT2Decompiler calling-stack contract.
+        if self.callingStack and self.callingStack[-1] is charString:
+            del self.callingStack[-1]
 
     def pop(self):
         value = self.operandStack[-1]
@@ -384,6 +498,7 @@ class SimpleT2Decompiler(object):
         self.operandStack.append(value)
 
     def op_return(self, index):
+        self._trace("return_operator")
         if self.operandStack:
             pass
 
@@ -393,15 +508,86 @@ class SimpleT2Decompiler(object):
     def op_ignore(self, index):
         pass
 
+    def _resolveSubroutine(self, subrs, resolvedIndex, scope, bias):
+        try:
+            return subrs[resolvedIndex]
+        except IndexError as exc:
+            caller = self.callingStack[-1] if self.callingStack else None
+            try:
+                subrCount = len(subrs)
+            except Exception:
+                subrCount = "?"
+            raise CharStringDecodeError(
+                "invalid %s subroutine reference: biased operand resolves to "
+                "index %d but the %s INDEX contains %s item(s) (bias %d)"
+                % (scope, resolvedIndex, scope, subrCount, bias),
+                charString=caller,
+                callChain=[frame.cffDescription() for frame in self.callingStack],
+            ) from exc
+
     def op_callsubr(self, index):
         subrIndex = self.pop()
-        subr = self.localSubrs[subrIndex + self.localBias]
-        self.execute(subr)
+        resolvedIndex = subrIndex + self.localBias
+        subr = self._resolveSubroutine(
+            self.localSubrs, resolvedIndex, "local", self.localBias
+        )
+        self._trace(
+            "subroutine_call",
+            scope="local",
+            operand=subrIndex,
+            bias=self.localBias,
+            index=resolvedIndex,
+            label=getattr(subr, "cffLabel", None),
+            range=getattr(subr, "cffRange", None),
+        )
+        try:
+            self.execute(subr)
+        except BaseException:
+            self._trace(
+                "subroutine_return",
+                scope="local",
+                index=resolvedIndex,
+                ok=False,
+            )
+            raise
+        self._trace(
+            "subroutine_return",
+            scope="local",
+            index=resolvedIndex,
+            ok=True,
+        )
 
     def op_callgsubr(self, index):
         subrIndex = self.pop()
-        subr = self.globalSubrs[subrIndex + self.globalBias]
-        self.execute(subr)
+        resolvedIndex = subrIndex + self.globalBias
+        subr = self._resolveSubroutine(
+            self.globalSubrs, resolvedIndex, "global", self.globalBias
+        )
+        self._trace(
+            "subroutine_call",
+            scope="global",
+            operand=subrIndex,
+            bias=self.globalBias,
+            index=resolvedIndex,
+            label=getattr(subr, "cffLabel", None),
+            range=getattr(subr, "cffRange", None),
+        )
+        try:
+            self.execute(subr)
+        except BaseException:
+            self._trace(
+                "subroutine_return",
+                scope="global",
+                index=resolvedIndex,
+                ok=False,
+            )
+            raise
+        self._trace(
+            "subroutine_return",
+            scope="global",
+            index=resolvedIndex,
+            ok=True,
+        )
 
     def op_hstem(self, index):
         self.countHints()
@@ -577,8 +763,11 @@ class T2WidthExtractor(SimpleT2Decompiler):
         defaultWidthX,
         private=None,
         blender=None,
+        trace=None,
     ):
-        SimpleT2Decompiler.__init__(self, localSubrs, globalSubrs, private, blender)
+        SimpleT2Decompiler.__init__(
+            self, localSubrs, globalSubrs, private, blender, trace=trace
+        )
         self.nominalWidthX = nominalWidthX
         self.defaultWidthX = defaultWidthX
 
@@ -629,6 +818,7 @@ class T2OutlineExtractor(T2WidthExtractor):
         defaultWidthX,
         private=None,
         blender=None,
+        trace=None,
     ):
         T2WidthExtractor.__init__(
             self,
@@ -638,6 +828,7 @@ class T2OutlineExtractor(T2WidthExtractor):
             defaultWidthX,
             private,
             blender,
+            trace=trace,
         )
         self.pen = pen
         self.subrLevel = 0
@@ -650,8 +841,10 @@ class T2OutlineExtractor(T2WidthExtractor):
 
     def execute(self, charString):
         self.subrLevel += 1
-        super().execute(charString)
-        self.subrLevel -= 1
+        try:
+            super().execute(charString)
+        finally:
+            self.subrLevel -= 1
         if self.subrLevel == 0:
             self.endPath()
 
@@ -1142,6 +1335,22 @@ class T2CharString(object):
         self.private = private
         self.globalSubrs = globalSubrs if globalSubrs is not None else []
         self._cur_vsindex = None
+        # CFF indexing metadata, attached by cffLib.Index when a charstring or
+        # subroutine is lazily produced.  Used for stable error attribution.
+        self.cffIndexKind = None
+        self.cffItemIndex = None
+        self.cffRange = None
+        self.cffLabel = None
+        self.cffGlyphName = None
+
+    def cffDescription(self):
+        if self.cffLabel:
+            return self.cffLabel
+        if self.cffGlyphName is not None:
+            return "glyph:%s" % self.cffGlyphName
+        if self.cffIndexKind is not None and self.cffItemIndex is not None:
+            return "%s#%s" % (self.cffIndexKind, self.cffItemIndex)
+        return "<%s at %x>" % (self.__class__.__name__, id(self))
 
     def getNumRegions(self, vsindex=None):
         pd = self.private
@@ -1164,15 +1373,34 @@ class T2CharString(object):
     def getFixedEncoder(self):
         return encodeFixed
 
-    def decompile(self):
+    def decompile(self, trace=None):
         if not self.needsDecompilation():
             return
         subrs = getattr(self.private, "Subrs", [])
-        decompiler = self.decompilerClass(subrs, self.globalSubrs, self.private)
-        decompiler.execute(self)
+        decompilerKwargs = {}
+        if trace is not None:
+            # Keep the historical constructor call for custom decompiler
+            # subclasses that do not know about the optional trace sink.
+            decompilerKwargs["trace"] = trace
+        decompiler = self.decompilerClass(
+            subrs, self.globalSubrs, self.private, **decompilerKwargs
+        )
+        try:
+            decompiler.execute(self)
+        except CharStringDecodeError as error:
+            self._annotateDecodeError(error, decompiler)
+            raise
+        except Exception as error:
+            raise self._decodeError(error, decompiler) from error
 
-    def draw(self, pen, blender=None):
+    def draw(self, pen, blender=None, trace=None):
         subrs = getattr(self.private, "Subrs", [])
+        extractorKwargs = {}
+        if trace is not None:
+            # Keep the historical constructor call for custom outline
+            # extractors (e.g. varLib's MergeOutlineExtractor) that do not
+            # accept the optional trace sink.
+            extractorKwargs["trace"] = trace
         extractor = self.outlineExtractor(
             pen,
             subrs,
@@ -1181,9 +1409,50 @@ class T2CharString(object):
             self.private.defaultWidthX,
             self.private,
             blender,
+            **extractorKwargs,
         )
-        extractor.execute(self)
+        try:
+            extractor.execute(self)
+        except CharStringDecodeError as error:
+            self._annotateDecodeError(error, extractor)
+            raise
+        except Exception as error:
+            raise self._decodeError(error, extractor) from error
         self.width = extractor.width
+
+    def _callChain(self, decompiler):
+        return [
+            charString.cffDescription()
+            for charString in getattr(decompiler, "callingStack", [])
+        ]
+
+    def _annotateDecodeError(self, error, decompiler):
+        if not error.callChain:
+            error.callChain = self._callChain(decompiler)
+        if error.charString is None:
+            stack = getattr(decompiler, "callingStack", [])
+            if stack:
+                error.charString = stack[-1]
+        return error
+
+    def _decodeError(self, error, decompiler):
+        stack = getattr(decompiler, "callingStack", [])
+        deepest = stack[-1] if stack else self
+        chain = [charString.cffDescription() for charString in stack]
+        if not chain:
+            chain = [self.cffDescription()]
+        message = "%s while decoding %s: %s" % (
+            type(error).__name__,
+            deepest.cffDescription(),
+            error,
+        )
+        return CharStringDecodeError(
+            message,
+            charString=deepest,
+            offset=getattr(error, "offset", None),
+            length=getattr(deepest, "bytecode", None) and len(deepest.bytecode),
+            callChain=chain,
+        )
 
     def calcBounds(self, glyphSet):
         boundsPen = BoundsPen(glyphSet)
@@ -1270,12 +1539,29 @@ class T2CharString(object):
 
     def getToken(self, index, len=len, byteord=byteord, isinstance=isinstance):
         if self.bytecode is not None:
-            if index >= len(self.bytecode):
+            bytecodeLength = len(self.bytecode)
+            if index >= bytecodeLength:
                 return None, 0, 0
             b0 = byteord(self.bytecode[index])
             index = index + 1
             handler = self.operandEncoding[b0]
-            token, index = handler(self, b0, self.bytecode, index)
+            operandStart = index
+            try:
+                token, index = handler(self, b0, self.bytecode, index)
+            except CharStringDecodeError:
+                raise
+            except (IndexError, struct.error) as exc:
+                # The bytecode ends in the middle of an operand or a two-byte
+                # operator.  Report the exact item/range so callers can bind
+                # the failure to this charstring (or shared subroutine).
+                raise CharStringDecodeError(
+                    "truncated charstring bytecode at offset %d "
+                    "(bytecode length %d, opcode 0x%02x): %s"
+                    % (operandStart, bytecodeLength, b0, exc),
+                    charString=self,
+                    offset=operandStart,
+                    length=bytecodeLength,
+                ) from exc
             if token is None:
                 # read_operator returns None for an undefined operator. Keep it
                 # as a named token, so that it is ignored (and the stack

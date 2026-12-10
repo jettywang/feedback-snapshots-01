@@ -22,7 +22,7 @@ from fontTools.misc.textTools import (
     tostr,
     safeEval,
 )
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, TTLibError
 from fontTools.ttLib.tables.otBase import OTTableWriter
 from fontTools.ttLib.tables.otBase import OTTableReader
 from fontTools.ttLib.tables import otTables as ot
@@ -30,10 +30,65 @@ from io import BytesIO
 import struct
 import logging
 import re
+import threading
+import weakref
 
 # mute cffLib debug messages when running ttx in verbose mode
 DEBUG = logging.DEBUG - 1
 log = logging.getLogger(__name__)
+
+
+class CFFIndexError(TTLibError):
+    """A CFF INDEX (or one of its items) is truncated or out of range.
+
+    The error carries the INDEX kind and the absolute byte range that the
+    damaged item declared, so callers can attribute the failure to the exact
+    subroutine/glyph range instead of receiving a low-level short read.
+    """
+
+    def __init__(self, message, *, index=None, kind=None, range=None, available=None):
+        super().__init__(message)
+        self.index = index
+        self.kind = kind
+        self.range = range
+        self.available = available
+
+    def asDict(self):
+        return {
+            "type": type(self).__name__,
+            "message": str(self),
+            "index": self.index,
+            "kind": self.kind,
+            "range": list(self.range) if self.range is not None else None,
+            "available": self.available,
+        }
+
+
+# Lazy CFF reads share one file-like object (usually the BytesIO backing the
+# CFF table) across several INDEXes and dictionary converters.  Serialize the
+# compound seek+read sequences per underlying file so concurrent glyph
+# previews cannot move the shared cursor between two reads and splice another
+# item's bytes into the current charstring.  Locks are held weakly so they do
+# not keep fonts (and their buffers) alive.
+_fileLocks = weakref.WeakKeyDictionary()
+_fileLocksGuard = threading.Lock()
+
+
+def _fileLock(file):
+    try:
+        lock = _fileLocks.get(file)
+        if lock is None:
+            with _fileLocksGuard:
+                lock = _fileLocks.get(file)
+                if lock is None:
+                    lock = threading.RLock()
+                    _fileLocks[file] = lock
+        return lock
+    except TypeError:
+        # The file object is not weak-referenceable; fall back to a lock that
+        # only guards reads through this particular INDEX.
+        return getattr(file, "_fontToolsCFFLock", None) or threading.RLock()
+
 
 cffHeaderFormat = """
 	major:   B
@@ -601,6 +656,8 @@ class Index(object):
     Python list indexing."""
 
     compilerClass = IndexCompiler
+    # Human-readable kind used for error attribution of produced charstrings.
+    itemKind = "index"
 
     def __init__(self, file=None, isCFF2=None):
         self.items = []
@@ -641,12 +698,48 @@ class Index(object):
         offset = self.offsets[index] + self.offsetBase
         size = self.offsets[index + 1] - self.offsets[index]
         file = self.file
-        file.seek(offset)
-        data = file.read(size)
-        assert len(data) == size
-        item = self.produceItem(index, data, file, offset)
-        self.items[index] = item
+        lock = _fileLock(file)
+        with lock:
+            # Re-check the cache while holding the shared-file lock so that
+            # concurrent first accesses produce at most one cached item.
+            item = self.items[index]
+            if item is not None:
+                return item
+            if size < 0:
+                raise CFFIndexError(
+                    "negative INDEX item size %d for %s item %d "
+                    "(offsets %d..%d)"
+                    % (size, self.itemKind, index, self.offsets[index],
+                       self.offsets[index + 1]),
+                    index=index,
+                    kind=self.itemKind,
+                    range=(offset, offset + size),
+                )
+            file.seek(offset)
+            data = file.read(size)
+            if len(data) != size:
+                raise CFFIndexError(
+                    "truncated %s INDEX item %d: declared byte range "
+                    "[%d, %d) (%d bytes) but only %d bytes available"
+                    % (self.itemKind, index, offset, offset + size, size,
+                       len(data)),
+                    index=index,
+                    kind=self.itemKind,
+                    range=(offset, offset + size),
+                    available=len(data),
+                )
+            item = self.produceItem(index, data, file, offset)
+            self._annotateItem(item, index, offset, size)
+            self.items[index] = item
         return item
+
+    def _annotateItem(self, item, index, offset, size):
+        if isinstance(item, psCharStrings.T2CharString):
+            item.cffIndexKind = self.itemKind
+            item.cffItemIndex = index
+            item.cffRange = (offset, offset + size)
+            if item.cffLabel is None or item.cffGlyphName is None:
+                item.cffLabel = "%s#%d" % (self.itemKind, index)
 
     def __setitem__(self, index, item):
         self.items[index] = item
@@ -703,6 +796,7 @@ class GlobalSubrsIndex(Index):
     compilerClass = GlobalSubrsCompiler
     subrClass = psCharStrings.T2CharString
     charStringClass = psCharStrings.T2CharString
+    itemKind = "global-subr"
 
     def __init__(
         self,
@@ -712,10 +806,13 @@ class GlobalSubrsIndex(Index):
         fdSelect=None,
         fdArray=None,
         isCFF2=None,
+        itemKind=None,
     ):
         super(GlobalSubrsIndex, self).__init__(file, isCFF2=isCFF2)
         self.globalSubrs = globalSubrs
         self.private = private
+        if itemKind is not None:
+            self.itemKind = itemKind
         if fdSelect:
             self.fdSelect = fdSelect
         if fdArray:
@@ -779,6 +876,7 @@ class SubrsIndex(GlobalSubrsIndex):
     which the index is attached."""
 
     compilerClass = SubrsCompiler
+    itemKind = "local-subr"
 
 
 class TopDictIndex(Index):
@@ -1010,7 +1108,13 @@ class CharStrings(object):
         self.varStore = varStore
         if file is not None:
             self.charStringsIndex = SubrsIndex(
-                file, globalSubrs, private, fdSelect, fdArray, isCFF2=isCFF2
+                file,
+                globalSubrs,
+                private,
+                fdSelect,
+                fdArray,
+                isCFF2=isCFF2,
+                itemKind="charstrings",
             )
             self.charStrings = charStrings = {}
             for i in range(len(charset)):
@@ -1049,6 +1153,10 @@ class CharStrings(object):
         charString = self.charStrings[name]
         if self.charStringsAreIndexed:
             charString = self.charStringsIndex[charString]
+        if isinstance(charString, psCharStrings.T2CharString):
+            charString.cffGlyphName = name
+            if charString.cffIndexKind == "charstrings":
+                charString.cffLabel = "glyph:%s" % name
         return charString
 
     def __setitem__(self, name, charString):
@@ -1360,9 +1468,18 @@ class PrivateDictConverter(TableConverter):
         except AttributeError:
             vstore = None
         priv = PrivateDict(parent.strings, file, offset, isCFF2=isCFF2, vstore=vstore)
-        file.seek(offset)
-        data = file.read(size)
-        assert len(data) == size
+        with _fileLock(file):
+            file.seek(offset)
+            data = file.read(size)
+            if len(data) != size:
+                raise CFFIndexError(
+                    "truncated Private dictionary at byte range [%d, %d): "
+                    "declared %d bytes, %d available"
+                    % (offset, offset + size, size, len(data)),
+                    kind="private-dict",
+                    range=(offset, offset + size),
+                    available=len(data),
+                )
         priv.decompile(data)
         return priv
 
@@ -1377,8 +1494,9 @@ class SubrsConverter(TableConverter):
     def _read(self, parent, value):
         file = parent.file
         isCFF2 = parent._isCFF2
-        file.seek(parent.offset + value)  # Offset(self)
-        return SubrsIndex(file, isCFF2=isCFF2)
+        with _fileLock(file):
+            file.seek(parent.offset + value)  # Offset(self)
+            return SubrsIndex(file, isCFF2=isCFF2)
 
     def write(self, parent, value):
         return 0  # dummy value
@@ -1391,27 +1509,28 @@ class CharStringsConverter(TableConverter):
         charset = parent.charset
         varStore = getattr(parent, "VarStore", None)
         globalSubrs = parent.GlobalSubrs
-        if hasattr(parent, "FDArray"):
-            fdArray = parent.FDArray
-            if hasattr(parent, "FDSelect"):
-                fdSelect = parent.FDSelect
+        with _fileLock(file):
+            if hasattr(parent, "FDArray"):
+                fdArray = parent.FDArray
+                if hasattr(parent, "FDSelect"):
+                    fdSelect = parent.FDSelect
+                else:
+                    fdSelect = None
+                private = None
             else:
-                fdSelect = None
-            private = None
-        else:
-            fdSelect, fdArray = None, None
-            private = parent.Private
-        file.seek(value)  # Offset(0)
-        charStrings = CharStrings(
-            file,
-            charset,
-            globalSubrs,
-            private,
-            fdSelect,
-            fdArray,
-            isCFF2=isCFF2,
-            varStore=varStore,
-        )
+                fdSelect, fdArray = None, None
+                private = parent.Private
+            file.seek(value)  # Offset(0)
+            charStrings = CharStrings(
+                file,
+                charset,
+                globalSubrs,
+                private,
+                fdSelect,
+                fdArray,
+                isCFF2=isCFF2,
+                varStore=varStore,
+            )
         return charStrings
 
     def write(self, parent, value):
