@@ -562,6 +562,54 @@ its advanced features.
     For example, instead of using ``peewee.DateTimeField``, be sure you are importing
     and using ``playhouse.apsw_ext.DateTimeField``.
 
+Durability levels for borrowed connections
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SQLite's ``synchronous`` pragma is session-level state: it belongs to the
+connection, not to a write. In WAL mode ``synchronous=FULL`` (``2``) makes
+every commit fsync the WAL, so a committed transaction survives an abnormal
+process exit or power loss; ``synchronous=NORMAL`` (``1``) only syncs at
+checkpoint boundaries and ``synchronous=OFF`` (``0``) never syncs.
+
+When one connection is reused by two write paths that promise different
+durability -- for example high-throughput temporary statistics running with
+``NORMAL`` and formal confirmations that must be durable -- a pragma set by
+the temporary path stays on the borrowed session. A later formal write can
+then commit under the low-durability rule even though the ORM call returned
+success.
+
+Use :py:meth:`SqliteDatabase.durability` to scope the promised level to a
+single write unit. The connection's ``synchronous`` setting is pinned for the
+duration of the block and restored to its previous value afterwards, so the
+rule cannot leak across a connection borrow or return to a pool:
+
+.. code-block:: python
+
+    db = APSWDatabase('app.db', pragmas={'journal_mode': 'wal'})
+
+    # High-throughput temporary statistics: the cheap NORMAL promise.
+    with db.durability('normal'):
+        with db.atomic():
+            StatRecord.insert_many(rows).execute()
+
+    # Formal confirmation: the FULL promise is enforced at this commit.
+    with db.atomic(durability='full'):
+        FormalConfirmation.create(receipt=receipt, seq=seq)
+
+The ``durability`` keyword is also accepted by :py:meth:`Database.atomic` and
+:py:meth:`Database.transaction`; supported levels are ``'off'``/``0``,
+``'normal'``/``1`` and ``'full'``/``2`` (the ``SqliteDatabase`` class
+constants ``DURABILITY_OFF``, ``DURABILITY_NORMAL`` and ``DURABILITY_FULL``
+hold the numeric values). The SQLite-pragma-style ``synchronous=`` keyword
+is accepted as an alias with the same values. The context manager can also
+be used as a decorator. The scoping adds no fsync of its own -- ``FULL``
+relies on SQLite's normal WAL commit sync -- so the temporary path keeps the
+same throughput as a manually configured ``NORMAL`` session.
+
+For pooled APSW workloads, :py:class:`playhouse.pool.PooledAPSWDatabase`
+provides the same checkout/return behavior as the other pooled SQLite
+backends.
+
 
 .. _sqlcipher_ext:
 
@@ -3650,6 +3698,15 @@ Pool APIs
 .. py:class:: PooledSqliteExtDatabase
 
     Persistent connections for SQLite apps, using the :ref:`sqlite_ext` advanced database driver :py:class:`SqliteExtDatabase`.
+
+.. py:class:: PooledAPSWDatabase
+
+    Persistent connections for APSW apps, mixing :py:class:`PooledDatabase`
+    with :py:class:`~playhouse.apsw_ext.APSWDatabase`. Connection liveness
+    is probed through the APSW connection. Combine with
+    :py:meth:`~peewee.SqliteDatabase.durability` (or the ``durability``
+    argument to :py:meth:`~peewee.Database.atomic`) so each checked-out
+    write runs at the persistence level it promises.
 
 .. _test_utils:
 

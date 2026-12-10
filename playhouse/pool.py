@@ -375,3 +375,20 @@ try:
         pass
 except ImportError:
     PooledCSqliteExtDatabase = None
+
+
+try:
+    from playhouse.apsw_ext import APSWDatabase
+
+    class PooledAPSWDatabase(_PooledSqliteDatabase, APSWDatabase):
+        # APSW connections do not expose the sqlite3 ``total_changes``
+        # attribute as a plain counter in every supported version; probe
+        # the connection through a cheap call that raises once closed.
+        def _is_closed(self, conn):
+            try:
+                conn.getautocommit()
+            except Exception:
+                return True
+            return False
+except ImportError:
+    PooledAPSWDatabase = None

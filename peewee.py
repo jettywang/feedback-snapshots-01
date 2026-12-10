@@ -3654,6 +3654,57 @@ class SqliteDatabase(Database):
         if row:
             return row[0]
 
+    # Durability levels map onto SQLite's session-level ``synchronous``
+    # pragma. In WAL mode ``FULL`` fsyncs the WAL at every commit,
+    # ``NORMAL`` only syncs at checkpoints (and WAL reset) and ``OFF``
+    # never syncs, so only ``FULL`` gives a write a crash-proof receipt.
+    DURABILITY_OFF = 0
+    DURABILITY_NORMAL = 1
+    DURABILITY_FULL = 2
+    _durability_levels = {
+        'off': DURABILITY_OFF, '0': DURABILITY_OFF, 0: DURABILITY_OFF,
+        'normal': DURABILITY_NORMAL, '1': DURABILITY_NORMAL, 1: DURABILITY_NORMAL,
+        'full': DURABILITY_FULL, 'fullsync': DURABILITY_FULL,
+        '2': DURABILITY_FULL, 2: DURABILITY_FULL,
+    }
+
+    @classmethod
+    def normalize_durability(cls, level):
+        key = level.strip().lower() if isinstance(level, basestring) else level
+        try:
+            return cls._durability_levels[key]
+        except KeyError:
+            raise ValueError(
+                'Unsupported SQLite durability level %r; expected one of '
+                '"off", "normal" or "full" (or 0, 1, 2).' % (level,))
+
+    def durability(self, level='full'):
+        """
+        Return a context manager (and decorator) that commits the enclosed
+        write unit at the durability level promised by the caller.
+
+        The borrowed connection's session ``synchronous`` pragma is pinned
+        to *level* (``'off'``/0, ``'normal'``/1 or ``'full'``/2) for the
+        duration of the block and restored to its previous value on exit.
+        Use it around the transaction that performs a write, either on its
+        own or together with :meth:`atomic` / :meth:`transaction`::
+
+            with db.durability('full'):
+                with db.atomic():
+                    FormalConfirmation.create(receipt=..., seq=...)
+
+        ``durability`` is also accepted by :meth:`atomic` and
+        :meth:`transaction`::
+
+            with db.atomic(durability='full'):
+                FormalConfirmation.create(...)
+
+        Because the rule is scoped to the write and restored afterwards,
+        reusing a connection that previously ran low-durability temporary
+        statistics cannot silently downgrade a formal confirmation.
+        """
+        return _DurabilityScope(self, level)
+
     cache_size = __pragma__('cache_size')
     foreign_keys = __pragma__('foreign_keys')
     journal_mode = __pragma__('journal_mode')
@@ -4439,6 +4490,45 @@ class _manual(object):
                              'manual commit block.')
 
 
+class _DurabilityScope(_callable_context_manager):
+    """
+    Pin the session-level ``synchronous`` pragma of the connection that is
+    currently borrowed from a SQLite database to the durability level
+    promised by the enclosed write unit.
+
+    SQLite's ``synchronous`` setting is per-connection state, so a
+    connection that served a low-durability workload (for example high
+    throughput temporary statistics with ``NORMAL``) keeps that rule when
+    it is reused by a formal confirmation that requires ``FULL``. The
+    scope records the session's previous value and restores it on exit,
+    making the durability guarantee independent of which earlier borrower
+    last used the connection.
+    """
+    __slots__ = ('db', 'level', 'previous', 'changed')
+
+    def __init__(self, db, level):
+        self.db = db
+        self.level = db.normalize_durability(level)
+        self.previous = None
+        self.changed = False
+
+    def __enter__(self):
+        db = self.db
+        db.connection()  # Borrow/open the connection the write will use.
+        row = db.execute_sql('PRAGMA synchronous;').fetchone()
+        self.previous = row[0] if row is not None else None
+        if self.previous != self.level:
+            db.execute_sql('PRAGMA synchronous = %d;' % self.level)
+            self.changed = True
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.changed and self.previous is not None:
+            # Restore the rule the session carried before this write unit.
+            self.db.execute_sql('PRAGMA synchronous = %d;' % self.previous)
+        return False
+
+
 class _atomic(object):
     def __init__(self, db, *args, **kwargs):
         self.db = db
@@ -4468,15 +4558,21 @@ class _atomic(object):
 
 
 class _transaction(object):
-    def __init__(self, db, *args, **kwargs):
+    def __init__(self, db, *args, durability=None, synchronous=None, **kwargs):
         self.db = db
         self._begin_args = (args, kwargs)
+        # Optional durability promise (SQLite only), scoped to the
+        # outermost transaction so the borrowed session's ``synchronous``
+        # pragma matches what the caller promised for this write.
+        # ``synchronous`` is accepted as the SQLite-pragma-style alias.
+        self._durability = durability if durability is not None else synchronous
+        self._durability_scope = None
 
     def __call__(self, fn):
         @wraps(fn)
         def inner(*args, **kwargs):
             a, k = self._begin_args
-            with _transaction(self.db, *a, **k):
+            with _transaction(self.db, *a, durability=self._durability, **k):
                 return fn(*args, **kwargs)
         return inner
 
@@ -4494,9 +4590,32 @@ class _transaction(object):
         if begin:
             self._begin()
 
+    def _enter_durability(self):
+        if self._durability is None:
+            return
+        durability = getattr(self.db, 'durability', None)
+        if durability is None:
+            raise NotImplementedError(
+                'The "durability" option is only supported by SQLite '
+                'databases.')
+        scope = durability(self._durability)
+        scope.__enter__()
+        self._durability_scope = scope
+
+    def _exit_durability(self, exc_type, exc_val, exc_tb):
+        scope = self._durability_scope
+        if scope is not None:
+            self._durability_scope = None
+            scope.__exit__(exc_type, exc_val, exc_tb)
+
     def __enter__(self):
         if self.db.transaction_depth() == 0:
-            self._begin()
+            self._enter_durability()
+            try:
+                self._begin()
+            except:
+                self._exit_durability(*sys.exc_info())
+                raise
         self.db.push_transaction(self)
         return self
 
@@ -4513,6 +4632,9 @@ class _transaction(object):
                     raise
         finally:
             self.db.pop_transaction()
+            # Restore the borrowed session's previous sync rule only after
+            # the commit (and its fsync boundary) has completed.
+            self._exit_durability(exc_type, exc_val, exc_tb)
 
 
 class _savepoint(object):
