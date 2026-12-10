@@ -386,4 +386,234 @@ class ZipInputStreamTest < Minitest::Test
       assert_equal(Encoding::BINARY, zis.readline.encoding)
     end
   end
+
+  # --- Truncated members and per-entry verification ---
+  #
+  # A member whose compressed stream does not end where its declared
+  # compressed size says it does must fail on its own account, without
+  # borrowing bytes from the next member. A preview of a member must not be
+  # reported as a verified member, and the three ways of consuming an entry
+  # (preview then continue, one full read, and reopening) must agree.
+
+  def test_entry_verified_state_is_distinct_from_readable
+    ::Zip::InputStream.open(TestZipFile::TEST_ZIP2.zip_name) do |zis|
+      entry = zis.get_next_entry
+      refute_predicate(zis, :entry_verified?)
+
+      refute_empty(zis.read(10))
+      refute_predicate(zis, :entry_verified?)
+
+      zis.read
+      assert_predicate(zis, :entry_verified?)
+    end
+  end
+
+  def test_entry_verified_after_single_full_read
+    ::Zip::InputStream.open(TestZipFile::TEST_ZIP2.zip_name) do |zis|
+      zis.get_next_entry
+      zis.read
+      assert_predicate(zis, :entry_verified?)
+    end
+  end
+
+  def test_truncated_member_fails_without_affecting_next_member
+    with_truncated_middle_member do |path|
+      ::Zip::InputStream.open(path) do |zis|
+        first = zis.get_next_entry
+        assert_equal('a.txt', first.name)
+        assert_equal('A' * 20_000, zis.read)
+        assert_predicate(zis, :entry_verified?)
+
+        middle = zis.get_next_entry
+        assert_equal('b.txt', middle.name)
+
+        error = assert_raises(::Zip::EntryVerificationError) { zis.read }
+        assert_equal(middle, error.entry)
+        refute_predicate(zis, :entry_verified?)
+
+        # The failure belongs to b.txt alone; the entry after it can still be
+        # located from its own local header and read in full.
+        last = zis.get_next_entry
+        assert_equal('c.txt', last.name)
+        assert_equal('C' * 10_000, zis.read)
+        assert_predicate(zis, :entry_verified?)
+      end
+    end
+  end
+
+  def test_preview_then_continue_matches_one_full_read
+    with_truncated_middle_member do |path|
+      previewed = read_all_members(path, preview: 32)
+      whole = read_all_members(path, preview: nil)
+
+      assert_equal(whole, previewed)
+      assert_equal(:error, whole['b.txt'])
+      assert_equal(:error, previewed['b.txt'])
+    end
+  end
+
+  def test_reopening_agrees_with_streaming_about_truncated_member
+    with_truncated_middle_member do |path|
+      outcome = read_all_members(path, preview: nil)
+
+      ::Zip::File.open(path) do |zf|
+        %w[a.txt b.txt c.txt].each do |name|
+          entry = zf.find_entry(name)
+          case outcome[name]
+          when :ok
+            assert_equal(read_expected(name), zf.read(entry))
+          when :error
+            assert_raises(::Zip::EntryVerificationError) { zf.read(entry) }
+          end
+        end
+      end
+    end
+  end
+
+  def test_truncated_member_does_not_consume_next_member_bytes
+    # The middle member's compressed data is short but its local header still
+    # declares the full length, so its declared end runs past where the next
+    # member actually starts. Streaming must not seek into the next member
+    # from that bad offset, and the next member must still be readable when
+    # accessed on its own.
+    with_truncated_middle_member(shorten_declared_size: false) do |path|
+      ::Zip::InputStream.open(path) do |zis|
+        first = zis.get_next_entry
+        assert_equal('a.txt', first.name)
+        zis.read
+        assert_predicate(zis, :entry_verified?)
+
+        middle = zis.get_next_entry
+        assert_equal('b.txt', middle.name)
+        assert_raises(::Zip::EntryVerificationError) { zis.read }
+      end
+
+      ::Zip::File.open(path) do |zf|
+        assert_equal('C' * 10_000, zf.read('c.txt'))
+      end
+    end
+  end
+
+  def test_preview_of_damaged_member_does_not_read_into_next_member
+    # A preview of the damaged middle member, and the error that follows it,
+    # must consume no bytes beyond the member's own declared compressed data.
+    # Otherwise the decompressor can take the start of the next member's
+    # header, and the next member can no longer be found afterwards.
+    with_truncated_middle_member(shorten_declared_size: false) do |path|
+      ::Zip::InputStream.open(path) do |zis|
+        zis.get_next_entry
+        zis.read
+        middle = zis.get_next_entry
+        assert_equal('b.txt', middle.name)
+
+        archive_io = zis.instance_variable_get(:@archive_io)
+        data_start = archive_io.tell
+        declared_end = data_start + middle.compressed_size
+
+        # The preview can come from the member's own deflate data (which
+        # inflates further than the damaged stream's declared length), but it
+        # must never be taken from c.txt's header.
+        preview = zis.read(1)
+        refute_nil(preview)
+        assert_operator(archive_io.tell, :<=, declared_end)
+
+        assert_raises(::Zip::EntryVerificationError) { zis.read }
+        assert_equal(declared_end, archive_io.tell)
+      end
+    end
+  end
+
+  # Builds a three entry archive in `test/data/generated`, where the middle
+  # entry's deflate stream is missing its final bytes. With
+  # `shorten_declared_size` (the default) the declared compressed size is
+  # shortened to match, making it a self-contained truncated stream. Without
+  # it, the declared size still claims the full length, so where the next
+  # member begins disagrees with it.
+  def with_truncated_middle_member(shorten_declared_size: true)
+    path = 'test/data/generated/truncated_member.zip'
+    write_truncated_zip(path, shorten_declared_size: shorten_declared_size)
+    yield path
+  ensure
+    FileUtils.rm_f(path)
+  end
+
+  def read_expected(name)
+    { 'a.txt' => 'A' * 20_000, 'b.txt' => 'B' * 8_000, 'c.txt' => 'C' * 10_000 }[name]
+  end
+
+  # Reads every member of `path` with a Zip::InputStream, optionally taking a
+  # preview of `preview` bytes before reading the rest. Returns a hash of
+  # member name to :ok or :error (with the verified state recorded).
+  def read_all_members(path, preview:)
+    result = {}
+    ::Zip::InputStream.open(path) do |zis|
+      while (entry = zis.get_next_entry)
+        begin
+          zis.read(preview) if preview
+          zis.read
+          result[entry.name] = :ok if zis.entry_verified?
+        rescue ::Zip::EntryVerificationError
+          result[entry.name] = :error
+          break
+        end
+      end
+    end
+    result
+  end
+
+  def write_truncated_zip(path, shorten_declared_size:)
+    contents = {
+      'a.txt' => 'A' * 20_000,
+      'b.txt' => 'B' * 8_000,
+      'c.txt' => 'C' * 10_000
+    }
+
+    body = +''.b
+    cdir = +''.b
+    contents.each_with_index do |(name, data), index|
+      offset = body.bytesize
+      compressed = raw_deflate(data)
+      if index == 1
+        declared = shorten_declared_size ? compressed.bytesize - 8 : compressed.bytesize
+        compressed = compressed[0, compressed.bytesize - 8]
+      else
+        declared = compressed.bytesize
+      end
+
+      body << local_header(name, data, compressed, declared)
+      cdir << cdir_header(name, data, declared, offset)
+    end
+
+    cdir_offset = body.bytesize
+    body << cdir
+    body << [0x06054b50, 0, 0, contents.size, contents.size, cdir.bytesize, cdir_offset, 0]
+            .pack('VvvvvVVv')
+
+    FileUtils.mkdir_p(File.dirname(path))
+    File.binwrite(path, body)
+  end
+
+  def raw_deflate(data)
+    deflater = ::Zlib::Deflate.new(::Zlib::DEFAULT_COMPRESSION, -::Zlib::MAX_WBITS)
+    compressed = deflater.deflate(data, ::Zlib::FINISH)
+    deflater.close
+    compressed
+  end
+
+  def local_header(name, data, compressed, declared_compressed_size)
+    name = name.b
+    [
+      0x04034b50, 20, 0, ::Zip::COMPRESSION_METHOD_DEFLATE, 0, 0,
+      ::Zlib.crc32(data), declared_compressed_size, data.bytesize, name.bytesize, 0
+    ].pack('VvvvvvVVVvv') + name + compressed
+  end
+
+  def cdir_header(name, data, declared_compressed_size, offset)
+    name = name.b
+    [
+      0x02014b50, 52, 3, 20, 0, ::Zip::COMPRESSION_METHOD_DEFLATE, 0, 0,
+      ::Zlib.crc32(data), declared_compressed_size, data.bytesize,
+      name.bytesize, 0, 0, 0, 0, 0o100644 << 16, offset
+    ].pack('VCCvvvvvVVVvvvvvVV') + name
+  end
 end

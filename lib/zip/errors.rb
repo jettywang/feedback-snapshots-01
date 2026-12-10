@@ -125,6 +125,31 @@ module Zip
     end
   end
 
+  # Error raised if an entry's compressed data ends before the entry itself
+  # does, or if the data does not match the CRC-32 recorded for it.
+  #
+  # This can be raised while streaming, after some of the entry has already
+  # been returned, so callers should only treat the data as complete once the
+  # end of the entry has been reached without this error being raised.
+  class EntryVerificationError < Error
+    # The entry that has caused this error.
+    attr_reader :entry
+
+    # The reason the entry failed verification.
+    attr_reader :reason
+
+    def initialize(entry, reason)
+      super()
+      @entry = entry
+      @reason = reason
+    end
+
+    # The message returned by this error.
+    def message
+      "Entry '#{@entry.name}' failed its integrity check: #{@reason}."
+    end
+  end
+
   # Error raised if a split archive is read. Rubyzip does not support reading
   # split archives.
   class SplitArchiveError < Error

@@ -271,6 +271,20 @@ end # The `InputStream` is closed at the end of the block.
 
 Any attempt to move about in a zip file opened with `Zip::InputStream` could result in the incorrect entry being accessed and/or Zlib buffer errors. If you need random access in a zip file, use `Zip::File`.
 
+Being able to read some of an entry is not the same as having verified all of it. A short preview can be returned even if the member's compressed data is damaged, so only treat an entry as intact once it has been read to its end without an error. `Zip::InputStream#entry_verified?` reports this distinct state: it becomes `true` once the current entry has been fully read and its CRC-32 checked (or, for AES-encrypted entries, its authentication code checked), and stays `false` after only a preview. Reading a damaged entry to its end raises `Zip::EntryVerificationError` for that entry alone, without consuming bytes from the entry that follows it; entries that can be located independently are unaffected.
+
+```ruby
+Zip::InputStream.open('file.zip') do |zip_stream|
+  while (entry = zip_stream.get_next_entry)
+    data = zip_stream.read
+    # `data` is only known to be intact once the entry has been read to the
+    # end without `Zip::EntryVerificationError` being raised; `entry_verified?`
+    # confirms the same.
+    raise "corrupt entry #{entry.name}" unless zip_stream.entry_verified?
+  end
+end
+```
+
 ### Encryption and Password Protection (experimental)
 
 Rubyzip supports reading and writing zip files with AES encryption (reading: version 3.1 and later; writing: version 3.7 and later), and reading and writing zip files with traditional zip encryption (a.k.a. "ZipCrypto"). Encryption is currently only available with the stream API, with either files or buffers, e.g.:

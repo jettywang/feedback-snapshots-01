@@ -43,6 +43,47 @@ module Zip
   class InputStream
     CHUNK_SIZE = 32_768 # :nodoc:
 
+    # Wraps the archive IO so that a decompressor can only ever see the bytes
+    # belonging to the current entry. Without this, Zlib can read past the
+    # declared compressed size looking for the end of a damaged stream, taking
+    # bytes that belong to the next entry with it.
+    class BoundedIo # :nodoc:all
+      attr_reader :entry
+
+      def initialize(io, length, entry)
+        @io = io
+        @remaining = length
+        @entry = entry
+      end
+
+      def read(maxlen = nil)
+        # The decompressor only asks for more data once it has run out. If
+        # the entry's own bytes have all been consumed but the decompressor
+        # still wants more, the entry is truncated: do not let it borrow data
+        # from the next entry.
+        truncated! if @remaining.zero?
+
+        wanted = maxlen.nil? ? @remaining : [maxlen, @remaining].min
+        data = @io.read(wanted)
+        truncated! if data.nil? || data.empty?
+
+        @remaining -= data.bytesize
+        data
+      end
+
+      def eof?
+        @remaining.zero?
+      end
+
+      private
+
+      def truncated!
+        raise ::Zip::EntryVerificationError.new(
+          @entry, 'compressed data ends before the entry does'
+        )
+      end
+    end
+
     include ::Zip::IOExtras::AbstractInputStream
 
     # Opens the indicated zip file. An exception is thrown
@@ -60,6 +101,7 @@ module Zip
       @decrypter = decrypter
       @current_entry = nil
       @complete_entry = nil
+      reset_entry_verification
     end
 
     # Close this InputStream. All further IO will raise an IOError.
@@ -123,6 +165,20 @@ module Zip
       @current_entry.size
     end
 
+    # True once the current entry has been read all the way to its end and its
+    # CRC-32 has been checked against the value recorded in the archive (or,
+    # for AES-encrypted entries, its authentication code has been checked).
+    #
+    # Reading only a preview of an entry does not set this: being able to read
+    # some of an entry is a different state from having verified all of it.
+    # Call `read` until it returns `nil` (or `eof?` is true) to complete an
+    # entry. A damaged entry raises `Zip::EntryVerificationError` when that
+    # happens, so it is never reported as verified.
+    def entry_verified?
+      @entry_verified
+    end
+    alias entry_complete? entry_verified?
+
     class << self
       # Same as #initialize but if a block is passed the opened
       # stream is passed to the block and closed when the block
@@ -155,6 +211,7 @@ module Zip
 
     def open_entry # :nodoc:
       @current_entry = ::Zip::Entry.read_local_entry(@archive_io)
+      reset_entry_verification
       return if @current_entry.nil?
 
       if @current_entry.incomplete? && @current_entry.compressed_size == 0 && !@complete_entry
@@ -166,6 +223,15 @@ module Zip
       @current_entry
     end
 
+    # Resets the state that decides when the current entry has been read to
+    # its true end and verified. This is separate from whether the entry can
+    # be read at all: a member can be readable (and a preview of it returned)
+    # while it has not yet been verified as complete.
+    def reset_entry_verification # :nodoc:
+      @entry_crc = 0
+      @entry_verified = false
+    end
+
     def assemble_io # :nodoc:
       io = if @current_entry.encrypted?
              raise Error, 'A password is required to decode this zip file.' if @decrypter.nil?
@@ -173,10 +239,24 @@ module Zip
              @decrypted_io = get_decrypted_io
            else
              @decrypted_io = nil
-             @archive_io
+             raw_entry_io
            end
 
       get_decompressor(io)
+    end
+
+    # The archive IO restricted to the current entry's compressed data. This
+    # keeps the decompressor from reading into the next entry when the entry
+    # is damaged and its compressed stream has no proper end.
+    def raw_entry_io # :nodoc:
+      length = if @current_entry.incomplete? && @current_entry.crc == 0 &&
+                  @current_entry.compressed_size == 0 && @complete_entry
+                 @complete_entry.compressed_size
+               else
+                 @current_entry.compressed_size
+               end
+
+      ::Zip::InputStream::BoundedIo.new(@archive_io, length, @current_entry)
     end
 
     def get_decrypted_io # :nodoc:
@@ -224,6 +304,7 @@ module Zip
 
     def produce_input(maxlen = CHUNK_SIZE) # :nodoc:
       output = @decompressor.read(maxlen)
+      track_entry_output(output)
       verify_entry_integrity
       output
     end
@@ -246,12 +327,61 @@ module Zip
       raise Error, 'Invalid AES encrypted entry size' if payload_size != decompressed_size
     end
 
-    # The decompressor decides when it has reached the end of an entry, based
-    # on data that is not covered by any integrity check, so once it has
-    # finished, make sure that all of the encrypted data has been consumed
-    # and verified.
+    # The CRC-32 to check the current entry against, preferring the central
+    # directory's value for entries whose local header has a data descriptor
+    # (bit 3 set), as the local header then carries no usable one.
+    def expected_entry_crc # :nodoc:
+      return @complete_entry.crc if using_complete_entry_values?
+
+      @current_entry.crc
+    end
+
+    def using_complete_entry_values? # :nodoc:
+      @current_entry &&
+        @current_entry.incomplete? && @current_entry.crc == 0 &&
+        @current_entry.size == 0 && @current_entry.compressed_size == 0 &&
+        !@complete_entry.nil?
+    end
+
+    # Accounts for the decompressed data handed back to the caller, so that
+    # the entry can be checked against its recorded CRC-32 when its end is
+    # reached. This is deliberately not done for a preview: only an entry that
+    # has been read all the way to its end can be verified.
+    def track_entry_output(output) # :nodoc:
+      return if output.nil? || output.empty?
+      return if @current_entry.nil? || @current_entry.directory?
+
+      @entry_crc = ::Zlib.crc32(output, @entry_crc)
+    end
+
+    # Called whenever the decompressor is asked for more data. Once the
+    # decompressor has reached the end of the entry, and not before, the
+    # entry's whole content has been seen and can be checked.
     def verify_entry_integrity
       @decrypted_io.finish! if @decrypted_io && @decompressor.eof?
+      finalize_entry_verification if !@entry_verified && @decompressor.eof?
+    end
+
+    def finalize_entry_verification # :nodoc:
+      return if @current_entry.nil?
+
+      # A directory has no data to check, so reaching its end is all there is.
+      unless @current_entry.directory?
+        # AES entries do not store a CRC-32; their authentication code,
+        # checked by `DecryptedIo#finish!`, is what proves the data is
+        # intact. The declared size is deliberately not compared here: a
+        # wrong declared size is handled separately by `Entry#create_file`,
+        # and the CRC-32 already covers the content.
+        unless @current_entry.aes? || @entry_crc == expected_entry_crc
+          raise_verification_error('CRC-32 mismatch')
+        end
+      end
+
+      @entry_verified = true
+    end
+
+    def raise_verification_error(reason) # :nodoc:
+      raise ::Zip::EntryVerificationError.new(@current_entry, reason)
     end
   end
 end
