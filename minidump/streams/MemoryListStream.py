@@ -85,6 +85,7 @@ class MinidumpMemoryList:
 		mtl = MINIDUMP_MEMORY_LIST.parse(chunk)
 		for mod in mtl.MemoryRanges:
 			t.memory_segments.append(MinidumpMemorySegment.parse_mini(mod, buff))
+		finalize_segment_extents(t.memory_segments, buff)
 		return t
 
 	@staticmethod
@@ -96,6 +97,7 @@ class MinidumpMemoryList:
 		mtl = MINIDUMP_MEMORY_LIST.parse(chunk)
 		for mod in mtl.MemoryRanges:
 			t.memory_segments.append(MinidumpMemorySegment.parse_mini(mod, buff))
+		finalize_segment_extents(t.memory_segments, buff)
 		return t
 
 	def __str__(self):

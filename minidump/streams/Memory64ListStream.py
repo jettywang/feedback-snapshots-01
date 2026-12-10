@@ -88,8 +88,9 @@ class MinidumpMemory64List:
 		mtl = MINIDUMP_MEMORY64_LIST.parse(chunk)
 		rva = mtl.BaseRva
 		for mod in mtl.MemoryRanges:
-			t.memory_segments.append(MinidumpMemorySegment.parse_full(mod, rva))
+			t.memory_segments.append(MinidumpMemorySegment.parse_full(mod, rva, buff))
 			rva += mod.DataSize
+		finalize_segment_extents(t.memory_segments, buff)
 		return t
 
 	@staticmethod
@@ -101,9 +102,10 @@ class MinidumpMemory64List:
 		mtl = MINIDUMP_MEMORY64_LIST.parse(chunk)
 		rva = mtl.BaseRva
 		for mod in mtl.MemoryRanges:
-			ms = MinidumpMemorySegment.parse_full(mod, rva)
+			ms = MinidumpMemorySegment.parse_full(mod, rva, buff)
 			mml.memory_segments.append(ms)
 			rva += mod.DataSize
+		finalize_segment_extents(mml.memory_segments, buff)
 		return mml
 
 	def to_table(self):

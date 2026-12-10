@@ -7,6 +7,11 @@ import struct
 import ntpath
 from .common_structs import *
 from .streams.SystemInfoStream import PROCESSOR_ARCHITECTURE
+from .exceptions import (
+	MinidumpMemoryAddressError,
+	MinidumpMemoryRangeError,
+	MinidumpMemoryTruncatedError,
+)
 
 
 class VirtualSegment:
@@ -20,14 +25,26 @@ class VirtualSegment:
 	def inrange(self, start, end):
 		return self.start <= start and end<= self.end
 
+
 class AMinidumpBufferedMemorySegment:
+	"""
+	Async counterpart of :class:`MinidumpBufferedMemorySegment`.
+
+	All byte access is delegated to the underlying
+	:class:`MinidumpMemorySegment` so the declared virtual range and the real
+	file-backed extent stay distinct. A truncated tail raises a scoped
+	:class:`MinidumpMemoryTruncatedError` and is never filled from a
+	neighbouring range.
+	"""
 	def __init__(self, memory_segment, chunksize = 10*1024):
+		self.memory_segment = memory_segment
 		self.start_address = memory_segment.start_virtual_address
 		self.end_address = memory_segment.end_virtual_address
 		self.total_size = memory_segment.end_virtual_address - memory_segment.start_virtual_address
 		self.start_file_address = memory_segment.start_file_address
 		self.chunksize = chunksize
 		self.chunks = []
+		self.data = None
 
 	def inrange(self, position):
 		return self.start_address <= position < self.end_address
@@ -37,37 +54,31 @@ class AMinidumpBufferedMemorySegment:
 			return None
 		return self.end_address - position
 
-	async def find(self, file_handle, pattern, startpos):
-		data = await self.read(file_handle, 0, -1)
-		return data.find(pattern, startpos)
+	async def find(self, file_handle, pattern, startpos = 0):
+		hits = await self.memory_segment.asearch(pattern, file_handle,
+				find_first = False, chunksize = max(self.chunksize, len(pattern)))
+		for offset in hits:
+			relative = offset - self.start_address
+			if relative >= startpos:
+				return relative
+		return -1
+
+	async def find_all(self, file_handle, pattern):
+		return await self.memory_segment.asearch(pattern, file_handle,
+				find_first = False, chunksize = max(self.chunksize, len(pattern)))
 
 	async def read(self, file_handle, start, end):
-		if end is None:
-			await file_handle.seek(self.start_file_address + start)
-			return await file_handle.read(self.end_address - (self.start_file_address + start))
+		if start < 0:
+			start = 0
+		unbounded = end is None
+		if unbounded:
+			end = min(self.total_size, start + self.memory_segment.available_at(
+					self.start_address + start))
+		if end < start:
+			end = start
+		return await self.memory_segment.aread(
+				self.start_address + start, end - start, file_handle)
 
-		for chunk in self.chunks:
-			if chunk.inrange(start, end):
-				return chunk.data[start - chunk.start: end - chunk.start]
-
-		if self.total_size <= 2*self.chunksize:
-			chunksize = self.total_size
-			vs = VirtualSegment(0, chunksize, self.start_file_address)
-			await file_handle.seek(self.start_file_address)
-			vs.data = await file_handle.read(chunksize)
-			self.chunks.append(vs)
-			return vs.data[start - vs.start: end - vs.start]
-
-		chunksize = max((end-start), self.chunksize)
-		if start + chunksize > self.end_address:
-			chunksize = self.end_address - start
-
-		vs = VirtualSegment(start, start+chunksize, self.start_file_address + start)
-		await file_handle.seek(vs.start_file_address)
-		vs.data = await file_handle.read(chunksize)
-		self.chunks.append(vs)
-
-		return vs.data[start - vs.start: end - vs.start]
 
 class AMinidumpBufferedReader:
 	def __init__(self, reader, segment_chunk_size = 10*1024):
@@ -98,7 +109,9 @@ class AMinidumpBufferedReader:
 				self.current_position = requested_position
 				return
 
-		raise Exception('Memory address 0x%08x is not in process memory space' % requested_position)
+		raise MinidumpMemoryAddressError(
+			'Memory address 0x%08x is not in process memory space' % requested_position,
+			virtual_address = requested_position)
 
 	async def seek(self, offset, whence = 0):
 		"""
@@ -158,7 +171,10 @@ class AMinidumpBufferedReader:
 		"""
 		t = self.current_position + length
 		if not self.current_segment.inrange(t - 1):
-			raise Exception('Would read over segment boundaries!')
+			raise MinidumpMemoryRangeError(
+				'Would read over segment boundaries!',
+				segment = self.current_segment.memory_segment,
+				virtual_address = self.current_position, size = length)
 		return await self.current_segment.read(self.reader.file_handle, self.current_position - self.current_segment.start_address , t - self.current_segment.start_address)
 
 	async def read(self, size = -1):
@@ -173,16 +189,26 @@ class AMinidumpBufferedReader:
 				return None
 
 			old_new_pos = self.current_position
-			self.current_position = self.current_segment.end_address
-			return await self.current_segment.read(self.reader.file_handle, old_new_pos - self.current_segment.start_address, None)
+			data = await self.current_segment.read(self.reader.file_handle,
+					old_new_pos - self.current_segment.start_address, None)
+			if not data:
+				return None
+			self.current_position = old_new_pos + len(data)
+			return data
 
 		t = self.current_position + size
 		if not self.current_segment.inrange(t - 1):
-			raise Exception('Would read over segment boundaries!')
+			raise MinidumpMemoryRangeError(
+				'Would read over segment boundaries!',
+				segment = self.current_segment.memory_segment,
+				virtual_address = self.current_position, size = size)
 
 		old_new_pos = self.current_position
+		data = await self.current_segment.read(self.reader.file_handle,
+				old_new_pos - self.current_segment.start_address,
+				t - self.current_segment.start_address)
 		self.current_position = t
-		return await self.current_segment.read(self.reader.file_handle, old_new_pos - self.current_segment.start_address, t - self.current_segment.start_address)
+		return data
 
 	async def read_int(self):
 		"""
@@ -214,7 +240,7 @@ class AMinidumpBufferedReader:
 		"""
 		Searches for a pattern in the current memory segment
 		"""
-		pos = await self.current_segment.find(self.reader.file_handle, pattern)
+		pos = await self.current_segment.find(self.reader.file_handle, pattern, 0)
 		if pos == -1:
 			return -1
 		return pos + self.current_position
@@ -332,9 +358,18 @@ class AMinidumpFileReader:
 
 		return t
 
+	def get_segment_at(self, virt_addr):
+		"""Returns the memory segment that declares ``virt_addr``, or None."""
+		for segment in self.memory_segments:
+			if segment.inrange(virt_addr):
+				return segment
+		return None
+
 	async def read(self, virt_addr, size):
 		for segment in self.memory_segments:
 			if segment.inrange(virt_addr):
 				return await segment.aread(virt_addr, size, self.file_handle)
-		raise Exception('Address not in memory range! %s' % hex(virt_addr))
+		raise MinidumpMemoryAddressError(
+			'Address not in memory range! %s' % hex(virt_addr),
+			virtual_address = virt_addr, size = size)
 
