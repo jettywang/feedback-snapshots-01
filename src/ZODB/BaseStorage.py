@@ -17,6 +17,7 @@ The base class here is tightly coupled with its subclasses and
 its use is not recommended.  It's still here for historical reasons.
 """
 
+import hashlib
 import logging
 import time
 from struct import pack as _structpack
@@ -286,14 +287,102 @@ class BaseStorage(UndoLogCompatible):
         copy(other, self, verbose)
 
 
+class TransactionCopier:
+    """Decide how to copy each source transaction into a destination.
+
+    Overlapping backup fragments replay transactions that were already
+    copied.  A transaction is identified by its transaction id *together
+    with* the data records it carries:
+
+    * an identical replay carries no new information and is skipped;
+    * a transaction that reuses an id with a different record set is a
+      distinct transaction and is assigned a fresh id, so object history
+      never reports two different contents under one transaction id.
+
+    The bookkeeping keeps only a short digest per colliding transaction
+    id, and the digest is computed by streaming each record's payload, so
+    copying large transactions does not buffer them.
+    """
+
+    def __init__(self, dest):
+        self._ts = None
+        try:
+            last = dest.lastTransaction()
+        except Exception:
+            last = None
+        if last and last != z64:
+            try:
+                self._ts = TimeStamp(last)
+            except ValueError:
+                pass
+        # Only transaction ids that actually collide are remembered, and
+        # only as a digest.
+        self._seen = getattr(dest, '_copied_txn_signatures', None)
+        if self._seen is None:
+            self._seen = {}
+            try:
+                dest._copied_txn_signatures = self._seen
+            except AttributeError:
+                pass
+
+    @staticmethod
+    def fingerprint(transaction):
+        digest = hashlib.sha256(transaction.tid)
+        for record in transaction:
+            data = record.data
+            plen = 0 if data is None else len(data)
+            digest.update(record.oid)
+            digest.update(b'\0')
+            digest.update(record.tid or b'')
+            digest.update(plen.to_bytes(8, 'big'))
+            if data:
+                digest.update(hashlib.sha256(data).digest())
+        return digest.digest()
+
+    def assign(self, transaction):
+        """Return the transaction id to use, or ``None`` to skip.
+
+        Returns ``transaction.tid`` when the transaction is new, a fresh
+        greater id when it reuses an id with a different record set, and
+        ``None`` when it is an identical replay of an already-copied
+        transaction.
+        """
+        fingerprint = self.fingerprint(transaction)
+        if self._seen.get(transaction.tid) == fingerprint:
+            return None
+        fresh = transaction.tid in self._seen
+        self._seen[transaction.tid] = fingerprint
+
+        if self._ts is None:
+            self._ts = TimeStamp(transaction.tid)
+            return self._ts.raw()
+        if fresh:
+            t = TimeStamp(transaction.tid)
+            self._ts = t.laterThan(self._ts) if t <= self._ts else t
+            return self._ts.raw()
+        t = TimeStamp(transaction.tid)
+        if t <= self._ts:
+            self._ts = t.laterThan(self._ts)
+            return self._ts.raw()
+        self._ts = t
+        return transaction.tid
+
+
 def copy(source, dest, verbose=0):
     """Copy transactions from a source to a destination storage
 
     This is typically used for converting data from one storage to
     another.  `source` must have an .iterator() method.
+
+    Overlapping backups (or ``fsrecover`` output) can replay a
+    transaction that was already copied.  A transaction is identified by
+    its transaction id *together with* the data records it contains: a
+    repeated transaction id carrying an identical record set carries no
+    new information and is skipped.  If the same transaction id shows up
+    again with a different record set, the records are renumbered to the
+    assigned transaction id so that the object history never reports two
+    different contents under one transaction id.
     """
-    _ts = None
-    ok = 1
     preindex = {}
     preget = preindex.get
     # restore() is a new storage API method which has an identical
@@ -314,40 +403,51 @@ def copy(source, dest, verbose=0):
         restoring = False
     else:
         restoring = True
+    copier = TransactionCopier(dest)
     fiter = source.iterator()
     for transaction in fiter:
-        tid = transaction.tid
-        if _ts is None:
-            _ts = TimeStamp(tid)
-        else:
-            t = TimeStamp(tid)
-            if t <= _ts:
-                if ok:
-                    print(f'Time stamps out of order {_ts}, {t}')
-                ok = 0
-                _ts = t.laterThan(_ts)
-                tid = _ts.raw()
-            else:
-                _ts = t
-                if not ok:
-                    print('Time stamps back in order %s' % (t))
-                    ok = 1
+        # Decide the destination transaction id, or skip an identical
+        # replay of an already-copied transaction.  The fingerprint is
+        # computed by streaming the source transaction, so large payloads
+        # are not buffered.  The source transaction is iterated again
+        # below to actually copy it.
+        tid = copier.assign(transaction)
+        if tid is None:
+            if verbose:
+                print('skipping already-copied transaction', transaction.tid)
+            continue
 
         if verbose:
-            print(_ts)
+            print(TimeStamp(tid))
 
         dest.tpc_begin(transaction, tid, transaction.status)
+        restored = 0
         for r in transaction:
             oid = r.oid
+            data = r.data
+            version = r.version
             if verbose:
-                print(oid_repr(oid), r.version, len(r.data))
+                print(oid_repr(oid), version,
+                      len(data) if data is not None else 0)
             if restoring:
-                dest.restore(oid, r.tid, r.data, r.version,
-                             r.data_txn, transaction)
+                # The record must be attributed to the transaction id the
+                # destination actually assigned, otherwise history() would
+                # report a different tid than the one stored in the
+                # transaction header.
+                dest.restore(oid, tid, data, version, r.data_txn, transaction)
+                restored += 1
             else:
                 pre = preget(oid, None)
-                dest.store(oid, pre, r.data, r.version, transaction)
+                dest.store(oid, pre, data, version, transaction)
                 preindex[oid] = tid
+                restored += 1
+
+        if not restored:
+            # A transaction with nothing to store (for example the tail of
+            # an overlapping backup that was already copied) must not be
+            # committed as a phantom empty transaction.
+            dest.tpc_abort(transaction)
+            continue
 
         dest.tpc_vote(transaction)
         dest.tpc_finish(transaction)

@@ -977,8 +977,18 @@ def is_blob_record(record):
 
 
 def copyTransactionsFromTo(source, destination):
+    # Imported here to avoid a circular import: BaseStorage imports
+    # Connection, which imports this module.
+    from ZODB.BaseStorage import TransactionCopier
+
+    copier = TransactionCopier(destination)
     for trans in source.iterator():
-        destination.tpc_begin(trans, trans.tid, trans.status)
+        tid = copier.assign(trans)
+        if tid is None:
+            continue
+
+        destination.tpc_begin(trans, tid, trans.status)
+        restored = 0
         for record in trans:
             blobfilename = None
             if is_blob_record(record.data):
@@ -994,11 +1004,16 @@ def copyTransactionsFromTo(source, destination):
                 with open(blobfilename, 'rb') as sf:
                     with open(name, 'wb') as df:
                         utils.cp(sf, df)
-                destination.restoreBlob(record.oid, record.tid, record.data,
+                destination.restoreBlob(record.oid, tid, record.data,
                                         name, record.data_txn, trans)
             else:
-                destination.restore(record.oid, record.tid, record.data,
+                destination.restore(record.oid, tid, record.data,
                                     '', record.data_txn, trans)
+            restored += 1
+
+        if not restored:
+            destination.tpc_abort(trans)
+            continue
 
         destination.tpc_vote(trans)
         destination.tpc_finish(trans)

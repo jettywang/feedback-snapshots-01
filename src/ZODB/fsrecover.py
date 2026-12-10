@@ -53,10 +53,14 @@ Important:  The ZODB package must be importable.  You may need to adjust
 """
 
 import getopt
+import hashlib
 import os
 import sys
 import time
 from struct import unpack
+
+from ZODB.FileStorage.format import DATA_HDR
+from ZODB.FileStorage.format import DATA_HDR_LEN
 
 
 # Algorithm:
@@ -161,6 +165,50 @@ def read_txn_header(f, pos, file_size, outp, ltid):
     pos += 8
 
     return pos, result, tid
+
+
+def txn_signature(f, tpos, tend):
+    """Return a compact content fingerprint for the transaction at ``tpos``.
+
+    The transaction id alone is not enough to identify a transaction:
+    overlapping backups can repeat a transaction id while carrying a
+    different set of records, and a copied transaction can keep its data
+    while its id is renumbered.  The fingerprint covers the ordered
+    (oid, record tid, data length, data digest) tuples of the
+    transaction's data records.
+
+    The record payloads are hashed incrementally and never held in
+    memory, so recovering large transactions keeps the resident set
+    bounded.
+    """
+    f.seek(tpos)
+    h = f.read(23)
+    if len(h) < 23:
+        raise EOFError
+    _, _, status, ul, dl, el = unpack(">8s8scHHH", h)
+    status = as_text(status)
+    if status == "u":
+        return None
+    overall = hashlib.sha256()
+    pos = tpos + 23 + ul + dl + el
+    while pos < tend:
+        f.seek(pos)
+        raw = f.read(DATA_HDR_LEN)
+        if len(raw) < DATA_HDR_LEN:
+            raise EOFError
+        oid, tid, prev, tloc, vlen, plen = unpack(DATA_HDR, raw)
+        overall.update(oid)
+        overall.update(tid)
+        overall.update(plen.to_bytes(8, 'big'))
+        remaining = plen
+        while remaining:
+            chunk = f.read(min(remaining, 65536))
+            if not chunk:
+                raise EOFError
+            overall.update(chunk)
+            remaining -= len(chunk)
+        pos += DATA_HDR_LEN + (plen or 8)
+    return overall.digest()
 
 
 def truncate(f, pos, file_size, outp):
@@ -286,6 +334,10 @@ def recover(inp, outp, verbose=0, partial=False, force=False, pack=None):
     ok = 1
     prog1 = 0
     undone = 0
+    # Record-set fingerprints of already-copied transactions, keyed by
+    # transaction id.  Used to collapse overlapping backups that replay a
+    # complete transaction.  Only colliding ids are remembered.
+    seen = {}
 
     pos = 4
     ltid = None
@@ -315,6 +367,22 @@ def recover(inp, outp, verbose=0, partial=False, force=False, pack=None):
 
         tid = txn.tid
 
+        # Fingerprint the transaction by its record set.  An overlapping
+        # backup can replay an identical transaction; it must appear only
+        # once after recovery.  A repeated transaction id carrying a
+        # different record set is a distinct transaction and is kept.
+        try:
+            signature = txn_signature(f, txn._tpos, txn._tend)
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except Exception:
+            signature = None
+        if signature is not None and signature in seen.get(tid, ()):
+            if verbose:
+                print("skip duplicate transaction at", pos)
+            # ``pos`` already points at the next transaction header.
+            continue
+
         if _ts is None:
             _ts = TimeStamp(tid)
         else:
@@ -330,6 +398,8 @@ def recover(inp, outp, verbose=0, partial=False, force=False, pack=None):
                 if not ok:
                     print("Time stamps back in order %s" % (t))
                     ok = 1
+        if signature is not None:
+            seen.setdefault(txn.tid, set()).add(signature)
 
         ofs.tpc_begin(txn, tid, txn.status)
 
@@ -349,7 +419,11 @@ def recover(inp, outp, verbose=0, partial=False, force=False, pack=None):
                         l_ = len(r.data)
 
                     print("%7d %s" % (u64(r.oid), l_))
-                ofs.restore(r.oid, r.tid, r.data, '', r.data_txn,
+                # Attribute each record to the transaction id actually
+                # assigned to the transaction header, so that the object
+                # history and the transaction header agree even when the
+                # original id had to be advanced.
+                ofs.restore(r.oid, tid, r.data, '', r.data_txn,
                             txn)
                 nrec += 1
         except (KeyboardInterrupt, SystemExit):
@@ -370,11 +444,17 @@ def recover(inp, outp, verbose=0, partial=False, force=False, pack=None):
             if verbose > 1:
                 print("looking for valid txn header at", pos)
         else:
-            ofs.tpc_vote(txn)
-            ofs.tpc_finish(txn)
-            if verbose:
-                print("finish")
-                sys.stdout.flush()
+            if nrec:
+                ofs.tpc_vote(txn)
+                ofs.tpc_finish(txn)
+                if verbose:
+                    print("finish")
+                    sys.stdout.flush()
+            else:
+                # Nothing survived in this transaction (for example the
+                # empty remainder of an already-copied overlapping
+                # transaction).  Do not commit a phantom empty one.
+                ofs.tpc_abort(txn)
 
         if not verbose:
             prog = pos * 20 / file_size

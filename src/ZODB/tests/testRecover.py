@@ -16,7 +16,11 @@
 import io as StringIO
 import os
 import random
+import shutil
+import struct
 import sys
+import tempfile
+import unittest
 from base64 import decodebytes
 
 import transaction
@@ -218,3 +222,131 @@ class RecoverTest(ZODB.tests.util.TestCase):
 
         # Get rid of the temp file holding the truncated bytes.
         os.remove(ZODB.fsrecover._trname)
+
+
+class OverlappingRecoveryTest(unittest.TestCase):
+    """Recovery of backups whose fragments overlap.
+
+    Two backup fragments commonly repeat one or more complete
+    transactions.  The recovered storage must contain each distinct
+    transaction exactly once, must not retain a partial trailing record
+    of a transaction that is already complete elsewhere, and must keep
+    every data record's transaction id equal to its transaction header.
+    """
+
+    def setUp(self):
+        self._dir = tempfile.mkdtemp(prefix='zodb-overlap-')
+        self._cwd = os.getcwd()
+        os.chdir(self._dir)
+        self.path = 'overlap.fs'
+        self.dest = 'overlap-recovered.fs'
+
+    def tearDown(self):
+        os.chdir(self._cwd)
+        shutil.rmtree(self._dir, ignore_errors=True)
+
+    def _build(self, tids):
+        """Create ``self.path`` holding one transaction per tid."""
+        from ZODB.Connection import TransactionMetaData
+        from ZODB.utils import p64
+
+        storage = FileStorage(self.path, create=True)
+        try:
+            for tid, records in tids:
+                txn = TransactionMetaData()
+                storage.tpc_begin(txn, p64(tid))
+                for oid, data in records:
+                    storage.restore(p64(oid), p64(tid), data, '', None, txn)
+                storage.tpc_vote(txn)
+                storage.tpc_finish(txn)
+        finally:
+            storage.close()
+
+    def _layout(self):
+        """Return [(start, end, tid), ...] for the source transactions."""
+        from ZODB.FileStorage.format import TRANS_HDR
+
+        with open(self.path, 'rb') as f:
+            raw = f.read()
+        pos = 4
+        result = []
+        while pos + 23 <= len(raw):
+            tid, tlen, status, ul, dl, el = struct.unpack(
+                TRANS_HDR, raw[pos:pos + 23])
+            result.append((pos, pos + tlen + 8, tid))
+            pos += tlen + 8
+        return raw, result
+
+    def _recover(self):
+        orig_stdout = sys.stdout
+        sys.stdout = StringIO.StringIO()
+        try:
+            ZODB.fsrecover.recover(
+                self.path, self.dest, verbose=0, partial=False, force=True)
+        finally:
+            sys.stdout = orig_stdout
+        return FileStorage(self.dest)
+
+    def _transactions(self, storage):
+        return [(txn.tid, [(r.oid, r.tid, r.data) for r in txn])
+                for txn in storage.iterator()]
+
+    def testCompleteOverlapCopiedOnce(self):
+        # Five distinct transactions; a later fragment replays the final
+        # transaction verbatim, as an overlapping incremental backup would.
+        self._build([
+            (1000, [(1, b'one-1'), (2, b'two-1')]),
+            (2000, [(1, b'one-2')]),
+            (3000, [(2, b'two-2')]),
+            (4000, [(1, b'one-3')]),
+            (5000, [(2, b'two-3')]),
+        ])
+        raw, layout = self._layout()
+        start, end, _tid = layout[4]
+        with open(self.path, 'wb') as f:
+            f.write(raw + raw[start:end])
+
+        storage = self._recover()
+        try:
+            txns = self._transactions(storage)
+        finally:
+            storage.close()
+
+        tids = [tid for tid, _ in txns]
+        self.assertEqual(len(tids), len(set(tids)),
+                         "a transaction id was recovered twice: %r" % (tids,))
+        self.assertEqual([int.from_bytes(t, 'big') for t in tids],
+                         [1000, 2000, 3000, 4000, 5000])
+        for tid, records in txns:
+            for _oid, rtid, _data in records:
+                self.assertEqual(rtid, tid,
+                                 "record tid differs from transaction tid")
+
+    def testPartialTrailingRecordDiscarded(self):
+        # The storage ends with a truncated copy of a transaction that is
+        # already fully present; the partial tail must not be attributed
+        # to a transaction of its own.
+        self._build([
+            (1000, [(1, b'one-1'), (2, b'two-1')]),
+            (2000, [(1, b'one-2')]),
+            (3000, [(2, b'two-2')]),
+            (4000, [(1, b'one-3')]),
+        ])
+        raw, layout = self._layout()
+        start, end, _tid = layout[3]
+        partial = raw[start:start + (end - start) // 2]
+        with open(self.path, 'wb') as f:
+            f.write(raw + partial)
+
+        storage = self._recover()
+        try:
+            txns = self._transactions(storage)
+        finally:
+            storage.close()
+
+        tids = [int.from_bytes(tid, 'big') for tid, _ in txns]
+        self.assertEqual(tids, [1000, 2000, 3000, 4000])
+        for tid, records in txns:
+            for _oid, rtid, _data in records:
+                self.assertEqual(rtid, tid)
+

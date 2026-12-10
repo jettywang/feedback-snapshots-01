@@ -239,3 +239,48 @@ class RecoveryStorage(IteratorDeepCompare):
 
         self._dst.copyTransactionsFrom(self._storage)
         self.compare(self._storage, self._dst)
+
+    def testOverlappingCopiesCollapse(self):
+        # Copying a source that replays a complete transaction must not
+        # record that transaction twice, and every copied record must be
+        # attributed to its transaction header's id.
+        from ZODB.Connection import TransactionMetaData
+        from ZODB.utils import p64
+
+        try:
+            create = self._storage.restore
+        except Exception:
+            self.skipTest("storage has no restore method")
+
+        def store(tid, oid, data):
+            txn = TransactionMetaData()
+            self._storage.tpc_begin(txn, p64(tid))
+            self._storage.restore(oid, p64(tid), data, '', None, txn)
+            self._storage.tpc_vote(txn)
+            self._storage.tpc_finish(txn)
+
+        store(1000, p64(1), b'a')
+        store(2000, p64(1), b'b')
+        store(3000, p64(2), b'c')
+
+        dst = self._dst
+        dst.copyTransactionsFrom(self._storage)
+
+        # Re-copying the same source reproduces a complete replay; the
+        # destination must be unchanged.
+        before = [(txn.tid, [(r.oid, r.tid, r.data) for r in txn])
+                  for txn in dst.iterator()]
+        dst.copyTransactionsFrom(self._storage)
+        after = [(txn.tid, [(r.oid, r.tid, r.data) for r in txn])
+                 for txn in dst.iterator()]
+        self.assertEqual(before, after)
+
+        seen = {}
+        for tid, records in after:
+            self.assertNotIn(tid, seen, "transaction copied twice: %r" % tid)
+            seen[tid] = records
+            for _oid, rtid, _data in records:
+                self.assertEqual(rtid, tid)
+        self.assertEqual([int.from_bytes(t, 'big') for t in seen],
+                         [1000, 2000, 3000])
+

@@ -5,6 +5,17 @@
 6.4 (unreleased)
 ----------------
 
+- Fix transaction history duplication when recovering from or copying
+  overlapping backups.  ``copyTransactionsFrom`` (including the blob
+  variant) and ``fsrecover`` now identify a transaction by its record
+  set as well as its id: an identical replay of an already-copied
+  transaction is collapsed to a single entry, while a transaction that
+  reuses an id with a different record set keeps a distinct id.  Data
+  records are attributed to the transaction id actually assigned, so an
+  object's history no longer reports a transaction id that disagrees
+  with the transaction header, and a partial trailing record is not
+  committed as a phantom empty transaction.
+
 
 6.3 (2026-04-14)
 ----------------
