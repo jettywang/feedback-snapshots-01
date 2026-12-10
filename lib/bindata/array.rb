@@ -88,6 +88,7 @@ module BinData
     end
 
     def snapshot
+      raise_read_failure
       elements.collect(&:snapshot)
     end
 
@@ -289,6 +290,8 @@ module BinData
           variables = { index: self.length - 1, element: self.last, array: self }
           break if eval_parameter(:read_until, variables)
         end
+      rescue StandardError => e
+        fail_read(e)
       end
     end
 
@@ -311,6 +314,8 @@ module BinData
     module InitialLengthPlugin
       def do_read(io)
         elements.each { |el| el.do_read(io) }
+      rescue StandardError => e
+        fail_read(e)
       end
 
       def elements

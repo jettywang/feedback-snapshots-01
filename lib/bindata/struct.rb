@@ -93,6 +93,7 @@ module BinData
     end
 
     def clear # :nodoc:
+      clear_read_failure
       @field_objs.each { |f| f.nil? || f.clear }
     end
 
@@ -106,6 +107,8 @@ module BinData
     end
 
     def snapshot
+      raise_read_failure
+
       snapshot = Snapshot.new
       field_names.each do |name|
         obj = find_obj_for_name(name)
@@ -140,6 +143,8 @@ module BinData
     def do_read(io) # :nodoc:
       instantiate_all_objs
       @field_objs.each { |f| f.do_read(io) if include_obj_for_io?(f) }
+    rescue StandardError => e
+      fail_read(e)
     end
 
     def do_write(io) # :nodoc:
@@ -316,6 +321,8 @@ module BinData
           nbytes = f.do_num_bytes
           offset = (nbytes.is_a?(Integer) ? offset.ceil : offset) + nbytes
         end
+      rescue StandardError => e
+        fail_read(e)
       end
 
       def do_write(io)

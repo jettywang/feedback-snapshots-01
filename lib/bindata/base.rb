@@ -104,6 +104,8 @@ module BinData
     def new(value = nil, parent = nil)
       obj = clone
       obj.parent = parent if parent
+      obj.reset_lazy_evaluator
+      obj.clear_read_failure
       obj.initialize_instance
       obj.assign(value) if value
 
@@ -117,6 +119,8 @@ module BinData
     #
     # Returns nil if +key+ does not refer to any parameter.
     def eval_parameter(key, overrides = nil)
+      raise_read_failure
+
       value = get_parameter(key)
       if value.is_a?(Symbol) || value.respond_to?(:arity)
         lazy_evaluator.lazy_eval(value, overrides)
@@ -128,6 +132,13 @@ module BinData
     # Returns a lazy evaluator for this object.
     def lazy_evaluator # :nodoc:
       @lazy_evaluator ||= LazyEvaluator.new(self)
+    end
+
+    # Drops a memoized lazy evaluator so the next use rebinds it to this
+    # object.  A cloned object must never evaluate parameters in the context
+    # of the object it was cloned from.
+    def reset_lazy_evaluator # :nodoc:
+      remove_instance_variable(:@lazy_evaluator) if instance_variable_defined?(:@lazy_evaluator)
     end
 
     # Returns the parameter referenced by +key+.
@@ -144,6 +155,7 @@ module BinData
 
     # Resets the internal state to that of a newly created object.
     def clear
+      clear_read_failure
       initialize_instance
     end
 
@@ -151,9 +163,15 @@ module BinData
     def read(io, &block)
       io = BinData::IO::Read.new(io) unless BinData::IO::Read === io
 
-      start_read do
-        clear
-        do_read(io)
+      clear_read_failure
+      begin
+        start_read do
+          clear
+          do_read(io)
+        end
+      rescue StandardError => e
+        record_read_failure(e)
+        raise
       end
       block.call(self) if block_given?
 
@@ -174,6 +192,7 @@ module BinData
 
     # Returns the number of bytes it will take to write this data object.
     def num_bytes
+      raise_read_failure
       do_num_bytes.ceil
     end
 
@@ -230,6 +249,47 @@ module BinData
       other == snapshot
     end
 
+    # Immutable descriptor of the failure recorded by the most recent failed
+    # read of this object.  Only the error class and message are retained so
+    # repeated failures do not pin exception backtraces or their buffers.
+    ReadFailure = ::Struct.new(:error_class, :message)
+
+    # Returns the failure recorded by this object's most recent read attempt,
+    # or nil when the last read completed or no read has been attempted.
+    def read_failure # :nodoc:
+      @__read_failure
+    end
+
+    # Raises the recorded read failure.  Does nothing when this object has no
+    # recorded failure, so healthy and never-read objects are unaffected.
+    def raise_read_failure # :nodoc:
+      failure = @__read_failure
+      return unless failure
+
+      raise failure.error_class, failure.message
+    end
+
+    # Records +exception+ as the read failure of this object.
+    def record_read_failure(exception) # :nodoc:
+      @__read_failure = ReadFailure.new(exception.class, exception.message)
+    end
+
+    # Clears any recorded read failure on this object.  Container reads reset
+    # their children through #clear, which invokes this on each child.
+    def clear_read_failure # :nodoc:
+      @__read_failure = nil
+    end
+
+    # Records +exception+ on this object and re-raises it with the precise
+    # location of this object appended when the exception does not already
+    # carry one.  The innermost failing object therefore owns the reported
+    # boundary instead of the error being attributed to a neighbour.
+    def fail_read(exception) # :nodoc:
+      located = locate_read_error(exception)
+      record_read_failure(located)
+      raise located
+    end
+
     # A version of +respond_to?+ used by the lazy evaluator.  It doesn't
     # reinvoke the evaluator so as to avoid infinite evaluation loops.
     def safe_respond_to?(symbol, include_private = false) # :nodoc:
@@ -240,6 +300,22 @@ module BinData
 
     #---------------
     private
+
+    def locate_read_error(exception)
+      message = exception.message.to_s
+      return exception if message.match?(/ for \S+\z/)
+
+      located = exception.exception("#{message} for #{read_failure_debug_name}")
+      located.set_backtrace(exception.backtrace)
+      located
+    end
+
+    # Names the location used to annotate a read failure.  Internal fields of
+    # a BinData::Primitive are reported relative to the user-visible
+    # Primitive itself.
+    def read_failure_debug_name
+      debug_name.to_s.gsub(/-internal-/, "")
+    end
 
     def extract_args(args)
       self.class.arg_processor.extract_args(self.class, args)

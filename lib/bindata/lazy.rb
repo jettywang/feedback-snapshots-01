@@ -23,10 +23,17 @@ module BinData
     # context of +obj+.
     def initialize(obj)
       @obj = obj
+      @overrides = nil
     end
 
+    # Evaluates +val+.  Any +overrides+ only apply to this single evaluation
+    # and are restored when it returns, so a later evaluation cannot inherit
+    # the variables (such as +index+ or +element+) of a previous one and
+    # resolve them in the context of a different sibling node.
     def lazy_eval(val, overrides = nil)
-      @overrides = overrides if overrides
+      previous_overrides = @overrides
+      @overrides = overrides
+
       if val.is_a? Symbol
         __send__(val)
       elsif callable?(val)
@@ -34,6 +41,8 @@ module BinData
       else
         val
       end
+    ensure
+      @overrides = previous_overrides
     end
 
     # Returns a LazyEvaluator for the parent of this data object.
@@ -48,7 +57,7 @@ module BinData
     # Returns the index of this data object inside it's nearest container
     # array.
     def index
-      return @overrides[:index] if defined?(@overrides) && @overrides.key?(:index)
+      return @overrides[:index] if @overrides && @overrides.key?(:index)
 
       child = @obj
       parent = @obj.parent
@@ -63,7 +72,7 @@ module BinData
     end
 
     def method_missing(symbol, ...)
-      return @overrides[symbol] if defined?(@overrides) && @overrides.key?(symbol)
+      return @overrides[symbol] if @overrides && @overrides.key?(symbol)
 
       if @obj.parent
         eval_symbol_in_parent_context(symbol, ...)

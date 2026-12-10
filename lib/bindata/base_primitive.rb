@@ -72,11 +72,13 @@ module BinData
     def assign(val)
       raise ArgumentError, "can't set a nil value for #{debug_name}" if val.nil?
 
+      clear_read_failure
       raw_val = val.respond_to?(:snapshot) ? val.snapshot : val
       @value = raw_val.dup
     end
 
     def snapshot
+      raise_read_failure
       _value
     end
 
@@ -122,6 +124,8 @@ module BinData
 
     def do_read(io) # :nodoc:
       @value = read_and_return_value(io)
+    rescue StandardError => e
+      fail_read(e)
     end
 
     def do_write(io) # :nodoc:
@@ -170,6 +174,8 @@ module BinData
       def do_read(io) # :nodoc:
         super(io)
         assert!
+      rescue StandardError => e
+        fail_read(e)
       end
 
       def assert!
@@ -212,6 +218,8 @@ module BinData
       def do_read(io) # :nodoc:
         super(io)
         assert!
+      rescue StandardError => e
+        fail_read(e)
       end
 
       def assert!
