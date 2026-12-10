@@ -21,7 +21,17 @@ from sqlite3 import (  # pylint: disable=redefined-builtin
 
 __author__ = "Amethyst Reese"
 from .__version__ import __version__
-from .core import connect, Connection, Cursor
+from .core import CommitOutcome, CommitState, connect, Connection, Cursor
+from .outcomes import (
+    OutcomeLedger,
+    Reconciliation,
+    TxReceipt,
+    TxState,
+    TransactionLedger,
+    WriteHandle,
+    connect_ledger,
+    reconcile_path,
+)
 
 __all__ = [
     "__version__",
@@ -41,4 +51,14 @@ __all__ = [
     "ProgrammingError",
     "OperationalError",
     "NotSupportedError",
+    "CommitState",
+    "CommitOutcome",
+    "TxState",
+    "TxReceipt",
+    "Reconciliation",
+    "WriteHandle",
+    "OutcomeLedger",
+    "TransactionLedger",
+    "connect_ledger",
+    "reconcile_path",
 ]

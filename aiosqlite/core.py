@@ -9,17 +9,18 @@ import asyncio
 import logging
 import sqlite3
 from collections.abc import AsyncIterator, Generator, Iterable
+from enum import Enum
 from functools import partial
 from pathlib import Path
 from queue import Empty, Queue, SimpleQueue
-from threading import Thread
+from threading import RLock, Thread
 from typing import Any, Callable, Literal, Optional, Union
 from warnings import warn
 
 from .context import contextmanager
 from .cursor import Cursor
 
-__all__ = ["connect", "Connection", "Cursor"]
+__all__ = ["connect", "Connection", "Cursor", "CommitState", "CommitOutcome"]
 
 AuthorizerCallback = Callable[[int, str, str, str, str], int]
 
@@ -27,6 +28,75 @@ LOG = logging.getLogger("aiosqlite")
 
 
 IsolationLevel = Optional[Literal["DEFERRED", "IMMEDIATE", "EXCLUSIVE"]]
+
+
+class CommitState(str, Enum):
+    """Terminal state of one tracked commit boundary.
+
+    The state is recorded by the worker thread that actually runs
+    ``sqlite3.Connection.commit``, so it stays authoritative even when the
+    asyncio coroutine waiting for the commit was cancelled by a caller
+    timeout.  Cancelling the wait never rolls the transaction back.
+    """
+
+    PENDING = "pending"
+    COMMITTED = "committed"
+    FAILED = "failed"
+
+
+class CommitOutcome:
+    """Thread-safe terminal outcome of a single tracked :meth:`Connection.commit`.
+
+    A caller that times out while awaiting the commit can keep this handle
+    (or look it up again via :meth:`Connection.get_commit_outcome`) and wait
+    for the real result.  The handle is resolved by the worker thread, not by
+    the cancelled waiter.
+    """
+
+    def __init__(self, receipt_id: str) -> None:
+        self.receipt_id = receipt_id
+        self._lock = RLock()
+        self.state = CommitState.PENDING
+        self.exception: Optional[BaseException] = None
+        self._future: Optional[asyncio.Future] = None
+
+    def bind_future(self, future: asyncio.Future) -> None:
+        self._future = future
+
+    def record_committed(self) -> None:
+        with self._lock:
+            self.state = CommitState.COMMITTED
+
+    def record_failure(self, exc: BaseException) -> None:
+        with self._lock:
+            self.state = CommitState.FAILED
+            self.exception = exc
+
+    @property
+    def done(self) -> bool:
+        return self.state is not CommitState.PENDING
+
+    @property
+    def committed(self) -> bool:
+        return self.state is CommitState.COMMITTED
+
+    async def wait(self, timeout: Optional[float] = None) -> "CommitOutcome":
+        """Wait for the worker to finish the commit, shielded from cancellation."""
+        if self._future is None:
+            # Should only happen if the outcome was constructed externally;
+            # fall back to polling so callers always get a usable answer.
+            while not self.done:
+                await asyncio.sleep(0.002)
+            return self
+        return await asyncio.wait_for(asyncio.shield(self._future), timeout)
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "receipt_id": self.receipt_id,
+                "state": self.state.value,
+                "error": repr(self.exception) if self.exception is not None else None,
+            }
 
 
 def set_result(fut: asyncio.Future, result: Any) -> None:
@@ -88,6 +158,10 @@ class Connection:
         self._tx: _TxQueue = SimpleQueue()
         self._iter_chunk_size = iter_chunk_size
         self._thread = Thread(target=_connection_worker_thread, args=(self._tx,))
+        self._commit_outcomes: dict[str, CommitOutcome] = {}
+        self._commit_outcomes_lock = RLock()
+        self._commit_counter = 0
+        self._last_commit_outcome: Optional[CommitOutcome] = None
 
         if loop is not None:
             warn(
@@ -157,7 +231,12 @@ class Connection:
 
         self._tx.put_nowait((future, function))
 
-        return await future
+        # Shield the worker future: cancelling the coroutine that awaits this
+        # call (for example an asyncio timeout) must not cancel the future the
+        # worker thread resolves.  The queued function still runs to completion
+        # and its real result/exception stays observable via the future and
+        # any registered commit outcome.
+        return await asyncio.shield(future)
 
     async def _connect(self) -> "Connection":
         """Connect to the actual sqlite database."""
@@ -188,9 +267,71 @@ class Connection:
         """Create an aiosqlite cursor wrapping a sqlite3 cursor object."""
         return Cursor(self, await self._execute(self._conn.cursor))
 
-    async def commit(self) -> None:
-        """Commit the current transaction."""
-        await self._execute(self._conn.commit)
+    def _register_commit_outcome(self, receipt_id: Optional[str]) -> CommitOutcome:
+        """Return the per-commit outcome handle, creating one if needed."""
+        with self._commit_outcomes_lock:
+            if receipt_id is None:
+                self._commit_counter += 1
+                receipt_id = f"commit-{self._commit_counter}"
+            outcome = self._commit_outcomes.get(receipt_id)
+            if outcome is None:
+                outcome = CommitOutcome(receipt_id)
+                self._commit_outcomes[receipt_id] = outcome
+            self._last_commit_outcome = outcome
+            return outcome
+
+    @property
+    def last_commit_outcome(self) -> Optional[CommitOutcome]:
+        """Outcome of the most recent :meth:`commit` on this connection."""
+        with self._commit_outcomes_lock:
+            return self._last_commit_outcome
+
+    def get_commit_outcome(self, receipt_id: str) -> Optional[CommitOutcome]:
+        """Look up the tracked outcome of a commit by its receipt id.
+
+        Returns ``None`` when no commit was registered under that id on this
+        connection (for example after a process restart).
+        """
+        with self._commit_outcomes_lock:
+            return self._commit_outcomes.get(receipt_id)
+
+    def commit_outcomes(self) -> dict[str, CommitOutcome]:
+        """Return a snapshot of all tracked commit outcomes on this connection."""
+        with self._commit_outcomes_lock:
+            return dict(self._commit_outcomes)
+
+    async def commit(self, *, receipt_id: Optional[str] = None) -> CommitOutcome:
+        """Commit the current transaction.
+
+        The commit runs on the connection's worker thread.  If the awaiting
+        coroutine is cancelled (for example by a caller timeout), the commit
+        is *not* cancelled: SQLite keeps committing and the returned
+        :class:`CommitOutcome` remains queryable through
+        :meth:`get_commit_outcome` and resolves to ``committed`` or ``failed``
+        with the real terminal state.
+
+        Pass ``receipt_id`` to associate the commit with a business request id
+        so the outcome can be reconciled after a timeout or restart.
+        """
+        outcome = self._register_commit_outcome(receipt_id)
+        loop = asyncio.get_event_loop()
+        if outcome._future is None:
+            outcome.bind_future(loop.create_future())
+
+        def commit_boundary() -> None:
+            try:
+                self._conn.commit()
+            except BaseException as exc:  # noqa B036 - recorded for the caller
+                outcome.record_failure(exc)
+                if outcome._future is not None and not outcome._future.done():
+                    loop.call_soon_threadsafe(set_exception, outcome._future, exc)
+                raise
+            outcome.record_committed()
+            if outcome._future is not None and not outcome._future.done():
+                loop.call_soon_threadsafe(set_result, outcome._future, outcome)
+
+        await self._execute(commit_boundary)
+        return outcome
 
     async def rollback(self) -> None:
         """Roll back the current transaction."""
