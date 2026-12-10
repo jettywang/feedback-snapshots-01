@@ -51,6 +51,7 @@ from dulwich.pack import (
     PackFileDisappeared,
     PackIndex3,
     PackStreamReader,
+    ReusedDeltaChecksumMismatch,
     UnpackedObject,
     UnresolvedDeltas,
     _apply_delta_py,
@@ -61,11 +62,13 @@ from dulwich.pack import (
     compute_file_sha,
     create_delta,
     deltify_pack_objects,
+    find_reusable_deltas,
     load_pack_index,
     read_zlib_chunks,
     unpack_object,
     unpack_object_at,
     write_pack,
+    write_pack_from_container,
     write_pack_header,
     write_pack_index,
     write_pack_index_v1,
@@ -1805,6 +1808,181 @@ class DeltifyTests(TestCase):
             ],
             list(deltify_pack_objects([(b1, b""), (b2, b"")])),
         )
+
+
+class ReusableDeltaVerificationTests(TestCase):
+    """Reusing stored deltas must not copy corrupt source objects."""
+
+    def _pack_with_delta(self, base_content, delta_content):
+        f = BytesIO()
+        entries = build_pack(
+            f,
+            [
+                (Blob.type_num, base_content),
+                (OFS_DELTA, (0, delta_content)),
+            ],
+        )
+        data = PackData(
+            "healthy.pack",
+            file=BytesIO(f.getvalue()),
+            object_format=DEFAULT_OBJECT_FORMAT,
+        )
+        index = MemoryPackIndex.for_pack(data)
+        pack = Pack.from_objects(data, index)
+        self.addCleanup(pack.close)
+        return pack, entries
+
+    def _stale_index_pack(self, healthy_spec, corrupt_spec):
+        """Pair a healthy index with corrupt, same-layout pack data."""
+        healthy = BytesIO()
+        healthy_entries = build_pack(healthy, healthy_spec)
+        index = MemoryPackIndex.for_pack(
+            PackData(
+                "index.pack",
+                file=BytesIO(healthy.getvalue()),
+                object_format=DEFAULT_OBJECT_FORMAT,
+            )
+        )
+        corrupt = BytesIO()
+        build_pack(corrupt, corrupt_spec)
+        data = PackData(
+            "corrupt.pack",
+            file=corrupt,
+            object_format=DEFAULT_OBJECT_FORMAT,
+        )
+        # Bypass the trailer cross-check: the corruption here is object-level,
+        # with an otherwise readable index (the "index readable, base object
+        # not fully on disk" condition).
+        pack = Pack("", object_format=DEFAULT_OBJECT_FORMAT)
+        pack._data = data
+        pack._data_load = None
+        pack._idx = index
+        pack._idx_load = None
+        self.addCleanup(pack.close)
+        return pack, healthy_entries
+
+    def test_healthy_pack_reuses_delta(self) -> None:
+        base = b"blob base content v1"
+        child = b"blob base content v2 with more text"
+        pack, entries = self._pack_with_delta(base, child)
+        ids = {entries[0][3].hex().encode(), entries[1][3].hex().encode()}
+        reused = list(find_reusable_deltas(pack, ids))
+        self.assertEqual(1, len(reused))
+        self.assertEqual(REF_DELTA, reused[0].pack_type_num)
+        self.assertEqual(entries[1][3], reused[0].sha())
+
+    def test_corrupt_base_is_rejected(self) -> None:
+        base = b"blob base content v1"
+        child = b"blob base content v2 with more text"
+        pack, entries = self._stale_index_pack(
+            [(Blob.type_num, base), (OFS_DELTA, (0, child))],
+            # Same length so the delta still applies; only the hash differs.
+            [(Blob.type_num, b"blob BASE content v1"), (OFS_DELTA, (0, child))],
+        )
+        base_sha, delta_sha = entries[0][3], entries[1][3]
+        ids = {base_sha.hex().encode(), delta_sha.hex().encode()}
+        with self.assertRaises(ReusedDeltaChecksumMismatch) as ctx:
+            list(find_reusable_deltas(pack, ids))
+        # The error names the corrupt base object and the delta that depends
+        # on it, so the failure points at both the object and its dependency.
+        self.assertEqual(base_sha, ctx.exception.object_sha)
+        self.assertEqual([delta_sha], ctx.exception.base_shas)
+
+    def test_corrupt_delta_is_rejected(self) -> None:
+        base = b"blob base content v1"
+        healthy = BytesIO()
+        entries = build_pack(
+            healthy,
+            [(Blob.type_num, base), (OFS_DELTA, (0, b"blob base content v2"))],
+        )
+        index = MemoryPackIndex.for_pack(
+            PackData(
+                "index.pack",
+                file=BytesIO(healthy.getvalue()),
+                object_format=DEFAULT_OBJECT_FORMAT,
+            )
+        )
+        # Same base, delta now resolves to different content.
+        corrupt_delta = list(create_delta(base, b"blob base content v9 DIFFERENT!!"))
+        corrupt = BytesIO()
+        from dulwich.tests.utils import SHA1Writer, write_pack_header, write_pack_object
+
+        writer = SHA1Writer(corrupt)
+        write_pack_header(writer.write, 2)
+        write_pack_object(
+            writer.write,
+            Blob.type_num,
+            base,
+            object_format=DEFAULT_OBJECT_FORMAT,
+        )
+        write_pack_object(
+            writer.write,
+            REF_DELTA,
+            (entries[0][3], corrupt_delta),
+            object_format=DEFAULT_OBJECT_FORMAT,
+        )
+        writer.write_sha()
+        corrupt.seek(0)
+        data = PackData(
+            "corrupt.pack", file=corrupt, object_format=DEFAULT_OBJECT_FORMAT
+        )
+        pack = Pack("", object_format=DEFAULT_OBJECT_FORMAT)
+        pack._data = data
+        pack._data_load = None
+        pack._idx = index
+        pack._idx_load = None
+        self.addCleanup(pack.close)
+        ids = {entries[0][3].hex().encode(), entries[1][3].hex().encode()}
+        with self.assertRaises(ReusedDeltaChecksumMismatch):
+            list(find_reusable_deltas(pack, ids))
+
+    def test_repack_does_not_publish_unrecoverable_pack(self) -> None:
+        base = b"blob base content v1"
+        child = b"blob base content v2 with more text"
+        pack, entries = self._stale_index_pack(
+            [(Blob.type_num, base), (OFS_DELTA, (0, child))],
+            [(Blob.type_num, b"blob BASE content v1"), (OFS_DELTA, (0, child))],
+        )
+        ids = [
+            (entries[0][3].hex().encode(), None),
+            (entries[1][3].hex().encode(), None),
+        ]
+        out = BytesIO()
+        with self.assertRaises(ChecksumMismatch):
+            write_pack_from_container(
+                out, pack, ids, object_format=DEFAULT_OBJECT_FORMAT
+            )
+
+    def test_external_base_delta_still_reused(self) -> None:
+        base = Blob.from_string(b"yummy data")
+        child = Blob.from_string(b"more yummy data")
+        delta = UnpackedObject(
+            REF_DELTA,
+            delta_base=hex_to_sha(base.id),
+            sha=hex_to_sha(child.id),
+            decomp_chunks=[b"x"],
+        )
+
+        class Container:
+            def __getitem__(self, hexsha):
+                if hexsha == child.id:
+                    return child
+                raise KeyError(hexsha)
+
+            def iter_unpacked_subset(
+                self,
+                shas,
+                *,
+                include_comp=False,
+                allow_missing=False,
+                convert_ofs_delta=True,
+            ):
+                yield delta
+
+        reused = list(
+            find_reusable_deltas(Container(), {child.id}, other_haves={base.id})
+        )
+        self.assertEqual([delta], reused)
 
 
 class TestPackStreamReader(TestCase):

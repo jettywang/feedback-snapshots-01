@@ -447,6 +447,60 @@ class DiskObjectStoreTests(PackBasedObjectStoreTests, TestCase):
         ]
         self.assertEqual([], leftover)
 
+    def test_repack_rejects_corrupt_delta_base(self) -> None:
+        """A readable index over a damaged base object must not be repacked.
+
+        Simulates an interrupted write: the ``.idx`` is intact and the object
+        is still parseable, but the base blob's content no longer hashes to the
+        SHA the index records. Reusing its delta would publish an unrecoverable
+        pack, so the repack must raise instead and leave no new pack behind.
+        """
+        original = b"blob base content v1"
+        tampered = b"blob BASE content v1"  # same length, different hash
+        f = BytesIO()
+        entries = build_pack(
+            f,
+            [
+                (Blob.type_num, original),
+                (OFS_DELTA, (0, b"blob base content v2 with more text")),
+            ],
+        )
+        base_sha = entries[0][3]
+        pack_file, commit, abort = self.store.add_pack()
+        try:
+            pack_file.write(f.getvalue())
+            pack = commit()
+        except BaseException:
+            abort()
+            raise
+
+        # Replace the .pack with one carrying a tampered base but keep the
+        # original, still-readable .idx.
+        pack_path = pack._data_path
+        os.chmod(pack_path, stat.S_IREAD | stat.S_IWRITE)
+        corrupt = BytesIO()
+        build_pack(
+            corrupt,
+            [
+                (Blob.type_num, tampered),
+                (OFS_DELTA, (0, b"blob base content v2 with more text")),
+            ],
+        )
+        with open(pack_path, "wb") as out:
+            out.write(corrupt.getvalue())
+        self.store._update_pack_cache()
+        corrupt_pack = next(p for p in self.store.packs if p.name() == pack.name())
+
+        ids = [(entry[3].hex().encode(), None) for entry in entries]
+        with self.assertRaises(ChecksumMismatch) as ctx:
+            dulwich.pack.write_pack_from_container(
+                BytesIO(),
+                corrupt_pack,
+                ids,
+                object_format=self.store.object_format,
+            )
+        self.assertEqual(base_sha.hex().encode(), ctx.exception.expected.encode())
+
     def test_add_alternate_path(self) -> None:
         store = DiskObjectStore(self.store_dir)
         self.assertEqual([], list(store._read_alternate_paths()))

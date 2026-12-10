@@ -65,6 +65,7 @@ __all__ = [
     "PackedObjectContainer",
     "ProgressFn",
     "ResolveExtRefFn",
+    "ReusedDeltaChecksumMismatch",
     "SHA1Reader",
     "SHA1Writer",
     "UnpackedObject",
@@ -292,6 +293,43 @@ class UnresolvedDeltas(Exception):
 
 class DeltaCycle(UnresolvedDeltas):
     """A pack's delta chain references itself and cannot be resolved."""
+
+
+class ReusedDeltaChecksumMismatch(ChecksumMismatch):
+    """A delta considered for reuse resolves to content its source mislabels.
+
+    The source pack's index is readable, but the object (or one of the delta
+    bases it depends on) does not hash to the SHA recorded in that index.
+    Reusing the stored delta would publish a new pack whose base and delta can
+    no longer be reconciled, so the caller must fall back to re-reading the
+    object from a healthy source instead of reusing the delta.
+
+    Attributes:
+      object_sha: The SHA the source index claims for the offending object.
+      base_shas: SHAs of the delta bases the object depends on, when known.
+    """
+
+    def __init__(
+        self,
+        expected: bytes | str,
+        got: bytes | str,
+        *,
+        object_sha: bytes | None = None,
+        base_shas: Sequence[bytes] | None = None,
+        extra: str | None = None,
+    ) -> None:
+        """Initialize a ReusedDeltaChecksumMismatch.
+
+        Args:
+          expected: The SHA recorded in the source index.
+          got: The SHA actually produced by the stored content.
+          object_sha: SHA of the object that failed verification.
+          base_shas: SHAs of the delta bases the object depends on.
+          extra: Optional additional error information.
+        """
+        super().__init__(expected, got, extra=extra)
+        self.object_sha = object_sha
+        self.base_shas: list[bytes] = list(base_shas) if base_shas else []
 
 
 class ObjectContainer(Protocol):
@@ -3652,26 +3690,213 @@ def write_pack_header(
         write_fn(chunk)
 
 
+def _find_reusable_deltas_resolved(
+    container: PackedObjectContainer,
+    object_ids: Set[ObjectID],
+    other_haves: Set[ObjectID],
+    fast_resolve: Callable[..., Iterator[UnpackedObject]],
+    verified_shas: dict[ObjectID, bytes | None],
+    *,
+    progress: Callable[..., None] | None = None,
+) -> Iterator[UnpackedObject]:
+    """Reusable-delta scan backed by a single-inflation resolved walk.
+
+    This mirrors :func:`find_reusable_deltas` but reads each object exactly
+    once via ``fast_resolve`` (an :meth:`Pack.iter_resolved_unpacked_subset`
+    compatible callable), so delta content is available for verification
+    without a second read. The raw delta bytes are preserved on each yielded
+    record, allowing verbatim delta reuse in the new pack.
+    """
+    hash_func = container.data.object_format.hash_func  # type: ignore[attr-defined]
+
+    def base_of(unpacked: UnpackedObject) -> RawObjectID:
+        """Return the binary SHA of an unpacked object's delta base."""
+        if isinstance(unpacked.delta_base, bytes):
+            return RawObjectID(unpacked.delta_base)
+        assert unpacked.offset is not None and isinstance(unpacked.delta_base, int)
+        return RawObjectID(
+            container.index.object_sha1(  # type: ignore[attr-defined]
+                unpacked.offset - unpacked.delta_base
+            )
+        )
+
+    # Phase 1: resolve and hash every requested object in one walk. The digest
+    # is cached for the full-object fallback, and a reverse map records which
+    # deltas depend on each object so a corrupt base's error can name them.
+    resolved_records: list[UnpackedObject] = []
+    dependents: dict[ObjectID, list[bytes]] = {}
+    for i, unpacked in enumerate(fast_resolve(object_ids)):
+        if progress is not None and i % 1000 == 0:
+            progress(f"checking for reusable deltas: {i}/{len(object_ids)}\r".encode())
+        object_hexsha = sha_to_hex(unpacked.sha())
+        assert unpacked.obj_type_num is not None and unpacked.obj_chunks is not None
+        verified_shas[object_hexsha] = obj_sha(
+            unpacked.obj_type_num, unpacked.obj_chunks, hash_func
+        )
+        if unpacked.pack_type_num in DELTA_TYPES:
+            dependents.setdefault(sha_to_hex(base_of(unpacked)), []).append(
+                hex_to_sha(object_hexsha)
+            )
+        resolved_records.append(unpacked)
+
+    # Phase 2: verify and emit only the reusable deltas, attaching the concrete
+    # base/dependency context to any checksum failure.
+    reused = 0
+    for unpacked in resolved_records:
+        object_hexsha = sha_to_hex(unpacked.sha())
+        expected = hex_to_sha(object_hexsha)
+        got = verified_shas[object_hexsha]
+        if got != expected:
+            base_shas = dependents.get(object_hexsha, [])
+            raise ReusedDeltaChecksumMismatch(
+                expected,
+                got if got is not None else "<missing>",
+                object_sha=expected,
+                base_shas=base_shas,
+                extra=(
+                    "stored object does not reproduce its recorded SHA; the "
+                    "source pack is corrupt or incompletely written"
+                ),
+            )
+        if unpacked.pack_type_num not in DELTA_TYPES:
+            continue
+        if unpacked.pack_type_num == OFS_DELTA:
+            # The resolved walk keeps offset bases; the writer needs a ref base.
+            unpacked.delta_base = base_of(unpacked)
+            unpacked.pack_type_num = REF_DELTA
+        base_hexsha = sha_to_hex(RawObjectID(unpacked.delta_base))  # type: ignore
+        if base_hexsha not in object_ids and base_hexsha not in other_haves:
+            continue
+        # A corrupt local base is reported against the delta that needs it.
+        base_got = verified_shas.get(base_hexsha)
+        if base_got is not None and base_got != hex_to_sha(base_hexsha):
+            raise ReusedDeltaChecksumMismatch(
+                hex_to_sha(base_hexsha),
+                base_got,
+                object_sha=hex_to_sha(base_hexsha),
+                base_shas=[hex_to_sha(object_hexsha)],
+                extra=(
+                    "delta base object does not reproduce its recorded SHA; "
+                    "the source pack is corrupt or incompletely written"
+                ),
+            )
+        yield unpacked
+        reused += 1
+    if progress is not None:
+        progress((f"found {reused} deltas to reuse\n").encode())
+
+
 def find_reusable_deltas(
     container: PackedObjectContainer,
     object_ids: Set[ObjectID],
     *,
     other_haves: Set[ObjectID] | None = None,
+    verified_shas: dict[ObjectID, bytes | None] | None = None,
+    resolved_objects: dict[ObjectID, ShaFile] | None = None,
     progress: Callable[..., None] | None = None,
 ) -> Iterator[UnpackedObject]:
     """Find deltas in a pack that can be reused.
+
+    A delta is only yielded when every object it depends on reproduces the
+    SHA recorded in the source container. A readable source index with a base
+    object that was never fully written otherwise labels otherwise-valid
+    content with the wrong SHA; reusing its delta would publish a pack whose
+    delta can no longer be reconciled with its base. Such candidates raise
+    :class:`ReusedDeltaChecksumMismatch` naming the offending object and the
+    delta bases it depends on, and callers fall back to re-reading the object
+    from a healthy source instead.
+
+    Content SHAs are recomputed from materialised objects rather than trusted
+    from the source index. ``verified_shas`` caches those digests by hex id and
+    ``resolved_objects`` caches the materialised objects, so a base shared by
+    many deltas is resolved once and the caller's full-object fallback reuses
+    the same objects instead of inflating them twice.
 
     Args:
       container: Pack container to search for deltas
       object_ids: Set of object IDs to find deltas for
       other_haves: Set of other object IDs we have
+      verified_shas: Optional cache of hex id -> recomputed content SHA
+        (``None`` marks an object that could not be read). Shared with the
+        caller to avoid re-reading the same objects.
+      resolved_objects: Optional cache of hex id -> materialised ShaFile.
+        Shared with the caller's full-object fallback.
       progress: Optional progress reporting callback
 
-    Returns:
-      Iterator of UnpackedObject entries that can be reused
+    Yields:
+      UnpackedObject delta entries that can safely be reused
+
+    Raises:
+      ReusedDeltaChecksumMismatch: If a candidate delta or one of its local
+        bases does not hash to the SHA claimed by the source container.
     """
     if other_haves is None:
         other_haves = set()
+    if verified_shas is None:
+        verified_shas = {}
+    if resolved_objects is None:
+        resolved_objects = {}
+
+    fast_resolve = getattr(container, "iter_resolved_unpacked_subset", None)
+    if fast_resolve is not None:
+        yield from _find_reusable_deltas_resolved(
+            container,
+            object_ids,
+            other_haves,
+            fast_resolve,
+            verified_shas,
+            progress=progress,
+        )
+        return
+
+    def materialise(hexsha: ObjectID) -> ShaFile | None:
+        """Resolve and cache one object, or ``None`` if it cannot be read."""
+        if hexsha not in resolved_objects:
+            try:
+                resolved_objects[hexsha] = container[hexsha]
+            except KeyError:
+                resolved_objects[hexsha] = None  # type: ignore[assignment]
+        return resolved_objects[hexsha]
+
+    def actual_sha(hexsha: ObjectID) -> bytes | None:
+        """Recompute the content SHA for one object.
+
+        The SHA recorded by the source index is not trustworthy here, so the
+        digest is recomputed from materialised content. Results are cached so a
+        base shared by many deltas, and the caller's full-object fallback, each
+        resolve and hash an object at most once.
+        """
+        if hexsha not in verified_shas:
+            obj = materialise(hexsha)
+            if obj is None:
+                verified_shas[hexsha] = None
+            else:
+                verified_shas[hexsha] = obj_sha(
+                    obj.type_num,
+                    obj.as_raw_chunks(),
+                    obj.object_format.hash_func,
+                )
+        return verified_shas[hexsha]
+
+    def require_matches(hexsha: ObjectID, *, base_shas: list[bytes]) -> None:
+        """Raise unless stored content reproduces the recorded SHA."""
+        got = actual_sha(hexsha)
+        expected = hex_to_sha(hexsha)
+        if got != expected:
+            got_value: bytes | str = (
+                sha_to_hex(RawObjectID(got)) if got is not None else "<missing>"
+            )
+            raise ReusedDeltaChecksumMismatch(
+                expected,
+                got_value,
+                object_sha=expected,
+                base_shas=base_shas,
+                extra=(
+                    "stored object does not reproduce its recorded SHA; the "
+                    "source pack is corrupt or incompletely written"
+                ),
+            )
+
     reused = 0
     for i, unpacked in enumerate(
         container.iter_unpacked_subset(
@@ -3680,11 +3905,29 @@ def find_reusable_deltas(
     ):
         if progress is not None and i % 1000 == 0:
             progress(f"checking for reusable deltas: {i}/{len(object_ids)}\r".encode())
-        if unpacked.pack_type_num == REF_DELTA:
-            hexsha = sha_to_hex(unpacked.delta_base)  # type: ignore
-            if hexsha in object_ids or hexsha in other_haves:
-                yield unpacked
-                reused += 1
+        if unpacked.pack_type_num != REF_DELTA:
+            continue
+        base_hexsha = sha_to_hex(unpacked.delta_base)  # type: ignore
+        if base_hexsha not in object_ids and base_hexsha not in other_haves:
+            continue
+        object_hexsha = sha_to_hex(unpacked.sha())
+        # Track the local dependencies so a failure names both the corrupt
+        # object and the base the delta needs. Bases in ``other_haves`` live on
+        # the receiver rather than in this container, so they cannot be checked
+        # here; verify every object the container itself is about to emit.
+        base_shas: list[bytes] = [hex_to_sha(base_hexsha)]
+        if base_hexsha in object_ids:
+            # Verify the local base. When it is itself a delta it is also a
+            # candidate elsewhere, so its digest is usually already cached; a
+            # full base is materialised by the full-object fallback anyway.
+            require_matches(base_hexsha, base_shas=base_shas)
+        # Always verify the delta's own materialised content. The destination
+        # pack indexer would recompute the SHA regardless; doing it here gives
+        # an early, specific error naming the object and its dependency instead
+        # of silently renaming it further down the pipeline.
+        require_matches(object_hexsha, base_shas=base_shas)
+        yield unpacked
+        reused += 1
     if progress is not None:
         progress((f"found {reused} deltas to reuse\n").encode())
 
@@ -3867,10 +4110,31 @@ def generate_unpacked_objects(
     Returns: Tuples with (type_num, hexdigest, delta base, object chunks)
     """
     todo = dict(object_ids)
+    # Shared between delta verification and the full-object fallback so each
+    # object is materialised and hashed at most once.
+    verified_shas: dict[ObjectID, bytes | None] = {}
+    resolved_objects: dict[ObjectID, ShaFile] = {}
     if reuse_deltas:
-        for unpack in find_reusable_deltas(
-            container, set(todo), other_haves=other_haves, progress=progress
-        ):
+        reusable = find_reusable_deltas(
+            container,
+            set(todo),
+            other_haves=other_haves,
+            verified_shas=verified_shas,
+            resolved_objects=resolved_objects,
+            progress=progress,
+        )
+        while True:
+            try:
+                unpack = next(reusable)
+            except StopIteration:
+                break
+            except ReusedDeltaChecksumMismatch:
+                # The source object (or a base it deltas against) does not
+                # reproduce the SHA its index claims, so reusing its delta would
+                # publish an unrecoverable pack. Leave every affected id in
+                # ``todo`` so the fallback below re-reads and re-verifies the
+                # content instead of trusting the corrupt source.
+                continue
             del todo[sha_to_hex(RawObjectID(unpack.sha()))]
             yield unpack
     if deltify is None:
@@ -3889,7 +4153,13 @@ def generate_unpacked_objects(
         )
     else:
         for oid in todo:
-            yield full_unpacked_object(container[oid])
+            obj = resolved_objects.get(oid)
+            if obj is None:
+                # Not pre-resolved (e.g. reuse_deltas was disabled); read now.
+                obj = container[oid]
+            yield verified_full_unpacked_object(
+                obj, expected_sha=verified_shas.get(oid)
+            )
 
 
 def full_unpacked_object(o: ShaFile) -> UnpackedObject:
@@ -3907,6 +4177,52 @@ def full_unpacked_object(o: ShaFile) -> UnpackedObject:
         crc32=None,
         decomp_chunks=o.as_raw_chunks(),
         sha=o.sha().digest(),
+    )
+
+
+def verified_full_unpacked_object(
+    o: ShaFile, expected_sha: bytes | None = None
+) -> UnpackedObject:
+    """Create a full UnpackedObject, rejecting content mislabelled by its SHA.
+
+    Objects read from a pack carry the SHA recorded by that pack's index
+    without it being checked. When delta reuse is declined because the source
+    is corrupt, the full-object fallback must not simply copy that trusted
+    name: doing so would publish an object whose content hashes to something
+    else. This recomputes the digest from the materialised content and raises
+    on any disagreement before the object reaches a new pack.
+
+    Args:
+      o: ShaFile object to convert
+      expected_sha: A content digest already recomputed by the caller for this
+        same object. When supplied it is reused instead of hashing the content
+        again, keeping a healthy repack within one inflation/hash per object.
+
+    Returns:
+      UnpackedObject with full object data and a verified SHA
+
+    Raises:
+      ChecksumMismatch: If the object's content does not hash to its recorded
+        SHA.
+    """
+    recorded = o.sha().digest()
+    if expected_sha is None:
+        expected_sha = obj_sha(o.type_num, o.as_raw_chunks(), o.object_format.hash_func)
+    if expected_sha != recorded:
+        raise ChecksumMismatch(
+            RawObjectID(recorded),
+            RawObjectID(expected_sha),
+            extra=(
+                "object content does not match its recorded SHA; refusing to "
+                "repack a corrupt or incompletely written source object"
+            ),
+        )
+    return UnpackedObject(
+        o.type_num,
+        delta_base=None,
+        crc32=None,
+        decomp_chunks=o.as_raw_chunks(),
+        sha=expected_sha,
     )
 
 
@@ -4932,6 +5248,83 @@ class Pack:
         assert not ofs_pending
         if not allow_missing and todo:
             raise UnresolvedDeltas(list(todo))
+
+    def iter_resolved_unpacked_subset(
+        self, shas: Iterable[ObjectID | RawObjectID]
+    ) -> Iterator[UnpackedObject]:
+        """Iterate a subset with delta content materialised, one inflate each.
+
+        Objects are walked in pack order, so an offset delta's base has already
+        been seen. Each object's zlib stream is therefore inflated exactly
+        once: full objects keep their payload, while deltas are resolved by
+        applying their (already inflated) instructions to the cached base
+        content. Every yielded object has both ``decomp_chunks`` (the raw delta
+        bytes, preserved so it can still be reused verbatim) and, for deltas,
+        ``obj_type_num`` / ``obj_chunks`` set to the materialised result.
+
+        Args:
+          shas: Iterable of object SHAs (hex) to include.
+
+        Yields:
+          UnpackedObject entries, including resolved content for deltas.
+        """
+        hex_length = self.object_format.hex_length
+
+        def as_hex(sha: ObjectID | RawObjectID) -> ObjectID:
+            if len(sha) == hex_length:
+                return ObjectID(sha)
+            return sha_to_hex(RawObjectID(sha))
+
+        wanted = {as_hex(s) for s in shas}
+        # offset -> (resolved type, resolved content)
+        resolved: dict[int, tuple[int, list[bytes]]] = {}
+        for unpacked in self.iter_unpacked():
+            assert unpacked.offset is not None
+            offset = unpacked.offset
+            if unpacked.pack_type_num == OFS_DELTA:
+                assert isinstance(unpacked.delta_base, int)
+                base_type, base_chunks = resolved[offset - unpacked.delta_base]
+            elif unpacked.pack_type_num == REF_DELTA:
+                assert isinstance(unpacked.delta_base, bytes)
+                base_type, base_chunks = self._resolve_ref_base(
+                    RawObjectID(unpacked.delta_base)
+                )
+            else:
+                resolved[offset] = (
+                    unpacked.pack_type_num,
+                    unpacked.decomp_chunks,
+                )
+                if sha_to_hex(RawObjectID(unpacked.sha())) in wanted:
+                    yield unpacked
+                continue
+            unpacked.obj_type_num = base_type
+            unpacked.obj_chunks = apply_delta(base_chunks, unpacked.decomp_chunks)
+            resolved[offset] = (base_type, unpacked.obj_chunks)
+            if sha_to_hex(RawObjectID(unpacked.sha())) in wanted:
+                yield unpacked
+
+    def _resolve_ref_base(
+        self, base_sha: RawObjectID
+    ) -> tuple[int, list[bytes]]:
+        """Resolve a REF_DELTA base to its type and raw content."""
+        try:
+            base_offset = self.index.object_offset(base_sha)
+        except KeyError:
+            if self.resolve_ext_ref is None:
+                raise
+            base_type, base_data = self.resolve_ext_ref(base_sha)
+            if isinstance(base_data, bytes):
+                return base_type, [base_data]
+            return base_type, base_data
+        base_type, base_obj = self.data.get_object_at(base_offset)
+        resolved_type, resolved_chunks = self.resolve_object(
+            base_offset, base_type, base_obj
+        )
+        if isinstance(resolved_chunks, bytes):
+            return resolved_type, [resolved_chunks]
+        if isinstance(resolved_chunks, tuple):
+            return resolved_type, list(resolved_chunks[1])
+        return resolved_type, resolved_chunks
 
     def iter_unpacked(self, include_comp: bool = False) -> Iterator[UnpackedObject]:
         """Iterate over all unpacked objects in this pack."""
