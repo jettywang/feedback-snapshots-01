@@ -3020,7 +3020,7 @@ gzfile_check_footer(struct gzfile *gz, VALUE outbuf)
 {
     unsigned long crc, length;
 
-    gz->z.flags |= GZFILE_FLAG_FOOTER_FINISHED;
+    if (gz->z.flags & GZFILE_FLAG_FOOTER_FINISHED) return;
 
     /* 8 is the size of gzip footer */
     if (!gzfile_read_raw_ensure(gz, 8, outbuf)) {
@@ -3030,15 +3030,20 @@ gzfile_check_footer(struct gzfile *gz, VALUE outbuf)
     crc = gzfile_get32((Bytef*)RSTRING_PTR(gz->z.input));
     length = gzfile_get32((Bytef*)RSTRING_PTR(gz->z.input) + 4);
 
-    gz->z.stream.total_in += 8;  /* to rewind correctly */
-    zstream_discard_input(&gz->z, 8);
-
     if (gz->crc != crc) {
 	rb_raise(cCRCError, "invalid compressed data -- crc error");
     }
     if ((uint32_t)gz->z.stream.total_out != length) {
 	rb_raise(cLengthError, "invalid compressed data -- length error");
     }
+
+    /* Consume the footer and mark it verified only after every check has
+     * passed.  Marking it early would let a later read or close treat a
+     * failed verification as success, because GZFILE_FLAG_FOOTER_FINISHED
+     * suppresses the retry. */
+    gz->z.stream.total_in += 8;  /* to rewind correctly */
+    zstream_discard_input(&gz->z, 8);
+    gz->z.flags |= GZFILE_FLAG_FOOTER_FINISHED;
 }
 
 static void
@@ -3748,6 +3753,13 @@ rb_gzfile_closed_p(VALUE obj)
  * Document-method: Zlib::GzipFile#eof?
  *
  * Returns +true+ or +false+ whether the stream has reached the end.
+ *
+ * Reaching the end of the deflated data is not the same as a verified end of
+ * the member: the gzip footer is checked before +true+ is returned, so a
+ * missing or corrupt footer raises Zlib::GzipFile::NoFooter,
+ * Zlib::GzipFile::CRCError or Zlib::GzipFile::LengthError instead of being
+ * reported as a successful end.  A valid member with no data at all also
+ * returns +true+.
  */
 static VALUE
 rb_gzfile_eof_p(VALUE obj)
@@ -3756,7 +3768,9 @@ rb_gzfile_eof_p(VALUE obj)
     while (!ZSTREAM_IS_FINISHED(&gz->z) && ZSTREAM_BUF_FILLED(&gz->z) == 0) {
 	gzfile_read_more(gz, Qnil);
     }
-    return GZFILE_IS_FINISHED(gz) ? Qtrue : Qfalse;
+    if (!GZFILE_IS_FINISHED(gz)) return Qfalse;
+    gzfile_check_footer(gz, Qnil);
+    return Qtrue;
 }
 
 /*
@@ -4102,6 +4116,9 @@ rb_gzwriter_putc(VALUE obj, VALUE ch)
  *   end of file.
  * - When Zlib::GzipReader#unused method is called after the object reaches
  *   the end of file.
+ * - When Zlib::GzipReader#eof? method is called after the object reaches the
+ *   end of the compressed data.  It returns +true+ only after the footer has
+ *   been verified, and raises the same errors otherwise.
  *
  * The rest of the methods are adequately described in their own
  * documentation.

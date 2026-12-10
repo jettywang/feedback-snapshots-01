@@ -1901,6 +1901,110 @@ if defined? Zlib
       }
     end
 
+    # A full read block must not be reported as a verified end: the trailer
+    # checksum is still unread.  readpartial, eof? and unused must agree on
+    # that, whatever the chunk size.
+    def test_eof_after_full_read_without_footer
+      data = "A" * 100
+      gz = Zlib.gzip(data, level: Zlib::NO_COMPRESSION)
+      truncated = gz[0...-8]
+
+      [1, 2, 3, 7, 8, 10, 50, 100, 2048].each do |len|
+        r = Zlib::GzipReader.new(StringIO.new(truncated))
+        delivered = 0
+        while delivered < data.bytesize
+          req = [len, data.bytesize - delivered].min
+          delivered += r.readpartial(req).bytesize
+        end
+        assert_equal(data.bytesize, delivered, "len=#{len}")
+        assert_raise(Zlib::GzipFile::NoFooter, "len=#{len}") { r.eof? }
+        assert_raise(Zlib::GzipFile::NoFooter, "len=#{len}") { r.unused }
+      end
+
+      # An exact first read() that fills its block sizes the same way.
+      [10, 100].each do |len|
+        r = Zlib::GzipReader.new(StringIO.new(truncated))
+        assert_equal(data[0, len], r.read(len), "len=#{len}")
+        assert_equal(data[len..], r.read, "len=#{len}") if len < data.bytesize
+        assert_raise(Zlib::GzipFile::NoFooter, "len=#{len}") { r.eof? }
+      end
+
+      # Asking for more than exists must not confirm success either.
+      [10, 50, 100].each do |len|
+        r = Zlib::GzipReader.new(StringIO.new(truncated))
+        total = 0
+        while total < data.bytesize
+          total += r.read([len, data.bytesize - total].min).bytesize
+        end
+        assert_equal(data.bytesize, total, "len=#{len}")
+        assert_raise(Zlib::GzipFile::NoFooter, "len=#{len}") { r.read(len) }
+        assert_raise(Zlib::GzipFile::NoFooter, "len=#{len}") { r.eof? }
+      end
+    end
+
+    # eof? must not be a success marker: a corrupt trailer is reported, and
+    # the failed verification is not remembered as a successful one.
+    def test_eof_reports_bad_footer
+      gz = Zlib.gzip("hello" * 20)
+
+      bad_crc = gz.dup
+      bad_crc[-8] = (bad_crc[-8].ord ^ 0xff).chr
+      bad_length = gz.dup
+      bad_length[-4] = ((bad_length[-4].ord + 1) & 0xff).chr
+
+      {
+        bad_crc      => Zlib::GzipFile::CRCError,
+        bad_length   => Zlib::GzipFile::LengthError,
+        gz[0...-1]   => Zlib::GzipFile::NoFooter,
+      }.each do |src, error|
+        r = Zlib::GzipReader.new(StringIO.new(src))
+        r.read(100)
+        assert_raise(error) { r.eof? }
+        assert_raise(error) { r.eof? }
+        assert_raise(error) { r.read }
+        assert_raise(error) { r.unused }
+      end
+
+      # No data bytes at all, with a bad footer, is still a bad member.
+      bad_length = Zlib.gzip("").dup
+      bad_length[-4] = ((bad_length[-4].ord + 1) & 0xff).chr
+      r = Zlib::GzipReader.new(StringIO.new(bad_length))
+      assert_raise(Zlib::GzipFile::LengthError) { r.eof? }
+    end
+
+    # A member with no business bytes and a complete footer is valid and
+    # ends normally.
+    def test_eof_empty_member
+      empty = Zlib.gzip("")
+      r = Zlib::GzipReader.new(StringIO.new(empty))
+      assert_predicate(r, :eof?)
+      assert_equal("", r.read)
+      assert_predicate(r, :eof?)
+      assert_nil(r.unused)
+      assert_raise(EOFError) { r.readpartial(1) }
+
+      r = Zlib::GzipReader.new(StringIO.new(empty))
+      assert_equal("", r.read)
+      assert_nothing_raised { r.close }
+
+      truncated = empty[0...-8]
+      r = Zlib::GzipReader.new(StringIO.new(truncated))
+      assert_raise(Zlib::GzipFile::NoFooter) { r.eof? }
+      assert_raise(Zlib::GzipFile::NoFooter) { r.read }
+    end
+
+    # A preview of one block does not confirm the end, while a drain that
+    # reaches the trailer does.
+    def test_eof_preview_does_not_confirm
+      gz = Zlib.gzip("x" * 300, level: Zlib::NO_COMPRESSION)
+      r = Zlib::GzipReader.new(StringIO.new(gz))
+      assert_equal("x" * 10, r.read(10))
+      refute_predicate(r, :eof?)
+      assert_equal("x" * 290, r.read)
+      assert_predicate(r, :eof?)
+      assert_nil(r.unused)
+    end
+
     # Various methods of Zlib::GzipReader failed when to reading files
     # just a few bytes larger than GZFILE_READ_SIZE.
     def test_gzfile_read_size_boundary
