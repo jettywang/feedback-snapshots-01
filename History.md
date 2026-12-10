@@ -17,6 +17,7 @@
   * Validate single-line response header strings ([#4278])
 
 * Bugfixes
+  * Stop waking the reactor in a tight loop for a client kept past its deadline. A wake block that left an expired client registered used to re-arm its timer every pass; it now stays monitored for readiness only, and gets a timer again if a later wake extends its deadline.
   * Count IO threads in the admission gate when `queue_requests` is disabled ([#4174])
   * Accept an empty `Host` header, which RFC 9112 requires clients to send when the target URI has no authority ([#4152])
   * Close HTTP/1.0 keep-alive connections when the response body has no known length ([#4062])

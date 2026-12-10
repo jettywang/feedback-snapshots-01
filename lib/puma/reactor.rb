@@ -35,6 +35,10 @@ module Puma
       @input = Queue.new
       @timeouts = {}.compare_by_identity
       @early_timeouts = {}.compare_by_identity
+      # Clients that are still monitored but whose deadline has already passed
+      # and whose wake block chose to keep them. They must not be re-armed for
+      # a timer wakeup, or the reactor would wake for them again immediately.
+      @timerless = {}.compare_by_identity
       @earliest = nil
       @early_earliest = nil
       @last_timeout_at = 0.0
@@ -140,6 +144,7 @@ module Puma
       # Wakeup all remaining objects on shutdown.
       @early_timeouts.each_key(&@block)
       @timeouts.each_key(&@block)
+      @timerless.each_key(&@block)
       @selector.close
     end
 
@@ -162,6 +167,7 @@ module Puma
       @selector.register(client.to_io, interests(client)).value = client
       @reactor_size += 1
       @reactor_max = @reactor_size if @reactor_max < @reactor_size
+      @timerless.delete(client)
       t_at = client.timeout_at
       if @timeouts.empty? || t_at >= @last_timeout_at
         @earliest = client if @timeouts.empty?
@@ -230,6 +236,7 @@ module Puma
       if @block.call client
         @selector.deregister client.to_io
         @reactor_size -= 1
+        @timerless.delete(client)
         if @timeouts.delete(client)
           @earliest = nil if @earliest.equal?(client)
           @last_timeout_at = 0.0 if @timeouts.empty?
@@ -240,10 +247,27 @@ module Puma
         true
       else
         queued_at = @timeouts[client] || @early_timeouts[client]
-        if queued_at && client.timeout_at < queued_at
+        if !queued_at && @timerless[client]
+          if client.timeout > 0
+            # The block extended the deadline of a client it had kept past
+            # its old one; give it a timer again.
+            @timerless.delete(client)
+            insert_timeout(client)
+            sort_early_timeouts! if @needs_early_sort
+          end
+        elsif queued_at && client.timeout_at < queued_at
           delete_timeout(client)
           insert_timeout(client)
           sort_early_timeouts! if @needs_early_sort
+        elsif queued_at && client.timeout == 0
+          # The block kept the client, but its deadline has already passed.
+          # Stop re-arming its timer: it would otherwise wake the reactor
+          # again immediately, every time, for as long as the connection stays
+          # registered. It keeps its place in the selector, so readiness still
+          # wakes it. If a later wake extends its deadline, it is queued again
+          # by the branch above.
+          delete_timeout(client)
+          @timerless[client] = true
         end
         false
       end

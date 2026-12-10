@@ -302,4 +302,46 @@ class TestReactor < PumaTest
 
     assert_includes err, "boom"
   end
+
+  # A client whose deadline has passed but whose wake block returns false is
+  # still monitored. It must not be re-armed for a timer wakeup, or the reactor
+  # wakes for it again immediately, over and over, for as long as it stays
+  # registered.
+  def test_client_kept_past_its_deadline_does_not_keep_waking_the_reactor
+    io, peer = UNIXSocket.pair
+    @ios << io << peer
+    c = FakeClient.new(io, peer, now - 1.0)
+    kept = 0
+    c.on_wake = lambda do |_client|
+      kept += 1
+      false
+    end
+    add c
+    poll_until("first wake") { kept >= 1 }
+
+    sleep 0.3
+    assert_operator kept, :<=, 2,
+      "a client kept past its deadline woke the reactor #{kept} times"
+
+    peer.write "x"
+    poll_until("readiness still wakes it") { kept >= 3 }
+  end
+
+  # A deadline extended by the wake block after the client was kept past its
+  # old deadline has to get a timer again, so it expires at the new one.
+  def test_client_kept_past_deadline_rearms_when_its_deadline_moves
+    io, peer = UNIXSocket.pair
+    @ios << io << peer
+    c = FakeClient.new(io, peer, now - 1.0)
+    kept = 0
+    c.on_wake = lambda do |client|
+      kept += 1
+      client.timeout_at = now + 0.2 if kept == 1
+      false
+    end
+    add c
+    poll_until("woken after the extended deadline") { kept >= 2 }
+
+    assert_equal 2, kept
+  end
 end
