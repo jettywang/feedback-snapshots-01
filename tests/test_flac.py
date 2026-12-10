@@ -596,6 +596,56 @@ class TFLACBadBlockSize(TestCase):
         self.assertRaises(error, FLAC, self.INVAL_INFO)
 
 
+class TFLACBlockOrder(TestCase):
+    SWAPPED = os.path.join(DATA_DIR, "swapped-block-order.flac")
+    ORIGINAL = os.path.join(DATA_DIR, "silence-44-s.flac")
+
+    def test_swapped_blocks_same_records(self):
+        # the picture and cuesheet blocks are swapped compared to the
+        # original file; all records must come out the same
+        ref = FLAC(self.ORIGINAL)
+        flac = FLAC(self.SWAPPED)
+        self.failUnlessEqual(flac.cuesheet, ref.cuesheet)
+        self.failUnlessEqual(flac.pictures, ref.pictures)
+        self.failUnlessEqual(flac.tags, ref.tags)
+        self.failUnlessEqual(flac.info, ref.info)
+
+
+class TFLACTruncatedPicture(TestCase):
+    TRUNCATED = os.path.join(DATA_DIR, "truncated-picture-block.flac")
+    ORIGINAL = os.path.join(DATA_DIR, "silence-44-s.flac")
+
+    def test_cuesheet_keeps_own_values(self):
+        # the picture's content claims bytes belonging to the following
+        # cuesheet block; the complete cuesheet must survive intact
+        ref = FLAC(self.ORIGINAL)
+        flac = FLAC(self.TRUNCATED)
+        self.failUnlessEqual(flac.cuesheet, ref.cuesheet)
+        self.failUnlessEqual(flac.tags, ref.tags)
+
+    def test_picture_marks_usable_range(self):
+        # the failure stays inside the picture block: only the part of
+        # the picture data within its declared bounds is kept
+        flac = FLAC(self.TRUNCATED)
+        self.failUnlessEqual(len(flac.pictures), 1)
+        pic = flac.pictures[0]
+        self.failUnlessEqual(pic.mime, u"image/png")
+        self.failUnlessEqual(pic.width, 1)
+        self.failUnlessEqual(len(pic.data), 100)
+
+    def test_save_recovered_file(self):
+        filename = get_temp_copy(self.TRUNCATED)
+        try:
+            flac = FLAC(filename)
+            flac.save()
+            reflac = FLAC(self.ORIGINAL)
+            flac2 = FLAC(filename)
+            self.failUnlessEqual(flac2.cuesheet, reflac.cuesheet)
+            self.failUnlessEqual(flac2.pictures, flac.pictures)
+        finally:
+            os.unlink(filename)
+
+
 class TFLACBadBlockSizeWrite(TestCase):
     TOO_SHORT = os.path.join(DATA_DIR, "52-too-short-block-size.flac")
 

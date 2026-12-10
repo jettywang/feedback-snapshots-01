@@ -73,6 +73,17 @@ class StrictFileObject(object):
         return self._fileobj.read(*args)
 
 
+class _LenientFileObject(StrictFileObject):
+    """Like StrictFileObject, but returns short reads instead of raising.
+
+    Used to read the usable part of a metadata block whose content is
+    truncated within its declared bounds.
+    """
+
+    def read(self, size=-1):
+        return self._fileobj.read(size)
+
+
 class MetadataBlock(object):
     """A generic block of FLAC metadata.
 
@@ -698,7 +709,14 @@ class FLAC(mutagen.FileType):
         return (header_data.startswith(b"fLaC") +
                 endswith(filename.lower(), ".flac") * 3)
 
-    def __read_metadata_block(self, fileobj):
+    def __read_metadata_block(self, fileobj, rewinds):
+        """Read one metadata block and append it to self.metadata_blocks.
+
+        Returns True if more blocks follow. Appends a rewind point to
+        `rewinds` for blocks whose declared size can't be trusted, so
+        that a later parse failure can be rolled back to them.
+        """
+
         byte = ord(fileobj.read(1))
         size = to_int_be(fileobj.read(3))
         code = byte & 0x7F
@@ -720,34 +738,112 @@ class FLAC(mutagen.FileType):
             # ..same for the Picture block:
             # https://github.com/quodlibet/mutagen/issues/106
             start = fileobj.tell()
-            block = block_type(fileobj)
+            rewind = (start, size, code, block_type,
+                      len(self.metadata_blocks))
+            try:
+                block = block_type(fileobj)
+            except MutagenError:
+                # The content itself is truncated. The declared size
+                # might still delimit the block, so remember how to
+                # get back here.
+                rewinds.append(rewind)
+                raise
             real_size = fileobj.tell() - start
             if real_size > MetadataBlock._MAX_SIZE:
                 block._invalid_overflow_size = size
+            if real_size > size:
+                # The content claims more than the declared size. If
+                # the declared size was right and the content is
+                # corrupt, we just ate the following blocks; remember
+                # where to rewind to in that case.
+                rewinds.append(rewind)
         else:
             data = fileobj.read(size)
             block = block_type(data)
         block.code = code
 
+        self.__register_metadata_block(block)
+        self.metadata_blocks.append(block)
+        return not last_block
+
+    def __register_metadata_block(self, block):
         if block.code == VCFLACDict.code:
-            if self.tags is None:
+            if self.tags is None and isinstance(block, VCFLACDict):
                 self.tags = block
             else:
                 # https://github.com/quodlibet/mutagen/issues/377
                 # Something writes multiple and metaflac doesn't care
                 pass
         elif block.code == CueSheet.code:
-            if self.cuesheet is None:
+            if self.cuesheet is None and isinstance(block, CueSheet):
                 self.cuesheet = block
             else:
                 raise error("> 1 CueSheet block found")
         elif block.code == SeekTable.code:
-            if self.seektable is None:
+            if self.seektable is None and isinstance(block, SeekTable):
                 self.seektable = block
             else:
                 raise error("> 1 SeekTable block found")
+
+    def __read_metadata_blocks(self, fileobj):
+        rewinds = []
+        try:
+            while self.__read_metadata_block(fileobj, rewinds):
+                pass
+        except MutagenError:
+            if not rewinds:
+                raise
+            self.__recover_metadata_blocks(fileobj, rewinds[0])
+
+    def __recover_metadata_blocks(self, fileobj, rewind):
+        """Recover from a parse failure caused by a block whose content
+        didn't fit its declared size.
+
+        Re-reads that block limited to its declared bounds, keeping
+        whatever usable data it contains, and parses the blocks it hid.
+        If nothing usable remains, the original error is re-raised.
+        """
+
+        start, size, code, block_type, index = rewind
+
+        # Drop the broken block and everything parsed after it
+        dropped = self.metadata_blocks[index:]
+        del self.metadata_blocks[index:]
+        for block in dropped:
+            if block is self.tags:
+                self.tags = None
+            if block is self.cuesheet:
+                self.cuesheet = None
+            if block is self.seektable:
+                self.seektable = None
+
+        # Re-read the broken block within its declared bounds, keeping
+        # the usable part of its content
+        fileobj.seek(start)
+        data = fileobj.tryread(size)
+        try:
+            block = block_type(_LenientFileObject(BytesIO(data)))
+            usable = True
+        except Exception:
+            block = MetadataBlock(data)
+            usable = False
+        block.code = code
+        self.__register_metadata_block(block)
         self.metadata_blocks.append(block)
-        return not last_block
+
+        # Parse the blocks the broken block hid. The file might also
+        # just end here if it was truncated.
+        found = 0
+        while fileobj.tryread(1):
+            fileobj.seek(-1, 1)
+            more = self.__read_metadata_block(fileobj, [])
+            found += 1
+            if not more:
+                break
+
+        if not usable and not found:
+            # Nothing but the broken block; the file is beyond repair
+            raise
 
     def add_tags(self):
         """Add a Vorbis comment block to the file."""
@@ -792,8 +888,7 @@ class FLAC(mutagen.FileType):
 
         fileobj = StrictFileObject(fileobj)
         self.__check_header(fileobj, filething.name)
-        while self.__read_metadata_block(fileobj):
-            pass
+        self.__read_metadata_blocks(fileobj)
 
         try:
             self.info.length
@@ -893,6 +988,20 @@ class FLAC(mutagen.FileType):
                     f.truncate()
 
     def __find_audio_offset(self, fileobj):
+        rewinds = []
+        try:
+            return self.__skip_metadata_blocks(fileobj, rewinds)
+        except MutagenError:
+            if not rewinds:
+                raise
+        # A block's content didn't fit its declared size and the parse
+        # ran into the following blocks; retry using the declared size.
+        # See __read_metadata_blocks.
+        start, size = rewinds[0]
+        fileobj.seek(start + size)
+        return self.__skip_metadata_blocks(fileobj, [])
+
+    def __skip_metadata_blocks(self, fileobj, rewinds):
         byte = 0x00
         while not (byte & 0x80):
             byte = ord(fileobj.read(1))
@@ -905,7 +1014,14 @@ class FLAC(mutagen.FileType):
             if block_type and block_type._distrust_size:
                 # See comments in read_metadata_block; the size can't
                 # be trusted for Vorbis comment blocks and Picture block
-                block_type(fileobj)
+                start = fileobj.tell()
+                try:
+                    block_type(fileobj)
+                except MutagenError:
+                    rewinds.append((start, size))
+                    raise
+                if fileobj.tell() - start > size:
+                    rewinds.append((start, size))
             else:
                 fileobj.read(size)
         return fileobj.tell()
