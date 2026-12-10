@@ -272,6 +272,10 @@ class TTFont(object):
         self.reader = None
         self.cfg = cfg.copy() if isinstance(cfg, AbstractConfig) else Config(cfg)
         self.ignoreDecompileErrors = ignoreDecompileErrors
+        #: Decode errors from the most recent :meth:`getBestCmap` call. A
+        #: damaged DMAP subtable is recorded here instead of aborting the
+        #: lookup, so a variation-table fault stays attributable.
+        self.characterMapErrors = []
 
         if not file:
             self.sfntVersion = sfntVersion
@@ -865,6 +869,10 @@ class TTFont(object):
             table.decompile(data, self)
         except Exception:
             if not self.ignoreDecompileErrors:
+                # Don't leave a half-initialised table behind: a later access
+                # would otherwise reuse incomplete state instead of failing
+                # the same way (or retrying with fresh data).
+                self.tables.pop(tag, None)
                 raise
             # fall back to DefaultTable, retaining the binary table data
             log.exception(
@@ -1186,17 +1194,32 @@ class TTFont(object):
 
         # Make up glyph names based on the effective character map. DMAP
         # mappings override cmap mappings for the same Unicode codepoint.
+        # A damaged DMAP subtable is skipped: it must not be able to change
+        # how the healthy default mappings are named, and its mapping (or a
+        # neighbour's) must not be substituted.
+        from fontTools.ttLib.tables._c_m_a_p import CmapSubtableError
+
+        def _loadable(table):
+            if table.__dict__.get("decodeError") is not None:
+                return False
+            try:
+                table.ensureDecompiled()
+            except CmapSubtableError:
+                return False
+            return True
+
         reversecmap = {}
         dmapCodepoints = set()
         if "DMAP" in self:
             for table in self["DMAP"].tables:
-                if table.isUnicode():
-                    dmapCodepoints.update(table.cmap)
+                if not table.isUnicode() or not _loadable(table):
+                    continue
+                dmapCodepoints.update(table.cmap)
         for tag in ("cmap", "DMAP"):
             if tag not in self:
                 continue
             for table in self[tag].tables:
-                if not table.isUnicode():
+                if not table.isUnicode() or not _loadable(table):
                     continue
                 for codepoint, name in table.cmap.items():
                     if tag == "cmap" and codepoint in dmapCodepoints:
@@ -1453,17 +1476,27 @@ class TTFont(object):
         Unicode-platform as the former has wider support.
 
         This order can be customized via the ``cmapPreferences`` argument.
+
+        DMAP overrides are applied on top of the cmap mapping. A damaged cmap
+        subtable raises :class:`~fontTools.ttLib.tables._c_m_a_p.CmapSubtableError`.
+        A damaged DMAP subtable is reported in :attr:`characterMapErrors` and
+        skipped, so it can neither remove nor mix default mappings; the result
+        in that case is the healthy cmap mapping only.
         """
-        cmap = (
-            self["cmap"].getBestCmap(cmapPreferences=cmapPreferences)
-            if "cmap" in self
-            else None
-        )
-        dmap = (
-            self["DMAP"].getBestCmap(cmapPreferences=cmapPreferences)
-            if "DMAP" in self
-            else None
-        )
+        from fontTools.ttLib.tables._c_m_a_p import CmapSubtableError
+
+        self.characterMapErrors = []
+        cmap = dmap = None
+        if "cmap" in self:
+            # Damage in the default table is a hard error: silently falling
+            # back to DMAP here would publish a different, mixed source.
+            cmap = self["cmap"].getBestCmap(cmapPreferences=cmapPreferences)
+        if "DMAP" in self:
+            dmap = self["DMAP"].getBestCmap(
+                cmapPreferences=cmapPreferences,
+                skipDamaged=True,
+                onError=self.characterMapErrors.append,
+            )
         if dmap is None:
             return cmap
         if dmap:

@@ -22,6 +22,96 @@ def _make_map(font, chars, gids):
     return cmap
 
 
+class CmapSubtableError(TTLibError):
+    """A character map subtable could not be decoded.
+
+    ``cmap`` and ``DMAP`` share the same binary subtable formats, so a damaged
+    subtable must be identified along with the table that contains it.  The
+    attributes describe the affected subtable; ``reason`` holds the original
+    exception.  This makes it possible to tell a broken variation (``DMAP``)
+    subtable apart from a broken default (``cmap``) subtable.
+
+    Attributes:
+        tableTag: ``"cmap"``, ``"DMAP"`` or ``None`` when unknown.
+        platformID: Platform ID of the subtable.
+        platEncID: Platform encoding ID of the subtable.
+        format: cmap subtable format.
+        language: Subtable language field, when it could be read.
+        offset: Offset of the subtable inside its table, when known.
+        subtable: The :class:`CmapSubtable` that failed to decode.
+        reason: The underlying exception, if any.
+        missingStart: First byte (relative to the table) that is unavailable.
+        missingEnd: One past the last unavailable byte.
+        expectedLength: Number of bytes the subtable header requires.
+        availableLength: Number of bytes actually present.
+    """
+
+    def __init__(
+        self,
+        tableTag,
+        subtable,
+        reason=None,
+        *,
+        offset=None,
+        missingStart=None,
+        missingEnd=None,
+        expectedLength=None,
+        availableLength=None,
+    ):
+        self.tableTag = tableTag
+        self.subtable = subtable
+        self.platformID = getattr(subtable, "platformID", None)
+        self.platEncID = getattr(subtable, "platEncID", None)
+        self.format = getattr(subtable, "format", None)
+        self.language = getattr(subtable, "language", None)
+        self.offset = offset
+        self.reason = reason
+        self.missingStart = missingStart
+        self.missingEnd = missingEnd
+        self.expectedLength = expectedLength
+        self.availableLength = availableLength
+        self._setMessage()
+
+    def _setMessage(self):
+        location = []
+        if self.platformID is not None:
+            location.append("platformID=%s" % self.platformID)
+        if self.platEncID is not None:
+            location.append("platEncID=%s" % self.platEncID)
+        if self.format is not None:
+            location.append("format=%s" % self.format)
+        if self.language is not None:
+            location.append("language=%s" % self.language)
+        if self.offset is not None:
+            location.append("offset=%s" % self.offset)
+        where = " (%s)" % ", ".join(location) if location else ""
+        message = "%s subtable%s could not be decoded" % (
+            self.tableTag or "cmap",
+            where,
+        )
+        if self.missingStart is not None and self.missingEnd is not None:
+            message += "; missing bytes [%d:%d)" % (self.missingStart, self.missingEnd)
+        if self.reason is not None:
+            message += ": %s" % self.reason
+        self.args = (message,)
+
+    def asDict(self):
+        """Return the error as a plain dictionary for reports."""
+        return {
+            "table": self.tableTag,
+            "platformID": self.platformID,
+            "platEncID": self.platEncID,
+            "format": self.format,
+            "language": self.language,
+            "offset": self.offset,
+            "missingStart": self.missingStart,
+            "missingEnd": self.missingEnd,
+            "expectedLength": self.expectedLength,
+            "availableLength": self.availableLength,
+            "reason": str(self.reason) if self.reason is not None else None,
+        }
+
+
 class table__c_m_a_p(DefaultTable.DefaultTable):
     """Character to Glyph Index Mapping Table
 
@@ -88,6 +178,9 @@ class table__c_m_a_p(DefaultTable.DefaultTable):
             (0, 1),
             (0, 0),
         ),
+        *,
+        skipDamaged=False,
+        onError=None,
     ):
         """Returns the 'best' Unicode cmap dictionary available in the font
         or ``None``, if no Unicode cmap subtable is available.
@@ -110,12 +203,57 @@ class table__c_m_a_p(DefaultTable.DefaultTable):
         Unicode-platform as the former has wider support.
 
         This order can be customized via the ``cmapPreferences`` argument.
+
+        A damaged subtable raises :class:`CmapSubtableError`. With
+        ``skipDamaged=True`` the selection moves on to the next preferred
+        subtable instead, so a broken optional subtable cannot hide a healthy
+        one; the mapping returned is still taken from a single subtable.
+        ``onError``, when given, is called with each such error.
         """
         for platformID, platEncID in cmapPreferences:
             cmapSubtable = self.getcmap(platformID, platEncID)
             if cmapSubtable is not None:
-                return cmapSubtable.cmap
+                error = cmapSubtable.__dict__.get("decodeError")
+                if error is not None:
+                    if onError is not None:
+                        onError(error)
+                    if not skipDamaged:
+                        raise error
+                    continue
+                try:
+                    return cmapSubtable.cmap
+                except CmapSubtableError as error:
+                    if onError is not None:
+                        onError(error)
+                    if not skipDamaged:
+                        raise
         return None  # None of the requested cmap subtables were found
+
+    def getSubtableErrors(self, probe=False):
+        """Return the decode errors of this table's subtables.
+
+        A damaged DMAP subtable is replaced by a placeholder at read time, so
+        its error is always available. With ``probe=True`` every other Unicode
+        base subtable is decoded as well, which can surface a failure that was
+        not requested yet; the default only reports failures already seen and
+        never forces a healthy subtable to be decompiled.
+        """
+        errors = []
+        for subtable in self.tables:
+            if not subtable.isUnicode():
+                continue
+            error = subtable.__dict__.get("decodeError")
+            if error is not None:
+                errors.append(error)
+                continue
+            if probe and subtable.format not in (14, 15):
+                # Format 14/15 carry no base mapping; probing them here would
+                # conflate variation-sequence damage with base codepoints.
+                try:
+                    subtable.ensureDecompiled()
+                except CmapSubtableError as error:
+                    errors.append(error)
+        return errors
 
     def buildReversed(self):
         """Builds a reverse mapping dictionary
@@ -135,20 +273,30 @@ class table__c_m_a_p(DefaultTable.DefaultTable):
         """
         result = {}
         for subtable in self.tables:
-            if subtable.isUnicode():
-                for codepoint, name in subtable.cmap.items():
-                    result.setdefault(name, set()).add(codepoint)
+            if not subtable.isUnicode():
+                continue
+            try:
+                tableCmap = subtable.cmap
+            except CmapSubtableError:
+                continue
+            for codepoint, name in tableCmap.items():
+                result.setdefault(name, set()).add(codepoint)
         return result
 
     def buildReversedMin(self):
         result = {}
         for subtable in self.tables:
-            if subtable.isUnicode():
-                for codepoint, name in subtable.cmap.items():
-                    if name in result:
-                        result[name] = min(result[name], codepoint)
-                    else:
-                        result[name] = codepoint
+            if not subtable.isUnicode():
+                continue
+            try:
+                tableCmap = subtable.cmap
+            except CmapSubtableError:
+                continue
+            for codepoint, name in tableCmap.items():
+                if name in result:
+                    result[name] = min(result[name], codepoint)
+                else:
+                    result[name] = codepoint
         return result
 
     def decompile(self, data, ttFont):
@@ -158,84 +306,210 @@ class table__c_m_a_p(DefaultTable.DefaultTable):
         self.tableVersion = int(tableVersion)
         self.tables = tables = []
         seenOffsets = {}
+        # A variation map is optional: a damaged subtable in DMAP must not
+        # prevent the healthy default (or other DMAP) subtables from being
+        # read. Keep a placeholder carrying the failure instead; the table
+        # then refuses to compile, so no partial mapping can be published.
+        tolerant = self.tableTag == "DMAP"
         for i in range(numSubTables):
-            entry = data[4 + i * 8 : 4 + (i + 1) * 8]
-            if len(entry) < 8:
-                raise TTLibError("cmap subtable directory is truncated")
-            platformID, platEncID, offset = struct.unpack(">HHL", entry)
-            platformID, platEncID = int(platformID), int(platEncID)
-            # subtableOffset is an unsigned Offset32 pointing somewhere inside
-            # the cmap table; a malformed font can put it past the end of the
-            # data, so guard the header reads below instead of letting
-            # struct.unpack raise struct.error.
-            if offset + 4 > len(data):
-                raise TTLibError(
-                    "cmap subtable offset %d is out of bounds (data length %d)"
-                    % (offset, len(data))
+            try:
+                table = self._decompileSubtable(data, i, ttFont, seenOffsets)
+            except Exception as error:
+                if not tolerant:
+                    raise
+                # Any failure to read a single DMAP subtable stays attached to
+                # that subtable; the table itself remains usable. When not even
+                # the subtable header can be located, use a placeholder so the
+                # damaged directory entry is still reported.
+                table = self._damagedSubtable(data, i, error)
+                log.warning(
+                    "Skipping damaged DMAP subtable: %s", table.decodeError
                 )
+            if table is not None:
+                tables.append(table)
+        if ttFont.lazy is False:  # Be lazy for None and True
+            if not tolerant:
+                self.ensureDecompiled()
+            else:
+                # A damaged variation subtable must not surface as a failure
+                # of the whole DMAP table.
+                try:
+                    self.ensureDecompiled()
+                except CmapSubtableError:
+                    pass
+
+    def _decompileSubtable(self, data, i, ttFont, seenOffsets):
+        entry = data[4 + i * 8 : 4 + (i + 1) * 8]
+        if len(entry) < 8:
+            raise TTLibError("cmap subtable directory is truncated")
+        platformID, platEncID, offset = struct.unpack(">HHL", entry)
+        platformID, platEncID = int(platformID), int(platEncID)
+        # subtableOffset is an unsigned Offset32 pointing somewhere inside
+        # the cmap table; a malformed font can put it past the end of the
+        # data, so guard the header reads below instead of letting
+        # struct.unpack raise struct.error.
+        if offset + 4 > len(data):
+            raise TTLibError(
+                "cmap subtable offset %d is out of bounds (data length %d)"
+                % (offset, len(data))
+            )
+        format, length = struct.unpack(">HH", data[offset : offset + 4])
+        if format in [8, 10, 12, 13]:
+            if offset + 8 > len(data):
+                raise TTLibError("cmap subtable header is truncated")
+            format, reserved, length = struct.unpack(">HHL", data[offset : offset + 8])
+        elif format in [14, 15]:
+            if offset + 6 > len(data):
+                raise TTLibError("cmap subtable header is truncated")
+            format, length = struct.unpack(">HL", data[offset : offset + 6])
+
+        if not length:
+            log.error(
+                "cmap subtable is reported as having zero length: platformID %s, "
+                "platEncID %s, format %s offset %s. Skipping table.",
+                platformID,
+                platEncID,
+                format,
+                offset,
+            )
+            return None
+        table = CmapSubtable.newSubtable(format)
+        table.platformID = platformID
+        table.platEncID = platEncID
+        table.offset = offset
+        table.ownerTag = self.tableTag
+        # Note that by default we decompile only the subtable header info;
+        # any other data gets decompiled only when an attribute of the
+        # subtable is referenced.
+        #
+        # Make sure the body is actually present and large enough for the
+        # fixed header decompileHeader will unpack. Otherwise the slice is
+        # short and we hit either an AssertionError (silenced under python
+        # -O, leaving a bogus length) or a struct.error deep inside
+        # decompileHeader; surface a TTLibError in both cases. Formats
+        # without a fixed header (8, 10 and any unrecognised format, which
+        # fall back to cmap_format_unknown) have an empty headerFormat and
+        # so no minimum.
+        minHeaderSize = struct.calcsize(table.headerFormat)
+        if length < minHeaderSize:
+            raise TTLibError(
+                "cmap subtable header is truncated: length %d < %d"
+                % (length, minHeaderSize)
+            )
+        if offset + length > len(data):
+            raise TTLibError(
+                "cmap subtable is truncated: needs %d bytes, only %d available"
+                % (length, len(data) - offset)
+            )
+        table.decompileHeader(data[offset : offset + int(length)], ttFont)
+        if offset in seenOffsets:
+            # Subtables may point at the same bytes. Sharing the mapping
+            # also shares any decode failure, and keeps the mapping backed
+            # by a single subtable so that mixed output is impossible.
+            other = seenOffsets[offset]
+            table.data = None  # Mark as decompiled
+            table.cmap = other.cmap
+            otherError = other.__dict__.get("decodeError")
+            if otherError is not None:
+                table.decodeError = otherError
+        else:
+            seenOffsets[offset] = table
+        return table
+
+    def _damagedSubtable(self, data, i, error):
+        """Build a placeholder for a DMAP subtable that could not be read."""
+        try:
+            entry = data[4 + i * 8 : 4 + (i + 1) * 8]
+            platformID, platEncID, offset = struct.unpack(">HHL", entry)
+        except struct.error:
+            return self._subtablePlaceholder(data, i, error)
+        format = length = None
+        try:
             format, length = struct.unpack(">HH", data[offset : offset + 4])
-            if format in [8, 10, 12, 13]:
-                if offset + 8 > len(data):
-                    raise TTLibError("cmap subtable header is truncated")
+            if format in (8, 10, 12, 13) and offset + 8 <= len(data):
                 format, reserved, length = struct.unpack(
                     ">HHL", data[offset : offset + 8]
                 )
-            elif format in [14, 15]:
-                if offset + 6 > len(data):
-                    raise TTLibError("cmap subtable header is truncated")
+            elif format in (14, 15) and offset + 6 <= len(data):
                 format, length = struct.unpack(">HL", data[offset : offset + 6])
+        except struct.error:
+            return self._subtablePlaceholder(data, i, error)
+        table = CmapSubtable.newSubtable(format if format is not None else 0)
+        table.platformID = platformID
+        table.platEncID = platEncID
+        table.offset = offset
+        table.ownerTag = self.tableTag
+        table.data = None
+        # Point at the owning table so the error can name DMAP rather than
+        # cmap, even though the subtable itself failed before reading.
+        table.ttFont = self
+        if length is not None:
+            table.length = length
+        table.decodeError = table._decode_error(error)
+        table.decodeError.tableTag = self.tableTag
+        if format is not None:
+            table.decodeError.format = format
+        if length is not None:
+            expected = max(length, self._expectedSubtableLength(format, data, offset))
+            table.decodeError.expectedLength = expected
+            available = max(0, len(data) - offset)
+            table.decodeError.availableLength = min(expected, available)
+            table.decodeError.missingStart = table.decodeError.availableLength
+            table.decodeError.missingEnd = expected
+        table.decodeError._setMessage()
+        table.unavailable = True
+        return table
 
-            if not length:
-                log.error(
-                    "cmap subtable is reported as having zero length: platformID %s, "
-                    "platEncID %s, format %s offset %s. Skipping table.",
-                    platformID,
-                    platEncID,
-                    format,
-                    offset,
-                )
-                continue
-            table = CmapSubtable.newSubtable(format)
-            table.platformID = platformID
-            table.platEncID = platEncID
-            # Note that by default we decompile only the subtable header info;
-            # any other data gets decompiled only when an attribute of the
-            # subtable is referenced.
-            #
-            # Make sure the body is actually present and large enough for the
-            # fixed header decompileHeader will unpack. Otherwise the slice is
-            # short and we hit either an AssertionError (silenced under python
-            # -O, leaving a bogus length) or a struct.error deep inside
-            # decompileHeader; surface a TTLibError in both cases. Formats
-            # without a fixed header (8, 10 and any unrecognised format, which
-            # fall back to cmap_format_unknown) have an empty headerFormat and
-            # so no minimum.
-            minHeaderSize = struct.calcsize(table.headerFormat)
-            if length < minHeaderSize:
-                raise TTLibError(
-                    "cmap subtable header is truncated: length %d < %d"
-                    % (length, minHeaderSize)
-                )
-            if offset + length > len(data):
-                raise TTLibError(
-                    "cmap subtable is truncated: needs %d bytes, only %d available"
-                    % (length, len(data) - offset)
-                )
-            table.decompileHeader(data[offset : offset + int(length)], ttFont)
-            if offset in seenOffsets:
-                table.data = None  # Mark as decompiled
-                table.cmap = tables[seenOffsets[offset]].cmap
-            else:
-                seenOffsets[offset] = i
-            tables.append(table)
-        if ttFont.lazy is False:  # Be lazy for None and True
-            self.ensureDecompiled()
+    @staticmethod
+    def _expectedSubtableLength(format, data, offset):
+        """Best-effort length implied by a subtable header's own counts."""
+        try:
+            if format in (12, 13) and offset + 16 <= len(data):
+                (nGroups,) = struct.unpack(">L", data[offset + 12 : offset + 16])
+                return 16 + 12 * nGroups
+            if format == 4 and offset + 8 <= len(data):
+                (segCountX2,) = struct.unpack(">H", data[offset + 6 : offset + 8])
+                return 16 + 8 * (segCountX2 // 2)
+        except struct.error:
+            pass
+        return 0
+
+    def _subtablePlaceholder(self, data, i, error):
+        """Build a placeholder for a DMAP subtable that is missing entirely."""
+        platformID = platEncID = offset = None
+        try:
+            entry = data[4 + i * 8 : 4 + (i + 1) * 8]
+            platformID, platEncID, offset = struct.unpack(">HHL", entry)
+        except struct.error:
+            pass
+        table = CmapSubtable.newSubtable(0)
+        table.platformID = platformID
+        table.platEncID = platEncID
+        table.offset = offset
+        table.ownerTag = self.tableTag
+        table.data = None
+        table.ttFont = self
+        table.decodeError = table._decode_error(error)
+        table.decodeError.tableTag = self.tableTag
+        table.decodeError._setMessage()
+        table.unavailable = True
+        return table
 
     def ensureDecompiled(self, recurse=False):
         # The recurse argument is unused, but part of the signature of
         # ensureDecompiled across the library.
-        for st in self.tables:
-            st.ensureDecompiled()
+        errors = []
+        for subtable in self.tables:
+            error = subtable.__dict__.get("decodeError")
+            if error is not None:
+                errors.append(error)
+                continue
+            try:
+                subtable.ensureDecompiled()
+            except CmapSubtableError as error:
+                errors.append(error)
+        if errors:
+            raise errors[0]
 
     def compile(self, ttFont):
         self.tables.sort()  # sort according to the spec; see CmapSubtable.__lt__()
@@ -258,6 +532,11 @@ class table__c_m_a_p(DefaultTable.DefaultTable):
             {}
         )  # Some tables are different objects, but compile to the same data chunk
         for table in self.tables:
+            if table.__dict__.get("decodeError") is not None:
+                # A damaged subtable has no mapping to contribute. Rather than
+                # publishing a partial (or neighbour-derived) one, refuse to
+                # build output for this table.
+                raise table.decodeError
             offset = seen.get(id(table.cmap))
             if offset is None:
                 chunk = table.compile(ttFont)
@@ -274,6 +553,16 @@ class table__c_m_a_p(DefaultTable.DefaultTable):
         writer.simpletag("tableVersion", version=self.tableVersion)
         writer.newline()
         for table in self.tables:
+            error = table.__dict__.get("decodeError")
+            if error is not None:
+                # Export the healthy mapping only. The damaged subtable is
+                # described instead of being replaced by guessed data, so the
+                # result cannot mix sources; binary output stays strict.
+                writer.comment(
+                    "damaged %s subtable omitted: %s" % (self.tableTag, error)
+                )
+                writer.newline()
+                continue
             table.toXML(writer, ttFont)
 
     def fromXML(self, name, attrs, content, ttFont):
@@ -327,13 +616,36 @@ class CmapSubtable(object):
         self.language = (
             None  #: The language ID of this subtable (Macintosh platform only)
         )
+        #: Offset of this subtable inside its table, when read from binary.
+        self.offset = None
+        #: Tag of the table that owns this subtable ("cmap" or "DMAP").
+        self.ownerTag = None
+        #: Set when lazy decompilation fails; describes the damaged subtable.
+        self.decodeError = None
+        #: True for a DMAP placeholder whose bytes could not be read at all.
+        self.unavailable = False
 
     def ensureDecompiled(self, recurse=False):
         # The recurse argument is unused, but part of the signature of
         # ensureDecompiled across the library.
+        decodeError = self.__dict__.get("decodeError")
+        if decodeError is not None:
+            raise decodeError
         if self.data is None:
             return
-        self.decompile(None, None)  # use saved data.
+
+        bodyLength = len(self.data)
+        headerSize = struct.calcsize(self.headerFormat)
+        try:
+            self.decompile(None, None)  # use saved data.
+        except Exception as error:
+            # Keep the subtable alive but unusable, and remember why. The
+            # table that owns it can then report it and let other subtables
+            # (and other tables) keep working.
+            self.decodeError = self._decode_error(
+                error, availableLength=headerSize + bodyLength
+            )
+            raise self.decodeError from error
         self.data = None  # Once this table has been decompiled, make sure we don't
         # just return the original data. Also avoids recursion when
         # called with an attribute that the cmap subtable doesn't have.
@@ -342,10 +654,58 @@ class CmapSubtable(object):
         # allow lazy decompilation of subtables.
         if attr[:2] == "__":  # don't handle requests for member functions like '__lt__'
             raise AttributeError(attr)
+        decodeError = self.__dict__.get("decodeError")
+        if decodeError is not None:
+            raise decodeError
         if self.data is None:
             raise AttributeError(attr)
         self.ensureDecompiled()
         return getattr(self, attr)
+
+    def _decode_error(
+        self, error, *, missingStart=None, missingEnd=None, availableLength=None
+    ):
+        """Wrap a decode failure in a :class:`CmapSubtableError`.
+
+        The subtable knows which table it belongs to and where it sits inside
+        that table, so a damaged variation subtable can be reported apart from
+        the default one. Failures that already carry that context pass through.
+        """
+        if isinstance(error, CmapSubtableError):
+            return error
+        table = getattr(self, "ttFont", None)
+        tableTag = self.__dict__.get("ownerTag") or getattr(table, "tableTag", None)
+        expectedLength = self.__dict__.get("length")
+        body = self.__dict__.get("data")
+        if availableLength is None:
+            headerSize = struct.calcsize(self.headerFormat)
+            availableLength = headerSize + (len(body) if body is not None else 0)
+        if self.format == 4 and body and len(body) >= 2:
+            # The header still carries the segment count, which tells how much
+            # the subtable should have contained even when its declared length
+            # was patched to the available bytes.
+            (segCountX2,) = struct.unpack(">H", body[:2])
+            expectedLength = max(expectedLength or 0, 16 + 8 * (segCountX2 // 2))
+        if missingStart is None and expectedLength is not None:
+            missingStart = availableLength
+        if missingEnd is None and missingStart is not None:
+            missingEnd = expectedLength if expectedLength is not None else missingStart
+        if missingEnd is not None and missingEnd < missingStart:
+            missingEnd = missingStart
+        if missingEnd is not None and missingEnd == missingStart:
+            # The declared length is fully present; the failure is internal
+            # (e.g. a format 14 offset pointing outside its own data).
+            missingStart = missingEnd = None
+        return CmapSubtableError(
+            tableTag,
+            self,
+            error,
+            offset=getattr(self, "offset", None),
+            missingStart=missingStart,
+            missingEnd=missingEnd,
+            expectedLength=expectedLength,
+            availableLength=availableLength,
+        )
 
     def decompileHeader(self, data, ttFont):
         headerSize = struct.calcsize(self.headerFormat)
@@ -956,6 +1316,15 @@ class cmap_format_4(CmapSubtable):
         )
         data = data[8:]
         segCount = segCountX2 // 2
+        # startCode/endCode/idDelta/idRangeOffset arrays, the reserved pad, and
+        # the segment header itself. A truncated sample otherwise surfaces as
+        # a bare IndexError or is partially unpacked.
+        neededBody = 8 + 8 * segCount + 2
+        if len(self.data) < neededBody:
+            raise TTLibError(
+                "cmap format 4 subtable is truncated: %d segments need %d bytes, "
+                "got %d" % (segCount, neededBody + 6, len(self.data) + 6)
+            )
 
         allCodes = array.array("H")
         allCodes.frombytes(data)
@@ -1476,7 +1845,25 @@ class cmap_format_14(CmapSubtable):
         self.ttFont = ttFont
         self.language = 0xFF  # has no language.
 
+    @staticmethod
+    def _uvsOffset(value, data, index, kind):
+        """Resolve a format 14 subtable offset relative to the subtable body.
+
+        Offsets are counted from the start of the subtable, while ``data``
+        starts after its 10-byte header. An offset that points before the
+        body or past its end cannot belong to any record of this subtable.
+        """
+        startOffset = value - 10
+        if startOffset < 0 or startOffset + 4 > len(data):
+            raise TTLibError(
+                "cmap format 14 %s UVS offset %d of record %d is out of bounds"
+                % (kind, value, index)
+            )
+        return startOffset
+
     def decompile(self, data, ttFont):
+        # we usually get here indirectly from the subtable __getattr__ function, in which case both args must be None.
+        # If not, someone is calling the subtable decompile() directly, and must provide both args.
         if data is not None and ttFont is not None:
             self.decompileHeader(data, ttFont)
         else:
@@ -1491,15 +1878,29 @@ class cmap_format_14(CmapSubtable):
         uvsDict = {}
         recOffset = 0
         for n in range(self.numVarSelectorRecords):
+            # Each variation selector record is 11 bytes, and the offset it
+            # points at is relative to the start of the subtable body. A
+            # subtable that stops early must fail here, naming the range that
+            # is missing, instead of unpacking into a neighbouring record.
+            if recOffset + 11 > len(data):
+                raise TTLibError(
+                    "cmap format 14 variation selector record %d of %d is "
+                    "truncated" % (n, self.numVarSelectorRecords)
+                )
             uvs, defOVSOffset, nonDefUVSOffset = struct.unpack(
                 ">3sLL", data[recOffset : recOffset + 11]
             )
             recOffset += 11
             varUVS = cvtToUVS(uvs)
             if defOVSOffset:
-                startOffset = defOVSOffset - 10
+                startOffset = self._uvsOffset(defOVSOffset, data, n, "default")
                 (numValues,) = struct.unpack(">L", data[startOffset : startOffset + 4])
                 startOffset += 4
+                if startOffset + 4 * numValues > len(data):
+                    raise TTLibError(
+                        "cmap format 14 default UVS table of selector U+%04X is "
+                        "truncated" % varUVS
+                    )
                 for r in range(numValues):
                     uv, addtlCnt = struct.unpack(
                         ">3sB", data[startOffset : startOffset + 4]
@@ -1516,9 +1917,17 @@ class cmap_format_14(CmapSubtable):
                         uvsDict[varUVS] = list(localUVList)
 
             if nonDefUVSOffset:
-                startOffset = nonDefUVSOffset - 10
+                startOffset = self._uvsOffset(nonDefUVSOffset, data, n, "non-default")
                 (numRecs,) = struct.unpack(">L", data[startOffset : startOffset + 4])
                 startOffset += 4
+                if (
+                    startOffset + numRecs * self.nonDefaultUVSRecordSize
+                    > len(data)
+                ):
+                    raise TTLibError(
+                        "cmap format 14 non-default UVS table of selector U+%04X is "
+                        "truncated" % varUVS
+                    )
                 localUVList = []
                 for r in range(numRecs):
                     uv, gid = self.decompileNonDefaultUVSRecord(

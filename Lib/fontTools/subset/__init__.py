@@ -7,6 +7,7 @@ from __future__ import annotations
 from fontTools import config
 from fontTools.misc.roundTools import otRound
 from fontTools import ttLib
+from fontTools.ttLib import TTLibError
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.otBase import USE_HARFBUZZ_REPACKER
 from fontTools.ttLib.beyond64k import _compact_layout_tables
@@ -3201,12 +3202,24 @@ def _cmap_closure_glyphs(self, s, excluded_unicodes=(), excluded_uvs=()):
     matched_unicodes = set()
     covered_unicodes = None
     covered_uvs = None
+    is_dmap = self.tableTag == "DMAP"
 
     # Close glyphs
     for table in tables:
+        if table.__dict__.get("decodeError") is not None:
+            # A variation subtable that could not be read contributes nothing;
+            # it must not be guessed from, and cannot suppress default
+            # fallback. Keeping it in the table also keeps any failure scoped.
+            continue
         if table.format in (14, 15):
+            try:
+                uvsDict = table.uvsDict
+            except TTLibError:
+                if is_dmap:
+                    continue
+                raise
             table_uvs = set()
-            for varSelector, cmap in table.uvsDict.items():
+            for varSelector, cmap in uvsDict.items():
                 if (
                     not s.options.retain_all_variation_sequences
                     and varSelector not in s.unicodes_requested
@@ -3233,7 +3246,12 @@ def _cmap_closure_glyphs(self, s, excluded_unicodes=(), excluded_uvs=()):
                 else covered_uvs.intersection(table_uvs)
             )
         else:
-            cmap = table.cmap
+            try:
+                cmap = table.cmap
+            except TTLibError:
+                if is_dmap:
+                    continue
+                raise
             intersection = s.unicodes_requested.intersection(cmap.keys())
             intersection.difference_update(excluded_unicodes)
             if self.tableTag == "DMAP":
@@ -3315,12 +3333,24 @@ def subset_glyphs(self, s):
     table_plat3_enc1 = {}  # Windows platform, Unicode BMP, keyed by language
 
     for t in self.tables:
+        if t.__dict__.get("decodeError") is not None:
+            # A DMAP subtable that could not be read contributes no mapping.
+            # It stays in the table (unless everything is dropped below) so
+            # the damaged range remains attributable, but is never rebuilt
+            # from a neighbour or from the default map.
+            continue
         if t.platformID == 0 and t.platEncID == 3:
             table_plat0_enc3[t.language] = t
         if t.platformID == 3 and t.platEncID == 1:
             table_plat3_enc1[t.language] = t
 
         if t.format in (14, 15):
+            try:
+                uvsDict = t.uvsDict
+            except TTLibError:
+                if is_cmap:
+                    raise
+                continue
             # TODO(behdad) We drop all the default-UVS mappings
             # for glyphs_requested.  So it's the caller's responsibility to make
             # sure those are included.
@@ -3331,14 +3361,20 @@ def subset_glyphs(self, s):
                     if g in s.glyphs_requested
                     or (u in s.unicodes_requested and (v, u) not in excluded_uvs)
                 ]
-                for v, l in t.uvsDict.items()
+                for v, l in uvsDict.items()
                 if s.options.retain_all_variation_sequences or v in s.unicodes_requested
             }
             t.uvsDict = {v: l for v, l in t.uvsDict.items() if l}
         elif t.isUnicode():
+            try:
+                tableCmap = t.cmap
+            except TTLibError:
+                if is_cmap:
+                    raise
+                continue
             t.cmap = {
                 u: g
-                for u, g in t.cmap.items()
+                for u, g in tableCmap.items()
                 if (is_cmap or g != s.orig_glyph_order[0])
                 and (
                     g in s.glyphs_requested
@@ -3371,7 +3407,10 @@ def subset_glyphs(self, s):
             t.cmap.clear()
 
     nonempty_tables = [
-        t for t in self.tables if (t.cmap if t.format not in (14, 15) else t.uvsDict)
+        t
+        for t in self.tables
+        if t.__dict__.get("decodeError") is not None
+        or (t.cmap if t.format not in (14, 15) else t.uvsDict)
     ]
     # Retain empty DMAP subtables while any mappings remain, so subsetting
     # does not promote another subtable and replace a cmap fallback.

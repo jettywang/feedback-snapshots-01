@@ -2,8 +2,9 @@ import io
 import os
 import re
 import struct
+import pytest
 from fontTools import ttLib
-from fontTools.ttLib import TTLibError
+from fontTools.ttLib import TTLibError, TTFont
 from fontTools.fontBuilder import FontBuilder
 import unittest
 from fontTools.ttLib.tables._c_m_a_p import (
@@ -711,6 +712,223 @@ class CmapSubtableTest(unittest.TestCase):
         self.assertFalse(hasattr(subtable, "length"))
         with self.assertRaises(AttributeError):
             subtable.nosuchattribute
+
+
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(unittest.main())
+
+
+def _build_dmap_font(dmap_format, glyph_names):
+    """Build a minimal TTF with a healthy cmap and one DMAP subtable."""
+    order = [".notdef"] + list(glyph_names)
+    fb = FontBuilder(1000, isTTF=True)
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap({0x41: "A", 0x42: "B", 0x43: "C"})
+    fb.setupGlyf({name: Glyph() for name in order})
+    fb.setupHorizontalMetrics({name: (500, 0) for name in order})
+    fb.setupHorizontalHeader()
+    fb.setupNameTable({"familyName": "Test", "styleName": "Regular"})
+    fb.setupOS2()
+    # Keep the real glyph order in 'post' so a variation override is
+    # meaningful; deriving names from the effective map would rename glyphs
+    # and hide a wrong precedence.
+    fb.setupPost()
+    subtable = CmapSubtable.newSubtable(dmap_format)
+    subtable.platformID = 3
+    subtable.platEncID = 1 if dmap_format == 4 else 10
+    subtable.language = 0
+    subtable.cmap = {0x41: "D", 0x42: "E", 0x43: "F"}
+    table = ttLib.newTable("DMAP")
+    table.tableVersion = 0
+    table.tables = [subtable]
+    fb.font["DMAP"] = table
+    data = io.BytesIO()
+    fb.font.save(data)
+    return data.getvalue()
+
+
+def _table_directory(data):
+    numTables = struct.unpack(">H", data[4:6])[0]
+    entries = {}
+    for i in range(numTables):
+        tag, checkSum, offset, length = struct.unpack(
+            ">4sLLL", data[12 + 16 * i : 12 + 16 * (i + 1)]
+        )
+        entries[tag.decode("latin1")] = (12 + 16 * i, offset, length)
+    return entries
+
+
+def _replace_table(data, tag, payload):
+    """Append ``payload`` and point the directory entry of ``tag`` at it."""
+    out = bytearray(data)
+    offset = len(out)
+    out += payload
+    entry, _, _ = _table_directory(data)[tag]
+    struct.pack_into(">LL", out, entry + 8, offset, len(payload))
+    return bytes(out)
+
+
+def _truncate_dmap(data, keep):
+    """Replace the DMAP of a font with its first ``keep`` subtable bytes."""
+    _, dmapOffset, dmapLength = _table_directory(data)["DMAP"]
+    dmap = data[dmapOffset : dmapOffset + dmapLength]
+    subtableOffset = 12  # one directory entry
+    payload = dmap[:subtableOffset] + dmap[subtableOffset : subtableOffset + keep]
+    return _replace_table(data, "DMAP", payload)
+
+
+@pytest.mark.parametrize("dmap_format", [4, 12, 13])
+@pytest.mark.parametrize("keep", [16, 30])
+def test_damaged_dmap_does_not_change_default_mapping(dmap_format, keep):
+    # The default cmap is healthy; only the variation subtable stops early.
+    # Reading a variation first must not change the default mapping, both
+    # orders must agree on codepoints and glyph IDs, and the fault must be
+    # attributed to DMAP.
+    from fontTools.ttLib.tables._c_m_a_p import CmapSubtableError
+
+    data = _build_dmap_font(dmap_format, "ABCDEF")
+    damaged = _truncate_dmap(data, keep)
+    expectedFont = TTFont(io.BytesIO(data))
+    # A truncated DMAP that is still long enough to decode keeps all of its
+    # overrides; one that stops early contributes nothing. Either way the
+    # healthy default mappings must not change.
+    expected = TTFont(io.BytesIO(damaged)).getBestCmap()
+    default = expectedFont["cmap"].getBestCmap()
+
+    def read(order):
+        font = TTFont(io.BytesIO(damaged))
+        if order == "variation-first":
+            try:
+                font["DMAP"].tables[0].cmap
+            except CmapSubtableError:
+                pass
+        return font, font.getBestCmap()
+
+    for order in ("direct", "variation-first"):
+        font, mapping = read(order)
+        assert mapping == expected, order
+        if not font.characterMapErrors:
+            # The DMAP is still readable, so its overrides must win. When it
+            # is damaged, the healthy default is used unchanged.
+            assert mapping != default, order
+            assert {
+                u: font.getGlyphID(name) for u, name in mapping.items()
+            } == {
+                u: expectedFont.getGlyphID(name) for u, name in expected.items()
+            }, order
+        else:
+            assert mapping == default, order
+            assert {
+                u: font.getGlyphID(name) for u, name in mapping.items()
+            } == {
+                u: expectedFont.getGlyphID(name) for u, name in default.items()
+            }, order
+        errors = [(e.tableTag, e.format) for e in font.characterMapErrors]
+        if keep >= expectedFont["DMAP"].tables[0].length:
+            assert errors == [], order
+        else:
+            assert errors == [("DMAP", dmap_format)], order
+            # A damaged subtable must never be re-blended into output.
+            with pytest.raises(CmapSubtableError):
+                font.save(io.BytesIO())
+
+
+def test_healthy_dmap_is_kept_and_reports_no_error():
+    data = _build_dmap_font(12, "ABCDEF")
+    font = TTFont(io.BytesIO(data))
+    assert font.getBestCmap() == {0x41: "D", 0x42: "E", 0x43: "F"}
+    assert font.characterMapErrors == []
+    out = io.BytesIO()
+    font.save(out)
+    reloaded = TTFont(io.BytesIO(out.getvalue()))
+    assert reloaded.getBestCmap() == {0x41: "D", 0x42: "E", 0x43: "F"}
+
+
+def test_damaged_dmap_error_reports_missing_range():
+    from fontTools.ttLib.tables._c_m_a_p import CmapSubtableError
+
+    data = _build_dmap_font(12, "ABCDEF")
+    _, dmapOffset, dmapLength = _table_directory(data)["DMAP"]
+    expectedLength = struct.unpack(">L", data[dmapOffset + 12 + 4 : dmapOffset + 20])[0]
+    damaged = _truncate_dmap(data, 16)
+    font = TTFont(io.BytesIO(damaged))
+    assert font.getBestCmap() == {0x41: "A", 0x42: "B", 0x43: "C"}
+    (error,) = font.characterMapErrors
+    assert isinstance(error, CmapSubtableError)
+    assert error.tableTag == "DMAP"
+    assert (error.missingStart, error.missingEnd) == (16, expectedLength)
+    assert error.expectedLength == expectedLength
+    assert error.availableLength == 16
+    # The same error is raised when the damaged subtable itself is requested.
+    with pytest.raises(CmapSubtableError) as info:
+        font["DMAP"].tables[0].cmap
+    assert info.value is error
+
+
+def test_damaged_dmap_is_isolated_from_default_lookup_and_output():
+    # Combining both tables must not let a damaged DMAP remove default
+    # codepoints or leak a partial mapping into any output. The healthy
+    # variation subtable beside it keeps working.
+    from fontTools.ttLib.tables._c_m_a_p import CmapSubtableError
+
+    data = _build_dmap_font(12, "ABCDEF")
+    numTables = struct.unpack(">H", data[4:6])[0]
+    for i in range(numTables):
+        tag, _, offset, length = struct.unpack(
+            ">4sLLL", data[12 + 16 * i : 28 + 16 * i]
+        )
+        if tag == b"DMAP":
+            dmapOffset, dmapLength = offset, length
+            break
+    dmap = data[dmapOffset : dmapOffset + dmapLength]
+    (numberOfSubtables,) = struct.unpack(">H", dmap[2:4])
+    nominalBytes = dmap[4 + 8 * numberOfSubtables :]
+
+    healthy = CmapSubtable.newSubtable(14)
+    healthy.platformID, healthy.platEncID, healthy.language = 0, 5, 0xFF
+    healthy.cmap = {}
+    healthy.uvsDict = {0xFE00: [(0x41, "D")]}
+    uvsBytes = healthy.compile(TTFont(io.BytesIO(data)))
+    assert len(uvsBytes) > 16
+
+    # Layout: header, two directory entries, complete UVS payload, then the
+    # nominal payload cut down to its 16-byte header.
+    nominalTruncated = nominalBytes[:16]
+    uvsOffset = 4 + 8 * 2
+    nominalOffset = uvsOffset + len(uvsBytes)
+    payload = (
+        struct.pack(">HH", 0, 2)
+        + struct.pack(">HHL", 0, 5, uvsOffset)
+        + struct.pack(">HHL", 3, 10, nominalOffset)
+        + uvsBytes
+        + nominalTruncated
+    )
+    fontData = _replace_table(data, "DMAP", payload)
+
+    reference = TTFont(io.BytesIO(data))
+    for order in ("direct", "variation-first"):
+        font = TTFont(io.BytesIO(fontData))
+        if order == "variation-first":
+            with pytest.raises(CmapSubtableError):
+                font["DMAP"].tables[1].cmap
+        assert font.getBestCmap() == reference["cmap"].getBestCmap(), order
+        assert [(e.tableTag, e.format) for e in font.characterMapErrors] == [
+            ("DMAP", 12)
+        ], order
+        # The good variation subtable still resolves its sequence.
+        assert font["DMAP"].tables[0].uvsDict == {0xFE00: [(0x41, "D")]}, order
+        # Never publish a mixed/partial mapping. XML marks the omission.
+        xml = io.StringIO()
+        font.saveXML(xml, tables=["DMAP"])
+        text = xml.getvalue()
+        assert "damaged DMAP subtable omitted" in text, order
+        assert "<cmap_format_14" in text, order
+        with pytest.raises(CmapSubtableError):
+            font.save(io.BytesIO())
 
 
 if __name__ == "__main__":
