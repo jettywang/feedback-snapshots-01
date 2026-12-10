@@ -1,5 +1,6 @@
 """Test the pypdf.filters module."""
 import base64
+import math
 import os
 import random
 import string
@@ -753,22 +754,66 @@ def test_flate_decode__image_is_none_due_to_size_limit(caplog):
     ) in caplog.messages
 
 
-@pytest.mark.enable_socket
-def test_flate_decode__not_rectangular(caplog):
-    url = "https://github.com/user-attachments/files/19663603/issue3241_compressed.txt"
-    name = "issue3241.txt"
-    data = get_data_from_url(url=url, name=name)
+@pytest.mark.parametrize(
+    ("columns", "colors", "bits_per_component"),
+    [
+        pytest.param(1, 1, 8, id="grayscale-1col-8bit"),
+        pytest.param(7, 1, 8, id="grayscale-7col-8bit"),
+        pytest.param(4881, 1, 1, id="grayscale-4881col-1bit"),
+        pytest.param(16, 3, 8, id="rgb-16col-8bit"),
+        pytest.param(5, 4, 8, id="cmyk-5col-8bit"),
+        pytest.param(9, 1, 16, id="grayscale-9col-16bit"),
+    ],
+)
+@pytest.mark.parametrize("filter_byte", [0, 1, 2, 3, 4], ids=["none", "sub", "up", "average", "paeth"])
+def test_decode_png_prediction__truncated_last_row(columns, colors, bits_per_component, filter_byte):
+    """
+    A stream whose last predicted row is incomplete is rejected.
+
+    The trailing partial row must not be zero-padded into a fabricated white
+    row, and the error has to be raised for every supported row width, every
+    PNG filter byte (read granularity) and every possible truncation length.
+    """
+    row_length = math.ceil(columns * colors * bits_per_component / 8) + 1
+    # Two well-formed rows followed by a third one that is cut short.
+    complete = bytes([filter_byte]) + bytes(row_length - 1)
+    complete += bytes([filter_byte]) + bytes(row_length - 1)
+    for missing in range(1, row_length):
+        truncated = complete + bytes([filter_byte]) + bytes(row_length - 1 - missing)
+        with pytest.raises(PdfReadError, match=r"ends with a truncated row"):
+            Predictor._decode_png_prediction(data=truncated, columns=columns, row_length=row_length)
+
+
+def test_decode_png_prediction__complete_rows_unchanged():
+    """Rectangular data, including genuine all-white rows, decodes exactly."""
+    columns = 8
+    row_length = columns + 1
+    rows = [
+        bytes([0]) + bytes([10, 20, 30, 40, 50, 60, 70, 80]),
+        bytes([0]) + bytes(columns),  # a real white row, which must be preserved
+        bytes([2]) + bytes([1, 2, 3, 4, 5, 6, 7, 8]),  # PNG Up
+    ]
+    data = b"".join(rows)
+    expected = (
+        bytes([10, 20, 30, 40, 50, 60, 70, 80])
+        + bytes(columns)
+        + bytes([1, 2, 3, 4, 5, 6, 7, 8])
+    )
+    assert Predictor._decode_png_prediction(data=data, columns=columns, row_length=row_length) == expected
+
+
+def test_flate_decode__truncated_predicted_image_raises():
+    """The row-level error propagates through FlateDecode instead of padding."""
+    columns = 16
+    row_length = columns + 1
     decode_parms = DictionaryObject()
     decode_parms[NameObject("/Predictor")] = NumberObject(15)
-    decode_parms[NameObject("/Columns")] = NumberObject(4881)
-    actual = FlateDecode.decode(data=data, decode_parms=decode_parms)
-    actual_image = Image.frombytes(mode="1", size=(4881, 81), data=actual)
-
-    url = "https://github.com/user-attachments/assets/c5695850-c076-4255-ab72-7c86851a4a04"
-    name = "issue3241.png"
-    expected_data = BytesIO(get_data_from_url(url=url, name=name))
-    assert image_similarity(expected_data, actual_image) == 1
-    assert caplog.messages == ["Image data is not rectangular. Adding padding."]
+    decode_parms[NameObject("/Columns")] = NumberObject(columns)
+    complete = bytes([0]) + bytes(columns)
+    truncated = complete + bytes([0, 1, 2, 3])  # last row is short by row_length - 4 bytes
+    encoded = zlib.compress(truncated)
+    with pytest.raises(PdfReadError, match=r"ends with a truncated row"):
+        FlateDecode.decode(data=encoded, decode_parms=decode_parms)
 
 
 def test_jbig2decode__binary_errors():

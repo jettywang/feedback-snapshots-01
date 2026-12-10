@@ -116,11 +116,16 @@ class Predictor:
 
     @staticmethod
     def _decode_png_prediction(data: bytes, columns: int, row_length: int) -> bytes:
-        # PNG prediction can vary from row to row
-        if (remainder := len(data) % row_length) != 0:
-            logger_warning("Image data is not rectangular. Adding padding.", source=__name__)
-            data += b"\x00" * (row_length - remainder)
-            assert len(data) % row_length == 0
+        # PNG prediction can vary from row to row. Every row consists of its
+        # filter byte plus row_length - 1 sample bytes. A trailing partial row
+        # cannot be reconstructed: padding it with zeros would fabricate a
+        # white line that is not part of the image, so reject the stream.
+        complete_rows, remainder = divmod(len(data), row_length)
+        if remainder:
+            raise PdfReadError(
+                f"Image data ends with a truncated row: {remainder} of {row_length} bytes "
+                f"present, {complete_rows} complete row(s) decoded."
+            )
         output = bytearray()
         previous_row_data = bytearray(row_length)
         bpp = (row_length - 1) // columns  # recomputed locally to not change params

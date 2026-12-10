@@ -1570,3 +1570,78 @@ def test_image_replace__preserves_dct_smask_matte_colors_issue_2256() -> None:
     replaced_img = PdfReader(out_bytes).pages[0].images[0].image
     assert replaced_img is not None
     assert replaced_img.getpixel((4, 4)) == (255, 255, 255, 51)
+
+
+def _predicted_grayscale_xobject(raw: bytes, width: int, height: int) -> EncodedStreamObject:
+    """Build a flate-encoded, PNG-predicted DeviceGray image XObject."""
+    image = EncodedStreamObject()
+    image.update(
+        {
+            NameObject(ImageAttributes.TYPE): NameObject("/XObject"),
+            NameObject(ImageAttributes.SUBTYPE): NameObject("/Image"),
+            NameObject(ImageAttributes.WIDTH): NumberObject(width),
+            NameObject(ImageAttributes.HEIGHT): NumberObject(height),
+            NameObject(ImageAttributes.COLOR_SPACE): NameObject(ColorSpaces.DEVICE_GRAY),
+            NameObject(ImageAttributes.BITS_PER_COMPONENT): NumberObject(8),
+            NameObject(StreamAttributes.FILTER): NameObject(FilterTypes.FLATE_DECODE),
+        }
+    )
+    decode_parms = DictionaryObject()
+    decode_parms[NameObject("/Predictor")] = NumberObject(15)
+    decode_parms[NameObject("/Columns")] = NumberObject(width)
+    image[NameObject(StreamAttributes.DECODE_PARMS)] = decode_parms
+    image._data = zlib.compress(raw)
+    return image
+
+
+def test_predicted_image__truncated_last_row_is_rejected_but_other_images_survive() -> None:
+    """
+    A truncated predicted row raises a row-level error instead of producing a
+    white line. A healthy image on the same page, including its genuine white
+    row, keeps its exact width, grayscale values and object membership.
+    """
+    width, height = 4, 3
+    # Filter byte 0 (PNG None); the middle row is a real all-white row.
+    healthy_raw = (
+        bytes([0]) + bytes([10, 20, 30, 40])
+        + bytes([0]) + bytes([255, 255, 255, 255])
+        + bytes([0]) + bytes([1, 2, 3, 4])
+    )
+    truncated_raw = healthy_raw[:-2]  # cut the final row short
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=200, height=200)
+    healthy_ref = writer._add_object(_predicted_grayscale_xobject(healthy_raw, width, height))
+    broken_ref = writer._add_object(_predicted_grayscale_xobject(truncated_raw, width, height))
+    page[NameObject("/Resources")] = DictionaryObject(
+        {
+            NameObject("/XObject"): DictionaryObject(
+                {NameObject("/Healthy"): healthy_ref, NameObject("/Broken"): broken_ref}
+            )
+        }
+    )
+
+    pdf_bytes = BytesIO()
+    writer.write(pdf_bytes)
+    pdf_bytes.seek(0)
+    reader = PdfReader(pdf_bytes)
+    x_objects = reader.pages[0]["/Resources"]["/XObject"]
+
+    # Both images stay attached to the page: object membership is unchanged.
+    assert set(x_objects.keys()) == {"/Healthy", "/Broken"}
+    assert len(reader.pages[0].images) == 2
+
+    healthy = x_objects["/Healthy"].get_object()
+    healthy_decoded = healthy.get_data()
+    # Exact row width and grayscale summary, with the genuine white row kept.
+    assert len(healthy_decoded) == width * height
+    assert healthy_decoded == (
+        bytes([10, 20, 30, 40]) + bytes([255, 255, 255, 255]) + bytes([1, 2, 3, 4])
+    )
+    healthy_image = _xobj_to_image(healthy)[2]
+    assert healthy_image.size == (width, height)
+    assert get_image_data(healthy_image) == tuple(healthy_decoded)
+
+    broken = x_objects["/Broken"].get_object()
+    with pytest.raises(PdfReadError, match=r"ends with a truncated row"):
+        broken.get_data()
