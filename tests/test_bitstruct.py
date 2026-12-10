@@ -546,6 +546,72 @@ class BitStructTest(unittest.TestCase):
         self.assertEqual(str(cm.exception),
                          'pack expected 2 item(s) for packing (got 1)')
 
+    def test_pack_into_is_atomic(self):
+        """A failed pack_into must leave the buffer untouched.
+
+        """
+
+        datas = [
+            ('u8u8u8u8', 0, (1, 2, 3, 999), b'\xaa\xaa\xaa\xaa'),
+            ('u8u8s8', 0, (1, 2, 999), b'\xaa\xaa\xaa'),
+            ('u8r8', 0, (1, 'not bytes'), b'\xaa\xaa'),
+            ('u8u8', 3, (1, 999), b'\xaa\xaa\xaa')
+        ]
+
+        for fmt, offset, values, buf in datas:
+            packed = bytearray(buf)
+
+            with self.assertRaises(Exception):
+                pack_into(fmt, packed, offset, *values)
+
+            self.assertEqual(packed, buf)
+
+        # A successful update keeps bits outside the view untouched.
+        packed = bytearray(b'\x11\x22\x33\x44')
+        pack_into('u8', packed, 8, 0xab)
+        self.assertEqual(packed, b'\x11\xab\x33\x44')
+
+        # An insufficient view leaves the record readable as the
+        # previous version.
+        packed = bytearray(b'\x11\x22\x33')
+
+        with self.assertRaises(Error):
+            pack_into('u8u8', packed, 16, 0xab, 0xcd)
+
+        self.assertEqual(packed, b'\x11\x22\x33')
+        self.assertEqual(unpack('u8u8u8', packed), (0x11, 0x22, 0x33))
+
+        # The required number of bits includes the offset.
+        with self.assertRaises(Error) as cm:
+            pack_into('u1', bytearray(b'\x00'), 100, 1)
+
+        self.assertEqual(str(cm.exception),
+                         'pack_into requires a buffer of at least 101 bits')
+
+        # The compiled and dictionary entry points are atomic too.
+        compiled = bitstruct.compile('u8u8u8')
+        packed = bytearray(b'\xaa\xaa\xaa')
+
+        with self.assertRaises(Exception):
+            compiled.pack_into(packed, 8, 1, 2, 999)
+
+        self.assertEqual(packed, b'\xaa\xaa\xaa')
+
+        compiled_dict = bitstruct.compile('u8u8u8', ['a', 'b', 'c'])
+        packed = bytearray(b'\xaa\xaa\xaa')
+
+        with self.assertRaises(Error):
+            compiled_dict.pack_into(packed, 8, {'a': 1, 'b': 2, 'c': 999})
+
+        self.assertEqual(packed, b'\xaa\xaa\xaa')
+
+        packed = bytearray(b'\xaa\xaa\xaa')
+
+        with self.assertRaises(Error):
+            compiled_dict.pack_into(packed, 8, {'a': 1, 'b': 2})
+
+        self.assertEqual(packed, b'\xaa\xaa\xaa')
+
     def test_unpack_from(self):
         """Unpack values at given bit offset.
 

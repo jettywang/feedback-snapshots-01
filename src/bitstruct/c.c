@@ -4,6 +4,7 @@
 
 #include <Python.h>
 #include <stdbool.h>
+#include <string.h>
 #include "bitstream.h"
 
 #include <stdio.h>
@@ -1183,14 +1184,30 @@ static long parse_offset(PyObject *offset_p)
     return (offset);
 }
 
+#define PACK_INTO_STACK_BACKUP_SIZE 256
+
+struct pack_into_state_t {
+    uint8_t *buf_p;
+    struct bitstream_writer_t writer;
+    struct bitstream_writer_bounds_t bounds;
+    uint8_t *backup_p;
+    uint8_t stack_backup[PACK_INTO_STACK_BACKUP_SIZE];
+    Py_ssize_t backup_offset;
+    Py_ssize_t backup_size;
+    bool backup_is_heap;
+    bool has_backup;
+    bool has_bounds;
+};
+
 static int pack_into_prepare(struct info_t *info_p,
                              PyObject *buf_p,
                              PyObject *offset_p,
-                             struct bitstream_writer_t *writer_p,
-                             struct bitstream_writer_bounds_t *bounds_p)
+                             struct pack_into_state_t *state_p)
 {
     uint8_t *packed_p;
     Py_ssize_t size;
+    Py_ssize_t span_end;
+    long long required_bits;
     long offset;
 
     offset = parse_offset(offset_p);
@@ -1213,31 +1230,100 @@ static int pack_into_prepare(struct info_t *info_p,
 
     size = PyByteArray_GET_SIZE(buf_p);
 
-    if (size < ((info_p->number_of_bits + offset + 7) / 8)) {
+    state_p->buf_p = packed_p;
+    state_p->backup_p = NULL;
+    state_p->backup_offset = 0;
+    state_p->backup_size = 0;
+    state_p->backup_is_heap = false;
+    state_p->has_backup = false;
+    state_p->has_bounds = false;
+    bitstream_writer_init(&state_p->writer, packed_p);
+
+    if (info_p->number_of_bits == 0) {
+        bitstream_writer_seek(&state_p->writer, offset);
+
+        return (0);
+    }
+
+    required_bits = (long long)info_p->number_of_bits + (long long)offset;
+
+    if (size < ((required_bits + 7) / 8)) {
         PyErr_Format(PyExc_ValueError,
-                     "pack_into requires a buffer of at least %ld bits",
-                     info_p->number_of_bits + offset);
+                     "pack_into requires a buffer of at least %lld bits",
+                     required_bits);
 
         return (-1);
     }
 
-    bitstream_writer_init(writer_p, packed_p);
-    bitstream_writer_bounds_save(bounds_p,
-                                 writer_p,
+    /*
+     * Back up the bytes that will be touched so a failure part way
+     * through packing can restore the buffer. This keeps pack_into
+     * atomic and only costs memory proportional to the format, not
+     * the whole buffer.
+     */
+    state_p->backup_offset = (Py_ssize_t)(offset / 8);
+    span_end = (Py_ssize_t)((required_bits + 7) / 8);
+    state_p->backup_size = span_end - state_p->backup_offset;
+
+    if (state_p->backup_size <= PACK_INTO_STACK_BACKUP_SIZE) {
+        state_p->backup_p = state_p->stack_backup;
+    } else {
+        state_p->backup_p = PyMem_RawMalloc(
+            (size_t)state_p->backup_size);
+
+        if (state_p->backup_p == NULL) {
+            PyErr_NoMemory();
+
+            return (-1);
+        }
+
+        state_p->backup_is_heap = true;
+    }
+
+    state_p->has_backup = true;
+    memcpy(state_p->backup_p,
+           packed_p + state_p->backup_offset,
+           (size_t)state_p->backup_size);
+
+    bitstream_writer_bounds_save(&state_p->bounds,
+                                 &state_p->writer,
                                  offset,
                                  info_p->number_of_bits);
-    bitstream_writer_seek(writer_p, offset);
+    state_p->has_bounds = true;
+    bitstream_writer_seek(&state_p->writer, offset);
 
     return (0);
 }
 
-static PyObject *pack_into_finalize(struct bitstream_writer_bounds_t *bounds_p)
+static void pack_into_state_free(struct pack_into_state_t *state_p)
 {
-    bitstream_writer_bounds_restore(bounds_p);
+    if (state_p->backup_is_heap) {
+        PyMem_RawFree(state_p->backup_p);
+    }
 
+    state_p->backup_p = NULL;
+    state_p->backup_is_heap = false;
+}
+
+static PyObject *pack_into_finalize(struct pack_into_state_t *state_p)
+{
     if (PyErr_Occurred() != NULL) {
+        if (state_p->has_backup) {
+            memcpy(state_p->buf_p + state_p->backup_offset,
+                   state_p->backup_p,
+                   (size_t)state_p->backup_size);
+        }
+
+        pack_into_state_free(state_p);
+
         return (NULL);
     }
+
+    if (state_p->has_bounds) {
+        bitstream_writer_bounds_restore(&state_p->bounds);
+    }
+
+    pack_into_state_free(state_p);
 
     Py_RETURN_NONE;
 }
@@ -1249,8 +1335,7 @@ static PyObject *pack_into(struct info_t *info_p,
                            Py_ssize_t consumed_args,
                            Py_ssize_t number_of_args)
 {
-    struct bitstream_writer_t writer;
-    struct bitstream_writer_bounds_t bounds;
+    struct pack_into_state_t state;
     int res;
 
     if ((number_of_args - consumed_args) < info_p->number_of_non_padding_fields) {
@@ -1259,15 +1344,15 @@ static PyObject *pack_into(struct info_t *info_p,
         return (NULL);
     }
 
-    res = pack_into_prepare(info_p, buf_p, offset_p, &writer, &bounds);
+    res = pack_into_prepare(info_p, buf_p, offset_p, &state);
 
     if (res != 0) {
         return (NULL);
     }
 
-    pack_pack(info_p, args_p, consumed_args, &writer);
+    pack_pack(info_p, args_p, consumed_args, &state.writer);
 
-    return (pack_into_finalize(&bounds));
+    return (pack_into_finalize(&state));
 }
 
 static PyObject *m_pack_into(PyObject *module_p,
@@ -1613,19 +1698,18 @@ static PyObject *pack_into_dict(struct info_t *info_p,
                                 PyObject *offset_p,
                                 PyObject *data_p)
 {
-    struct bitstream_writer_t writer;
-    struct bitstream_writer_bounds_t bounds;
+    struct pack_into_state_t state;
     int res;
 
-    res = pack_into_prepare(info_p, buf_p, offset_p, &writer, &bounds);
+    res = pack_into_prepare(info_p, buf_p, offset_p, &state);
 
     if (res != 0) {
         return (NULL);
     }
 
-    pack_dict_pack(info_p, names_p, data_p, &writer);
+    pack_dict_pack(info_p, names_p, data_p, &state.writer);
 
-    return (pack_into_finalize(&bounds));
+    return (pack_into_finalize(&state));
 }
 
 PyDoc_STRVAR(pack_into_dict___doc__,

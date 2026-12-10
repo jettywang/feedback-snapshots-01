@@ -357,7 +357,8 @@ class _CompiledFormat:
 
         if len(bits) > len(buf_bits):
             raise Error(
-                f'pack_into requires a buffer of at least {len(bits)} bits')
+                f'pack_into requires a buffer of at least '
+                f'{offset + self._number_of_bits_to_unpack} bits')
 
         buf[:] = _unpack_bytearray(len(bits), bits)
 
@@ -551,6 +552,11 @@ def pack_into(fmt, buf, offset, *args, **kwargs):
     at given bit offset `offset`. Pack according to given format
     string `fmt`. Give `fill_padding` as ``False`` to leave padding
     bits in `buf` unmodified.
+
+    The update is atomic: bits outside the written range are left
+    untouched, and if packing fails for any reason (for example a
+    value out of range or a too small `buf`) `buf` is restored to its
+    original contents.
 
     """
 
