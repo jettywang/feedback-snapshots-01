@@ -1,0 +1,219 @@
+{
+  "task": "FB-20261209-SS-W12",
+  "python": "3.12.11",
+  "apsw": "3.54.1.0",
+  "sqlite": "3.54.1",
+  "platform": "macOS-26.5.2-arm64-arm-64bit",
+  "workdir": "/tmp/claude-501/w12-verify-_q7g536x",
+  "passed": 31,
+  "total": 31,
+  "p99_ms": 2.1096660020702984,
+  "p95_ms": 0.5784160020994022,
+  "median_ms": 0.28389600083755795,
+  "recovery_size_mib": 36.86328125,
+  "recovery_timings_s": [
+    0.002276082999742357,
+    0.0003916669993486721,
+    0.00041333299668622203
+  ],
+  "checks": [
+    {
+      "name": "failing hook error escapes COMMIT",
+      "passed": true,
+      "detail": "the original callback exception is propagated by APSW/SQLite",
+      "metrics": {}
+    },
+    {
+      "name": "transaction already ended after the hook error",
+      "passed": true,
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "name": "another connection immediately sees the committed row",
+      "passed": true,
+      "detail": "[(1,), (2,)]",
+      "metrics": {}
+    },
+    {
+      "name": "the row survives WAL recovery on reopen",
+      "passed": true,
+      "detail": "[(1,), (2,)]",
+      "metrics": {}
+    },
+    {
+      "name": "the WAL hook really fired with frame counts",
+      "passed": true,
+      "detail": "frames=[4]",
+      "metrics": {}
+    },
+    {
+      "name": "committed + notification success -> COMMITTED_NOTIFIED",
+      "passed": true,
+      "detail": "state=COMMITTED_NOTIFIED balance=100",
+      "metrics": {}
+    },
+    {
+      "name": "committed + notification failure -> COMMITTED_NOTIFY_FAILED",
+      "passed": true,
+      "detail": "state=COMMITTED_NOTIFY_FAILED error=NotificationError: notification script failed for request A-FAIL (injected first failure)",
+      "metrics": {}
+    },
+    {
+      "name": "write not committed -> NOT_COMMITTED",
+      "passed": true,
+      "detail": "state=NOT_COMMITTED detail=no durable booking; retrying with the same request_id is safe",
+      "metrics": {}
+    },
+    {
+      "name": "NOT_COMMITTED request has no booking and no balance effect",
+      "passed": true,
+      "detail": "balance=350 (100+250)",
+      "metrics": {}
+    },
+    {
+      "name": "all three states are independently queryable after reopen",
+      "passed": true,
+      "detail": "H-OK=COMMITTED_NOTIFIED, A-FAIL=COMMITTED_NOTIFY_FAILED, B-NOTCOMMIT=NOT_COMMITTED",
+      "metrics": {}
+    },
+    {
+      "name": "failed-notification booking survived recovery exactly once",
+      "passed": true,
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "name": "old read transaction sees its original snapshot (balance)",
+      "passed": true,
+      "detail": "before=0 during=0",
+      "metrics": {}
+    },
+    {
+      "name": "old read transaction sees no requests/entries from newer commits",
+      "passed": true,
+      "detail": "requests=0 entries=0",
+      "metrics": {}
+    },
+    {
+      "name": "fresh reader sees all confirmed writes aggregated",
+      "passed": true,
+      "detail": "balance=1075 entries=3",
+      "metrics": {}
+    },
+    {
+      "name": "drill request A: WAL notification failed but write committed",
+      "passed": true,
+      "detail": "COMMITTED_NOTIFY_FAILED",
+      "metrics": {}
+    },
+    {
+      "name": "drill request B worker hard-interrupted before confirmation",
+      "passed": true,
+      "detail": "exit=137",
+      "metrics": {}
+    },
+    {
+      "name": "restart recovery classifies A terminal and B as NOT_COMMITTED",
+      "passed": true,
+      "detail": "{\"reconciled_committed\": [], \"reconciled_not_committed\": [\"DRILL-B\"], \"already_terminal\": 1, \"total\": 1}",
+      "metrics": {}
+    },
+    {
+      "name": "retry of A is deduplicated (no duplicate accounting)",
+      "passed": true,
+      "detail": "state=COMMITTED_NOTIFY_FAILED deduped=True",
+      "metrics": {}
+    },
+    {
+      "name": "retry of B applies the uncommitted business exactly once",
+      "passed": true,
+      "detail": "state=COMMITTED_NOTIFIED applied=True",
+      "metrics": {}
+    },
+    {
+      "name": "A notification channel redelivered idempotently after repair",
+      "passed": true,
+      "detail": "attempts=2",
+      "metrics": {}
+    },
+    {
+      "name": "account ledger contains exactly the two distinct business requests",
+      "passed": true,
+      "detail": "entries=[('DRILL-A', 1000), ('DRILL-B', 1000)] balance=2000",
+      "metrics": {}
+    },
+    {
+      "name": "WAL checkpoint and file boundary are observable",
+      "passed": true,
+      "detail": "checkpoint(log,ckpt)=(15, 15) boundary={'db_path': '/tmp/claude-501/w12-verify-_q7g536x/drill.db', 'journal_mode': 'wal', 'db_bytes': 45056, 'wal_path': '/tmp/claude-501/w12-verify-_q7g536x/drill.db-wal', 'wal_bytes': 61832, 'shm_path': '/tmp/claude-501/w12-verify-_q7g536x/drill.db-shm', 'shm_bytes': 32768}",
+      "metrics": {}
+    },
+    {
+      "name": "after-commit worker hard-exited after durable commit",
+      "passed": true,
+      "detail": "exit=137",
+      "metrics": {}
+    },
+    {
+      "name": "after-commit crash recovered to COMMITTED_NOTIFIED with booking intact",
+      "passed": true,
+      "detail": "status=COMMITTED_NOTIFIED",
+      "metrics": {}
+    },
+    {
+      "name": "retry after after-commit crash is a dedup",
+      "passed": true,
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "name": "external script failure -> COMMITTED_NOTIFY_FAILED with script stderr",
+      "passed": true,
+      "detail": "NotificationError: notification script exited 1 for SCRIPT-A: notify script: simulated failure delivering SCRIPT-A (biz=SCRIPT, amount=123)",
+      "metrics": {}
+    },
+    {
+      "name": "committed amount is queryable despite script failure",
+      "passed": true,
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "name": "script redelivery succeeds and records exactly one delivery",
+      "passed": true,
+      "detail": "records=['SCRIPT-A']",
+      "metrics": {}
+    },
+    {
+      "name": "healthy write P99 2.11 ms < 35 ms",
+      "passed": true,
+      "detail": "n=300",
+      "metrics": {
+        "median_ms": "0.284 ms",
+        "p95_ms": "0.578 ms",
+        "p99_ms": "2.110 ms",
+        "max_ms": "3.260 ms"
+      }
+    },
+    {
+      "name": "all measured writes persisted and aggregated",
+      "passed": true,
+      "detail": "",
+      "metrics": {}
+    },
+    {
+      "name": "36.9 MiB database recovery worst 0.002 s < 2 s",
+      "passed": true,
+      "detail": "open WAL db + schema ensure + ledger reconcile",
+      "metrics": {
+        "size_mib": "36.9 MiB",
+        "timings_ms": [
+          2.28,
+          0.39,
+          0.41
+        ]
+      }
+    }
+  ]
+}
