@@ -8,6 +8,7 @@ from mcap_ros2.writer import Writer
 from mcap.reader import make_reader
 from mcap.records import Schema
 from mcap.writer import CompressionType
+from mcap.writer import Writer as McapWriter
 
 from .generate import generate_sample_data
 
@@ -107,3 +108,61 @@ def test_shared_decoder_factory_across_files(second_name, second_definition):
         assert message.decoded_message._type == name
         assert message.decoded_message.measured == 48.0
         assert message.decoded_message.reference == 17.0
+
+
+def _ros2_reading_mcap():
+    stream = BytesIO()
+    with Writer(stream, compression=CompressionType.NONE) as writer:
+        schema = writer.register_msgdef(
+            "test_msgs/Reading", "float64 measured\nfloat64 reference"
+        )
+        writer.write_message("/reading", schema, {"measured": 48.0, "reference": 17.0})
+    return stream.getvalue()
+
+
+def _ros2_broken_mcap():
+    stream = BytesIO()
+    writer = McapWriter(stream, compression=CompressionType.NONE)
+    writer.start()
+    # A field line without a name: the dynamic schema parser rejects it.
+    schema_id = writer.register_schema(
+        name="test_msgs/Reading", encoding="ros2msg", data=b"float64\n"
+    )
+    channel_id = writer.register_channel("/reading", "cdr", schema_id)
+    writer.add_message(
+        channel_id=channel_id, log_time=0, publish_time=0, data=b"\0" * 8
+    )
+    writer.finish()
+    return stream.getvalue()
+
+
+def test_broken_ros2_schema_first_does_not_poison_shared_factory():
+    good_mcap = _ros2_reading_mcap()
+    broken_mcap = _ros2_broken_mcap()
+    factory = DecoderFactory()
+
+    with pytest.raises(Exception):
+        list(
+            make_reader(
+                BytesIO(broken_mcap), decoder_factories=[factory]
+            ).iter_decoded_messages()
+        )
+
+    reader = make_reader(BytesIO(good_mcap), decoder_factories=[factory])
+    (message,) = reader.iter_decoded_messages()
+    assert message.schema.id == 1
+    assert message.decoded_message._type == "test_msgs/Reading"
+    assert message.decoded_message.measured == 48.0
+    assert message.decoded_message.reference == 17.0
+
+    broken_schema = Schema(
+        id=1, name="test_msgs/Reading", encoding="ros2msg", data=b"float64\n"
+    )
+    for _ in range(100):
+        with pytest.raises(Exception):
+            factory.decoder_for("cdr", broken_schema)
+    assert len(factory._decoders) == 1
+
+    reader = make_reader(BytesIO(good_mcap), decoder_factories=[factory])
+    (message,) = reader.iter_decoded_messages()
+    assert message.decoded_message.measured == 48.0

@@ -1,9 +1,10 @@
 """Decoder class for decoding ROS2 messages from MCAP files."""
 
 import warnings
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Optional
 
 from mcap.decoder import DecoderFactory as McapDecoderFactory
+from mcap.decoder import SchemaDecoderCache
 from mcap.exceptions import McapError
 from mcap.records import Message, Schema
 from mcap.well_known import MessageEncoding, SchemaEncoding
@@ -24,7 +25,9 @@ class DecoderFactory(McapDecoderFactory):
     """
 
     def __init__(self) -> None:
-        self._decoders: Dict[int, Tuple[str, bytes, DecoderFunction]] = {}
+        # Schema IDs are local to a file. The cache validates name and definition
+        # bytes before reusing a decoder, so one factory can serve multiple readers.
+        self._decoders = SchemaDecoderCache[DecoderFunction]()
 
     def decoder_for(
         self, message_encoding: str, schema: Optional[Schema]
@@ -36,17 +39,15 @@ class DecoderFactory(McapDecoderFactory):
         ):
             return None
 
-        # Schema IDs are local to a file. A factory can serve multiple readers.
-        cached = self._decoders.get(schema.id)
-        if cached is not None and cached[0] == schema.name and cached[1] == schema.data:
-            return cached[2]
+        def build_decoder() -> DecoderFunction:
+            # Parsing or compilation failures raise before the decoder is cached,
+            # so an incomplete schema cannot leave a half-built decoder behind.
+            type_dict = generate_dynamic(schema.name, schema.data.decode())  # type: ignore
+            if schema.name not in type_dict:
+                raise McapROS2DecodeError(f'schema parsing failed for "{schema.name}"')
+            return type_dict[schema.name]
 
-        type_dict = generate_dynamic(schema.name, schema.data.decode())  # type: ignore
-        if schema.name not in type_dict:
-            raise McapROS2DecodeError(f'schema parsing failed for "{schema.name}"')
-        decoder = type_dict[schema.name]
-        self._decoders[schema.id] = (schema.name, schema.data, decoder)
-        return decoder
+        return self._decoders.resolve(schema, build_decoder)
 
 
 class Decoder:

@@ -1,5 +1,5 @@
 import warnings
-from typing import Any, Callable, Dict, Optional, Tuple, Type
+from typing import Any, Callable, Dict, Optional, Type
 
 try:
     # If the user has genpy on their PATH from an existing ROS1 environment, use that.
@@ -10,6 +10,7 @@ except ImportError:
     from ._vendor.genpy import dynamic  # type: ignore
 
 from mcap.decoder import DecoderFactory as McapDecoderFactory
+from mcap.decoder import SchemaDecoderCache
 from mcap.exceptions import McapError
 from mcap.records import Message, Schema
 from mcap.well_known import MessageEncoding, SchemaEncoding
@@ -79,7 +80,9 @@ class DecoderFactory(McapDecoderFactory):
     """
 
     def __init__(self) -> None:
-        self._types: Dict[int, Tuple[str, bytes, Type[Any]]] = {}
+        # Schema IDs are local to a file. The cache validates name and definition
+        # bytes before reusing a generated type, so one factory can serve multiple readers.
+        self._types = SchemaDecoderCache[Type[Any]]()
 
     def decoder_for(
         self, message_encoding: str, schema: Optional[Schema]
@@ -90,18 +93,18 @@ class DecoderFactory(McapDecoderFactory):
             or schema.encoding != SchemaEncoding.ROS1
         ):
             return None
-        # Schema IDs are local to a file. A factory can serve multiple readers.
-        cached = self._types.get(schema.id)
-        if cached is not None and cached[0] == schema.name and cached[1] == schema.data:
-            generated_type = cached[2]
-        else:
+
+        def build_type() -> Type[Any]:
+            # A malformed or incomplete message definition raises here; the cache
+            # only stores the type once generation has fully succeeded.
             msg_cat = schema.data.decode()
             _check_schema_names(schema.name, msg_cat)
             type_dict: Dict[str, Type[Any]] = dynamic.generate_dynamic(  # type: ignore
                 schema.name, msg_cat
             )
-            generated_type = type_dict[schema.name]
-            self._types[schema.id] = (schema.name, schema.data, generated_type)
+            return type_dict[schema.name]
+
+        generated_type = self._types.resolve(schema, build_type)
 
         def decoder(data: bytes):
             ros_msg = generated_type()

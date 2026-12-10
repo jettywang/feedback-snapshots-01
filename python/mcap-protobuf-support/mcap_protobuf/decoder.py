@@ -1,12 +1,13 @@
 import warnings
 from collections import Counter
-from typing import Any, Callable, Dict, Optional, Tuple, Type
+from typing import Any, Callable, Optional, Type
 
 from google.protobuf.descriptor_pb2 import FileDescriptorProto, FileDescriptorSet
 from google.protobuf.descriptor_pool import DescriptorPool
 from google.protobuf.message_factory import GetMessageClass, GetMessageClassesForFiles
 
 from mcap.decoder import DecoderFactory as McapDecoderFactory
+from mcap.decoder import SchemaDecoderCache
 from mcap.exceptions import McapError
 from mcap.records import Message, Schema
 from mcap.well_known import MessageEncoding, SchemaEncoding
@@ -24,7 +25,9 @@ class DecoderFactory(McapDecoderFactory):
     """
 
     def __init__(self) -> None:
-        self._types: Dict[int, Tuple[str, bytes, Type[Any]]] = {}
+        # Schema IDs are local to a file. The cache validates name and definition
+        # bytes before reusing a type, so one factory can serve several readers.
+        self._types = SchemaDecoderCache[Type[Any]]()
 
     def decoder_for(
         self, message_encoding: str, schema: Optional[Schema]
@@ -36,12 +39,9 @@ class DecoderFactory(McapDecoderFactory):
         ):
             return None
 
-        # Schema IDs are local to a file. A factory can serve multiple readers.
-        cached = self._types.get(schema.id)
-        generated = None
-        if cached is not None and cached[0] == schema.name and cached[1] == schema.data:
-            generated = cached[2]
-        if generated is None:
+        def build_type() -> Type[Any]:
+            # A truncated or otherwise incomplete schema raises while parsing or
+            # building the descriptor set. Nothing is cached on failure.
             fds = FileDescriptorSet.FromString(schema.data)
             for name, count in Counter(fd.name for fd in fds.file).most_common(1):
                 if count > 1:
@@ -85,12 +85,12 @@ class DecoderFactory(McapDecoderFactory):
 
             for name, klass in messages.items():
                 if name == schema.name:
-                    self._types[schema.id] = (schema.name, schema.data, klass)
-                    generated = klass
-        if generated is None:
+                    return klass
             raise McapError(
                 f"FileDescriptorSet for type {schema.name} is missing that schema"
             )
+
+        generated = self._types.resolve(schema, build_type)
 
         def decoder(data: bytes) -> Any:
             proto_msg = generated()

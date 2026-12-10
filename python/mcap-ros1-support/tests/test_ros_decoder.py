@@ -5,6 +5,7 @@ import pytest
 from mcap_ros1.decoder import DecoderFactory, McapROS1DecodeError
 
 from mcap.reader import make_reader
+from mcap.records import Schema
 from mcap.writer import CompressionType, Writer
 
 from .generate import generate_sample_data
@@ -141,3 +142,80 @@ def test_ros_decoder_rejects_invalid_constant_names(data: str):
     )
     with pytest.raises(McapROS1DecodeError, match="invalid ROS 1 constant name"):
         list(reader.iter_decoded_messages())
+
+
+def _ros1_reading_mcap(definition="float64 measured\nfloat64 reference"):
+    stream = BytesIO()
+    writer = Writer(stream, compression=CompressionType.NONE)
+    writer.start(profile="ros1")
+    schema_id = writer.register_schema(
+        name="test_msgs/Reading", encoding="ros1msg", data=definition.encode()
+    )
+    channel_id = writer.register_channel("/reading", "ros1", schema_id)
+    writer.add_message(
+        channel_id=channel_id,
+        log_time=0,
+        publish_time=0,
+        data=struct.pack("<dd", 48.0, 17.0),
+    )
+    writer.finish()
+    return stream.getvalue()
+
+
+@pytest.mark.parametrize(
+    "broken_name,broken_data",
+    [
+        (
+            "test_msgs/Reading",
+            "string OK=1\nstring bad-name=2\nfloat64 measured\n",
+        ),
+        ("test_msgs/Bad Name", "float64 measured\n"),
+    ],
+)
+def test_broken_ros1_schema_first_does_not_poison_shared_factory(
+    broken_name, broken_data
+):
+    good_mcap = _ros1_reading_mcap()
+    broken_stream = BytesIO()
+    writer = Writer(broken_stream, compression=CompressionType.NONE)
+    writer.start(profile="ros1")
+    schema_id = writer.register_schema(
+        name=broken_name, encoding="ros1msg", data=broken_data.encode()
+    )
+    channel_id = writer.register_channel("/reading", "ros1", schema_id)
+    writer.add_message(
+        channel_id=channel_id,
+        log_time=0,
+        publish_time=0,
+        data=struct.pack("<dd", 1.0, 2.0),
+    )
+    writer.finish()
+    broken_mcap = broken_stream.getvalue()
+
+    factory = DecoderFactory()
+    with pytest.raises(Exception):
+        list(
+            make_reader(
+                BytesIO(broken_mcap), decoder_factories=[factory]
+            ).iter_decoded_messages()
+        )
+
+    reader = make_reader(BytesIO(good_mcap), decoder_factories=[factory])
+    (message,) = reader.iter_decoded_messages()
+    assert message.schema.id == 1
+    assert message.decoded_message._type == "test_msgs/Reading"
+    assert message.decoded_message.measured == 48.0
+    assert message.decoded_message.reference == 17.0
+
+    broken_schema = Schema(
+        id=1, name=broken_name, encoding="ros1msg", data=broken_data.encode()
+    )
+    for _ in range(100):
+        with pytest.raises(Exception):
+            factory.decoder_for("ros1", broken_schema)
+    # The failed definitions never replace the cached complete reading type.
+    assert len(factory._types) == 1
+
+    reader = make_reader(BytesIO(good_mcap), decoder_factories=[factory])
+    (message,) = reader.iter_decoded_messages()
+    assert message.decoded_message.measured == 48.0
