@@ -1,4 +1,5 @@
 from io import BytesIO
+import os
 import sys
 import array
 import struct
@@ -1236,16 +1237,36 @@ class WOFF2HmtxTable(getTableClass("hmtx")):
         headerTable = ttFont["hhea"]
         glyphOrder = glyfTable.glyphOrder
         numGlyphs = len(glyphOrder)
+        if numGlyphs == 0:
+            if data:
+                raise TTLibError("too much '%s' table data" % self.tableTag)
+            self.metrics = {}
+            return
         numberOfHMetrics = min(int(headerTable.numberOfHMetrics), numGlyphs)
+        if numberOfHMetrics < 1:
+            raise TTLibError(
+                "'hhea' numberOfHMetrics is %d, expected at least 1"
+                % int(headerTable.numberOfHMetrics)
+            )
 
-        assert len(data) >= 2 * numberOfHMetrics
+        if len(data) < 2 * numberOfHMetrics:
+            raise TTLibError(
+                "not enough '%s' data for advanceWidth array: "
+                "expected %d bytes, got %d"
+                % (self.tableTag, 2 * numberOfHMetrics, len(data))
+            )
         advanceWidthArray = array.array("H", data[: 2 * numberOfHMetrics])
         if sys.byteorder != "big":
             advanceWidthArray.byteswap()
         data = data[2 * numberOfHMetrics :]
 
         if hasLsbArray:
-            assert len(data) >= 2 * numberOfHMetrics
+            if len(data) < 2 * numberOfHMetrics:
+                raise TTLibError(
+                    "not enough '%s' data for lsb array: "
+                    "expected %d bytes, got %d"
+                    % (self.tableTag, 2 * numberOfHMetrics, len(data))
+                )
             lsbArray = array.array("h", data[: 2 * numberOfHMetrics])
             if sys.byteorder != "big":
                 lsbArray.byteswap()
@@ -1262,7 +1283,12 @@ class WOFF2HmtxTable(getTableClass("hmtx")):
 
         numberOfSideBearings = numGlyphs - numberOfHMetrics
         if hasLeftSideBearingArray:
-            assert len(data) >= 2 * numberOfSideBearings
+            if len(data) < 2 * numberOfSideBearings:
+                raise TTLibError(
+                    "not enough '%s' data for leftSideBearing array: "
+                    "expected %d bytes, got %d"
+                    % (self.tableTag, 2 * numberOfSideBearings, len(data))
+                )
             leftSideBearingArray = array.array("h", data[: 2 * numberOfSideBearings])
             if sys.byteorder != "big":
                 leftSideBearingArray.byteswap()
@@ -1367,6 +1393,676 @@ class WOFF2HmtxTable(getTableClass("hmtx")):
             data += leftSideBearingArray.tobytes()
 
         return data
+
+
+#: ``GlyphMetricsHealth`` source value for metrics that are stored explicitly
+#: in the 'hmtx' data.
+HMTX_SOURCE_STORED = "stored"
+#: ``GlyphMetricsHealth`` source value for sidebearings that are not stored but
+#: are derived from the glyph's xMin in the 'glyf' table (WOFF2 'hmtx'
+#: transform only).
+HMTX_SOURCE_DERIVED = "glyf.xMin"
+
+_SOURCE_FLAG_TO_NAME = {0: None, 1: HMTX_SOURCE_STORED, 2: HMTX_SOURCE_DERIVED}
+
+
+class HmtxMetricsIssue:
+    """A single problem found while auditing a font's horizontal metrics.
+
+    Attributes:
+        region (str): identifies the data region at fault, e.g. ``"directory"``,
+            ``"hhea.numberOfHMetrics"``, ``"hmtx.flags"``,
+            ``"hmtx.advanceWidthArray"``, ``"hmtx.lsbArray"``,
+            ``"hmtx.leftSideBearingArray"``, ``"hmtx"`` or ``"glyf"``.
+        message (str): human-readable description of the problem.
+        glyphName (str): the affected glyph, or ``None`` when the issue affects
+            a whole region or a range of glyphs.
+    """
+
+    __slots__ = ("region", "message", "glyphName")
+
+    def __init__(self, region, message, glyphName=None):
+        self.region = region
+        self.message = message
+        self.glyphName = glyphName
+
+    def __repr__(self):
+        return "%s(region=%r, message=%r, glyphName=%r)" % (
+            type(self).__name__,
+            self.region,
+            self.message,
+            self.glyphName,
+        )
+
+    def __eq__(self, other):
+        if not isinstance(other, HmtxMetricsIssue):
+            return NotImplemented
+        return (
+            self.region == other.region
+            and self.message == other.message
+            and self.glyphName == other.glyphName
+        )
+
+
+class GlyphMetricsHealth:
+    """Health of a single glyph's horizontal metrics.
+
+    Attributes:
+        glyphName (str): the glyph these metrics belong to.
+        advanceWidth (int): the glyph's advance width; only meaningful when
+            :attr:`widthProvable` is True.
+        lsb (int): the glyph's left sidebearing; only meaningful when
+            :attr:`lsbProvable` is True.
+        widthSource: ``"stored"`` when the advance width is explicitly present
+            in the 'hmtx' data, else ``None``.
+        lsbSource: ``"stored"`` when the left sidebearing is explicitly present
+            in the 'hmtx' data, ``"glyf.xMin"`` when it is derived from the
+            glyph's xMin (WOFF2 'hmtx' transform), else ``None``.
+    """
+
+    __slots__ = ("glyphName", "advanceWidth", "lsb", "widthSource", "lsbSource")
+
+    SOURCE_STORED = HMTX_SOURCE_STORED
+    SOURCE_DERIVED = HMTX_SOURCE_DERIVED
+
+    def __init__(self, glyphName, advanceWidth, lsb, widthSource, lsbSource):
+        self.glyphName = glyphName
+        self.advanceWidth = advanceWidth
+        self.lsb = lsb
+        self.widthSource = widthSource
+        self.lsbSource = lsbSource
+
+    @property
+    def widthProvable(self):
+        """Whether the advance width can be proven from the font data."""
+        return self.widthSource is not None
+
+    @property
+    def lsbProvable(self):
+        """Whether the left sidebearing can be proven from the font data."""
+        return self.lsbSource is not None
+
+    @property
+    def provable(self):
+        """Whether both the advance width and the sidebearing are provable."""
+        return self.widthProvable and self.lsbProvable
+
+    def __repr__(self):
+        return (
+            "%s(%r, advanceWidth=%r, lsb=%r, widthSource=%r, lsbSource=%r)"
+            % (
+                type(self).__name__,
+                self.glyphName,
+                self.advanceWidth,
+                self.lsb,
+                self.widthSource,
+                self.lsbSource,
+            )
+        )
+
+    def __eq__(self, other):
+        if not isinstance(other, GlyphMetricsHealth):
+            return NotImplemented
+        return (
+            self.glyphName == other.glyphName
+            and self.advanceWidth == other.advanceWidth
+            and self.lsb == other.lsb
+            and self.widthSource == other.widthSource
+            and self.lsbSource == other.lsbSource
+        )
+
+
+class HmtxHealth:
+    """Result of auditing a font's horizontal metrics; see :func:`auditHmtx`.
+
+    The same report is produced regardless of how the metrics are accessed:
+    querying a single glyph (:meth:`glyph`), iterating over the whole report,
+    or re-auditing a font that was exported and reopened all yield identical
+    results for identical input data.
+
+    Attributes:
+        glyphOrder (list): glyph names in glyph order.
+        issues (list): the :class:`HmtxMetricsIssue` objects found, each
+            attributed to the data region (and glyph, when applicable) at
+            fault.
+    """
+
+    def __init__(
+        self, glyphOrder, advanceWidths, lsbs, widthSources, lsbSources, issues
+    ):
+        self.glyphOrder = glyphOrder
+        self.advanceWidths = advanceWidths
+        self.lsbs = lsbs
+        self.widthSources = widthSources
+        self.lsbSources = lsbSources
+        self.issues = issues
+        self._indices = None
+
+    def __len__(self):
+        return len(self.glyphOrder)
+
+    @property
+    def ok(self):
+        """True when every glyph's metrics are provable without issues."""
+        return not self.issues
+
+    def _makeGlyph(self, glyphID):
+        return GlyphMetricsHealth(
+            self.glyphOrder[glyphID],
+            self.advanceWidths[glyphID],
+            self.lsbs[glyphID],
+            _SOURCE_FLAG_TO_NAME[self.widthSources[glyphID]],
+            _SOURCE_FLAG_TO_NAME[self.lsbSources[glyphID]],
+        )
+
+    def glyph(self, glyphName):
+        """Return the :class:`GlyphMetricsHealth` for a single glyph."""
+        if self._indices is None:
+            self._indices = {
+                glyphName: glyphID
+                for glyphID, glyphName in enumerate(self.glyphOrder)
+            }
+        return self._makeGlyph(self._indices[glyphName])
+
+    def __iter__(self):
+        for glyphID in range(len(self)):
+            yield self._makeGlyph(glyphID)
+
+    def unprovableGlyphs(self):
+        """Return the names of glyphs whose metrics are not fully provable."""
+        return [glyphHealth.glyphName for glyphHealth in self if not glyphHealth.provable]
+
+
+def _blankMetrics(numGlyphs):
+    widths = array.array("H", bytes(2 * numGlyphs))
+    lsbs = array.array("h", bytes(2 * numGlyphs))
+    widthSources = array.array("B", bytes(numGlyphs))
+    lsbSources = array.array("B", bytes(numGlyphs))
+    return widths, lsbs, widthSources, lsbSources
+
+
+def _auditGlyphOrder(font, issues):
+    try:
+        glyphOrder = font.getGlyphOrder()
+    except Exception:
+        glyphOrder = None
+    if glyphOrder:
+        return list(glyphOrder)
+    try:
+        numGlyphs = int(font["maxp"].numGlyphs)
+    except Exception as e:
+        issues.append(
+            HmtxMetricsIssue("maxp", "cannot read 'maxp' table: %s" % e)
+        )
+        numGlyphs = 0
+    glyphOrder = [".notdef"]
+    glyphOrder.extend("glyph%.5d" % i for i in range(1, numGlyphs))
+    return glyphOrder
+
+
+def _auditNumberOfHMetrics(font, numGlyphs, transformed, issues):
+    if numGlyphs == 0:
+        return 0
+    try:
+        numberOfHMetrics = int(font["hhea"].numberOfHMetrics)
+    except Exception as e:
+        if transformed:
+            # the transformed 'hmtx' data cannot be located without it
+            issues.append(
+                HmtxMetricsIssue("hhea", "cannot read 'hhea' table: %s" % e)
+            )
+            return None
+        # the untransformed 'hmtx' format assumes numGlyphs in this case
+        return numGlyphs
+    if numberOfHMetrics > numGlyphs:
+        issues.append(
+            HmtxMetricsIssue(
+                "hhea.numberOfHMetrics",
+                "numberOfHMetrics (%d) exceeds numGlyphs (%d); "
+                "the extra metrics cannot be attributed to any glyph"
+                % (numberOfHMetrics, numGlyphs),
+            )
+        )
+        numberOfHMetrics = numGlyphs
+    if numberOfHMetrics < 1:
+        issues.append(
+            HmtxMetricsIssue(
+                "hhea.numberOfHMetrics",
+                "numberOfHMetrics is %d, expected at least 1" % numberOfHMetrics,
+            )
+        )
+        return None
+    return numberOfHMetrics
+
+
+def _decompileHmtxMetrics(font):
+    try:
+        return font["hmtx"].metrics
+    except Exception:
+        return None
+
+
+def _auditGlyfXmins(reader, glyphOrder, issues):
+    """Collect per-glyph xMin values from the reader's 'glyf' table.
+
+    Returns a list aligned with glyphOrder, with None for glyphs whose xMin
+    cannot be determined, or None altogether when 'glyf' is unavailable.
+    """
+    ttFont = getattr(reader, "ttFont", None)
+    glyf = ttFont.tables.get("glyf") if ttFont is not None else None
+    if glyf is None:
+        try:
+            if "glyf" not in reader.tables:
+                raise TTLibError("missing 'glyf' table")
+            reader._decompileTable("glyf")
+            glyf = reader.ttFont.tables["glyf"]
+        except Exception as e:
+            issues.append(
+                HmtxMetricsIssue(
+                    "glyf",
+                    "cannot reconstruct 'glyf' table, sidebearings cannot be "
+                    "derived from xMin: %s" % e,
+                )
+            )
+            return None
+    glyphs = getattr(glyf, "glyphs", None)
+    glyfOrder = getattr(glyf, "glyphOrder", None)
+    if glyphs is None or glyfOrder is None:
+        issues.append(
+            HmtxMetricsIssue("glyf", "cannot read 'glyf' table glyph data")
+        )
+        return None
+    if len(glyfOrder) != len(glyphOrder):
+        issues.append(
+            HmtxMetricsIssue(
+                "glyf",
+                "'glyf' glyph count (%d) does not match expected numGlyphs (%d)"
+                % (len(glyfOrder), len(glyphOrder)),
+            )
+        )
+        return None
+    xmins = []
+    missing = []
+    for glyphID, glyphName in enumerate(glyphOrder):
+        glyph = glyphs.get(glyfOrder[glyphID])
+        xMin = None
+        if glyph is not None:
+            try:
+                xMin = getattr(glyph, "xMin", 0)
+            except Exception:
+                xMin = None
+        if xMin is None:
+            missing.append(glyphName)
+        xmins.append(xMin)
+    if missing:
+        issues.append(
+            HmtxMetricsIssue(
+                "glyf",
+                "no outline data to derive xMin for %d glyph(s): %s"
+                % (len(missing), ", ".join(missing[:5])),
+            )
+        )
+    return xmins
+
+
+def _parseTransformedHmtx(data, glyphOrder, numberOfHMetrics, xmins, issues):
+    """Tolerantly parse WOFF2 transformed 'hmtx' data.
+
+    Unlike WOFF2HmtxTable.reconstruct, this never raises: damaged regions are
+    reported as attributed issues and the affected glyphs are left unprovable.
+    """
+    numGlyphs = len(glyphOrder)
+    widths, lsbs, widthSources, lsbSources = _blankMetrics(numGlyphs)
+    if numGlyphs == 0:
+        if data:
+            issues.append(
+                HmtxMetricsIssue(
+                    "hmtx", "unexpected 'hmtx' data for a font with no glyphs"
+                )
+            )
+        return widths, lsbs, widthSources, lsbSources
+    if numberOfHMetrics is None:
+        # the issue was already reported by _auditNumberOfHMetrics
+        return widths, lsbs, widthSources, lsbSources
+    if len(data) < 1:
+        issues.append(
+            HmtxMetricsIssue("hmtx.flags", "missing 'hmtx' transform flags byte")
+        )
+        return widths, lsbs, widthSources, lsbSources
+    flags = data[0]
+    if flags & 0b11111100 != 0:
+        issues.append(
+            HmtxMetricsIssue(
+                "hmtx.flags", "bits 2-7 of 'hmtx' transform flags are reserved"
+            )
+        )
+    # When bit 0 is _not_ set, the lsb[] array is present
+    hasLsbArray = flags & 1 == 0
+    # When bit 1 is _not_ set, the leftSideBearing[] array is present
+    hasLeftSideBearingArray = flags & 2 == 0
+    if hasLsbArray and hasLeftSideBearingArray:
+        issues.append(
+            HmtxMetricsIssue(
+                "hmtx.flags",
+                "either bits 0 or 1 (or both) must be set in transformed "
+                "'hmtx' flags",
+            )
+        )
+        return widths, lsbs, widthSources, lsbSources
+    offset = 1
+
+    def truncated(region, expected, firstGlyphID):
+        issues.append(
+            HmtxMetricsIssue(
+                region,
+                "expected %d bytes, only %d available; metrics from glyph "
+                "%r onwards are not provable"
+                % (expected, max(0, len(data) - offset), glyphOrder[firstGlyphID]),
+                glyphName=glyphOrder[firstGlyphID],
+            )
+        )
+
+    # advanceWidthArray
+    expected = 2 * numberOfHMetrics
+    nFull = min(numberOfHMetrics, max(0, len(data) - offset) // 2)
+    if nFull:
+        advanceWidthArray = array.array("H", data[offset : offset + 2 * nFull])
+        if sys.byteorder != "big":
+            advanceWidthArray.byteswap()
+        for i in range(nFull):
+            widths[i] = advanceWidthArray[i]
+            widthSources[i] = 1
+    if nFull < numberOfHMetrics:
+        truncated("hmtx.advanceWidthArray", expected, nFull)
+        return widths, lsbs, widthSources, lsbSources
+    offset += expected
+
+    # the monospaced glyphs at the end reuse the last stored advance width
+    lastAdvance = widths[numberOfHMetrics - 1]
+    for i in range(numberOfHMetrics, numGlyphs):
+        widths[i] = lastAdvance
+        widthSources[i] = 1
+
+    # lsbArray for the proportional glyphs, or derived from xMin
+    if hasLsbArray:
+        nFull = min(numberOfHMetrics, max(0, len(data) - offset) // 2)
+        if nFull:
+            lsbArray = array.array("h", data[offset : offset + 2 * nFull])
+            if sys.byteorder != "big":
+                lsbArray.byteswap()
+            for i in range(nFull):
+                lsbs[i] = lsbArray[i]
+                lsbSources[i] = 1
+        if nFull < numberOfHMetrics:
+            truncated("hmtx.lsbArray", expected, nFull)
+            return widths, lsbs, widthSources, lsbSources
+        offset += expected
+    elif xmins is None:
+        issues.append(
+            HmtxMetricsIssue(
+                "glyf",
+                "left sidebearings of proportional glyphs are not stored and "
+                "cannot be derived: 'glyf' xMin data unavailable",
+            )
+        )
+    else:
+        for i in range(numberOfHMetrics):
+            if xmins[i] is not None:
+                lsbs[i] = xmins[i]
+                lsbSources[i] = 2
+
+    # leftSideBearingArray for the monospaced glyphs, or derived from xMin
+    numberOfSideBearings = numGlyphs - numberOfHMetrics
+    if hasLeftSideBearingArray:
+        expected = 2 * numberOfSideBearings
+        nFull = min(numberOfSideBearings, max(0, len(data) - offset) // 2)
+        if nFull:
+            leftSideBearingArray = array.array(
+                "h", data[offset : offset + 2 * nFull]
+            )
+            if sys.byteorder != "big":
+                leftSideBearingArray.byteswap()
+            for i in range(nFull):
+                lsbs[numberOfHMetrics + i] = leftSideBearingArray[i]
+                lsbSources[numberOfHMetrics + i] = 1
+        if nFull < numberOfSideBearings:
+            truncated(
+                "hmtx.leftSideBearingArray", expected, numberOfHMetrics + nFull
+            )
+            return widths, lsbs, widthSources, lsbSources
+        offset += expected
+    elif xmins is None:
+        issues.append(
+            HmtxMetricsIssue(
+                "glyf",
+                "left sidebearings of monospaced glyphs are not stored and "
+                "cannot be derived: 'glyf' xMin data unavailable",
+            )
+        )
+    else:
+        for i in range(numberOfHMetrics, numGlyphs):
+            if xmins[i] is not None:
+                lsbs[i] = xmins[i]
+                lsbSources[i] = 2
+
+    if len(data) > offset:
+        issues.append(
+            HmtxMetricsIssue(
+                "hmtx",
+                "too much 'hmtx' table data: %d unexpected bytes"
+                % (len(data) - offset),
+            )
+        )
+    return widths, lsbs, widthSources, lsbSources
+
+
+def _parsePlainHmtx(data, glyphOrder, numberOfHMetrics, issues):
+    """Tolerantly parse untransformed 'hmtx' data; see _parseTransformedHmtx."""
+    numGlyphs = len(glyphOrder)
+    widths, lsbs, widthSources, lsbSources = _blankMetrics(numGlyphs)
+    if numGlyphs == 0 or numberOfHMetrics is None:
+        return widths, lsbs, widthSources, lsbSources
+    numberOfSideBearings = numGlyphs - numberOfHMetrics
+    tableSize = 4 * numberOfHMetrics + 2 * numberOfSideBearings
+
+    nFull = min(numberOfHMetrics, len(data) // 4)
+    if nFull:
+        metrics = struct.unpack(">" + "Hh" * nFull, data[: 4 * nFull])
+        for i in range(nFull):
+            widths[i] = metrics[i * 2]
+            lsbs[i] = metrics[i * 2 + 1]
+            widthSources[i] = 1
+            lsbSources[i] = 1
+    if nFull < numberOfHMetrics:
+        issues.append(
+            HmtxMetricsIssue(
+                "hmtx",
+                "not enough 'hmtx' table data: expected %d bytes, got %d; "
+                "metrics from glyph %r onwards are not provable"
+                % (tableSize, len(data), glyphOrder[nFull]),
+                glyphName=glyphOrder[nFull],
+            )
+        )
+        return widths, lsbs, widthSources, lsbSources
+
+    lastAdvance = widths[numberOfHMetrics - 1]
+    sideBearingData = data[4 * numberOfHMetrics :]
+    nFull = min(numberOfSideBearings, len(sideBearingData) // 2)
+    if nFull:
+        sideBearings = array.array("h", sideBearingData[: 2 * nFull])
+        if sys.byteorder != "big":
+            sideBearings.byteswap()
+        for i in range(nFull):
+            glyphID = numberOfHMetrics + i
+            widths[glyphID] = lastAdvance
+            lsbs[glyphID] = sideBearings[i]
+            widthSources[glyphID] = 1
+            lsbSources[glyphID] = 1
+    if nFull < numberOfSideBearings:
+        issues.append(
+            HmtxMetricsIssue(
+                "hmtx",
+                "not enough 'hmtx' table data: expected %d bytes, got %d; "
+                "metrics from glyph %r onwards are not provable"
+                % (
+                    tableSize,
+                    len(data),
+                    glyphOrder[numberOfHMetrics + nFull],
+                ),
+                glyphName=glyphOrder[numberOfHMetrics + nFull],
+            )
+        )
+    return widths, lsbs, widthSources, lsbSources
+
+
+def _metricsToArrays(glyphOrder, metrics, issues):
+    numGlyphs = len(glyphOrder)
+    widths, lsbs, widthSources, lsbSources = _blankMetrics(numGlyphs)
+    for glyphID, glyphName in enumerate(glyphOrder):
+        metric = metrics.get(glyphName)
+        if metric is None:
+            issues.append(
+                HmtxMetricsIssue(
+                    "hmtx",
+                    "no metrics for glyph %r" % glyphName,
+                    glyphName=glyphName,
+                )
+            )
+            continue
+        widths[glyphID] = metric[0]
+        lsbs[glyphID] = metric[1]
+        widthSources[glyphID] = 1
+        lsbSources[glyphID] = 1
+    return widths, lsbs, widthSources, lsbSources
+
+
+def _crossCheckHmtx(
+    metrics, glyphOrder, numberOfHMetrics, widths, lsbs, widthSources, lsbSources, issues
+):
+    """Compare the metrics a loaded font exposes against the transformed data.
+
+    Catches misassigned (e.g. wrongly ordered) metrics and attributes each
+    mismatch to the glyph and region at fault.
+    """
+    for glyphID, glyphName in enumerate(glyphOrder):
+        metric = metrics.get(glyphName)
+        if metric is None:
+            continue
+        if widthSources[glyphID] and metric[0] != widths[glyphID]:
+            issues.append(
+                HmtxMetricsIssue(
+                    "hmtx.advanceWidthArray",
+                    "glyph %r: advance width %d does not match transformed "
+                    "'hmtx' data (%d)" % (glyphName, metric[0], widths[glyphID]),
+                    glyphName=glyphName,
+                )
+            )
+        if lsbSources[glyphID] and metric[1] != lsbs[glyphID]:
+            region = (
+                "hmtx.lsbArray"
+                if numberOfHMetrics is None or glyphID < numberOfHMetrics
+                else "hmtx.leftSideBearingArray"
+            )
+            issues.append(
+                HmtxMetricsIssue(
+                    region,
+                    "glyph %r: left sidebearing %d does not match transformed "
+                    "'hmtx' data (%d)" % (glyphName, metric[1], lsbs[glyphID]),
+                    glyphName=glyphName,
+                )
+            )
+
+
+def auditHmtx(font):
+    """Audit which glyphs' horizontal metrics are provable from the font data.
+
+    A complete table directory does not by itself prove that every glyph's
+    advance width and left sidebearing can be published: the WOFF2 'hmtx'
+    transform stores some sidebearings only implicitly (derived from the
+    'glyf' xMin), and truncated or otherwise damaged regions silently turn
+    into plausible-looking default values when not checked.
+
+    ``font`` may be a :class:`~fontTools.ttLib.TTFont` instance, a file path
+    or a file-like object. Damaged fonts that fail to load are still audited
+    on a best-effort basis, attributing each problem to the data region (and
+    glyph, when applicable) at fault instead of raising.
+
+    Returns a :class:`HmtxHealth` report. The report is identical whether it
+    is queried for a single glyph (:meth:`HmtxHealth.glyph`), iterated as a
+    whole, or produced again after exporting the font and reopening it.
+    """
+    if isinstance(font, TTFont):
+        return _auditTTFont(font)
+    ttFont = TTFont(font, lazy=True)
+    try:
+        return _auditTTFont(ttFont)
+    finally:
+        # only close files we opened ourselves; the caller keeps ownership
+        # of file-like objects
+        if isinstance(font, (str, bytes, os.PathLike)):
+            ttFont.close()
+
+
+def _auditTTFont(font):
+    issues = []
+    glyphOrder = _auditGlyphOrder(font, issues)
+    numGlyphs = len(glyphOrder)
+
+    reader = getattr(font, "reader", None)
+    hmtxEntry = None
+    if isinstance(reader, WOFF2Reader):
+        hmtxEntry = reader.tables.get("hmtx")
+    transformed = hmtxEntry is not None and hmtxEntry.transformed
+
+    numberOfHMetrics = _auditNumberOfHMetrics(font, numGlyphs, transformed, issues)
+
+    if transformed:
+        metrics = _decompileHmtxMetrics(font)
+        xmins = _auditGlyfXmins(reader, glyphOrder, issues)
+        rawData = hmtxEntry.loadData(reader.transformBuffer)
+        widths, lsbs, widthSources, lsbSources = _parseTransformedHmtx(
+            rawData, glyphOrder, numberOfHMetrics, xmins, issues
+        )
+        if metrics is not None:
+            _crossCheckHmtx(
+                metrics,
+                glyphOrder,
+                numberOfHMetrics,
+                widths,
+                lsbs,
+                widthSources,
+                lsbSources,
+                issues,
+            )
+    else:
+        metrics = _decompileHmtxMetrics(font)
+        if metrics is not None:
+            widths, lsbs, widthSources, lsbSources = _metricsToArrays(
+                glyphOrder, metrics, issues
+            )
+        else:
+            rawData = None
+            if reader is not None and "hmtx" in reader.tables:
+                try:
+                    rawData = reader["hmtx"]
+                except Exception:
+                    rawData = None
+            if rawData is None:
+                issues.append(
+                    HmtxMetricsIssue(
+                        "directory",
+                        "missing or unreadable 'hmtx' table; no glyph metrics "
+                        "can be proven",
+                    )
+                )
+                widths, lsbs, widthSources, lsbSources = _blankMetrics(numGlyphs)
+            else:
+                widths, lsbs, widthSources, lsbSources = _parsePlainHmtx(
+                    rawData, glyphOrder, numberOfHMetrics, issues
+                )
+    return HmtxHealth(
+        glyphOrder, widths, lsbs, widthSources, lsbSources, issues
+    )
 
 
 class WOFF2FlavorData(WOFFFlavorData):

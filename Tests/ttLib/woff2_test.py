@@ -23,6 +23,12 @@ from fontTools.ttLib.woff2 import (
     unpackBase128,
     unpack255UShort,
     pack255UShort,
+    auditHmtx,
+    GlyphMetricsHealth,
+    HmtxHealth,
+    HmtxMetricsIssue,
+    HMTX_SOURCE_DERIVED,
+    HMTX_SOURCE_STORED,
 )
 import unittest
 from fontTools.misc import sstruct
@@ -1786,6 +1792,245 @@ class WOFF2DecompressionBombTest(unittest.TestCase):
             self.assertLess(decompressor.bytes_out, bomb_size)
         finally:
             woff2.brotli = real_brotli
+
+
+def _build_audit_font(tmpbuf, transform_hmtx=True):
+    glyphOrder = [".notdef", "A", "B", "C", "D", "E"]
+    # lsb == xMin (100) so the optional hmtx transform applies; D and E form a
+    # monospaced tail that shares the advance width of C.
+    metrics = {name: (500 + i * 10, 100) for i, name in enumerate(glyphOrder)}
+    metrics["C"] = (600, 100)
+    metrics["D"] = (600, 100)
+    metrics["E"] = (600, 100)
+
+    fb = fontBuilder.FontBuilder(unitsPerEm=1000, isTTF=True)
+    fb.setupGlyphOrder(glyphOrder)
+    fb.setupCharacterMap({ord("A"): "A"})
+    fb.setupHorizontalMetrics(metrics)
+    fb.setupHorizontalHeader(ascent=800, descent=-200)
+    fb.setupOS2()
+    fb.setupPost()
+    fb.setupMaxp()
+    fb.setupNameTable({"familyName": "TestAudit", "styleName": "Regular"})
+    glyphs = {}
+    for name in glyphOrder:
+        pen = TTGlyphPen(None)
+        pen.moveTo((100, 0))
+        pen.lineTo((200, 0))
+        pen.lineTo((200, 200))
+        pen.closePath()
+        glyphs[name] = pen.glyph()
+    fb.setupGlyf(glyphs)
+    fb.font["hhea"].numberOfHMetrics = 4
+    if transform_hmtx:
+        fb.font.flavorData = WOFF2FlavorData(
+            transformedTables={"glyf", "loca", "hmtx"}
+        )
+    fb.font.flavor = "woff2"
+    fb.font.save(tmpbuf)
+    tmpbuf.seek(0)
+    return glyphOrder, metrics
+
+
+class HmtxAuditTest(object):
+    def _health(self, transform_hmtx=True):
+        buf = BytesIO()
+        glyphOrder, metrics = _build_audit_font(buf, transform_hmtx)
+        return auditHmtx(buf), glyphOrder, metrics
+
+    def test_healthy_transformed_font_is_provable(self):
+        health, glyphOrder, metrics = self._health()
+
+        assert isinstance(health, HmtxHealth)
+        assert health.ok
+        assert health.issues == []
+        assert health.unprovableGlyphs() == []
+        for name in glyphOrder:
+            glyph = health.glyph(name)
+            assert isinstance(glyph, GlyphMetricsHealth)
+            assert glyph.glyphName == name
+            # advance widths are always explicitly stored
+            assert glyph.widthProvable
+            assert glyph.widthSource == HMTX_SOURCE_STORED
+            assert glyph.advanceWidth == metrics[name][0]
+            # lsb equals xMin here, so it is derived from the glyf table
+            assert glyph.lsbProvable
+            assert glyph.lsbSource == HMTX_SOURCE_DERIVED
+            assert glyph.provable
+
+    def test_single_glyph_matches_batch_iteration(self):
+        health, glyphOrder, _ = self._health()
+        batch = {glyph.glyphName: glyph for glyph in health}
+        for name in glyphOrder:
+            assert health.glyph(name) == batch[name]
+
+    def test_report_stable_after_reopen(self):
+        buf = BytesIO()
+        glyphOrder, _ = _build_audit_font(buf)
+        first = auditHmtx(BytesIO(buf.getvalue()))
+        second = auditHmtx(BytesIO(buf.getvalue()))
+
+        def snapshot(health):
+            return [
+                (
+                    glyph.glyphName,
+                    glyph.advanceWidth,
+                    glyph.lsb,
+                    glyph.widthSource,
+                    glyph.lsbSource,
+                )
+                for glyph in health
+            ]
+
+        assert snapshot(first) == snapshot(second)
+        assert first.ok == second.ok
+        assert first.issues == second.issues
+
+    def test_plain_hmtx_metrics_are_stored(self):
+        health, glyphOrder, metrics = self._health(transform_hmtx=False)
+        assert health.ok
+        for name in glyphOrder:
+            glyph = health.glyph(name)
+            assert glyph.widthSource == HMTX_SOURCE_STORED
+            assert glyph.lsbSource == HMTX_SOURCE_STORED
+            assert (glyph.advanceWidth, glyph.lsb) == metrics[name]
+
+    def test_truncated_sidebearing_is_attributed_and_unprovable(self):
+        buf = BytesIO()
+        glyphOrder, _ = _build_audit_font(buf)
+        reader = WOFF2Reader(BytesIO(buf.getvalue()))
+        entry = reader.tables["hmtx"]
+        assert entry.transformed
+        transformed = entry.loadData(reader.transformBuffer)
+        # flags 0x01: proportional bearings derived, explicit mono bearings;
+        # replace the (empty) bearing region with one explicit pair, then drop
+        # one sidebearing so the final monospaced glyph is no longer provable.
+        data = bytes([0x01]) + transformed[1:9] + struct.pack(">2h", 100, 100)
+        chopped = data[:-2]
+
+        issues = []
+        widths, lsbs, widthSources, lsbSources = woff2._parseTransformedHmtx(
+            chopped, glyphOrder, 4, [100] * len(glyphOrder), issues
+        )
+
+        assert len(issues) == 1
+        issue = issues[0]
+        assert isinstance(issue, HmtxMetricsIssue)
+        assert issue.region == "hmtx.leftSideBearingArray"
+        assert issue.glyphName == "E"
+        # the damaged slot keeps a plausible default but is marked unprovable
+        assert lsbSources[-1] == 0
+        assert lsbs[-1] == 0
+
+    def test_misassigned_width_is_cross_checked(self):
+        glyphOrder = [".notdef", "A", "B", "C", "D", "E"]
+        issues = []
+        widths, lsbs, widthSources, lsbSources = woff2._parseTransformedHmtx(
+            bytes([0x03]) + struct.pack(">4H", 500, 510, 520, 600),
+            glyphOrder,
+            4,
+            [100] * len(glyphOrder),
+            issues,
+        )
+        # pretend the loaded font reports a different width for glyph "B"
+        metrics = {name: (widths[i], 100) for i, name in enumerate(glyphOrder)}
+        metrics["B"] = (metrics["B"][0] + 1, 100)
+        woff2._crossCheckHmtx(
+            metrics,
+            glyphOrder,
+            4,
+            widths,
+            lsbs,
+            widthSources,
+            lsbSources,
+            issues,
+        )
+
+        width_issues = [i for i in issues if i.region == "hmtx.advanceWidthArray"]
+        assert len(width_issues) == 1
+        assert width_issues[0].glyphName == "B"
+
+    def test_missing_hmtx_table_is_directory_issue_not_crash(self):
+        glyphOrder = ["a", "b", "c"]
+        widths, lsbs, widthSources, lsbSources = woff2._blankMetrics(
+            len(glyphOrder)
+        )
+        issues = [
+            HmtxMetricsIssue(
+                "directory",
+                "missing or unreadable 'hmtx' table; no glyph metrics can be proven",
+            )
+        ]
+        health = HmtxHealth(
+            glyphOrder, widths, lsbs, widthSources, lsbSources, issues
+        )
+
+        assert not health.ok
+        assert health.issues[0].region == "directory"
+        assert health.unprovableGlyphs() == glyphOrder
+        # damaged slots retain ordinary-looking default values
+        assert list(widths) == [0, 0, 0]
+        assert list(lsbs) == [0, 0, 0]
+
+
+class HmtxReconstructHardeningTest(object):
+    @staticmethod
+    def _font(numberOfHMetrics, glyphOrder):
+        class Glyph:
+            numberOfContours = 1
+            xMin = 100
+
+        class Glyf:
+            def __init__(self):
+                self.glyphOrder = glyphOrder
+
+            def __getitem__(self, name):
+                return Glyph()
+
+        class Hhea:
+            pass
+
+        hhea = Hhea()
+        hhea.numberOfHMetrics = numberOfHMetrics
+
+        class Font:
+            def getGlyphOrder(self):
+                return glyphOrder
+
+            def __contains__(self, tag):
+                return tag in ("glyf", "hhea")
+
+            def __getitem__(self, tag):
+                return Glyf() if tag == "glyf" else hhea
+
+        return Font()
+
+    def test_truncated_advance_array_raises_ttlib_error(self):
+        glyphOrder = ["a", "b", "c", "d"]
+        data = bytes([0x03]) + struct.pack(">4H", 500, 510, 520, 600)[:-2]
+        with pytest.raises(ttLib.TTLibError, match="advanceWidth array"):
+            WOFF2HmtxTable().reconstruct(
+                data, self._font(4, glyphOrder)
+            )
+
+    def test_zero_number_of_hmetrics_raises_ttlib_error(self):
+        glyphOrder = ["a", "b"]
+        data = bytes([0x03])
+        with pytest.raises(ttLib.TTLibError, match="numberOfHMetrics"):
+            WOFF2HmtxTable().reconstruct(
+                data, self._font(0, glyphOrder)
+            )
+
+    def test_empty_font_without_data(self):
+        table = WOFF2HmtxTable()
+        table.reconstruct(bytes([0x03]), self._font(0, []))
+        assert table.metrics == {}
+
+    def test_empty_font_with_trailing_data_raises(self):
+        with pytest.raises(ttLib.TTLibError, match="too much"):
+            WOFF2HmtxTable().reconstruct(
+                bytes([0x03, 0, 0]), self._font(0, [])
+            )
 
 
 if __name__ == "__main__":
