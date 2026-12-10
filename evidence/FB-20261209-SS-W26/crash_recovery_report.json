@@ -1,0 +1,747 @@
+{
+  "phase": "crash_recovery",
+  "scenario_count": 8,
+  "bucket_counts_before_recovery_totals": {
+    "confirmed": 2259,
+    "pending": 2,
+    "failed": 0,
+    "never_executed": 1412,
+    "mismatch": 0
+  },
+  "recovery_connection_accounting": {
+    "active": 0,
+    "opened_total": 32,
+    "closed_total": 32
+  },
+  "rounds": [
+    {
+      "name": "01-atomic-kill-before-commit",
+      "scenario": {
+        "name": "01-atomic-kill-before-commit",
+        "protocol": "atomic",
+        "point": "atomic_before_commit",
+        "crash_ord": 2,
+        "per_stream": 40,
+        "checkpoint": true,
+        "truncate": false
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.067,
+        "parent_timeout_kill": false,
+        "crash_min_committed": null,
+        "crash_max_wait_s": null
+      },
+      "manifest_writes": 34,
+      "unique_request_ids": 34,
+      "classification_before_recovery": {
+        "confirmed": 3,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 31,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 0,
+        "replayed": 0,
+        "failed": 0,
+        "elapsed_seconds": 0.0007464579975930974,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 0,
+          "checkpointed_frames": 0
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 3,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 31,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 31,
+      "duplicate_resubmit_check": {
+        "submitted": 3,
+        "adopted_confirmed": 3
+      },
+      "row_counts_before_dup": [
+        34,
+        34
+      ],
+      "row_counts_after_dup": [
+        34,
+        34
+      ],
+      "classification_final": {
+        "confirmed": 34,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 2,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "02-atomic-kill-after-commit",
+      "scenario": {
+        "name": "02-atomic-kill-after-commit",
+        "protocol": "atomic",
+        "point": "atomic_after_commit",
+        "crash_ord": 4,
+        "per_stream": 40,
+        "checkpoint": true,
+        "truncate": false
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.062,
+        "parent_timeout_kill": false,
+        "crash_min_committed": null,
+        "crash_max_wait_s": null
+      },
+      "manifest_writes": 79,
+      "unique_request_ids": 79,
+      "classification_before_recovery": {
+        "confirmed": 11,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 68,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 0,
+        "replayed": 0,
+        "failed": 0,
+        "elapsed_seconds": 0.0006913750003150199,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 0,
+          "checkpointed_frames": 0
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 11,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 68,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 68,
+      "duplicate_resubmit_check": {
+        "submitted": 5,
+        "adopted_confirmed": 5
+      },
+      "row_counts_before_dup": [
+        79,
+        79
+      ],
+      "row_counts_after_dup": [
+        79,
+        79
+      ],
+      "classification_final": {
+        "confirmed": 79,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 2,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "03-intent-kill-after-intent",
+      "scenario": {
+        "name": "03-intent-kill-after-intent",
+        "protocol": "intent",
+        "point": "after_intent",
+        "crash_ord": 2,
+        "per_stream": 40,
+        "checkpoint": true,
+        "truncate": false
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.064,
+        "parent_timeout_kill": false,
+        "crash_min_committed": null,
+        "crash_max_wait_s": null
+      },
+      "manifest_writes": 44,
+      "unique_request_ids": 44,
+      "classification_before_recovery": {
+        "confirmed": 4,
+        "pending": 1,
+        "failed": 0,
+        "never_executed": 39,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 1,
+        "replayed": 1,
+        "failed": 0,
+        "elapsed_seconds": 0.0011958750001213048,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 4,
+          "checkpointed_frames": 4
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 5,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 39,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 39,
+      "duplicate_resubmit_check": {
+        "submitted": 5,
+        "adopted_confirmed": 5
+      },
+      "row_counts_before_dup": [
+        44,
+        44
+      ],
+      "row_counts_after_dup": [
+        44,
+        44
+      ],
+      "classification_final": {
+        "confirmed": 44,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 2,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "04-intent-kill-t2-before-commit",
+      "scenario": {
+        "name": "04-intent-kill-t2-before-commit",
+        "protocol": "intent",
+        "point": "t2_before_commit",
+        "crash_ord": 4,
+        "per_stream": 40,
+        "checkpoint": true,
+        "truncate": false
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.076,
+        "parent_timeout_kill": false,
+        "crash_min_committed": null,
+        "crash_max_wait_s": null
+      },
+      "manifest_writes": 75,
+      "unique_request_ids": 75,
+      "classification_before_recovery": {
+        "confirmed": 9,
+        "pending": 1,
+        "failed": 0,
+        "never_executed": 65,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 1,
+        "replayed": 1,
+        "failed": 0,
+        "elapsed_seconds": 0.0010444169965921901,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 4,
+          "checkpointed_frames": 4
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 10,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 65,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 65,
+      "duplicate_resubmit_check": {
+        "submitted": 5,
+        "adopted_confirmed": 5
+      },
+      "row_counts_before_dup": [
+        75,
+        75
+      ],
+      "row_counts_after_dup": [
+        75,
+        75
+      ],
+      "classification_final": {
+        "confirmed": 75,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 2,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "05-checkpoint-interleave",
+      "scenario": {
+        "name": "05-checkpoint-interleave",
+        "protocol": "atomic",
+        "point": "watchdog",
+        "crash_after": 2.0,
+        "crash_min_committed": 40,
+        "per_stream": 300,
+        "checkpoint": true,
+        "truncate": true
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 1.239,
+        "parent_timeout_kill": false,
+        "crash_min_committed": 40,
+        "crash_max_wait_s": 2.0
+      },
+      "manifest_writes": 600,
+      "unique_request_ids": 600,
+      "classification_before_recovery": {
+        "confirmed": 407,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 193,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 0,
+        "replayed": 0,
+        "failed": 0,
+        "elapsed_seconds": 0.0022128340024210047,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 0,
+          "checkpointed_frames": 0
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 407,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 193,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 193,
+      "duplicate_resubmit_check": {
+        "submitted": 5,
+        "adopted_confirmed": 5
+      },
+      "row_counts_before_dup": [
+        600,
+        600
+      ],
+      "row_counts_after_dup": [
+        600,
+        600
+      ],
+      "classification_final": {
+        "confirmed": 600,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 44,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "06-random-kill-under-load",
+      "scenario": {
+        "name": "06-random-kill-under-load",
+        "protocol": "atomic",
+        "point": "watchdog",
+        "crash_after": 2.0,
+        "crash_min_committed": 150,
+        "per_stream": 400,
+        "checkpoint": true,
+        "truncate": false
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.157,
+        "parent_timeout_kill": false,
+        "crash_min_committed": 150,
+        "crash_max_wait_s": 2.0
+      },
+      "manifest_writes": 800,
+      "unique_request_ids": 800,
+      "classification_before_recovery": {
+        "confirmed": 526,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 274,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 0,
+        "replayed": 0,
+        "failed": 0,
+        "elapsed_seconds": 0.0025032500016095582,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 0,
+          "checkpointed_frames": 0
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 526,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 274,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 274,
+      "duplicate_resubmit_check": {
+        "submitted": 5,
+        "adopted_confirmed": 5
+      },
+      "row_counts_before_dup": [
+        800,
+        800
+      ],
+      "row_counts_after_dup": [
+        800,
+        800
+      ],
+      "classification_final": {
+        "confirmed": 800,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 5,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "07-intent-kill-t1-before-commit",
+      "scenario": {
+        "name": "07-intent-kill-t1-before-commit",
+        "protocol": "intent",
+        "point": "t1_before_commit",
+        "crash_ord": 1,
+        "per_stream": 40,
+        "checkpoint": false,
+        "truncate": false
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.061,
+        "parent_timeout_kill": false,
+        "crash_min_committed": null,
+        "crash_max_wait_s": null
+      },
+      "manifest_writes": 41,
+      "unique_request_ids": 41,
+      "classification_before_recovery": {
+        "confirmed": 4,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 37,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 0,
+        "replayed": 0,
+        "failed": 0,
+        "elapsed_seconds": 0.000847167000756599,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 0,
+          "checkpointed_frames": 0
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 4,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 37,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 37,
+      "duplicate_resubmit_check": {
+        "submitted": 4,
+        "adopted_confirmed": 4
+      },
+      "row_counts_before_dup": [
+        41,
+        41
+      ],
+      "row_counts_after_dup": [
+        41,
+        41
+      ],
+      "classification_final": {
+        "confirmed": 41,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 2,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    },
+    {
+      "name": "08-checkpoint-random",
+      "scenario": {
+        "name": "08-checkpoint-random",
+        "protocol": "atomic",
+        "point": "watchdog",
+        "crash_after": 3.0,
+        "crash_min_committed": 900,
+        "per_stream": 1000,
+        "checkpoint": true,
+        "truncate": true
+      },
+      "worker": {
+        "returncode": -9,
+        "duration_s": 0.298,
+        "parent_timeout_kill": false,
+        "crash_min_committed": 900,
+        "crash_max_wait_s": 3.0
+      },
+      "manifest_writes": 2000,
+      "unique_request_ids": 2000,
+      "classification_before_recovery": {
+        "confirmed": 1295,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 705,
+        "mismatch": 0
+      },
+      "recovery": {
+        "pending_before": 0,
+        "replayed": 0,
+        "failed": 0,
+        "elapsed_seconds": 0.004963957999279955,
+        "checkpoint": {
+          "busy": 0,
+          "log_frames": 0,
+          "checkpointed_frames": 0
+        },
+        "integrity_check": "ok"
+      },
+      "classification_after_replay": {
+        "confirmed": 1295,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 705,
+        "mismatch": 0
+      },
+      "unresolved_resubmitted": 705,
+      "duplicate_resubmit_check": {
+        "submitted": 5,
+        "adopted_confirmed": 5
+      },
+      "row_counts_before_dup": [
+        2000,
+        2000
+      ],
+      "row_counts_after_dup": [
+        2000,
+        2000
+      ],
+      "classification_final": {
+        "confirmed": 2000,
+        "pending": 0,
+        "failed": 0,
+        "never_executed": 0,
+        "mismatch": 0
+      },
+      "old_reader": {
+        "pinned_to_old_snapshot": true,
+        "observations": 11,
+        "first_count": 0,
+        "max_count_seen": 0,
+        "first_sum_value_len": 0,
+        "max_sum_value_len": 0
+      },
+      "gates": {
+        "worker_died_by_sigkill": true,
+        "manifest_records_present": true,
+        "pending_rows_found_before_recovery": true,
+        "recovery_replayed_pending_without_failure": true,
+        "recovery_integrity_ok": true,
+        "all_manifest_writes_confirmed_after_retry": true,
+        "no_pending_or_never_left": true,
+        "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+        "no_duplicate_journal_rows": true,
+        "no_duplicate_visible_rows": true,
+        "duplicate_confirmed_resubmit_no_new_rows": true,
+        "old_reader_kept_snapshot": true
+      },
+      "ok": true
+    }
+  ],
+  "suite_gates": {
+    "all_rounds_pass": true,
+    "all_three_buckets_observed_across_scenes": true,
+    "no_round_left_connection_recovery_active": true
+  },
+  "ok": true
+}

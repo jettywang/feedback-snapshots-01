@@ -1,0 +1,1 @@
+2026-12-10 17:41:41,315 CRITICAL w26.worker: crash point after_intent reached for 03-intent-kill-after-intent--s0--00002 (protocol=intent); raising SIGKILL

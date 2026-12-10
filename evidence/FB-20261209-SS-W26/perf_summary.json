@@ -1,0 +1,250 @@
+{
+  "phase": "perf",
+  "environment": {
+    "question_id": "FB-20261209-SS-W26",
+    "generated_at_utc": "2026-12-10T17:41:40Z",
+    "python": "3.12.11",
+    "executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace/.venv/bin/python",
+    "sqlite_runtime": "3.50.4",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "cpu_count": 12,
+    "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace"
+  },
+  "methodology": {
+    "streams": 2,
+    "writes_per_stream": 1000,
+    "driver": "two threads, one awaited write per iteration (request->receipt->next)",
+    "trials": 5,
+    "trial_order": "alternating durable-first/baseline-first",
+    "aggregate": "median of paired trial throughput ratios",
+    "sustained_writes_per_stream": 4000,
+    "sustained_rounds": 3,
+    "sustained_aggregate": "median of order-alternating ratios",
+    "db_filesystem": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801"
+  },
+  "budget": {
+    "p99_max_ms": 45.0,
+    "throughput_ratio_min": 0.9
+  },
+  "trials": [
+    {
+      "trial": 0,
+      "order": "durable-first",
+      "durable_tps": 12801.79,
+      "baseline_tps": 10442.12,
+      "ratio": 1.226,
+      "durable_p99_ms": 0.2363,
+      "baseline_p99_ms": 0.2482,
+      "durable_max_ms": 19.86,
+      "baseline_max_ms": 62.5381,
+      "durable_reader_pinned": true,
+      "baseline_reader_pinned": true
+    },
+    {
+      "trial": 1,
+      "order": "baseline-first",
+      "durable_tps": 12454.33,
+      "baseline_tps": 11485.09,
+      "ratio": 1.0844,
+      "durable_p99_ms": 0.2573,
+      "baseline_p99_ms": 0.2266,
+      "durable_max_ms": 17.236,
+      "baseline_max_ms": 29.6655,
+      "durable_reader_pinned": true,
+      "baseline_reader_pinned": true
+    },
+    {
+      "trial": 2,
+      "order": "durable-first",
+      "durable_tps": 13449.9,
+      "baseline_tps": 5579.28,
+      "ratio": 2.4107,
+      "durable_p99_ms": 0.8728,
+      "baseline_p99_ms": 0.2994,
+      "durable_max_ms": 7.0279,
+      "baseline_max_ms": 171.1792,
+      "durable_reader_pinned": true,
+      "baseline_reader_pinned": true
+    },
+    {
+      "trial": 3,
+      "order": "baseline-first",
+      "durable_tps": 14578.66,
+      "baseline_tps": 10773.07,
+      "ratio": 1.3533,
+      "durable_p99_ms": 0.2835,
+      "baseline_p99_ms": 0.3123,
+      "durable_max_ms": 6.7445,
+      "baseline_max_ms": 73.9647,
+      "durable_reader_pinned": true,
+      "baseline_reader_pinned": true
+    },
+    {
+      "trial": 4,
+      "order": "durable-first",
+      "durable_tps": 15571.4,
+      "baseline_tps": 17263.17,
+      "ratio": 0.902,
+      "durable_p99_ms": 0.264,
+      "baseline_p99_ms": 0.2544,
+      "durable_max_ms": 7.434,
+      "baseline_max_ms": 6.8029,
+      "durable_reader_pinned": true,
+      "baseline_reader_pinned": true
+    }
+  ],
+  "sustained": [
+    {
+      "round": 0,
+      "writes_per_stream": 4000,
+      "order": "durable-first",
+      "durable_tps": 12298.0,
+      "baseline_tps": 12839.73,
+      "ratio": 0.9578,
+      "durable_p99_ms": 0.3671
+    },
+    {
+      "round": 1,
+      "writes_per_stream": 4000,
+      "order": "baseline-first",
+      "durable_tps": 10893.23,
+      "baseline_tps": 15989.02,
+      "ratio": 0.6813,
+      "durable_p99_ms": 0.7282
+    },
+    {
+      "round": 2,
+      "writes_per_stream": 4000,
+      "order": "durable-first",
+      "durable_tps": 13124.59,
+      "baseline_tps": 14089.65,
+      "ratio": 0.9315,
+      "durable_p99_ms": 0.3899
+    }
+  ],
+  "sustained_ratio_durable_over_baseline": 0.9315,
+  "median_ratio_durable_over_baseline": 1.226,
+  "median_durable_tps": 13449.9,
+  "median_baseline_tps": 10773.07,
+  "representative_trial": 0,
+  "throughput_ratio_durable_over_baseline": 1.226,
+  "durable": {
+    "variant": "durable_queue_integrated_receipt",
+    "confirmation_protocol": "atomic",
+    "hot_path": "single_atomic_short_write_into_receipt_row",
+    "trial": 0,
+    "writes_per_stream": 1000,
+    "total_writes": 2000,
+    "latency": {
+      "count": 2000,
+      "min_ms": 0.0667,
+      "p50_ms": 0.0936,
+      "p95_ms": 0.1557,
+      "p99_ms": 0.2363,
+      "max_ms": 19.86,
+      "mean_ms": 0.1535
+    },
+    "throughput_tps": 12801.79,
+    "stream_elapsed_s": {
+      "1": 0.1562,
+      "0": 0.1561
+    },
+    "wall_s": 0.1564,
+    "journal_rows": 2000,
+    "visible_rows": 2000,
+    "seq_monotonic_contiguous": true,
+    "all_visible_checksums_verify": true,
+    "old_reader": {
+      "base_count": 0,
+      "base_sum_value_len": 0,
+      "observations": 3,
+      "valid_observations": 3,
+      "max_count_observed": 0,
+      "pinned_to_old_snapshot": true,
+      "sample_observations": [
+        {
+          "t": 1796924493.846959,
+          "count": 0,
+          "sum_value_len": 0
+        },
+        {
+          "t": 1796924493.901209,
+          "count": 0,
+          "sum_value_len": 0
+        },
+        {
+          "t": 1796924493.952203,
+          "count": 0,
+          "sum_value_len": 0
+        }
+      ]
+    }
+  },
+  "baseline": {
+    "variant": "upstream_sqliteq_baseline",
+    "trial": 0,
+    "writes_per_stream": 1000,
+    "total_writes": 2000,
+    "latency": {
+      "count": 2000,
+      "min_ms": 0.042,
+      "p50_ms": 0.08,
+      "p95_ms": 0.1447,
+      "p99_ms": 0.2482,
+      "max_ms": 62.5381,
+      "mean_ms": 0.1879
+    },
+    "throughput_tps": 10442.12,
+    "stream_elapsed_s": {
+      "0": 0.1913,
+      "1": 0.1915
+    },
+    "wall_s": 0.1916,
+    "visible_rows": 2000,
+    "old_reader": {
+      "base_count": 0,
+      "base_sum_value_len": 0,
+      "observations": 4,
+      "valid_observations": 4,
+      "max_count_observed": 0,
+      "pinned_to_old_snapshot": true,
+      "sample_observations": [
+        {
+          "t": 1796924494.034529,
+          "count": 0,
+          "sum_value_len": 0
+        },
+        {
+          "t": 1796924494.094547,
+          "count": 0,
+          "sum_value_len": 0
+        },
+        {
+          "t": 1796924494.147224,
+          "count": 0,
+          "sum_value_len": 0
+        },
+        {
+          "t": 1796924494.207249,
+          "count": 0,
+          "sum_value_len": 0
+        }
+      ]
+    }
+  },
+  "gates": {
+    "durable_p99_below_45ms_representative": true,
+    "throughput_retention_sustained_median_ge_0_90": true,
+    "durable_row_count_exact": true,
+    "durable_journal_count_exact": true,
+    "seq_monotonic_contiguous": true,
+    "all_checksums_verify": true,
+    "all_trials_counts_and_checksums_ok": true,
+    "old_reader_pinned_during_load": true
+  },
+  "advisory_gates": {
+    "durable_p99_below_45ms_every_trial": true,
+    "short_1000_trial_median_ratio": 1.226
+  },
+  "ok": true
+}

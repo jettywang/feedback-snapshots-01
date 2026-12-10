@@ -1,0 +1,1 @@
+2026-12-10 17:41:43,097 CRITICAL w26.worker: crash point t1_before_commit reached for 07-intent-kill-t1-before-commit--s0--00001 (protocol=intent); raising SIGKILL

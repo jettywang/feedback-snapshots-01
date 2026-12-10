@@ -1,0 +1,1287 @@
+{
+  "environment": {
+    "question_id": "FB-20261209-SS-W26",
+    "generated_at_utc": "2026-12-10T17:41:33Z",
+    "python": "3.12.11",
+    "executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace/.venv/bin/python",
+    "sqlite_runtime": "3.50.4",
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "cpu_count": 12,
+    "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace"
+  },
+  "phases": {},
+  "perf": {
+    "phase": "perf",
+    "environment": {
+      "question_id": "FB-20261209-SS-W26",
+      "generated_at_utc": "2026-12-10T17:41:40Z",
+      "python": "3.12.11",
+      "executable": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace/.venv/bin/python",
+      "sqlite_runtime": "3.50.4",
+      "platform": "macOS-26.5.2-arm64-arm-64bit",
+      "cpu_count": 12,
+      "cwd": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace"
+    },
+    "methodology": {
+      "streams": 2,
+      "writes_per_stream": 1000,
+      "driver": "two threads, one awaited write per iteration (request->receipt->next)",
+      "trials": 5,
+      "trial_order": "alternating durable-first/baseline-first",
+      "aggregate": "median of paired trial throughput ratios",
+      "sustained_writes_per_stream": 4000,
+      "sustained_rounds": 3,
+      "sustained_aggregate": "median of order-alternating ratios",
+      "db_filesystem": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801"
+    },
+    "budget": {
+      "p99_max_ms": 45.0,
+      "throughput_ratio_min": 0.9
+    },
+    "trials": [
+      {
+        "trial": 0,
+        "order": "durable-first",
+        "durable_tps": 12801.79,
+        "baseline_tps": 10442.12,
+        "ratio": 1.226,
+        "durable_p99_ms": 0.2363,
+        "baseline_p99_ms": 0.2482,
+        "durable_max_ms": 19.86,
+        "baseline_max_ms": 62.5381,
+        "durable_reader_pinned": true,
+        "baseline_reader_pinned": true
+      },
+      {
+        "trial": 1,
+        "order": "baseline-first",
+        "durable_tps": 12454.33,
+        "baseline_tps": 11485.09,
+        "ratio": 1.0844,
+        "durable_p99_ms": 0.2573,
+        "baseline_p99_ms": 0.2266,
+        "durable_max_ms": 17.236,
+        "baseline_max_ms": 29.6655,
+        "durable_reader_pinned": true,
+        "baseline_reader_pinned": true
+      },
+      {
+        "trial": 2,
+        "order": "durable-first",
+        "durable_tps": 13449.9,
+        "baseline_tps": 5579.28,
+        "ratio": 2.4107,
+        "durable_p99_ms": 0.8728,
+        "baseline_p99_ms": 0.2994,
+        "durable_max_ms": 7.0279,
+        "baseline_max_ms": 171.1792,
+        "durable_reader_pinned": true,
+        "baseline_reader_pinned": true
+      },
+      {
+        "trial": 3,
+        "order": "baseline-first",
+        "durable_tps": 14578.66,
+        "baseline_tps": 10773.07,
+        "ratio": 1.3533,
+        "durable_p99_ms": 0.2835,
+        "baseline_p99_ms": 0.3123,
+        "durable_max_ms": 6.7445,
+        "baseline_max_ms": 73.9647,
+        "durable_reader_pinned": true,
+        "baseline_reader_pinned": true
+      },
+      {
+        "trial": 4,
+        "order": "durable-first",
+        "durable_tps": 15571.4,
+        "baseline_tps": 17263.17,
+        "ratio": 0.902,
+        "durable_p99_ms": 0.264,
+        "baseline_p99_ms": 0.2544,
+        "durable_max_ms": 7.434,
+        "baseline_max_ms": 6.8029,
+        "durable_reader_pinned": true,
+        "baseline_reader_pinned": true
+      }
+    ],
+    "sustained": [
+      {
+        "round": 0,
+        "writes_per_stream": 4000,
+        "order": "durable-first",
+        "durable_tps": 12298.0,
+        "baseline_tps": 12839.73,
+        "ratio": 0.9578,
+        "durable_p99_ms": 0.3671
+      },
+      {
+        "round": 1,
+        "writes_per_stream": 4000,
+        "order": "baseline-first",
+        "durable_tps": 10893.23,
+        "baseline_tps": 15989.02,
+        "ratio": 0.6813,
+        "durable_p99_ms": 0.7282
+      },
+      {
+        "round": 2,
+        "writes_per_stream": 4000,
+        "order": "durable-first",
+        "durable_tps": 13124.59,
+        "baseline_tps": 14089.65,
+        "ratio": 0.9315,
+        "durable_p99_ms": 0.3899
+      }
+    ],
+    "sustained_ratio_durable_over_baseline": 0.9315,
+    "median_ratio_durable_over_baseline": 1.226,
+    "median_durable_tps": 13449.9,
+    "median_baseline_tps": 10773.07,
+    "representative_trial": 0,
+    "throughput_ratio_durable_over_baseline": 1.226,
+    "durable": {
+      "variant": "durable_queue_integrated_receipt",
+      "confirmation_protocol": "atomic",
+      "hot_path": "single_atomic_short_write_into_receipt_row",
+      "trial": 0,
+      "writes_per_stream": 1000,
+      "total_writes": 2000,
+      "latency": {
+        "count": 2000,
+        "min_ms": 0.0667,
+        "p50_ms": 0.0936,
+        "p95_ms": 0.1557,
+        "p99_ms": 0.2363,
+        "max_ms": 19.86,
+        "mean_ms": 0.1535
+      },
+      "throughput_tps": 12801.79,
+      "stream_elapsed_s": {
+        "1": 0.1562,
+        "0": 0.1561
+      },
+      "wall_s": 0.1564,
+      "journal_rows": 2000,
+      "visible_rows": 2000,
+      "seq_monotonic_contiguous": true,
+      "all_visible_checksums_verify": true,
+      "old_reader": {
+        "base_count": 0,
+        "base_sum_value_len": 0,
+        "observations": 3,
+        "valid_observations": 3,
+        "max_count_observed": 0,
+        "pinned_to_old_snapshot": true,
+        "sample_observations": [
+          {
+            "t": 1796924493.846959,
+            "count": 0,
+            "sum_value_len": 0
+          },
+          {
+            "t": 1796924493.901209,
+            "count": 0,
+            "sum_value_len": 0
+          },
+          {
+            "t": 1796924493.952203,
+            "count": 0,
+            "sum_value_len": 0
+          }
+        ]
+      }
+    },
+    "baseline": {
+      "variant": "upstream_sqliteq_baseline",
+      "trial": 0,
+      "writes_per_stream": 1000,
+      "total_writes": 2000,
+      "latency": {
+        "count": 2000,
+        "min_ms": 0.042,
+        "p50_ms": 0.08,
+        "p95_ms": 0.1447,
+        "p99_ms": 0.2482,
+        "max_ms": 62.5381,
+        "mean_ms": 0.1879
+      },
+      "throughput_tps": 10442.12,
+      "stream_elapsed_s": {
+        "0": 0.1913,
+        "1": 0.1915
+      },
+      "wall_s": 0.1916,
+      "visible_rows": 2000,
+      "old_reader": {
+        "base_count": 0,
+        "base_sum_value_len": 0,
+        "observations": 4,
+        "valid_observations": 4,
+        "max_count_observed": 0,
+        "pinned_to_old_snapshot": true,
+        "sample_observations": [
+          {
+            "t": 1796924494.034529,
+            "count": 0,
+            "sum_value_len": 0
+          },
+          {
+            "t": 1796924494.094547,
+            "count": 0,
+            "sum_value_len": 0
+          },
+          {
+            "t": 1796924494.147224,
+            "count": 0,
+            "sum_value_len": 0
+          },
+          {
+            "t": 1796924494.207249,
+            "count": 0,
+            "sum_value_len": 0
+          }
+        ]
+      }
+    },
+    "gates": {
+      "durable_p99_below_45ms_representative": true,
+      "throughput_retention_sustained_median_ge_0_90": true,
+      "durable_row_count_exact": true,
+      "durable_journal_count_exact": true,
+      "seq_monotonic_contiguous": true,
+      "all_checksums_verify": true,
+      "all_trials_counts_and_checksums_ok": true,
+      "old_reader_pinned_during_load": true
+    },
+    "advisory_gates": {
+      "durable_p99_below_45ms_every_trial": true,
+      "short_1000_trial_median_ratio": 1.226
+    },
+    "ok": true
+  },
+  "timeout": {
+    "phase": "timeout_demo",
+    "request_id": "timeout-demo-slow-0001",
+    "client_timed_out": true,
+    "timeout_observed_after_ms": 53.56,
+    "late_confirmation_total_ms": 355.22,
+    "seq": 1,
+    "duplicate_submit_reused_live_receipt": true,
+    "durable_status_after_timeout": {
+      "request_id": "timeout-demo-slow-0001",
+      "stream": "0",
+      "ord": 1,
+      "seq": null,
+      "state": "queued",
+      "submitted_at": 1796924500.299423,
+      "accepted_at": null,
+      "confirmed_at": null,
+      "result": null,
+      "error": null
+    },
+    "cross_restart_resubmit_adopted_confirmed": true,
+    "item_rows_for_request": 1,
+    "journal_rows_for_request": 1,
+    "total_item_rows": 2,
+    "visible_value": "late-landed-value",
+    "checksum_matches": true,
+    "events": [
+      {
+        "event": "client_timeout",
+        "request_id": "timeout-demo-slow-0001",
+        "wait_timeout_s": 0.05,
+        "observed_after_ms": 53.56,
+        "receipt_state_at_timeout": "queued",
+        "receipt_seq_at_timeout": null
+      },
+      {
+        "event": "status_query_after_timeout",
+        "request_id": "timeout-demo-slow-0001",
+        "journal_row": null,
+        "receipt_snapshot": {
+          "request_id": "timeout-demo-slow-0001",
+          "stream": "0",
+          "ord": 1,
+          "seq": null,
+          "state": "queued",
+          "submitted_at": 1796924500.299423,
+          "accepted_at": null,
+          "confirmed_at": null,
+          "result": null,
+          "error": null
+        }
+      },
+      {
+        "event": "confirmed_after_late_execution",
+        "request_id": "timeout-demo-slow-0001",
+        "total_ms_since_submit": 355.22,
+        "seq": 1,
+        "state": "confirmed"
+      }
+    ],
+    "gates": {
+      "timeout_raised_to_client": true,
+      "true_terminal_state_queryable": true,
+      "late_write_landed_exactly_once": true,
+      "journal_exactly_one_row": true,
+      "duplicate_submit_no_extra_task": true,
+      "cross_restart_duplicate_no_extra_write": true,
+      "visible_content_matches": true
+    },
+    "ok": true
+  },
+  "baseline_timeout": {
+    "phase": "baseline_timeout_control",
+    "upstream_class": "playhouse.sqliteq.SqliteQueueDatabase",
+    "client_timeout_ms_budget": 50,
+    "client_timed_out": true,
+    "timeout_observed_after_ms": 60.08,
+    "write_became_visible_after_ms": 297.03,
+    "visible_value": "late-value",
+    "timed_out_cursor_eventually_resolved": true,
+    "receipt_has_durable_sequence": false,
+    "gates": {
+      "defect_reproduced_timeout": true,
+      "original_task_still_executed_late": true,
+      "late_visibility_well_after_timeout": true
+    },
+    "ok": true
+  },
+  "crash": {
+    "phase": "crash_recovery",
+    "scenario_count": 8,
+    "bucket_counts_before_recovery_totals": {
+      "confirmed": 2259,
+      "pending": 2,
+      "failed": 0,
+      "never_executed": 1412,
+      "mismatch": 0
+    },
+    "recovery_connection_accounting": {
+      "active": 0,
+      "opened_total": 32,
+      "closed_total": 32
+    },
+    "rounds": [
+      {
+        "name": "01-atomic-kill-before-commit",
+        "scenario": {
+          "name": "01-atomic-kill-before-commit",
+          "protocol": "atomic",
+          "point": "atomic_before_commit",
+          "crash_ord": 2,
+          "per_stream": 40,
+          "checkpoint": true,
+          "truncate": false
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.067,
+          "parent_timeout_kill": false,
+          "crash_min_committed": null,
+          "crash_max_wait_s": null
+        },
+        "manifest_writes": 34,
+        "unique_request_ids": 34,
+        "classification_before_recovery": {
+          "confirmed": 3,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 31,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 0,
+          "replayed": 0,
+          "failed": 0,
+          "elapsed_seconds": 0.0007464579975930974,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 0,
+            "checkpointed_frames": 0
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 3,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 31,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 31,
+        "duplicate_resubmit_check": {
+          "submitted": 3,
+          "adopted_confirmed": 3
+        },
+        "row_counts_before_dup": [
+          34,
+          34
+        ],
+        "row_counts_after_dup": [
+          34,
+          34
+        ],
+        "classification_final": {
+          "confirmed": 34,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 2,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "02-atomic-kill-after-commit",
+        "scenario": {
+          "name": "02-atomic-kill-after-commit",
+          "protocol": "atomic",
+          "point": "atomic_after_commit",
+          "crash_ord": 4,
+          "per_stream": 40,
+          "checkpoint": true,
+          "truncate": false
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.062,
+          "parent_timeout_kill": false,
+          "crash_min_committed": null,
+          "crash_max_wait_s": null
+        },
+        "manifest_writes": 79,
+        "unique_request_ids": 79,
+        "classification_before_recovery": {
+          "confirmed": 11,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 68,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 0,
+          "replayed": 0,
+          "failed": 0,
+          "elapsed_seconds": 0.0006913750003150199,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 0,
+            "checkpointed_frames": 0
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 11,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 68,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 68,
+        "duplicate_resubmit_check": {
+          "submitted": 5,
+          "adopted_confirmed": 5
+        },
+        "row_counts_before_dup": [
+          79,
+          79
+        ],
+        "row_counts_after_dup": [
+          79,
+          79
+        ],
+        "classification_final": {
+          "confirmed": 79,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 2,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "03-intent-kill-after-intent",
+        "scenario": {
+          "name": "03-intent-kill-after-intent",
+          "protocol": "intent",
+          "point": "after_intent",
+          "crash_ord": 2,
+          "per_stream": 40,
+          "checkpoint": true,
+          "truncate": false
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.064,
+          "parent_timeout_kill": false,
+          "crash_min_committed": null,
+          "crash_max_wait_s": null
+        },
+        "manifest_writes": 44,
+        "unique_request_ids": 44,
+        "classification_before_recovery": {
+          "confirmed": 4,
+          "pending": 1,
+          "failed": 0,
+          "never_executed": 39,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 1,
+          "replayed": 1,
+          "failed": 0,
+          "elapsed_seconds": 0.0011958750001213048,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 4,
+            "checkpointed_frames": 4
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 5,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 39,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 39,
+        "duplicate_resubmit_check": {
+          "submitted": 5,
+          "adopted_confirmed": 5
+        },
+        "row_counts_before_dup": [
+          44,
+          44
+        ],
+        "row_counts_after_dup": [
+          44,
+          44
+        ],
+        "classification_final": {
+          "confirmed": 44,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 2,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "04-intent-kill-t2-before-commit",
+        "scenario": {
+          "name": "04-intent-kill-t2-before-commit",
+          "protocol": "intent",
+          "point": "t2_before_commit",
+          "crash_ord": 4,
+          "per_stream": 40,
+          "checkpoint": true,
+          "truncate": false
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.076,
+          "parent_timeout_kill": false,
+          "crash_min_committed": null,
+          "crash_max_wait_s": null
+        },
+        "manifest_writes": 75,
+        "unique_request_ids": 75,
+        "classification_before_recovery": {
+          "confirmed": 9,
+          "pending": 1,
+          "failed": 0,
+          "never_executed": 65,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 1,
+          "replayed": 1,
+          "failed": 0,
+          "elapsed_seconds": 0.0010444169965921901,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 4,
+            "checkpointed_frames": 4
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 10,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 65,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 65,
+        "duplicate_resubmit_check": {
+          "submitted": 5,
+          "adopted_confirmed": 5
+        },
+        "row_counts_before_dup": [
+          75,
+          75
+        ],
+        "row_counts_after_dup": [
+          75,
+          75
+        ],
+        "classification_final": {
+          "confirmed": 75,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 2,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "05-checkpoint-interleave",
+        "scenario": {
+          "name": "05-checkpoint-interleave",
+          "protocol": "atomic",
+          "point": "watchdog",
+          "crash_after": 2.0,
+          "crash_min_committed": 40,
+          "per_stream": 300,
+          "checkpoint": true,
+          "truncate": true
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 1.239,
+          "parent_timeout_kill": false,
+          "crash_min_committed": 40,
+          "crash_max_wait_s": 2.0
+        },
+        "manifest_writes": 600,
+        "unique_request_ids": 600,
+        "classification_before_recovery": {
+          "confirmed": 407,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 193,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 0,
+          "replayed": 0,
+          "failed": 0,
+          "elapsed_seconds": 0.0022128340024210047,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 0,
+            "checkpointed_frames": 0
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 407,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 193,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 193,
+        "duplicate_resubmit_check": {
+          "submitted": 5,
+          "adopted_confirmed": 5
+        },
+        "row_counts_before_dup": [
+          600,
+          600
+        ],
+        "row_counts_after_dup": [
+          600,
+          600
+        ],
+        "classification_final": {
+          "confirmed": 600,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 44,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "06-random-kill-under-load",
+        "scenario": {
+          "name": "06-random-kill-under-load",
+          "protocol": "atomic",
+          "point": "watchdog",
+          "crash_after": 2.0,
+          "crash_min_committed": 150,
+          "per_stream": 400,
+          "checkpoint": true,
+          "truncate": false
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.157,
+          "parent_timeout_kill": false,
+          "crash_min_committed": 150,
+          "crash_max_wait_s": 2.0
+        },
+        "manifest_writes": 800,
+        "unique_request_ids": 800,
+        "classification_before_recovery": {
+          "confirmed": 526,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 274,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 0,
+          "replayed": 0,
+          "failed": 0,
+          "elapsed_seconds": 0.0025032500016095582,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 0,
+            "checkpointed_frames": 0
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 526,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 274,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 274,
+        "duplicate_resubmit_check": {
+          "submitted": 5,
+          "adopted_confirmed": 5
+        },
+        "row_counts_before_dup": [
+          800,
+          800
+        ],
+        "row_counts_after_dup": [
+          800,
+          800
+        ],
+        "classification_final": {
+          "confirmed": 800,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 5,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "07-intent-kill-t1-before-commit",
+        "scenario": {
+          "name": "07-intent-kill-t1-before-commit",
+          "protocol": "intent",
+          "point": "t1_before_commit",
+          "crash_ord": 1,
+          "per_stream": 40,
+          "checkpoint": false,
+          "truncate": false
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.061,
+          "parent_timeout_kill": false,
+          "crash_min_committed": null,
+          "crash_max_wait_s": null
+        },
+        "manifest_writes": 41,
+        "unique_request_ids": 41,
+        "classification_before_recovery": {
+          "confirmed": 4,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 37,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 0,
+          "replayed": 0,
+          "failed": 0,
+          "elapsed_seconds": 0.000847167000756599,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 0,
+            "checkpointed_frames": 0
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 4,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 37,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 37,
+        "duplicate_resubmit_check": {
+          "submitted": 4,
+          "adopted_confirmed": 4
+        },
+        "row_counts_before_dup": [
+          41,
+          41
+        ],
+        "row_counts_after_dup": [
+          41,
+          41
+        ],
+        "classification_final": {
+          "confirmed": 41,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 2,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      },
+      {
+        "name": "08-checkpoint-random",
+        "scenario": {
+          "name": "08-checkpoint-random",
+          "protocol": "atomic",
+          "point": "watchdog",
+          "crash_after": 3.0,
+          "crash_min_committed": 900,
+          "per_stream": 1000,
+          "checkpoint": true,
+          "truncate": true
+        },
+        "worker": {
+          "returncode": -9,
+          "duration_s": 0.298,
+          "parent_timeout_kill": false,
+          "crash_min_committed": 900,
+          "crash_max_wait_s": 3.0
+        },
+        "manifest_writes": 2000,
+        "unique_request_ids": 2000,
+        "classification_before_recovery": {
+          "confirmed": 1295,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 705,
+          "mismatch": 0
+        },
+        "recovery": {
+          "pending_before": 0,
+          "replayed": 0,
+          "failed": 0,
+          "elapsed_seconds": 0.004963957999279955,
+          "checkpoint": {
+            "busy": 0,
+            "log_frames": 0,
+            "checkpointed_frames": 0
+          },
+          "integrity_check": "ok"
+        },
+        "classification_after_replay": {
+          "confirmed": 1295,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 705,
+          "mismatch": 0
+        },
+        "unresolved_resubmitted": 705,
+        "duplicate_resubmit_check": {
+          "submitted": 5,
+          "adopted_confirmed": 5
+        },
+        "row_counts_before_dup": [
+          2000,
+          2000
+        ],
+        "row_counts_after_dup": [
+          2000,
+          2000
+        ],
+        "classification_final": {
+          "confirmed": 2000,
+          "pending": 0,
+          "failed": 0,
+          "never_executed": 0,
+          "mismatch": 0
+        },
+        "old_reader": {
+          "pinned_to_old_snapshot": true,
+          "observations": 11,
+          "first_count": 0,
+          "max_count_seen": 0,
+          "first_sum_value_len": 0,
+          "max_sum_value_len": 0
+        },
+        "gates": {
+          "worker_died_by_sigkill": true,
+          "manifest_records_present": true,
+          "pending_rows_found_before_recovery": true,
+          "recovery_replayed_pending_without_failure": true,
+          "recovery_integrity_ok": true,
+          "all_manifest_writes_confirmed_after_retry": true,
+          "no_pending_or_never_left": true,
+          "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+          "no_duplicate_journal_rows": true,
+          "no_duplicate_visible_rows": true,
+          "duplicate_confirmed_resubmit_no_new_rows": true,
+          "old_reader_kept_snapshot": true
+        },
+        "ok": true
+      }
+    ],
+    "suite_gates": {
+      "all_rounds_pass": true,
+      "all_three_buckets_observed_across_scenes": true,
+      "no_round_left_connection_recovery_active": true
+    },
+    "ok": true
+  },
+  "size": {
+    "phase": "size_recovery",
+    "db_path": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801/recovery-16m.db",
+    "db_size_bytes": 19865600,
+    "db_size_mib": 18.945,
+    "target_mib": 16,
+    "recovery_cycles": 10,
+    "cycle_times_seconds": [
+      0.0154,
+      0.0068,
+      0.0081,
+      0.0076,
+      0.0065,
+      0.0068,
+      0.0063,
+      0.0063,
+      0.007,
+      0.0063
+    ],
+    "recovery_time_stats": {
+      "count": 10,
+      "min_ms": 6.2891,
+      "p50_ms": 6.8158,
+      "p95_ms": 15.3572,
+      "p99_ms": 15.3572,
+      "max_ms": 15.3572,
+      "mean_ms": 7.7124
+    },
+    "cycle_reports": [
+      {
+        "cycle": 1,
+        "elapsed_seconds": 0.0154,
+        "pending_replayed": 30,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 2,
+        "elapsed_seconds": 0.0068,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 3,
+        "elapsed_seconds": 0.0081,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 4,
+        "elapsed_seconds": 0.0076,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 5,
+        "elapsed_seconds": 0.0065,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 6,
+        "elapsed_seconds": 0.0068,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 7,
+        "elapsed_seconds": 0.0063,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 8,
+        "elapsed_seconds": 0.0063,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 9,
+        "elapsed_seconds": 0.007,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      },
+      {
+        "cycle": 10,
+        "elapsed_seconds": 0.0063,
+        "pending_replayed": 0,
+        "integrity_check": "ok",
+        "pending_after": 0
+      }
+    ],
+    "queue_cycles": [
+      {
+        "cycle": 1,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 2,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 3,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 4,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 5,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 6,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 7,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 8,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 9,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      },
+      {
+        "cycle": 10,
+        "writer_threads_alive_after_close": 0,
+        "reader_conns_closed": true
+      }
+    ],
+    "recovery_connection_accounting": {
+      "active": 0,
+      "opened_total": 43,
+      "closed_total": 43
+    },
+    "leftover_writer_threads": [],
+    "cycles_with_open_reader_conns": [],
+    "lsof_available": true,
+    "lsof_open_handles": [],
+    "final_journal_counts": {
+      "confirmed": 60
+    },
+    "final_item_rows": 60,
+    "final_recovery_elapsed_s": 0.0073,
+    "gates": {
+      "fixture_at_least_16_mib": true,
+      "every_recovery_under_2s": true,
+      "max_recovery_under_2s": true,
+      "ten_cycles_completed": true,
+      "integrity_ok_every_cycle": true,
+      "no_recovery_connection_left_active": true,
+      "no_leftover_writer_threads": true,
+      "all_reader_connections_closed": true,
+      "ten_queue_cycles_clean": true
+    },
+    "ok": true
+  },
+  "runtime_db_dir": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801",
+  "archived_db_dir": "/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76499/workspace/evidence/FB-20261209-SS-W26/data/runtime-dbs",
+  "gates": {
+    "perf": true,
+    "timeout": true,
+    "baseline_control_ran": true,
+    "crash": true,
+    "size": true
+  },
+  "ok": true
+}

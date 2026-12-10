@@ -1,0 +1,3 @@
+2026-12-10 17:41:43,175 INFO w26.worker: progress watchdog armed: min_committed=900 max_wait=3.0s
+2026-12-10 17:41:43,228 INFO w26.worker: all producers finished submitting 2000 writes
+2026-12-10 17:41:43,406 CRITICAL w26.worker: watchdog SIGKILL (committed>=900, max_wait=3.0s)

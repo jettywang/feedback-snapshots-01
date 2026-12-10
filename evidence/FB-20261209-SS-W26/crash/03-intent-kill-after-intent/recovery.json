@@ -1,0 +1,28 @@
+{
+  "path": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801/crash-03-intent-kill-after-intent.db",
+  "replay_pending": true,
+  "pending_before": 1,
+  "pending_after": 0,
+  "replayed": [
+    {
+      "seq": 5,
+      "request_id": "03-intent-kill-after-intent--s0--00002"
+    }
+  ],
+  "failed": [],
+  "unreplayed": [],
+  "journal_counts_before": {
+    "confirmed": 4,
+    "pending": 1
+  },
+  "journal_counts_after": {
+    "confirmed": 5
+  },
+  "checkpoint": {
+    "busy": 0,
+    "log_frames": 4,
+    "checkpointed_frames": 4
+  },
+  "integrity_check": "ok",
+  "elapsed_seconds": 0.0011958750001213048
+}

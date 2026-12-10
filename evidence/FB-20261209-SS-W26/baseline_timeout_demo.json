@@ -1,0 +1,17 @@
+{
+  "phase": "baseline_timeout_control",
+  "upstream_class": "playhouse.sqliteq.SqliteQueueDatabase",
+  "client_timeout_ms_budget": 50,
+  "client_timed_out": true,
+  "timeout_observed_after_ms": 60.08,
+  "write_became_visible_after_ms": 297.03,
+  "visible_value": "late-value",
+  "timed_out_cursor_eventually_resolved": true,
+  "receipt_has_durable_sequence": false,
+  "gates": {
+    "defect_reproduced_timeout": true,
+    "original_task_still_executed_late": true,
+    "late_visibility_well_after_timeout": true
+  },
+  "ok": true
+}

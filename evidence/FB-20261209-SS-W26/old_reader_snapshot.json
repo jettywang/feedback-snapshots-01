@@ -1,0 +1,25 @@
+{
+  "base_count": 0,
+  "base_sum_value_len": 0,
+  "observations": 3,
+  "valid_observations": 3,
+  "max_count_observed": 0,
+  "pinned_to_old_snapshot": true,
+  "sample_observations": [
+    {
+      "t": 1796924493.846959,
+      "count": 0,
+      "sum_value_len": 0
+    },
+    {
+      "t": 1796924493.901209,
+      "count": 0,
+      "sum_value_len": 0
+    },
+    {
+      "t": 1796924493.952203,
+      "count": 0,
+      "sum_value_len": 0
+    }
+  ]
+}

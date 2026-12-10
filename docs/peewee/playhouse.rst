@@ -159,6 +159,78 @@ is allowed).
 Lastly, the :py:meth:`~SqliteQueueDatabase.is_stopped` method can be used to
 determine whether the database writer is up and running.
 
+Durable receipts and crash recovery
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The plain queue above detaches the :py:class:`AsyncCursor` result event from
+the SQLite commit: a caller that hits ``results_timeout`` may still have its
+write executed later by the writer, and the in-memory queue and cursors vanish
+with the process.  ``playhouse.sqliteq`` also provides
+:py:class:`DurableQueueDatabase`, a queue that records every write in a durable
+``wq_receipts`` journal in the same WAL database.  Each submission takes a
+client idempotency key (``request_id``) and is assigned a monotonic, durable
+sequence (``seq``); the returned :py:class:`DurableReceipt` keeps its identity
+after a timeout and can be waited on or refreshed against the journal.
+
+Two confirmation protocols are available via ``confirmation=``:
+
+* ``atomic`` (default) commits the receipt row (state ``confirmed``) and the
+  idempotent business mutation in one transaction.  The built-in
+  ``kind='short_write'`` descriptor is the lean hot path: the receipt row itself
+  stores ``item_key``/``value``/``checksum`` and is written with a single
+  atomic upsert, so a healthy short write costs about the same as an ordinary
+  queued insert.
+* ``intent`` first commits a ``pending`` intent row (the receipt sequence is
+  now recoverable), then applies the idempotent operation and marks the row
+  ``confirmed`` in a second transaction.  A kill between the two leaves a
+  resolvable ``pending`` row.
+
+All built-in ``kv_put``/``short_write`` operations are upserts keyed by
+``request_id``, so retrying the same key after a timeout or restart never
+creates a second row.
+
+.. code-block:: python
+
+    from playhouse.sqliteq import DurableQueueDatabase
+
+    db = DurableQueueDatabase('app.db', pragmas={'journal_mode': 'wal'})
+    receipt = db.submit(
+        'customer-42:order-7', 'stream-a',
+        {'kind': 'short_write', 'key': 'orders/7',
+         'value': 'paid', 'checksum': checksum},
+        ordinal=7)
+    try:
+        receipt.wait(timeout=0.05)
+    except ResultTimeout:
+        # The write may still be queued/running; the receipt stays valid and
+        # the durable terminal state can be queried later.
+        print(receipt.refresh().snapshot())
+    receipt.wait(timeout=30)
+    print(receipt.seq, receipt.state)  # durable sequence and 'confirmed'
+
+After an abnormal exit, :py:func:`recover_database` opens the file (SQLite
+performs WAL recovery), re-drives every ``pending`` receipt with its stored
+descriptor under the same ``seq``, and reports the recovery timing.
+:py:func:`classify_writes` reconciles a client submission manifest against the
+reopened journal and visible rows into ``confirmed``, ``pending``,
+``never_executed``, ``failed`` and ``mismatch`` buckets with per-record
+sequence/checksum evidence.  A long-lived read transaction keeps its WAL
+snapshot for its whole lifetime, so an old reader never observes later
+generations.
+
+The repository ships a reproducible evidence harness for the two-stream
+1000-write workload, repeated SIGKILL recovery scenes, the 16 MiB recovery
+budget and connection-leak checks:
+
+.. code-block:: sh
+
+    .venv/bin/python scripts/w26_evidence.py all
+    .venv/bin/python -m pytest tests/sqliteq_durable.py -q
+
+The run writes receipts (``receipts_durable.jsonl``), visible records
+(``visible_records.jsonl``), per-write latency samples, crash round reports
+and ``REPORT.md`` under ``evidence/FB-20261209-SS-W26/``.
+
 .. _sqlite_udf:
 
 Sqlite User-Defined Functions

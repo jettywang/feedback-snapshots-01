@@ -1,0 +1,71 @@
+{
+  "phase": "timeout_demo",
+  "request_id": "timeout-demo-slow-0001",
+  "client_timed_out": true,
+  "timeout_observed_after_ms": 53.56,
+  "late_confirmation_total_ms": 355.22,
+  "seq": 1,
+  "duplicate_submit_reused_live_receipt": true,
+  "durable_status_after_timeout": {
+    "request_id": "timeout-demo-slow-0001",
+    "stream": "0",
+    "ord": 1,
+    "seq": null,
+    "state": "queued",
+    "submitted_at": 1796924500.299423,
+    "accepted_at": null,
+    "confirmed_at": null,
+    "result": null,
+    "error": null
+  },
+  "cross_restart_resubmit_adopted_confirmed": true,
+  "item_rows_for_request": 1,
+  "journal_rows_for_request": 1,
+  "total_item_rows": 2,
+  "visible_value": "late-landed-value",
+  "checksum_matches": true,
+  "events": [
+    {
+      "event": "client_timeout",
+      "request_id": "timeout-demo-slow-0001",
+      "wait_timeout_s": 0.05,
+      "observed_after_ms": 53.56,
+      "receipt_state_at_timeout": "queued",
+      "receipt_seq_at_timeout": null
+    },
+    {
+      "event": "status_query_after_timeout",
+      "request_id": "timeout-demo-slow-0001",
+      "journal_row": null,
+      "receipt_snapshot": {
+        "request_id": "timeout-demo-slow-0001",
+        "stream": "0",
+        "ord": 1,
+        "seq": null,
+        "state": "queued",
+        "submitted_at": 1796924500.299423,
+        "accepted_at": null,
+        "confirmed_at": null,
+        "result": null,
+        "error": null
+      }
+    },
+    {
+      "event": "confirmed_after_late_execution",
+      "request_id": "timeout-demo-slow-0001",
+      "total_ms_since_submit": 355.22,
+      "seq": 1,
+      "state": "confirmed"
+    }
+  ],
+  "gates": {
+    "timeout_raised_to_client": true,
+    "true_terminal_state_queryable": true,
+    "late_write_landed_exactly_once": true,
+    "journal_exactly_one_row": true,
+    "duplicate_submit_no_extra_task": true,
+    "cross_restart_duplicate_no_extra_write": true,
+    "visible_content_matches": true
+  },
+  "ok": true
+}

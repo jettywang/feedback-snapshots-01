@@ -1,0 +1,22 @@
+{
+  "path": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801/crash-02-atomic-kill-after-commit.db",
+  "replay_pending": true,
+  "pending_before": 0,
+  "pending_after": 0,
+  "replayed": [],
+  "failed": [],
+  "unreplayed": [],
+  "journal_counts_before": {
+    "confirmed": 11
+  },
+  "journal_counts_after": {
+    "confirmed": 11
+  },
+  "checkpoint": {
+    "busy": 0,
+    "log_frames": 0,
+    "checkpointed_frames": 0
+  },
+  "integrity_check": "ok",
+  "elapsed_seconds": 0.0006913750003150199
+}

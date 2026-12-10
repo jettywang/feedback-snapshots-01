@@ -1,0 +1,179 @@
+{
+  "phase": "size_recovery",
+  "db_path": "/tmp/claude-501/w26-FB-20261209-SS-W26/run-97008-1796924493801/recovery-16m.db",
+  "db_size_bytes": 19865600,
+  "db_size_mib": 18.945,
+  "target_mib": 16,
+  "recovery_cycles": 10,
+  "cycle_times_seconds": [
+    0.0154,
+    0.0068,
+    0.0081,
+    0.0076,
+    0.0065,
+    0.0068,
+    0.0063,
+    0.0063,
+    0.007,
+    0.0063
+  ],
+  "recovery_time_stats": {
+    "count": 10,
+    "min_ms": 6.2891,
+    "p50_ms": 6.8158,
+    "p95_ms": 15.3572,
+    "p99_ms": 15.3572,
+    "max_ms": 15.3572,
+    "mean_ms": 7.7124
+  },
+  "cycle_reports": [
+    {
+      "cycle": 1,
+      "elapsed_seconds": 0.0154,
+      "pending_replayed": 30,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 2,
+      "elapsed_seconds": 0.0068,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 3,
+      "elapsed_seconds": 0.0081,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 4,
+      "elapsed_seconds": 0.0076,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 5,
+      "elapsed_seconds": 0.0065,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 6,
+      "elapsed_seconds": 0.0068,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 7,
+      "elapsed_seconds": 0.0063,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 8,
+      "elapsed_seconds": 0.0063,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 9,
+      "elapsed_seconds": 0.007,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    },
+    {
+      "cycle": 10,
+      "elapsed_seconds": 0.0063,
+      "pending_replayed": 0,
+      "integrity_check": "ok",
+      "pending_after": 0
+    }
+  ],
+  "queue_cycles": [
+    {
+      "cycle": 1,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 2,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 3,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 4,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 5,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 6,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 7,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 8,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 9,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    },
+    {
+      "cycle": 10,
+      "writer_threads_alive_after_close": 0,
+      "reader_conns_closed": true
+    }
+  ],
+  "recovery_connection_accounting": {
+    "active": 0,
+    "opened_total": 43,
+    "closed_total": 43
+  },
+  "leftover_writer_threads": [],
+  "cycles_with_open_reader_conns": [],
+  "lsof_available": true,
+  "lsof_open_handles": [],
+  "final_journal_counts": {
+    "confirmed": 60
+  },
+  "final_item_rows": 60,
+  "final_recovery_elapsed_s": 0.0073,
+  "gates": {
+    "fixture_at_least_16_mib": true,
+    "every_recovery_under_2s": true,
+    "max_recovery_under_2s": true,
+    "ten_cycles_completed": true,
+    "integrity_ok_every_cycle": true,
+    "no_recovery_connection_left_active": true,
+    "no_leftover_writer_threads": true,
+    "all_reader_connections_closed": true,
+    "ten_queue_cycles_clean": true
+  },
+  "ok": true
+}

@@ -1,0 +1,3 @@
+{"event": "client_timeout", "request_id": "timeout-demo-slow-0001", "wait_timeout_s": 0.05, "observed_after_ms": 53.56, "receipt_state_at_timeout": "queued", "receipt_seq_at_timeout": null}
+{"event": "status_query_after_timeout", "request_id": "timeout-demo-slow-0001", "journal_row": null, "receipt_snapshot": {"request_id": "timeout-demo-slow-0001", "stream": "0", "ord": 1, "seq": null, "state": "queued", "submitted_at": 1796924500.299423, "accepted_at": null, "confirmed_at": null, "result": null, "error": null}}
+{"event": "confirmed_after_late_execution", "request_id": "timeout-demo-slow-0001", "total_ms_since_submit": 355.22, "seq": 1, "state": "confirmed"}

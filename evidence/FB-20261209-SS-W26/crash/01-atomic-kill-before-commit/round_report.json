@@ -1,0 +1,90 @@
+{
+  "name": "01-atomic-kill-before-commit",
+  "scenario": {
+    "name": "01-atomic-kill-before-commit",
+    "protocol": "atomic",
+    "point": "atomic_before_commit",
+    "crash_ord": 2,
+    "per_stream": 40,
+    "checkpoint": true,
+    "truncate": false
+  },
+  "worker": {
+    "returncode": -9,
+    "duration_s": 0.067,
+    "parent_timeout_kill": false,
+    "crash_min_committed": null,
+    "crash_max_wait_s": null
+  },
+  "manifest_writes": 34,
+  "unique_request_ids": 34,
+  "classification_before_recovery": {
+    "confirmed": 3,
+    "pending": 0,
+    "failed": 0,
+    "never_executed": 31,
+    "mismatch": 0
+  },
+  "recovery": {
+    "pending_before": 0,
+    "replayed": 0,
+    "failed": 0,
+    "elapsed_seconds": 0.0007464579975930974,
+    "checkpoint": {
+      "busy": 0,
+      "log_frames": 0,
+      "checkpointed_frames": 0
+    },
+    "integrity_check": "ok"
+  },
+  "classification_after_replay": {
+    "confirmed": 3,
+    "pending": 0,
+    "failed": 0,
+    "never_executed": 31,
+    "mismatch": 0
+  },
+  "unresolved_resubmitted": 31,
+  "duplicate_resubmit_check": {
+    "submitted": 3,
+    "adopted_confirmed": 3
+  },
+  "row_counts_before_dup": [
+    34,
+    34
+  ],
+  "row_counts_after_dup": [
+    34,
+    34
+  ],
+  "classification_final": {
+    "confirmed": 34,
+    "pending": 0,
+    "failed": 0,
+    "never_executed": 0,
+    "mismatch": 0
+  },
+  "old_reader": {
+    "pinned_to_old_snapshot": true,
+    "observations": 2,
+    "first_count": 0,
+    "max_count_seen": 0,
+    "first_sum_value_len": 0,
+    "max_sum_value_len": 0
+  },
+  "gates": {
+    "worker_died_by_sigkill": true,
+    "manifest_records_present": true,
+    "pending_rows_found_before_recovery": true,
+    "recovery_replayed_pending_without_failure": true,
+    "recovery_integrity_ok": true,
+    "all_manifest_writes_confirmed_after_retry": true,
+    "no_pending_or_never_left": true,
+    "confirmed_receipts_map_one_to_one_to_visible_rows": true,
+    "no_duplicate_journal_rows": true,
+    "no_duplicate_visible_rows": true,
+    "duplicate_confirmed_resubmit_no_new_rows": true,
+    "old_reader_kept_snapshot": true
+  },
+  "ok": true
+}

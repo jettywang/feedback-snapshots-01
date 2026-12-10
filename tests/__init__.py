@@ -74,6 +74,7 @@ try:
 except ImportError:
     print('Unable to import sqlite changelog tests, skipping.')
 from .sqliteq import *
+from .sqliteq_durable import *
 from .sqlite_udf import *
 from .test_utils import *
 
