@@ -1,6 +1,15 @@
 Revision 0.7.0, released XX-XX-2026
 ---------------------------------------
 
+- Fixed CHOICE decoding of a schema with two generations of alternatives.
+  A truncated candidate used to be indistinguishable from a slow one: the
+  one-shot decoder could spin forever on a short final read, and a partial
+  clone could expose a field from an alternative that never completed.
+  Incomplete alternatives now raise ``EndOfStreamError`` naming the CHOICE,
+  its alternatives and the earliest boundary the decoder can vouch for,
+  without exposing any field, and the verdict no longer depends on how the
+  bytes were chunked. A candidate is never silently retried as another
+  alternative after part of its payload has been consumed.
 - Fixed OverflowError from BER/CER/DER length values that fit in the
   supported 8-octet length field but exceed the platform maximum readable
   size. Such oversized definite lengths are now rejected with PyAsn1Error.

@@ -1438,6 +1438,24 @@ lenient decoder.
 Its yield sequence is therefore zero or more sentinels followed by exactly
 one payload, payload always last. Every caller is written accordingly:
 
+The short-read branch defends one edge that is not about resumption at all:
+the one-shot facade `Decoder.__call__` cannot feed more octets no matter how
+many sentinels it drains, so on a finite substrate a truncated value would
+otherwise spin forever instead of failing. The facade tags the stream it
+passes down with a `finalSubstrate` attribute and removes it again in a
+`finally` block, so a caller that reuses the same stream for a later decode
+keeps the resumable default. While the flag is set, `readFromStream` turns a
+short read into `EndOfStreamError` carrying `context['offset']`,
+`context['available']` and `context['required']` (the position, the octets
+present and the octets wanted). Streaming callers (`StreamingDecoder` driven
+by an application that appends data) never see the flag and keep the
+sentinel contract, so a socket or a growing buffer still resumes. The flag is
+per stream and per call, never stored on the decoder object, so concurrent
+one-shot decodes do not interfere. `tests/codec/ber/test_decoder.py`'s
+`ChoiceGenerationFallbackTestCase.testSlowOldIsNotTruncated` pins the
+resumable half and `testDiagnosticBoundaryIndependentOfChunking` pins the
+terminal half.
+
 ```python
 # CORRECT: the shape used in pyasn1/codec/ber/decoder.py, IntegerPayloadDecoder.valueDecoder
 for chunk in readFromStream(substrate, length, options):
@@ -1496,6 +1514,47 @@ of the idiom into `next()`, a comprehension, or a helper that returns
 instead of yielding breaks the restartable-decoder test and, for users
 driving pyasn1 off a socket, converts partial-input handling into a
 `TypeError` or an infinite loop while the full-buffer suite stays green.
+
+### Incomplete CHOICE candidates
+
+`ChoicePayloadDecoder` (`ber/decoder.py`) reads exactly one alternative. If
+the chosen alternative's value cannot be completed, the clone being filled
+is abandoned; letting that clone escape would hand the caller a `Choice`
+whose `getName()`/`keys()` describe a field that was never fully read, the
+"index grows a field that should not exist" failure. Both the definite and
+indefinite branches of the decoder therefore wrap the recursive `decodeFun`
+call in `try/except error.EndOfStreamError` and re-raise through
+`_incompleteChoice`, which:
+
+- clears the partial clone before the error leaves the decoder, so
+  `error.context['asn1Object']` (and any retry that reuses the object)
+  exposes no fields;
+- adds `context['choice']` (the `Choice` class name),
+  `context['alternatives']` (the declared alternative names) and
+  `context['offset']`/`context['position']` (the earliest boundary the
+  decoder can vouch for, and where it stopped) to the underlying
+  `EndOfStreamError`, whose message already carries the truncation offset;
+- prefixes the message with the choice name, keeping the diagnostic useful
+  when several generations share one schema.
+
+`tests/codec/ber/test_decoder.py`'s `ChoiceGenerationFallbackTestCase` pins
+the contract with two schema generations chosen by alternative tag: a
+complete old record stays `old`, a slowly delivered one is still read to
+completion, and a genuinely truncated one fails under `ArchiveRecord` with
+`offset` 5 whatever the read chunk size, exposing no fields. The boundary is
+the substrate's `markedPosition`, the start of the innermost TLV still being
+decoded, so it does not move when the same bytes arrive in different-sized
+pieces.
+
+**Do not** make the fallback retry a second alternative after one fails:
+the older code path interprets a decode failure as a cue to try the next
+choice, but `SingleItemDecoder` has already consumed the first
+alternative's header and the seek window is not restored, so the retry reads
+the *next* TLV's bytes as this record's fields. The tag map already routes a
+record to its generation; a failure past that point is truncation or
+corruption of *that* generation, not evidence for another. Keeping the
+decode single-candidate is what makes the verdict independent of arrival
+granularity.
 
 ### Length accounting
 

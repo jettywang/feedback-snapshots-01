@@ -214,6 +214,14 @@ def readFromStream(substrate, size=-1, context=None):
     : :py:class:`~pyasn1.error.EndOfStreamError`
         Input stream is exhausted
     """
+    # A short read is retried after rewinding, so a stream that was merely
+    # slow can deliver the rest on the next attempt. The one-shot facade has
+    # no way to feed more data, so it sets `finalSubstrate` on the stream it
+    # hands to the decoder: a short read is then terminal and reports where
+    # it stopped instead of yielding a sentinel forever. Streaming callers
+    # leave the attribute unset and keep the resumable behavior.
+    final = getattr(substrate, 'finalSubstrate', False)
+
     while True:
         # this will block unless stream is non-blocking
         received = substrate.read(size)
@@ -221,10 +229,24 @@ def readFromStream(substrate, size=-1, context=None):
             yield error.SubstrateUnderrunError(context=context)
 
         elif not received and size != 0:  # end-of-stream
-            raise error.EndOfStreamError(context=context)
+            raise error.EndOfStreamError(
+                'Substrate exhausted at offset %d: no octets left to read'
+                % (substrate.tell(),),
+                context=dict(context or {}, offset=substrate.tell()))
 
-        elif len(received) < size:
+        elif size > 0 and len(received) < size:
             substrate.seek(-len(received), os.SEEK_CUR)
+
+            if final:
+                raise error.EndOfStreamError(
+                    'Substrate exhausted at offset %d: %d octet(s) '
+                    'available, %d required' % (
+                        substrate.tell(), len(received), size),
+                    context=dict(
+                        context or {},
+                        offset=substrate.tell(),
+                        available=len(received),
+                        required=size))
 
             # behave like a non-blocking stream
             yield error.SubstrateUnderrunError(context=context)

@@ -1215,6 +1215,46 @@ class SetOfPayloadDecoder(SetOrSetOfPayloadDecoder):
 class ChoicePayloadDecoder(ConstructedPayloadDecoderBase):
     protoComponent = univ.Choice()
 
+    @staticmethod
+    def _choicesContext(asn1Object, substrate):
+        """Describe an unfinished CHOICE candidate for diagnostics.
+
+        `offset` is the earliest boundary the decoder can vouch for: the
+        substrate's marked position, which is the start of the innermost
+        TLV still being decoded. Everything before it was consumed by
+        sub-values that completed; nothing after it could be trusted.
+        `position` is where the decoder stopped. Both are substrate
+        positions, so the diagnostic does not move when the same bytes
+        arrive in different-sized reads.
+        """
+        componentType = asn1Object.componentType
+
+        return {
+            'choice': asn1Object.__class__.__name__,
+            'alternatives': tuple(name for name in componentType) if componentType else (),
+            'offset': substrate.markedPosition,
+            'position': substrate.tell(),
+        }
+
+    @classmethod
+    def _incompleteChoice(cls, exc, asn1Object, substrate):
+        """Re-raise a truncation error with the CHOICE's identity attached.
+
+        An alternative that cannot be completed contributes no field: the
+        partially populated clone is cleared before the error leaves the
+        decoder, so a caller inspecting the error context (or retrying with
+        the same object) cannot mistake a half-read candidate for a value.
+        """
+        context = dict(exc.context)
+        context.update(cls._choicesContext(asn1Object, substrate))
+
+        asn1Object.clear()
+
+        return error.EndOfStreamError(
+            '%s: incomplete CHOICE alternative at substrate offset %d: %s' % (
+                asn1Object.__class__.__name__, context['offset'], exc),
+            context=context)
+
     def valueDecoder(self, substrate, asn1Spec,
                      tagSet=None, length=None, state=None,
                      decodeFun=None, substrateFun=None,
@@ -1233,24 +1273,28 @@ class ChoicePayloadDecoder(ConstructedPayloadDecoderBase):
 
         options = self._passAsn1Object(asn1Object, options)
 
-        if asn1Object.tagSet == tagSet:
-            if LOG:
-                LOG('decoding %s as explicitly tagged CHOICE' % (tagSet,))
+        try:
+            if asn1Object.tagSet == tagSet:
+                if LOG:
+                    LOG('decoding %s as explicitly tagged CHOICE' % (tagSet,))
 
-            for component in decodeFun(
-                    substrate, asn1Object.componentTagMap, **options):
-                if isinstance(component, SubstrateUnderrunError):
-                    yield component
+                for component in decodeFun(
+                        substrate, asn1Object.componentTagMap, **options):
+                    if isinstance(component, SubstrateUnderrunError):
+                        yield component
 
-        else:
-            if LOG:
-                LOG('decoding %s as untagged CHOICE' % (tagSet,))
+            else:
+                if LOG:
+                    LOG('decoding %s as untagged CHOICE' % (tagSet,))
 
-            for component in decodeFun(
-                    substrate, asn1Object.componentTagMap, tagSet, length,
-                    state, **options):
-                if isinstance(component, SubstrateUnderrunError):
-                    yield component
+                for component in decodeFun(
+                        substrate, asn1Object.componentTagMap, tagSet, length,
+                        state, **options):
+                    if isinstance(component, SubstrateUnderrunError):
+                        yield component
+
+        except error.EndOfStreamError as exc:
+            raise self._incompleteChoice(exc, asn1Object, substrate)
 
         effectiveTagSet = component.effectiveTagSet
 
@@ -1290,44 +1334,48 @@ class ChoicePayloadDecoder(ConstructedPayloadDecoderBase):
             LOG('decoding %s as %stagged CHOICE' % (
                 tagSet, isTagged and 'explicitly ' or 'un'))
 
-        while True:
+        try:
+            while True:
 
-            if isTagged:
-                iterator = decodeFun(
-                    substrate, asn1Object.componentType.tagMapUnique,
-                    **dict(options, allowEoo=True))
+                if isTagged:
+                    iterator = decodeFun(
+                        substrate, asn1Object.componentType.tagMapUnique,
+                        **dict(options, allowEoo=True))
 
-            else:
-                iterator = decodeFun(
-                    substrate, asn1Object.componentType.tagMapUnique,
-                    tagSet, length, state, **dict(options, allowEoo=True))
+                else:
+                    iterator = decodeFun(
+                        substrate, asn1Object.componentType.tagMapUnique,
+                        tagSet, length, state, **dict(options, allowEoo=True))
 
-            for component in iterator:
+                for component in iterator:
 
-                if isinstance(component, SubstrateUnderrunError):
-                    yield component
+                    if isinstance(component, SubstrateUnderrunError):
+                        yield component
 
-                if component is eoo.endOfOctets:
+                    if component is eoo.endOfOctets:
+                        break
+
+                    effectiveTagSet = component.effectiveTagSet
+
+                    if LOG:
+                        LOG('decoded component %s, effective tag set '
+                            '%s' % (component, effectiveTagSet))
+
+                    asn1Object.setComponentByType(
+                        effectiveTagSet, component,
+                        verifyConstraints=False,
+                        matchTags=False, matchConstraints=False,
+                        innerFlag=False
+                    )
+
+                    if not isTagged:
+                        break
+
+                if not isTagged or component is eoo.endOfOctets:
                     break
 
-                effectiveTagSet = component.effectiveTagSet
-
-                if LOG:
-                    LOG('decoded component %s, effective tag set '
-                        '%s' % (component, effectiveTagSet))
-
-                asn1Object.setComponentByType(
-                    effectiveTagSet, component,
-                    verifyConstraints=False,
-                    matchTags=False, matchConstraints=False,
-                    innerFlag=False
-                )
-
-                if not isTagged:
-                    break
-
-            if not isTagged or component is eoo.endOfOctets:
-                break
+        except error.EndOfStreamError as exc:
+            raise self._incompleteChoice(exc, asn1Object, substrate)
 
         yield asn1Object
 
@@ -2178,20 +2226,54 @@ class Decoder(object):
 
             options["substrateFun"] = substrateFunWrapper
 
-        streamingDecoder = cls.STREAMING_DECODER(
-            substrate, asn1Spec, **options)
+        # A one-shot decode cannot feed more octets after a short read. Tell
+        # the stream reader so it reports the truncation point instead of
+        # handing back an underrun sentinel forever. The marker is scoped to
+        # this call: a caller that reuses the stream for a later decode must
+        # keep the resumable default.
+        existingFinal = getattr(substrate, 'finalSubstrate', None)
 
-        for asn1Object in streamingDecoder:
-            if isinstance(asn1Object, SubstrateUnderrunError):
-                raise error.SubstrateUnderrunError('Short substrate on input')
+        try:
+            substrate.finalSubstrate = True
 
-            try:
-                tail = next(readFromStream(substrate))
+        except (AttributeError, TypeError):
+            pass
 
-            except error.EndOfStreamError:
-                tail = b''
+        try:
+            streamingDecoder = cls.STREAMING_DECODER(
+                substrate, asn1Spec, **options)
 
-            return asn1Object, tail
+            for asn1Object in streamingDecoder:
+                if isinstance(asn1Object, SubstrateUnderrunError):
+                    # The stream is non-blocking and nothing is pending, or
+                    # the substrate type could not carry the final flag;
+                    # surface the sentinel rather than spinning.
+                    raise asn1Object
+
+                try:
+                    tail = next(readFromStream(substrate))
+
+                except error.EndOfStreamError:
+                    tail = b''
+
+                return asn1Object, tail
+
+            raise error.SubstrateUnderrunError('Short substrate on input')
+
+        finally:
+            if existingFinal is None:
+                try:
+                    del substrate.finalSubstrate
+
+                except (AttributeError, TypeError):
+                    pass
+
+            else:
+                try:
+                    substrate.finalSubstrate = existingFinal
+
+                except (AttributeError, TypeError):
+                    pass
 
     @staticmethod
     def _callSubstrateFunV4asV5(substrateFunV4, asn1Object, substrate, length):

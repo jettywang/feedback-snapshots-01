@@ -2600,6 +2600,210 @@ class NonStreamingCompatibilityTestCase(BaseTestCase):
             raise AssertionError("decode() must not hide TypeError from inside user provided callback")
 
 
+class ChoiceGenerationFallbackTestCase(BaseTestCase):
+    """Two CHOICE schema generations behind one decoder.
+
+    The old and new generations describe the same business record with
+    different alternative tags. A complete old record must still land in the
+    old alternative, never in the new one; an old record whose tail is
+    merely slow to arrive must decode once the rest is supplied; and an old
+    record that is genuinely truncated must fail under the old choice
+    rather than being adopted by the new one, with no field visible and a
+    diagnostic naming the choice and the earliest trustworthy boundary.
+    """
+
+    def setUp(self):
+        BaseTestCase.setUp(self)
+
+        context = tag.tagClassContext
+
+        class OldRecord(univ.Sequence):
+            componentType = namedtype.NamedTypes(
+                namedtype.NamedType(
+                    'id',
+                    univ.Integer().subtype(
+                        implicitTag=tag.Tag(context, tag.tagFormatSimple, 0))),
+                namedtype.NamedType(
+                    'name',
+                    char.IA5String().subtype(
+                        implicitTag=tag.Tag(context, tag.tagFormatSimple, 1))),
+            )
+
+        class NewRecord(univ.Sequence):
+            componentType = namedtype.NamedTypes(
+                namedtype.NamedType(
+                    'id',
+                    univ.Integer().subtype(
+                        implicitTag=tag.Tag(context, tag.tagFormatSimple, 0))),
+                namedtype.NamedType(
+                    'code',
+                    univ.Integer().subtype(
+                        implicitTag=tag.Tag(context, tag.tagFormatSimple, 2))),
+            )
+
+        class ArchiveRecord(univ.Choice):
+            componentType = namedtype.NamedTypes(
+                namedtype.NamedType(
+                    'old',
+                    OldRecord().subtype(
+                        implicitTag=tag.Tag(context, tag.tagFormatConstructed, 0))),
+                namedtype.NamedType(
+                    'new',
+                    NewRecord().subtype(
+                        implicitTag=tag.Tag(context, tag.tagFormatConstructed, 1))),
+            )
+
+        self.OldRecord = OldRecord
+        self.NewRecord = NewRecord
+        self.ArchiveRecord = ArchiveRecord
+
+        old = OldRecord().subtype(
+            implicitTag=tag.Tag(context, tag.tagFormatConstructed, 0)
+        ).setComponentByName('id', 7).setComponentByName('name', 'abc')
+
+        new = NewRecord().subtype(
+            implicitTag=tag.Tag(context, tag.tagFormatConstructed, 1)
+        ).setComponentByName('id', 8).setComponentByName('code', 9)
+
+        self.oldSubstrate = encoder.encode(old)
+        self.newSubstrate = encoder.encode(new)
+
+    def testGenerationsKeepTheirType(self):
+        old, rest = decoder.decode(self.oldSubstrate, asn1Spec=self.ArchiveRecord())
+        assert rest == b''
+        assert old.getName() == 'old'
+        assert list(old.getComponent().keys()) == ['id', 'name']
+
+        new, rest = decoder.decode(self.newSubstrate, asn1Spec=self.ArchiveRecord())
+        assert rest == b''
+        assert new.getName() == 'new'
+        assert list(new.getComponent().keys()) == ['id', 'code']
+
+    def testSlowOldIsNotTruncated(self):
+        # The old record arrives a little at a time. A non-blocking substrate
+        # signals "nothing yet" by returning None; the caller appends the
+        # next piece and resumes. The record must be read to completion, and
+        # the verdict must be the old alternative.
+        class SlowStream(io.BytesIO):
+            def read(self, size=-1):
+                chunk = io.BytesIO.read(self, size)
+                if not chunk and size:
+                    return None
+
+                return chunk
+
+        stream = SlowStream(self.oldSubstrate[:4])
+        iterator = iter(decoder.StreamingDecoder(
+            stream, asn1Spec=self.ArchiveRecord()))
+
+        supplied = 4
+        value = None
+
+        while True:
+            candidate = next(iterator)
+            if not isinstance(candidate, error.SubstrateUnderrunError):
+                value = candidate
+                break
+
+            position = stream.tell()
+            stream.seek(0, os.SEEK_END)
+            supplied += stream.write(self.oldSubstrate[supplied:supplied + 2])
+            stream.seek(position)
+
+        assert value.getName() == 'old'
+        assert list(value.getComponent().keys()) == ['id', 'name']
+        assert supplied == len(self.oldSubstrate)
+
+    def testTruncatedOldDoesNotBecomeNew(self):
+        # Drop the old record's final payload octet. There is no complete
+        # new-generation prefix here, so the new alternative must not adopt
+        # it; the failure belongs to the old candidate.
+        truncated = self.oldSubstrate[:-1]
+
+        try:
+            decoder.decode(truncated, asn1Spec=self.ArchiveRecord())
+
+        except error.EndOfStreamError as exc:
+            context = exc.context
+            assert context.get('choice') == 'ArchiveRecord'
+            assert 'old' in context.get('alternatives', ())
+            assert 'new' in context.get('alternatives', ())
+            assert context.get('offset') is not None
+            assert 'ArchiveRecord' in str(exc)
+
+        else:
+            assert 0, 'truncated old record tolerated'
+
+    def testIncompleteCandidateExposesNoField(self):
+        truncated = self.oldSubstrate[:-1]
+
+        try:
+            decoder.decode(truncated, asn1Spec=self.ArchiveRecord())
+
+        except error.EndOfStreamError as exc:
+            partial = exc.context.get('asn1Object')
+
+            assert partial is None or not list(partial.keys()), (
+                'incomplete CHOICE candidate exposed fields: %r'
+                % (partial is not None and list(partial.keys()),))
+
+        else:
+            assert 0, 'truncated old record tolerated'
+
+    def testDiagnosticBoundaryIndependentOfChunking(self):
+        # The same (truncated) record delivered with different read sizes
+        # must produce the same verdict and the same reported boundary.
+        truncated = self.oldSubstrate[:-1]
+        verdicts = set()
+
+        for chunkSize in range(1, len(truncated) + 1):
+            class Limited(io.BytesIO):
+                def read(self, size=-1):
+                    if size is None or size < 0:
+                        size = chunkSize
+
+                    return io.BytesIO.read(self, min(size, chunkSize))
+
+            try:
+                decoder.decode(Limited(truncated),
+                               asn1Spec=self.ArchiveRecord())
+
+            except error.EndOfStreamError as exc:
+                verdicts.add((
+                    exc.context.get('choice'),
+                    exc.context.get('offset'),
+                ))
+
+            else:
+                # A short prefix that happened to decode would itself be a
+                # chunk-dependent verdict, which the acceptance criteria
+                # forbid.
+                verdicts.add(('decoded',))
+
+        assert verdicts == {('ArchiveRecord', 5)}, (
+            'verdict depended on arrival granularity: %r' % (verdicts,))
+
+    def testRetryAfterFailureStillReadsHealthyBatch(self):
+        truncated = self.oldSubstrate[:-1]
+
+        for iteration in range(100):
+            try:
+                decoder.decode(truncated, asn1Spec=self.ArchiveRecord())
+
+            except error.EndOfStreamError:
+                pass
+
+            else:
+                assert 0, 'truncated old record tolerated at iteration %d' % iteration
+
+            value, rest = decoder.decode(
+                self.oldSubstrate if iteration % 2 else self.newSubstrate,
+                asn1Spec=self.ArchiveRecord())
+
+            assert rest == b''
+            assert value.getName() == (iteration % 2 and 'old' or 'new')
+
+
 suite = unittest.TestLoader().loadTestsFromModule(sys.modules[__name__])
 
 if __name__ == '__main__':
