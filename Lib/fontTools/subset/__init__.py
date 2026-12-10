@@ -8,6 +8,7 @@ from fontTools import config
 from fontTools.misc.roundTools import otRound
 from fontTools import ttLib
 from fontTools.ttLib.tables import otTables
+from fontTools.colorLib.errors import ColorLayerRangeError
 from fontTools.ttLib.tables.otBase import USE_HARFBUZZ_REPACKER
 from fontTools.ttLib.beyond64k import _compact_layout_tables
 from fontTools.otlLib.maxContextCalc import maxCtxFont
@@ -2787,7 +2788,16 @@ def closure_glyphs(self, s):
             if self.version > 0:
                 paint = self.ColorLayersV1.get(g)
                 if paint is not None:
-                    layers.update(_paint_glyph_names(paint, self.table))
+                    try:
+                        layers.update(_paint_glyph_names(paint, self.table))
+                    except ColorLayerRangeError:
+                        # A PaintColrLayers range that is not fully collected is
+                        # reported when the glyph is expanded for subsetting;
+                        # closure can only collect the glyph names reachable
+                        # through the valid part of the tree.  This keeps a
+                        # damaged neighbor from poisoning closure of healthy
+                        # glyphs.
+                        pass
 
         layers -= s.glyphs
         s.glyphs.update(layers)
@@ -2796,7 +2806,7 @@ def closure_glyphs(self, s):
 
 @_add_method(ttLib.getTableClass("COLR"))
 def subset_glyphs(self, s):
-    from fontTools.colorLib.unbuilder import unbuildColrV1
+    from fontTools.colorLib.unbuilder import unbuildColrV1Isolated
     from fontTools.colorLib.builder import buildColrV1, populateCOLRv0
 
     # only include glyphs after COLR closure, which in turn comes after cmap and GSUB
@@ -2820,10 +2830,19 @@ def subset_glyphs(self, s):
     if self.version == 0:
         return bool(self.ColorLayers)
 
-    colorGlyphsV1 = unbuildColrV1(self.table.LayerList, self.table.BaseGlyphList)
-    self.table.LayerList, self.table.BaseGlyphList = buildColrV1(
-        {g: colorGlyphsV1[g] for g in colorGlyphsV1 if g in s.glyphs}
+    # Expand per base glyph so a damaged shared-layer range in one neighbor
+    # cannot abort expansion of healthy glyphs.  Errors for glyphs that are
+    # actually retained are re-raised with their exact range instead of
+    # rebuilding a subset that silently drops or fabricates layers.
+    colorGlyphsV1, colrLayerErrors = unbuildColrV1Isolated(
+        self.table.LayerList, self.table.BaseGlyphList
     )
+    for error in colrLayerErrors:
+        if error.glyphName in s.glyphs:
+            raise error
+
+    retainedColorGlyphs = {g: colorGlyphsV1[g] for g in colorGlyphsV1 if g in s.glyphs}
+    self.table.LayerList, self.table.BaseGlyphList = buildColrV1(retainedColorGlyphs)
     del self.ColorLayersV1
 
     if self.table.ClipList is not None:

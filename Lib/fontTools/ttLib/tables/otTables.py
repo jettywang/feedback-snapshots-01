@@ -37,12 +37,13 @@ from fontTools.misc.fixedTools import (
     strToFixedToFloat as str2fl,
 )
 from fontTools.feaLib.lookupDebugInfo import LookupDebugInfo, LOOKUP_DEBUG_INFO_KEY
+from fontTools.colorLib.errors import ColorLayerRangeError
 import logging
 import struct
 import array
 import sys
 from enum import IntFlag
-from typing import TYPE_CHECKING, Iterator, List, Optional, Set
+from typing import TYPE_CHECKING, Iterator, List, Optional, Set, Tuple
 
 if TYPE_CHECKING:
     from fontTools.ttLib.ttGlyphSet import _TTGlyphSet
@@ -2094,6 +2095,38 @@ class PaintFormat(IntEnum):
             return None
 
 
+def validateColrLayerRange(
+    layers, firstLayerIndex, numLayers, *, glyphName=None
+) -> Tuple[int, int]:
+    """Validate a ``PaintColrLayers`` index range against the collected layers.
+
+    The COLR ``LayerList`` is a shared flat array and a ``PaintColrLayers``
+    record selects ``[FirstLayerIndex, FirstLayerIndex + NumLayers)``.  A
+    range that extends past the layers actually collected is a malformed
+    record: slicing it silently would either produce an empty group or pull in
+    layers that belong to a neighboring glyph.  This raises
+    :class:`~fontTools.colorLib.errors.ColorLayerRangeError` describing the
+    actual requested and available ranges instead of clamping the slice.
+
+    A ``NumLayers`` of zero selects nothing and is accepted regardless of
+    ``FirstLayerIndex`` (the index is unused).  Fully in-bounds ranges are
+    returned as ``(start, end)``; shared/overlapping ranges are legal and are
+    not rejected here.
+    """
+    layerCount = len(layers)
+    start = int(firstLayerIndex)
+    count = int(numLayers)
+    end = start + count
+    if count > 0 and (start < 0 or start > layerCount or end > layerCount):
+        raise ColorLayerRangeError(
+            glyphName=glyphName,
+            firstLayerIndex=start,
+            numLayers=count,
+            layerCount=layerCount,
+        )
+    return start, end
+
+
 class Paint(getFormatSwitchingBaseTableClass("uint8")):
     formatEnum = PaintFormat
 
@@ -2118,14 +2151,20 @@ class Paint(getFormatSwitchingBaseTableClass("uint8")):
     def iterPaintSubTables(self, colr: COLR) -> Iterator[BaseTable.SubTableEntry]:
         if self.Format == PaintFormat.PaintColrLayers:
             # https://github.com/fonttools/fonttools/issues/2438: don't die when no LayerList exists
-            layers = []
             if colr.LayerList is not None:
                 layers = colr.LayerList.Paint
-            yield from (
-                BaseTable.SubTableEntry(name="Layers", value=v, index=i)
-                for i, v in enumerate(
-                    layers[self.FirstLayerIndex : self.FirstLayerIndex + self.NumLayers]
+                start, end = validateColrLayerRange(
+                    layers, self.FirstLayerIndex, self.NumLayers
                 )
+                selected = layers[start:end]
+            else:
+                # No LayerList table: keep the historical tolerant behavior for
+                # dangling references (e.g. XML/constructed tables).
+                start = int(self.FirstLayerIndex)
+                selected = []
+            yield from (
+                BaseTable.SubTableEntry(name="Layers", value=v, index=start + i)
+                for i, v in enumerate(selected)
             )
             return
 
