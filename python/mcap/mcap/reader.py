@@ -21,6 +21,15 @@ from ._message_queue import KeyedMessage, LogTimeOrderQueue
 from .data_stream import ReadDataStream, RecordBuilder
 from .decoder import DecoderFactory
 from .exceptions import DecoderNotFoundError, EndOfFile, McapError
+from .index_diagnostics import (
+    IndexAuditReport,
+    IndexFinding,
+    audit_stream,
+    detect_index_set_damage,
+    get_stream_size,
+    reconcile_candidate_indexes,
+    reconcile_index_set,
+)
 from .opcode import Opcode
 from .records import (
     Attachment,
@@ -353,6 +362,29 @@ class SeekingReader(McapReader):
         self._validate_crcs = validate_crcs
         self._summary: Optional[Summary] = None
         self._record_size_limit = record_size_limit
+        # Findings from the most recent indexed query's index reconciliation;
+        # inspect them (or call :meth:`audit_indexes`) to review index damage.
+        self.index_findings: List[IndexFinding] = []
+        # The whole-index-set integrity signal depends only on the cached summary,
+        # so compute it once per reader instead of on every window query.
+        self._index_damage: Optional[List[IndexFinding]] = None
+
+    def _get_index_damage(self) -> List[IndexFinding]:
+        if self._index_damage is None:
+            self._index_damage = detect_index_set_damage(
+                self._summary, get_stream_size(self._stream)
+            )
+        return self._index_damage
+
+    def audit_indexes(self, deep: bool = False) -> IndexAuditReport:
+        """Inspect the chunk indexes against the physical chunks and report damage.
+
+        Reads only index records and chunk framing/headers unless ``deep`` is set,
+        in which case every chunk's messages are parsed to confirm their range.
+        The report identifies the intervals a corrupted index actually covers and
+        the chunks that remain confirmed healthy.
+        """
+        return audit_stream(self._stream, self.get_summary(), deep=deep)
 
     def iter_messages(
         self,
@@ -399,6 +431,34 @@ class SeekingReader(McapReader):
         chunk_indexes = _chunks_matching_topics(
             summary, topics, starting_at, ending_before
         )
+        # Reconcile the summary indexes with the physical Chunk headers before the
+        # queue keys anything. A corrupted/incomplete index must not supply a bound
+        # that lies about its chunk's messages: in forward order a narrowed start
+        # otherwise schedules the chunk's early messages only after later chunks,
+        # and in reverse a narrowed end does the symmetric damage.
+        #
+        # Healthy files take the cheap path: only the selected candidates' headers
+        # are peeked, so the extra work is proportional to the chunks the query
+        # already reads. A structurally damaged index set (duplicate pointers,
+        # out-of-range offsets, statistics disagreement) switches to a metadata-only
+        # sweep of the data section so the physical chunks stay authoritative and
+        # healthy messages are not hidden by the bad index.
+        damage = self._get_index_damage()
+        if damage:
+            chunk_indexes, repair_findings = reconcile_index_set(
+                self._stream,
+                summary,
+                starting_at=starting_at,
+                ending_before=ending_before,
+            )
+            self.index_findings = damage + repair_findings
+        else:
+            chunk_indexes, self.index_findings = reconcile_candidate_indexes(
+                self._stream,
+                chunk_indexes,
+                starting_at=starting_at,
+                ending_before=ending_before,
+            )
         if not log_time_order:
             if reverse:
                 raise ValueError("reverse is only valid with log_time_order=True")
