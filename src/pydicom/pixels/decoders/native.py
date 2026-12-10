@@ -7,6 +7,7 @@ This module is not intended to be used directly.
 from struct import unpack
 import zlib
 
+from pydicom.errors import RLESegmentDecodeError, rle_segment_length_message
 from pydicom.misc import warn_and_log
 from pydicom.pixels.decoders.base import DecodeRunner
 from pydicom.uid import RLELossless, DeflatedImageFrameCompression
@@ -61,6 +62,7 @@ def _decode_frame(src: bytes, runner: DecodeRunner) -> bytearray:
             runner.samples_per_pixel,
             runner.bits_allocated,
             runner.get_option("rle_segment_order", ">"),
+            frame_index=getattr(runner, "_index", None),
         )
 
         # Update the frame's options to ensure the reshaping is correct
@@ -102,6 +104,7 @@ def _rle_decode_frame(
     nr_samples: int,
     nr_bits: int,
     segment_order: str = ">",
+    frame_index: int | None = None,
 ) -> bytearray:
     """Decodes a single frame of RLE encoded data.
 
@@ -122,6 +125,10 @@ def _rle_decode_frame(
     segment_order : str
         The segment order of the `data`, '>' for big endian (default),
         '<' for little endian (non-conformant).
+    frame_index : int | None
+        The zero-based index of the frame within the pixel data, used to
+        attribute a truncated segment in the raised exception. ``None`` if
+        the frame is being decoded standalone.
 
     Returns
     -------
@@ -130,6 +137,13 @@ def _rle_decode_frame(
         byte ordering (i.e. for RGB data this is all red pixels then all
         green then all blue, with the bytes for each pixel ordered from
         MSB to LSB when reading left to right).
+
+    Raises
+    ------
+    RLESegmentDecodeError
+        If a segment decodes to fewer bytes than the expected sample plane,
+        with the owning `frame_index` and the segment's position in the RLE
+        header (`segment_index`).
     """
     if nr_bits == 1 and nr_samples != 1:
         raise NotImplementedError(
@@ -198,10 +212,17 @@ def _rle_decode_frame(
             # Check that the number of decoded bytes is correct
             actual_length = len(segment)
             if actual_length < decoded_segment_length:
-                raise ValueError(
-                    "The amount of decoded RLE segment data doesn't match the "
-                    f"expected amount ({actual_length} vs. {decoded_segment_length} "
-                    "bytes)"
+                raise RLESegmentDecodeError(
+                    rle_segment_length_message(
+                        actual_length,
+                        decoded_segment_length,
+                        segment_index=ii,
+                        frame_index=frame_index,
+                    ),
+                    frame_index=frame_index,
+                    segment_index=ii,
+                    expected_length=decoded_segment_length,
+                    actual_length=actual_length,
                 )
             elif actual_length != decoded_segment_length:
                 warn_and_log(

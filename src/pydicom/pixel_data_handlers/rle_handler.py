@@ -46,6 +46,7 @@ except ImportError:
     HAVE_RLE = False
 
 from pydicom.encaps import generate_frames
+from pydicom.errors import RLESegmentDecodeError, rle_segment_length_message
 from pydicom.misc import warn_and_log
 from pydicom.pixels.utils import pixel_dtype, get_nr_frames
 import pydicom.uid
@@ -158,9 +159,17 @@ def get_pixeldata(ds: "Dataset", rle_segment_order: str = ">") -> "np.ndarray":
 
     # Decompress each frame of the pixel data
     pixel_data = bytearray()
-    for frame in generate_frames(ds.PixelData, number_of_frames=nr_frames):
+    for frame_index, frame in enumerate(
+        generate_frames(ds.PixelData, number_of_frames=nr_frames)
+    ):
         im = _rle_decode_frame(
-            frame, rows, cols, nr_samples, nr_bits, rle_segment_order
+            frame,
+            rows,
+            cols,
+            nr_samples,
+            nr_bits,
+            rle_segment_order,
+            frame_index=frame_index,
         )
         pixel_data.extend(im)
 
@@ -246,6 +255,7 @@ def _rle_decode_frame(
     nr_samples: int,
     nr_bits: int,
     segment_order: str = ">",
+    frame_index: int | None = None,
 ) -> bytearray:
     """Decodes a single frame of RLE encoded data.
 
@@ -266,6 +276,10 @@ def _rle_decode_frame(
     segment_order : str
         The segment order of the `data`, '>' for big endian (default),
         '<' for little endian (non-conformant).
+    frame_index : int | None
+        The zero-based index of the frame within the pixel data, used to
+        attribute a truncated segment in the raised exception. ``None`` if
+        the frame is being decoded standalone.
 
     Returns
     -------
@@ -274,6 +288,13 @@ def _rle_decode_frame(
         byte ordering (i.e. for RGB data this is all red pixels then all
         green then all blue, with the bytes for each pixel ordered from
         MSB to LSB when reading left to right).
+
+    Raises
+    ------
+    RLESegmentDecodeError
+        If a segment decodes to fewer bytes than the expected sample plane,
+        with the owning `frame_index` and the segment's position in the RLE
+        header (`segment_index`).
     """
     if nr_bits % 8:
         raise NotImplementedError(
@@ -327,13 +348,21 @@ def _rle_decode_frame(
 
             # Check that the number of decoded bytes is correct
             actual_length = len(segment)
-            if actual_length < rows * columns:
-                raise ValueError(
-                    "The amount of decoded RLE segment data doesn't match the "
-                    f"expected amount ({actual_length} vs. "
-                    f"{rows * columns} bytes)"
+            expected_length = rows * columns
+            if actual_length < expected_length:
+                raise RLESegmentDecodeError(
+                    rle_segment_length_message(
+                        actual_length,
+                        expected_length,
+                        segment_index=ii,
+                        frame_index=frame_index,
+                    ),
+                    frame_index=frame_index,
+                    segment_index=ii,
+                    expected_length=expected_length,
+                    actual_length=actual_length,
                 )
-            elif actual_length != rows * columns:
+            elif actual_length != expected_length:
                 warn_and_log(
                     "The decoded RLE segment contains non-conformant padding "
                     f"- {actual_length} vs. {rows * columns} bytes expected"

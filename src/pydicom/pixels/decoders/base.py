@@ -17,6 +17,7 @@ except ImportError:
 
 from pydicom import config
 from pydicom.encaps import get_frame, generate_frames
+from pydicom.errors import RLESegmentDecodeError
 from pydicom.misc import warn_and_log
 from pydicom.pixels.common import (
     Buffer,
@@ -562,6 +563,10 @@ class DecodeRunner(RunnerBase):
         # If self._previous is set, then the previously successful decoder
         #   has failed while decoding a frame and we are trying the other decoders
         failure_messages = []
+        # A confirmed per-segment incompleteness already carries the owning frame
+        # and segment location; preserve it instead of hiding it in the generic
+        # all-plugins RuntimeError so callers can attribute the failure.
+        attributed_error: RLESegmentDecodeError | None = None
         for name, func in self._decoders.items():
             try:
                 # Attempt to decode the frame
@@ -579,9 +584,15 @@ class DecodeRunner(RunnerBase):
 
                 self._previous = (name, func)
                 return frame
+            except RLESegmentDecodeError as exc:
+                attributed_error = exc
+                failure_messages.append(f"{name}: {exc}")
             except Exception as exc:
                 LOGGER.exception(exc)
                 failure_messages.append(f"{name}: {exc}")
+
+        if attributed_error is not None:
+            raise attributed_error
 
         messages = "\n  ".join(failure_messages)
         raise RuntimeError(
