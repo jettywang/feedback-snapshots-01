@@ -6,7 +6,9 @@ from durus.file import File
 from durus.utils import int8_to_str, str_to_int8, read_int8_str, IntArray
 from durus.utils import iteritems, next, as_bytes
 from durus.utils import read, read_int8, write, write_int8, ShortRead, xrange
+import os
 import sys
+import durus.pack_index
 
 
 class Shelf (object):
@@ -62,8 +64,13 @@ class Shelf (object):
     """
     prefix = as_bytes("SHELF-1\n")
 
-    def __init__(self, file=None, items=None, repair=False, readonly=False):
-        """(File:str:None, [(str:str)], boolean)
+    def __init__(self, file=None, items=None, repair=False, readonly=False,
+                 index_path=None):
+        """(File:str:None, [(str:str)], boolean, boolean, str:None)
+
+        If index_path is given (or can be derived from the file name), a
+        compact index left by an earlier open or pack is used to avoid
+        reading transactions that it already covers.
         """
         if file is None:
             file = File()
@@ -87,8 +94,33 @@ class Shelf (object):
         n = read_int8(self.file) # bytes in first transaction
         self.file.seek(self.file.tell() + n)
         self.offset_map = OffsetMap(self.file)
+        journal_start = self.file.tell()
+        self.base_index = None
+        self.index_covered_size = 0
+        if index_path is None:
+            try:
+                name = file.get_name()
+            except Exception:
+                name = None
+            if name is not None and not file.is_temporary():
+                index_path = name + '.idx'
+        self.index_path = index_path
+        if index_path is not None:
+            mapped = durus.pack_index.load(index_path, file.get_name())
+            if mapped is not None:
+                if (mapped.header.covered_size >= journal_start and
+                        mapped.header.covered_size <= os.path.getsize(
+                            file.get_name())):
+                    self.base_index = mapped
+                    self.index_covered_size = mapped.header.covered_size
+                else:
+                    mapped.close()
         # Initialize the memory index.
         self.memory_index = {}
+        if self.index_covered_size:
+            self.file.seek(self.index_covered_size)
+        else:
+            self.file.seek(journal_start)
         while True:
             transaction_offsets = read_transaction_offsets(
                 self.file, repair=repair)
@@ -97,6 +129,12 @@ class Shelf (object):
             self.memory_index.update(transaction_offsets)
         self.file.seek_end()
         self.unused_name_generator = None
+
+    def get_base_index(self):
+        return self.base_index
+
+    def get_index_path(self):
+        return self.index_path
 
     @classmethod
     def has_format(klass, file):
@@ -172,16 +210,21 @@ class Shelf (object):
         by previous calls to this function.
         """
         if self.unused_name_generator is None:
+            def is_used(name):
+                return (name in self.memory_index or
+                        (self.base_index is not None and
+                         self.base_index.get(name) is not None))
+
             def generate_unused_names():
                 for j in self.offset_map.gen_holes():
                     name = int8_to_str(j)
-                    if name not in self.memory_index:
+                    if not is_used(name):
                         yield name
                 # Now continue with values above those in the offset map.
                 j = self.offset_map.get_array_size()
                 while True:
                     name = int8_to_str(j)
-                    if name not in self.memory_index:
+                    if not is_used(name):
                         yield name
                     j += 1
             self.unused_name_generator = generate_unused_names()
@@ -228,6 +271,10 @@ class Shelf (object):
         p = self.memory_index.get(name, None)
         if p is not None:
             return p
+        if self.base_index is not None:
+            p = self.base_index.get(name)
+            if p is not None:
+                return p
         current = self.file.tell()
         result = self.offset_map.get(str_to_int8(name), None)
         self.file.seek(current)
@@ -257,7 +304,13 @@ class Shelf (object):
             if position < self.offset_map.get_start():
                 name = int8_to_str(n)
                 if name not in self.memory_index:
-                    yield name, position
+                    if (self.base_index is None or
+                            self.base_index.get(name) is None):
+                        yield name, position
+        if self.base_index is not None:
+            for item in self.base_index.items():
+                if item[0] not in self.memory_index:
+                    yield item
         for item in list(self.memory_index.items()):
             yield item
 
@@ -283,6 +336,8 @@ class Shelf (object):
         return self.file
 
     def close(self):
+        if self.base_index is not None:
+            self.base_index.close()
         self.file.close()
 
 
