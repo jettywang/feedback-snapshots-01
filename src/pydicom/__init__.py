@@ -31,7 +31,12 @@ Quick Start
 from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
 import pydicom.examples
-from pydicom.filereader import dcmread
+from pydicom.filereader import (
+    PrefixReport,
+    PrefixStatus,
+    classify_dicom_prefix,
+    dcmread,
+)
 from pydicom.filewriter import dcmwrite
 from pydicom.pixels.utils import pixel_array, iter_pixels
 from pydicom.sequence import Sequence
@@ -48,7 +53,10 @@ __all__ = [
     "Dataset",
     "FileDataset",
     "FileMetaDataset",
+    "PrefixReport",
+    "PrefixStatus",
     "Sequence",
+    "classify_dicom_prefix",
     "dcmread",
     "dcmwrite",
     "pixel_array",

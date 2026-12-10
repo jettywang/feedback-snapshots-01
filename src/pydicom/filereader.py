@@ -3,6 +3,8 @@
 
 # Need zlib and io.BytesIO for deflate-compressed file
 import os
+from dataclasses import dataclass
+from enum import Enum
 from struct import Struct, unpack
 from typing import BinaryIO, Any, cast
 from collections.abc import Callable, MutableSequence, Iterator
@@ -19,7 +21,7 @@ from pydicom.dataelem import (
     empty_value_for_VR,
 )
 from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
-from pydicom.errors import InvalidDicomError
+from pydicom.errors import DicomPrefixError, InvalidDicomError
 from pydicom.filebase import ReadableBuffer, DicomBytesIO
 from pydicom.fileutil import (
     read_undefined_length_value,
@@ -44,8 +46,42 @@ from pydicom.valuerep import EXPLICIT_VR_LENGTH_32, VR as VR_
 
 ENCODED_VR = {vr.encode(default_encoding) for vr in VR_}
 
+# DICOM File Format (Part 10) layout of the leading bytes
+DICOM_PREAMBLE_LENGTH = 128
+DICOM_MAGIC = b"DICM"
+DICOM_PREFIX_LENGTH = DICOM_PREAMBLE_LENGTH + len(DICOM_MAGIC)
+# Leading window used to classify a prefix and probe its first elements
+_PREFIX_PROBE_LENGTH = 512
+
 # disable some code complexity checks due to performance-relevant code
 # ruff: noqa: C901, PLR0912, PLR0915
+
+
+def _read_full(fp: BinaryIO, size: int) -> bytes:
+    """Read up to `size` bytes, completing short reads from chunked sources.
+
+    File-like objects are allowed to return fewer bytes than requested (for
+    example a stream fed in small chunks).  This loops until `size` bytes have
+    been collected or EOF is reached, so callers parsing fixed-size headers
+    and values see the same bytes regardless of the chunk boundaries.
+    """
+    if size <= 0:
+        return b""
+
+    chunk = fp.read(size)
+    if len(chunk) == size:
+        return chunk
+
+    parts = [chunk]
+    remaining = size - len(chunk)
+    while remaining > 0:
+        more = fp.read(remaining)
+        if not more:
+            break
+        parts.append(more)
+        remaining -= len(more)
+
+    return b"".join(parts)
 
 
 def data_element_generator(
@@ -131,7 +167,6 @@ def data_element_generator(
         extra_length_unpack = Struct(f"{endian_chr}L").unpack  # for lookup speed
 
     # Make local variables so have faster lookup
-    fp_read = fp.read
     fp_seek = fp.seek
     fp_tell = fp.tell
     logger_debug = logger.debug
@@ -146,8 +181,16 @@ def data_element_generator(
     while True:
         # VR: str | None
         # Read tag, VR, length, get ready to read value
-        if len(bytes_read := fp_read(8)) < 8:
-            return  # at end of file
+        bytes_read = _read_full(fp, 8)
+        if not bytes_read:
+            return  # clean end of file at an element boundary
+        if len(bytes_read) < 8:
+            # The stream ends inside an element header; report its actual range
+            raise EOFError(
+                "Unexpected end of file reading an element header at file "
+                f"position 0x{fp.tell() - len(bytes_read):X} - read "
+                f"{len(bytes_read)} of 8 bytes"
+            )
 
         if debugging:
             debug_msg = f"{fp.tell() - 8:08x}: {bytes2hex(bytes_read)}"
@@ -164,10 +207,13 @@ def data_element_generator(
             if vr in ENCODED_VR:  # try most likely solution first
                 vr = vr.decode(default_encoding)
                 if vr in EXPLICIT_VR_LENGTH_32:
-                    bytes_read = fp_read(4)
+                    bytes_read = _read_full(fp, 4)
                     if len(bytes_read) < 4:
                         raise EOFError(
-                            "Unexpected end of file reading an element length"
+                            "Unexpected end of file reading a 32-bit element "
+                            "length at file position "
+                            f"0x{fp.tell() - len(bytes_read):X} - read "
+                            f"{len(bytes_read)} of 4 bytes"
                         )
                     length = extra_length_unpack(bytes_read)[0]
                     if debugging:
@@ -256,7 +302,7 @@ def data_element_generator(
                 fp_seek(fp_tell() + length)
             else:
                 value = (
-                    fp_read(length)
+                    _read_full(fp, length)
                     if length > 0
                     else cast(bytes | None, empty_value_for_VR(vr, raw=True))
                 )
@@ -305,9 +351,10 @@ def data_element_generator(
                 except KeyError:
                     # Look ahead to see if it consists of items
                     # and is thus a SQ
-                    next_tag = _unpack_tag(fp_read(4), endian_chr)
-                    # Rewind the file
-                    fp_seek(fp_tell() - 4)
+                    lookahead_tell = fp_tell()
+                    next_tag = _unpack_tag(_read_full(fp, 4), endian_chr)
+                    # Rewind the file to the start of the look-ahead bytes
+                    fp_seek(lookahead_tell)
                     if next_tag == ItemTag:
                         vr = VR_.SQ
 
@@ -384,9 +431,9 @@ def _is_implicit_vr(
     if is_sequence and implicit_vr_is_assumed:
         return True
 
-    tag_bytes = fp.read(4)
-    raw_vr = fp.read(2)
-    if len(raw_vr) < 2:
+    tag_bytes = _read_full(fp, 4)
+    raw_vr = _read_full(fp, 2)
+    if len(tag_bytes) < 4 or len(raw_vr) < 2:
         return implicit_vr_is_assumed
 
     # it is sufficient to check if the VR is in valid ASCII range, as it is
@@ -617,7 +664,7 @@ def read_sequence_item(
     tag_length_format = "<HHL" if is_little_endian else ">HHL"
 
     try:
-        bytes_read = fp.read(8)
+        bytes_read = _read_full(fp, 8)
         group, element, length = unpack(tag_length_format, bytes_read)
     except Exception:
         raise OSError(f"No tag to read at file position {fp.tell() + offset:X}")
@@ -826,13 +873,13 @@ def read_preamble(fp: BinaryIO, force: bool) -> bytes | None:
     no header found.
     """
     logger.debug("Reading File Meta Information preamble...")
-    preamble = fp.read(128)
+    preamble = _read_full(fp, DICOM_PREAMBLE_LENGTH)
     if config.debugging:
         sample = bytes2hex(preamble[:8]) + "..." + bytes2hex(preamble[-8:])
-        logger.debug(f"{fp.tell() - 128:08x}: {sample}")
+        logger.debug(f"{fp.tell() - len(preamble):08x}: {sample}")
 
     logger.debug("Reading File Meta Information prefix...")
-    magic = fp.read(4)
+    magic = _read_full(fp, len(DICOM_MAGIC))
     if magic != b"DICM" and force:
         logger.info(
             "File is not conformant with the DICOM File Format: 'DICM' "
@@ -853,6 +900,507 @@ def read_preamble(fp: BinaryIO, force: bool) -> bytes | None:
         logger.debug(f"{fp.tell() - 4:08x}: 'DICM' prefix found")
 
     return preamble
+
+
+class PrefixStatus(str, Enum):
+    """Classification of the leading bytes of a DICOM stream.
+
+    The members compare equal to their string value, e.g.
+    ``report.status == "uncertain"``, so verification scripts can assert the
+    state without importing the enum.
+    """
+
+    DICOM = "dicom"
+    """A complete Part 10 prefix: a 128-byte preamble followed by ``DICM``."""
+
+    BARE = "bare"
+    """A headerless (raw) DICOM dataset whose first element starts at offset 0."""
+
+    INCOMPLETE = "incomplete"
+    """A header/prefix is evidenced but truncated or its ``DICM`` marker is bad."""
+
+    UNCERTAIN = "uncertain"
+    """The prefix is too short or contradictory to support either interpretation."""
+
+
+@dataclass(frozen=True)
+class PrefixReport:
+    """The result of inspecting the leading bytes of a DICOM stream.
+
+    Attributes
+    ----------
+    status : PrefixStatus
+        The classified prefix state.
+    label : str or None
+        The publishable interpretation, either ``"dicom"`` or ``"bare"``.
+        ``None`` for :attr:`PrefixStatus.INCOMPLETE` and
+        :attr:`PrefixStatus.UNCERTAIN` prefixes, for which no label may be
+        published.
+    reason : str
+        Human-readable explanation, including the observed byte range.
+    bytes_available : int
+        Number of leading bytes that were available for inspection.
+    magic : bytes or None
+        The bytes found at offset 128 (fewer than 4 at EOF), if any.
+    data_offset : int
+        Offset at which the File Meta or dataset structure begins.
+    encoding : str or None
+        ``"explicit"`` or ``"implicit"`` when a bare dataset encoding was
+        inferred.
+    little_endian : bool
+        ``True`` for Little Endian (the default for DICOM File Meta and most
+        datasets), ``False`` for Explicit VR Big Endian bare data.
+    elements_seen : int
+        Number of structural element headers validated by the probe.
+    range_end : int or None
+        Furthest stream offset accounted for by the structural probe.
+    truncated_at : int or None
+        Offset where a required header or value was cut off, if any.
+    """
+
+    status: PrefixStatus
+    label: str | None
+    reason: str
+    bytes_available: int
+    magic: bytes | None = None
+    data_offset: int = 0
+    encoding: str | None = None
+    little_endian: bool = True
+    elements_seen: int = 0
+    range_end: int | None = None
+    truncated_at: int | None = None
+
+    @property
+    def is_publishable(self) -> bool:
+        """Return ``True`` only when a confident interpretation label exists."""
+        return self.label is not None
+
+
+def _two_uppercase_vr(data: bytes) -> bool:
+    return len(data) == 2 and all(65 <= byte <= 90 for byte in data)
+
+
+def _probe_structure(
+    buf: bytes,
+    start: int,
+    explicit: bool,
+    stop_group: int | None = None,
+    little_endian: bool = True,
+) -> tuple[int, int, int | None, list[int], str]:
+    """Walk DICOM element headers in `buf` starting at `start`.
+
+    Only headers and declared lengths are validated; an element value that
+    runs past the end of `buf` counts as one validated header and stops the
+    probe.  If `stop_group` is given the walk stops at the first element whose
+    tag group differs from it (without counting that element).
+
+    Returns ``(elements, end_offset, truncated_at, tags, note)`` with `note`
+    one of ``"clean"``, ``"bad_vr"``, ``"short_header"``, ``"short_length"``,
+    ``"undefined_length"``, ``"value_beyond_window"`` or
+    ``"group_boundary"``.
+    """
+    endian = "<" if little_endian else ">"
+    pos = start
+    limit = len(buf)
+    count = 0
+    tags: list[int] = []
+
+    while pos + 8 <= limit:
+        group, element = unpack(endian + "HH", buf[pos : pos + 4])
+        tag = (group << 16) | element
+        if stop_group is not None and group != stop_group:
+            return count, pos, None, tags, "group_boundary"
+
+        if explicit:
+            vr_bytes = buf[pos + 4 : pos + 6]
+            if (
+                vr_bytes in ENCODED_VR
+                and vr_bytes.decode(default_encoding) in EXPLICIT_VR_LENGTH_32
+            ):
+                if pos + 12 > limit:
+                    return count, pos, pos, tags, "short_length"
+                length = unpack(endian + "L", buf[pos + 8 : pos + 12])[0]
+                header_size = 12
+            elif _two_uppercase_vr(vr_bytes):
+                length = unpack(endian + "H", buf[pos + 6 : pos + 8])[0]
+                header_size = 8
+            else:
+                return count, pos, pos, tags, "bad_vr"
+        else:
+            length = unpack(endian + "L", buf[pos + 4 : pos + 8])[0]
+            header_size = 8
+
+        tags.append(tag)
+        count += 1
+
+        if length == 0xFFFFFFFF:
+            return count, pos + header_size, None, tags, "undefined_length"
+
+        value_end = pos + header_size + length
+        if value_end > limit:
+            return count, pos + header_size, None, tags, "value_beyond_window"
+
+        pos = value_end
+
+    if pos < limit:
+        # One to seven trailing bytes of an element header
+        return count, pos, pos, tags, "short_header"
+
+    return count, pos, None, tags, "clean"
+
+
+def _first_declared_end(
+    buf: bytes, explicit: bool, little_endian: bool = True
+) -> int | None:
+    """Return the absolute end offset declared by the first element header."""
+    endian = "<" if little_endian else ">"
+    if len(buf) < 8:
+        return None
+    if explicit:
+        vr_bytes = buf[4:6]
+        if (
+            vr_bytes in ENCODED_VR
+            and vr_bytes.decode(default_encoding) in EXPLICIT_VR_LENGTH_32
+        ):
+            if len(buf) < 12:
+                return None
+            return cast(int, 12 + unpack(endian + "L", buf[8:12])[0])
+        if _two_uppercase_vr(vr_bytes):
+            return cast(int, 8 + unpack(endian + "H", buf[6:8])[0])
+        return None
+    return cast(int, 8 + unpack(endian + "L", buf[4:8])[0])
+
+
+def _best_bare_scan(window: bytes, total_size: int | None) -> dict[str, Any] | None:
+    """Find the most credible headerless-dataset interpretation at offset 0."""
+    candidates: list[
+        tuple[tuple[int, int, int, int], bool, bool, int, int, int | None]
+    ] = []
+
+    # Candidate encodings: Explicit/Implicit Little Endian and Explicit Big
+    # Endian (the only Big Endian transfer syntax supported by DICOM).
+    encodings = (
+        (True, True),
+        (False, True),
+        (True, False),
+    )
+    for explicit, little_endian in encodings:
+        count, end, trunc, tags, note = _probe_structure(
+            window, 0, explicit, little_endian=little_endian
+        )
+        if count == 0:
+            continue
+
+        first_tag = tags[0]
+        try:
+            _dictionary_vr_fast(BaseTag(first_tag))
+            first_tag_known = True
+        except KeyError:
+            first_tag_known = False
+
+        first_vr_known = explicit and window[4:6] in ENCODED_VR
+        # Twelve or more zero bytes at the start are the conventional empty
+        # preamble padding, not a plausible stream of zero-length elements.
+        zero_preamble = window[:12] == b"\x00" * 12
+
+        impossible_length = False
+        if total_size is not None and note == "value_beyond_window":
+            declared_end = _first_declared_end(window, explicit, little_endian)
+            if declared_end is not None and declared_end > total_size:
+                impossible_length = True
+
+        # Any probe that validates at least one complete element header with a
+        # self-consistent length evidences a headerless dataset; the hard
+        # filters above reject zero-filled preamble padding and lengths that
+        # run past the whole stream (random/garbage prefixes).  Known VR/tag
+        # bonuses only break ties between candidate encodings.
+        credible = not zero_preamble and not impossible_length
+        score = (int(credible), count, int(first_vr_known), int(first_tag_known))
+        candidates.append((score, explicit, little_endian, count, end, trunc))
+
+    if not candidates:
+        return None
+
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    score, explicit, little_endian, count, end, trunc = candidates[0]
+    return {
+        "credible": bool(score[0]),
+        "explicit": explicit,
+        "little_endian": little_endian,
+        "count": count,
+        "end": end,
+        "trunc": trunc,
+    }
+
+
+def _classify_prefix_bytes(
+    window: bytes, total_size: int | None = None
+) -> PrefixReport:
+    """Classify the leading `window` bytes of a DICOM stream."""
+    available = len(window)
+    total = available if total_size is None else total_size
+    magic = window[DICOM_PREAMBLE_LENGTH:DICOM_PREFIX_LENGTH]
+
+    # 1) Definitive Part 10 File Format header
+    if magic == DICOM_MAGIC:
+        count, end, trunc, _, note = _probe_structure(
+            window, DICOM_PREFIX_LENGTH, True, stop_group=2
+        )
+        # A value running past the probe is a real truncation only when the
+        # probe already reached the end of the available stream
+        if note == "value_beyond_window" and available >= total:
+            trunc = end
+        reason = (
+            f"Complete DICOM File Format prefix: 'DICM' at offset "
+            f"{DICOM_PREAMBLE_LENGTH}; {count} File Meta element header(s) "
+            f"validated from offset {DICOM_PREFIX_LENGTH}"
+        )
+        if trunc is not None:
+            reason += f"; structure truncated at offset 0x{trunc:x}"
+        elif note == "group_boundary":
+            reason += f"; File Meta block ends at offset 0x{end:x}"
+        elif note == "value_beyond_window":
+            reason += f"; first value extends past the {available}-byte probe"
+        return PrefixReport(
+            PrefixStatus.DICOM,
+            "dicom",
+            reason,
+            available,
+            magic=magic,
+            data_offset=DICOM_PREFIX_LENGTH,
+            encoding="explicit",
+            elements_seen=count,
+            range_end=end,
+            truncated_at=trunc,
+        )
+
+    # 2) A coherent group-0002 File Meta block exactly at offset 132 means a
+    #    Part 10 header was laid down but its DICM marker is missing/bad.
+    meta_count, meta_end, meta_trunc, meta_tags, meta_note = _probe_structure(
+        window, DICOM_PREFIX_LENGTH, True, stop_group=2
+    )
+    if meta_count >= 1 and any(tag >> 16 == 2 for tag in meta_tags):
+        if meta_note == "value_beyond_window" and available >= total:
+            meta_trunc = meta_end
+        reason = (
+            "A coherent Explicit VR Little Endian File Meta Information block "
+            f"(group 0002) starts at offset {DICOM_PREFIX_LENGTH}, but the "
+            f"'DICM' marker at offset {DICOM_PREAMBLE_LENGTH} is missing or "
+            f"corrupt (found {magic!r}); the stored header is incomplete"
+        )
+        return PrefixReport(
+            PrefixStatus.INCOMPLETE,
+            None,
+            reason,
+            available,
+            magic=magic or None,
+            data_offset=DICOM_PREFIX_LENGTH,
+            encoding="explicit",
+            elements_seen=meta_count,
+            range_end=meta_end,
+            truncated_at=meta_trunc or DICOM_PREAMBLE_LENGTH,
+        )
+
+    # 3) The marker region itself is a truncated/near-complete DICM
+    if magic and (DICOM_MAGIC.startswith(magic) or magic[:3] == DICOM_MAGIC[:3]):
+        reason = (
+            f"The 'DICM' prefix at offset {DICOM_PREAMBLE_LENGTH} is incomplete "
+            f"or corrupt: found {magic!r} ({len(magic)} of "
+            f"{len(DICOM_MAGIC)} marker bytes)"
+        )
+        return PrefixReport(
+            PrefixStatus.INCOMPLETE,
+            None,
+            reason,
+            available,
+            magic=magic,
+            data_offset=0,
+            truncated_at=DICOM_PREAMBLE_LENGTH + len(magic),
+        )
+
+    # 4) A coherent headerless dataset starting at offset 0
+    bare = _best_bare_scan(window, total)
+    if bare is not None and bare["credible"]:
+        encoding = "explicit" if bare["explicit"] else "implicit"
+        endian = "Little Endian" if bare["little_endian"] else "Big Endian"
+        reason = (
+            f"No 'DICM' prefix at offset {DICOM_PREAMBLE_LENGTH}; the leading "
+            f"bytes form a coherent {encoding} VR {endian} DICOM dataset "
+            f"({bare['count']} element header(s) validated from offset 0)"
+        )
+        return PrefixReport(
+            PrefixStatus.BARE,
+            "bare",
+            reason,
+            available,
+            magic=magic or None,
+            data_offset=0,
+            encoding=encoding,
+            little_endian=bare["little_endian"],
+            elements_seen=bare["count"],
+            range_end=bare["end"],
+            truncated_at=bare["trunc"],
+        )
+
+    # 5) Not enough evidence for either interpretation -> uncertain, no label
+    if window and not window.strip(b"\x00"):
+        reason = (
+            f"The available prefix ({available} byte(s)) is only empty "
+            "preamble padding: there is no valid 'DICM' marker and no coherent "
+            "dataset at offset 0, so neither interpretation is supported"
+        )
+    else:
+        reason = (
+            f"The available prefix ({available} byte(s)) is too short or "
+            "structurally ambiguous to identify a DICOM File Format header or "
+            "a headerless DICOM dataset"
+        )
+    return PrefixReport(
+        PrefixStatus.UNCERTAIN,
+        None,
+        reason,
+        available,
+        magic=magic or None,
+        data_offset=0,
+        truncated_at=min(available, DICOM_PREAMBLE_LENGTH),
+    )
+
+
+def classify_dicom_prefix(
+    source: PathType | BinaryIO | bytes | bytearray | memoryview,
+) -> PrefixReport:
+    """Classify the leading bytes of a DICOM file, buffer or file-like.
+
+    The inspection is read-only: when `source` is a seekable file-like its
+    position is restored to where it was before the call.  This function never
+    raises for an ambiguous prefix; use :class:`PrefixReport.status` and
+    :attr:`PrefixReport.label` to decide whether a label may be published.
+
+    Parameters
+    ----------
+    source : str, PathLike, bytes-like or file-like
+        A file path, raw prefix bytes or a seekable binary file-like positioned
+        at the start of the stream.
+
+    Returns
+    -------
+    PrefixReport
+        The classified status (``"dicom"``, ``"bare"``, ``"incomplete"`` or
+        ``"uncertain"``), the publishable ``label`` (``"dicom"``/``"bare"``
+        or ``None``) and the observed range information.
+    """
+    if isinstance(source, bytes | bytearray | memoryview):
+        data = bytes(source)
+        return _classify_prefix_bytes(data, total_size=len(data))
+
+    if isinstance(source, str | os.PathLike):
+        path = os.fspath(source)
+        with open(path, "rb") as path_fp:
+            window = _read_full(path_fp, _PREFIX_PROBE_LENGTH)
+            try:
+                total_size: int | None = os.path.getsize(path)
+            except OSError:
+                total_size = None
+        return _classify_prefix_bytes(window, total_size=total_size)
+
+    fileobj = cast(BinaryIO, source)
+    start = fileobj.tell()
+    window = _read_full(fileobj, _PREFIX_PROBE_LENGTH)
+    total_size = None
+    try:
+        total_size = fileobj.seek(0, os.SEEK_END)
+        fileobj.seek(start)
+    except (OSError, ValueError, AttributeError, TypeError):
+        try:
+            fileobj.seek(start)
+        except (OSError, ValueError):
+            pass
+    return _classify_prefix_bytes(window, total_size=total_size)
+
+
+def _read_classified_prefix(
+    fp: BinaryIO, force: bool
+) -> tuple[bytes | None, PrefixReport]:
+    """Read and classify the prefix for :func:`read_partial`.
+
+    Positions `fp` at the first structure byte (offset 132 for a Part 10
+    header, offset 0 for a bare dataset) and returns the 128-byte preamble
+    (``None`` for a bare dataset) together with the classification report.
+
+    Raises
+    ------
+    InvalidDicomError
+        If `force` is ``False`` and no ``DICM`` prefix is present.
+    DicomPrefixError
+        If `force` is ``True`` but the prefix is incomplete or ambiguous and
+        cannot be safely interpreted as a headerless dataset.
+    """
+    # The DICOM prefix is defined at the start of the stream.  Canonicalize to
+    # offset 0: callers may pass a file-like left at EOF after writing (the
+    # historical ``read_preamble(force=True)`` path rewound to 0 as well).
+    try:
+        fp.seek(0)
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+
+    # Keep the same debug trace points as read_preamble() so that log-based
+    # diagnostics and the config.debug() tests keep working on the dcmread path
+    logger.debug("Reading File Meta Information preamble...")
+
+    window = _read_full(fp, _PREFIX_PROBE_LENGTH)
+
+    if config.debugging and len(window) >= DICOM_PREAMBLE_LENGTH:
+        preamble_sample = window[:DICOM_PREAMBLE_LENGTH]
+        sample = (
+            bytes2hex(preamble_sample[:8]) + "..." + bytes2hex(preamble_sample[-8:])
+        )
+        logger.debug(f"{0:08x}: {sample}")
+
+    logger.debug("Reading File Meta Information prefix...")
+
+    total_size = None
+    try:
+        total_size = fp.seek(0, os.SEEK_END)
+        fp.seek(0)
+    except (OSError, ValueError, AttributeError, TypeError):
+        try:
+            fp.seek(0)
+        except (OSError, ValueError):
+            pass
+
+    report = _classify_prefix_bytes(window, total_size=total_size)
+
+    if report.status is PrefixStatus.DICOM:
+        logger.debug(f"{DICOM_PREAMBLE_LENGTH:08x}: 'DICM' prefix found")
+        fp.seek(DICOM_PREFIX_LENGTH)
+        return window[:DICOM_PREAMBLE_LENGTH], report
+
+    fp.seek(0)
+
+    if not force:
+        raise InvalidDicomError(
+            "File is missing DICOM File Meta Information header or the 'DICM' "
+            "prefix is missing from the header. Use force=True to force "
+            "reading."
+        )
+
+    if report.status is PrefixStatus.BARE:
+        logger.info(
+            "File has no DICOM File Format prefix ('DICM'); the leading bytes "
+            "form a coherent headerless DICOM dataset. Assuming no header and "
+            "continuing."
+        )
+        return None, report
+
+    if report.bytes_available == 0:
+        # Preserve the historical force=True behavior for a completely empty
+        # stream: read it as an empty dataset rather than publishing a label.
+        return None, report
+
+    raise DicomPrefixError(
+        f"Refusing the headerless compatibility fallback: {report.reason}",
+        report=report,
+    )
 
 
 def _at_pixel_data(tag: BaseTag, vr: str | None, length: int) -> bool:
@@ -898,8 +1446,10 @@ def read_partial(
     """
     # Read File Meta Information
 
-    # Read preamble (if present)
-    preamble = read_preamble(fileobj, force)
+    # Read and classify the prefix: a complete Part 10 header, a headerless
+    # dataset, or an incomplete/ambiguous prefix that must not be guessed as
+    # a bare dataset (see classify_dicom_prefix)
+    preamble, prefix_report = _read_classified_prefix(fileobj, force)
     # Read any File Meta Information group (0002,eeee) elements (if present)
     file_meta = _read_file_meta_info(fileobj)
 
@@ -927,23 +1477,26 @@ def read_partial(
         #   the correct values for `is_little_endian` and `is_implicit_VR`.
         # Peek at the first 6 bytes to get the first element's tag group and
         #   (possibly) VR
-        group, _, vr = unpack("<HH2s", fileobj.read(6))
-        fileobj.seek(-6, 1)
+        peek_start = fileobj.tell()
+        peek_bytes = _read_full(fileobj, 6)
+        fileobj.seek(peek_start)
+        if len(peek_bytes) == 6:
+            group, _, vr = unpack("<HH2s", peek_bytes)
 
-        # Test the VR to see if it's valid, and if so then assume explicit VR
-        from pydicom.values import converters
+            # Test the VR to see if it's valid, and if so then assume explicit VR
+            from pydicom.values import converters
 
-        vr = vr.decode(default_encoding)
-        if vr in converters.keys():
-            is_implicit_VR = False
-            # Big endian encoding can only be explicit VR
-            #   Big endian 0x0004 decoded as little endian will be 1024
-            #   Big endian 0x0100 decoded as little endian will be 1
-            # Therefore works for big endian tag groups up to 0x00FF after
-            #   which it will fail, in which case we leave it as little endian
-            #   and hope for the best (big endian is retired anyway)
-            if group >= 1024:
-                is_little_endian = False
+            vr = vr.decode(default_encoding)
+            if vr in converters.keys():
+                is_implicit_VR = False
+                # Big endian encoding can only be explicit VR
+                #   Big endian 0x0004 decoded as little endian will be 1024
+                #   Big endian 0x0100 decoded as little endian will be 1
+                # Therefore works for big endian tag groups up to 0x00FF after
+                #   which it will fail, in which case we leave it as little endian
+                #   and hope for the best (big endian is retired anyway)
+                if group >= 1024:
+                    is_little_endian = False
     elif transfer_syntax == pydicom.uid.ImplicitVRLittleEndian:
         pass
     elif transfer_syntax == pydicom.uid.ExplicitVRLittleEndian:
@@ -1000,6 +1553,23 @@ def read_partial(
     # Add the command set elements to the dataset (if any)
     if command_set:
         dataset.update(command_set)
+
+    # A recognized Part 10 prefix with no File Meta or dataset structure is an
+    # incomplete/truncated file: report the actual range instead of returning
+    # a silently empty dataset that could be published as a healthy record
+    if (
+        stop_when is None
+        and prefix_report.status is PrefixStatus.DICOM
+        and not file_meta._dict
+        and len(dataset) == 0
+    ):
+        warn_and_log(
+            "DICOM File Format header ('DICM' at offset 128) was recognized "
+            "but no File Meta Information or dataset structure follows; the "
+            f"actual leading range is {prefix_report.bytes_available} bytes "
+            f"(structural probe end offset {prefix_report.range_end}). "
+            f"{prefix_report.reason}"
+        )
 
     ds = FileDataset(
         fileobj,

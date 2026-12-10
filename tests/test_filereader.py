@@ -27,9 +27,11 @@ from pydicom.filereader import (
     read_sequence_item,
     data_element_generator,
     read_file_meta_info,
+    classify_dicom_prefix,
+    PrefixStatus,
 )
 from pydicom.dataelem import DataElement, convert_raw_data_element
-from pydicom.errors import InvalidDicomError
+from pydicom.errors import InvalidDicomError, DicomPrefixError
 from pydicom.filebase import DicomBytesIO
 from pydicom.filewriter import write_dataset, write_file_meta_info
 from pydicom.multival import MultiValue
@@ -2069,3 +2071,214 @@ def test_read_file_meta_info():
     assert len(ds) == 6
     assert isinstance(ds, FileMetaDataset)
     assert ds.TransferSyntaxUID == ImplicitVRLittleEndian
+
+
+class _FragmentedBytesIO(BytesIO):
+    """BytesIO whose ``read(size)`` returns at most ``chunk_size`` bytes."""
+
+    def __init__(self, data: bytes, chunk_size: int) -> None:
+        super().__init__(data)
+        self._chunk_size = chunk_size
+
+    def read(self, size: int = -1) -> bytes:
+        if size is None or size < 0:
+            return super().read()
+        return super().read(min(size, self._chunk_size))
+
+
+def _prefix_bare_record(index: int, explicit: bool = False) -> bytes:
+    ds = Dataset()
+    ds.PatientName = f"REC{index:04d}"
+    ds.PatientID = f"PID{index:05d}"
+    ds.add_new((0x0008, 0x0018), "UI", f"1.2.3.4.{index}")
+    ds.add_new((0x0020, 0x0013), "IS", str(index))
+    buf = BytesIO()
+    ds.save_as(buf, implicit_vr=not explicit)
+    return buf.getvalue()
+
+
+def _prefix_proper_record(index: int) -> bytes:
+    buf = BytesIO()
+    meta = FileMetaDataset()
+    meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.7"
+    meta.MediaStorageSOPInstanceUID = f"1.2.3.4.{index}"
+    meta.TransferSyntaxUID = ImplicitVRLittleEndian
+    ds = Dataset()
+    ds.PatientName = f"REC{index:04d}"
+    ds.PatientID = f"PID{index:05d}"
+    ds.add_new((0x0020, 0x0013), "IS", str(index))
+    file_ds = FileDataset(
+        buf,
+        ds,
+        preamble=b"\x00" * 128,
+        file_meta=meta,
+        is_implicit_VR=True,
+        is_little_endian=True,
+    )
+    file_ds.save_as(buf, implicit_vr=True, enforce_file_format=True)
+    return buf.getvalue()
+
+
+class TestPrefixClassification:
+    """Header / bare-data compatibility and truncated-prefix reporting (UID 78143)."""
+
+    def test_complete_part10_header(self):
+        report = classify_dicom_prefix(_prefix_proper_record(1))
+        assert report.status is PrefixStatus.DICOM
+        assert report.label == "dicom"
+        assert report.is_publishable
+        assert report.magic == b"DICM"
+        assert report.data_offset == 132
+        assert report.little_endian is True
+        assert report.range_end is not None
+
+    def test_healthy_bare_implicit_and_explicit(self):
+        for explicit in (False, True):
+            data = _prefix_bare_record(7, explicit=explicit)
+            report = classify_dicom_prefix(data)
+            assert report.status is PrefixStatus.BARE
+            assert report.label == "bare"
+            assert report.encoding == ("explicit" if explicit else "implicit")
+
+            ds = dcmread(BytesIO(data), force=True)
+            assert ds.PatientName == "REC0007"
+            assert ds.PatientID == "PID00007"
+            assert ds[0x00200013].value == "7"
+
+    def test_healthy_bare_big_endian(self):
+        path = get_testdata_file("ExplVR_BigEndNoMeta.dcm")
+        report = classify_dicom_prefix(path)
+        assert report.status is PrefixStatus.BARE
+        assert report.label == "bare"
+        assert report.little_endian is False
+
+        ds = dcmread(path, force=True)
+        assert ds.InstanceCreationDate == "20150529"
+
+    def test_classify_accepts_path_and_restores_file_position(self, tmp_path):
+        path = tmp_path / "proper.dcm"
+        path.write_bytes(_prefix_proper_record(5))
+
+        report = classify_dicom_prefix(str(path))
+        assert report.status is PrefixStatus.DICOM
+
+        with open(path, "rb") as fp:
+            assert fp.tell() == 0
+            report = classify_dicom_prefix(fp)
+            assert report.status is PrefixStatus.DICOM
+            assert fp.tell() == 0
+
+    @staticmethod
+    def _zero_magic(data: bytes) -> bytes:
+        damaged = bytearray(data)
+        damaged[128:132] = b"\x00\x00\x00\x00"
+        return bytes(damaged)
+
+    @staticmethod
+    def _corrupt_magic(data: bytes) -> bytes:
+        damaged = bytearray(data)
+        damaged[128:132] = b"DIC\x00"
+        return bytes(damaged)
+
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            lambda data: data[:130],  # cut inside the DICM marker
+            _zero_magic,  # marker lost, File Meta still at offset 132
+            _corrupt_magic,  # corrupt marker bytes
+        ],
+    )
+    def test_incomplete_header_rejected_by_compatibility_entry(self, damage):
+        full = _prefix_proper_record(42)
+        data = damage(full)
+        report = classify_dicom_prefix(data)
+        assert report.status is PrefixStatus.INCOMPLETE
+        assert report.label is None
+        assert not report.is_publishable
+
+        with pytest.raises(DicomPrefixError) as exc_info:
+            dcmread(BytesIO(data), force=True)
+        assert isinstance(exc_info.value, InvalidDicomError)
+        assert exc_info.value.report.status is PrefixStatus.INCOMPLETE
+
+    @pytest.mark.parametrize(
+        "data",
+        [b"\x08\x00\x05\x00", bytes(range(32)), b"\x00" * 100],
+    )
+    def test_ambiguous_prefix_is_uncertain_without_label(self, data):
+        report = classify_dicom_prefix(data)
+        assert report.status is PrefixStatus.UNCERTAIN
+        assert report.label is None
+        assert not report.is_publishable
+
+        with pytest.raises(DicomPrefixError):
+            dcmread(BytesIO(data), force=True)
+
+    def test_empty_stream_keeps_force_empty_dataset_contract(self):
+        report = classify_dicom_prefix(b"")
+        assert report.status is PrefixStatus.UNCERTAIN
+        assert report.label is None
+
+        ds = dcmread(BytesIO(b""), force=True)
+        assert ds.preamble is None
+        assert Dataset() == ds.file_meta
+        assert Dataset() == ds[:]
+
+        with pytest.raises(InvalidDicomError):
+            dcmread(BytesIO(b""))
+
+    def test_recognized_header_with_missing_structure_reports_range(self):
+        data = _prefix_proper_record(3)[:133]  # DICM plus the first meta byte
+        report = classify_dicom_prefix(data)
+        assert report.status is PrefixStatus.DICOM
+        assert report.label == "dicom"
+        assert report.bytes_available == 133
+        assert report.truncated_at == 132
+
+        old_mode = config.settings.reading_validation_mode
+        config.settings.reading_validation_mode = config.RAISE
+        try:
+            with pytest.raises(EOFError, match="element header"):
+                dcmread(BytesIO(data), force=True)
+        finally:
+            config.settings.reading_validation_mode = old_mode
+
+        with pytest.warns(UserWarning, match="Unexpected end of file"):
+            dcmread(BytesIO(data), force=True)
+
+    @pytest.mark.parametrize("chunk_size", [1, 2, 3, 7, 16, 64])
+    def test_chunk_boundaries_do_not_change_bare_result(self, chunk_size):
+        data = _prefix_bare_record(11)
+        reference = dcmread(BytesIO(data), force=True)
+        ds = dcmread(_FragmentedBytesIO(data, chunk_size), force=True)
+        assert ds.PatientName == reference.PatientName == "REC0011"
+        assert ds.PatientID == reference.PatientID == "PID00011"
+        assert ds[0x00200013].value == reference[0x00200013].value == "11"
+
+    @pytest.mark.parametrize("chunk_size", [1, 2, 8])
+    def test_chunk_boundaries_do_not_change_header_result(self, chunk_size):
+        data = _prefix_proper_record(13)
+        reference = dcmread(BytesIO(data))
+        ds = dcmread(_FragmentedBytesIO(data, chunk_size))
+        assert ds.PatientName == reference.PatientName == "REC0013"
+        assert ds.PatientID == reference.PatientID == "PID00013"
+        assert ds[0x00200013].value == "13"
+
+    def test_same_content_bare_and_header_controls_agree(self):
+        index = 42
+        proper = _prefix_proper_record(index)
+        bare = _prefix_bare_record(index)
+        proper_ds = dcmread(BytesIO(proper))
+        bare_ds = dcmread(BytesIO(bare), force=True)
+        assert proper_ds.PatientName == bare_ds.PatientName == "REC0042"
+        assert proper_ds.PatientID == bare_ds.PatientID == "PID00042"
+        assert proper_ds[0x00200013].value == bare_ds[0x00200013].value == "42"
+
+    def test_512_healthy_small_records_read_within_three_seconds(self):
+        blobs = [_prefix_bare_record(i) for i in range(512)]
+        start = time.perf_counter()
+        for index, blob in enumerate(blobs):
+            ds = dcmread(BytesIO(blob), force=True)
+            assert ds.PatientName == f"REC{index:04d}"
+        elapsed = time.perf_counter() - start
+        assert elapsed < 3.0, f"512 records took {elapsed:.3f}s"

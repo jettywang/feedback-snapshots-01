@@ -10,9 +10,12 @@ Functions for reading DICOM datasets from file-likes.
 .. autosummary::
    :toctree: generated/
 
+   classify_dicom_prefix
    data_element_generator
    data_element_offset_to_value
    dcmread
+   PrefixReport
+   PrefixStatus
    read_dataset
    read_deferred_data_element
    read_file_meta_info

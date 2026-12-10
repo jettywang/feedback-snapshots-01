@@ -20,6 +20,22 @@ class InvalidDicomError(Exception):
         Exception.__init__(self, *args)
 
 
+class DicomPrefixError(InvalidDicomError):
+    """The leading bytes of a DICOM stream do not support a safe interpretation.
+
+    Raised by the compatibility (``force=True``) reading path when the prefix
+    is neither a coherent headerless DICOM dataset nor a complete Part 10
+    File Format header, for example because an incomplete or corrupted file
+    header was stored.  The optional ``report`` attribute is a
+    :class:`~pydicom.filereader.PrefixReport` describing the observed status
+    and the actual readable range.
+    """
+
+    def __init__(self, *args: Any, report: Any | None = None) -> None:
+        super().__init__(*args)
+        self.report = report
+
+
 class BytesLengthException(Exception):
     """Exception that is raised for an unexpected number of bytes."""
 

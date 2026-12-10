@@ -8,4 +8,5 @@ Exceptions (:mod:`pydicom.errors`)
 .. autosummary::
    :toctree: generated/
 
+   DicomPrefixError
    InvalidDicomError
