@@ -123,6 +123,39 @@ def _validated_buffer(buffer, offset: int | None, length: int | None) -> memoryv
     return mv
 
 
+def _windowed_byte_arguments(buffer, offset: int | None,
+                             length: int | None) -> tuple[memoryview, int | None, int | None]:
+    """Validate bit coordinates and trim to the bytes covering the wanted range.
+
+    ``offset`` and ``length`` are in bits and are measured from the start of
+    ``buffer``'s own view, so a memoryview that is itself a fragment of a larger
+    carrier keeps its coordinate base. The returned view only spans the covering
+    bytes: the core then reads and copies just that window, never the rest of a
+    shared carrier (which matters for a 64 MiB carrier split into fragments).
+
+    The residual sub-byte offset (``offset % 8``) is returned separately for the
+    core call, together with the requested bit length.
+    """
+    mv = _validated_buffer(buffer, offset, length)
+    if offset is None:
+        offset = 0
+    if offset == 0 and length is None:
+        return mv, None, None
+    if not mv.c_contiguous:
+        # The core accepts strided and other non-contiguous views directly, and
+        # trimming one here would need the copy the window is there to avoid.
+        return mv, offset, length
+    # Only the bytes covering the wanted bits are passed on, so that for a memory
+    # mapped file or a fragment of one large carrier just that part is read,
+    # rather than the whole backing buffer.
+    byte_end = mv.nbytes if length is None else (offset + length + 7) // 8
+    window = mv.cast('B')[offset // 8: byte_end]
+    bit_offset = offset % 8
+    if bit_offset == 0 and length is None:
+        bit_offset = None
+    return window, bit_offset, length
+
+
 class _BitStoreBase:
     """Shared pass-through behaviour for ConstBitStore and MutableBitStore.
 
@@ -143,13 +176,10 @@ class _BitStoreBase:
 
     @classmethod
     def from_buffer(cls, buffer, /, offset: int | None, length: int | None) -> Self:
-        mv = _validated_buffer(buffer, offset, length)
-        offset = offset or 0
-        # Only the bytes covering the wanted bits are passed on, so that for a memory
-        # mapped file just that part gets read, rather than the whole of the file.
-        byte_end = mv.nbytes if length is None else (offset + length + 7) // 8
-        mv = mv.cast('B')[offset // 8: byte_end]
-        return cls.from_bytes(mv, offset=offset % 8, length=length)
+        # The byte-import path applies the same view-relative validation and
+        # covering-byte trimming, so file/mmap and memory-view fragments share
+        # one coordinate system.
+        return cls.from_bytes(buffer, offset=offset, length=length)
 
     def to_bytes(self) -> bytes:
         return self.tibs.to_padded_bytes()
@@ -342,6 +372,12 @@ class ConstBitStore(_BitStoreBase):
                    length: int | None = None) -> ConstBitStore:
         x = super().__new__(cls)
         offset, length = _normalise_byte_import_args(offset, length)
+        if offset is not None or length is not None:
+            b, offset, length = _windowed_byte_arguments(b, offset, length)
+        elif not isinstance(b, (bytes, bytearray, memoryview)):
+            # from_file() passes an mmap, which implements the buffer protocol but
+            # isn't one of the core's accepted bytes-like types; view it first.
+            b = memoryview(b)
         x.tibs = Tibs.from_bytes(b, bit_offset=offset, bit_length=length)
         return x
 
@@ -440,6 +476,12 @@ class MutableBitStore(_BitStoreBase):
                    length: int | None = None) -> MutableBitStore:
         x = super().__new__(cls)
         offset, length = _normalise_byte_import_args(offset, length)
+        if offset is not None or length is not None:
+            b, offset, length = _windowed_byte_arguments(b, offset, length)
+        elif not isinstance(b, (bytes, bytearray, memoryview)):
+            # from_file() passes an mmap, which implements the buffer protocol but
+            # isn't one of the core's accepted bytes-like types; view it first.
+            b = memoryview(b)
         x.tibs = Mutibs.from_bytes(b, bit_offset=offset, bit_length=length)
         return x
 

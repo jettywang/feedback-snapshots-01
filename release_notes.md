@@ -7,6 +7,7 @@ This is a bug fix release, with several minor edge cases fixed.
 
 #### Fixes
 
+* `Bits.from_bytes()` and `BitArray.from_bytes()` with an `offset` and/or `length` now validate the range against the supplied bytes-like view and hand only the bytes covering that range to the core. A `memoryview` that is itself a fragment of one large shared carrier keeps its own coordinate base, the fragment can't read past its real bounds, and the whole carrier is no longer materialised and copied when a small window is addressed through it (for example a 64 MiB carrier split into read-only fragments stays within its memory budget). Out-of-range offsets and lengths raise `ValueError` with the view's own bounds, matching the diagnostics from `Bits.from_file()`. `ConstBitStore.from_buffer()` and `MutableBitStore.from_buffer()` now share the same view-relative path, and other bytes-like objects that export the buffer protocol, such as `mmap.mmap`, are accepted by `from_bytes()`.
 * Fixed extended slice assignment from an `Array` sharing the same data, when using the
   'bits' dtype, so values aren't overwritten before they are read. (#370, @KennyMcSimpson)
 * Fixed `Array.count()` raising `OverflowError` for integers too large to convert
