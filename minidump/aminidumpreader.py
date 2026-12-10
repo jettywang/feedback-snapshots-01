@@ -276,15 +276,21 @@ class AMinidumpBufferedReader:
 
 class AMinidumpFileReader:
 	def __init__(self, minidumpfile):
-		self.modules = minidumpfile.modules.modules
+		self.modules = minidumpfile.modules.modules if minidumpfile.modules is not None else []
 		self.sysinfo = minidumpfile.sysinfo
 
 		if minidumpfile.memory_segments_64:
 			self.memory_segments = minidumpfile.memory_segments_64.memory_segments
 			self.is_fulldump = True
 
-		else:
+		elif minidumpfile.memory_segments is not None:
 			self.memory_segments = minidumpfile.memory_segments.memory_segments
+			self.is_fulldump = False
+
+		else:
+			# The memory stream itself may be missing or only partially present.
+			# The reader must not pretend it has data it never saw.
+			self.memory_segments = []
 			self.is_fulldump = False
 
 		self.filename = minidumpfile.filename
@@ -293,18 +299,27 @@ class AMinidumpFileReader:
 		#reader params
 		self.sizeof_long = 4
 		self.unpack_long = '<L'
-		if minidumpfile.sysinfo.ProcessorArchitecture in [PROCESSOR_ARCHITECTURE.AMD64, PROCESSOR_ARCHITECTURE.AARCH64]:
+		architecture = (minidumpfile.sysinfo.ProcessorArchitecture
+			if minidumpfile.sysinfo is not None else None)
+		if architecture in [PROCESSOR_ARCHITECTURE.AMD64, PROCESSOR_ARCHITECTURE.AARCH64]:
 			self.sizeof_ptr = 8
 			self.unpack_ptr = '<Q'
-		elif self.sysinfo.ProcessorArchitecture in [PROCESSOR_ARCHITECTURE.INTEL,
+		elif architecture in [PROCESSOR_ARCHITECTURE.INTEL,
 				PROCESSOR_ARCHITECTURE.ARM]:
 			self.sizeof_ptr = 4
 			self.unpack_ptr = '<L'
 		else:
-			raise Exception('Unknown processor architecture %s! Please fix and submit PR!' % self.sysinfo.ProcessorArchitecture)
+			# Keep pointer-width defaults; callers that need sizes can consult
+			# the availability report and the architecture directly.
+			self.sizeof_ptr = 8
+			self.unpack_ptr = '<Q'
 
 	def get_buffered_reader(self, segment_chunk_size = 10*1024):
 		return AMinidumpBufferedReader(self, segment_chunk_size = segment_chunk_size)
+
+	def get_file_size(self):
+		from minidump.diagnostics import get_file_size
+		return get_file_size(self.file_handle)
 
 	def get_module_by_name(self, module_name):
 		for mod in self.modules:

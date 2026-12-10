@@ -28,6 +28,7 @@ def run():
 	parser.add_argument('--handles', action='store_true', help='List handles')
 	parser.add_argument('--misc', action='store_true', help='Show misc info')
 	parser.add_argument('--peb', action='store_true', help='Show PEB info')
+	parser.add_argument('--availability', action='store_true', help='Show which streams are actually present')
 	parser.add_argument('--all', action='store_true', help='Show all info')
 	parser.add_argument('-r', '--read-addr', type=lambda x: int(x,0), help='Dump a memory region from the process\'s addres space')
 	parser.add_argument('-s', '--read-size', type=lambda x: int(x,0), default = 0x20, help='Dump a memory region from the process\'s addres space')
@@ -51,6 +52,9 @@ def run():
 
 		mf = MinidumpFile.parse(args.minidumpfile)
 		reader = mf.get_reader()
+
+		if args.all or args.availability:
+			print(str(mf.report))
 
 		if args.all or args.threads:
 			if mf.threads is not None:
@@ -77,6 +81,9 @@ def run():
 		if args.all or args.exception:
 			if mf.exception is not None:
 				print(str(mf.exception))
+				print('Exception context: %s' % mf.exception.context_status)
+			else:
+				print('Exception stream: unavailable in this dump')
 		if args.all or args.comments:
 			if mf.comment_a is not None:
 				print(str(mf.comment_a))

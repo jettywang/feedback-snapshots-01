@@ -9,6 +9,16 @@ import io
 import enum
 from typing import List
 from minidump.common_structs import *
+from minidump.diagnostics import (STREAM_STATUS_COMPLETE, STREAM_STATUS_PARTIAL,
+	STREAM_STATUS_UNAVAILABLE, read_exact)
+from minidump.exceptions import MinidumpStreamTruncatedException
+
+# Size of the fixed part of MINIDUMP_EXCEPTION_STREAM.  Kept explicit so a
+# short stream can be detected before any record is turned into an object.
+MINIDUMP_EXCEPTION_STREAM_SIZE = 4 + 4 + (4 + 4 + 8 + 8 + 4 + 4 + 15*8) + 8
+
+# ContextDescriptor is MINIDUMP_LOCATION_DESCRIPTOR, whose two fields are
+# written as separate reads; the descriptor itself is still exact.
 
 # https://msdn.microsoft.com/en-us/library/windows/desktop/ms680368(v=vs.85).aspx
 class MINIDUMP_EXCEPTION_STREAM:
@@ -17,15 +27,25 @@ class MINIDUMP_EXCEPTION_STREAM:
 		self.alignment:int = None
 		self.ExceptionRecord:MINIDUMP_EXCEPTION = None
 		self.ThreadContext:MINIDUMP_LOCATION_DESCRIPTOR = None
+		self.complete = True
+		self.ThreadContextComplete = None
+		self.ThreadContextError = None
 
 	@staticmethod
 	def parse(buff):
 		mes = MINIDUMP_EXCEPTION_STREAM()
-		mes.ThreadId = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		mes.alignment = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
+		mes.ThreadId = int.from_bytes(read_exact(buff, 4, scope='ExceptionStream'), byteorder = 'little', signed = False)
+		mes.alignment = int.from_bytes(read_exact(buff, 4, scope='ExceptionStream'), byteorder = 'little', signed = False)
 		mes.ExceptionRecord = MINIDUMP_EXCEPTION.parse(buff)
 		mes.ThreadContext = MINIDUMP_LOCATION_DESCRIPTOR.parse(buff)
+		mes.complete = True
+		mes.ThreadContextComplete = None
+		mes.ThreadContextError = None
 		return mes
+
+	def mark_context_unavailable(self, message):
+		self.ThreadContextComplete = False
+		self.ThreadContextError = message
 
 	def __str__(self):
 		t  = '== MINIDUMP_EXCEPTION_STREAM ==\n'
@@ -126,19 +146,19 @@ class MINIDUMP_EXCEPTION:
 	@staticmethod
 	def parse(buff):
 		me = MINIDUMP_EXCEPTION()
-		me.ExceptionCode_raw = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
+		me.ExceptionCode_raw = int.from_bytes(read_exact(buff, 4, scope='ExceptionStream'), byteorder = 'little', signed = False)
 		try:
 			me.ExceptionCode = ExceptionCode(me.ExceptionCode_raw)
 		except:
 			me.ExceptionCode = ExceptionCode.EXCEPTION_UNKNOWN
 
-		me.ExceptionFlags = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		me.ExceptionRecord = int.from_bytes(buff.read(8), byteorder = 'little', signed = False)
-		me.ExceptionAddress = int.from_bytes(buff.read(8), byteorder = 'little', signed = False)
-		me.NumberParameters = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		me.__unusedAlignment = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
+		me.ExceptionFlags = int.from_bytes(read_exact(buff, 4, scope='ExceptionStream'), byteorder = 'little', signed = False)
+		me.ExceptionRecord = int.from_bytes(read_exact(buff, 8, scope='ExceptionStream'), byteorder = 'little', signed = False)
+		me.ExceptionAddress = int.from_bytes(read_exact(buff, 8, scope='ExceptionStream'), byteorder = 'little', signed = False)
+		me.NumberParameters = int.from_bytes(read_exact(buff, 4, scope='ExceptionStream'), byteorder = 'little', signed = False)
+		me.__unusedAlignment = int.from_bytes(read_exact(buff, 4, scope='ExceptionStream'), byteorder = 'little', signed = False)
 		for _ in range(MINIDUMP_EXCEPTION.EXCEPTION_MAXIMUM_PARAMETERS):
-			me.ExceptionInformation.append(int.from_bytes(buff.read(8), byteorder = 'little', signed = False))
+			me.ExceptionInformation.append(int.from_bytes(read_exact(buff, 8, scope='ExceptionStream'), byteorder = 'little', signed = False))
 
 		me.ExceptionInformation = me.ExceptionInformation[:me.NumberParameters]
 		return me
@@ -176,59 +196,318 @@ class MINIDUMP_EXCEPTION:
 
 
 class ExceptionList:
+	"""Exception records read from one dump.
+
+	The class deliberately holds no state that outlives an instance: a dump
+	whose exception stream was not fully written must not expose a thread id
+	that was observed in another dump.
+	"""
+
+	STATUS_COMPLETE = STREAM_STATUS_COMPLETE
+	STATUS_PARTIAL = STREAM_STATUS_PARTIAL
+	STATUS_UNAVAILABLE = STREAM_STATUS_UNAVAILABLE
+
 	def __init__(self):
 		self.exception_records:List[MINIDUMP_EXCEPTION_STREAM] = []
+		self.declared_size = None
+		self.available_size = None
+		self.rva = None
+		self.complete = True
+		self.errors = []
+		self.warnings = []
+		self.architecture = None
+
+	@property
+	def status(self):
+		available = self.available_size if self.available_size is not None else self.declared_size
+		if (self.declared_size or 0) == 0:
+			return self.STATUS_UNAVAILABLE
+		if (available or 0) == 0:
+			return self.STATUS_UNAVAILABLE
+		if self.complete:
+			return self.STATUS_COMPLETE
+		if self.exception_records:
+			return self.STATUS_PARTIAL
+		return self.STATUS_PARTIAL if (available or 0) > 0 else self.STATUS_UNAVAILABLE
+
+	def add_error(self, code, message, available=None, declared=None, record_index=None, byte_offset=None, **details):
+		error = {
+			'scope': 'ExceptionStream',
+			'code': code,
+			'message': message,
+			'rva': self.rva,
+			'declared_size': self.declared_size if declared is None else declared,
+			'available_size': self.available_size if available is None else available,
+			'record_index': record_index,
+			'byte_offset': byte_offset,
+		}
+		for key, value in details.items():
+			if value is not None:
+				error[key] = value
+		self.errors.append(error)
+		self.complete = False
+
+	def get_missing_bytes(self):
+		if self.declared_size is None or self.available_size is None:
+			return 0
+		return max(0, self.declared_size - self.available_size)
 
 	@staticmethod
-	def parse(dir, buff):
+	def _parse_records(chunk, data_size):
 		t = ExceptionList()
-
-		buff.seek(dir.Location.Rva)
-		chunk = io.BytesIO(buff.read(dir.Location.DataSize))
-
-		# Unfortunately, we don't have a certain way to figure out how many exception records
-		# there is in the stream, so we have to fallback on heuristics (EOF or bad data read)
-		#
-		# NB : 	some tool only read one exception record : https://github.com/GregTheDev/MinidumpExplorer/blob/a6dd974757c16142eefcfff7d99be10b14f87eaf/MinidumpExplorer/MinidumpExplorer/MainForm.cs#L257
-		#		but it's incorrect since we can have an exception chain (double fault, exception catched and re-raised, etc.)
-		while chunk.tell() < dir.Location.DataSize:
-			mes = MINIDUMP_EXCEPTION_STREAM.parse(chunk)
-
-			# a minidump exception stream is usally padded with zeroes
-			# so whenever we parse an exception record with the code EXCEPTION_NONE
-			# we can stop.
+		offset = 0
+		while offset < data_size:
+			remaining = data_size - offset
+			if remaining < MINIDUMP_EXCEPTION_STREAM_SIZE:
+				t.add_error('exception_record_truncated',
+					'exception stream ends before a full record was stored',
+					available=data_size, declared=data_size, byte_offset=offset,
+					missing_bytes=MINIDUMP_EXCEPTION_STREAM_SIZE - remaining)
+				break
+			try:
+				mes = MINIDUMP_EXCEPTION_STREAM.parse(chunk)
+			except MinidumpStreamTruncatedException as exc:
+				t.add_error('exception_record_truncated',
+					'exception record could not be read completely',
+					available=data_size, declared=data_size, byte_offset=offset,
+					record_index=len(t.exception_records))
+				break
+			offset = chunk.tell()
+			# a minidump exception stream is usually padded with zeroes, so a
+			# record with EXCEPTION_NONE marks the end of the real chain.  If
+			# the whole zero-padded region was cut we already raised above.
 			if mes.ExceptionRecord.ExceptionCode == ExceptionCode.EXCEPTION_NONE:
 				break
-
 			t.exception_records.append(mes)
-
 		return t
 
 	@staticmethod
-	async def aparse(dir, buff):
+	def parse(dir, buff, file_size=None, available_limit=None):
+		from minidump.diagnostics import available_size
 		t = ExceptionList()
-
-		await buff.seek(dir.Location.Rva)
-		chunk_data = await buff.read(dir.Location.DataSize)
-		chunk = io.BytesIO(chunk_data)
-
-		# Unfortunately, we don't have a certain way to figure out how many exception records
-		# there is in the stream, so we have to fallback on heuristics (EOF or bad data read)
-		#
-		# NB : 	some tool only read one exception record : https://github.com/GregTheDev/MinidumpExplorer/blob/a6dd974757c16142eefcfff7d99be10b14f87eaf/MinidumpExplorer/MinidumpExplorer/MainForm.cs#L257
-		#		but it's incorrect since we can have an exception chain (double fault, exception catched and re-raised, etc.)
-		while chunk.tell() < dir.Location.DataSize:
-			mes = MINIDUMP_EXCEPTION_STREAM.parse(chunk)
-
-			# a minidump exception stream is usally padded with zeroes
-			# so whenever we parse an exception record with the code EXCEPTION_NONE
-			# we can stop.
-			if mes.ExceptionRecord.ExceptionCode == ExceptionCode.EXCEPTION_NONE:
-				break
-
-			t.exception_records.append(mes)
-
+		t.rva = dir.Location.Rva
+		t.declared_size = dir.Location.DataSize
+		t.available_size = available_size(file_size, t.rva, t.declared_size)
+		if t.available_size is None:
+			t.available_size = t.declared_size
+		if available_limit is not None:
+			t.available_size = min(t.available_size, available_limit)
+		if t.declared_size is not None:
+			t.available_size = min(t.available_size, t.declared_size)
+		if t.available_size < t.declared_size:
+			t.add_error('exception_stream_truncated',
+				'exception stream is only partially present in the file',
+				missing_bytes=t.declared_size - t.available_size)
+		try:
+			buff.seek(t.rva)
+			data = buff.read(t.available_size)
+		except Exception as exc:
+			t.add_error('exception_stream_unreadable', str(exc))
+			t.available_size = 0
+			return t
+		if len(data) < t.available_size:
+			t.available_size = len(data)
+			t.add_error('exception_stream_short_read',
+				'fewer bytes were read than the stream declares')
+		chunk = io.BytesIO(data)
+		parsed = ExceptionList._parse_records(chunk, len(data))
+		t.exception_records = parsed.exception_records
+		t.errors.extend(parsed.errors)
+		t.complete = (t.complete and parsed.complete and
+			t.available_size >= t.declared_size)
+		t._validate_contexts(file_size, buff)
 		return t
+
+	@staticmethod
+	async def aparse(dir, buff, file_size=None, available_limit=None):
+		from minidump.diagnostics import available_size
+		t = ExceptionList()
+		t.rva = dir.Location.Rva
+		t.declared_size = dir.Location.DataSize
+		t.available_size = available_size(file_size, t.rva, t.declared_size)
+		if t.available_size is None:
+			t.available_size = t.declared_size
+		if available_limit is not None:
+			t.available_size = min(t.available_size, available_limit)
+		if t.declared_size is not None:
+			t.available_size = min(t.available_size, t.declared_size)
+		if t.available_size < t.declared_size:
+			t.add_error('exception_stream_truncated',
+				'exception stream is only partially present in the file',
+				missing_bytes=t.declared_size - t.available_size)
+		try:
+			await buff.seek(t.rva)
+			data = await buff.read(t.available_size)
+		except Exception as exc:
+			t.add_error('exception_stream_unreadable', str(exc))
+			t.available_size = 0
+			return t
+		if len(data) < t.available_size:
+			t.available_size = len(data)
+			t.add_error('exception_stream_short_read',
+				'fewer bytes were read than the stream declares')
+		chunk = io.BytesIO(data)
+		parsed = ExceptionList._parse_records(chunk, len(data))
+		t.exception_records = parsed.exception_records
+		t.errors.extend(parsed.errors)
+		t.complete = (t.complete and parsed.complete and
+			t.available_size >= t.declared_size)
+		t._validate_contexts(file_size)
+		return t
+
+	def _validate_contexts(self, file_size, buff=None):
+		"""Check each record's ThreadContext against the bytes actually present.
+
+		Context validity is tracked per record and never folded into the
+		exception record's own fields: a record can be complete while the
+		context it points at is missing from the file.
+		"""
+		for record in self.exception_records:
+			context = record.ThreadContext
+			record.ThreadContextComplete = None
+			record.ThreadContextError = None
+			if context is None or context.Rva is None or context.DataSize is None:
+				# Optional context omitted by the writer.
+				continue
+			if context.DataSize == 0:
+				continue
+			if file_size is not None and (context.Rva > file_size or
+					context.Rva + context.DataSize > file_size):
+				record.ThreadContextComplete = False
+				record.ThreadContextError = 'context bytes are outside the file'
+				continue
+			if buff is not None:
+				try:
+					pos = buff.tell()
+					result = buff.seek(context.Rva)
+					if hasattr(result, '__await__'):
+						record.ThreadContextComplete = True
+						continue
+					data = buff.read(context.DataSize)
+					if hasattr(data, '__await__'):
+						record.ThreadContextComplete = True
+						continue
+					buff.seek(pos, 0)
+					if len(data) != context.DataSize:
+						record.ThreadContextComplete = False
+						record.ThreadContextError = 'context bytes are truncated'
+						continue
+				except Exception as exc:
+					record.ThreadContextComplete = False
+					record.ThreadContextError = 'context bytes are unreadable: %s' % exc
+					continue
+			record.ThreadContextComplete = True
+		for index, record in enumerate(self.exception_records):
+			if record.ThreadContextError:
+				self.errors.append({
+					'scope': 'ExceptionStream',
+					'code': 'exception_context_unavailable',
+					'message': record.ThreadContextError,
+					'rva': self.rva,
+					'declared_size': self.declared_size,
+					'available_size': self.available_size,
+					'record_index': index,
+					'record_thread_id': record.ThreadId,
+					'context_rva': (record.ThreadContext.Rva
+						if record.ThreadContext is not None else None),
+					'context_declared_size': (record.ThreadContext.DataSize
+						if record.ThreadContext is not None else None),
+					'file_size': file_size,
+				})
+		return self.get_context_status()
+
+	def get_context(self, record_index=0, reader=None, parse=False):
+		"""Return the stored thread context for a record, or None.
+
+		This never falls back to another dump: the bytes must live at the
+		descriptor's RVA inside the same file that produced this list.
+		"""
+		if not self.exception_records:
+			return None
+		record = self.exception_records[record_index]
+		context = record.ThreadContext
+		if context is None or context.Rva is None or context.DataSize is None:
+			return None
+		if context.DataSize == 0:
+			return None
+		if reader is None:
+			return context
+		if getattr(record, 'ThreadContextComplete', None) is not True:
+			return None
+		try:
+			file_size = reader.get_file_size() if hasattr(reader, 'get_file_size') else None
+			if file_size is not None:
+				if context.Rva > file_size or context.Rva + context.DataSize > file_size:
+					return None
+			handle = reader.get_handler() if hasattr(reader, 'get_handler') else reader.file_handle
+			pos = handle.tell()
+			handle.seek(context.Rva)
+			data = handle.read(context.DataSize)
+			handle.seek(pos, 0)
+			if len(data) != context.DataSize:
+				return None
+			if not parse:
+				return data
+			from minidump.streams.ContextStream import CONTEXT, WOW64_CONTEXT
+			chunk = io.BytesIO(data)
+			architecture = getattr(self, 'architecture', None)
+			if architecture is None:
+				return data
+			try:
+				value = getattr(architecture, 'value', architecture)
+				if value == 9:  # AMD64
+					return CONTEXT.parse(chunk)
+				if value == 0:  # INTEL
+					return WOW64_CONTEXT.parse(chunk)
+			except Exception:
+				return None
+			return data
+		except Exception:
+			return None
+
+	def get_context_status(self, record_index=None):
+		"""Context availability is a separate question from record availability.
+
+		With no index this returns the worst status across all records.
+		"""
+		if not self.exception_records:
+			return self.STATUS_UNAVAILABLE
+		records = self.exception_records if record_index is None else [self.exception_records[record_index]]
+		statuses = []
+		for record in records:
+			if getattr(record, 'ThreadContextComplete', None) is True:
+				statuses.append(self.STATUS_COMPLETE)
+			elif getattr(record, 'ThreadContextError', None):
+				statuses.append(self.STATUS_PARTIAL)
+			elif getattr(record, 'ThreadContextComplete', None) is False:
+				statuses.append(self.STATUS_PARTIAL)
+			else:
+				statuses.append(self.STATUS_UNAVAILABLE)
+		if all(status == self.STATUS_COMPLETE for status in statuses):
+			return self.STATUS_COMPLETE
+		if any(status != self.STATUS_UNAVAILABLE for status in statuses):
+			return self.STATUS_PARTIAL
+		return self.STATUS_UNAVAILABLE
+
+	@property
+	def context_status(self):
+		return self.get_context_status()
+
+	@property
+	def is_complete(self):
+		"""Records are complete and no declared context bytes were lost.
+
+		A record that simply carries no context descriptor is reported as
+		``context_status == unavailable`` but does not make the stream itself
+		incomplete: nothing that was declared failed to materialise.
+		"""
+		if self.status != self.STATUS_COMPLETE:
+			return False
+		return self.get_context_status() != self.STATUS_PARTIAL
+
+	@property
+	def records_complete(self):
+		return self.status == self.STATUS_COMPLETE
 
 	def to_table(self):
 		t = []
@@ -238,4 +517,8 @@ class ExceptionList:
 		return t
 
 	def __str__(self):
+		if not self.exception_records:
+			return '== ExceptionList ==\nNo complete exception record. Status: %s (%s/%s bytes at RVA %s)\n' % (
+				self.status, self.available_size, self.declared_size,
+				'0x%x' % self.rva if isinstance(self.rva, int) else self.rva)
 		return '== ExceptionList ==\n' + construct_table(self.to_table())

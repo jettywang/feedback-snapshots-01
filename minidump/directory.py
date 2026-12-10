@@ -19,7 +19,13 @@ class MINIDUMP_DIRECTORY:
 	@staticmethod
 	def parse(buff):
 
-		raw_stream_type_value = MINIDUMP_DIRECTORY.get_stream_type_value(buff)
+		raw = buff.read(4)
+		if len(raw) != 4:
+			from minidump.exceptions import MinidumpStreamTruncatedException
+			raise MinidumpStreamTruncatedException(
+				'stream directory entry is truncated', scope='directory',
+				expected=12, available=len(raw))
+		raw_stream_type_value = int.from_bytes(raw, byteorder = 'little', signed = False)
 
 		# StreamType value that are over 0xffff are considered MINIDUMP_USER_STREAM streams
 		# and their format depends on the client used to create the minidump.

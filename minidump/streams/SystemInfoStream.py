@@ -8,6 +8,8 @@ import io
 import enum
 import logging
 from minidump.common_structs import *
+from minidump.diagnostics import available_size, read_exact, aread_exact as read_exact_async
+from minidump.exceptions import MinidumpStreamTruncatedException
 
 MINIDUMP_WIN_BUILDNO_TO_VERSION = {
 	103: 'Windows 3.1',
@@ -177,30 +179,30 @@ class MINIDUMP_SYSTEM_INFO:
 	@staticmethod
 	def parse(buff):
 		msi = MINIDUMP_SYSTEM_INFO()
-		msi.ProcessorArchitecture = PROCESSOR_ARCHITECTURE(int.from_bytes(buff.read(2), byteorder = 'little', signed = False))
-		msi.ProcessorLevel = int.from_bytes(buff.read(2), byteorder = 'little', signed = False)
-		msi.ProcessorRevision = int.from_bytes(buff.read(2), byteorder = 'little', signed = False)
+		msi.ProcessorArchitecture = PROCESSOR_ARCHITECTURE(int.from_bytes(read_exact(buff, 2, scope='SystemInfoStream'), byteorder = 'little', signed = False))
+		msi.ProcessorLevel = int.from_bytes(read_exact(buff, 2, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+		msi.ProcessorRevision = int.from_bytes(read_exact(buff, 2, scope='SystemInfoStream'), byteorder = 'little', signed = False)
 		#the below field is present in the documentation from MSDN, however is not present in the actual dump
 		#msi.Reserved0 = int.from_bytes(buff.read(2), byteorder = 'little', signed = False)
-		msi.NumberOfProcessors = int.from_bytes(buff.read(1), byteorder = 'little', signed = False)
-		msi.ProductType = PRODUCT_TYPE(int.from_bytes(buff.read(1), byteorder = 'little', signed = False))
-		msi.MajorVersion = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		msi.MinorVersion = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		msi.BuildNumber = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		msi.PlatformId = PLATFORM_ID(int.from_bytes(buff.read(4), byteorder = 'little', signed = False))
-		msi.CSDVersionRva = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
+		msi.NumberOfProcessors = int.from_bytes(read_exact(buff, 1, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+		msi.ProductType = PRODUCT_TYPE(int.from_bytes(read_exact(buff, 1, scope='SystemInfoStream'), byteorder = 'little', signed = False))
+		msi.MajorVersion = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+		msi.MinorVersion = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+		msi.BuildNumber = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+		msi.PlatformId = PLATFORM_ID(int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False))
+		msi.CSDVersionRva = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
 		#msi.Reserved1 = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-		msi.SuiteMask = SUITE_MASK(int.from_bytes(buff.read(2), byteorder = 'little', signed = False))
-		msi.Reserved2 = int.from_bytes(buff.read(2), byteorder = 'little', signed = False)
+		msi.SuiteMask = SUITE_MASK(int.from_bytes(read_exact(buff, 2, scope='SystemInfoStream'), byteorder = 'little', signed = False))
+		msi.Reserved2 = int.from_bytes(read_exact(buff, 2, scope='SystemInfoStream'), byteorder = 'little', signed = False)
 		if msi.ProcessorArchitecture == PROCESSOR_ARCHITECTURE.INTEL:
 			for _ in range(3):
-				msi.VendorId.append(int.from_bytes(buff.read(4), byteorder = 'little', signed = False))
-			msi.VersionInformation = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-			msi.FeatureInformation = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
-			msi.AMDExtendedCpuFeatures = int.from_bytes(buff.read(4), byteorder = 'little', signed = False)
+				msi.VendorId.append(int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False))
+			msi.VersionInformation = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+			msi.FeatureInformation = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
+			msi.AMDExtendedCpuFeatures = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), byteorder = 'little', signed = False)
 		else:
 			for _ in range(2):
-				msi.ProcessorFeatures.append(int.from_bytes(buff.read(8), byteorder = 'little', signed = False))
+				msi.ProcessorFeatures.append(int.from_bytes(read_exact(buff, 8, scope='SystemInfoStream'), byteorder = 'little', signed = False))
 
 		return msi
 
@@ -231,6 +233,14 @@ class MinidumpSystemInfo:
 
 		#extra
 		self.OperatingSystem = None
+
+		#availability of this stream in the dump it came from
+		self.rva = None
+		self.declared_size = None
+		self.available_size = None
+		self.file_size = None
+		self.complete = False
+		self.errors = []
 
 	def guess_os(self):
 		if self.BuildNumber in MINIDUMP_WIN_BUILDNO_TO_VERSION:
@@ -266,11 +276,38 @@ class MinidumpSystemInfo:
 			self.OperatingSystem =  "Windows 2000"
 
 	@staticmethod
-	def parse(dir, buff):
+	def parse(dir, buff, file_size=None, available_limit=None):
 		t = MinidumpSystemInfo()
-		buff.seek(dir.Location.Rva)
-		chunk = io.BytesIO(buff.read(dir.Location.DataSize))
-		si = MINIDUMP_SYSTEM_INFO.parse(chunk)
+		t.rva = dir.Location.Rva
+		t.declared_size = dir.Location.DataSize
+		t.file_size = file_size
+		t.available_size = available_size(file_size, t.rva, t.declared_size)
+		if available_limit is not None:
+			t.available_size = min(t.available_size, available_limit)
+		t.available_size = min(t.available_size, t.declared_size)
+		try:
+			buff.seek(t.rva)
+			chunk = io.BytesIO(buff.read(t.available_size))
+			si = MINIDUMP_SYSTEM_INFO.parse(chunk)
+		except MinidumpStreamTruncatedException as exc:
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'system_info_truncated',
+				'message': 'system info header is not fully present',
+				'rva': t.rva, 'declared_size': t.declared_size,
+				'available_size': t.available_size,
+				'expected': exc.expected, 'available': exc.available,
+			})
+			return t
+		except Exception as exc:
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'system_info_unreadable',
+				'message': str(exc) or exc.__class__.__name__,
+				'rva': t.rva, 'declared_size': t.declared_size,
+				'available_size': t.available_size,
+			})
+			return t
 		t.ProcessorArchitecture = si.ProcessorArchitecture
 		t.ProcessorLevel = si.ProcessorLevel
 		t.ProcessorRevision = si.ProcessorRevision
@@ -280,13 +317,14 @@ class MinidumpSystemInfo:
 		t.MinorVersion = si.MinorVersion
 		t.BuildNumber = si.BuildNumber
 		t.PlatformId = si.PlatformId
-		t.CSDVersion = MINIDUMP_STRING.get_from_rva(si.CSDVersionRva, buff)
+		t.CSDVersion = MinidumpSystemInfo._read_csd_version(si.CSDVersionRva, buff, t)
 		t.SuiteMask = si.SuiteMask
 		t.VendorId = si.VendorId
 		t.VersionInformation = si.VersionInformation
 		t.FeatureInformation = si.FeatureInformation
 		t.AMDExtendedCpuFeatures = si.AMDExtendedCpuFeatures
 		t.ProcessorFeatures = si.ProcessorFeatures
+		t.complete = (t.available_size >= t.declared_size and not t.errors)
 		try:
 			t.guess_os()
 		except Exception as e:
@@ -295,12 +333,84 @@ class MinidumpSystemInfo:
 		return t
 
 	@staticmethod
-	async def aparse(dir, buff):
+	def _read_csd_version(rva, buff, t):
+		if not rva:
+			return None
+		if t.file_size is not None and (rva < 0 or rva >= t.file_size):
+			t.complete = False
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'csd_version_out_of_bounds',
+				'message': 'CSD version RVA is outside the file',
+				'rva': t.rva, 'csd_version_rva': rva,
+				'declared_size': t.declared_size,
+				'available_size': t.available_size,
+				'file_size': t.file_size,
+			})
+			return None
+		try:
+			pos = buff.tell()
+			buff.seek(rva, 0)
+			length = int.from_bytes(read_exact(buff, 4, scope='SystemInfoStream'), 'little')
+			buff.seek(pos, 0)
+			if t.file_size is not None and rva + 4 + length > t.file_size:
+				t.complete = False
+				t.errors.append({
+					'scope': 'SystemInfoStream',
+					'code': 'csd_version_truncated',
+					'message': 'CSD version string extends past the end of the file',
+					'rva': t.rva, 'csd_version_rva': rva,
+					'declared_size': t.declared_size,
+					'available_size': t.available_size,
+					'string_length': length, 'file_size': t.file_size,
+				})
+				return None
+			return MINIDUMP_STRING.get_from_rva(rva, buff)
+		except Exception:
+			t.complete = False
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'csd_version_unreadable',
+				'message': 'CSD version string could not be read',
+				'rva': t.rva, 'csd_version_rva': rva,
+				'declared_size': t.declared_size,
+				'available_size': t.available_size,
+			})
+			return None
+
+	@staticmethod
+	async def aparse(dir, buff, file_size=None, available_limit=None):
 		t = MinidumpSystemInfo()
-		await buff.seek(dir.Location.Rva)
-		chunk_data = await buff.read(dir.Location.DataSize)
-		chunk = io.BytesIO(chunk_data)
-		si = MINIDUMP_SYSTEM_INFO.parse(chunk)
+		t.rva = dir.Location.Rva
+		t.declared_size = dir.Location.DataSize
+		t.file_size = file_size
+		t.available_size = available_size(file_size, t.rva, t.declared_size)
+		if available_limit is not None:
+			t.available_size = min(t.available_size, available_limit)
+		t.available_size = min(t.available_size, t.declared_size)
+		try:
+			await buff.seek(t.rva)
+			chunk = io.BytesIO(await buff.read(t.available_size))
+			si = MINIDUMP_SYSTEM_INFO.parse(chunk)
+		except MinidumpStreamTruncatedException as exc:
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'system_info_truncated',
+				'message': 'system info header is not fully present',
+				'rva': t.rva, 'declared_size': t.declared_size,
+				'available_size': t.available_size,
+				'expected': exc.expected, 'available': exc.available,
+			})
+			return t
+		except Exception as exc:
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'system_info_unreadable',
+				'message': str(exc) or exc.__class__.__name__,
+				'rva': t.rva, 'declared_size': t.declared_size,
+				'available_size': t.available_size,
+			})
+			return t
 		t.ProcessorArchitecture = si.ProcessorArchitecture
 		t.ProcessorLevel = si.ProcessorLevel
 		t.ProcessorRevision = si.ProcessorRevision
@@ -310,13 +420,14 @@ class MinidumpSystemInfo:
 		t.MinorVersion = si.MinorVersion
 		t.BuildNumber = si.BuildNumber
 		t.PlatformId = si.PlatformId
-		t.CSDVersion = await MINIDUMP_STRING.aget_from_rva(si.CSDVersionRva, buff)
+		t.CSDVersion = await MinidumpSystemInfo._aread_csd_version(si.CSDVersionRva, buff, t)
 		t.SuiteMask = si.SuiteMask
 		t.VendorId = si.VendorId
 		t.VersionInformation = si.VersionInformation
 		t.FeatureInformation = si.FeatureInformation
 		t.AMDExtendedCpuFeatures = si.AMDExtendedCpuFeatures
 		t.ProcessorFeatures = si.ProcessorFeatures
+		t.complete = (t.available_size >= t.declared_size and not t.errors)
 		try:
 			t.guess_os()
 		except Exception as e:
@@ -324,13 +435,60 @@ class MinidumpSystemInfo:
 			t.OperatingSystem = None
 		return t
 
+	@staticmethod
+	async def _aread_csd_version(rva, buff, t):
+		if not rva:
+			return None
+		if t.file_size is not None and (rva < 0 or rva >= t.file_size):
+			t.complete = False
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'csd_version_out_of_bounds',
+				'message': 'CSD version RVA is outside the file',
+				'rva': t.rva, 'csd_version_rva': rva,
+				'declared_size': t.declared_size,
+				'available_size': t.available_size,
+				'file_size': t.file_size,
+			})
+			return None
+		try:
+			pos = buff.tell()
+			if hasattr(pos, '__await__'):
+				pos = await pos
+			await buff.seek(rva, 0)
+			length = int.from_bytes(await read_exact_async(buff, 4), 'little')
+			await buff.seek(pos, 0)
+			if t.file_size is not None and rva + 4 + length > t.file_size:
+				t.complete = False
+				t.errors.append({
+					'scope': 'SystemInfoStream',
+					'code': 'csd_version_truncated',
+					'message': 'CSD version string extends past the end of the file',
+					'rva': t.rva, 'csd_version_rva': rva,
+					'declared_size': t.declared_size,
+					'available_size': t.available_size,
+					'string_length': length, 'file_size': t.file_size,
+				})
+				return None
+			return await MINIDUMP_STRING.aget_from_rva(rva, buff)
+		except Exception:
+			t.complete = False
+			t.errors.append({
+				'scope': 'SystemInfoStream',
+				'code': 'csd_version_unreadable',
+				'message': 'CSD version string could not be read',
+				'rva': t.rva, 'csd_version_rva': rva,
+				'declared_size': t.declared_size,
+				'available_size': t.available_size,
+			})
+			return None
 
 	def __str__(self):
 		t = '== System Info ==\n'
 		t += 'ProcessorArchitecture %s\n' % self.ProcessorArchitecture
 		t += 'OperatingSystem -guess- %s\n' % self.OperatingSystem
 		t += 'ProcessorLevel %s\n' % self.ProcessorLevel
-		t += 'ProcessorRevision %s\n' % hex(self.ProcessorRevision)
+		t += 'ProcessorRevision %s\n' % (hex(self.ProcessorRevision) if self.ProcessorRevision is not None else self.ProcessorRevision)
 		t += 'NumberOfProcessors %s\n' % self.NumberOfProcessors
 		t += 'ProductType %s\n' % self.ProductType
 		t += 'MajorVersion %s\n' % self.MajorVersion
@@ -339,10 +497,9 @@ class MinidumpSystemInfo:
 		t += 'PlatformId %s\n' % self.PlatformId
 		t += 'CSDVersion: %s\n' % self.CSDVersion
 		t += 'SuiteMask %s\n' % self.SuiteMask
-		t += 'VendorId %s\n' % ' '.join( [hex(x) for x in self.VendorId] )
+		t += 'VendorId %s\n' % ' '.join( [hex(x) for x in (self.VendorId or [])] )
 		t += 'VersionInformation %s\n' % self.VersionInformation
 		t += 'FeatureInformation %s\n' % self.FeatureInformation
 		t += 'AMDExtendedCpuFeatures %s\n' % self.AMDExtendedCpuFeatures
-		t += 'ProcessorFeatures %s\n' % ' '.join( [hex(x) for x in self.ProcessorFeatures] )
-
+		t += 'ProcessorFeatures %s\n' % ' '.join( [hex(x) for x in (self.ProcessorFeatures or [])] )
 		return t

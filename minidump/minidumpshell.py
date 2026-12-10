@@ -68,6 +68,13 @@ class MinidumpShell(cmd.Cmd):
 		"""Shows exception information (if available)"""
 		if self.mini.exception is not None:
 			print(str(self.mini.exception))
+			print('Exception context: %s' % self.mini.exception.context_status)
+		else:
+			print('Exception stream: unavailable in this dump')
+
+	def do_availability(self, args):
+		"""Shows which streams are actually present in the open dump"""
+		print(str(self.mini.report))
 
 	def do_comments(self, args):
 		"""Lists all comments (if any)"""
