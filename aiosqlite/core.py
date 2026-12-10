@@ -44,6 +44,18 @@ def set_exception(fut: asyncio.Future, e: BaseException) -> None:
 _STOP_RUNNING_SENTINEL = object()
 _TxQueue = SimpleQueue[tuple[Optional[asyncio.Future], Callable[[], Any]]]
 
+_SAVEPOINT_PREFIX = "aiosqlite_sp_"
+_TRANSACTION_PREFIX = "aiosqlite_tx_"
+
+# SQLite error fragments indicating a transaction/savepoint boundary has
+# already been committed, rolled back, or released by the application.
+_BOUNDARY_GONE = ("no such savepoint", "no transaction is active")
+
+
+def _quote_identifier(name: str) -> str:
+    """Quote a savepoint name as a SQL identifier."""
+    return '"' + name.replace('"', '""') + '"'
+
 
 def _connection_worker_thread(tx: _TxQueue):
     """
@@ -75,6 +87,93 @@ def _connection_worker_thread(tx: _TxQueue):
                 future.get_loop().call_soon_threadsafe(set_exception, future, e)
 
 
+class Savepoint:
+    """
+    Async context manager for a transaction or savepoint boundary on a shared
+    :class:`Connection`.
+
+    A single aiosqlite connection proxies one ``sqlite3.Connection`` on one
+    worker thread.  The FIFO queue only serializes individual calls, so the
+    statements of several coroutines sharing the connection can interleave on
+    SQLite's single transaction/savepoint stack.  Every boundary created by
+    :meth:`Connection.transaction` or :meth:`Connection.savepoint` therefore
+    holds a per-connection coordination guard for its whole lifetime: logical
+    units of different tasks run one at a time, and ``ROLLBACK TO`` only ever
+    reaches the boundary owned by the current unit.
+
+    The boundary is implemented as a uniquely named SQLite savepoint.  Releasing
+    the outermost savepoint commits the surrounding transaction, so a top-level
+    :meth:`Connection.transaction` unit gives the calling task its own durable
+    transaction result even though the worker connection is shared.  Nested
+    :meth:`Connection.savepoint` boundaries only withdraw their own changes.
+    """
+
+    __slots__ = ("_conn", "_ident", "name")
+
+    def __init__(self, conn: "Connection", name: str) -> None:
+        self._conn = conn
+        self.name = name
+        self._ident = _quote_identifier(name)
+
+    async def __aenter__(self) -> "Savepoint":
+        await self._conn._tx_acquire()
+        try:
+            await self._conn._exec_sql(f"SAVEPOINT {self._ident}")
+        except BaseException:
+            self._conn._tx_release()
+            raise
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: Optional[type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Any,
+    ) -> bool:
+        try:
+            if exc_type is None:
+                await self.release()
+            else:
+                # Undo every change made inside this boundary, then pop the
+                # savepoint so the outer transaction can continue.
+                await self.rollback()
+                await self.release()
+        finally:
+            self._conn._tx_release()
+        return False
+
+    async def rollback(self) -> None:
+        """
+        Roll back changes made inside this savepoint.
+
+        The savepoint itself is kept, matching ``ROLLBACK TO SAVEPOINT``; the
+        context manager releases it when the block exits normally.  Safe to
+        call after the boundary was already committed or rolled back by the
+        application.
+        """
+        await self._conn._exec_sql_best_effort(
+            f"ROLLBACK TO SAVEPOINT {self._ident}",
+            ignorable=_BOUNDARY_GONE,
+        )
+
+    async def release(self) -> None:
+        """
+        Release this savepoint.
+
+        For the outermost boundary this commits the surrounding transaction,
+        making the unit's changes durable.  Safe to call when the boundary was
+        already ended by :meth:`Connection.commit` or :meth:`Connection.rollback`.
+        """
+        await self._conn._exec_sql_best_effort(
+            f"RELEASE SAVEPOINT {self._ident}",
+            ignorable=_BOUNDARY_GONE,
+        )
+
+    async def commit(self) -> None:
+        """Commit this unit by releasing its outermost savepoint."""
+        await self.release()
+
+
 class Connection:
     def __init__(
         self,
@@ -88,6 +187,14 @@ class Connection:
         self._tx: _TxQueue = SimpleQueue()
         self._iter_chunk_size = iter_chunk_size
         self._thread = Thread(target=_connection_worker_thread, args=(self._tx,))
+
+        # Coordinates managed transaction/savepoint units so coroutines sharing
+        # this connection cannot interleave inside one SQLite transaction stack.
+        # The lock is created lazily on first use (inside the running loop).
+        self._tx_lock: Optional[asyncio.Lock] = None
+        self._tx_owner: Optional[asyncio.Task[Any]] = None
+        self._tx_depth = 0
+        self._savepoint_seq = 0
 
         if loop is not None:
             warn(
@@ -159,6 +266,57 @@ class Connection:
 
         return await future
 
+    async def _tx_acquire(self) -> None:
+        """
+        Acquire the per-connection transaction guard.
+
+        The guard is re-entrant for the same asyncio task, so a nested
+        :meth:`savepoint` inside a :meth:`transaction` does not deadlock.
+        Different tasks compete for exclusive ownership.
+        """
+        task = asyncio.current_task()
+        if self._tx_owner is task and self._tx_depth > 0:
+            self._tx_depth += 1
+            return
+
+        if self._tx_lock is None:
+            self._tx_lock = asyncio.Lock()
+        await self._tx_lock.acquire()
+        self._tx_owner = task
+        self._tx_depth = 1
+
+    def _tx_release(self) -> None:
+        """Release one nesting level of the transaction guard."""
+        self._tx_depth -= 1
+        if self._tx_depth <= 0:
+            self._tx_depth = 0
+            self._tx_owner = None
+            if self._tx_lock is not None:
+                self._tx_lock.release()
+
+    def _new_savepoint_name(self, prefix: str) -> str:
+        self._savepoint_seq += 1
+        return f"{prefix}{self._savepoint_seq}"
+
+    async def _exec_sql(self, sql: str) -> None:
+        """Execute a transaction-control statement on the worker thread."""
+
+        def execute_control() -> None:
+            cursor = self._conn.execute(sql)
+            cursor.close()
+
+        await self._execute(execute_control)
+
+    async def _exec_sql_best_effort(
+        self, sql: str, *, ignorable: tuple[str, ...]
+    ) -> None:
+        """Run a boundary cleanup statement, tolerating an ended boundary."""
+        try:
+            await self._exec_sql(sql)
+        except sqlite3.OperationalError as exc:
+            if not any(fragment in str(exc) for fragment in ignorable):
+                raise
+
     async def _connect(self) -> "Connection":
         """Connect to the actual sqlite database."""
         if self._connection is None:
@@ -195,6 +353,56 @@ class Connection:
     async def rollback(self) -> None:
         """Roll back the current transaction."""
         await self._execute(self._conn.rollback)
+
+    def transaction(self, name: Optional[str] = None) -> Savepoint:
+        """
+        Bound one durable, isolated unit of work on the shared connection.
+
+        Use as an async context manager around a task's multi-statement work::
+
+            async with db.transaction():
+                await db.execute("insert into jobs (id) values (?)", [job_id])
+                async with db.savepoint("step") as sp:
+                    await db.execute("insert into steps ...")
+                    if failed:
+                        await sp.rollback()
+                await db.commit()
+
+        The context takes an exclusive per-connection coordination guard for
+        its duration, so other coroutines sharing this :class:`Connection`
+        cannot interleave statements inside the unit.  The unit is backed by a
+        unique savepoint; releasing the outermost savepoint commits the unit,
+        giving the calling task an independent durable transaction result even
+        though all tasks reuse one worker connection.
+
+        If the block raises, every change made inside the unit is rolled back
+        and the exception propagates.  An explicit :meth:`commit` or
+        :meth:`rollback` inside the block is honored and the context exit
+        becomes a no-op for the already-ended boundary.
+
+        ``name`` is an optional savepoint identifier; when omitted a unique
+        name is generated.
+        """
+        return Savepoint(self, name or self._new_savepoint_name(_TRANSACTION_PREFIX))
+
+    def savepoint(self, name: Optional[str] = None) -> Savepoint:
+        """
+        Create a nested savepoint for an internal, retractable step.
+
+        Use inside a :meth:`transaction` (or as a standalone guarded unit)::
+
+            async with db.savepoint() as sp:
+                await db.execute(...)
+                if needs_withdrawal:
+                    await sp.rollback()
+
+        On normal exit the savepoint is released; on exception its changes are
+        rolled back and the savepoint is released, allowing the surrounding
+        transaction to continue.  The same coordination guard as
+        :meth:`transaction` prevents a parallel task's savepoint operations
+        from reaching this boundary.
+        """
+        return Savepoint(self, name or self._new_savepoint_name(_SAVEPOINT_PREFIX))
 
     async def close(self) -> None:
         """Complete queued queries/cursors and close the connection."""
