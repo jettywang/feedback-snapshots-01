@@ -103,6 +103,18 @@ class BadLabelType(dns.exception.FormError):
     """The label type in DNS name wire format is unknown."""
 
 
+class NameTruncated(dns.exception.FormError):
+    """A DNS name in wire format ends before its tail is complete.
+
+    This is raised when a label length octet, a label body, or the
+    terminating zero label cannot be read because the available wire bytes
+    end first.  A truncated name must not be turned into a comparison key by
+    a lenient caller: the missing tail can otherwise be completed by the
+    first byte of the following RR field and render as a plausible but wrong
+    name that collides with an earlier record.
+    """
+
+
 class DecompressionForbidden(dns.exception.FormError):
     """A name has a compression pointer but decompression is forbidden."""
 
@@ -1216,6 +1228,8 @@ def from_wire_parser(parser: dns.wirebase.Parser, decompress: bool = True) -> Na
     :raises dns.name.BadPointer: if a compression pointer did not
         point backwards in the message.
     :raises dns.name.BadLabelType: if an invalid label type was encountered.
+    :raises dns.name.NameTruncated: if the name tail is missing from the
+        available wire bytes.
     :raises dns.name.DecompressionForbidden: if a name needs decompression but it is
         not allowed.
     :rtype: :py:class:`dns.name.Name`
@@ -1226,31 +1240,49 @@ def from_wire_parser(parser: dns.wirebase.Parser, decompress: bool = True) -> Na
     hops = 0
     with parser.restore_furthest():
         start = parser.current
-        count = parser.get_uint8()
-        while count != 0:
-            if count < 64:
-                labels.append(parser.get_bytes(count))
-            elif count >= 192:
-                # Are compressed names allowed at all?
-                if not decompress:
-                    raise DecompressionForbidden
-                # For sanity, compression pointers must point backwards.
-                current = (count & 0x3F) * 256 + parser.get_uint8()
-                if current >= biggest_pointer:
-                    raise BadPointer
-                biggest_pointer = current
-                hops += 1
-                if hops > MAX_COMPRESSION_POINTER_CHAIN:
-                    raise PointerChainTooLong
-                # For sanity, the entire compression target must not overlap
-                # with any part of this name.
-                parser.restrict_end(start)
-                parser.seek(current)
-                start = current
-            else:
-                raise BadLabelType
+        try:
             count = parser.get_uint8()
-        labels.append(b"")
+            while count != 0:
+                if count < 64:
+                    labels.append(parser.get_bytes(count))
+                elif count >= 192:
+                    # Are compressed names allowed at all?
+                    if not decompress:
+                        raise DecompressionForbidden
+                    # For sanity, compression pointers must point backwards.
+                    current = (count & 0x3F) * 256 + parser.get_uint8()
+                    if current >= biggest_pointer:
+                        raise BadPointer
+                    biggest_pointer = current
+                    hops += 1
+                    if hops > MAX_COMPRESSION_POINTER_CHAIN:
+                        raise PointerChainTooLong
+                    # For sanity, the entire compression target must not overlap
+                    # with any part of this name.
+                    parser.restrict_end(start)
+                    parser.seek(current)
+                    start = current
+                else:
+                    raise BadLabelType
+                count = parser.get_uint8()
+            labels.append(b"")
+        except (
+            BadPointer,
+            BadLabelType,
+            DecompressionForbidden,
+            PointerChainTooLong,
+            NameTruncated,
+        ):
+            raise
+        except dns.exception.FormError as exc:
+            # A bounded read reached the end of the available wire before the
+            # name tail was complete.  Report it as a truncated name with the
+            # offset the read attempted; callers must not turn this into a key.
+            raise NameTruncated(
+                f"incomplete DNS name at offset {start}: the name tail is "
+                f"truncated at offset {parser.current} ({parser.remaining()} "
+                f"byte(s) available)"
+            ) from exc
     return Name(labels)
 
 

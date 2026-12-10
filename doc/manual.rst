@@ -8,6 +8,7 @@ Dnspython Manual
    name
    rdata
    message
+   archive-compare
    query
    resolver
    zone

@@ -974,7 +974,11 @@ www.dnspython.org. 300 IN AAAA ::1
         self.assertEqual(len(m.errors), 2)
         print(m.errors)
         self.assertEqual(str(m.errors[0].exception), "IPv6 addresses are 16 bytes long")
-        self.assertEqual(str(m.errors[1].exception), "DNS message is malformed.")
+        # The phantom extra answer reads a name at the end of the truncated
+        # wire, so the name entry point reports the missing tail precisely
+        # instead of the generic malformed-message text.
+        self.assertIsInstance(m.errors[1].exception, dns.exception.FormError)
+        self.assertIn("incomplete DNS name", str(m.errors[1].exception))
         expected_message = dns.message.from_text("""id 1234
 opcode QUERY
 rcode NOERROR

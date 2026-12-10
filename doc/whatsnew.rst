@@ -6,6 +6,26 @@ What's New in dnspython
 2.10.0 (in development)
 -----------------------
 
+* Added :mod:`dns.archivecompare`, a backup comparison tool that
+  deduplicates archived DNS answers by canonical owner name.  Healthy names
+  that differ only in letter case remain equal and ordered with the ordinary
+  :class:`dns.name.Name` rules.  A name whose tail was not fully retained is
+  decoded through the strict wire entry point together with RR header and
+  RDATA boundary checks; such a name never becomes a comparison key and is
+  reported as a failure attributed to its source answer range.  Reports are
+  normalized for access order, so different decoding orders produce the same
+  summaries and attribution, and the module streams frames with a small
+  memory footprint.  A ``python -m dns.archivecompare`` command line entry
+  point is included.
+
+* Wire name parsing now raises :class:`dns.name.NameTruncated` (a
+  :class:`dns.exception.FormError` subclass) with the attempted offset when a
+  name's label length, label body, or terminating zero label is missing from
+  the available bytes, instead of the generic malformed-message error.  This
+  makes incomplete tail names identifiable at the name entry point; callers
+  must still validate the surrounding RR boundaries and must not normalize
+  a failed decode into a matching name.
+
 * The IDNA 2003 codec now rejects a label which nameprep maps to text
   containing a full stop, e.g. ``www\u2024example.com`` (U+2024, ONE DOT
   LEADER) or ``www\ufe52example.com`` (U+FE52, SMALL FULL STOP).
